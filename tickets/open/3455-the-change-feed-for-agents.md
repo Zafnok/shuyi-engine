@@ -1,5 +1,5 @@
 ---
-id: "3453"
+id: "3455"
 title: "The change feed: every push to main publishes what a game sees change, its signatures before and after, its Breaking and Behaviour lines and its migration blocks, as JSON, Markdown and Atom on the site, found by commit"
 type: feature
 milestone: After MVP
@@ -11,7 +11,7 @@ nick_input: none
 completed:
 ---
 
-# 3453 — The change feed for agents
+# 3455 — The change feed for agents
 
 ## Context
 
@@ -59,8 +59,8 @@ What there is (read on 2026-11-28, `main` at 5d79431e):
 
 This ticket publishes one feed, made from those sources, that any game
 or agent reads with no account and no token: a pull, not a push.
-3454 makes a game read it by itself (an op, an MCP tool and a template
-workflow). 2523's `shuyi-upgrade` skill reads it through 3454.
+3456 makes a game read it by itself (an op, an MCP tool and a template
+workflow). 2523's `shuyi-upgrade` skill reads it through 3456.
 
 ## Nick input
 
@@ -180,7 +180,7 @@ None.
 
 **Out (do not do):**
 - Reading the feed from a game (an op, an MCP tool, a template
-  workflow): 3454.
+  workflow): 3456.
 - The `shuyi-upgrade` skill and the check that every `Breaking:` line
   has a `migration` block: 2523.
 - Changing `notify-dependents.yml` or ADR-0045, or moving Visions of

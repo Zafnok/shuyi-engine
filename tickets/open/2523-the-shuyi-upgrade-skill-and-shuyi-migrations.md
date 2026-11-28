@@ -6,7 +6,7 @@ milestone: After MVP
 model: opus-5.5 / gpt-6.1-sol
 effort: high
 status: todo
-blocked_by: ["2005", "2804", "1134", "2010", "2012", "3454"]
+blocked_by: ["2005", "2804", "1134", "2010", "2012", "3456"]
 nick_input: none
 completed:
 ---
@@ -95,12 +95,12 @@ Why it matters:
   game an agent makes in under an hour; that game should also cross
   the engine's next release with one skill run.
 
-**Amended 2026-11-28 (tickets 3453 and 3454).** This ticket first
+**Amended 2026-11-28 (tickets 3455 and 3456).** This ticket first
 planned its own op, `shuyi migrations`, reading a `migrations.json`
-embedded in `shuyi-cli`, keyed by released version. 3453 publishes a
+embedded in `shuyi-cli`, keyed by released version. 3455 publishes a
 change feed on the site from every push to `main` (signatures before
 and after, the `Breaking:` and `Behaviour:` lines, the `migration`
-blocks, found by commit), and 3454's `shuyi changes` reads it from a
+blocks, found by commit), and 3456's `shuyi changes` reads it from a
 game's pin, a revision or a release, with the call sites of each
 block's `find` strings. That op is this skill's plan, so this ticket no
 longer writes an op, a JSON list or an embedded copy: it keeps the
@@ -145,14 +145,14 @@ asked in 2005's sign-off.
     each ticket's `Migration`s (`pub(crate)`, with `since`, `what`,
     `old`, `new`, `before`, `after` and `find`, and it already checks
     `since` and that each `find` string is in `before` and not in
-    `after`). Reuse it; don't write a second one. 3453's feed reads the
+    `after`). Reuse it; don't write a second one. 3455's feed reads the
     blocks with it too. The block's shape is in `tickets/README.md`,
     *Breaking changes*.
 - **The skill, `skills/shuyi-upgrade/SKILL.md`,** in 1134's pack and its
   format (frontmatter, when to use it and when not, the steps, the ops
   it names):
   - **Use it** to move a game to a newer engine release or revision,
-    and when the game's `engine-changes` issue (3454's workflow) asks
+    and when the game's `engine-changes` issue (3456's workflow) asks
     for it. **Not** for an engine change the game is making itself (the
     game's own process for that), and not for packs (bake again,
     ADR-0023 §5).
@@ -170,10 +170,10 @@ asked in 2005's sign-off.
        newest commit of `main` for a game that follows `main`, or the
        version or revision asked for.
     3. Before the pin moves, while the game still builds, run `cargo
-       shuyi changes --to <target> --json` (3454): it reads the old pin
+       shuyi changes --to <target> --json` (3456): it reads the old pin
        from `Cargo.lock` and the change feed from the site. Keep the
        answer: it is the plan, and its `from` is the old pin. A game
-       whose tools have no `changes` op (an engine from before 3454)
+       whose tools have no `changes` op (an engine from before 3456)
        installs the newest tools beside it, without touching it
        (`cargo install --locked shuyi-cli --root target/shuyi-upgrade`,
        the binary `target/shuyi-upgrade/bin/shuyi`, `shuyi.exe` on
@@ -216,7 +216,7 @@ asked in 2005's sign-off.
     contract doesn't have.
 - **The templates' `AGENTS.md`** (`templates/shuyi-default/base/AGENTS.md`):
   one line under the table of tools naming the `shuyi-upgrade` skill
-  for moving to a newer engine (3454 adds the `cargo shuyi changes`
+  for moving to a newer engine (3456 adds the `cargo shuyi changes`
   row).
 - **The `work-ticket` skill:** under 2804's step for the `Breaking:` line
   and its `migration` block, "then run `cargo xtask check-migrations`".
@@ -226,19 +226,19 @@ asked in 2005's sign-off.
     and `cargo xtask check-migrations` refuses a `Breaking:` line
     without one;
   - a game's plan is `shuyi changes`, read before the pin moves, from
-    the change feed (3453, 3454): one source for every game, whatever
+    the change feed (3455, 3456): one source for every game, whatever
     its pin;
   - the game's Rust moves with the engine, to at least its
     `rust-version`;
   - an entry applies where its `find` strings occur in the game's code,
     or where the compiler names its API line; pins only narrow the
     list.
-  It extends 2005's version-policy ADR and 3454's ADR.
+  It extends 2005's version-policy ADR and 3456's ADR.
 - **For the game:** nothing changes in its files or the library API.
 
 **Out (do not do):**
 - The op that reads the feed, its MCP tool and the template's weekly
-  workflow: 3454. The feed: 3453.
+  workflow: 3456. The feed: 3455.
 - A list of migrations embedded in `shuyi-cli` (`migrations.json`) and
   a `shuyi migrations` op: the feed replaces both (amended
   2026-11-28).
@@ -273,7 +273,7 @@ docs 200).
 1. Read 2005's version-policy ADR, 2804's `crates/xtask/src/changelog.rs`
    and the block's shape in `tickets/README.md`, 2010's
    `breaking_lines`, ADR-0022, 1134's skill format and worked examples,
-   2012's `bump-rust` skill, and 3453's and 3454's ADRs and
+   2012's `bump-rust` skill, and 3455's and 3456's ADRs and
    `crates/cli/src/contract/changes.rs`.
 2. Write `cargo xtask check-migrations`, its checks and its tests. List
    the tickets for `BEFORE_BLOCKS` (`tickets/done/` files with a

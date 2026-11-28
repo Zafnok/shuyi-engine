@@ -1,21 +1,21 @@
 ---
-id: "3454"
+id: "3456"
 title: "A game hears what changed in the engine by itself: shuyi changes reads the change feed from the game's pin, as an op and an MCP tool, and a new game's weekly workflow keeps one issue up to date"
 type: feature
 milestone: After MVP
 model: opus-5.5 / gpt-6.1-sol
 effort: high
 status: todo
-blocked_by: ["3453"]
+blocked_by: ["3455"]
 nick_input: none
 completed:
 ---
 
-# 3454 — A game reads the change feed
+# 3456 — A game reads the change feed
 
 ## Context
 
-3453 publishes the change feed: `changes/changes.json` on the site
+3455 publishes the change feed: `changes/changes.json` on the site
 (`https://zafnok.github.io/shuyi-engine/changes/changes.json`), one
 entry per Pages build, each a range of first-parent commits of `main`
 with every commit's sha, the public API's lines `changed` (old and new),
@@ -65,9 +65,9 @@ None.
     `--feed` (`FEED_URL`, the site's `changes/changes.json`), is fetched
     with `curl -fsSL --max-time 30 <url>` through a `Fetch` trait the
     tests replace. A feed whose `schema` isn't 1 is an error that says
-    to update the engine's tools. The op's types mirror 3453's entry
+    to update the engine's tools. The op's types mirror 3455's entry
     (`crates/xtask/src/changes.rs`), deserialized here: `xtask` is no
-    dependency of `shuyi-cli`, and a test reads 3453's snapshot feed to
+    dependency of `shuyi-cli`, and a test reads 3455's snapshot feed to
     keep the two equal;
   - **from:** `--from`, else the lock's pin. A revision is a sha or a
     prefix of at least 7 hex characters, matched against every entry's
@@ -153,11 +153,11 @@ None.
   `curl`, never in a game's run-time crates, and `--feed` makes it
   offline; a game's pin is found by its sha in the feed, a release by
   its tag; the template's workflow uses the game's own token, which is
-  how the engine reaches games with none of ours (extends 3453's ADR and
+  how the engine reaches games with none of ours (extends 3455's ADR and
   ADR-0022).
 
 **Out (do not do):**
-- The feed itself and its Pages steps: 3453.
+- The feed itself and its Pages steps: 3455.
 - Moving the pin, editing the game's code or the `shuyi-upgrade` skill:
   2523, which runs this op first.
 - Call sites for API lines (a guessed search for a removed item's
@@ -178,7 +178,7 @@ templates' `AGENTS.md` line into a new ticket blocked by this one.
 
 ## Implementation steps
 
-1. Read 3453's `crates/xtask/src/changes.rs` and its ADR,
+1. Read 3455's `crates/xtask/src/changes.rs` and its ADR,
    `crates/cli/src/contract/docs.rs` and `doctor.rs` (ops with no
    project), `contract/cli.rs`, `mcp/host.rs`, and the template's
    `ci.yml`.
@@ -211,7 +211,7 @@ templates' `AGENTS.md` line into a new ticket blocked by this one.
       that fails is an error naming the URL, through the fake `Fetch`.
 - [ ] `ok` is true for a pin at the newest commit, and false when a
       listed entry has only a `Behaviour:` line.
-- [ ] 3453's snapshot feed deserializes into the op's types (a test).
+- [ ] 3455's snapshot feed deserializes into the op's types (a test).
 - [ ] `shuyi mcp` lists a `changes` tool, and a call with `feed`
       answers as the CLI does (an MCP test).
 - [ ] The schemas have their line in `versions.json`, and
