@@ -526,6 +526,8 @@ Done, split (see *Deviations*): items 1 to 5, 8, 11 to 16 here; items
   says, as **From 2409 (done)**, what it does with it; 3260's clause
   too.
 
+Follow-ups: 2418
+
 No break: `AskView` and `GridView` are `#[non_exhaustive]` and gain a
 field `new` sets; every other change is a new item. Searched the game
 (`gh search code --repo Zafnok/visions-of-shuyi` for `AskView`,
