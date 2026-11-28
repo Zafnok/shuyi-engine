@@ -360,6 +360,15 @@ reads `API_CRATES`, which this ticket fills).
   unit tests of `grid` and `dialogue`.
 - No `[package.metadata.docs.rs]` list: 2842 is not done, so nothing to
   do here; 2842's clause now says the features are in `API_CRATES`.
+- The listing adds 3 items, which the acceptance line said it wouldn't:
+  the moved helpers at their new paths (`shuyi_ui::ease::millis`,
+  `ease::ease_in_out`, `frame::glyph_buffer::pixel_size`), which the
+  Scope asks for. `cargo xtask api`, run locally against `b5f697ce`,
+  removes nothing from any crate's listing. Its semver findings
+  (`shuyi-core` 156, `shuyi-ui` 22, `shuyi-platform` 10) are the kits'
+  items missing from a build without the new features, since
+  `cargo-semver-checks` builds both sides with only the features both
+  manifests have: the break the `Breaking:` lines below name.
 
 **Measured.** `cargo build --timings` of `shuyi-ui` alone (debug,
 Nick's machine, shared with other builds, so noisy), three runs each,
