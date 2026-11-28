@@ -62,7 +62,8 @@ impl Hit {
 /// both `u16::MAX` is [`Hit::AREA`]: no widget has that many.
 pub fn grid_item(row: usize, col: usize) -> u32 {
     let low16 = |n: usize| u32::try_from(n & 0xFFFF).unwrap_or(0);
-    (low16(row) << 16) | low16(col)
+    // The two halves share no bit: their sum is the two side by side.
+    (low16(row) << 16) + low16(col)
 }
 
 /// The row and the column [`grid_item`] made `item` of, or `None` for

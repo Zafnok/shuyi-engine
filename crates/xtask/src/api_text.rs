@@ -8,7 +8,10 @@
 //! deprecation, read from rustdoc's JSON ([`rustdoc_index`]). A line with
 //! no item in the index (an `impl`, a trait's method) is written alone.
 //! pages.yml writes them into the site's `api/`, beside rustdoc's HTML, and
-//! `llms.txt` links each.
+//! `llms.txt` links each. `--plain <dir>`, beside `--out` or alone, writes
+//! `<dir>/<package>.txt`: the listing's lines as [`api::listing`] returns
+//! them, with no header and no doc sentence, which `cargo xtask changes`
+//! diffs against the last build's (ticket 3455).
 //!
 //! `--check` writes nothing, and fails on what [`check`] finds between
 //! `site/data/engine-terms.toml` (appendix A's table and the names agents
@@ -41,20 +44,36 @@ const NONE_YET: &str = "none yet";
 /// What `cargo xtask api-text` was asked.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Options {
-    /// `--out <dir>`: write the files there.
-    Out(PathBuf),
+    /// `--out <dir>`, `--plain <dir>` or both: the text files go in `out`,
+    /// the plain listings in `plain`.
+    Write {
+        out: Option<PathBuf>,
+        plain: Option<PathBuf>,
+    },
     /// `--check`: check the terms against the crates, and write nothing.
     Check,
 }
 
 impl Options {
-    /// `--out <dir>` or `--check`; `None` for anything else.
+    /// `--check`, or `--out <dir>` and `--plain <dir>`, either or both, each
+    /// once; `None` for anything else.
     pub fn parse(args: &[String]) -> Option<Self> {
-        match args {
-            [flag] if flag == "--check" => Some(Self::Check),
-            [flag, dir] if flag == "--out" => Some(Self::Out(PathBuf::from(dir))),
-            _ => None,
+        if let [flag] = args {
+            return (flag == "--check").then_some(Self::Check);
         }
+        let (mut out, mut plain) = (None, None);
+        for pair in args.chunks(2) {
+            let slot = match pair[0].as_str() {
+                "--out" => &mut out,
+                "--plain" => &mut plain,
+                _ => return None,
+            };
+            if slot.is_some() {
+                return None;
+            }
+            *slot = Some(PathBuf::from(pair.get(1)?));
+        }
+        (out.is_some() || plain.is_some()).then_some(Self::Write { out, plain })
     }
 }
 
@@ -486,6 +505,16 @@ pub fn text(lib: &str, description: &str, listing: &[String], index: &Index) -> 
     out
 }
 
+/// The plain listing of a crate: its `listing`'s lines as they are, each
+/// ended by a newline.
+pub fn plain(listing: &[String]) -> String {
+    listing.iter().fold(String::new(), |mut out, line| {
+        out.push_str(line);
+        out.push('\n');
+        out
+    })
+}
+
 /// A crate of `api.toml`: rustdoc's folder name and its words.
 #[derive(Debug, Deserialize)]
 struct SiteCrate {
@@ -533,22 +562,34 @@ pub fn run(root: &Path, options: &Options, runner: &dyn Runner) -> Result<(), Ve
     let crates = site_crates(root).map_err(one)?;
     let declared = api::declared_features(root, runner).map_err(one)?;
     let target_dir = root.join("target");
+    let (out, plain_dir) = match options {
+        Options::Write { out, plain } => (out.as_deref(), plain.as_deref()),
+        Options::Check => (None, None),
+    };
     let mut indexes = Vec::new();
     let mut files = Vec::new();
+    let mut plains = Vec::new();
     for (krate, entry) in &crates {
         let features = declared
             .get(entry.name)
             .ok_or_else(|| vec![format!("no package `{}` in the workspace", entry.name)])?;
         let listing = match options {
-            Options::Out(_) => {
+            Options::Write { .. } => {
                 api::listing(root, entry, features, &target_dir, runner).map_err(one)?
             }
             Options::Check => Vec::new(),
         };
+        if plain_dir.is_some() {
+            plains.push((entry.name.to_owned(), plain(&listing)));
+        }
+        // The plain listings alone need no doc sentence.
+        if out.is_none() && plain_dir.is_some() {
+            continue;
+        }
         let args = entry.features.listing_args(features);
         let index =
             rustdoc_index::build(root, entry.name, &args, &target_dir, runner).map_err(one)?;
-        if let Options::Out(_) = options {
+        if out.is_some() {
             files.push((
                 krate.name.clone(),
                 text(&krate.name, &krate.text, &listing, &index),
@@ -570,11 +611,14 @@ pub fn run(root: &Path, options: &Options, runner: &dyn Runner) -> Result<(), Ve
                 Err(errors)
             }
         }
-        Options::Out(dir) => {
-            fs::create_dir_all(dir).map_err(|e| one(format!("{}: {e}", dir.display())))?;
-            for (lib, text) in files {
-                let path = dir.join(format!("{lib}.txt"));
-                fs::write(&path, text).map_err(|e| one(format!("{}: {e}", path.display())))?;
+        Options::Write { .. } => {
+            for (dir, files) in [(out, files), (plain_dir, plains)] {
+                let Some(dir) = dir else { continue };
+                fs::create_dir_all(dir).map_err(|e| one(format!("{}: {e}", dir.display())))?;
+                for (name, text) in files {
+                    let path = dir.join(format!("{name}.txt"));
+                    fs::write(&path, text).map_err(|e| one(format!("{}: {e}", path.display())))?;
+                }
             }
             Ok(())
         }

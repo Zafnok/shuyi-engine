@@ -96,6 +96,10 @@ fn hover_moves_the_focus_on_a_frame_the_pointer_moved() {
     ask.handle(Action::CursorRight, &mut audio);
     point(&mut ask, &[Some(still(hit(2, 0)))]);
     assert_eq!(ask.focus(), Some(Leave::Discard));
+    // One past the last answer is no answer: nothing.
+    point(&mut ask, &[Some(hover(hit(2, 3)))]);
+    assert_eq!(ask.focus(), Some(Leave::Discard));
+    assert_eq!(point(&mut ask, &[Some(click(hit(2, 3)))]).0, [None]);
     // Over the box but no answer, past the answers, or no pointer: nothing.
     point(
         &mut ask,

@@ -2,7 +2,7 @@
 id: "2843"
 title: The README is a front door, and the site has how-to pages and search
 type: infra
-milestone: After MVP
+milestone: MVP
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
 status: todo
@@ -51,6 +51,8 @@ home. The README's row is "What the engine is, its crates, and where to
 start". The skill stays the home of a task's steps: the site's how-to
 page is generated from it, as `cargo xtask llms` generates the twins
 (2808) and `site/errors.sh` the problem codes' pages (2802).
+
+**Milestone:** MVP. Nick put it in the MVP on 2026-11-28 (`docs/decisions.md`, 2026-11-28, *the first release's guards*), and 2005 waits for it.
 
 ## Nick input
 
@@ -108,8 +110,6 @@ say whether a stranger would know what the engine is and how to start.
 - Links from the book's item names to the API: 2845.
 - `SECURITY.md`, the code of conduct and the issue forms: 2849.
 - Each crate's `readme` metadata for crates.io: 2005.
-- Whether this joins the first release (2005's `blocked_by`): that is
-  Nick's call, in 3528.
 - Rewriting any skill. The skill is the source; a page that reads badly
   is fixed in the skill, in its own ticket.
 - A search service, a hosted index, or a JavaScript build step.

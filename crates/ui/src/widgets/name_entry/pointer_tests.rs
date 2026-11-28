@@ -59,6 +59,8 @@ fn sounds(c: &mut ToyCtx) -> Vec<String> {
 fn hover_moves_the_focus_on_a_frame_the_pointer_moved() {
     let mut c = ctx();
     let mut e = NameEntry::new("", LETTERS).keyed(KEY);
+    assert_eq!(e.widget(), KEY);
+    assert_eq!(NameEntry::new("", LETTERS).widget(), WidgetKey::default());
     assert_eq!(
         e.point(Some(&hover(cell(KEY, 2, 3))), &mut c),
         NameEvent::Open

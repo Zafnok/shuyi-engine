@@ -2,7 +2,7 @@
 id: "3442"
 title: "One spelling of identifiers: the US names beside deprecated UK ones, and a spelling check in api-text"
 type: feature
-milestone: After MVP
+milestone: MVP
 model: opus-5.5 / gpt-6.1-sol
 effort: high
 status: todo
@@ -41,8 +41,8 @@ compile round.
 - The precedent for a rename: 2226 kept `Lang::english` one release as a
   `#[deprecated]` alias of `source_text`, with one `#[expect(deprecated)]`
   test per alias, and needed no `Breaking:` line.
-- Its milestone, After MVP, is one of the audit's that 3528 asks Nick
-  about: a rename after the release is a deprecation games see.
+- Its milestone is MVP, since a rename after the release is a
+  deprecation games see. Nick put it in the MVP on 2026-11-28 (`docs/decisions.md`, 2026-11-28, *the first release's guards*), and 2005 waits for it.
 
 **The game** (pin `50472bbc`, `gh search code --repo
 Zafnok/visions-of-shuyi`): `print_centred` in 8 files

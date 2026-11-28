@@ -2381,3 +2381,160 @@ crate, not yet written) were both free. Asked which to hold, with
 - **`shuyi-server` waits for its crate.** It is held when 2616 makes it
   real, under the 2026-10-21 rule (a name is held when its crate is
   real); 2616's **Nick input** asks for it then.
+
+## 2026-11-28: the first release's guards
+
+Ticket 3528 asked Nick six questions from a blind-spot audit of the first
+release (2005). He had answered the third already (the five crate names,
+held 2026-11-24) and the sixth for 3510 (2026-11-25). Claude re-checked
+the facts that day:
+
+- 2524 (the graded eval tasks) was done since 2026-11-24.
+- The blank template had 213 code lines by 2512's count, under its cap
+  of 220.
+- RustSec's contributing page takes a new advisory as a pull request or
+  an issue on its repository, and lists no email. So the email option
+  was dropped.
+
+### An agent's smoke test, before every release
+
+Asked whether a fresh agent should make a small game before the first
+release, given only the website's `llms.txt` and the MCP server, with
+each wrong guess, failed call, its minutes and its lines written down,
+Nick chose:
+
+> "Yes, every release"
+
+**Rules:**
+
+- **Before every release,** a fresh agent session, in an empty folder
+  outside this repository, makes the tutorial's box pusher (2803) from
+  the website's `llms.txt` and the MCP server alone. Snake waits for
+  real time. The session writes down each name it guessed wrong, each
+  failed tool call, its minutes and its lines.
+- **Each miss becomes a ticket.** The release waits for the ones the
+  session judges are breaks.
+- It runs in a normal session of Nick's usual use: no API key and no
+  money beyond that. The paid scheduled runs and their monthly money
+  stay 2525's.
+- **The tickets:** 3459 (the smoke test, and the line in
+  `docs/releasing.md` that repeats it each release), which 2005 waits
+  for, and a line in 2005's sign-off.
+
+### A release waits for the game, checked by a machine
+
+Asked whether an engine release should wait until Visions of Shuyi,
+pinned to that exact commit, builds and passes its tests, Nick chose:
+
+> "Yes, machine-checked"
+
+**Rules:**
+
+- **The game reports back.** The game's CI, once it is green at an
+  engine commit, says so to this repository, and the release can't be
+  tagged at a commit without that green report.
+- **The tickets:** game#1426 (the game sends the report) and 3551 (the
+  release refuses a tag without it), linked both ways. 2005 waits for
+  3551.
+
+### Our own security advisories: GitHub only, for now
+
+Asked whether a warning about a hole in our own crates may be sent to
+RustSec, Nick first asked:
+
+> "does rustsec care about low user, AI written crates? I don't wanna
+> get community hate"
+
+Claude said that RustSec sets no minimum on a crate's users, and
+welcomes advisories from a crate's own authors. It said it couldn't
+find a rule on AI-written PRs. It offered a pull request that Nick
+reads first. Nick:
+
+> "I really don't want to lose legitimacy by filing thousands of RUSTSEC
+> crap. I also don't want to make our users vulnerable. What's a good
+> middle ground here. Please check all AI policies or low user crate
+> policies."
+
+Claude checked the written policies that day:
+
+- RustSec's `CONTRIBUTING.md`, README and contributing page say
+  nothing on AI-written contributions and set no minimum downloads.
+  Advisories "filed by crate authors" may skip steps.
+- Its criteria are narrow: code execution, memory corruption, file
+  disclosure, injection, broken crypto and the like.
+- GitHub's advisory database imports RustSec's. RustSec doesn't import
+  a GitHub advisory with no RustSec entry: its synchronizer only adds
+  aliases, and leaves the rest for a person to review.
+- The Rust Foundation's post of 2026-06-16 warns about plausible but
+  worthless AI-written reports.
+
+Claude offered a middle ground: a GitHub advisory for every real hole,
+and a RustSec entry only for a serious, reproduced one that Nick reads
+first. Nick:
+
+> "until we have users and stars I dont wanna bother RUSTSEC ppl. Our
+> repo is not serious til we have users and I simply dont think its a
+> good look flooding cyber db with a 0 user repo vulnerabilities. github
+> advisory only"
+
+**Rules:**
+
+- **A hole in our own crates gets a GitHub security advisory on this
+  repository, and nothing on RustSec.** `AGENTS.md` rule 12 stays as it
+  is, with no exception. Projects that check with `cargo audit` or
+  `cargo deny` don't hear of it unless someone else files it.
+- **Until the engine has users and stars.** Then this is asked again.
+  Nick named no number, so a session doesn't decide when; it asks him
+  when it sees users.
+- 3512's runbook sends advisories to the GitHub advisory only.
+
+### No backup, and a list of the services
+
+Asked whether someone should be able to act if he can't before the first
+release, Nick chose:
+
+> "Nobody"
+
+Asked whether a short list of the project's accounts and where each is
+set up should be written now, and whether a successor's name may appear,
+Nick:
+
+> "list but do not mention emails or usernames. i.e. you can list we
+> have Sonar, we have Crates, we have GitHub, etc but do not mention
+> anything beyond that"
+
+**Rules:**
+
+- **No account successor and no second crates.io owner,** as on
+  2026-11-01. Nick clicks nothing.
+- **`docs/continuity.md` lists the services the project runs on:** the
+  service's name and, in a few words, what the project uses it for. It
+  has no username, email, organization or project name, login, holder,
+  recovery detail or secret, and no settings page that names an account.
+  2869 writes it. 2849 and 2016 no longer plan a table with holders or
+  logins. Nick may veto even the few words of use.
+
+### What the first release waits for: all of the audit's picks
+
+Asked which of the audit's tickets the first release should wait for,
+Nick picked all four groups:
+
+> "Publish itself (Rec.),Later breaks (Rec.),Drift & bad files,Newcomer's first look"
+
+**Rules:** each of these is an MVP ticket, and 2005 waits for it:
+
+- the publish itself: 3511 (the oldest Rust a game may use, stated apart
+  from ours) and 3512 (the security-release runbook);
+- changes that would break games if they came later: 3442 (one spelling
+  of identifiers), 3518 (an outside module tries the extension API) and
+  3520 (the genre kits behind default-on features);
+- drift and bad files: 2020 (fuzzing the file readers; if its session
+  splits it, only the first part joins the MVP), 2035 (a moved golden
+  value needs a `Breaking:` line) and 2847 (agent-written code's
+  provenance policy and license scan);
+- what a newcomer sees first: 2842 (examples and docs.rs), 2843 (the
+  README as a front door, how-to pages, site search) and 2786 (the
+  cookbook).
+
+2524 was done already. The friction tickets 3518 files that break the
+API go in 2005's `blocked_by` too. The ones that don't stay After MVP.
