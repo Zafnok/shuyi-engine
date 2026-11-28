@@ -645,6 +645,33 @@ trait Kind: Any + Send + Sync {
 
     /// Its formats' ids, in order.
     fn ids(&self) -> Vec<&'static str>;
+
+    /// Each of its formats, in order, run on `bytes` through [`decode_with`]
+    /// (so the limits hold) at the path `path` gives it, or skipped when
+    /// `path` gives none: what the fuzz drivers compare (ticket 2020).
+    #[cfg(feature = "fuzz")]
+    fn walk(&self, bytes: &[u8], cx: &DecodeCx<'_>, path: PathFor<'_>) -> Vec<Outcome>;
+}
+
+/// Where the fuzz walk decodes a format, from its id and its extensions:
+/// `None` skips it.
+#[cfg(feature = "fuzz")]
+pub(crate) type PathFor<'a> = &'a dyn Fn(&'static str, &'static [&'static str]) -> Option<String>;
+
+/// What one format made of the bytes in the fuzz walk ([`Formats::walk`]):
+/// whether it sniffed them, and whether it decoded them or its errors. The
+/// asset is dropped, since a kind needn't be `PartialEq`.
+#[cfg(feature = "fuzz")]
+#[derive(Debug, PartialEq)]
+pub(crate) struct Outcome {
+    /// The kind's name.
+    pub(crate) kind: &'static str,
+    /// The format's id.
+    pub(crate) format: &'static str,
+    /// What its [`sniff`](Format::sniff) said.
+    pub(crate) sniffed: bool,
+    /// Whether it decoded, or its errors.
+    pub(crate) result: Result<(), Vec<ContentError>>,
 }
 
 impl<K: AssetKind> Kind for KindList<K> {
@@ -654,6 +681,27 @@ impl<K: AssetKind> Kind for KindList<K> {
 
     fn ids(&self) -> Vec<&'static str> {
         self.formats.iter().map(|format| format.id()).collect()
+    }
+
+    #[cfg(feature = "fuzz")]
+    fn walk(&self, bytes: &[u8], cx: &DecodeCx<'_>, path: PathFor<'_>) -> Vec<Outcome> {
+        let mut outcomes = Vec::new();
+        for format in &self.formats {
+            let Some(at) = path(format.id(), format.extensions()) else {
+                continue;
+            };
+            let file = cx.bundle.map_or_else(
+                || AssetPath::new(at.as_str()),
+                |bundle| AssetPath::in_bundle(bundle, &at),
+            );
+            outcomes.push(Outcome {
+                kind: K::NAME,
+                format: format.id(),
+                sniffed: format.sniff(bytes),
+                result: decode_with(&**format, &file, bytes, cx).map(drop),
+            });
+        }
+        outcomes
     }
 }
 
@@ -734,13 +782,8 @@ pub struct Formats {
 
 impl fmt::Debug for Formats {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let kinds: Vec<(&str, Vec<&str>)> = self
-            .kinds
-            .iter()
-            .map(|kind| (kind.name(), kind.ids()))
-            .collect();
         f.debug_struct("Formats")
-            .field("kinds", &kinds)
+            .field("kinds", &self.kind_ids())
             .field("sections", &self.import_settings_sections())
             .field("limits", &self.limits)
             .finish()
@@ -974,6 +1017,26 @@ impl Formats {
         };
         let message = format!("unknown section \"{}\"; {known}", section.name);
         section.error(shown, message).with_code(codes::UNKNOWN_NAME)
+    }
+
+    /// Each kind's name and its formats' ids, in the order they were
+    /// registered.
+    pub(crate) fn kind_ids(&self) -> Vec<(&'static str, Vec<&'static str>)> {
+        self.kinds
+            .iter()
+            .map(|kind| (kind.name(), kind.ids()))
+            .collect()
+    }
+
+    /// Every format of every kind, in the order they were registered, run
+    /// on `bytes` at the path `path` gives it ([`Kind::walk`]): the fuzz
+    /// drivers' pass over the registry (ticket 2020).
+    #[cfg(feature = "fuzz")]
+    pub(crate) fn walk(&self, bytes: &[u8], cx: &DecodeCx<'_>, path: PathFor<'_>) -> Vec<Outcome> {
+        self.kinds
+            .iter()
+            .flat_map(|kind| kind.walk(bytes, cx, path))
+            .collect()
     }
 
     /// The ids of kind `K`'s formats, in the order they are tried.

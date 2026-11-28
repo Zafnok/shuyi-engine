@@ -131,7 +131,7 @@ const MAX_RATIO: u64 = 255;
 /// The header: the magic bytes, the version (`u32`), the checksum of the
 /// header's other bytes and the index (`u64`) and the index's length
 /// (`u32`).
-const HEADER: usize = 24;
+pub(crate) const HEADER: usize = 24;
 
 /// Where the header's checksum lies in it.
 const SUM_AT: core::ops::Range<usize> = 12..20;
@@ -576,6 +576,23 @@ fn header_sum(head: &[u8]) -> u64 {
     summed.extend_from_slice(&head[..SUM_AT.start]);
     summed.extend_from_slice(&head[SUM_AT.end..]);
     checksum(&summed)
+}
+
+/// `bytes` with its header's checksum made right again for the header and
+/// the index it now has (as far as `bytes` go): what a test or the fuzz
+/// driver changes then reaches the index and the files' own checks. Bytes
+/// shorter than the header are left as they are.
+#[cfg(any(test, feature = "fuzz"))]
+pub(crate) fn resum(bytes: &mut [u8]) {
+    if bytes.len() < HEADER {
+        return;
+    }
+    let length = u32::from_le_bytes([bytes[20], bytes[21], bytes[22], bytes[23]]);
+    let end = usize::try_from(length).map_or(bytes.len(), |length| {
+        HEADER.saturating_add(length).min(bytes.len())
+    });
+    let sum = header_sum(&bytes[..end]);
+    bytes[SUM_AT].copy_from_slice(&sum.to_le_bytes());
 }
 
 /// The index of the pack at the start of `bytes`, checked, and where its
@@ -1408,4 +1425,4 @@ mod one_bit_tests;
 #[cfg(test)]
 mod source_tests;
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

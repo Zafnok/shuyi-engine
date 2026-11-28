@@ -1,0 +1,434 @@
+//! The fuzz drivers' tests: the registry holds every format it should, a
+//! format that panics or answers twice differently makes a driver panic, the
+//! second walk runs only the formats that read other files, and a plan
+//! makes a pack that opens.
+use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::{Arc, Mutex};
+
+use super::*;
+use crate::error::ContentError;
+use crate::format::builtin_tests as fixture;
+use crate::format::codec_tests;
+use crate::format::{AssetPath, Format};
+
+/// Each kind's name and format id, one pair a format.
+fn ids(formats: &Formats) -> Vec<(&'static str, &'static str)> {
+    formats
+        .kind_ids()
+        .into_iter()
+        .flat_map(|(kind, ids)| ids.into_iter().map(move |id| (kind, id)))
+        .collect()
+}
+
+/// The formats of a game's types [`registry`] holds, by kind name and id.
+const GAMES: &[(&str, &str)] = &[
+    ("keymap", "keymap"),
+    ("map", "map"),
+    ("cinematic", "cinematic"),
+    ("language pack", "lang-pack"),
+    ("table", "ron"),
+    ("terrain tiles", "terrain-tiles"),
+    ("picture set", "picture-set"),
+    ("part set", "parts"),
+];
+
+#[test]
+fn the_registry_holds_the_standard_formats_a_games_and_every_baked_kind() {
+    let mut expected = ids(&Formats::standard());
+    expected.extend(GAMES);
+    let mut baked = Formats::new();
+    crate::pack::tests::every_kind()
+        .register(&mut baked)
+        .unwrap_or_else(|e| panic!("{e}"));
+    let baked = ids(&baked);
+    assert!(baked.iter().all(|&(_, id)| id == Packed::<Table>::ID));
+    expected.extend(baked);
+    let mut held = ids(registry());
+    held.sort_unstable();
+    expected.sort_unstable();
+    assert_eq!(held, expected);
+    // The standard ones are first in each kind, in their order.
+    for (kind, standard) in Formats::standard().kind_ids() {
+        let (_, all) = registry()
+            .kind_ids()
+            .into_iter()
+            .find(|&(name, _)| name == kind)
+            .unwrap_or_default();
+        assert!(all.starts_with(&standard), "{kind}: {all:?}");
+    }
+}
+
+/// A kind of these tests.
+struct Toy;
+
+impl AssetKind for Toy {
+    const NAME: &str = "toy";
+}
+
+/// A format that panics on bytes that start with `boom`.
+struct Panics;
+
+impl Format for Panics {
+    type Asset = Toy;
+
+    fn id(&self) -> &'static str {
+        "panics"
+    }
+
+    fn extensions(&self) -> &'static [&'static str] {
+        &[]
+    }
+
+    fn decode(
+        &self,
+        _file: &AssetPath,
+        bytes: &[u8],
+        _cx: &DecodeCx<'_>,
+    ) -> Result<Toy, Vec<ContentError>> {
+        assert!(!bytes.starts_with(b"boom"), "boom");
+        Ok(Toy)
+    }
+}
+
+/// A format whose every decode gives another error.
+#[derive(Default)]
+struct Flips(AtomicU32);
+
+impl Format for Flips {
+    type Asset = Toy;
+
+    fn id(&self) -> &'static str {
+        "flips"
+    }
+
+    fn extensions(&self) -> &'static [&'static str] {
+        &["toy"]
+    }
+
+    fn decode(
+        &self,
+        file: &AssetPath,
+        _bytes: &[u8],
+        _cx: &DecodeCx<'_>,
+    ) -> Result<Toy, Vec<ContentError>> {
+        let n = self.0.fetch_add(1, Ordering::Relaxed);
+        Err(vec![ContentError::new(file.shown(), format!("decode {n}"))])
+    }
+}
+
+/// What a [`Records`] saw: its id, the path it decoded at, and whether it
+/// was in a bundle.
+type Seen = Arc<Mutex<Vec<(&'static str, String, bool)>>>;
+
+/// A format that records where it decodes, under any id.
+struct Records {
+    id: &'static str,
+    seen: Seen,
+}
+
+impl Format for Records {
+    type Asset = Toy;
+
+    fn id(&self) -> &'static str {
+        self.id
+    }
+
+    fn extensions(&self) -> &'static [&'static str] {
+        &[]
+    }
+
+    fn decode(
+        &self,
+        file: &AssetPath,
+        _bytes: &[u8],
+        cx: &DecodeCx<'_>,
+    ) -> Result<Toy, Vec<ContentError>> {
+        let seen = (self.id, file.path().to_owned(), cx.bundle.is_some());
+        self.seen
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .push(seen);
+        Ok(Toy)
+    }
+}
+
+/// A registry of [`Records`] with `ids`, and what they will see.
+fn recording(ids: &[&'static str]) -> (Formats, Seen) {
+    let seen = Seen::default();
+    let mut formats = Formats::new();
+    for &id in ids {
+        let format = Records {
+            id,
+            seen: Arc::clone(&seen),
+        };
+        formats.register(format).unwrap_or_else(|e| panic!("{e}"));
+    }
+    (formats, seen)
+}
+
+/// What `seen` holds.
+fn taken(seen: &Seen) -> Vec<(&'static str, String, bool)> {
+    seen.lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .clone()
+}
+
+/// Whether `run` panics.
+fn panics(run: impl FnOnce()) -> bool {
+    catch_unwind(AssertUnwindSafe(run)).is_err()
+}
+
+#[test]
+#[cfg_attr(
+    target_os = "wasi",
+    ignore = "needs unwinding, which WASI preview 1 lacks"
+)]
+fn a_format_that_panics_makes_the_formats_driver_panic() {
+    let mut toys = Formats::new();
+    toys.register(Panics).unwrap_or_else(|e| panic!("{e}"));
+    assert!(!panics(|| formats_in(&toys, b"calm")));
+    assert!(panics(|| formats_in(&toys, b"boom")));
+}
+
+#[test]
+#[cfg_attr(
+    target_os = "wasi",
+    ignore = "needs unwinding, which WASI preview 1 lacks"
+)]
+fn a_format_whose_second_decode_differs_makes_the_formats_driver_panic() {
+    let mut toys = Formats::new();
+    toys.register(Flips::default())
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert!(panics(|| formats_in(&toys, b"")));
+}
+
+#[test]
+fn alone_a_format_runs_once_a_pass_at_its_first_extension() {
+    let mut toys = Formats::new();
+    toys.register(Flips::default())
+        .unwrap_or_else(|e| panic!("{e}"));
+    let outcomes = pass(&toys, b"");
+    let only = ContentError::new("a.toy", "decode 0");
+    assert_eq!(
+        outcomes,
+        [Outcome {
+            kind: "toy",
+            format: "flips",
+            sniffed: false,
+            result: Err(vec![only]),
+        }]
+    );
+}
+
+#[test]
+fn the_second_walk_runs_the_formats_that_read_other_files_and_no_other() {
+    let ids = [
+        "font-atlas",
+        "audio-manifest",
+        "lang-pack",
+        "atlas",
+        "other",
+    ];
+    let (toys, seen) = recording(&ids);
+    assert_eq!(pass(&toys, b"x").len(), 9);
+    let by_itself = ids.map(|id| (id, "a".to_owned(), false));
+    let bundled = [
+        ("font-atlas", "fonts/atlas.ron"),
+        ("audio-manifest", "audio/audio.ron"),
+        ("lang-pack", "lang/xx/lang.ron"),
+        ("atlas", "sprites/atlas.ron"),
+    ]
+    .map(|(id, path)| (id, path.to_owned(), true));
+    let expected: Vec<_> = by_itself.into_iter().chain(bundled).collect();
+    assert_eq!(taken(&seen), expected);
+    // A sound effect alone is at the only name it reads.
+    assert_eq!(alone("sfx", &["ron"]), "a.sfx.ron");
+    assert_eq!(alone("wav", &["wav", "wave"]), "a.wav");
+}
+
+#[test]
+fn the_fixtures_hold_the_files_the_bundled_formats_name() {
+    let held = |bytes: &[u8], format: &str| {
+        let outcomes = pass(registry(), bytes);
+        let mut runs = outcomes.iter().filter(|o| o.format == format);
+        let alone = runs.next().map(|o| o.result.is_ok());
+        let bundled = runs.next().map(|o| o.result.is_ok());
+        (alone, bundled)
+    };
+    // Each reads in the bundle what it can't read alone.
+    let atlas = fixture::ATLAS.as_bytes();
+    assert_eq!(held(atlas, "font-atlas"), (Some(false), Some(true)));
+    let pack_info = fixture::PACK_INFO.as_bytes();
+    assert_eq!(held(pack_info, "lang-pack"), (Some(false), Some(true)));
+    let sprites = br#"(from: "sprites/", page_size: 64)"#;
+    assert_eq!(held(sprites, "atlas"), (Some(false), Some(true)));
+    let manifest = fixture::MANIFEST
+        .replace("sfx/gone.wav", "sfx/tick.wav")
+        .replace("sfx/trim.wav", "sfx/tick.wav");
+    let manifest = held(manifest.as_bytes(), "audio-manifest");
+    assert_eq!(manifest, (Some(false), Some(true)));
+}
+
+#[test]
+fn every_fixture_of_the_built_in_tests_goes_through_the_formats_driver() {
+    let texts = [
+        fixture::PALETTE,
+        fixture::PATTERN_MAP,
+        fixture::LIGHTS,
+        fixture::NAMES,
+        fixture::ATLAS,
+        fixture::CREDITS,
+        fixture::BAD_CREDITS,
+        fixture::MANIFEST,
+        fixture::SCRIPT,
+        fixture::MAP,
+        fixture::FILM,
+        fixture::ENGLISH_UI,
+        fixture::PACK_INFO,
+        fixture::PACK_UI,
+        fixture::TABLE,
+        fixture::TERRAIN_TILES,
+        fixture::PICTURE_SET,
+        sample::SOURCE,
+        crate::sfx::preset_source("coin").unwrap_or_default(),
+    ];
+    for text in texts {
+        formats(text.as_bytes());
+    }
+    let rate = crate::audio::SAMPLE_RATE;
+    let made = [
+        fixture::png_file([1, 2, 3, 255, 4, 5, 6, 128]),
+        fixture::wav(1, rate, 1),
+        fixture::ogg(2, rate),
+        fixture::ogg_file(rate, 88_200),
+        crate::image::png_header(16, 16),
+    ];
+    let files = [codec_tests::PICTURE, codec_tests::OPAQUE];
+    let all = made
+        .iter()
+        .map(Vec::as_slice)
+        .chain(files)
+        .chain(fixture::CODEC_FIXTURES.iter().copied());
+    for bytes in all {
+        formats(bytes);
+    }
+}
+
+#[test]
+fn a_baked_file_reaches_its_kinds_baked_format() {
+    let table = Table { rows: vec![1, 2] };
+    let binary = postcard::to_allocvec(&table).unwrap_or_default();
+    let at = BAKED.iter().position(|&kind| kind == "table").unwrap_or(0);
+    let choice = u8::try_from(at).unwrap_or(0);
+    assert_ne!(choice, 0, "0 is a raw file");
+    let length = u8::try_from(binary.len()).unwrap_or(0);
+    let plan = [&[1, choice, length][..], &binary].concat();
+    let (written, _) = planned(&plan);
+    let opened = Pack::open(&written, STAMP).unwrap_or_else(|e| panic!("{e}"));
+    let file = &opened.files()[0];
+    let outcomes = registry().walk(&file.bytes, &DecodeCx::new(), &|id, extensions| {
+        Some(alone(id, extensions))
+    });
+    let baked = outcomes
+        .iter()
+        .find(|o| o.kind == "table" && o.format == "baked");
+    assert_eq!(
+        baked.map(|o| (o.sniffed, o.result.is_ok())),
+        Some((true, true))
+    );
+}
+
+#[test]
+fn a_plan_is_a_pack_that_opens_before_it_is_changed() {
+    fn open(bytes: &[u8]) -> Pack<'_> {
+        Pack::open(bytes, STAMP).unwrap_or_else(|e| panic!("{e}"))
+    }
+    // No input: no file.
+    let (written, changed) = planned(&[]);
+    assert_eq!(written, changed);
+    assert_eq!(open(&written).files(), []);
+    // A raw file, then one baked as the second kind.
+    let (written, changed) = planned(&[2, 0, 3, b'a', b'b', b'c', 1, 2, 9, 9]);
+    assert_eq!(written, changed);
+    let pack = open(&written);
+    let files: Vec<(&str, &[u8], Vec<String>)> = pack
+        .files()
+        .iter()
+        .map(|f| (f.path.as_str(), &*f.bytes, f.kinds.clone()))
+        .collect();
+    assert_eq!(files[0], ("f0", &b"abc"[..], Vec::new()));
+    assert_eq!(
+        (files[1].0, files[1].2.clone()),
+        ("f1", vec![BAKED[1].to_owned()])
+    );
+    // Cut short: what is missing is 0, and a file has what there is.
+    let (short, _) = planned(&[3, 0, 200, 7]);
+    let pack = open(&short);
+    let sizes: Vec<_> = pack.files().iter().map(|f| f.bytes.len()).collect();
+    assert_eq!(sizes, [1, 0, 0]);
+    // Its last byte changed, the header's checksum right again: the header
+    // and index read, and the file is refused.
+    let plan = [1, 0, 2, b'x', b'y'];
+    let body = planned(&plan).0.len() - pack::HEADER;
+    let [low, high] = u16::try_from(body - 1).unwrap_or(0).to_le_bytes();
+    let (written, changed) = planned(&[&plan[..], &[low, high, 0xff]].concat());
+    let differ: Vec<usize> = (0..written.len())
+        .filter(|&i| written[i] != changed[i])
+        .collect();
+    assert_eq!(differ, [written.len() - 1]);
+    assert!(pack::info(&changed).is_ok());
+    assert!(Pack::open(&changed, STAMP).is_err());
+}
+
+#[test]
+fn each_file_of_a_pack_that_opens_goes_through_the_walk_twice() {
+    let (toys, seen) = recording(&["other"]);
+    pack_in(&toys, &[2, 0, 1, b'a', 0, 1, b'b']);
+    let file = |path: &str| ("other", path.to_owned(), false);
+    assert_eq!(
+        taken(&seen),
+        [file("f0"), file("f0"), file("f1"), file("f1")]
+    );
+    // A pack given as it is opens too.
+    let (toys, seen) = recording(&["other"]);
+    let (written, _) = planned(&[1, 0, 1, b'a']);
+    pack_in(&toys, &written);
+    assert_eq!(taken(&seen)[..2], [file("f0"), file("f0")]);
+}
+
+#[test]
+fn the_drivers_take_the_kept_inputs_and_nothing_at_all() {
+    formats(b"");
+    pack(b"");
+    pack(&pack::MAGIC);
+}
+
+#[test]
+fn the_fuzz_feature_turns_on_every_feature_a_standard_format_needs() {
+    let source = include_str!("../format.rs");
+    let body = source
+        .split("pub fn register_standard")
+        .nth(1)
+        .and_then(|rest| rest.split("Ok(())").next())
+        .unwrap_or_default();
+    let needed: Vec<&str> = body
+        .match_indices("feature = \"")
+        .map(|(at, start)| {
+            let rest = &body[at + start.len()..];
+            &rest[..rest.find('"').unwrap_or(0)]
+        })
+        .collect();
+    assert!(needed.contains(&"png"), "{needed:?}");
+    let manifest = include_str!("../../Cargo.toml");
+    let fuzz = manifest
+        .lines()
+        .find(|line| line.starts_with("fuzz = ["))
+        .unwrap_or_default();
+    for feature in needed {
+        assert!(
+            fuzz.contains(&format!("\"{feature}\"")),
+            "{feature}: {fuzz}"
+        );
+    }
+}

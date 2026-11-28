@@ -100,6 +100,8 @@ pin, in the same PR:
 ## Don'ts
 
 - No nightly for the workspace.
+- Not the fuzz nightly (`FUZZ_TOOLCHAIN` in `.github/workflows/fuzz.yml`):
+  it moves on its own, as its comment there says.
 - No other work in the bump PR.
 - No `[workspace.lints]` change to pass a new lint. Turning a lint off for
   the whole workspace is a ticket of its own that says why.

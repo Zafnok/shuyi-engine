@@ -17,6 +17,13 @@ workspace = true
 answers = [{ concern = "scripting", answer = "rhai" }]
 serves = ["turns", "fixed-ticks"]
 
+[features]
+# `fuzz`: the fuzz driver of the sandbox (ticket 2020, ADR-0170),
+# `fuzz::script`. The fuzz crate (`fuzz/`, outside the workspace) calls it,
+# and `tests/fuzz.rs` replays the kept inputs through it on stable. It adds
+# no dependency. No game turns it on.
+fuzz = []
+
 [dependencies]
 # The language (ADR-0093): its features cut to what a rule may do. No
 # floats, no clock, no `import`, no custom syntax, `i64` the one integer.
@@ -39,3 +46,6 @@ proptest.workspace = true
 serde = { workspace = true, features = ["derive"] }
 # The fixture scripts' golden table (ticket 2116).
 shuyi-assets = { path = "../assets", default-features = false, features = ["golden"] }
+# Its own tests reach the fuzz driver (`fuzz`), whatever features the test
+# run turns on.
+shuyi-script = { path = ".", features = ["fuzz"] }

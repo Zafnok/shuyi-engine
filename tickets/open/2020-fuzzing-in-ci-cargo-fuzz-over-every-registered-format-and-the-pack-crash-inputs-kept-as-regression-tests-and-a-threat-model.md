@@ -5,10 +5,10 @@ type: infra
 milestone: MVP
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: todo
+status: done
 blocked_by: []
 nick_input: none
-completed:
+completed: 2026-11-28
 ---
 
 # 2020 — Fuzzing every registered format, the pack and the script sandbox in CI
@@ -132,7 +132,8 @@ it is technical.
     - the formats a game registers, with the sample types:
       `KeymapRon<keymap::sample::Action>`, `MapText::new(<the MapFormat>,
       terrain)`, `CinematicRon<Shot>`, `LangPackRon::new(<the limits>,
-      &NoTokens)` and `ron::Ron<Table>`. `Dlg<NoDirective>` is standard
+      &NoTokens)`, `ron::Ron<Table>`, and (since this ticket was written)
+      `TerrainTilesRon`, `PictureSetRon` and `parts::PartsRon`. `Dlg<NoDirective>` is standard
       already; a game's directive type stays with the property test;
     - `pack::Packed<K>` for every engine kind the pack bakes (each kind
       of `every_kind()` in `crates/assets/src/pack/tests.rs`, with this
@@ -142,7 +143,7 @@ it is technical.
       `DialogueFile<NoDirective>`, `GridMap<u8, NoFeature>`,
       `KeymapDef<sample::Action>`, `CinematicFile<Shot>`, `LangPack`,
       `TargetProfile`), the one-bit `PatternMapDef`, which that list
-      lacks, and `Table`.
+      lacks, `Table`, and `Atlas`, which `every_kind()` gained.
   - **The walk over the registry:** the private `Kind` trait in
     `crates/assets/src/format.rs` gets a method, under
     `cfg(feature = "fuzz")`, that runs each of its kind's formats on the
@@ -163,9 +164,10 @@ it is technical.
       `a.<its first extension>`, or `a` when it claims none);
     - then, inside `fixtures()` (`DecodeCx::in_bundle`), the formats
       that read other files a file names, each at the path where it
-      finds them. Today there are three: `font-atlas` at
+      finds them. Today there are four: `font-atlas` at
       `fonts/atlas.ron`, `audio-manifest` at `audio/audio.ron`,
-      `lang-pack` at `lang/xx/lang.ron`. The path function skips every
+      `lang-pack` at `lang/xx/lang.ron`, and `atlas` (a sprite atlas's
+      folder) at `sprites/atlas.ron`. The path function skips every
       other format in this walk.
     - Every input goes through every format; there is no selector byte.
       That is slower per input, but a seed is a plain file, and a kept
@@ -178,8 +180,8 @@ it is technical.
     1. `pack::info` and `Pack::open` on `input` as it is (the header,
        version and checksum paths);
     2. `input` read as a plan for a pack, written with `pack::write`
-       (stamp `"fuzz"`, no target), changed, its checksum made right
-       again with `pack::checksum` (made `pub(crate)`), and opened with
+       (stamp `"fuzz"`, no target), changed, its header's checksum made
+       right again with a crate-private `pack::resum`, and opened with
        `Pack::open`. The plan, written in the function's doc comment:
        - the first byte modulo 4 is the number of files, at the paths
          `f0`, `f1`, `f2`;
@@ -279,7 +281,7 @@ it is technical.
       name don't collide: for both targets, the kept inputs of
       `crates/assets/tests/fuzz-regressions/<target>/` (not the
       README); for `formats`, also the repository's own asset files:
-      `examples/*/files/**`, `templates/*/crates/game/files/**`,
+      `examples/*/files/**`, `templates/**/crates/game/files/**`,
       `targets/*.ron` and `crates/assets/src/keymap/sample.ron`; for
       `script`, the kept inputs of `crates/script/tests/fuzz-regressions/`
       and every tracked `*.rhai` file (today

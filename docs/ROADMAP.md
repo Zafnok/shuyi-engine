@@ -510,7 +510,7 @@ is done.
 | Ticket | What |
 | ------ | ---- |
 | 2116 | Determinism fixtures, the same on x64, ARM64 and wasm32 in CI |
-| 2020 | Fuzzing in CI over every registered format and the pack, and a threat model |
+| 2020 (done) | Fuzzing in CI over every registered format, the pack and the script sandbox, and a threat model |
 | 2518 | Session records at the platform boundary, played back exactly on the headless backend |
 | 2575 | The Harness starts a game from its real `Start`, records it, and plays a session record to any frame |
 | 2519 | Session records from real builds, played back by `shuyi run`, `scene` and MCP |

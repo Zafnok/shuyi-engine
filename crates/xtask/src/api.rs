@@ -139,6 +139,7 @@ pub const API_CRATES: &[ApiCrate] = &[
             "sfx",
             "corners",
             "parts",
+            "fuzz",
         ]),
     },
     ApiCrate {
@@ -199,10 +200,11 @@ pub const API_CRATES: &[ApiCrate] = &[
         name: "shuyi-embed-macros",
         features: Features::Only(&[]),
     },
-    // The script runtime (ADR-0093) has no feature.
+    // The script runtime (ADR-0093), with its fuzz driver (ticket 2020),
+    // which is hidden from the docs, so from the listing too.
     ApiCrate {
         name: "shuyi-script",
-        features: Features::Only(&[]),
+        features: Features::Only(&["fuzz"]),
     },
     // The transport, the in-memory network and the rooms (ADR-0155), with
     // `testing`'s room game, which other crates' tests build on.

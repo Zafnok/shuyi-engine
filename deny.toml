@@ -54,6 +54,13 @@ exceptions = [
     # Nick's decision of 2026-11-08 (docs/decisions.md). Remove it when Rhai
     # drops smartstring (rhaiscript/rhai PR 1175 plans it for 2.0).
     { crate = "smartstring@1.0.1", allow = ["MPL-2.0"] },
+    # libfuzzer-sys is (MIT OR Apache-2.0) AND NCSA: it bundles LLVM's
+    # libFuzzer, under the University of Illinois/NCSA license, permissive
+    # and OSI-approved, which allows commercial use. Only the fuzz crate
+    # (`fuzz/`, ticket 2020, ADR-0170) depends on it, which never ships and
+    # isn't in the workspace: the fuzz job checks it against this file
+    # (`cargo deny --manifest-path fuzz/Cargo.toml`).
+    { crate = "libfuzzer-sys", allow = ["NCSA"] },
 ]
 
 # The engine's own crates are checked too: they are MIT OR Apache-2.0.

@@ -60,6 +60,10 @@ pub mod error;
 pub mod fnv;
 pub mod font;
 pub mod format;
+// The engine's own fuzz drivers (ticket 2020): semver doesn't cover them.
+#[cfg(feature = "fuzz")]
+#[doc(hidden)]
+pub mod fuzz;
 #[cfg(feature = "golden")]
 pub mod golden;
 pub mod grid_map;
