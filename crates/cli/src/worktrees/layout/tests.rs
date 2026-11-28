@@ -53,32 +53,32 @@ fn a_profile_folder_of_either_layout_is_one() {
 }
 
 #[test]
-fn the_last_build_is_the_newest_fingerprint_of_either_layout() {
+fn the_layout_last_built_in_is_the_one_with_the_newer_fingerprint() {
     let dir = scratch("last");
     let profile = dir.join("debug");
-    assert_eq!(last_build(&profile), None, "nothing built");
-    let age = |profile: &Path| {
-        SystemTime::now()
-            .duration_since(last_build(profile).unwrap())
-            .unwrap()
-            .as_secs()
-            / 3600
-    };
+    assert!(!built_in_build_dir(&profile), "nothing built");
+    assert_eq!(last_build(&profile), None);
     file(
         &profile.join(".fingerprint/dep-0123456789abcdef/lib-dep"),
         9,
     );
-    assert_eq!(age(&profile), 9 * 24, "only the old layout");
+    assert!(!built_in_build_dir(&profile), "only the old layout");
     file(
         &profile.join("build/dep/0123456789abcdef/fingerprint/lib-dep"),
         20,
     );
-    assert_eq!(age(&profile), 9 * 24, "the old layout is newer");
+    assert!(!built_in_build_dir(&profile), "the old layout is newer");
     file(
         &profile.join("build/dep/fedcba9876543210/fingerprint/lib-dep"),
         2,
     );
-    assert_eq!(age(&profile), 2 * 24, "the build-dir layout is newer");
+    assert!(built_in_build_dir(&profile));
+    let age = SystemTime::now()
+        .duration_since(last_build(&profile).unwrap())
+        .unwrap()
+        .as_secs()
+        / 3600;
+    assert_eq!(age, 2 * 24);
     // A unit's output is no fingerprint.
     file(
         &profile.join("build/dep/fedcba9876543210/out/libdep.rlib"),

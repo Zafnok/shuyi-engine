@@ -1,5 +1,5 @@
 //! The two layouts of a cargo profile folder (`target/debug/`), as
-//! [`trim`](super::trim) reads them.
+//! [`seed`](super::seed) and [`trim`](super::trim) read them.
 //!
 //! - **The old layout** (cargo before 1.100): each unit's compiled output
 //!   in `deps/`, its fingerprint in `.fingerprint/<package>-<hash>/`, and a
@@ -143,6 +143,13 @@ pub(super) fn newest_file(folders: &[PathBuf]) -> Option<SystemTime> {
 /// When cargo last built a unit in `profile`, in either layout.
 pub(super) fn last_build(profile: &Path) -> Option<SystemTime> {
     newest_file(&old_fingerprints(profile)).max(newest_file(&new_fingerprints(profile)))
+}
+
+/// Whether the build-dir layout is the one `profile` was last built in: it
+/// has a unit of that layout, and none of the old layout built after it.
+pub(super) fn built_in_build_dir(profile: &Path) -> bool {
+    let new = newest_file(&new_fingerprints(profile));
+    new.is_some() && new >= newest_file(&old_fingerprints(profile))
 }
 
 #[cfg(test)]
