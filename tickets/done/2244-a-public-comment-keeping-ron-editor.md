@@ -145,7 +145,7 @@ None.
   `lead`, `value`; `ParseError::offset`, `message`, `line_column`. Every
   type is `#[non_exhaustive]` and built only by `parse`.
 - `append_to_list`, `set_field` and `EditError` (`Display` and
-  `core::error::Error`), with 8 unit tests, 3 property tests and the
+  `core::error::Error`), with 14 unit tests (the parser's own among them, since CI's mutants run only this crate's tests), 3 property tests and the
   module's doc example.
 - Deviations:
   - A one-line list or struct gains its piece on that line
