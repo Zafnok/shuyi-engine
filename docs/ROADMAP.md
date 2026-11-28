@@ -370,7 +370,8 @@ Research 3236 gained a question on anti-aliasing in the smooth tier.
 | Arcade physics-lite: brick breakers, shooters, bullet hell, pool | No fixed-point numbers or collision yet | 2139, 1122, 2124, 2738, 2158 (round and convex bodies) | parked: real time |
 | Platformers, top-down adventures, twin-stick and action RPGs | No | 1119–1125, 1127, 2756–2764, 2157 (poses and parents) | parked: real time |
 | Fighting games | No | 2756, 2123, 2406, 1147, 2793 (moves, motion inputs) | parked |
-| Racing and tower defense | No example; built from the real-time kits | 2335, 1121, 2122, 2123, 2712 | parked |
+| Racing | No | 2795 (a top-down racer), on 1119, 1122, 2335, 2122, 2124, 2158 | parked |
+| Tower defense | No | 2796 (on the grid), on 2776's flow fields | parked |
 | Idle and incremental games | No | 2794 (big numbers, time away) | parked |
 | ECS simulations, colony games, rules that react | No ECS yet | 2904, 2107, 2108, 2221, 2153 (relations), 2154 (observers), 2155 (states), 2294 (prefabs) | after MVP |
 | Moddable, data-driven games | Scripts (2101) | 2145, 2156 (script systems), 2146 | after MVP; 2146 parked |
