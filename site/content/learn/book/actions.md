@@ -153,13 +153,17 @@ You don't write any of this. It works since your code only ever asked for action
 
 ## The mouse and taps
 
-A mouse or a finger points at the engine's menus: the row under it takes the focus as it
-moves, and a click or a tap on a row does what Confirm does there. It is no key, so
+A mouse or a finger points at the engine's menus and screens (the options, the key
+bindings, the profiles, the layout picker, a question, the letter grid): the row or cell
+under it takes the focus as it moves, a click or a tap does what Confirm does there, and a
+click on the `◄` or `►` of a value does what Left or Right does. It is no key, so
 nothing binds it, and it is never the only way: a menu takes its keys as before, and a
 target with no pointer (the Playdate) loses nothing. A screen of your own hands its menu
 the frame's pointer beside its actions, with `menu.point_with_sound(input.pointer(), &mut
-ctx.audio)`, and on a grid map `skin.tile_at(&scene, area, pixel)` gives the tile under
-it. A pointer moves the cursor and gives the click; only the command a key would send
+ctx.audio)`; a question takes it with `ask.point(input.pointer(), &mut ctx.audio)`. The
+wheel scrolls a menu that shows fewer rows than it has, and a list of your own with
+`cursor.scroll_by(-pointer.wheel, rows_shown, enabled)`. On a grid map
+`skin.tile_at(&scene, area, pixel)` gives the tile under it. A pointer moves the cursor and gives the click; only the command a key would send
 reaches the rules, so a game played with the mouse keeps the same record. It works in
 your desktop build and your web build, and on a touch screen a tap is a click.
 

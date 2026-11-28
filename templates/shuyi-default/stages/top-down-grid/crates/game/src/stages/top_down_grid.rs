@@ -3,6 +3,14 @@
 //! wanderer's; once the stage is over, Confirm starts the next one, and
 //! Cancel goes back to the title.
 //!
+//! The pointer plays it too, and sends only the command a key would also
+//! send, so a stage played with it gives the same record: a click on one
+//! of the four tiles beside your piece steps it that way, and once the
+//! stage is over a click on the map starts the next one. A click is a
+//! press and a release on the same tile ([`GridSkin::tile_at`] with the
+//! scene [`Screen::draw`] shows). The stage has no cursor, so hover does
+//! nothing.
+//!
 //! Its part of the game's data is [`Own`]: the map, the lights and the
 //! next stage's seed, read with the rest of the files ([`own`]). What it
 //! shows is a [`MapScene`] that the engine's glyph skin paints
@@ -32,6 +40,7 @@ use shuyi::prelude::text::StyledText;
 use shuyi::prelude::*;
 use shuyi::ui::debug::gizmo::Gizmos;
 use shuyi::ui::frame::Palette;
+use shuyi::ui::input::PointerInput;
 
 use crate::Data;
 
@@ -323,6 +332,21 @@ impl StageScreen {
     pub fn view_tiles() -> (i32, i32) {
         GridSkin::<Piece>::view_tiles(&GLYPHS, AREA)
     }
+
+    /// The map's tile under the console pixel `px`, as [`Screen::draw`]
+    /// shows it.
+    pub fn tile_at(&self, px: (i32, i32)) -> Option<Pos> {
+        let scene = self.scene(Self::view_tiles());
+        GridSkin::<Piece>::tile_at(&GLYPHS, &scene, AREA, px)
+    }
+
+    /// The tile this frame's pointer clicked: a release whose press began
+    /// on the same tile.
+    fn clicked(&self, pointer: Option<&PointerInput>) -> Option<Pos> {
+        let pointer = pointer.filter(|p| p.released)?;
+        let at = self.tile_at(pointer.at)?;
+        (self.tile_at(pointer.down_at?)? == at).then_some(at)
+    }
 }
 
 impl Screen<Data> for StageScreen {
@@ -337,6 +361,15 @@ impl Screen<Data> for StageScreen {
     }
 
     fn update(&mut self, ctx: &mut Ctx<Data>, input: &FrameInput<UiAction>) -> Transition<Data> {
+        if let Some(tile) = self.clicked(input.pointer()) {
+            if self.stage.outcome().is_some() {
+                return Transition::Replace(Box::new(StageScreen::new(ctx)));
+            }
+            let hero = self.stage.hero();
+            if let Some(dir) = Dir::ALL.into_iter().find(|&d| hero.step(d) == tile) {
+                self.send(Command::Step(dir));
+            }
+        }
         for &action in &input.actions {
             let over = self.stage.outcome().is_some();
             match action {

@@ -50,7 +50,7 @@ pub use glyph_buffer::{
     Backdrop, BoxStyle, Cell, GlyphBuffer, GlyphStyle, Item, Layer, Overlay, Paint, PxRect, Rect,
     Sprite,
 };
-pub use hit::{Hit, WidgetKey};
+pub use hit::{Hit, WidgetKey, grid_cell, grid_item};
 pub use key_cap::{KeyCapStyle, KeyCaps};
 pub use painted::{Painted, PaintedId, PaintedKind, PaintedSprite, PaintedTable};
 

@@ -5,12 +5,21 @@
 //! about the look lives here; nothing here decides what the screen shows.
 //! Another look is another `paint` of the same view
 //! ([`ProfilesScreen::painted_by`](super::ProfilesScreen::painted_by)).
+//!
+//! It records the pointer's hit areas: each row (the panel's inner width)
+//! as its place in [`ProfilesView::rows`], under the default widget key;
+//! the menu of what can be done as its box ([`Hit::AREA`]), then each
+//! item's row as the item's index, under the menu's key
+//! ([`MenuView::widget`](crate::widgets::MenuView::widget)); the name
+//! grid and the questions under their own keys, as their painters record
+//! them. A game's own painter records the same.
 
 use super::RowKind;
 use super::view::{ActionsView, ProfilesView, RowView};
 use crate::ctx::{Ctx, GameData};
 use crate::frame::color::EngineColor;
 use crate::frame::glyph_buffer::{BoxStyle, Cell, GlyphBuffer, Rect};
+use crate::frame::hit::{Hit, WidgetKey};
 use crate::prelude::*;
 use crate::screens::{print_centred, print_centred_styled};
 use crate::widgets::ask;
@@ -62,12 +71,14 @@ pub fn paint<G: GameData>(ctx: &Ctx<G>, view: &ProfilesView, buf: &mut GlyphBuff
     buf.print(panel.x + 2, panel.y, &title, c(EngineColor::Highlight), bg);
 
     let mut y = panel.y + 2;
-    for row in &view.rows {
+    for (i, row) in (0..).zip(&view.rows) {
         if row.kind == RowKind::Add {
             // A blank row between the profiles and the row that adds one.
             y += 1;
         }
         paint_row(ctx, buf, row, &view.current_mark, panel.x, y);
+        let width = Rect::new(panel.x + 1, y, panel.w - 2, 1);
+        buf.hit_cells(width, WidgetKey::default(), i);
         y += 1;
     }
 
@@ -143,9 +154,12 @@ fn paint_actions<G: GameData>(ctx: &Ctx<G>, buf: &mut GlyphBuffer, actions: &Act
     let rect = middle(buf, w, h);
     buf.fill_rect(rect, Cell::new(' ', text, bg));
     buf.draw_box(rect, BoxStyle::Double, c(EngineColor::Focus), bg);
+    let widget = actions.menu.widget;
+    buf.hit_cells(rect, widget, Hit::AREA);
     let title = format!(" {} ", actions.title);
     buf.print(rect.x + 2, rect.y, &title, c(EngineColor::Highlight), bg);
-    for ((item, label), y) in items.iter().zip(&labels).zip(rect.y + 2..) {
+    for (i, ((item, label), y)) in (0..).zip(items.iter().zip(&labels).zip(rect.y + 2..)) {
+        buf.hit_cells(Rect::new(rect.x + 1, y, rect.w - 2, 1), widget, i);
         if item.focused {
             let bar = c(EngineColor::Focus);
             buf.print(rect.x + 2, y, &format!(" {label} "), bg, bar);
@@ -268,6 +282,7 @@ mod tests {
                 answer(DeleteChoice::No, "No", true),
             ],
             keys: None,
+            widget: crate::frame::hit::WidgetKey::default(),
         });
         let buf = painted(&c, &v);
         let top = (i32::from(PC.rows) - ask::glyph::HEIGHT) / 2;
