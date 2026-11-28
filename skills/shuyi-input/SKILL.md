@@ -131,7 +131,11 @@ the player's keymap.
    frame's presses and releases until a step runs, gives each to exactly
    one step, and never gives a key repeat to a step.
 9. **Pointing is never the only way.** A screen hands its menu the
-   frame's pointer beside its actions (`Menu::point_with_sound`), and a
+   frame's pointer beside its actions (`Menu::point_with_sound`; a
+   question `Ask::point`, the letter grid `NameEntry::point`, a list of
+   its own the wheel through `ListCursor::scroll_by`), and a game's own
+   painter records the same hit areas as the engine's (`grid_item(row,
+   col)` for a cell of a table), and a
    grid screen turns a click on a tile (`GridSkin::tile_at`) into what
    Confirm does there. Nothing binds the pointer, and it never enters a
    command: the command sent is the one a key would send.

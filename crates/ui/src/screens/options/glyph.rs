@@ -3,12 +3,22 @@
 //! about the look lives here (where things go, the box characters, the
 //! slider's blocks, the colours); nothing here decides what the screen
 //! shows or does. Another look is another `paint` of the same view.
+//!
+//! It records the pointer's hit areas under the default widget key: each
+//! row shown (the panel's inner width) as [`grid_item`]`(i, 0)`, `i` its
+//! place in [`OptionsView::rows`], then the focused value's `◄` and `►`,
+//! when they are shown, as `grid_item(i, 1)` and `grid_item(i, 2)`. The
+//! questions record theirs under their own keys ([`ask::glyph::paint`]).
+//! A game's own painter
+//! ([`OptionsScreen::painted_by`](super::OptionsScreen::painted_by))
+//! records the same, so the screen's pointer finds them.
 
 use super::view::{OptionsView, RowView, ValueView};
 use crate::ctx::{Ctx, GameData};
 use crate::frame::color::EngineColor;
 use crate::frame::draw::PanelLook;
 use crate::frame::glyph_buffer::{BoxStyle, Cell, GlyphBuffer, Rect};
+use crate::frame::hit::{WidgetKey, grid_item};
 use crate::prelude::*;
 use crate::screens::{print_centered, print_centered_styled};
 use crate::widgets::ask;
@@ -80,15 +90,15 @@ fn panel(view: &OptionsView, buf: &GlyphBuffer) -> Rect {
     Rect::new((width - w) / 2, y, w, h)
 }
 
-/// The panel's lines, top to bottom: a row, or `None` for the blank line
-/// before a group.
-fn lines(view: &OptionsView) -> Vec<Option<&RowView>> {
+/// The panel's lines, top to bottom: a row and its place in
+/// [`OptionsView::rows`], or `None` for the blank line before a group.
+fn lines(view: &OptionsView) -> Vec<Option<(usize, &RowView)>> {
     let mut lines = Vec::with_capacity(view.rows.len() * 2);
-    for row in &view.rows {
+    for (i, row) in view.rows.iter().enumerate() {
         if row.starts_group {
             lines.push(None);
         }
-        lines.push(Some(row));
+        lines.push(Some((i, row)));
     }
     lines
 }
@@ -97,8 +107,8 @@ fn lines(view: &OptionsView) -> Vec<Option<&RowView>> {
 /// first line while the focused row fits under it, else the line that
 /// puts the focused row on the panel's last line (as the Key bindings
 /// screen scrolls).
-fn first_shown(lines: &[Option<&RowView>], room: usize) -> usize {
-    let focus = lines.iter().position(|l| l.is_some_and(|r| r.focused));
+fn first_shown(lines: &[Option<(usize, &RowView)>], room: usize) -> usize {
+    let focus = lines.iter().position(|l| l.is_some_and(|(_, r)| r.focused));
     let last = lines.len().saturating_sub(room);
     focus.map_or(0, |f| (f + 1).saturating_sub(room)).min(last)
 }
@@ -136,8 +146,22 @@ pub fn paint<G: GameData>(ctx: &Ctx<G>, view: &OptionsView, buf: &mut GlyphBuffe
     let top = panel.y + 2;
     let value_x = panel.x + value_dx(view, buf);
     for (y, line) in (top..).zip(lines.iter().skip(first).take(room)) {
-        if let Some(row) = line {
-            paint_row(ctx, buf, row, (panel.x + LABEL_DX, value_x), y);
+        if let Some((i, row)) = line {
+            let width = Rect::new(panel.x + 1, y, panel.w - 2, 1);
+            buf.hit_cells(width, WidgetKey::default(), grid_item(*i, 0));
+            let arrows = paint_row(ctx, buf, row, (panel.x + LABEL_DX, value_x), y);
+            if let Some((left, right)) = arrows {
+                buf.hit_cells(
+                    Rect::new(left, y, 1, 1),
+                    WidgetKey::default(),
+                    grid_item(*i, 1),
+                );
+                buf.hit_cells(
+                    Rect::new(right, y, 1, 1),
+                    WidgetKey::default(),
+                    grid_item(*i, 2),
+                );
+            }
         }
     }
     // A mark on the right border where rows are hidden above or below.
@@ -168,14 +192,15 @@ pub fn paint<G: GameData>(ctx: &Ctx<G>, view: &OptionsView, buf: &mut GlyphBuffe
 /// Paints `row` on console row `y`, its label and value at the columns
 /// `(label_x, value_x)`: the focused row's label is a highlight bar; a
 /// value the cursor changes sits between two arrows; the number box is a
-/// highlight bar where the value was.
+/// highlight bar where the value was. Returns the columns of the arrows,
+/// when they are shown.
 fn paint_row<G: GameData>(
     ctx: &Ctx<G>,
     buf: &mut GlyphBuffer,
     row: &RowView,
     (label_x, value_x): (i32, i32),
     y: i32,
-) {
+) -> Option<(i32, i32)> {
     let c = |e| ctx.palette.engine(e);
     let (bg, text, dim) = (
         c(EngineColor::Panel),
@@ -189,12 +214,12 @@ fn paint_row<G: GameData>(
         buf.print(label_x, y, &row.label, text, bg);
     }
     let (value, adjustable) = match &row.value {
-        ValueView::None => return,
+        ValueView::None => return None,
         ValueView::NumberBox { digits, typing } => {
             let caret = if *typing { "_" } else { "" };
             let shown = format!(" {:<BOX_W$} ", format!("{digits}{caret}"));
             buf.print(value_x - 1, y, &shown, bg, bar);
-            return;
+            return None;
         }
         ValueView::Text { text, adjustable } => (text.clone(), *adjustable),
         ValueView::Volume { level, max } => (volume_text(*level, *max), true),
@@ -205,11 +230,13 @@ fn paint_row<G: GameData>(
         text
     };
     buf.print(value_x, y, &value, value_fg, bg);
-    if row.focused && adjustable {
-        buf.print(value_x - 2, y, "◄", dim, bg);
-        let after = value_x + buf.text_cells(&value) + 1;
-        buf.print(after, y, "►", dim, bg);
+    if !(row.focused && adjustable) {
+        return None;
     }
+    let (left, right) = (value_x - 2, value_x + buf.text_cells(&value) + 1);
+    buf.print(left, y, "◄", dim, bg);
+    buf.print(right, y, "►", dim, bg);
+    Some((left, right))
 }
 
 #[cfg(test)]
@@ -565,12 +592,49 @@ mod tests {
     }
 
     #[test]
+    fn each_row_and_the_focused_values_arrows_are_hit_areas() {
+        use crate::frame::hit::grid_item;
+        let c = ctx();
+        let mut grouped = row("Layout", words("Right-handed", false), false);
+        grouped.starts_group = true;
+        let v = view(vec![
+            row("Text speed", words("Normal", true), true),
+            row("Music volume", words("65", true), false),
+            grouped,
+        ]);
+        let black = c.palette.engine(EngineColor::Background);
+        let mut buf = GlyphBuffer::with_spec(PC, Cell::new(' ', black, black));
+        paint(&c, &v, &mut buf);
+        let (cw, ch) = PC.cell_px();
+        let at = |x: i32, y: i32| {
+            let hit = buf.hit_at(x * cw + cw / 2, y * ch + ch / 2)?;
+            Some((hit.widget, hit.item()))
+        };
+        let item = |i, part| Some((WidgetKey::default(), Some(grid_item(i, part))));
+        // The panel's inner width, from column 21 to 78, on row 5 for the
+        // first row; the value from column 50, its `◄` at 48 and its `►`
+        // a cell after it.
+        assert_eq!(at(21, 5), item(0, 0));
+        assert_eq!(at(78, 5), item(0, 0));
+        assert_eq!(at(20, 5), None, "the border");
+        assert_eq!(at(79, 5), None, "the right border");
+        assert_eq!(at(48, 5), item(0, 1));
+        assert_eq!(at(57, 5), item(0, 2));
+        assert_eq!(at(56, 5), item(0, 0), "the space before the arrow");
+        // An unfocused row has no arrows; the blank row before a group is
+        // no row; the grouped row is the third.
+        assert_eq!(at(48, 6), item(1, 0));
+        assert_eq!(at(40, 7), None);
+        assert_eq!(at(40, 8), item(2, 0));
+    }
+
+    #[test]
     fn first_shown_keeps_the_focus_on_the_last_line_at_most() {
         let r = row("Row", ValueView::None, true);
         let other = row("Row", ValueView::None, false);
-        let lines = |focus: usize, len: usize| -> Vec<Option<&RowView>> {
+        let lines = |focus: usize, len: usize| -> Vec<Option<(usize, &RowView)>> {
             (0..len)
-                .map(|i| Some(if i == focus { &r } else { &other }))
+                .map(|i| Some((i, if i == focus { &r } else { &other })))
                 .collect()
         };
         assert_eq!(first_shown(&lines(0, 10), 4), 0);
@@ -590,6 +654,7 @@ mod tests {
             text: "Show every tip again?".to_owned(),
             answers: Vec::new(),
             keys: Some("f yes / d no".into()),
+            widget: crate::frame::hit::WidgetKey::default(),
         });
         let top = (i32::from(PC.rows) - ask::glyph::HEIGHT) / 2;
         assert!(painted_row(&c, &v, top).contains("╔═══════════════════════╗"));
@@ -612,6 +677,7 @@ mod tests {
         v.leaving = Some(AskView {
             text: "Keep these changes?".to_owned(),
             keys: None,
+            widget: crate::frame::hit::WidgetKey::default(),
             answers: vec![
                 choice(LeaveChoice::Keep, "Keep"),
                 choice(LeaveChoice::Discard, "Discard"),
