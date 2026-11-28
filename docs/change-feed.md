@@ -7,7 +7,11 @@ on the website, with no account and no token:
 - `changes/index.md`, for agents: newest first, each change as a `diff`
   of signatures, the `Breaking:` and `Behaviour:` lines, and each
   migration's code before and after; cut to 200 000 bytes, newest kept;
-- `changes/changes.json`, every entry with every field (below).
+- `changes/changes.json`, every entry with every field (below);
+- `changes/atom.xml`, for people in a feed reader: an Atom entry for
+  each of the newest 50 entries with a `Breaking:` or `Behaviour:` line
+  or an item removed or changed, its lines as text, linked to its
+  section of `index.md` (ticket 3460).
 
 `llms.txt` links the first two, under *Changes*. The changelog
 ([News](../site/content/news/), `CHANGELOG.md`) is the same history for
@@ -72,7 +76,8 @@ Each build of the site from `main` (`.github/workflows/pages.yml`)
 fetches the live `changes/changes.json` and `changes/listing.json`
 (`site/fetch-changes.sh`), writes each crate's listing
 (`cargo xtask api-text --plain`), and runs `cargo xtask changes`, which
-adds one entry and writes the three files again: `listing.json` holds
+adds one entry and writes the files again (`atom.xml` from
+`changes.json`'s entries): `listing.json` holds
 this build's commit and listings for the next. A build that fails
 leaves the last site up, and the next entry covers its commits too. A
 build at a commit that already has its entry adds none.

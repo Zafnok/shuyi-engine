@@ -634,6 +634,115 @@ pub fn index(entries: &[Entry], base_url: &str, budget: usize) -> String {
     out
 }
 
+// --- atom.xml ----------------------------------------------------------
+
+/// How many entries `atom.xml` holds, the newest (ticket 3460).
+pub const ATOM_CAP: usize = 50;
+
+/// `text` with XML's five entities.
+pub fn escape_xml(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for c in text.chars() {
+        match c {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '"' => out.push_str("&quot;"),
+            '\'' => out.push_str("&apos;"),
+            _ => out.push(c),
+        }
+    }
+    out
+}
+
+/// Whether a person reading `atom.xml` gets `entry`: a `Breaking:` or
+/// `Behaviour:` line, or an item removed or changed.
+fn for_people(entry: &Entry) -> bool {
+    !entry.breaking.is_empty()
+        || !entry.behaviour.is_empty()
+        || entry
+            .api
+            .iter()
+            .any(|c| !c.removed.is_empty() || !c.changed.is_empty())
+}
+
+/// The date of `entry`'s last commit.
+fn last_date(entry: &Entry) -> &str {
+    entry.commits.last().map_or("", |c| c.date.as_str())
+}
+
+/// The `<entry>` of `atom.xml` for `entry`.
+fn atom_entry(entry: &Entry, base_url: &str) -> String {
+    let changed: usize = entry.api.iter().map(|c| c.changed.len()).sum();
+    let removed: usize = entry.api.iter().map(|c| c.removed.len()).sum();
+    let title = format!(
+        "{}, {}: {} breaking, {} behaviour, {changed} changed, {removed} removed",
+        range(entry).replace('`', ""),
+        entry.version,
+        entry.breaking.len(),
+        entry.behaviour.len(),
+    );
+    let mut content = String::new();
+    for (mark, lines) in [
+        ("Breaking", &entry.breaking),
+        ("Behaviour", &entry.behaviour),
+    ] {
+        for line in lines {
+            let _ = writeln!(
+                content,
+                "{mark}: {}: {} (ticket {})",
+                line.crates.join(", "),
+                line.text,
+                line.ticket
+            );
+        }
+    }
+    for krate in &entry.api {
+        for c in &krate.changed {
+            let _ = writeln!(content, "Changed: {}", c.path);
+        }
+        for line in &krate.removed {
+            let _ = writeln!(content, "Removed: {line}");
+        }
+    }
+    format!(
+        "  <entry>\n    <title>{}</title>\n    <link href=\"{}\"/>\n    <id>{}</id>\n    \
+         <updated>{}</updated>\n    <content type=\"text\">{}</content>\n  </entry>\n",
+        escape_xml(&title),
+        escape_xml(&format!("{base_url}changes/index.md#{}", short(&entry.to))),
+        escape_xml(&format!("{REPO_URL}/commit/{}", entry.to)),
+        escape_xml(last_date(entry)),
+        escape_xml(content.trim_end()),
+    )
+}
+
+/// `atom.xml`, for people: an Atom 1.0 feed of the newest [`ATOM_CAP`]
+/// entries, of `entries` (newest first), that have a break, a behaviour
+/// line, or an item removed or changed.
+pub fn atom(entries: &[Entry], base_url: &str) -> String {
+    let own = format!("{base_url}changes/atom.xml");
+    let updated = entries
+        .first()
+        .map_or("1970-01-01T00:00:00Z", |e| last_date(e));
+    let mut out = format!(
+        "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n\
+         <feed xmlns=\"http://www.w3.org/2005/Atom\">\n  \
+         <title>Shuyi Engine: the change feed</title>\n  \
+         <subtitle>Every change a game sees, as it lands on main</subtitle>\n  \
+         <link rel=\"self\" type=\"application/atom+xml\" href=\"{own}\"/>\n  \
+         <link href=\"{}\"/>\n  <id>{own}</id>\n  <updated>{}</updated>\n  \
+         <author><name>Shuyi Engine</name></author>\n",
+        escape_xml(&format!("{base_url}changes/index.md")),
+        escape_xml(updated),
+        own = escape_xml(&own),
+    );
+    for entry in entries.iter().filter(|e| for_people(e)).take(ATOM_CAP) {
+        out.push_str(&atom_entry(entry, base_url));
+    }
+    out.push_str("</feed>\n");
+    out
+}
+
 // --- The command -------------------------------------------------------
 
 /// The files `run` writes, by name, and what it says.
@@ -784,6 +893,7 @@ pub fn run(
                 "index.md",
                 index(&entries, &options.base_url, INDEX_BUDGET_BYTES),
             ),
+            ("atom.xml", atom(&entries, &options.base_url)),
         ],
         note,
     })
