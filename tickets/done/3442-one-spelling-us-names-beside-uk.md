@@ -244,6 +244,6 @@ Book: the chapter *Frame and skins* (`site/content/learn/book/frame-and-skins.md
 
 Skills: `shuyi-screen` and `shuyi-stage-grid` and the worked examples of `shuyi-screen` and `shuyi-cinematic` use the new names.
 
-Size: 1,083 counted lines, under the cap; it would split cleanly at the `shuyi-assets` renames the check found (`CenterFill`, `ColorGroupDef` and the five fields), but the check can't pass on a branch without them.
+Size: 1,095 counted lines, under the cap; it would split cleanly at the `shuyi-assets` renames the check found (`CenterFill`, `ColorGroupDef` and the five fields), but the check can't pass on a branch without them.
 
 Follow-ups: none
