@@ -46,7 +46,7 @@ What there was:
    `index.md` (for agents, cut to `INDEX_BUDGET_BYTES`, 200 000 bytes,
    newest kept), both linked from `llms.txt` under *Changes*.
    `docs/change-feed.md` is the format's home. An Atom feed of it for
-   people, linked from News, is ticket 3457's.
+   people, linked from News, is ticket 3460's.
 2. **An entry is a range of first-parent commits**, from the last
    build's commit (exclusive) to this build's (inclusive), read with one
    `git log --first-parent <from>..<to>`. Every commit of the range is

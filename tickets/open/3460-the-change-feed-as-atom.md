@@ -1,5 +1,5 @@
 ---
-id: "3457"
+id: "3460"
 title: "The change feed as Atom: `changes/atom.xml` for people, the newest 50 entries with a break, a behaviour line, a removed or a changed item, linked from News"
 type: feature
 milestone: After MVP
@@ -11,7 +11,7 @@ nick_input: none
 completed:
 ---
 
-# 3457 — The change feed as Atom
+# 3460 — The change feed as Atom
 
 ## Context
 

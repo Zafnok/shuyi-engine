@@ -239,11 +239,11 @@ into a new ticket blocked by this one.
       keeps the newest, and ends with the line naming `changes.json`.
 - [x] ~~`atom.xml` parses as XML (a test with an entry whose text holds
       `<`, `&` and `"`) and has at most 50 entries.~~ (not done: split
-      off to 3457 at the ticket's Split point)
+      off to 3460 at the ticket's Split point)
 - [x] The Pages workflow fetches the previous files, fails on an error
       other than a 404, and its build has `changes/changes.json`,
       `changes/listing.json`, `changes/index.md` ~~and `changes/atom.xml`~~
-      (3457's); `llms.txt` links the first and third (its existing check
+      (3460's); `llms.txt` links the first and third (its existing check
       that each link names a file of the site passes). The steps first run
       on the push that merges this; each piece was run here (the notes).
 - [x] ~~After the first two deploys from `main`, the live
@@ -297,7 +297,7 @@ What was done:
 Deviations:
 
 - **Split at the ticket's Split point:** `atom.xml` and the News link
-  are ticket 3457, blocked by this one. The criterion on `atom.xml`
+  are ticket 3460, blocked by this one. The criterion on `atom.xml`
   moved there; the workflow's criterion holds for the three files left.
 - **An item's path** is `api_text::listed_path`'s, which leaves a
   generic's parameters out instead of cutting at the first `<`:
@@ -317,7 +317,7 @@ Deviations:
   same set as `api::API_CRATES`; a file name is the package name
   (`shuyi-core.txt`), as is each entry's `api[].crate`.
 - `date` is the committer's date in full ISO 8601 (`%cI`), not the day
-  alone: 3457's Atom entries need a time.
+  alone: 3460's Atom entries need a time.
 
 The live criterion, two entries after the first two deploys from
 `main`, can only be checked once this is merged. No ticket: it is a
