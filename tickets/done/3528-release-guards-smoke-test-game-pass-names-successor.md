@@ -282,7 +282,7 @@ Asked Nick on 2026-11-28 (`ask-nick`); his answers, verbatim, are in
   2525. The blank template had 213 code lines by 2512's count, under the
   cap of 220. RustSec's contributing page lists a PR or an issue and
   **no email**, so question 4's email option was dropped (a deviation).
-- **Question 1, yes, every release:** 3457 (the smoke test, its skill
+- **Question 1, yes, every release:** 3459 (the smoke test, its skill
   and *Before a release* in `docs/releasing.md`), MVP, in 2005's
   `blocked_by`; and a line in 2005's sign-off.
 - **Question 2, a machine check:** 3551 (`cargo xtask game-green`, the

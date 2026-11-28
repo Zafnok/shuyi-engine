@@ -2417,7 +2417,7 @@ Nick chose:
 - It runs in a normal session of Nick's usual use: no API key and no
   money beyond that. The paid scheduled runs and their monthly money
   stay 2525's.
-- **The tickets:** 3457 (the smoke test, and the line in
+- **The tickets:** 3459 (the smoke test, and the line in
   `docs/releasing.md` that repeats it each release), which 2005 waits
   for, and a line in 2005's sign-off.
 

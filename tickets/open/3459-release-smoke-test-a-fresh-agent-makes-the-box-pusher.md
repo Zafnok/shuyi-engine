@@ -1,5 +1,5 @@
 ---
-id: "3457"
+id: "3459"
 title: "Before every release, a fresh agent makes the box pusher from llms.txt and the MCP server alone, and each miss it hits becomes a ticket"
 type: infra
 milestone: MVP
@@ -11,7 +11,7 @@ nick_input: none
 completed:
 ---
 
-# 3457 — Before every release, a fresh agent makes the box pusher
+# 3459 — Before every release, a fresh agent makes the box pusher
 
 ## Context
 

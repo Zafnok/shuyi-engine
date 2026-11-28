@@ -75,9 +75,9 @@ anything is published, and 2005's sign-off shows Nick the green status.
 - **The release's checklist:** in `docs/releasing.md`, a section
   *Before a release*: the game moves its pin to the release commit, its
   CI passes on its `main`, and `cargo xtask game-green <commit>` passes.
-  If 3457 is done, its smoke-test step is in the same section already:
+  If 3459 is done, its smoke-test step is in the same section already:
   add this one beside it. If not, write the section with this step, and
-  3457 adds its own.
+  3459 adds its own.
 - **2005's handoff:** add to 2005's Scope that its release workflow runs
   `cargo xtask game-green "$GITHUB_SHA"` as its first step, before
   `cargo publish`, and stops on a failure.
@@ -104,7 +104,7 @@ anything is published, and 2005's sign-off shows Nick the green status.
    the command around `gh api`.
 3. Wire it in `main.rs`, with its `--help` lines.
 4. Write *Before a release* in `docs/releasing.md` (the clause with
-   3457), and the line in 2005's Scope.
+   3459), and the line in 2005's Scope.
 5. Run it on the commit the game pins today
    (`gh api repos/Zafnok/visions-of-shuyi/contents/shuyi-engine.rev`),
    and paste its output in the completion notes.
