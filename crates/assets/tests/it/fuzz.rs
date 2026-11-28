@@ -33,7 +33,7 @@ fn kept(target: &str) -> Vec<(String, Vec<u8>)> {
 
 /// Runs every kept input of `target` through `driver`, and fails naming
 /// each one it panicked on.
-fn replay(target: &str, driver: fn(&[u8])) {
+fn replay(target: &str, driver: fn(&[u8]) -> usize) {
     let files = kept(target);
     assert!(!files.is_empty(), "no kept input in {target}/");
     let failed: Vec<&str> = files

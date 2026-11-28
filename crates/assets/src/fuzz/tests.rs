@@ -186,8 +186,12 @@ fn panics(run: impl FnOnce()) -> bool {
 fn a_format_that_panics_makes_the_formats_driver_panic() {
     let mut toys = Formats::new();
     toys.register(Panics).unwrap_or_else(|e| panic!("{e}"));
-    assert!(!panics(|| formats_in(&toys, b"calm")));
-    assert!(panics(|| formats_in(&toys, b"boom")));
+    assert!(!panics(|| {
+        formats_in(&toys, b"calm");
+    }));
+    assert!(panics(|| {
+        formats_in(&toys, b"boom");
+    }));
 }
 
 #[test]
@@ -199,7 +203,9 @@ fn a_format_whose_second_decode_differs_makes_the_formats_driver_panic() {
     let mut toys = Formats::new();
     toys.register(Flips::default())
         .unwrap_or_else(|e| panic!("{e}"));
-    assert!(panics(|| formats_in(&toys, b"")));
+    assert!(panics(|| {
+        formats_in(&toys, b"");
+    }));
 }
 
 #[test]
@@ -315,8 +321,23 @@ fn every_fixture_of_the_built_in_tests_goes_through_the_formats_driver() {
 }
 
 #[test]
-fn the_driver_takes_nothing_at_all() {
-    formats(b"");
+fn the_driver_takes_nothing_at_all_through_every_format() {
+    assert_eq!(formats(b""), pass(registry(), b"").len());
+    assert!(formats(b"") > 60, "{}", formats(b""));
+}
+
+#[test]
+fn a_map_reads_the_sample_terrains_and_no_other() {
+    let read = |text: &str| {
+        let outcomes = pass(registry(), text.as_bytes());
+        let map = outcomes
+            .into_iter()
+            .find(|o| (o.kind, o.format) == ("map", "map"));
+        map.map(|o| o.result.is_ok())
+    };
+    assert_eq!(read(fixture::MAP), Some(true));
+    assert_eq!(read(&fixture::MAP.replace("water", "lava")), Some(false));
+    assert_eq!(read(&fixture::MAP.replace("plain", "lava")), Some(false));
 }
 
 #[test]

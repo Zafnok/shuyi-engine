@@ -135,7 +135,8 @@ jobs:
             crates=true
             assets=true
           fi
-          echo "code=$code crates=$crates sound=$sound assets=$assets"
+          echo "code=$code crates=$crates sound=$sound"
+          echo "assets=$assets"
           echo "code=$code" >> "$GITHUB_OUTPUT"
           echo "crates=$crates" >> "$GITHUB_OUTPUT"
           echo "sound=$sound" >> "$GITHUB_OUTPUT"

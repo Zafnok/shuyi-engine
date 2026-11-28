@@ -235,20 +235,22 @@ fn same(what: &str, first: &[Outcome], second: &[Outcome]) {
 /// Every format of [`registry`] on `input`, twice: alone (at
 /// `a.<its first extension>`), then inside [`fixtures`] for the formats
 /// that read the files a file names. Every input goes through every format.
+/// Returns how many decodes one pass made.
 ///
 /// # Panics
 ///
 /// When a format panics, or the two passes differ: each sniff, and each
 /// decode's success or errors, must be the same.
-pub fn formats(input: &[u8]) {
-    formats_in(registry(), input);
+pub fn formats(input: &[u8]) -> usize {
+    formats_in(registry(), input)
 }
 
 /// [`formats`] over `registry`.
-pub(crate) fn formats_in(registry: &Formats, input: &[u8]) {
+pub(crate) fn formats_in(registry: &Formats, input: &[u8]) -> usize {
     let first = pass(registry, input);
     let second = pass(registry, input);
     same("formats", &first, &second);
+    first.len()
 }
 
 #[cfg(test)]
