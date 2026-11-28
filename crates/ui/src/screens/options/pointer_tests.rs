@@ -178,3 +178,30 @@ fn a_yes_no_question_and_the_volume_box_take_no_pointer() {
     assert!(s.typing().is_some());
     assert_eq!(s.focus(&c), "options.row.music_volume");
 }
+
+/// A click on a row's hit, painted or not: the frame `buf` showed.
+fn clicked_row(buf: &GlyphBuffer, row: usize, actions: &[Action]) -> FrameInput {
+    let input = pointer(buf, ROWS, grid_item(row, 0), How::Click);
+    FrameInput::new(actions.to_vec(), 0.0, vec![]).with_pointer(input.pointer().copied())
+}
+
+#[test]
+fn a_click_that_opens_a_question_or_a_screen_ends_the_frames_input() {
+    let mut c = ctx();
+    let mut s = OptionsScreen::new(toy::option_rows);
+    let buf = painted(&s, &c);
+    // Restore defaults clicked, then Confirm in the same frame: the
+    // question stays open, as after a Confirm key.
+    s.update(&mut c, &clicked_row(&buf, 11, &[Action::Confirm]));
+    assert_eq!(s.asking(), Some("options.question.restore"));
+    assert_eq!(s.message(), None);
+    // While it is open, a click on a row under it does nothing.
+    let speed = c.settings().text_speed;
+    s.update(&mut c, &clicked_row(&buf, 0, &[]));
+    assert_eq!(c.settings().text_speed, speed);
+    assert_eq!(s.asking(), Some("options.question.restore"));
+    // The Key bindings row, the ninth, opens its screen.
+    let mut s = OptionsScreen::new(toy::option_rows);
+    let t = s.update(&mut c, &clicked_row(&buf, 8, &[]));
+    assert!(matches!(t, Transition::Push(_)), "{t:?}");
+}

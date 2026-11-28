@@ -1146,7 +1146,8 @@ impl<G: GameData> OptionsScreen<G> {
             let choice = ask.point(Some(pointer), &mut ctx.audio)?;
             return Some(self.leave_with(ctx, choice));
         }
-        if self.asking.is_some() || self.typing.is_some() {
+        // (The volume box takes the frame before the pointer: `update`.)
+        if self.asking.is_some() {
             return None;
         }
         let keys: Vec<_> = self.rows(ctx).iter().map(|r| r.key).collect();

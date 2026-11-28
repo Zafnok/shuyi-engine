@@ -186,7 +186,7 @@ impl ListCursor {
         if rows == 0 || self.len <= rows_shown.max(1) {
             return false;
         }
-        let down = rows > 0;
+        let down = rows.is_positive();
         if self.scroll == Scroll::Centred {
             let before = self.focus;
             for _ in 0..rows.unsigned_abs() {
@@ -512,6 +512,11 @@ mod tests {
             !ListCursor::new(1).scroll_by(1, 0, all),
             "one row fits any box"
         );
+        // A centred list that fits keeps its focus too.
+        let mut c = ListCursor::new(3).scrolling(Scroll::Centred);
+        assert!(!c.scroll_by(1, 3, all));
+        assert!(!c.scroll_by(2, 4, all));
+        assert_eq!(c.focus(), 0);
     }
 
     proptest! {

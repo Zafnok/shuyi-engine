@@ -617,6 +617,7 @@ mod tests {
         assert_eq!(at(21, 5), item(0, 0));
         assert_eq!(at(78, 5), item(0, 0));
         assert_eq!(at(20, 5), None, "the border");
+        assert_eq!(at(79, 5), None, "the right border");
         assert_eq!(at(48, 5), item(0, 1));
         assert_eq!(at(57, 5), item(0, 2));
         assert_eq!(at(56, 5), item(0, 0), "the space before the arrow");
