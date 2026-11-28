@@ -86,8 +86,11 @@ worktrees of the game's git repository, each with `--json` (an answer
   (no build in N days, 3 by default): in `debug`, `release`, a triple's
   `<triple>/<profile>` and the web build's, never in a folder holding
   cargo's `.rustc_info.json` (another build's target folder).
-  `--stale-hashes` also deletes the older hashes of a crate in `deps/`,
-  and `--merged` all of `target/` of a merged branch's worktree.
+  `--stale-hashes` also deletes the older hashes of a crate (in `deps/`,
+  or its units' folders `build/<package>/<hash>/` of cargo 1.100's
+  build-dir layout), and `--merged` all of `target/` of a merged
+  branch's worktree. A profile folder of either layout is read, and its
+  last build is its newest fingerprint (ticket 3457).
   `result` is a line per worktree (`worktrees`), the counts (`idle`,
   `kept`, `freed` in bytes, `skipped`, `stale`), `dry_run`, `notes` and
   `summary` ([ADR-0121](adr/0121-a-worktrees-build-output-kept-compressed-and-trimmed.md)).
