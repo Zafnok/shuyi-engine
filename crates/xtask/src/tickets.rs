@@ -21,7 +21,9 @@
 //! done fails. And the ticket a PR moves to `done/` (ticket 2059) warns on a
 //! line of its completion notes that promises later work and names no ticket,
 //! and fails when its body names a `game#NNNN` and no `Game:` line says which
-//! game PR or ticket adopts it.
+//! game PR or ticket adopts it. It also fails when its completion notes
+//! have no `Follow-ups:` line naming the tickets it leaves, or saying
+//! `Follow-ups: none` (ticket 3549).
 //!
 //! An open `feature` or `infra` ticket of effort `high` or above has an
 //! estimate of its size, and past 1,000 lines a split point; the PR's done
@@ -221,6 +223,7 @@ pub fn run(repo_root: &Path, pr: Option<Pr>, base: Option<&str>, game: &GameSour
                         .filter_map(|t| t.fields.id.as_deref())
                         .collect();
                     report.warnings.extend(check_prose_follow_ups(done, &known));
+                    report.errors.extend(check_follow_ups_line(done, &known));
                     report.errors.extend(check_game_adopter(done));
                     if let Err(e) = size_line(&done.fields.body) {
                         report.errors.push(format!("{}: {e}", done.display_path));
@@ -1132,7 +1135,8 @@ fn names_a_ticket(text: &str, known: &HashSet<&str>) -> bool {
 /// A warning for each line or bullet of a done ticket's completion notes
 /// that promises later work in one of [`FOLLOW_UP_PHRASES`] and names no
 /// ticket (ticket 2059). `known` is every ticket id of this repository. A
-/// line or bullet that starts `No ticket: <why>` passes.
+/// line or bullet that starts `No ticket: <why>` passes, and so does the
+/// `Follow-ups:` line, which [`check_follow_ups_line`] reads.
 fn check_prose_follow_ups(ticket: &Ticket, known: &HashSet<&str>) -> Vec<String> {
     let mut warnings = Vec::new();
     for (line, unit) in notes_units(&ticket.fields.body, ticket.fields.body_line) {
@@ -1142,6 +1146,7 @@ fn check_prose_follow_ups(ticket: &Ticket, known: &HashSet<&str>) -> Vec<String>
         if bare
             .strip_prefix(NO_TICKET)
             .is_some_and(|why| !why.trim().is_empty())
+            || bare.starts_with(FOLLOW_UPS)
             || names_a_ticket(&unit, known)
         {
             continue;
@@ -1157,6 +1162,35 @@ fn check_prose_follow_ups(ticket: &Ticket, known: &HashSet<&str>) -> Vec<String>
         }
     }
     warnings
+}
+
+/// The mark of the line that lists a done ticket's follow-ups (ticket 3549).
+const FOLLOW_UPS: &str = "Follow-ups:";
+
+/// What follows [`FOLLOW_UPS`] when a ticket leaves nothing to do.
+const NO_FOLLOW_UPS: &str = "none";
+
+/// An error when a done ticket's completion notes have no `Follow-ups:` line
+/// that names the tickets it leaves (ids of `known`, or `game#NNNN`) or says
+/// `Follow-ups: none` (ticket 3549, `work-ticket` §5.2). The line is there
+/// even when nothing follows, so its absence is never read as "none".
+fn check_follow_ups_line(ticket: &Ticket, known: &HashSet<&str>) -> Option<String> {
+    let lists = |line: &str| {
+        let rest = line[FOLLOW_UPS.len()..].trim();
+        let none = rest.get(..NO_FOLLOW_UPS.len()).is_some_and(|word| {
+            word.eq_ignore_ascii_case(NO_FOLLOW_UPS)
+                && !rest[NO_FOLLOW_UPS.len()..].starts_with(char::is_alphanumeric)
+        });
+        none || names_a_ticket(rest, known)
+    };
+    let body = &ticket.fields.body;
+    (!notes_lines(body, FOLLOW_UPS).into_iter().any(lists)).then(|| {
+        format!(
+            "{}: no `{FOLLOW_UPS}` line in its completion notes names the tickets it leaves; \
+             write `{FOLLOW_UPS} NNNN, MMMM` or `{FOLLOW_UPS} {NO_FOLLOW_UPS}` (work-ticket §5)",
+            ticket.display_path
+        )
+    })
 }
 
 /// What follows `Game:` when the game takes nothing from a ticket.
@@ -1953,6 +1987,7 @@ README.md
             "No ticket: the crash was the runner's, and it is gone.\n",
             "- No ticket: rare enough to leave for now.\n",
             "1. No ticket: never seen again, so not yet worth one.\n",
+            "Follow-ups: none.\n",
         ] {
             assert!(follow_ups(notes).is_empty(), "{notes}");
         }
@@ -2032,6 +2067,45 @@ README.md
         );
     }
 
+    // -- the Follow-ups: line --
+
+    fn follow_ups_line(notes: &str) -> Option<String> {
+        let known: HashSet<&str> = ["2061", "2106"].into();
+        check_follow_ups_line(&done_with_notes(notes), &known)
+    }
+
+    #[test]
+    fn a_done_ticket_needs_a_follow_ups_line_even_when_none_follow() {
+        let error = follow_ups_line("Done.\n").expect("no Follow-ups: line");
+        assert!(error.contains("`Follow-ups:` line"), "{error}");
+        for notes in [
+            "Done.\n\nFollow-ups: none.\n",
+            "Follow-ups: None\n",
+            "- Follow-ups: none, the lint covers it all.\n",
+            "Follow-ups: 2061.\n",
+            "Follow-ups: game#1252 moves the pin.\n",
+        ] {
+            assert_eq!(follow_ups_line(notes), None, "{notes}");
+        }
+        for not_enough in [
+            "Follow-ups:\n",
+            "Follow-ups: nonetheless later.\n",
+            "Follow-ups: a ticket for the crash.\n",
+            "Follow-ups: 9999.\n",
+            "Follow-up: none.\n",
+            "No follow-ups.\n",
+        ] {
+            assert!(follow_ups_line(not_enough).is_some(), "{not_enough}");
+        }
+    }
+
+    #[test]
+    fn a_follow_ups_line_outside_the_notes_does_not_count() {
+        let mut t = ticket("2106", Folder::Done, "done", &[]);
+        t.fields.body = "# X\n\nFollow-ups: none.\n\n## Completion notes\n\nDone.\n".to_string();
+        assert!(check_follow_ups_line(&t, &HashSet::new()).is_some());
+    }
+
     #[test]
     fn run_checks_the_prs_done_ticket_only() {
         let root = make_temp_tickets_dir("run-pr-ticket");
@@ -2039,7 +2113,7 @@ README.md
             .replace("blocked_by: [\"2102\", \"game#1131\"]", "blocked_by: []")
             .replace("status: todo", "status: done")
             .replace("completed:", "completed: 2026-11-11")
-            + "\nFor game#1245.\n\n## Completion notes\n\nThe rest later.\n";
+            + "\nFor game#1245.\n\n## Completion notes\n\nThe rest later.\n\nFollow-ups: none.\n";
         fs::write(root.join("tickets/done/2106-x.md"), &done).unwrap();
         fs::write(
             root.join("tickets/done/2107-y.md"),
