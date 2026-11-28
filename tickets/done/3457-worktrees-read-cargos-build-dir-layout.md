@@ -5,10 +5,10 @@ type: bug
 milestone: MVP
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: todo
+status: done
 blocked_by: []
 nick_input: none
-completed:
+completed: 2026-11-28
 ---
 
 # 3457 — trim-targets and seed-target read the build-dir layout cargo 1.100 builds in
@@ -74,15 +74,9 @@ None.
   package in the new layout are its `build/<package>/<hash>/` folders
   that no build read in `idle_days`, keeping the newest-read one, as
   `deps/` does today; the old `deps/` rule stays for an old `target/`.
-- `crates/cli/src/worktrees/seed.rs`: seed the new layout:
-  `build/<package>/<hash>/out/` of a third-party unit hard-linked, its
-  `fingerprint/` copied (the same rename-into-place rule as today, so a
-  unit is never fresh with half a fingerprint), the units of path
-  packages left out as today. A donor with both layouts seeds both, or
-  only the new one: decide, and say it in the module's doc comment.
-  `FOLDERS` and `LINKED` gain the new names.
-- The seed's report counts the same things; `trim-targets --help`,
-  `seed-target --help`, the module doc comments and
+- The seed (`crates/cli/src/worktrees/seed.rs`, `seed-target --help`):
+  moved to 3461 at this ticket's **Split:** line.
+- `trim-targets --help`, the module doc comments and
   `skills/shuyi-worktrees/SKILL.md` ("Where it looks") name the new
   layout.
 - No API break: the public items keep their names and types; a new
@@ -132,17 +126,18 @@ ticket and land the trim first.
 
 ## Acceptance criteria
 
-- [ ] On a `target/` built by the pinned cargo, `trim-targets --dry-run`
+- [x] On a `target/` built by the pinned cargo, `trim-targets --dry-run`
       reports each worktree's real last build, keeps one built within
       `--idle-days`, reports a running build, and lists the
       `incremental/` it would delete.
-- [ ] A worktree seeded from a new-layout donor compiles no third-party
-      crate on its first build (`cargo build -v` shows `Fresh` for them).
-- [ ] An old-layout `target/` is still trimmed and seeded as before.
-- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
-- [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
-- [ ] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).
-- [ ] All gates in the `run-gates` skill pass.
+- [x] A worktree seeded from a new-layout donor compiles no third-party
+      crate on its first build (`cargo build -v` shows `Fresh` for them):
+      moved to 3461 with the seed, and checked by hand there (notes).
+- [x] An old-layout `target/` is still trimmed and seeded as before.
+- [x] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [x] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
+- [x] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -153,5 +148,60 @@ ticket and land the trim first.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done,
-deviations, follow-up tickets created, notes for Nick.)*
+- **What was done.** A new private module
+  `crates/cli/src/worktrees/layout.rs` tells cargo's two layouts of a
+  profile folder apart: the old one (`deps/`, `.fingerprint/`) and the
+  build-dir layout of cargo 1.100 (`build/<package>/<hash>/` with
+  `fingerprint/`, `out/` and a build script's `run/`). `trim.rs` finds a
+  profile folder of either (`layout::is_profile`), and its last build is
+  the newest file of either kind of fingerprint folder; `locked` and
+  `incremental_dirs` work unchanged. `--stale-hashes` also deletes, per
+  package, the units `build/<package>/<hash>/` whose newest file was
+  last read before the cutoff, keeping the newest-read one (cargo reads
+  each unit's fingerprint on every build, Fresh or not), and removes the
+  emptied folders; the `deps/` rule is unchanged. `is_link` and
+  `subdirs` moved from `trim.rs` to `layout.rs`.
+- **Checked on the machine's real worktrees** (2026-11-28, with this
+  branch's `xtask.exe`, at `main`'s `69ee7980` plus this change): `cargo
+  xtask trim-targets --dry-run` gave 47 worktrees `built N hours ago`,
+  one `locked (a cargo build is running)`, and `never built` only for
+  the 50 whose `target/` holds no fingerprint (0 to 81 MB, emptied by an
+  earlier `--merged`); before, all 115 read `never built`. With
+  `--idle-days 0` it listed each new-layout worktree's
+  `debug\incremental` (762 MB to 11.4 GB each), and would free 280.3 GB.
+- **Deviation: split at the ticket's Split: line.** The whole change
+  measured 1,324 counted lines, past the 900 of **Split:**, so the seed
+  (steps 5 to 7 for `seed.rs`) moved to 3461, written in this PR, and
+  this PR lands the trim. The seed's code and tests are done, on the
+  branch `t3461-seed-target-build-dir-layout`, stacked on this one.
+  Checked by hand before the split: seeded from the main checkout, the
+  seed linked 204 files (228 MiB) of the new layout instead of 19 GB of
+  the old; a worktree seeded from one that had built `--bin xtask -p
+  xtask -p shuyi-cli --bin shuyi`, then built the same, compiled only
+  the workspace's 7 crates, with 87 units Fresh.
+- **Deviation: the `.rustc_info.json` mark.** Cargo 1.100 still writes
+  it at a target folder's top (checked on a new crate), so the rule that
+  a folder holding it is another build's target folder stands.
+- **Step 4** ran from this worktree on the other worktrees, as above.
+- **The integration test** of the Tests required: no real-cargo test of
+  the trim or the seed existed to move, so none was added (the
+  checks by hand above stand for it).
+- Behaviour: shuyi-cli: `trim-targets` (and `cargo xtask trim-targets`)
+  finds the profile folders of a `target/` built by cargo 1.100: a
+  worktree built in that layout reads `built N hours ago` or `idle (last
+  build N days ago)` instead of `idle (never built)`, is `locked` while
+  a build runs there, and loses its `incremental/` when idle.
+- Behaviour: shuyi-cli: `--stale-hashes` also deletes a package's older
+  units `build/<package>/<hash>/`, and its line says where:
+  `stale hash file(s) in build/`, `in deps/` or `in deps/ and build/`.
+- No break: no public item changed (`layout` is private).
+- Guides: none, `docs/guides/` names no module of `worktrees`, and the
+  new one is private to it.
+- Book: none, the book names `trim-targets` only as a command
+  (`quick-start.md`), and no public API changed.
+- Skills: `skills/shuyi-worktrees/SKILL.md` updated (its step 4 and
+  "Where it looks").
+- Game: game#1274 adopts it, once 3458 and 3461 land; the game's
+  `docs/engine` and its copy of the skill name `trim-targets` only as a
+  command (`gh search code --repo Zafnok/visions-of-shuyi 'stale hash'`
+  and `'trim-targets'`), and no game code reads its lines.
