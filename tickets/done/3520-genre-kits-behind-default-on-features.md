@@ -350,6 +350,14 @@ reads `API_CRATES`, which this ticket fills).
   dev-dependency on itself names its kits, so `cargo test
   --no-default-features` already runs every kit's tests, and
   `--features` over four packages would only repeat that.
+- `cargo test -p shuyi-ui --no-default-features --features toy` (Tests
+  required) doesn't build, on `main` too (checked on `b5f697ce`):
+  `frame/raster/card/tests.rs` names `Vec` and `String` without the
+  `alloc` prelude. The no-std gate's host test hides it, since
+  `shuyi-platform`'s dev-dependency names `link`, which turns `std` on
+  for the whole run. Ticket 3558 fixes both. With `std`, `cargo test -p
+  shuyi-ui --no-default-features --features std,toy` passes and runs 262
+  unit tests of `grid` and `dialogue`.
 - No `[package.metadata.docs.rs]` list: 2842 is not done, so nothing to
   do here; 2842's clause now says the features are in `API_CRATES`.
 
@@ -435,6 +443,6 @@ Book: `site/content/learn/book/games-and-screens.md`, *Modules*, says what the k
 
 Skills: none, no schema, template, format or problem code changes; the templates use `shuyi` with its defaults.
 
-Follow-ups: none
+Follow-ups: 3558
 
 Nick: nothing to decide. A game that keeps `shuyi`'s defaults sees no change; the game, which turns the defaults off, names the kits in its pin-move PR, which follows this one.
