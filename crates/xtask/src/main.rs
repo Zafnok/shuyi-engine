@@ -281,9 +281,11 @@ usage:
       target/tutorial and target/skill-examples*. With --merged, all of
       target/ of a worktree whose branch is merged into origin/main or whose
       PR is merged (`gh`). With --stale-hashes (ticket 2092), also the older
-      hashes of a crate in those profile folders' deps/ that no build read in
-      the N days before the worktree's last build, keeping the newest-read
-      one; skipped, said in the summary, where last-access updates are off.
+      hashes of a crate in those profile folders (in deps/, or its units'
+      folders build/<package>/<hash>/) that no build read in the N days
+      before the worktree's last build, keeping the newest-read one;
+      skipped, said in the summary, where last-access updates are off. A
+      profile folder is read in either of cargo's layouts (ticket 3457).
       With --dry-run, list each with its target's size and delete nothing.
       With --log, write the lines to <file> instead of stdout (the background
       trim after `gates --fast`, ADR-0167).

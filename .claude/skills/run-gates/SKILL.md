@@ -144,7 +144,8 @@ deleting `shuyi-trim/stamp` there makes the next run start it again.
 `--dry-run` to see each worktree's `target/` size and what it would
 delete, `--idle-days N`, `--merged` to empty all of `target/` of an
 idle worktree whose branch or PR is merged, and `--stale-hashes` to
-delete, in those profile folders' `deps/`, the older hashes of a crate
+delete, in those profile folders (`deps/`, or a unit's folder in
+`build/<package>/`), the older hashes of a crate
 not read in the N days before the worktree's last build (ticket 2092,
 [ADR-0123](../../../docs/adr/0123-stale-hashes-in-deps-read-by-last-access-against-the-last-build.md);
 skipped, and said, where Windows doesn't update last access). Git Bash's
