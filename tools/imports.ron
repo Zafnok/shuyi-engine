@@ -246,8 +246,11 @@
         ),
         (
             path: "shuyi::ui::RawInputEvent",
-            in: ["examples/hello-grid/tests/it"],
-            why: "the backend's raw input, which a test feeds the Harness to press what a player presses",
+            in: [
+                "examples/hello-grid/tests/it",
+                "templates/shuyi-default/stages/top-down-grid/crates/game/tests/stage.rs",
+            ],
+            why: "the backend's raw input, which a test feeds the Harness to press what a player presses (a press and a release apart, which `Harness::click` never gives)",
         ),
         // The platform's start types beside the prelude's.
         (

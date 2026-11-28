@@ -186,9 +186,11 @@ function hands that to `check` as the file's error.
 ## The screen
 
 The stage screen holds the rules' state and sends commands:
-`UiAction::Right` becomes `Command::Step(Dir::Right)`. It keeps the
-commands and events it sent, for its tools. It never moves a piece
-itself.
+`UiAction::Right` becomes `Command::Step(Dir::Right)`. A click on one
+of the four tiles beside your piece (`GridSkin::tile_at`, a press and a
+release on the same tile) sends the same `Command::Step`, so a stage
+played with the pointer keeps the same record. It keeps the commands
+and events it sent, for its tools. It never moves a piece itself.
 
 What it shows is plain data, and a skin paints it:
 

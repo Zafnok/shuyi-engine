@@ -40,7 +40,6 @@ use shuyi::prelude::text::StyledText;
 use shuyi::prelude::*;
 use shuyi::ui::debug::gizmo::Gizmos;
 use shuyi::ui::frame::Palette;
-use shuyi::ui::input::PointerInput;
 
 use crate::Data;
 
@@ -342,8 +341,8 @@ impl StageScreen {
 
     /// The tile this frame's pointer clicked: a release whose press began
     /// on the same tile.
-    fn clicked(&self, pointer: Option<&PointerInput>) -> Option<Pos> {
-        let pointer = pointer.filter(|p| p.released)?;
+    fn clicked(&self, input: &FrameInput<UiAction>) -> Option<Pos> {
+        let pointer = input.pointer().filter(|p| p.released)?;
         let at = self.tile_at(pointer.at)?;
         (self.tile_at(pointer.down_at?)? == at).then_some(at)
     }
@@ -361,7 +360,7 @@ impl Screen<Data> for StageScreen {
     }
 
     fn update(&mut self, ctx: &mut Ctx<Data>, input: &FrameInput<UiAction>) -> Transition<Data> {
-        if let Some(tile) = self.clicked(input.pointer()) {
+        if let Some(tile) = self.clicked(input) {
             if self.stage.outcome().is_some() {
                 return Transition::Replace(Box::new(StageScreen::new(ctx)));
             }

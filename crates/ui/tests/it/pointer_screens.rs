@@ -1,7 +1,7 @@
 //! The pointer on the engine's other screens in the toy, through the
-//! Harness (ticket 2409): the options rows, the question asked on leaving
-//! them, the layout picker, the Key bindings table and the profiles
-//! screen, each clicked against the keys that do the same.
+//! Harness (tickets 2409 and 2418): the options rows, the question asked
+//! on leaving them, the layout picker, the Key bindings table and the
+//! profiles screen, each clicked against the keys that do the same.
 
 use shuyi_platform::harness::Harness;
 use shuyi_ui::frame::{Hit, WidgetKey, grid_item};
@@ -218,7 +218,7 @@ fn a_click_on_a_second_slot_then_a_key_puts_the_key_there() {
 }
 
 #[test]
-fn a_click_on_the_switchs_controller_side_shows_it() {
+fn a_click_on_the_controller_side_of_the_switch_shows_it() {
     let mut h = key_bindings_clicked();
     let rows = key_bindings(&h).view(h.ctx()).rows().count();
     click(&mut h, WidgetKey::default(), grid_item(rows + 1, 1));

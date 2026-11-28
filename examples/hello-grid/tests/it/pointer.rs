@@ -1,4 +1,4 @@
-//! Hello, Grid's stage played with the pointer (ticket 2409): the cursor
+//! Hello, Grid's stage played with the pointer (ticket 2418): the cursor
 //! follows it over the map, a click does what Confirm does, and a turn or
 //! a whole stage played with it sends the same commands as by keys, in
 //! the glyph look and in the tile look.

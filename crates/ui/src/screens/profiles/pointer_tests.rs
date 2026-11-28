@@ -1,4 +1,4 @@
-//! The profiles screen and the pointer (ticket 2409): the painter's hit
+//! The profiles screen and the pointer (ticket 2418): the painter's hit
 //! areas, hover and a click on the rows, and a box open over them that
 //! takes the pointer alone.
 
