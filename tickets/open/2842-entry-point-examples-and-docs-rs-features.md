@@ -2,7 +2,7 @@
 id: "2842"
 title: Every entry-point type has a tested example, and docs.rs shows every public feature
 type: infra
-milestone: After MVP
+milestone: MVP
 model: sonnet-5 / gpt-6.1-terra
 effort: high
 status: todo
@@ -63,9 +63,7 @@ the engine (2026-11-23) found this, and this ticket checked it again:
   link beside its `/api/` link (2802, done). The links would point at
   pages missing half the API.
 
-The milestone is After MVP, as the audit's tickets are. Nick decides in
-3528 which of them join the MVP; if this one does, it becomes a blocker
-of 2005 there.
+The milestone is MVP: Nick put it in the MVP on 2026-11-28 (`docs/decisions.md`, 2026-11-28, *the first release's guards*), and 2005 waits for it.
 
 ## Nick input
 

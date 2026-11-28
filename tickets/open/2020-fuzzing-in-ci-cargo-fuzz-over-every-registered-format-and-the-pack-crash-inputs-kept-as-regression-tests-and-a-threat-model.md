@@ -2,7 +2,7 @@
 id: "2020"
 title: "Fuzzing in CI: cargo-fuzz over every registered format, the pack and the script sandbox, crash inputs kept as regression tests, and a threat model for untrusted files"
 type: infra
-milestone: After MVP
+milestone: MVP
 model: opus-5.5 / gpt-6.1-sol
 effort: high
 status: todo
@@ -69,9 +69,8 @@ variables, call and expression depth). Its tests
 hand, and its one property test varies the view, not the source.
 Nothing feeds it random text.
 
-**When:** the milestone stays After MVP. Whether this ticket, or a
-first slice of it, moves before 2005 publishes the loaders is Nick's
-call in 3528 (question 6).
+**When:** MVP. Nick put it in the MVP on 2026-11-28 (`docs/decisions.md`, 2026-11-28, *the first release's guards*), and 2005 waits for it. If this ticket is split, only its first
+part joins the MVP and 2005's `blocked_by`; the rest is After MVP.
 
 **Why it matters:**
 

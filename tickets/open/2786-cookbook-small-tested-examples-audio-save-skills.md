@@ -2,7 +2,7 @@
 id: "2786"
 title: A cookbook of about 25 small tested examples, one task each, and shuyi-audio and shuyi-save skills in the pack
 type: feature
-milestone: After MVP
+milestone: MVP
 model: sonnet-5 / gpt-6.1-terra
 effort: high
 status: todo
@@ -55,6 +55,8 @@ A cookbook is a different shape from the book: one file per task, under
 about 120 lines, which a reader or an agent copies whole. 3412 indexes
 `examples/` for search, and 2843 can show these files to people as
 how-to pages.
+
+**Milestone:** MVP. Nick put it in the MVP on 2026-11-28 (`docs/decisions.md`, 2026-11-28, *the first release's guards*), and 2005 waits for it.
 
 ## Nick input
 

@@ -2,7 +2,7 @@
 id: "3518"
 title: "A throwaway module built outside the workspace uses the extension API before it freezes, and an ADR decides how the extension traits are versioned"
 type: infra
-milestone: After MVP
+milestone: MVP
 model: opus-5.5 / gpt-6.1-sol
 effort: high
 status: todo
@@ -67,13 +67,13 @@ building it costs one step in the existing `modules` job. It is still
 throwaway in the sense that it is never published, never an engine
 feature, and nothing in a game uses it.
 
-Whether this ticket and the tickets it files come before the first
-release is Nick's call in 3528 (the release's guards). This ticket does
-not add itself to 2005's `blocked_by`.
+The milestone is MVP: Nick put it in the MVP on 2026-11-28 (`docs/decisions.md`, 2026-11-28, *the first release's guards*), and 2005 waits for it. Each friction ticket it files that
+breaks the API goes in 2005's `blocked_by` too, with milestone MVP;
+the others are After MVP.
 
 ## Nick input
 
-`None.` The question of whether it blocks the release is in 3528.
+`None.`
 
 ## Scope
 
@@ -153,10 +153,10 @@ not add itself to 2005's `blocked_by`.
   not, nothing to do (2526 tests `shuyi add --path` on
   `tools/outside-module/probe-module` and reads the engine versions it
   supports as this ADR says).
-- **Either order with 3528:** if 3528 is done, each friction ticket that
-  breaks the API goes where Nick's answer puts it (2005's `blocked_by`,
-  or After MVP); if not, they are filed After MVP, and the completion
-  notes list them for 3528's answer to place.
+- **Friction tickets:** each one that breaks the API is filed with
+  milestone MVP and added to 2005's `blocked_by` (Nick's answer of
+  2026-11-28); each one that doesn't is After MVP. The completion
+  notes list them, each saying whether it breaks the API.
 - **Either order with 3519:** if 3519 is done, the throwaway outside
   module also adds one module tool (`ModuleTool`, through
   `GameTools::module_tools`) and one option row (`Install::option_row`),
@@ -176,7 +176,6 @@ not add itself to 2005's `blocked_by`.
 - A golden row for the probe's format. It is not an engine format, so
   ADR-0007's fixture rule doesn't apply.
 - Publishing the probe, or naming it in `docs/modules.ron`.
-- Adding this ticket to 2005's `blocked_by`: 3528 decides that.
 
 **Estimated size:** about 1,100 lines (code 500, tests 250, docs 350).
 

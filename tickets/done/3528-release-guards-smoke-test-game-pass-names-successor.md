@@ -5,10 +5,10 @@ type: decision
 milestone: After MVP
 model: opus-5.5 / gpt-6.1-sol
 effort: medium
-status: todo
+status: done
 blocked_by: []
 nick_input: decision
-completed:
+completed: 2026-11-28
 ---
 
 # 3528 — Nick decides the first release's guards
@@ -256,16 +256,16 @@ time, in these words. Before asking, re-check each number in
 
 ## Acceptance criteria
 
-- [ ] `docs/decisions.md` has the six answers in Nick's words.
-- [ ] Each yes has its follow-up ticket, its edit, or Nick's steps in
+- [x] `docs/decisions.md` has the six answers in Nick's words.
+- [x] Each yes has its follow-up ticket, its edit, or Nick's steps in
       the PR body; each no is recorded with nothing else changed.
-- [ ] Every ticket picked in question 6 has `milestone: MVP` and is in
+- [x] Every ticket picked in question 6 has `milestone: MVP` and is in
       2005's `blocked_by`; every ticket not picked still says After
       MVP, and no open ticket still says "Nick decides in 3528".
-- [ ] `AGENTS.md` rule 12 changed only if Nick allowed a PR to
+- [x] `AGENTS.md` rule 12 changed only if Nick allowed a PR to
       RustSec, and then only for our own crates' advisories.
-- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
-- [ ] All gates in the `run-gates` skill pass.
+- [x] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -274,5 +274,54 @@ time, in these words. Before asking, re-check each number in
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done,
-deviations, follow-up tickets created, notes for Nick.)*
+Asked Nick on 2026-11-28 (`ask-nick`); his answers, verbatim, are in
+`docs/decisions.md`, *2026-11-28: the first release's guards*.
+
+- **Re-checked on the day:** 2524 was done (2026-11-24), so it left
+  question 6 and question 1's "No" option, and the rest of the eval is
+  2525. The blank template had 213 code lines by 2512's count, under the
+  cap of 220. RustSec's contributing page lists a PR or an issue and
+  **no email**, so question 4's email option was dropped (a deviation).
+- **Question 1, yes, every release:** 3457 (the smoke test, its skill
+  and *Before a release* in `docs/releasing.md`), MVP, in 2005's
+  `blocked_by`; and a line in 2005's sign-off.
+- **Question 2, a machine check:** 3551 (`cargo xtask game-green`, the
+  release reads the game's status), MVP, in 2005's `blocked_by`, blocked
+  by game#1426 (the game's CI sets a `visions-of-shuyi` status on its
+  pinned engine commit). They are linked both ways. Nick's token setup is
+  in game#1426's *Nick input*.
+- **Question 3:** answered on 2026-11-24, skipped.
+- **Question 4, GitHub advisory only:** Nick asked first whether RustSec
+  minds small, AI-written crates, then asked for the written policies.
+  A subagent read RustSec's CONTRIBUTING, README and contributing page,
+  GitHub's advisory-database README and docs, the RustSec synchronizer,
+  and the Rust Foundation's post of 2026-06-16. They are summarized in
+  the decision. Nick chose no RustSec filing until the engine has users
+  and stars. `AGENTS.md` rule 12 is unchanged. 3512 is not done, so its
+  clauses now say GHSA only, and the skill doesn't exist yet.
+- **Question 5, nobody:** no successor and no second owner, so there
+  are no clicks for Nick. For the list of accounts he allowed service
+  names only, with no username or email. That is 2869
+  (`docs/continuity.md`). A deviation: 2849 already planned the file,
+  so it was taken out of 2849, along with 2849's successor step. 2016's
+  continuity bullet was narrowed to Nick's limit. 2869 also rewrites the
+  row clauses of 2525, 2806, 2807, 3051 and 2005 to that limit.
+- **Question 6, all four groups:** 3511, 3512, 3442, 3518, 3520, 2020
+  (its first part, if split), 2035, 2847, 2842, 2843 and 2786 are now
+  `milestone: MVP` and in 2005's `blocked_by`. Each one's "Nick
+  decides in 3528" line now says so. 2847 wasn't in the question's
+  words, but its ticket put its place here, so it was offered within
+  *Drift and bad files* (a deviation). 3518 is not done, so its clause
+  now says that its friction tickets that break the API are MVP and in
+  2005's `blocked_by`, and the others are After MVP. 3526 is not done,
+  and its clause now says 3528 moved none of its six tickets.
+- **Settled:** the clauses naming 3528 in 3512, 3518, 3526, 3529 and
+  2849.
+- Nick's steps for the PR body: none in this repository. game#1426's
+  token setup is done when that ticket is worked.
+
+Game: game#1426, written in `Zafnok/visions-of-shuyi`; that PR merges
+first, since 3551's `blocked_by` names it.
+
+Book: none, a decision with no change to the API or to what a game
+writes.
