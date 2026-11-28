@@ -65,15 +65,44 @@ fn matching() -> Terms {
 }
 
 #[test]
-fn options_read_out_or_check() {
+fn options_read_out_plain_or_check() {
     let args = |list: &[&str]| list.iter().map(|a| (*a).to_owned()).collect::<Vec<_>>();
+    let write = |out: Option<&str>, plain: Option<&str>| {
+        Some(Options::Write {
+            out: out.map(PathBuf::from),
+            plain: plain.map(PathBuf::from),
+        })
+    };
     assert_eq!(Options::parse(&args(&["--check"])), Some(Options::Check));
     assert_eq!(
         Options::parse(&args(&["--out", "site/public/api"])),
-        Some(Options::Out(PathBuf::from("site/public/api")))
+        write(Some("site/public/api"), None)
+    );
+    assert_eq!(
+        Options::parse(&args(&["--plain", "listings"])),
+        write(None, Some("listings"))
+    );
+    assert_eq!(
+        Options::parse(&args(&["--plain", "p", "--out", "o"])),
+        write(Some("o"), Some("p"))
     );
     assert_eq!(Options::parse(&args(&["--out"])), None);
+    assert_eq!(Options::parse(&args(&["--out", "o", "--plain"])), None);
+    assert_eq!(Options::parse(&args(&["--out", "a", "--out", "b"])), None);
     assert_eq!(Options::parse(&args(&["--check", "--out", "x"])), None);
+    assert_eq!(Options::parse(&args(&[])), None);
+}
+
+#[test]
+fn the_plain_listing_is_its_lines_as_they_are() {
+    let listing = listing();
+    let text = plain(&listing);
+    assert_eq!(text.lines().collect::<Vec<_>>(), listing);
+    assert!(text.ends_with('\n'));
+    // No header and no doc sentence.
+    assert!(!text.starts_with('#'));
+    assert!(!text.contains(" // "));
+    assert_eq!(plain(&[]), "");
 }
 
 #[test]

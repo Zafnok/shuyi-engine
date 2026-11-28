@@ -742,6 +742,12 @@ and its deprecation from rustdoc's JSON. It needs the `api` job's nightly
 and `cargo-public-api` (the consts in `crates/xtask/src/api.rs`), which
 pages.yml installs.
 
+After it, `cargo xtask changes` writes the change feed into
+`public/changes/` from the live site's feed and the listings
+`api-text --plain` wrote (ticket 3455); `llms.txt` links it under
+*Changes*. What it holds:
+[`docs/change-feed.md`](../docs/change-feed.md).
+
 Appendix A's table, *Coming from another engine*, is drawn from
 [`data/engine-terms.toml`](data/engine-terms.toml) by the `engine_terms`
 shortcode: a row per term, and beside the rows the names agents guess

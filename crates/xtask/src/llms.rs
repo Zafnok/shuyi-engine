@@ -313,15 +313,20 @@ fn write_site(root: &Path, public: &Path, written: &Written, out: &mut Outcome) 
         released: &released(public),
     });
     out.errors.extend(write(&public.join("llms.txt"), &llms));
-    let api_built = public.join("api").is_dir();
-    if !api_built {
+    // pages.yml puts cargo doc's in api/, and the change feed in changes/
+    // (ticket 3455).
+    let unbuilt: Vec<&str> = ["api/", "changes/"]
+        .into_iter()
+        .filter(|dir| !public.join(dir).is_dir())
+        .collect();
+    for dir in &unbuilt {
         out.notes.push(format!(
-            "llms.txt: the API links weren't checked, since {} has no api/ (pages.yml puts cargo doc's there)",
+            "llms.txt: the links into {dir} weren't checked, since {} has no {dir} (pages.yml writes it)",
             public.display()
         ));
     }
     out.errors
-        .extend(check_links(&llms, facts, root, public, api_built));
+        .extend(check_links(&llms, facts, root, public, &unbuilt));
 }
 
 /// What `llms.txt` and `llms-full.txt` say they document.
@@ -1556,6 +1561,12 @@ fn llms_txt(listing: &Listing) -> String {
          on a game, each with a typed input and a typed answer, on the command line or over MCP\n\
          - [Its schemas, version {version}]({base}contract/schemas/v{version}/index.md): the JSON \
          Schema of each operation's input and answer\n\
+         \n## Changes\n\n\
+         - [The change feed]({base}changes/index.md): what a game sees change, as it lands on \
+         `main`, newest first: each signature changed, removed or added, each `Breaking:` and \
+         `Behaviour:` line, and how a game's code moves over a break; search it for your \
+         `Cargo.lock`'s engine commit\n\
+         - [The same as JSON]({base}changes/changes.json): every entry, with each commit and field\n\
          \n## API\n\n\
          Each crate's API is rustdoc's HTML, and its items as text: a line each, its signature, \
          its first doc sentence and the names other engines use for it (its doc aliases), to read \
@@ -1589,14 +1600,14 @@ fn llms_txt(listing: &Listing) -> String {
 }
 
 /// Every link of `llms` that names no file: one to the site, in `public`
-/// (one to the API docs only when `api_built`), and one to the repository
+/// (but one into a folder of `unbuilt`), and one to the repository
 /// at the commit, in the checkout at `root`.
 fn check_links(
     llms: &str,
     facts: &Facts,
     root: &Path,
     public: &Path,
-    api_built: bool,
+    unbuilt: &[&str],
 ) -> Vec<String> {
     let at_commit = [
         raw_url(facts),
@@ -1615,7 +1626,8 @@ fn check_links(
             if path.is_empty() || path.ends_with('/') {
                 path.push_str("index.html");
             }
-            if (api_built || !path.starts_with("api/")) && !public.join(&path).is_file() {
+            let unchecked = unbuilt.iter().any(|dir| path.starts_with(dir));
+            if !unchecked && !public.join(&path).is_file() {
                 errors.push(format!(
                     "llms.txt:{line}: {dest_url} names no file in {}",
                     public.display()
