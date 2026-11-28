@@ -2538,3 +2538,113 @@ Nick picked all four groups:
 
 2524 was done already. The friction tickets 3518 files that break the
 API go in 2005's `blocked_by` too. The ones that don't stay After MVP.
+
+## 2026-11-28: after trails, a first-person online dungeon world, signed in through GitHub or Discord, with free-text chat
+
+Source: Nick, in a Claude Code session on 2026-11-28:
+
+> "after trails example game is built fully our next example game I want
+> is a MUD type game, but first person and with graphics. Think similar
+> to Wizardry but massively multiplayer. Write up tickets to support the
+> example game."
+
+Asked how a returning player is recognised, he chose **accounts with
+sign-in**; asked how, he chose OAuth through Discord or GitHub:
+
+> "oauth probably makes most sense just so we don't have to care about
+> security."
+
+Asked which talking players get, he answered:
+
+> "free text, do I really need word filters? let em type whatever like
+> 4chan we don't care about filters lol
+>
+> mute and block is ok
+>
+> nobody gonna read reports sorry this is an "example game""
+
+Asked how big the world is and where it runs, he answered:
+
+> "idk if it can run on the *same* vm as trails we'll have to measure
+> usage but certainly would prefer an always free tier vm like if not
+> oracle then what about ec2 or something basically its highly unlikely
+> we'll ever have thousands but probably dozens on launch/peak and 0-5
+> people on avg these are not broad appeal games and we don't intend to
+> have al ong lifecycle with many updates more likely it will have an
+> endless loop somehow"
+
+**Rules:**
+
+- **The example after trails is "delve", an original first-person
+  online dungeon world.**
+  - It starts when trails is built fully: its first ticket waits for
+    2791 (trails measured) and 2790 (trails online).
+  - It is first person on a grid, drawn as pictures per slot (2743's
+    picture skin), the way the old crawlers drew their corridors. The 3D
+    labyrinth skin (2753) is not needed and stays parked.
+  - It is never named or styled after Wizardry or any other game, its
+    look, its classes, its monsters or its words. The genre (a town, a
+    labyrinth of floors under it, battles from the front) is old and
+    common; the world, the story, the numbers and the pictures are ours,
+    made for it.
+  - It is one shared world. Each player has one character (a party of
+    one, ADR-0033's rule), and players group into parties to go down
+    together. Battles are in rounds, with a time to choose.
+  - It runs without updates for a long time: the world renews itself in
+    a loop (the deep floors reshape on a cycle, monsters and treasure
+    come back), so the same release keeps being worth playing. Nick may
+    veto the shape of the loop when the design ticket (3601) shows it.
+- **Players sign in through GitHub or Discord (OAuth).**
+  - The server keeps no password and no email. It keeps, per account,
+    a keyed hash of the provider's user id, the character, mutes and
+    blocks, and when it was last seen.
+  - A player can delete their account and character from the game.
+  - Nick registers the two OAuth apps himself (free); agents never do.
+  - This is not 1148's accounts (ratings, matchmaking): 2625 and 2626
+    build the sign-in alone, and 1148 builds on them later.
+- **Chat is free text, unfiltered, with mute and block, and no
+  reports.**
+  - Channels: the players near you, your party, the whole world, and a
+    whisper to one character.
+  - Messages are relayed, never stored on the server.
+  - The engine's chat (2627) has a filter hook that passes everything
+    by default; delve sets none. 1149 (parked) still plans the word
+    filter and reports for games that want them.
+  - **Not legal advice, but flagged:** a public service where strangers
+    type to each other can fall under online-safety laws whatever its
+    size (the UK's Online Safety Act, the EU's Digital Services Act).
+    Signing in through GitHub or Discord keeps players at those
+    services' minimum age of 13. A lawyer's look is worth it before
+    delve is announced. What stays possible without reading reports:
+    Nick (or an agent he asks) can ban an account and delete a
+    character with the server's operator command (2628).
+- **Hosting is always free.**
+  - Dozens of players at a peak, 0 to 5 on average, one world on one
+    server.
+  - 3608 measures delve's server. If it fits beside trails on trails'
+    VM (2618), it runs there as a second service; if not, on a second
+    Always Free VM (Oracle's Always Free tier has room for a second
+    micro VM); if Oracle refuses, Google Cloud's always-free e2-micro.
+    AWS EC2's free offer runs out (12 months, or credits for new
+    accounts) and is not always free: 3609 checks each offer on the day
+    and says so.
+  - The rule of 2026-11-23 still holds: anything that costs money waits
+    for Nick.
+- **This unparks, for delve only:**
+  - the dungeon-crawler pieces it needs: 2741–2752 (the labyrinth, the
+    view, the 2D skins, the automap, the party, items, making
+    characters, battles, the battle screen, abilities, encounters and
+    drops, shops and services);
+  - the message log, 2766.
+  - 2753 (the 3D skin), 2754 (the single-player crawler example and
+    template) and 2755 (its bots) stay parked, and so do the rest of
+    networking and 1150's MMO-scale research: dozens of players are not
+    MMO scale.
+- **The new tickets:** 2623–2629 (the shared world, its views, sign-in,
+  chat, the server's world host and its files), 2797 (party battles
+  with several players), 3272 (a line of free text and the chat panel),
+  3356 (opening a web address in the browser), 3601–3609 (delve
+  itself) and 2870–2871 (the skill pack and the book). 36xx is a new
+  block, since 27xx is full.
+- This does not answer the game's 0053: nothing networked reaches
+  Visions of Shuyi through this decision (ADR-0006 §10).

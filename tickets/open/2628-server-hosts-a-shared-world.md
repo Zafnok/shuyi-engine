@@ -1,0 +1,134 @@
+---
+id: "2628"
+title: "shuyi-server hosts a shared world: signed-in players over WebSocket, the world's clock, chat beside it, and an operator's command to ban, delete and save"
+type: feature
+milestone: "Engine: networking"
+model: opus-5.5 / gpt-6.1-sol
+effort: high
+status: todo
+blocked_by: ["2624", "2626", "2627"]
+nick_input: none
+completed:
+---
+
+# 2628 — shuyi-server hosts a shared world
+
+## Context
+
+- Nick's decision of 2026-11-28 (`docs/decisions.md`): delve's one
+  shared world on an always-free host, dozens of players at a peak.
+- 2616 makes `shuyi-server` run a director's **rooms**
+  (`pub fn run<G: RoomGame>(config, game)`). This ticket adds a second
+  kind of server in the same crate: `run_world<R: WorldRules>`, over
+  2623's `World`, 2624's views, 2626's sign-in and 2627's chat. The
+  socket, TLS, limits, `/healthz`, `/stats`, the cost guard, the logs and
+  SIGTERM handling are 2616's and are reused, not copied.
+- The decision keeps the operator able to act without reading reports:
+  ban an account, delete a character. That needs a way in that isn't the
+  public port.
+- `grep -rnw` over `tickets/open` for `run_world`, `WorldServer`,
+  `shuyi-server` and `operator`: 1146 (parked, a referee room kind, a
+  third kind beside these), 2550 and 2606 (parked, read against the
+  crate) and this set. 2629 adds the files; 3606 is delve's binary.
+
+**Who uses it**: every game of 2623's list that runs on a server.
+
+## Nick input
+
+None.
+
+## Scope
+
+**In:** in `crates/server`, behind a feature `world` (off by default)
+that turns on `accounts` (2626).
+
+- **`pub fn run_world<R: WorldRules, P: ChatPlaces>(config: ServerConfig,
+  rules: R, …) -> Result<(), ServerError>`**: the exact shape (how the
+  game gives chat its `ChatPlaces` from the world, a trait on `R` or a
+  function) is settled here and written in the crate's docs. It blocks
+  until shutdown, as `run` does.
+- **A connection's life:** `/play` upgrades as in 2616. Until it signs
+  in or resumes (2626), a connection may send only `SignIn`, `Resume`
+  and close; anything else closes it. Once signed in, its `AccountId` is
+  the `JoinKey` of `World::join` (2623), with the kept player state
+  (2629 loads it; until 2629 is done, a memory table). One account has
+  at most one connection: a second one takes over and the first is
+  closed with a `Replaced` message.
+- **The clock:** an interval at `R::STEPS_PER_SECOND`, as 2616's tick
+  loop (at most 3 steps caught up, the rest counted as skipped). Each
+  step: the connections' messages to the world and to chat, `advance`,
+  then each player's part of the `Outbox` and chat lines sent.
+- **Silence and leaving:** a connection silent for `silent_secs`
+  (default 60) or closed leaves the world (`World::leave`); the player's
+  state is kept for their return.
+- **Deleting an account** (`DeleteAccount` from 2626's wire): the world
+  removes the player (`depart`, then the kept state dropped), chat
+  `forget`s them, `Accounts::delete`, then `Deleted` and close.
+- **The operator's command:** a Unix socket at
+  `<state_dir>/operator.sock` (mode 0600, the service's user only; on
+  Windows, a named pipe or nothing, as the crate's docs say), and a
+  small client in the game's binary (`<game>-server operator …`):
+  - `stats`; `who` (a count and the characters' names, never an
+    account's provider key); `ban <name> [days]` and `unban <name>`
+    (closes the connection; 2625's `ban`); `delete <name>` (as deleting
+    an account); `save` (2629's snapshot now); `say <text>` (a world
+    line from "the operator").
+  - Each command is logged by its name and its target's character name
+    only.
+- **`/stats`** gains the world's numbers: players connected, players
+  kept, commands a second, bytes of views a second (2624's
+  `WorldStats`), chat lines a second (a count only).
+- **Limits:** `max_conns`, `per_ip` and `max_msg_bytes` from 2616;
+  `max_players` (default 100): past it, `Busy` and close.
+- **Tests:** over real sockets on 127.0.0.1 with 2626's `FakeProvider`
+  and 2623's `Tag` world: sign in, play, chat, be banned, delete.
+
+**Out (do not do):**
+- Files: the snapshot, the journal, the backup (2629).
+- Delve's binary and rules (3606, 3603).
+- Several worlds in one process, zones, handing players between servers
+  (1150, parked).
+- An operator web page: the command is local only.
+
+**Estimated size:** about 1,300 lines (code 650, tests 500, docs 150).
+
+**Split:** past 1,000 lines, split off the operator's command (the
+socket, the client, its commands and tests) into a new ticket that 3609
+then also waits for.
+
+## Implementation steps
+
+1. Read `crates/server` (2616, 2626) whole.
+2. Factor what `run` and `run_world` share (the listener, the
+   connection tasks, the loop's timing, the guard) so neither copies the
+   other; keep `run`'s behaviour and its tests unchanged.
+3. `run_world`: sign-in gating, join and leave, the clock, sending.
+4. Chat beside the world.
+5. Deleting an account; replaced connections.
+6. The operator's socket and client.
+7. `/stats`, the limits, the docs.
+
+## Acceptance criteria
+
+- [ ] An unsigned connection that sends a world command is closed.
+- [ ] Two signed-in test clients see each other in `Tag`'s view, chat
+      on `Near` and `World`, and a whisper reaches only its target.
+- [ ] A second connection of the same account replaces the first.
+- [ ] `operator ban` closes the banned player's connection and refuses
+      their `Resume` until `unban`; `operator delete` removes their
+      player, lists and account.
+- [ ] `DeleteAccount` from the client does the same, then closes.
+- [ ] `run`'s tests (2616) pass unchanged.
+- [ ] No log line holds a chat line, a token or an address.
+- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not (2871).
+- [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (2870).
+- [ ] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).
+- [ ] All gates in the `run-gates` skill pass.
+
+## Tests required
+
+- Integration: `crates/server/tests/world.rs` (each case above, over
+  sockets).
+- Unit: the operator's command parsing and its answers.
+
+## Completion notes

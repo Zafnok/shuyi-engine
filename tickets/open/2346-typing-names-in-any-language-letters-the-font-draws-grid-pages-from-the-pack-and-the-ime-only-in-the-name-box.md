@@ -250,6 +250,11 @@ Windows the game's players get the IME off during play. If the game
 answers game#0042 with a kana grid, its Japanese pack lists the pages
 as `Rows` (wide glyphs are there: 2301, done).
 
+- **Either order with 3272:** if 3272 is done, widen its `TextLine` the
+  same way as the name box (every letter the font draws, the IME while it
+  has focus); if not, nothing to do here (3272 then takes what this
+  ticket gives the name box).
+
 **Out (do not do):**
 - Kana pages and a dakuten cell (a cell that voices the kana before
   it): they need wide glyphs (2301) and the game's answer in game#0042.
