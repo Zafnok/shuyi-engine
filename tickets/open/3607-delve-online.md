@@ -6,7 +6,7 @@ milestone: "Engine: examples"
 model: opus-5.5 / gpt-6.1-sol
 effort: high
 status: todo
-blocked_by: ["3605", "3606", "3356", "3272", "2617", "1142"]
+blocked_by: ["3605", "3606", "3356", "3272", "2617", "1142", "2630"]
 nick_input: none
 completed:
 ---
@@ -75,6 +75,15 @@ None. (3609 has Nick register the OAuth apps.)
   Linked from the sign-in screen and delve's site card.
 - **Chat is unfiltered:** the sign-in screen says that players type
   freely and that mute and block are there (Nick's decision).
+- **United States only** (Nick's decision of 2026-11-28, *delve is
+  offered in the United States only*): the title's "Play online", the
+  sign-in screen, the site card and the privacy page say so. A
+  connection refused with `Region` (2630) shows a screen saying delve
+  online isn't offered in the player's country, with "Play alone"
+  offered instead. The privacy page says the address's country is looked
+  up when connecting and never kept, and gives DB-IP's credit line.
+  `server.ron`'s dev address on 127.0.0.1 is admitted by 2630's
+  `allow_local`.
 
 **Out (do not do):**
 - Registering the OAuth apps, the production server (3609).
@@ -114,6 +123,9 @@ screens into a new ticket that 3609 then also waits for.
       test captures the log).
 - [ ] The privacy page states what is kept, matching 2625's `Account` and
       2627's lists field by field.
+- [ ] Against a local server with `allow: ["US"]` and `allow_local:
+      false`, the client shows the region screen and offers "Play
+      alone".
 - [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not (2871).
 - [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (2870).
 - [ ] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).

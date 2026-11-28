@@ -6,7 +6,7 @@ milestone: "Engine: networking"
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
 status: todo
-blocked_by: ["3606", "2855"]
+blocked_by: ["3606", "2855", "2630"]
 nick_input: none
 completed:
 ---
@@ -46,8 +46,9 @@ None.
   `run_world` behind `world`, accounts and sign-in (what is kept, the two
   OAuth apps the game's owner registers), chat (channels, limits, mute
   and block, the filter hook), the files and the operator's command,
-  testing over `MemoryNetwork` and the crash test's pattern. It keeps
-  2855's rule "no chat, names or accounts without the owner's decision"
+  testing over `MemoryNetwork` and the crash test's pattern, and
+  keeping a server to some countries (2630) with what that can't do.
+  It keeps 2855's rule "no chat, names or accounts without the owner's decision"
   and says why: a game's owner decides (Nick decided for delve, with the
   legal flag the decision records). `version` goes up a minor.
 - **`skills/shuyi-net/example/world`**: a second worked example (a

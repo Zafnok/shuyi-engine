@@ -1037,6 +1037,7 @@ its bots (2755) and the rest of networking stay parked. The order:
 | 2627 | Chat: near, party, world and whisper, mute and block |
 | 2628 | `shuyi-server` hosts a shared world, with the operator's command |
 | 2629 | A shared world kept on disk |
+| 2630 | `shuyi-server` admits players from the countries a game allows (delve: the United States only) |
 | 3601 | delve: the world, story, loop and look (Nick signs off the pitch and the loop) |
 | 3603 | delve's world rules: places, characters, parties, views, the loop |
 | 3602 | delve's pictures |

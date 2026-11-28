@@ -80,6 +80,10 @@ that turns on `accounts` (2626).
   `WorldStats`), chat lines a second (a count only).
 - **Limits:** `max_conns`, `per_ip` and `max_msg_bytes` from 2616;
   `max_players` (default 100): past it, `Busy` and close.
+- **Either order with 2630:** if 2630 is done, `run_world` calls its
+  `CountryGate` on `/play` as `run` does, and a refused connection gets
+  `Refused(Region)` on the world wire before the close; if not, nothing
+  to do here (2630 then adds the check and the message to `run_world`).
 - **Tests:** over real sockets on 127.0.0.1 with 2626's `FakeProvider`
   and 2623's `Tag` world: sign in, play, chat, be banned, delete.
 

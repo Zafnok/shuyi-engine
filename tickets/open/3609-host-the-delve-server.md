@@ -6,7 +6,7 @@ milestone: "Engine: examples"
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
 status: todo
-blocked_by: ["3607", "3608", "2618", "2619"]
+blocked_by: ["3607", "3608", "2618", "2619", "2630"]
 nick_input: setup
 completed:
 ---
@@ -65,6 +65,13 @@ they were known on 2026-11-28, to check then):
   environment file readable by the service alone, a systemd unit with a
   `MemoryMax` from 3608's numbers, certbot's deploy hook reloading it
   too, the firewall's port.
+- **United States only** (Nick's decision of 2026-11-28): the production
+  `delve-server.ron` sets 2630's `countries` with `allow: ["US"]` and
+  `allow_local: false`. A systemd timer fetches DB-IP's *IP to Country
+  Lite* once a month (the address its download page gives on the day;
+  check its licence again then), writes it beside the old one, and
+  reloads the service, which keeps the old table if the new one doesn't
+  parse. If the source's terms changed, stop and ask Nick.
 - **Backups:** 2629's daily copy stays on the VM; say in the runbook
   that a lost VM loses the world (an example may start over), unless a
   free place for a copy exists on the day (then the runbook says how).
@@ -97,6 +104,11 @@ they were known on 2026-11-28, to check then):
 - [ ] `/healthz` is watched by 2619's check, and a stopped service opens
       an issue.
 - [ ] The secrets are in no file under git and no log.
+- [ ] The production server refuses a non-US connection with `Region`:
+      the agent connects through a non-US address if it has one, or else
+      shows `/stats`' region count rising after a non-US visit, and says
+      which in the completion notes. `systemctl list-timers` lists the
+      monthly refresh.
 - [ ] The runbook says where it runs, why (3608's numbers), the dated
       free-offer checks, and the operator's commands.
 - [ ] The monthly cost is $0, and the runbook says what would change

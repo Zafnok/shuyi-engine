@@ -2641,10 +2641,46 @@ Asked how big the world is and where it runs, he answered:
     networking and 1150's MMO-scale research: dozens of players are not
     MMO scale.
 - **The new tickets:** 2623–2629 (the shared world, its views, sign-in,
-  chat, the server's world host and its files), 2797 (party battles
+  chat, the server's world host and its files), 2630 (a country check on
+  the server, below), 2797 (party battles
   with several players), 3272 (a line of free text and the chat panel),
   3356 (opening a web address in the browser), 3601–3609 (delve
   itself) and 2870–2871 (the skill pack and the book). 36xx is a new
   block, since 27xx is full.
 - This does not answer the game's 0053: nothing networked reaches
   Visions of Shuyi through this decision (ADR-0006 §10).
+
+### delve is offered in the United States only
+
+Told that unfiltered chat between strangers may fall under the UK's
+Online Safety Act or the EU's Digital Services Act, Nick answered:
+
+> "yea idc this isnt our main product so we're spending the minimum
+> possible on supporting it and so if that means georestricction to US
+> only then yea"
+
+**Rules:**
+
+- **delve's server admits players from the United States only.** It
+  looks up the country of a connection's address when the connection
+  opens, and refuses others with a message saying delve isn't offered in
+  their country. 2630 adds this check to `shuyi-server` for any game, and
+  delve turns it on with `US` (3607, 3609).
+- **No personal data comes of it.** The country is looked up in memory
+  and never logged or kept, like the address itself (2616).
+- **The lookup costs nothing.** The country table is a free file under a
+  permissive licence (DB-IP's *IP to Country Lite*, CC BY 4.0 as last
+  known; 2630 checks it on the day and asks Nick before using anything
+  else), refreshed monthly on the server, with its credit on delve's
+  privacy page.
+- **A check by address is not airtight.** A VPN gets around it. It
+  shows that delve is not offered elsewhere, and that is as far as Nick
+  wants to go. The site card, the sign-in screen and the privacy page say
+  "United States only".
+- **The legal flag stays as it is, for the US.** This is not legal
+  advice. Even in the US, a service where people type to each other has
+  duties: one example is reporting child sexual abuse material it learns
+  of. The operator's ban and delete (2628) are how Nick acts. A lawyer's
+  look is still worth it before delve is announced, and Nick may skip
+  it.
+- **Trails is unchanged.** It has no chat, so it needs no country check.
