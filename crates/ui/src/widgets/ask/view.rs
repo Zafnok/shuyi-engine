@@ -2,6 +2,7 @@
 //! positions. [`Ask::view`](super::Ask::view) builds it and a skin paints
 //! it ([`super::glyph::paint`] today).
 
+use crate::frame::hit::WidgetKey;
 use crate::prelude::*;
 use crate::text::StyledText;
 
@@ -19,15 +20,20 @@ pub struct AskView<T> {
     /// The line naming the keys that answer (a yes/no's "f yes / d no"),
     /// shown instead of the answers, each key in a key span.
     pub keys: Option<StyledText>,
+    /// The key the skin records the question's hit areas under (its box
+    /// and its answers): the question's own ([`Ask::keyed`](super::Ask::keyed)).
+    pub widget: WidgetKey,
 }
 
 impl<T> AskView<T> {
-    /// The question `text` with `answers`, and no line of keys.
+    /// The question `text` with `answers`, no line of keys, and the
+    /// default widget key.
     pub fn new(text: impl Into<String>, answers: Vec<AnswerView<T>>) -> Self {
         Self {
             text: text.into(),
             answers,
             keys: None,
+            widget: WidgetKey::default(),
         }
     }
 }
