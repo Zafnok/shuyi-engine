@@ -190,7 +190,7 @@ impl Found<'_> {
 
     fn colours(&mut self, def: &PartsDef, keys: &BTreeMap<String, u8>) {
         let mut grouped: BTreeMap<&str, &str> = BTreeMap::new();
-        for (name, group) in &def.colours {
+        for (name, group) in &def.colors {
             let needle = entry(name);
             let at = under("colours", &needle);
             let what = format!("colour group \"{name}\"");
@@ -356,8 +356,8 @@ impl Found<'_> {
                     }
                 }
             }
-            for (group, rows) in &kind.colours {
-                match def.colours.get(group) {
+            for (group, rows) in &kind.colors {
+                match def.colors.get(group) {
                     None => self.report(
                         at,
                         Some(codes::UNKNOWN_NAME),

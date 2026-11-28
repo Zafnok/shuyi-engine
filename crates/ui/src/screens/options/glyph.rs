@@ -10,7 +10,7 @@ use crate::frame::color::EngineColor;
 use crate::frame::draw::PanelLook;
 use crate::frame::glyph_buffer::{BoxStyle, Cell, GlyphBuffer, Rect};
 use crate::prelude::*;
-use crate::screens::{print_centred, print_centred_styled};
+use crate::screens::{print_centered, print_centered_styled};
 use crate::widgets::ask;
 
 /// The panel, in cells, at its widest and smallest, on a 100-cell
@@ -152,7 +152,7 @@ pub fn paint<G: GameData>(ctx: &Ctx<G>, view: &OptionsView, buf: &mut GlyphBuffe
     if let Some(message) = &view.message {
         // The row under the panel's.
         let row = panel.y + panel.h + 1;
-        print_centred(buf, row, message, c(EngineColor::Highlight), black);
+        print_centered(buf, row, message, c(EngineColor::Highlight), black);
     }
     if let Some(question) = &view.question {
         ask::glyph::paint(&ctx.palette, question, buf);
@@ -162,7 +162,7 @@ pub fn paint<G: GameData>(ctx: &Ctx<G>, view: &OptionsView, buf: &mut GlyphBuffe
     }
     let bottom = i32::from(buf.height()) - 1;
     let colors = ctx.palette.text_colors_on(dim, black);
-    print_centred_styled(buf, bottom, &view.help, colors);
+    print_centered_styled(buf, bottom, &view.help, colors);
 }
 
 /// Paints `row` on console row `y`, its label and value at the columns

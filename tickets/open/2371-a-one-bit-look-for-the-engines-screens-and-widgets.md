@@ -41,7 +41,7 @@ A request from the game.
    painter, `onebit`, beside `glyph`, for a one-bit target's ground and
    ink (white ground, black text, a double frame, the focused row as an
    inverted bar, what can't be chosen in a dotted role, a long list
-   scrolled with `Scroll::Centred` and its `▲`/`▼` marks); a game picks
+   scrolled with `Scroll::Centered` and its `▲`/`▼` marks); a game picks
    it with the screens' existing `painted_by`, and the target profile
    (3001) can name it as the default for a one-bit target. The widget
    painters take a **look** (box style, the roles of the frame, the
@@ -53,8 +53,8 @@ A request from the game.
    into the frame** (a round number in the top edge, a count left
    centred in the bottom one) and **the rows clamped to a height** (a
    menu taller than the space it opens in shows as many rows as fit,
-   scrolled with `Scroll::Centred` around the focus, its `▲`/`▼` marks
-   in the frame). `Scroll::Centred` is the rule: the game moves its
+   scrolled with `Scroll::Centered` around the focus, its `▲`/`▼` marks
+   in the frame). `Scroll::Centered` is the rule: the game moves its
    one-bit lists onto it (game#1077) before game#1184 starts, and
    nothing here waits for that.
 5. **Examples from games that aren't tactics:** a puzzle game on the
@@ -99,7 +99,7 @@ None.
   window is at least as wide as each needs (its text plus 6). With
   `fitting(rows)`, a menu whose `shown` rows (plus its note rule and
   note) don't fit `rows` shows as many as do, the first by
-  `Scroll::Centred` around the focus (as `ListCursor::window`
+  `Scroll::Centered` around the focus (as `ListCursor::window`
   computes it), with the `▲`/`▼` marks where the look puts them. A
   menu that fits keeps its own `first_shown`. Additive: no break.
 - `docs/`: where screens and widgets are documented, a line on the one-bit
@@ -198,13 +198,13 @@ planned, and 3260 moves them onto the helpers.
 - [ ] Every existing glyph snapshot is unchanged.
 - [ ] Each of the four screens and three widgets has a one-bit snapshot
       (cells and one-bit frame) that fits the one-bit frame.
-- [ ] A menu longer than its window scrolls with `Scroll::Centred` and
+- [ ] A menu longer than its window scrolls with `Scroll::Centered` and
       shows `▲`/`▼` in the one-bit look (a test).
 - [ ] A menu painted with `MenuFrame::new().with_title(..).with_footer(..)`
       shows both in its frame, and is widened to fit them (snapshots in
       both looks).
 - [ ] A 12-item menu painted with `fitting(6)` and its focus on item 7
-      shows the rows `ListCursor::window` gives under `Scroll::Centred`
+      shows the rows `ListCursor::window` gives under `Scroll::Centered`
       for that focus and room, with both marks (a test).
 - [ ] A game whose target profile names `onebit` gets the one-bit Options
       screen without calling `painted_by` (a test with a fake game).

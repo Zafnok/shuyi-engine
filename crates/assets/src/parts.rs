@@ -131,9 +131,9 @@ pub struct PartsDef {
     /// Each key grey and what it stands for, in the file's order.
     #[serde(with = "entries")]
     pub keys: Vec<(u8, String)>,
-    /// The colour groups, by name.
-    #[serde(default)]
-    pub colours: BTreeMap<String, ColourGroupDef>,
+    /// The colour groups, by name: the file's `colours` (or `colors`).
+    #[serde(default, rename = "colours", alias = "colors")]
+    pub colors: BTreeMap<String, ColorGroupDef>,
     /// The parts, by name.
     pub parts: BTreeMap<String, PartDef>,
     /// The kinds, by name.
@@ -144,12 +144,16 @@ pub struct PartsDef {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 #[non_exhaustive]
-pub struct ColourGroupDef {
+pub struct ColorGroupDef {
     /// The keys it colours, by what they stand for.
     pub keys: Vec<String>,
     /// The rows, each a `#RRGGBB` colour per key.
     pub rows: Vec<Vec<String>>,
 }
+
+/// The old name of [`ColorGroupDef`] (ADR-0170).
+#[deprecated(note = "renamed `ColorGroupDef` (ADR-0170: identifiers are spelled the US way)")]
+pub type ColourGroupDef = ColorGroupDef;
 
 /// A part as written.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -179,9 +183,10 @@ pub struct KindDef {
     /// base's.
     #[serde(default)]
     pub slots: BTreeMap<String, Vec<Option<String>>>,
-    /// Each colour group's rows, replacing the set's or the base's.
-    #[serde(default)]
-    pub colours: BTreeMap<String, Vec<Vec<String>>>,
+    /// Each colour group's rows, replacing the set's or the base's: the
+    /// file's `colours` (or `colors`).
+    #[serde(default, rename = "colours", alias = "colors")]
+    pub colors: BTreeMap<String, Vec<Vec<String>>>,
 }
 
 impl AssetKind for PartsDef {
@@ -260,7 +265,7 @@ impl PartsDef {
             return Err(errors);
         }
         let groups: Vec<ColourGroup> = self
-            .colours
+            .colors
             .iter()
             .map(|(name, group)| ColourGroup {
                 name: name.clone(),
@@ -317,12 +322,12 @@ impl PartsDef {
             })
             .collect();
         let rows = self
-            .colours
+            .colors
             .iter()
             .map(|(group, def)| {
                 let rows = chain
                     .iter()
-                    .find_map(|k| k.colours.get(group))
+                    .find_map(|k| k.colors.get(group))
                     .unwrap_or(&def.rows);
                 rows.iter()
                     .map(|row| {
@@ -423,23 +428,25 @@ pub struct Appearance {
     /// The part in each slot, by slot, `None` for nothing.
     pub parts: Vec<Option<String>>,
     /// The colour of each key, by key grey. A key no group colours has
-    /// none, and keeps its grey.
-    pub colours: BTreeMap<u8, [u8; 3]>,
+    /// none, and keeps its grey. Written `colours` (and read as `colors`
+    /// too).
+    #[serde(rename = "colours", alias = "colors")]
+    pub colors: BTreeMap<u8, [u8; 3]>,
 }
 
 impl Appearance {
-    /// The look of `kind` with `parts` (by slot) and `colours` (by key
+    /// The look of `kind` with `parts` (by slot) and `colors` (by key
     /// grey).
     #[must_use]
     pub const fn new(
         kind: String,
         parts: Vec<Option<String>>,
-        colours: BTreeMap<u8, [u8; 3]>,
+        colors: BTreeMap<u8, [u8; 3]>,
     ) -> Self {
         Self {
             kind,
             parts,
-            colours,
+            colors,
         }
     }
 
@@ -454,7 +461,7 @@ impl Appearance {
                 None => hash.word(u64::MAX),
             }
         }
-        for (&key, &[r, g, b]) in &self.colours {
+        for (&key, &[r, g, b]) in &self.colors {
             hash.bytes(&[key, r, g, b]);
         }
         hash.finish()
