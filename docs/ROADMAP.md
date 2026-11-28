@@ -386,7 +386,7 @@ Research 3236 gained a question on anti-aliasing in the smooth tier.
 | Realistic 3D, open worlds, 3D strategy and shooters | No 3D code | 3115–3123 (levels, materials, lights, baked light, large places, views, output, picking) | parked: 3D |
 
 Tools every game gets from it: 3271 (screenshots the player takes),
-3455 (a state browser and an input viewer) and 3456 (more gizmos, hit
+3453 (a state browser and an input viewer) and 3454 (more gizmos, hit
 outlines, a game's own measurements), after the MVP.
 
 ### The second comparison: Unity, Unreal and the 2D engines

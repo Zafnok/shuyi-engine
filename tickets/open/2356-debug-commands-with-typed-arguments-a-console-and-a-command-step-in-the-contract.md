@@ -325,10 +325,10 @@ None.
   budgets their lines. Hello, Grid shows the pattern.
 - Several commands on one line, recalling past lines, scripting
   (2101), and writing arbitrary state.
-- Tab completion and the state browser's edits (3455). **Either order
-  with 3455:** if 3455 is done, the console completes command names and
+- Tab completion and the state browser's edits (3453). **Either order
+  with 3453:** if 3453 is done, the console completes command names and
   argument enums through its `shuyi_ui::fuzzy`, and the state browser's
-  edits become debug commands; if not, nothing to do (3455 adds both).
+  edits become debug commands; if not, nothing to do (3453 adds both).
 
 ## Implementation steps
 

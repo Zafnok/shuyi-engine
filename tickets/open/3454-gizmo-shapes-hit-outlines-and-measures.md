@@ -1,5 +1,5 @@
 ---
-id: "3456"
+id: "3454"
 title: "The debug view gains arrows, polylines, arcs and grids as gizmos, outlines the frame's hit areas, and shows a game's own named measurements beside its spans"
 type: feature
 milestone: After MVP
@@ -11,7 +11,7 @@ nick_input: none
 completed:
 ---
 
-# 3456 — Gizmo shapes, hit outlines and a game's measurements
+# 3454 — Gizmo shapes, hit outlines and a game's measurements
 
 ## Context
 

@@ -1,5 +1,5 @@
 ---
-id: "3455"
+id: "3453"
 title: "Debug menu tools: a state browser of live scene data as a folding tree filtered by fuzzy search, an input viewer, and a fuzzy matcher the console completes with"
 type: feature
 milestone: After MVP
@@ -11,7 +11,7 @@ nick_input: none
 completed:
 ---
 
-# 3455 — A state browser and an input viewer in the debug menu
+# 3453 — A state browser and an input viewer in the debug menu
 
 ## Context
 
