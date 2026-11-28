@@ -181,6 +181,101 @@ fn a_missing_field_is_added_after_the_last() {
     );
 }
 
+#[test]
+fn a_containers_brackets_and_an_items_lead_are_where_the_text_has_them() {
+    let text = "  ( a: 1, b: 2 )";
+    let root = parse(text).unwrap();
+    let c = root.container().unwrap();
+    assert_eq!((c.open(), c.close()), (2, 15));
+    assert_eq!(c.items().len(), 2);
+    assert_eq!(c.name(), None);
+    assert!(!c.trailing_comma());
+    assert_eq!(c.delim(), Delim::Paren);
+    // After the opening bracket, then after the comma.
+    assert_eq!(c.items()[0].lead(), 3);
+    assert_eq!(c.items()[1].lead(), 9);
+    assert_eq!(&text[c.items()[1].value().span()], "2");
+}
+
+/// The span of the one value `text` holds.
+fn whole(text: &str) -> Range<usize> {
+    parse(text)
+        .unwrap_or_else(|e| panic!("{text:?}: {e}"))
+        .span()
+}
+
+#[test]
+fn every_kind_of_scalar_is_read_whole() {
+    for text in [
+        "r#\"a ) \" b\"#",
+        "r\"x\"",
+        "'a'",
+        "'\\''",
+        "b\"x)\"",
+        "\"a\\\"b\"",
+        "-1.5e3",
+    ] {
+        assert_eq!(whole(text), 0..text.len(), "{text:?}");
+    }
+    assert_eq!(whole("/* a /* nested */ b */ 1"), 23..24);
+    assert_eq!(whole("// a line\n1 // after"), 10..11);
+    assert_eq!(whole("#![enable(implicit_some)]\n(a: 1)"), 26..32);
+    // A word stops at a comment, not at a slash.
+    let root = parse("(a: x// c\n, b: x/y)").unwrap();
+    assert_eq!(root.field("a").unwrap().span(), 4..5);
+    assert_eq!(root.field("b").unwrap().span(), 15..18);
+    assert_eq!(root.field("_c"), None);
+    assert!(parse("(_c: 1)").unwrap().field("_c").is_some());
+}
+
+#[test]
+fn a_maps_entries_have_their_keys() {
+    let text = "{\"a\": 1, (1, 2): [3]}";
+    let root = parse(text).unwrap();
+    assert_eq!(root.delim(), Some(Delim::Brace));
+    let keys: Vec<&str> = root
+        .items()
+        .iter()
+        .map(|i| &text[i.key().unwrap()])
+        .collect();
+    assert_eq!(keys, ["\"a\"", "(1, 2)"]);
+    // A map's key is no struct field.
+    assert_eq!(root.field("a"), None);
+}
+
+#[test]
+fn text_that_isnt_ron_is_an_error_with_its_message() {
+    for (text, message) in [
+        ("[,]", "`,` where a value should be"),
+        ("(1: 2)", "expected `,` or `)`"),
+        ("{\"a\" 1}", "a map entry with no `:`"),
+        ("r#\"x\"", "a raw string never closed"),
+        ("r#x", "a raw string with no quote"),
+        ("'a", "a character never closed"),
+        ("/* a /* b */", "a comment never closed"),
+        ("#![x", "an attribute never closed"),
+        ("1 2", "more after the value"),
+    ] {
+        assert_eq!(parse(text).unwrap_err().message(), message, "{text:?}");
+    }
+}
+
+#[test]
+fn a_piece_with_more_after_its_value_says_where() {
+    let Err(EditError::NotAValue(e)) = set_field("()", &[], "a", "12 3") else {
+        panic!("not a NotAValue");
+    };
+    assert_eq!(e.offset(), 2);
+}
+
+#[test]
+fn a_text_that_starts_with_a_new_line_keeps_its_endings() {
+    assert_eq!(
+        append_to_list("\n[\n    1,\n]", &[], "2").unwrap(),
+        "\n[\n    1,\n    2,\n]"
+    );
+}
+
 /// A list's text across lines, with comments and blank lines at random.
 fn lists() -> impl Strategy<Value = String> {
     let item = (
