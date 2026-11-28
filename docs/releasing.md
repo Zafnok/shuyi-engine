@@ -19,6 +19,9 @@ The release workflow itself is 2005's.
   version is chosen from the `Breaking:` lines since the last tag, and
   `cargo xtask changelog` writes `CHANGELOG.md`. A ticket's PR edits
   neither.
+- The changelog is per release; the change feed
+  ([`change-feed.md`](change-feed.md)) is per push to `main`, published
+  by each build of the site, and a release changes nothing in it.
 
 A version on crates.io can never be replaced or deleted, only yanked.
 

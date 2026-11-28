@@ -5,3 +5,5 @@
 A game's state changes only through commands (turn games) or inputs per fixed step (real-time games), so the same seed and the same inputs give the same game on every platform. Data, maps, dialogue and test snapshots are plain text. The `shuyi` tool contract makes a game, runs it headless, shows its screen and replays it, as JSON on the command line or as tools over MCP. Games depend on the `shuyi` crate alone. The engine is early and not yet released, and its API still moves; it is under MIT or Apache-2.0.
 
 Start with *Quick start*, under *The book*. Each code block in the book is built and tested with the engine at the same commit.
+
+An agent moving a game to a newer engine starts at *The change feed*, under *Changes*: it lists each signature and behaviour that changed since the game's `Cargo.lock` commit, and how the code moves over each break.
