@@ -607,7 +607,7 @@ fn the_fake_history_through_the_command() {
     )
     .unwrap();
     write(&options.out, &written).unwrap();
-    for name in ["changes.json", "listing.json", "index.md"] {
+    for name in ["changes.json", "listing.json", "index.md", "atom.xml"] {
         let text = fs::read_to_string(options.out.join(name)).unwrap();
         insta::assert_snapshot!(name, text);
     }
@@ -685,4 +685,158 @@ fn listings_are_read_a_crate_a_file() {
         after()
     );
     assert!(read_listings(&fixture.root.join("previous")).is_err());
+}
+
+// --- atom.xml ----------------------------------------------------------
+
+#[test]
+fn escape_xml_writes_the_five_entities() {
+    assert_eq!(
+        escape_xml(r#"a & b < c > d "e" 'f'"#),
+        "a &amp; b &lt; c &gt; d &quot;e&quot; &apos;f&apos;"
+    );
+    assert_eq!(escape_xml("plain"), "plain");
+}
+
+/// A small well-formedness check: tags balance, attributes are quoted, and
+/// every `&` starts one of the five entities.
+fn well_formed(xml: &str) {
+    let body = xml
+        .strip_prefix("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n")
+        .expect("the XML declaration");
+    let mut open: Vec<&str> = Vec::new();
+    let mut rest = body;
+    while let Some(at) = rest.find(['<', '&']) {
+        let text = &rest[..at];
+        assert!(!text.contains('>'), "a bare > in {text:?}");
+        rest = &rest[at..];
+        if rest.starts_with('&') {
+            let ok = ["&amp;", "&lt;", "&gt;", "&quot;", "&apos;"]
+                .iter()
+                .any(|e| rest.starts_with(e));
+            assert!(ok, "a bare & at {:?}", &rest[..rest.len().min(20)]);
+            rest = &rest[1..];
+            continue;
+        }
+        let end = rest.find('>').expect("a tag ends");
+        let tag = &rest[1..end];
+        rest = &rest[end + 1..];
+        assert!(!tag.contains('<'), "a < in the tag {tag:?}");
+        if let Some(name) = tag.strip_prefix('/') {
+            assert_eq!(open.pop(), Some(name), "closes {name}");
+            continue;
+        }
+        let closed = tag.ends_with('/');
+        let tag = tag.trim_end_matches('/');
+        let (name, attributes) = tag.split_once(' ').unwrap_or((tag, ""));
+        // Each attribute is `name="value"`, the value without a quote.
+        let mut attrs = attributes.trim();
+        while !attrs.is_empty() {
+            let (key, value) = attrs.split_once("=\"").expect("a quoted attribute");
+            assert!(
+                !key.trim().is_empty() && !key.contains(['"', ' ']),
+                "{key:?}"
+            );
+            let close = value.find('"').expect("the attribute's quote closes");
+            attrs = value[close + 1..].trim_start();
+        }
+        if !closed {
+            open.push(name);
+        }
+    }
+    assert!(rest.trim().is_empty(), "text after the root: {rest:?}");
+    assert!(open.is_empty(), "left open: {open:?}");
+}
+
+#[test]
+fn atom_xml_is_well_formed_with_markup_in_its_text() {
+    let mut entry = entry();
+    entry.breaking[0].text = r#"`Timer::new` takes <Step> & not "u32""#.to_owned();
+    let xml = atom(&[entry], BASE);
+    well_formed(&xml);
+    assert!(
+        xml.contains("takes &lt;Step&gt; &amp; not &quot;u32&quot;"),
+        "{xml}"
+    );
+}
+
+#[test]
+fn the_checker_finds_bad_xml() {
+    for bad in [
+        "<a>&</a>",
+        "<a><b></a></b>",
+        "<a href=x/>",
+        "<a>",
+        "<a>1 > 0</a>",
+    ] {
+        let xml = format!("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n{bad}\n");
+        assert!(
+            std::panic::catch_unwind(|| well_formed(&xml)).is_err(),
+            "{bad}"
+        );
+    }
+}
+
+/// A quiet entry of `n` that has a `Behaviour:` line, so it isn't quiet.
+fn loud(n: usize) -> Entry {
+    let mut entry = quiet(n);
+    entry.quiet = false;
+    entry.behaviour = vec![Line {
+        ticket: format!("{n}"),
+        crates: lines(&["shuyi-core"]),
+        text: format!("change {n}"),
+    }];
+    entry
+}
+
+#[test]
+fn atom_xml_holds_the_newest_fifty() {
+    let entries: Vec<Entry> = (1..=80).rev().map(loud).collect();
+    let xml = atom(&entries, BASE);
+    well_formed(&xml);
+    assert_eq!(xml.matches("<entry>").count(), ATOM_CAP);
+    assert!(xml.contains("change 80 (ticket 80)"));
+    assert!(xml.contains("change 31 (ticket 31)"));
+    assert!(!xml.contains("change 30 (ticket 30)"));
+    // Newest first.
+    assert!(xml.find("change 80 ").unwrap() < xml.find("change 79 ").unwrap());
+}
+
+#[test]
+fn atom_xml_leaves_out_quiet_and_added_only_entries() {
+    let mut added = quiet(3);
+    added.quiet = false;
+    added.api = vec![CrateChange {
+        krate: "shuyi-core".to_owned(),
+        removed: Vec::new(),
+        added: lines(&["pub fn shuyi_core::new_one()"]),
+        changed: Vec::new(),
+    }];
+    let mut removed = added.clone();
+    removed.to = nth(4);
+    removed.api[0].removed = lines(&["pub fn shuyi_core::old_one()"]);
+    let xml = atom(&[removed, added, quiet(2), loud(1)], BASE);
+    assert_eq!(xml.matches("<entry>").count(), 2, "{xml}");
+    assert!(xml.contains("Removed: pub fn shuyi_core::old_one()"));
+    assert!(!xml.contains("new_one"));
+    assert!(!xml.contains("Commit 2"));
+    // The feed's updated is the newest entry's.
+    assert!(xml.contains("  <updated>2026-11-28T00:00:00Z</updated>\n  <author>"));
+}
+
+#[test]
+fn an_atom_entry_links_its_section_and_commit() {
+    let entry = entry();
+    let xml = atom(std::slice::from_ref(&entry), BASE);
+    let to = &entry.to;
+    assert!(xml.contains(&format!(
+        "<link href=\"{BASE}changes/index.md#{}\"/>",
+        &to[..12]
+    )));
+    assert!(xml.contains(&format!(
+        "<id>https://github.com/Zafnok/shuyi-engine/commit/{to}</id>"
+    )));
+    assert!(xml.contains(&format!(
+        "<link rel=\"self\" type=\"application/atom+xml\" href=\"{BASE}changes/atom.xml\"/>"
+    )));
 }

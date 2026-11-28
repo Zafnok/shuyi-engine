@@ -745,7 +745,8 @@ pages.yml installs.
 After it, `cargo xtask changes` writes the change feed into
 `public/changes/` from the live site's feed and the listings
 `api-text --plain` wrote (ticket 3455); `llms.txt` links it under
-*Changes*. What it holds:
+*Changes*, and News links its `atom.xml` (ticket 3460), which pages.yml
+checks parses as XML. What it holds:
 [`docs/change-feed.md`](../docs/change-feed.md).
 
 Appendix A's table, *Coming from another engine*, is drawn from

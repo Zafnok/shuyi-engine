@@ -5,10 +5,10 @@ type: feature
 milestone: After MVP
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
-status: todo
+status: done
 blocked_by: ["3455"]
 nick_input: none
-completed:
+completed: 2026-11-28
 ---
 
 # 3460 — The change feed as Atom
@@ -83,18 +83,18 @@ workflow 20).
 
 ## Acceptance criteria
 
-- [ ] `atom.xml` parses as XML: a test with an entry whose text holds
+- [x] `atom.xml` parses as XML: a test with an entry whose text holds
       `<`, `&` and `"`, checked by a small well-formedness check in the
       test (balanced tags, quoted attributes, no bare `&`) and by
       pages.yml's `xml.dom.minidom`.
-- [ ] It holds at most 50 entries, the newest, over 80 fake entries.
-- [ ] A quiet entry, and an entry with only `added` lines, have no
+- [x] It holds at most 50 entries, the newest, over 80 fake entries.
+- [x] A quiet entry, and an entry with only `added` lines, have no
       `<entry>`.
-- [ ] 3455's integration test snapshots `atom.xml` with the other files.
-- [ ] News links `changes/atom.xml` with its sentence.
-- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
-- [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
-- [ ] All gates in the `run-gates` skill pass.
+- [x] 3455's integration test snapshots `atom.xml` with the other files.
+- [x] News links `changes/atom.xml` with its sentence.
+- [x] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [x] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -104,5 +104,32 @@ workflow 20).
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done,
-deviations, follow-up tickets created, notes for Nick.)*
+- `changes.rs`: `ATOM_CAP` (50), `escape_xml` (the five entities),
+  `atom` (the feed's header, then an `<entry>` for each of the newest 50
+  entries with a `Breaking:` or `Behaviour:` line or a crate's `removed` or
+  `changed` not empty); `run` writes `atom.xml` beside the other three.
+  An entry's title is its range and version with the count of each:
+  `0000…..dddd…, 0.2.0: 1 breaking, 1 behaviour, 1 changed, 2 removed`.
+  Its text is a line each: `Breaking: <crates>: <text> (ticket N)`, the
+  same for `Behaviour:`, `Changed: <path>` and `Removed: <line>`.
+- Tests: the five entities; well-formedness with `<`, `&` and `"` in a
+  line, through a small checker that is itself shown to refuse a bare `&`,
+  crossed or unclosed tags, an unquoted attribute and a bare `>`; 50 of 80,
+  newest first; a quiet and an added-only entry left out; the links and
+  the ids; and `atom.xml` joins the snapshots of
+  `the_fake_history_through_the_command`.
+- pages.yml checks `atom.xml` is there and parses with `xml.dom.minidom`;
+  News links it in its own paragraph under its feed's line; and
+  `docs/change-feed.md` lists it.
+- Deviation: with no entry at all (never in `run`, which always has one)
+  the feed's `updated` is `1970-01-01T00:00:00Z`, since Atom needs one.
+- No break, and no `Behaviour:` line: `xtask` is not a published crate,
+  and the feed's files a game reads (`changes.json`, `index.md`) are
+  unchanged.
+
+Book: none, no public API changed: `atom.xml` is a file of the website for
+people, and `docs/change-feed.md` describes it.
+
+Skills: none, no schema, template, format or problem code changed:
+`changes.json`'s schema is as it was, and the skill pack doesn't name the
+change feed's files.
