@@ -193,10 +193,8 @@ time, in the words below. None is technical.
     needs. It settles each shape as ADR-0039 says: the path model
     (JSON Pointer), the reserved schema-hint keys and the frame item's
     optional `source` field. The six tickets stay `After MVP`.
-  - **Either order with 3528:** if 3528 is done, skip any of the six
-    tickets its answer already moved into the MVP, and say so when
-    asking; if not, ask as written, and 3528 leaves these six to this
-    ticket.
+  - **From 3528 (done):** its answer moved none of the six into the
+    MVP, so ask about all six as written.
 - **Question 4:**
   - 2322 (if unparked): add to its scope a contract answer that lists
     the tree as JSON, and harness steps that find a node by its id.

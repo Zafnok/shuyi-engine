@@ -2,7 +2,7 @@
 id: "3520"
 title: The grid kit, dialogue, cinematics and bots sit behind default-on features
 type: infra
-milestone: After MVP
+milestone: MVP
 model: opus-5.5 / gpt-6.1-sol
 effort: high
 status: todo
@@ -88,9 +88,7 @@ lists each crate with the features in `API_CRATES`
 (`crates/xtask/src/api.rs:110`). A new feature missing from that list
 would make every gated item look removed.
 
-The milestone is After MVP, as the audit's tickets are. Nick decides in
-3528 which of them join the MVP; if this one does, it becomes a
-blocker of 2005 there.
+The milestone is MVP: Nick put it in the MVP on 2026-11-28 (`docs/decisions.md`, 2026-11-28, *the first release's guards*), and 2005 waits for it.
 
 ## Nick input
 

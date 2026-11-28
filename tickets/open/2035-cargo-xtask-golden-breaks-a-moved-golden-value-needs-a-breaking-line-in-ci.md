@@ -2,7 +2,7 @@
 id: "2035"
 title: "cargo xtask golden --breaks: a changed or removed golden value fails CI's determinism job without a Breaking: line naming its table"
 type: infra
-milestone: After MVP
+milestone: MVP
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
 status: todo
@@ -34,6 +34,8 @@ nothing checks it: a PR can bless a moved value and say nothing, and the
 game finds it at its next pin bump. The `api` job (2010, ADR-0038)
 checks the same kind of rule for the public API; this ticket reuses its
 pieces.
+
+**Milestone:** MVP. Nick put it in the MVP on 2026-11-28 (`docs/decisions.md`, 2026-11-28, *the first release's guards*), and 2005 waits for it.
 
 ## Nick input
 
