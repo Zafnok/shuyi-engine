@@ -120,8 +120,9 @@ exact page and checks the result read-only with `gh api`:
     check it against the list above and add only what is missing; if
     not, write it as above, and 2005 changes its *Supported versions*
     line to "the latest 0.x release" at the release.
-  - Link `docs/formats.md`, *Untrusted files* (2020), from *What
-    counts*.
+  - **Either order with 3552:** if 3552 is done, link
+    `docs/formats.md`, *Untrusted files*, from *What counts*; if not,
+    3552 adds the link when it lands.
 - **`CODE_OF_CONDUCT.md`**: the Contributor Covenant, the newest
   version on its site on the day (2.1 or later). It is licensed
   CC BY 4.0, so keep its attribution section. Its enforcement contact
@@ -199,8 +200,8 @@ exact page and checks the result read-only with `gh api`:
 2. Re-read the facts in *Context* with `gh api` (the community profile,
    private vulnerability reporting, the ruleset, the secrets and
    environments). Correct anything that changed.
-3. Write `SECURITY.md` (the either-order clause with 2005, and the
-   link to *Untrusted files*).
+3. Write `SECURITY.md` (the two either-order clauses with 2005 and
+   3552).
 4. Write `CODE_OF_CONDUCT.md` from the Contributor Covenant's text, with
    Nick's contact.
 5. Write the three issue forms, `config.yml` and the PR template.
@@ -224,7 +225,7 @@ exact page and checks the result read-only with `gh api`:
       PR contains only the parts they allow.
 - [ ] `SECURITY.md` names the supported versions, the private channel,
       best effort with no number, and what counts. It links *Untrusted
-      files*.
+      files* if 3552 is done.
 - [ ] `CODE_OF_CONDUCT.md` is the Contributor Covenant with its
       attribution and the contact Nick named.
 - [ ] Opening a new issue on GitHub offers the bug, feature and

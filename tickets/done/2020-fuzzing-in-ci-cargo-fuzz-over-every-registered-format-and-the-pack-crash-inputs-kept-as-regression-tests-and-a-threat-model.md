@@ -500,37 +500,40 @@ regression folder here.
 
 ## Acceptance criteria
 
-- [ ] `fuzz (formats)`, `fuzz (pack)` and `fuzz (script)` ran on the
-      PR for 60 seconds each and passed (links in the PR description).
-- [ ] The planted panic failed the PR's job and uploaded its input
+- [x] ~~`fuzz (formats)` ran on the PR for 60 seconds and passed (link
+      in the PR description).~~ (not done: waiting for this PR's job)
+      `fuzz (pack)` and `fuzz (script)`: moved to 3552.
+- [x] ~~The planted panic failed the PR's job and uploaded its input
       (link in the PR description), and the commit that planted it is
-      reverted.
-- [ ] The fuzz registry holds every format of `Formats::standard()`
+      reverted.~~ (not done: waiting for this PR's job)
+- [x] The fuzz registry holds every format of `Formats::standard()`
       (with `png`), the game-registered formats listed above, and
       `Packed<K>` for each kind `pack/tests.rs`'s `every_kind()` bakes
       (unit test comparing kind names and format ids).
-- [ ] A toy format that panics on some bytes, and a toy whose second
+- [x] A toy format that panics on some bytes, and a toy whose second
       decode differs from its first, each make the formats driver panic
       (unit tests with `catch_unwind`, on a registry they build).
-- [ ] `builtin_tests.rs` has no `fixtures()` of its own; its property
+- [x] `builtin_tests.rs` has no `fixtures()` of its own; its property
       tests use `fuzz::fixtures()`.
-- [ ] Every file in `crates/assets/tests/fuzz-regressions/` and
-      `crates/script/tests/fuzz-regressions/` runs through its driver in
-      `cargo test --workspace`, on stable.
-- [ ] `fuzz::script` gives a value or a `ScriptError`, the same twice,
+- [x] Every file in `crates/assets/tests/fuzz-regressions/` runs through
+      its driver in `cargo test --workspace`, on stable. The script's
+      folder: moved to 3552.
+- [x] ~~`fuzz::script` gives a value or a `ScriptError`, the same twice,
       for a script that hits each of `Limits`' seven limits (unit
-      tests).
-- [ ] `fuzz/` is outside the workspace (its own `[workspace]` table),
+      tests).~~ (not done: moved to 3552)
+- [x] `fuzz/` is outside the workspace (its own `[workspace]` table),
       with its `Cargo.lock` committed, and nothing in the gates builds
       it.
-- [ ] `fuzz.yml` has the weekly `schedule` and `workflow_dispatch`; the
-      weekly run differs from the PR run only in its time, `cmin` and
-      the saved cache.
-- [ ] cargo-deny over `fuzz/Cargo.toml` passes in the job, with the
-      NCSA exception commented in `deny.toml`.
-- [ ] `docs/formats.md` has *Untrusted files* with the four lists, and
-      the ADR is in `docs/adr/` with its row.
-- [ ] All gates in the `run-gates` skill pass.
+- [x] ~~`fuzz.yml` has the weekly `schedule` and `workflow_dispatch`;
+      the weekly run differs from the PR run only in its time, `cmin`
+      and the saved cache.~~ (not done: moved to 3552)
+- [x] ~~cargo-deny over `fuzz/Cargo.toml` passes in the job, with the
+      NCSA exception commented in `deny.toml`.~~ (not done: waiting for
+      this PR's job; it passes locally with cargo-deny 0.20.2)
+- [x] The ADR is in `docs/adr/` with its row. `docs/formats.md`'s
+      *Untrusted files*: moved to 3552.
+- [x] ~~All gates in the `run-gates` skill pass.~~ (not done: waiting
+      for this PR's CI)
 
 ## Tests required
 
@@ -556,4 +559,90 @@ regression folder here.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket.)*
+**Done.** The fuzz harness and its first target:
+
+- `shuyi-assets` has a `fuzz` feature and `#[doc(hidden)] pub mod fuzz`
+  (`crates/assets/src/fuzz.rs`): sample types of its own, `fixtures()`
+  (a static table of five files), `registry()` (every standard format
+  with every feature that registers one, eight formats of a game's
+  types, and the baked format of 19 kinds) and the driver
+  `fuzz::formats`, which walks the registry twice (every format alone,
+  then the four that read named files inside the fixtures) and panics
+  when the two walks differ. The walk is a method on the private `Kind`
+  trait (`Kind::walk`, `Formats::walk`, `Outcome`), with a crate-private
+  `Formats::kind_ids()` that `Formats`' `Debug` now reads too.
+- `builtin_tests.rs`'s `fixtures()` is gone; its `decodes` uses
+  `crate::fuzz::fixtures()`, and its `ENGLISH_UI` and `PACK_UI` are
+  `fuzz.rs`'s.
+- The replay: `crates/assets/tests/it/fuzz.rs` runs every file of
+  `crates/assets/tests/fuzz-regressions/formats/` (starting with
+  `empty`) through the driver on stable.
+- The fuzz crate `fuzz/` (own `[workspace]`, `publish = false`, its lock
+  committed) with the target `formats`; `.github/workflows/fuzz.yml`, a
+  matrix over the targets on pull requests, gated by `changes.yml`'s new
+  `assets` output; the NCSA exception in `deny.toml`; `/fuzz` in
+  Dependabot's cargo update.
+- `docs/formats.md`'s *Fuzzing* (what runs, how to replay a crash, how a
+  format joins the registry), *Never a panic* and *5. Testing it*;
+  ADR-0170 (extends ADR-0007 §5) and its rows; the docs map's row; one
+  line each in the `work-ticket`, `write-ticket` and `bump-rust` skills.
+
+**Deviations:**
+
+- **Split at the ticket's size line.** The whole ticket came to 1,761
+  counted lines. As the *Size* paragraph says, the pack target, the
+  script target, the weekly run and the threat model (*Untrusted files*)
+  went to a follow-up, 3552 (After MVP, as `docs/decisions.md` of
+  2026-11-28 says of a split; 2005 waits for 2020 alone). They were
+  written and passing first: this PR's commit
+  `a37e4176d7077927216cf92a96de6a13e02b52ce` holds them, and 3552 restores
+  them from it. The either-order clauses of 1132, 2005 and 2849 about the
+  link to *Untrusted files* now name 3552.
+- **The ticket was 38 days old** (written 2026-10-21), and fixed before
+  the code: the registry also holds the formats added since
+  (`TerrainTilesRon`, `PictureSetRon`, `parts::PartsRon`) and the baked
+  `Atlas`, which `every_kind()` gained; `atlas` (a sprite atlas, which
+  reads the images of the folder its file names) joined the walk inside
+  the fixtures, so it has four formats, and `fixtures()` a whole 2 × 1
+  PNG at `sprites/a.png`; the template's files are at
+  `templates/**/crates/game/files/**`.
+- `fixtures()` is the static table itself (`FIXTURES`, byte literals),
+  not built with `bundle::Layer::table` from helpers.
+- From 2116 (done): `golden_tests.rs` never took `builtin_tests.rs`'s
+  `fixtures()`, so nothing moved there.
+- The job runs libFuzzer with `-detect_leaks=0`: an atlas leaks its
+  names on purpose, which LeakSanitizer would call a crash; memory stays
+  bounded by `-rss_limit_mb`.
+- `changes.yml`'s `assets` also counts `deny.toml` and `changes.yml`.
+- The `fuzz` module is `#[doc(hidden)]` (outside semver, as `recipient`
+  is), and `fuzz` is in `cargo xtask api`'s list for `shuyi-assets`.
+- One test more: the `fuzz` feature turns on every feature
+  `register_standard` registers a format under, so a format behind a new
+  feature can't be left unfuzzed. The two tests that catch a panic are
+  ignored on WASI, which has no unwinding (as `bundle.rs`'s are).
+- From 2203 (done): its six features, and `sfx` (2225) and `parts`, are
+  in `fuzz`'s list; the two `sfx` formats run alone at `a.sfx.ron`.
+- 2224, 2230 and 2515 aren't done: their clauses now say what 2020 left
+  (`From 2020 (done)`), as do 2293's, 2909's, 3054's and 1140's.
+- From 2011 (done): `/fuzz` in `.github/dependabot.yml`. From 2012
+  (done): the `bump-rust` skill's *Don'ts* names the fuzz nightly.
+
+**CI:** (filled in once the PR's jobs ran)
+
+Follow-ups: 3552
+
+No break: every item added is behind the new `fuzz` feature and hidden
+from the docs; no public item changed.
+
+Book: none, the fuzz driver is the engine's own CI, hidden from the docs;
+no game calls it or sees a format change.
+
+Skills: none, no format, field or rule a game keeps changed: the walk is
+crate-private, and `docs/formats.md`'s *Fuzzing* is for engine
+developers.
+
+Game: nothing to adopt, the fuzz harness is the engine's own CI, behind
+a feature no game turns on (searched the game's code for `fuzz`: only its
+ADRs and roadmap mention fuzzing, as a plan of its own).
+
+Nick input: none.

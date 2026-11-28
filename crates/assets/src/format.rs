@@ -648,7 +648,7 @@ trait Kind: Any + Send + Sync {
 
     /// Each of its formats, in order, run on `bytes` through [`decode_with`]
     /// (so the limits hold) at the path `path` gives it, or skipped when
-    /// `path` gives none: what the fuzz drivers compare (ticket 2020).
+    /// `path` gives none: what the fuzz driver compares (`crate::fuzz`).
     #[cfg(feature = "fuzz")]
     fn walk(&self, bytes: &[u8], cx: &DecodeCx<'_>, path: PathFor<'_>) -> Vec<Outcome>;
 }
@@ -1030,7 +1030,7 @@ impl Formats {
 
     /// Every format of every kind, in the order they were registered, run
     /// on `bytes` at the path `path` gives it ([`Kind::walk`]): the fuzz
-    /// drivers' pass over the registry (ticket 2020).
+    /// driver's pass over the registry (`crate::fuzz`).
     #[cfg(feature = "fuzz")]
     pub(crate) fn walk(&self, bytes: &[u8], cx: &DecodeCx<'_>, path: PathFor<'_>) -> Vec<Outcome> {
         self.kinds

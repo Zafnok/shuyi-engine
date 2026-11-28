@@ -2114,7 +2114,6 @@ dependencies = [
  "rhai",
  "serde",
  "shuyi-assets",
- "shuyi-script",
 ]
 
 [[package]]

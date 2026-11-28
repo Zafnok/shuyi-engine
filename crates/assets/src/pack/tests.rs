@@ -549,7 +549,13 @@ fn a_pack_keeps_a_file_as_it_is_when_compressing_doesnt_make_it_smaller() {
 pub(super) fn resummed(bytes: &[u8], change: impl FnOnce(&mut Vec<u8>)) -> Vec<u8> {
     let mut bytes = bytes.to_vec();
     change(&mut bytes);
-    resum(&mut bytes);
+    if bytes.len() >= HEADER {
+        let length = u32::from_le_bytes(take(&bytes, 20).unwrap());
+        let end = usize::try_from(length)
+            .map_or(bytes.len(), |length| (HEADER + length).min(bytes.len()));
+        let sum = header_sum(&bytes[..end]);
+        bytes[SUM_AT].copy_from_slice(&sum.to_le_bytes());
+    }
     bytes
 }
 

@@ -53,10 +53,6 @@
 #![deny(clippy::float_arithmetic)]
 
 pub mod error;
-// The engine's own fuzz driver (ticket 2020): semver doesn't cover it.
-#[cfg(feature = "fuzz")]
-#[doc(hidden)]
-pub mod fuzz;
 mod limits;
 mod value;
 

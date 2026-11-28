@@ -2,9 +2,11 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-28
-- **Related tickets:** 2020; 2005 (the first release, which waits for it),
-  2849 (`SECURITY.md`, which links the threat model), 1140 (network
-  messages, a target of their own)
+- **Related tickets:** 2020 (the harness, the `formats` target, the pull
+  request's job and the kept inputs); 3552 (the `pack` and `script`
+  targets, the weekly run and the threat model); 2005 (the first release,
+  which waits for 2020), 2849 (`SECURITY.md`, which links the threat
+  model), 1140 (network messages, a target of their own)
 - **Extends:** [ADR-0007](0007-formats-are-plugins-standard-files-always-optimized-ones-optional.md)
   §5 (a decoder never panics and has a fuzz test)
 
@@ -36,18 +38,20 @@ list for what ships. Nick's machine has the GNU toolchain and no MSVC.
 
 1. **Registered formats, the pack and the script sandbox are fuzzed in
    CI**, with cargo-fuzz in GitHub Actions (`.github/workflows/fuzz.yml`):
-   a job per target, 60 seconds each on a pull request that changes what
-   the targets build (`changes.yml`'s `assets`), 15 minutes each on a
+   a job per target (`formats` from 2020; `pack` and `script` from
+   3552), 60 seconds each on a pull request that changes what the
+   targets build (`changes.yml`'s `assets`), and 15 minutes each on a
    weekly run that also minimizes the corpus and caches it for the next
-   runs. Each input may take 10 seconds, 2 GiB of resident memory and one
+   runs (3552). Each input may take 10 seconds, 2 GiB of resident memory and one
    allocation of 512 MiB (eight times a PNG's pixels at
    `image::MAX_SIDE`); more is a crash. The build keeps debug assertions
    and overflow checks. LeakSanitizer is off: the engine leaks a few
    names on purpose (an atlas's), and memory is bounded anyway. The
    property tests stay required: they run on stable, everywhere.
 2. **The drivers are ordinary Rust in the crates**, behind a `fuzz`
-   feature each: `shuyi_assets::fuzz::{formats, pack}` and
-   `shuyi_script::fuzz::script`, hidden from the docs (the engine's own,
+   feature each: `shuyi_assets::fuzz::formats`, and from 3552
+   `shuyi_assets::fuzz::pack` and `shuyi_script::fuzz::script`, hidden
+   from the docs (the engine's own,
    outside semver). In the crate, they reach its private parts (the
    registry's kinds, the pack's checksum) without making them public;
    on stable, the gates lint and test them, as each crate's
@@ -80,9 +84,9 @@ list for what ships. Nick's machine has the GNU toolchain and no MSVC.
 6. **libFuzzer's NCSA license is an exception** in `deny.toml`, for
    `libfuzzer-sys` alone: the fuzz crate never ships, and NCSA permits
    commercial use. ADR-0002 §8's list is unchanged.
-7. **The threat model** is `docs/formats.md`'s *Untrusted files*: what is
-   untrusted, what is promised and what isn't, and what is read but not
-   fuzzed here.
+7. **The threat model** is `docs/formats.md`'s *Untrusted files* (3552):
+   what is untrusted, what is promised and what isn't, and what is read
+   but not fuzzed here.
 
 ## Consequences
 
@@ -99,6 +103,8 @@ list for what ships. Nick's machine has the GNU toolchain and no MSVC.
   job, which runs on 64-bit Linux; the replays run on wasm32.
 - The backend's decoders (macroquad's, quad-snd's) are read but not
   fuzzed here; the threat model names them.
+- Until 3552 lands, only the formats are fuzzed, on pull requests alone,
+  each run starting from the seeds.
 
 ## Alternatives considered
 

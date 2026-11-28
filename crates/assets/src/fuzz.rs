@@ -1,25 +1,20 @@
-//! The fuzz drivers (ticket 2020, ADR-0170): what the targets of the fuzz
-//! crate (`fuzz/`, outside the workspace) call with libFuzzer's bytes, and
-//! what `tests/it/fuzz.rs` replays the kept inputs of
-//! `tests/fuzz-regressions/` through, on stable. The engine's own, behind
-//! the `fuzz` feature: no game calls them.
+//! The fuzz driver (ADR-0170): what the targets of the fuzz crate
+//! (`fuzz/`, outside the workspace) call with libFuzzer's bytes, and what
+//! `tests/it/fuzz.rs` replays the kept inputs of `tests/fuzz-regressions/`
+//! through, on stable. The engine's own, behind the `fuzz` feature: no game
+//! calls it.
 //!
-//! - [`formats`]: every format of [`registry`] on the bytes, alone, then
-//!   inside [`fixtures`] for the formats that read the files a file names.
-//! - [`pack`]: the bytes opened as a pack, then read as a plan for one
-//!   that is written, changed and opened.
-//!
-//! Each makes its pass twice and panics, on purpose, when the two differ:
-//! the same bytes give the same result. A panic of a format is a panic of
-//! the driver. libFuzzer counts either as a crash.
+//! [`formats`] runs every format of [`registry`] on the bytes, alone, then
+//! inside [`fixtures`] for the formats that read the files a file names. It
+//! makes its pass twice and panics, on purpose, when the two differ: the
+//! same bytes give the same result. A panic of a format is a panic of the
+//! driver. libFuzzer counts either as a crash.
 //!
 //! A format joins the registry as `docs/formats.md`'s *Fuzzing* says.
 
-use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
 use serde::{Deserialize, Serialize};
-use shuyi_core::ContentHash;
 
 use crate::atlas::Atlas;
 use crate::audio::{AudioManifest, MusicTrack, Sound};
@@ -36,15 +31,12 @@ use crate::lang::{LangPack, LangPackRon};
 use crate::lighting::Lighting;
 use crate::names::Names;
 use crate::onebit::PatternMapDef;
-use crate::pack::{self, Content, Index, Pack, PackInfo, Packed, Raw};
+use crate::pack::Packed;
 use crate::palette::PaletteDef;
 use crate::picture_set::{PictureRules, PictureSetRon};
 use crate::ron::Ron;
 use crate::target::TargetProfile;
 use crate::tileset::{TerrainTilesRon, TileRules};
-
-/// The stamp of the packs [`pack`] opens and writes.
-pub const STAMP: &str = "fuzz";
 
 /// A game's shots, for its cinematics.
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
@@ -133,15 +125,10 @@ pub fn fixtures() -> &'static Bundle {
     BUNDLE.get_or_init(|| Bundle::new(vec![Layer::table("base", FIXTURES)]))
 }
 
-/// Registers the baked format ([`Packed`]) of each kind given, and lists
-/// their names in [`BAKED`].
+/// Registers the baked format ([`Packed`]) of each kind given.
 macro_rules! baked {
     ($($kind:ty),* $(,)?) => {
-        /// The names of the kinds whose baked format [`registry`] holds, in
-        /// its order: what a file of a planned pack is baked as.
-        const BAKED: &[&str] = &[$(<$kind as AssetKind>::NAME),*];
-
-        /// Registers the baked format of every kind of [`BAKED`].
+        /// Registers the baked format of every engine kind the pack bakes.
         fn register_baked(formats: &mut Formats) -> Result<(), RegisterError> {
             $(formats.register(Packed::<$kind>::new())?;)*
             Ok(())
@@ -262,92 +249,6 @@ pub(crate) fn formats_in(registry: &Formats, input: &[u8]) {
     let first = pass(registry, input);
     let second = pass(registry, input);
     same("formats", &first, &second);
-}
-
-/// The pack `input` plans, as written, then changed with its header's
-/// checksum made right again. The plan:
-///
-/// - the first byte modulo 4 is the number of files, at the paths `f0`,
-///   `f1`, `f2`;
-/// - each file is one byte that picks its content (0 is [`Content::Raw`];
-///   any other value `b` is [`Content::Baked`] as the kind of
-///   `BAKED[b % BAKED.len()]`), one byte of length, then that many bytes
-///   (fewer when `input` ends first; a byte missing is 0);
-/// - what is left comes in groups of three bytes, an offset (`u16`, little
-///   endian) and a mask: each XORs the byte at `offset % (body length)` of
-///   the body, what follows the 24-byte header.
-///
-/// Every input gives a pack, the same one each time.
-pub(crate) fn planned(input: &[u8]) -> (Vec<u8>, Vec<u8>) {
-    let mut bytes = input.iter().copied();
-    let count = bytes.next().unwrap_or(0) % 4;
-    let mut files = BTreeMap::new();
-    for n in 0..count {
-        let choice = usize::from(bytes.next().unwrap_or(0));
-        let length = usize::from(bytes.next().unwrap_or(0));
-        let data: Vec<u8> = bytes.by_ref().take(length).collect();
-        let content = if choice == 0 {
-            Content::Raw(data)
-        } else {
-            Content::Baked(BTreeMap::from([(BAKED[choice % BAKED.len()], data)]))
-        };
-        files.insert(format!("f{n}"), content);
-    }
-    let info = PackInfo::new(STAMP, None, ContentHash(0));
-    let written = pack::write(&info, &files);
-    let mut changed = written.clone();
-    let body = changed.len().saturating_sub(pack::HEADER);
-    let rest: Vec<u8> = bytes.collect();
-    if body > 0 {
-        let (edits, _) = rest.as_chunks::<3>();
-        for &[low, high, mask] in edits {
-            let offset = usize::from(u16::from_le_bytes([low, high]));
-            changed[pack::HEADER + offset % body] ^= mask;
-        }
-    }
-    pack::resum(&mut changed);
-    (written, changed)
-}
-
-/// Opens `bytes` as a pack, and walks each of its files alone at its own
-/// path, twice.
-fn opened(registry: &Formats, bytes: &[u8]) {
-    let Ok(opened) = Pack::open(bytes, STAMP) else {
-        return;
-    };
-    for file in opened.files() {
-        let at = |_: &'static str, _: &'static [&'static str]| Some(file.path.clone());
-        let first = registry.walk(&file.bytes, &DecodeCx::new(), &at);
-        let second = registry.walk(&file.bytes, &DecodeCx::new(), &at);
-        same(&format!("pack file {}", file.path), &first, &second);
-    }
-}
-
-/// `input` as a pack (its header, version, checksum and index: read whole
-/// with [`Pack::open`], and as [`pack::info`], [`Index::read`] and
-/// [`Raw::read`] read it), then as a plan for one ([`planned`]: written,
-/// changed and opened), the stamp [`STAMP`]. Each file of a pack that opens
-/// goes through every format of [`registry`], alone at its own path, twice.
-///
-/// It never lays a pack in a bundle ([`Pack::into_layer`] leaks on
-/// purpose).
-///
-/// # Panics
-///
-/// When reading the pack or one of its files panics, or a file's two walks
-/// differ.
-pub fn pack(input: &[u8]) {
-    pack_in(registry(), input);
-}
-
-/// [`pack`] over `registry`.
-pub(crate) fn pack_in(registry: &Formats, input: &[u8]) {
-    let _ = pack::info(input);
-    let _ = Index::read(input, STAMP);
-    let _ = Raw::read(input);
-    opened(registry, input);
-    let (_, changed) = planned(input);
-    opened(registry, &changed);
 }
 
 #[cfg(test)]

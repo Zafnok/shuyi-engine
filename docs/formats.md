@@ -100,97 +100,30 @@ The code is `shuyi_assets::format` (`crates/assets/src/format.rs`).
   what each decode allocates with its kind this way, in the heap
   counter.
 
-## Untrusted files
+## Fuzzing
 
-Which bytes the engine reads as hostile, and what it promises about them
-([ADR-0170](adr/0170-fuzzing-in-ci-every-registered-format-the-pack-and-the-script-sandbox.md)).
-
-**Untrusted:**
-
-- every file a run-time layer brings (a mod, a player's levels: a
-  bundle's layers from outside the binary);
-- a mod's scripts (`shuyi-script`);
-- downloaded content;
-- packs (`.shuyipak`);
-- saves and records a player shares;
-- later, network messages (ticket 1140).
-
-**Promised**, for every registered format and the pack:
-
-- no undefined behaviour in the engine's decoders: `unsafe` is forbidden
-  in `shuyi-assets` (the root `Cargo.toml`'s `unsafe_code = "forbid"`);
-- no panic;
-- memory within the documented limits: each format's `max_bytes` and the
-  registry's `Limits` ([*The rules*](#the-rules)), `image::MAX_SIDE`, and
-  the pack's `MAX_FILES`, `MAX_UNPACKED_BYTES` and LZ4 ratio;
-- a decode that ends: the fuzz job allows an input 10 seconds;
-- the same result from the same bytes within a run (across machines:
-  the golden tables of ticket 2116).
-
-And for the script sandbox: any text compiles and runs within its
-`Limits` to a value or a `ScriptError`, the same one each time, never a
-panic, a stack overflow or a hang.
-
-**Not promised:**
-
-- a pack's authenticity: its checksums catch damage, not attackers
-  ([ADR-0023](adr/0023-the-pack-one-indexed-file-of-baked-assets-proven-equal-to-its-sources.md));
-- which files a mod may replace: that is the game's mod rules;
-- running untrusted native code: a format is a crate compiled in
-  ([ADR-0007](adr/0007-formats-are-plugins-standard-files-always-optimized-ones-optional.md) §2);
-- what a script decides inside the sandbox: what it may change is the
-  game's rules.
-
-**Read, but not fuzzed here**, each with what tests it today:
-
-- the backend's decoders. `shuyi-app` hands PNG bytes to macroquad's
-  `Image::from_file_with_format` (`crates/app/src/render.rs`,
-  `crates/app/src/lib.rs`; `image` 0.24 with `png` 0.17), and sound bytes
-  to quad-snd (`crates/app/src/audio.rs`; `audrey` with `lewton` and
-  `hound`). For music, `crates/app/src/audio/native_music.rs` catches a
-  panic in quad-snd's `Sound::load`. `shuyi-sound` has the shared source
-  and decoder adapters, with property tests over damaged files and
-  `sound-parity`'s `decoder-refuses` cells; no game path uses them yet.
-  Ticket 3079 alone removes the reference backend;
-- the files `shuyi-ui` and `shuyi-core` read from storage:
-  `Profiles::from_ron` (`crates/ui/src/profiles.rs`), the key bindings
-  (`crates/ui/src/input/bindings.rs`) and `SaveHeader`
-  (`crates/core/src/save.rs`), each with its own tests;
-- session records and replays (`crates/cli/src/contract/replay.rs`).
-
-### Fuzzing
-
-The fuzz job (`.github/workflows/fuzz.yml`) runs cargo-fuzz over the
-targets of the fuzz crate, `fuzz/`, outside the workspace, on a dated
-nightly, on Linux in CI only:
-
-- `formats`: every format of `shuyi_assets::fuzz::registry()` on each
-  input, alone (at `a.<its first extension>`), then, for the formats
-  that read the files a file names (`font-atlas`, `audio-manifest`,
-  `lang-pack`, `atlas`), inside `fuzz::fixtures()`, each at the path
-  where it finds them. Every input goes through every format, so a kept
-  input still reaches its format after another is registered;
-- `pack`: each input opened as a pack, then read as a plan for one
-  that is written, changed, its checksum made right again, and opened;
-  each file of a pack that opens goes through every format;
-- `script`: each input as a script, compiled, run and its `main` called
-  in the sandbox.
-
-Each driver makes its pass twice and fails when the two differ. A pull
-request that changes the crates fuzzed runs each target for 60 seconds;
-the weekly run, 15 minutes each, then keeps the corpus.
+The fuzz job (`.github/workflows/fuzz.yml`,
+[ADR-0170](adr/0170-fuzzing-in-ci-every-registered-format-the-pack-and-the-script-sandbox.md))
+runs cargo-fuzz over the targets of the fuzz crate, `fuzz/`, outside the
+workspace, on a dated nightly, on Linux in CI only. Its target `formats`
+runs every format of `shuyi_assets::fuzz::registry()` on each input,
+alone (at `a.<its first extension>`), then, for the formats that read the
+files a file names (`font-atlas`, `audio-manifest`, `lang-pack`,
+`atlas`), inside `fuzz::fixtures()`, each at the path where it finds
+them. Every input goes through every format, so a kept input still
+reaches its format after another is registered. The driver makes its
+pass twice and fails when the two differ. A pull request that changes
+the crates fuzzed runs each target for 60 seconds.
 
 **A crash** fails the job, which uploads its input. It becomes a bug
 ticket, and its fix's PR keeps the input, minimized with `cargo fuzz
-tmin` when that works, in `crates/assets/tests/fuzz-regressions/formats/`
-or `pack/` (a script's in `crates/script/tests/fuzz-regressions/`): each
-folder's `README.md` says how a file is named. `cargo test --workspace`
-replays them on stable, everywhere. To replay a crash on your machine,
-put the input in its folder and run
+tmin` when that works, in `crates/assets/tests/fuzz-regressions/formats/`:
+the folder's `README.md` says how a file is named. `cargo test
+--workspace` replays them on stable, everywhere. To replay a crash on
+your machine, put the input in that folder and run
 
 ```bash
 cargo test -p shuyi-assets --test it fuzz
-cargo test -p shuyi-script --test fuzz   # a script's
 ```
 
 **A format joins the fuzz registry** with no fuzz code of its own:

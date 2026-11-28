@@ -2,8 +2,8 @@
 # nightly, in CI only (`.github/workflows/fuzz.yml`). Outside the engine's
 # workspace (its own `[workspace]` below), so no gate builds it and
 # `cargo fmt --all` doesn't reach it: the fuzz job formats it and runs
-# cargo-deny over it. Never shipped. Each target calls a driver of the
-# crates' `fuzz` feature, which `cargo test --workspace` replays the kept
+# cargo-deny over it. Never shipped. Each target calls a driver of a
+# crate's `fuzz` feature, which `cargo test --workspace` replays the kept
 # inputs through on stable.
 [package]
 name = "shuyi-fuzz"
@@ -18,7 +18,6 @@ cargo-fuzz = true
 [dependencies]
 libfuzzer-sys = "0.4"
 shuyi-assets = { path = "../crates/assets", features = ["fuzz"] }
-shuyi-script = { path = "../crates/script", features = ["fuzz"] }
 
 [workspace]
 members = ["."]
@@ -26,20 +25,6 @@ members = ["."]
 [[bin]]
 name = "formats"
 path = "fuzz_targets/formats.rs"
-test = false
-doc = false
-bench = false
-
-[[bin]]
-name = "pack"
-path = "fuzz_targets/pack.rs"
-test = false
-doc = false
-bench = false
-
-[[bin]]
-name = "script"
-path = "fuzz_targets/script.rs"
 test = false
 doc = false
 bench = false

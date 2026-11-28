@@ -59,9 +59,9 @@ corners = []
 # paints a look (ticket 2284); and here alone for rules or tools that roll
 # without painting.
 parts = []
-# `fuzz`: the fuzz drivers (ticket 2020, ADR-0170), `fuzz::formats` and
-# `fuzz::pack`, over a registry of every format, the engine's and those
-# of a game's types, with every feature that registers one. The fuzz crate
+# `fuzz`: the fuzz driver (ticket 2020, ADR-0170), `fuzz::formats`, over a
+# registry of every format, the engine's and those of a game's types, with
+# every feature that registers one. The fuzz crate
 # (`fuzz/`, outside the workspace) calls them, and `tests/it/fuzz.rs`
 # replays the kept inputs through them on stable. No game turns it on.
 fuzz = ["std", "png", "sample-actions", "jpeg", "webp", "qoi", "jpeg-xl", "flac", "mp3", "sfx", "parts"]
