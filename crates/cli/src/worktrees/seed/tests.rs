@@ -578,7 +578,7 @@ fn the_report_says_what_was_done() {
     assert_eq!(
         report.to_string(),
         "linked 3 files (5 MiB), copied 2 files (0 MiB), rewrote the root in 1 build outputs, \
-         kept 4 units and files already there, left out 1 fingerprints of path packages (they \
+         kept 4 units and files already there, left out 1 units of path packages (they \
          rebuild)"
     );
 }

@@ -82,7 +82,10 @@ fn the_last_build_and_its_layout_are_the_newest_fingerprints() {
         2,
     );
     assert_eq!(age(&profile), 2 * 24, "the build-dir layout is newer");
-    assert!(built_in_build_dir(&profile), "the build-dir layout is newer");
+    assert!(
+        built_in_build_dir(&profile),
+        "the build-dir layout is newer"
+    );
     // A unit's output is no fingerprint.
     file(
         &profile.join("build/dep/fedcba9876543210/out/libdep.rlib"),

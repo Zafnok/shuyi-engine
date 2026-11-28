@@ -126,7 +126,7 @@ impl fmt::Display for Report {
         write!(
             f,
             "linked {} files ({} MiB), copied {} files ({} MiB), rewrote the root in {} build \
-             outputs, kept {} units and files already there, left out {} fingerprints of path \
+             outputs, kept {} units and files already there, left out {} units of path \
              packages (they rebuild)",
             self.linked,
             self.linked_bytes / MIB,
