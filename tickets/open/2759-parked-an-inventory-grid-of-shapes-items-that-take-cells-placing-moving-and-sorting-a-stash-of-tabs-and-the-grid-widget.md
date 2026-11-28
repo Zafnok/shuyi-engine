@@ -44,10 +44,9 @@ and click to drop.
 `shuyi_core::items::Stack`s, and `Grid { w, h }` is a limit beside
 2142's `Capacity` kinds, kept in `shuyi-rpg`.
 
-**Either order with 2409:** if 2409 is done, each cell's hit item is
-2409's `grid_item(row, col)`; if not, the painter records each cell
-with an item of its own, and 2409 moves them onto `grid_item` (its
-clause with 2759 says so).
+**From 2409 (done):** each cell's hit item is `grid_item(row, col)`
+(`crates/ui/src/frame/hit.rs`), under the grid's key, and `grid_cell`
+gives the row and column back.
 
 ## Nick input
 

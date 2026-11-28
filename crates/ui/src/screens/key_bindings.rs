@@ -35,16 +35,6 @@
 //! glyphs, unless the game gives another painter
 //! ([`KeyBindingsScreen::painted_by`]). Tests of what happened read the
 //! view; only the painters' tests read cells.
-//!
-//! **The pointer** works beside the keys (ADR-0134): hover moves the focus
-//! to a slot, to Restore defaults or to the switch; a click on a slot or
-//! on Restore defaults does what Confirm does there, and one on a side of
-//! the switch shows that side. With the [`CHOICES`] open, hover moves
-//! their focus and a click takes a line. While a slot waits for a key or
-//! a button, and while the "restore the defaults?" question is open, the
-//! pointer does nothing. [`glyph::paint`] records the hit areas (its
-//! module says which, and under which key), and a game's own painter
-//! records the same.
 
 pub mod glyph;
 pub mod view;
@@ -64,7 +54,6 @@ use super::layout_picker;
 use crate::audio::MenuSound;
 use crate::ctx::{CHORD_JOIN_TEXT, Ctx, GameData, Keyboard};
 use crate::frame::glyph_buffer::GlyphBuffer;
-use crate::frame::hit::{Hit, WidgetKey, grid_cell};
 use crate::input::bindings::{LayoutBindings, PadBindings};
 use crate::input::fixed::{
     capture_abort_key_name, clear_slot_key_name, is_capture_abort, is_clear_slot,
@@ -72,7 +61,6 @@ use crate::input::fixed::{
 use crate::input::help_keys::{HelpKeys, SEPARATOR};
 use crate::input::keymap::Keymap;
 use crate::input::pad::PadKind;
-use crate::input::pointer::PointerInput;
 use crate::input::state::Device;
 use crate::screen::{FrameInput, Screen, Transition};
 use crate::widgets::{Ask, AskView};
@@ -148,9 +136,6 @@ pub const HOLD_TO_CANCEL: &str = "key_bindings.hold_to_cancel";
 /// Text keys of what Confirm on a slot offers when the controller was used
 /// last: put another key or button in it, or empty it.
 pub const CHOICES: [&str; 2] = ["key_bindings.change", "key_bindings.clear"];
-/// The widget key of the [`CHOICES`]' hit areas: another than the table's
-/// (the default one).
-pub const CHOICES_WIDGET: WidgetKey = WidgetKey(1);
 /// Text key of what shows when the key pressed for a slot is reserved.
 pub const RESERVED_MESSAGE: &str = "key_bindings.reserved";
 /// How long the row that just lost its key to another slot stays
@@ -601,106 +586,20 @@ impl<G: GameData> KeyBindingsScreen<G> {
                 ctx.audio.menu(MenuSound::Move);
                 return false;
             }
+            Some(UiAction::Confirm) if line == 0 => {
+                self.capturing = true;
+                ctx.audio.menu(MenuSound::Select);
+            }
             Some(UiAction::Confirm) => {
-                self.take_choice(ctx, line);
-                return true;
+                if !self.clear_slot(ctx) {
+                    ctx.audio.menu(MenuSound::Select);
+                }
             }
             Some(UiAction::Cancel) => ctx.audio.menu(MenuSound::Cancel),
             _ => return false,
         }
         self.choice = None;
         true
-    }
-
-    /// Takes line `line` of the [`CHOICES`] (from Confirm or a click):
-    /// captures, or empties the slot; either closes them.
-    fn take_choice(&mut self, ctx: &mut Ctx<G>, line: usize) {
-        self.choice = None;
-        if line == 0 {
-            self.capturing = true;
-            ctx.audio.menu(MenuSound::Select);
-        } else if !self.clear_slot(ctx) {
-            ctx.audio.menu(MenuSound::Select);
-        }
-    }
-
-    /// This frame's pointer while the [`CHOICES`] are open: hover moves
-    /// their focus, a click takes a line. Returns whether they closed.
-    fn point_choices(&mut self, ctx: &mut Ctx<G>, pointer: Option<&PointerInput>) -> bool {
-        let Some(pointer) = pointer else {
-            return false;
-        };
-        let line = |hit: Option<Hit>| {
-            let hit = hit.filter(|h| h.widget == CHOICES_WIDGET)?;
-            let line = usize::try_from(hit.item()?).ok()?;
-            (line < CHOICES.len()).then_some(line)
-        };
-        if let Some(line) = line(pointer.clicked) {
-            self.take_choice(ctx, line);
-            return true;
-        }
-        if pointer.moved
-            && let Some(line) = line(pointer.over)
-            && self.choice != Some(line)
-        {
-            self.choice = Some(line);
-            ctx.audio.menu(MenuSound::Move);
-        }
-        false
-    }
-
-    /// This frame's pointer with nothing open on the table: hover moves the
-    /// focus to a slot, to Restore defaults or to the switch; a click on a
-    /// slot or on Restore defaults focuses it and does what Confirm does,
-    /// one on a side of the switch focuses the switch and shows that side.
-    /// Returns whether what it did ends the frame's input (a capture, the
-    /// choices or the question opened).
-    fn point(&mut self, ctx: &mut Ctx<G>, pointer: Option<&PointerInput>) -> bool {
-        let Some(pointer) = pointer else {
-            return false;
-        };
-        let (n, controller_only) = (self.rows.len(), self.is_controller_only());
-        // A hit of the table: the row and the slot, or the switch's side.
-        let target = |hit: Option<Hit>| {
-            let hit = hit.filter(|h| h.widget == WidgetKey::default())?;
-            let (row, col) = grid_cell(hit.item)?;
-            let fits = match row {
-                _ if row < n => col < SLOTS,
-                _ if row == n => col == 0,
-                _ if row == n + 1 => !controller_only && col < 2,
-                _ => false,
-            };
-            fits.then_some((row, col))
-        };
-        if let Some((row, col)) = target(pointer.clicked) {
-            self.row = row;
-            if row == self.switch_row() {
-                let side = if col == 0 {
-                    Side::Keyboard
-                } else {
-                    Side::Controller
-                };
-                self.show(ctx, side);
-                return false;
-            }
-            if row < n {
-                self.slot = col;
-            }
-            self.confirm(ctx);
-            return self.capturing || self.restoring.is_some() || self.choice.is_some();
-        }
-        if pointer.moved
-            && let Some((row, col)) = target(pointer.over)
-        {
-            let slot = if row < n { col } else { self.slot };
-            if (row, slot) != (self.row, self.slot) {
-                self.row = row;
-                self.slot = slot;
-                self.message = None;
-                ctx.audio.menu(MenuSound::Move);
-            }
-        }
-        false
     }
 
     /// An action while the restore question is open: Confirm restores the
@@ -1078,9 +977,6 @@ impl<G: GameData> Screen<G> for KeyBindingsScreen<G> {
             return Transition::None;
         }
         if self.choice.is_some() {
-            if self.point_choices(ctx, input.pointer()) {
-                return Transition::None;
-            }
             for &action in &input.actions {
                 if self.answer_choice(ctx, action) {
                     break;
@@ -1090,10 +986,6 @@ impl<G: GameData> Screen<G> for KeyBindingsScreen<G> {
         }
         if input.pressed_chords().iter().any(|&c| is_clear_slot(c)) {
             self.clear_slot(ctx);
-        }
-        if self.point(ctx, input.pointer()) {
-            // As for Confirm: nothing after it this frame counts.
-            return Transition::None;
         }
         self.await_release &= <G::Action as ActionSet>::ALL
             .iter()

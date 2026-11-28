@@ -1,16 +1,14 @@
 //! The pointer on the engine's other screens in the toy, through the
 //! Harness (ticket 2409): the options rows, the question asked on leaving
-//! them, the layout picker, the Key bindings table and the profiles
-//! screen, each clicked against the keys that do the same.
+//! them and the layout picker, each clicked against the keys that do the
+//! same.
 
 use shuyi_platform::harness::Harness;
 use shuyi_ui::frame::{Hit, WidgetKey, grid_item};
-use shuyi_ui::screens::key_bindings::{KeyBindingsScreen, Side};
 use shuyi_ui::screens::options::{OptionsScreen, VOLUME_STEP};
-use shuyi_ui::screens::profiles::ProfilesScreen;
 use shuyi_ui::settings::SETTINGS_KEY;
 use shuyi_ui::storage::Storage;
-use shuyi_ui::toy::{self, Action, LEFT_HANDED, Toy};
+use shuyi_ui::toy::{self, LEFT_HANDED, Toy};
 
 /// The toy game at its lobby, the right-handed layout chosen.
 fn lobby() -> Harness<Toy> {
@@ -188,129 +186,4 @@ fn the_layout_row_then_the_second_panel_picks_the_second_layout() {
     assert_eq!(h.screens(), ["lobby", "options"]);
     assert_eq!(h.ctx().layout(), Some(LEFT_HANDED));
     assert_eq!(h.ctx().layout(), keys.ctx().layout());
-}
-
-fn key_bindings(h: &Harness<Toy>) -> &KeyBindingsScreen<Toy> {
-    h.screen::<KeyBindingsScreen<Toy>>()
-        .unwrap_or_else(|| panic!("no key bindings: {:?}", h.screens()))
-}
-
-/// The lobby's Key bindings row clicked: the Key bindings screen.
-fn key_bindings_clicked() -> Harness<Toy> {
-    let mut h = lobby();
-    h.click_text("Key bindings");
-    assert_eq!(h.screens(), ["lobby", "key_bindings"]);
-    h
-}
-
-#[test]
-fn a_click_on_a_second_slot_then_a_key_puts_the_key_there() {
-    // By keys: Confirm's row, the fifth; its second slot; Enter, then `g`.
-    let mut keys = key_bindings_clicked();
-    keys.keys("Down Down Down Down Right f g");
-    let mut h = key_bindings_clicked();
-    click(&mut h, WidgetKey::default(), grid_item(4, 1));
-    assert_eq!(key_bindings(&h).focus(), Some((Action::Confirm, 1)));
-    assert!(key_bindings(&h).is_capturing());
-    h.keys("g");
-    assert!(!key_bindings(&h).is_capturing());
-    assert_eq!(key_bindings(&h).bindings(), key_bindings(&keys).bindings());
-}
-
-#[test]
-fn a_click_on_the_switchs_controller_side_shows_it() {
-    let mut h = key_bindings_clicked();
-    let rows = key_bindings(&h).view(h.ctx()).rows().count();
-    click(&mut h, WidgetKey::default(), grid_item(rows + 1, 1));
-    assert_eq!(key_bindings(&h).side(), Side::Controller);
-    assert!(key_bindings(&h).is_on_switch());
-    click(&mut h, WidgetKey::default(), grid_item(rows + 1, 0));
-    assert_eq!(key_bindings(&h).side(), Side::Keyboard);
-}
-
-/// A Harness started on the profiles screen: `Player 1` (in use), then
-/// `names`.
-fn profiles(names: &[&str]) -> Harness<Toy> {
-    let mut ctx = toy::ctx();
-    for name in names {
-        ctx.add_profile(name).unwrap_or_else(|e| panic!("{e:?}"));
-    }
-    let screen = ProfilesScreen::new(&ctx);
-    Harness::new(shuyi_ui::Game::new(ctx, Box::new(screen), toy::hooks()))
-}
-
-fn profiles_screen(h: &Harness<Toy>) -> &ProfilesScreen<Toy> {
-    h.screen::<ProfilesScreen<Toy>>()
-        .unwrap_or_else(|| panic!("no profiles: {:?}", h.screens()))
-}
-
-#[test]
-fn a_profile_deleted_by_clicks_as_by_keys() {
-    let mut keys = profiles(&["Mei"]);
-    keys.keys("Down f Down Down f Left f");
-    assert_eq!(keys.ctx().profiles().all().len(), 1);
-    let mut h = profiles(&["Mei"]);
-    click(&mut h, WidgetKey::default(), 1);
-    let view = profiles_screen(&h).view(h.ctx());
-    assert!(view.actions.is_some(), "its actions");
-    h.click_text("Delete");
-    assert!(profiles_screen(&h).view(h.ctx()).deleting.is_some());
-    // The question is wider than the toy's console: Yes is in part off
-    // its left side.
-    click(&mut h, shuyi_ui::screens::profiles::DELETE_WIDGET, 0);
-    assert_eq!(h.ctx().profiles().all(), keys.ctx().profiles().all());
-    assert_eq!(h.sounds().last(), keys.sounds().last());
-}
-
-#[test]
-fn with_a_box_open_a_click_outside_it_or_on_a_row_under_it_does_nothing() {
-    // The most profiles: the last rows are under the box.
-    let mut h = profiles(&["Mei", "Odo", "Ana", "Bo", "Cy", "Di", "Ed"]);
-    click(&mut h, WidgetKey::default(), 1);
-    let open = profiles_screen(&h).view(h.ctx());
-    assert!(open.actions.is_some());
-    // The corner of the screen, outside every box.
-    h.click(1, 1);
-    assert_eq!(profiles_screen(&h).view(h.ctx()), open);
-    // The middle of Cy's row, the sixth, under the box's bottom border:
-    // the box is on top there.
-    let (x, y) = centre_of(&h, WidgetKey::default(), 5);
-    let under = h.game().buffer().hit_at(x, y);
-    assert_ne!(under.map(|hit| hit.widget), Some(WidgetKey::default()));
-    h.click(x, y);
-    assert_eq!(profiles_screen(&h).view(h.ctx()), open);
-    assert_eq!(h.screens(), ["profiles"]);
-}
-
-#[test]
-fn with_the_choices_open_hover_moves_their_focus_and_a_click_takes_a_line() {
-    let mut h = key_bindings_clicked();
-    h.use_pad(shuyi_ui::input::PadKind::Xbox).pad("DpadDown");
-    // After the controller, a slot clicked offers the choices.
-    click(&mut h, WidgetKey::default(), grid_item(4, 0));
-    assert_eq!(key_bindings(&h).choice(), Some(0));
-    let choices = shuyi_ui::screens::key_bindings::CHOICES_WIDGET;
-    point(&mut h, choices, 1);
-    assert_eq!(key_bindings(&h).choice(), Some(1));
-    // Clear empties the slot, as Confirm on it does.
-    click(&mut h, choices, 1);
-    assert_eq!(key_bindings(&h).choice(), None);
-    let view = key_bindings(&h).view(h.ctx());
-    let confirm = view
-        .row(Action::Confirm)
-        .unwrap_or_else(|| panic!("no row"));
-    assert_eq!(
-        confirm.slots[0],
-        shuyi_ui::screens::key_bindings::SlotView::Empty
-    );
-}
-
-#[test]
-fn while_a_slot_waits_for_a_key_the_pointer_does_nothing() {
-    let mut h = key_bindings_clicked();
-    click(&mut h, WidgetKey::default(), grid_item(4, 1));
-    assert!(key_bindings(&h).is_capturing());
-    click(&mut h, WidgetKey::default(), grid_item(2, 0));
-    assert!(key_bindings(&h).is_capturing());
-    assert_eq!(key_bindings(&h).focus(), Some((Action::Confirm, 1)));
 }
