@@ -41,7 +41,14 @@ preference of his.
 
 ## Nick input
 
-**Decision:** three questions, asked with the `ask-nick` skill. Each
+**Question 1 is answered** (`docs/decisions.md`, 2026-11-28, from the
+retro of PRs #489–#680): no required checks day to day. A red `main`
+is accepted while development runs in parallel, and only a release
+needs a green `main` (3551). Don't ask it again. Two red `main`s since
+the Context was written (#544 and #675: PRs merged seconds apart) are
+the cost Nick accepted. Questions 2 and 3 are still open.
+
+**Decision:** the questions left, asked with the `ask-nick` skill. Each
 option's cost is in plain words.
 
 1. Should `main` in the engine (and the game) refuse a push that isn't

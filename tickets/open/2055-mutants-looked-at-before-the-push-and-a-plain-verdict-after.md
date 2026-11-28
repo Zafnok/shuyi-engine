@@ -71,6 +71,12 @@ None.
 - Weakening the gate or adding `#[mutants::skip]` to pass it.
 - The game's workflow (game#0150 does it).
 
+**Either order with 3553:** 3553 files the weekly full run's missed
+mutants as a GitHub issue. If 3553 is done, list the diff run's missed
+mutants with its listing function (file, line, replacement) instead of
+writing a second one; if not, write the listing here as a function the
+weekly job can call, and 3553 uses it.
+
 **Either order with 3547:** if 3547 is done, `mutants.yml` is a
 workflow a game calls: put the verdict step in it so the game's call
 gets it too. If not, write it in `mutants.yml` as planned, and 3547

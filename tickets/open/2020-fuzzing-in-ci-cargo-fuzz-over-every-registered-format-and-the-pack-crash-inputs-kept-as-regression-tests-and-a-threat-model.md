@@ -400,6 +400,14 @@ it is technical.
     `crates/assets/src/format/codec_tests.rs`, over
     `tests/fixtures/formats/`; its `no_bytes_panic_a_codec`
     (`builtin_tests.rs`) is their property test today;
+  - **Either order with 2297:** if 2297 is done, `builtin_tests.rs`'s
+    property tests run on a fixed seed (so a failure is the PR's own),
+    and its comment points random search here: the ADR says the
+    property tests run on a fixed seed and the fuzz job is the random
+    search, and the comment names `fuzz-regressions/formats/`. If not,
+    the ADR says the property tests move to a fixed seed with 2297, and
+    nothing more to do (2297 pins the seed and its comment names the
+    folder);
   - from 2116 (done): its `crates/assets/src/format/golden_tests.rs`
     takes its fixtures and inputs from `builtin_tests.rs`; point it at
     `crate::fuzz::fixtures()` when the one in `builtin_tests.rs` is

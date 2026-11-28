@@ -45,7 +45,9 @@ test reads.
   (`templates/shuyi-default/base/AGENTS.md`, about line 96) says of
   `mcp install`: "each command is a tool".
 - **The book's chapter 10** (`site/content/learn/book/tools-for-agents.md`,
-  about lines 54–56) lists the operations without `export`. Its session
+  about lines 54–56) lists the operations without `export` and `crash`
+  (`Op::Crash`, #625; in `Op::ALL`, `crates/cli/src/contract.rs`, about
+  line 163). Its session
   table (about lines 125–137) is right, but its `frame_png` row doesn't
   name `every` and `count`.
 - **No test** reads the book's list of operations or either session
@@ -55,6 +57,12 @@ test reads.
   new `Op` variant is in `ALL` or `SESSION`, so a new op could miss the
   MCP server with every test passing. `tests/it/docs.rs` (about lines
   82–118) already checks contract.md's table and the README's row.
+- **No docs rule names the MCP server.** `tools/docs-rules.ron`'s
+  contract rules (about lines 28–54) send a schema change to the skill
+  pack, the book and `docs/contract.md`, but none to the tools'
+  descriptions in `crates/cli/src/mcp.rs` (`mcp::description`), so an
+  operation's new field reaches the docs and not what an agent reads in
+  `tools/list` (found by the retro of PRs #489–#680).
 
 ## Nick input
 
@@ -73,8 +81,18 @@ None.
   `project`, in the same words.
 - `EXPORT` and `doctor`'s descriptions.
 - The template's `AGENTS.md` line: "each operation is a tool".
-- Chapter 10: `export` in the list; `every` and `count` in `frame_png`'s
-  row.
+- Chapter 10: `export` and `crash` in the list; `every` and `count` in
+  `frame_png`'s row.
+- **A `contract-mcp` docs rule** in `tools/docs-rules.ron`: changes "An
+  operation or a field of the contract", triggers
+  `crates/cli/schemas/**`, home `crates/cli/src/mcp.rs` ("the MCP
+  server's descriptions", part "the tool's description"), with a mark no
+  other rule has (`MCP:`). Its tests beside the other rules'
+  (`crates/xtask/src/docs_rules/tests.rs`).
+  **Either order with 3557:** if 3557 is done, the rule's mark passes its
+  unique-mark check and its waiver takes a reason as 3557's `waived`
+  asks: follow its mark naming if `MCP:` doesn't fit; if not, nothing to
+  do (3557 checks this rule's mark with the others when it lands).
 - **Tests** (in `crates/cli/tests/it/docs.rs` beside the others, or the
   crate's own):
   - every `Op` is in `Op::ALL` or `Op::SESSION` (a `match` with no
@@ -99,7 +117,9 @@ None.
 2. Write the tests first and see them fail on today's docs.
 3. Fix contract.md, the instructions, the descriptions, the template's
    line and chapter 10.
-4. Run the gates.
+4. The `contract-mcp` rule and its test, and the docs map's row
+   (`docs/README.md`) that names `tools/docs-rules.ron`'s rules.
+5. Run the gates.
 
 ## Acceptance criteria
 
@@ -109,7 +129,10 @@ None.
       `schema` is.
 - [ ] `export`'s description names `playdate`, `edition` and `with`;
       `doctor`'s names its optional checks.
-- [ ] Chapter 10 lists `export`.
+- [ ] Chapter 10 lists `export` and `crash`.
+- [ ] A PR that changes a schema and not `crates/cli/src/mcp.rs` fails
+      `cargo xtask docs-rules` under `contract-mcp` without its mark's
+      line (a test).
 - [ ] The four tests exist and pass, and each fails when its list loses
       a name (shown in the completion notes).
 - [ ] All gates in the `run-gates` skill pass.
@@ -117,6 +140,7 @@ None.
 ## Tests required
 
 - The four tests above.
+- The `contract-mcp` rule's case in `crates/xtask/src/docs_rules/tests.rs`.
 
 ## Completion notes
 

@@ -1,6 +1,6 @@
 ---
 id: "3551"
-title: "A release can't be tagged until Visions of Shuyi, pinned to that exact commit, has reported green: cargo xtask game-green reads the game's status on the commit"
+title: "A release can't be tagged until Visions of Shuyi, pinned to that exact commit, has reported green and this repository's own CI passed on it: cargo xtask game-green reads both"
 type: infra
 milestone: MVP
 model: sonnet-5 / gpt-6.1-terra
@@ -69,6 +69,19 @@ anything is published, and 2005's sign-off shows Nick the green status.
   - resolves a tag or a branch to its commit first, so `v0.1.0` works.
   The reading of the JSON is a function apart from the `gh` call, so the
   tests feed it fixtures.
+- **And this repository's own CI is green on the same commit**
+  (`docs/decisions.md`, 2026-11-28: `main` has no required checks day
+  to day, so only a release needs a green `main`). `game-green` also
+  reads the commit's CI runs (`gh api
+  repos/<repo>/actions/runs?head_sha=<commit>&event=push`, GET only) and
+  passes only when the newest run of the `CI` workflow on it concluded
+  `success`. `cancelled`, `skipped`, `failure` and no run each fail,
+  naming the run's URL. `cancelled` is common on `main`: `ci.yml`
+  cancels a run when a newer push starts, and 24 of the 30 runs on
+  `main` before 2026-11-28 were cancelled. So the error says to re-run
+  CI on that commit (`gh run rerun <id>`, or `gh workflow run ci.yml
+  --ref <commit>` when there is none). The same output names both
+  checks, the game's and ours.
 - **The context's name** is one constant, `GAME_CONTEXT =
   "visions-of-shuyi"`, matching game#1426. A doc comment says that the
   game sets it, and links game#1426.
@@ -93,7 +106,7 @@ anything is published, and 2005's sign-off shows Nick the green status.
 - A required status check on `main`. The status is read only at a
   release, never on a PR.
 
-**Estimated size:** about 300 lines (code 120, tests 120, docs 60).
+**Estimated size:** about 400 lines (code 160, tests 170, docs 70).
 
 ## Implementation steps
 
@@ -115,6 +128,9 @@ anything is published, and 2005's sign-off shows Nick the green status.
 - [ ] `cargo xtask game-green <commit>` passes on a commit whose newest
       `visions-of-shuyi` status is `success`, and fails, saying why, on
       one with none, with `failure`, with `error` or with `pending`.
+- [ ] It fails a commit whose newest `CI` run concluded `cancelled`,
+      `skipped` or `failure`, or that has none, naming the run and the
+      re-run command, and passes only when both checks are green.
 - [ ] A tag resolves to its commit.
 - [ ] Run on the game's current pin, its output is in the completion
       notes.
@@ -129,6 +145,9 @@ anything is published, and 2005's sign-off shows Nick the green status.
 - Unit, over JSON fixtures: no status; a `success`; a newer `failure`
   over an older `success`; `pending`; `error`; another context only;
   each giving the verdict and the message above.
+- Unit, over runs' JSON fixtures: no run; a `success`; a newer
+  `cancelled` over an older `success`; `skipped`; `failure`; a run of
+  another workflow only.
 
 ## Completion notes
 

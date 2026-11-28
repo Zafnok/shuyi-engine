@@ -35,6 +35,15 @@ format, a rule a game keeps". Most skills kept up with the last 60 PRs
   regions (2397: `loop_start_ms`, `loop_end_ms`), and the plays the cue
   rules dropped in `run`'s answer and `Harness::dropped_sounds` (3419).
   No skill names them; they are in `formats.md` and the book only.
+  Since then (found by the retro of PRs #489–#680): 2378 (#627) added
+  the cue rules `max_copies`, `when_full` (`Skip`, `StopOldest`) and
+  `priority`, and the manifest's `max_voices` (`docs/formats.md`, about
+  lines 255–281; `CueRules::with_max_copies`, `with_priority`), and
+  waived the skill pack because it "names no cue rule"; 3248 (#617)
+  added the manifest's `volume_curve` (`Decibels` or `Linear`,
+  ADR-0158; `AudioManifest::volume_curve`, `crates/assets/src/audio.rs`,
+  about line 134). `grep -rlE 'max_copies|max_voices|when_full|volume_curve' skills`
+  finds nothing.
 - **The log file**: 3041 made shipped builds write a log file (the last
   three runs kept, the panic's message in it), and 3324 the `SHUYI_LOG`
   filter on a desktop. `shuyi-debug-replay` (about lines 120–136)
@@ -69,9 +78,12 @@ None.
   or line; step 3 names `audio.ron`.
 - The audio manifest: a short section in the skill that teaches adding a
   sound (`shuyi-import-art`, unless the session finds a better home in
-  the pack, said in the notes): a cue, its rules, a track's loop region,
-  and how a test sees a dropped play (`Harness::dropped_sounds`, `run`'s
-  `dropped`). Its worked example (`example.ron`) gets a step if the
+  the pack, said in the notes): a cue, its rules (`pick`, `volume_min`,
+  `min_gap_ms`, and 2378's `max_copies` with `when_full`, and
+  `priority`), the manifest's `max_voices` and `volume_curve`, a
+  track's loop region, and how a test sees a dropped play
+  (`Harness::dropped_sounds`, `run`'s `dropped`, its reasons `Copies`
+  and `Voices`). Its worked example (`example.ron`) gets a step if the
   skill's example can show one; `cargo xtask check-skills` runs it.
 - `shuyi-debug-replay`: where a shipped build's log file is (one link
   to the doc that says it per OS: `docs/crash-reports.md` or
@@ -103,8 +115,9 @@ None.
 
 - [ ] `shuyi-import-art` names every picture and sound format the engine
       reads, with its feature, and `.sfx.ron`.
-- [ ] A skill teaches the audio manifest's cue rules, loop regions and
-      dropped plays.
+- [ ] A skill teaches the audio manifest's cue rules (`max_copies`,
+      `when_full` and `priority` among them), `max_voices`,
+      `volume_curve`, loop regions and dropped plays.
 - [ ] `shuyi-debug-replay` names the log file and `SHUYI_LOG`.
 - [ ] `shuyi-ship` and `shuyi-balance-bots` say the facts above.
 - [ ] The template's `AGENTS.md` names `audio.ron`.

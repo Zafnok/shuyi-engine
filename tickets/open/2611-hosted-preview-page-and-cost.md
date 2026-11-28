@@ -43,6 +43,25 @@ actions, its game's time in ms, the bytes it sent and the most memory
 its worker held (Linux alone says it), which the load test can read
 for a session's cost.
 
+**Two of 2610's quotas are softer than their names** (a retro of PRs
+#489–#680, 2026-11-28, checked at `origin/main`):
+- `--memory` is checked after the fact. `Worker::resident`
+  (`crates/cli/src/preview/server.rs`, lines 156–168) reads `VmRSS` from
+  `/proc/<pid>/status`, and the server reads it once an action has
+  answered (lines 290–297). A worker that allocates past the limit inside
+  one action holds it until the action ends, and the machine's other
+  workers pay meanwhile; on a system without `/proc` nothing is checked.
+- `--cpu` is wall time. A session's `busy` sums `answered - began` over
+  its actions (lines 545 and 259), so a worker waiting on a loaded
+  machine is charged for the wait, and the help's "the game's time"
+  (`crates/cli/src/preview.rs`, line 266) reads as CPU time.
+
+The preview's HTTP reader (`crates/cli/src/preview/http.rs`, `read`) is
+hand-written and conservative (`MAX_HEAD` 8 KiB, `MAX_BODY` 1 KiB, a
+deadline), and only example tests cover it. A server that faces the
+internet reads what anyone sends, so it gets a generated test of its
+bounds before anything is deployed.
+
 ## Nick input
 
 None. The estimate in the completion notes is for Nick to decide on later,
@@ -72,6 +91,38 @@ with the `ask-nick` skill; this ticket asks nothing.
 - An accessibility review of the fixture: a keyboard alone, and a screen
   reader (NVDA or Narrator on Windows, Orca on Linux), written in the
   completion notes.
+- **The worker under an OS memory limit on Linux.** The worker sets its
+  own address-space limit at its start (`RLIMIT_AS`, or `RLIMIT_DATA` if
+  the fixture can't start under `RLIMIT_AS` at the default 512 MB; the
+  notes say which and why), from a `--memory` the server hands
+  `preview-worker`, so an allocation past it fails inside the worker and
+  its session ends with the memory `503`. The call is `rustix`'s safe
+  `setrlimit` (`rustix::process`; `unsafe_code` is forbidden in the
+  workspace, so no `pre_exec`), a dependency of `shuyi-cli` on Linux
+  only, under `Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT`
+  (already in `Cargo.lock`; check `cargo deny` passes). The `VmRSS`
+  reading stays, for the session's log line and the report. Elsewhere
+  the help and the log say the limit is read after each action only.
+- **`--cpu` measures CPU on Linux.** The worker's CPU time is read from
+  `/proc/<pid>/stat` (`utime` + `stime`, over
+  `rustix::param::clock_ticks_per_second()`), and a session's use is its
+  worker's CPU time; elsewhere it stays the summed wall time of its
+  actions, and the help (`preview.rs`, line 266), the log line and
+  `docs/contract.md`'s or the README's row say which a system uses.
+  The worker also sets `RLIMIT_CPU` to `--cpu` plus 10 s, so a worker
+  stuck in one action ends.
+- **A generated test of `preview::http::read`**, a `proptest` (already a
+  dev-dependency of `shuyi-cli`) in `crates/cli/src/preview/http/tests.rs`:
+  over arbitrary bytes, cut into arbitrary reads by a test reader that
+  counts what it gave, `read` never panics, never takes more than
+  `MAX_HEAD + 4 + MAX_BODY` bytes from the stream, and answers either a
+  `Request` whose body is at most `MAX_BODY` or an `Answer` of 400, 408,
+  413, 431, 501 or 505 (the statuses `read` and `parse_head` give
+  today);
+  and with a deadline already past it answers 408 having read nothing.
+  It runs in the normal `cargo test`, before anything is deployed.
+- The load test runs with the memory and CPU limits on, and its report
+  says so: the cost in the completion notes is measured under them.
 - The book's chapter on targets and export, *Releasing*: what the hosted
   preview gives and what it can't, and how to run it on your machine.
 
@@ -80,21 +131,25 @@ with the `ask-nick` skill; this ticket asks nothing.
 - Video or sound streaming, matchmaking, accounts.
 - A claim that what is seen can't be copied.
 
-**Estimated size:** about 1,400 lines (code 600, tests 300, docs 250,
+**Estimated size:** about 1,700 lines (code 700, tests 450, docs 300,
 the CI job and its data 250).
 
 **Split:** past 1,000 lines, split off the load test, its CI job and the
-estimate into a new ticket after this one.
+estimate into a new ticket after this one, which measures under the
+worker's limits this ticket keeps.
 
 ## Implementation steps
 
-1. The worker's frame gains each action's keys (`Shown::keys`, from the
+1. The worker's limits: `preview-worker --memory`, its `setrlimit` calls
+   on Linux, the CPU reading from `/proc/<pid>/stat`, the help and the
+   docs; the `proptest` of `http::read`.
+2. The worker's frame gains each action's keys (`Shown::keys`, from the
    session's keymap); `Session` gains what gives them.
-2. The page and its paths in `crates/cli/src/preview/`, its policy, and
+3. The page and its paths in `crates/cli/src/preview/`, its policy, and
    the tests that it holds nothing of the game's.
-3. The load test and its CI job; its report.
-4. The reviews; the book's passage; the README's and the docs' rows.
-5. The completion notes: the measurements, and a month's estimate for a
+4. The load test and its CI job, under the limits; its report.
+5. The reviews; the book's passage; the README's and the docs' rows.
+6. The completion notes: the measurements, and a month's estimate for a
    closed preview of N concurrent visitors (machine size, traffic a
    session, the price of a small VPS read on the day, with its source).
 
@@ -106,8 +161,19 @@ estimate into a new ticket after this one.
       alone.
 - [ ] No game Wasm, pack, source file or structured state is served at any
       path: a test asks for each kind and gets `404`.
+- [ ] On Linux, a fixture worker that allocates 64 MB past
+      `--memory 64` inside one action ends that session with the memory
+      `503` before the action answers, and the server and the other
+      sessions go on.
+- [ ] On Linux, a session's `--cpu` counts its worker's CPU time: a
+      fixture action that sleeps 2 s uses under 0.1 s of it, and one that
+      spins 2 s uses at least 1.5 s; the help says which systems measure
+      CPU and which wall time.
+- [ ] The `proptest` of `http::read` runs at least 1,000 cases in
+      `cargo test` and holds the bounds in the Scope.
 - [ ] The p95 action-to-picture time, a session's CPU and memory, its
-      bytes, and the sessions a machine holds are reported.
+      bytes, and the sessions a machine holds are reported, measured
+      with the memory and CPU limits on.
 - [ ] The completion notes turn them into a plain monthly estimate of
       hosting a closed preview (machine size, traffic per session), for
       Nick to decide on; nothing is deployed or paid for.
@@ -118,7 +184,10 @@ estimate into a new ticket after this one.
 
 ## Tests required
 
-- Integration: the page's policy and what it holds; the keys a frame
+- Property: `http::read` over arbitrary bytes and reads (the Scope's
+  bounds).
+- Integration: the worker's memory and CPU limits on Linux (skipped
+  elsewhere, saying so); the page's policy and what it holds; the keys a frame
   gives; every kind of game file asked for and refused.
 - Load: bounded concurrent sessions, with their resources recorded.
 - Accessibility: the keyboard and screen-reader review of the fixture.

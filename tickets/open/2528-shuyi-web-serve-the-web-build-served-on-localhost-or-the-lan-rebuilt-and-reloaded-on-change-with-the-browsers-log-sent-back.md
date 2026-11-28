@@ -43,8 +43,27 @@ What Shuyi has today (checked 2026-10-20):
   `fn web` at line 341), and its usage line is line 71.
 - **Then the developer finds a server.** `README.md:181` says "serve
   that folder over HTTP", and `crates/cli/web/README.md:130` says any
-  static file server will do. Nothing in the repository serves
-  anything: no `TcpListener` outside the tickets.
+  static file server will do. No command of `shuyi` serves a game's
+  web build. (Checked again 2026-11-28: this line used to say no
+  `TcpListener` existed, which two servers written since have made
+  stale. See *Two servers already* below.)
+- **Two servers already.** Each reads HTTP/1.1 by hand on `std::net`,
+  one request a connection:
+  - `cargo xtask book-pad` (`crates/xtask/src/book_pad.rs`, 2840, done):
+    a `Request` (line 398) that keeps `Host` and `Origin`, read by
+    `read_request` (line 415, a 16 KiB head and a 256 KiB body); a
+    `Response` (line 473) with `text`, `json` and `redirect` and its
+    `bytes` (line 517), every answer `no-store` and `Connection: close`;
+    `segments` and `decode` (lines 792 and 809) for a path, and
+    `content_type` (line 827); and a `Watcher` (line 252) that polls each
+    step's sources by modification time (`stamp`, `walk`) and queues
+    builds, much as this ticket's watcher does;
+  - the hosted preview (`crates/cli/src/preview/http.rs`, 219 lines,
+    ADR-0141): `read` (line 125) reads one request whole within a
+    deadline, refuses a chunked body, two lengths and bytes after the
+    body, with its own limits (`MAX_HEAD` 8 KiB, `MAX_BODY` 1 KiB), and
+    `Answer` (line 37) writes it with no-cache, no-sniff and
+    no-referrer headers.
 - **The page's errors stay in the browser.** The engine and macroquad
   write to the browser's console (`console_log` to `console_error` in
   the bundle's `importObject`, from miniquad's `js/gl.js`). A panic
@@ -131,6 +150,20 @@ None.
     `cargo build` and `package` as `web::run` does, and holds the
     server's lock while `package` writes, so no request reads a
     half-written file.
+- **One request reader and one answer, not a third.** `web --serve`
+  writes no HTTP parsing of its own:
+  - move `crates/cli/src/preview/http.rs` to `crates/cli/src/http.rs`
+    (`pub`, since the xtask uses it), with its limits as an argument
+    (`Limits { head, body }`: the preview keeps 8 KiB and 1 KiB, `web
+    --serve` takes 16 KiB and 64 KiB), and its `Request` gains `host` and
+    `origin`, which the Host and Origin rules below read;
+  - move book-pad's `segments`, `decode` and `content_type` there too,
+    with the types listed below, since both servers resolve paths the
+    same way;
+  - `cargo xtask book-pad` uses them in place of its `read_request` and
+    `Response` (its limits as they are), and keeps its own routes and
+    `Watcher`. Its tests (`crates/xtask/src/book_pad/tests.rs`) pass
+    unchanged, but for the moved functions' paths.
 - **The server**, on `std::net` alone, with no new dependency:
   - it takes the folder to serve and a `dev` switch. With `dev` on, it
     injects the dev script and answers the two `/__shuyi/` endpoints
@@ -305,7 +338,9 @@ None.
   2407's QR code (its third ticket's blocker) and 2522's Out.
   If it is still over, the either-order item with 2522 and the run
   step from 3004 go to that follow-up too, and its text takes over
-  this ticket's side of them.
+  this ticket's side of them. Past that, book-pad's move onto the shared
+  reader goes to the follow-up last; the preview's and `web --serve`'s
+  stay here.
 
 **Out (do not do):**
 - a QR code of the LAN address: it is for phones, whose browsers are
@@ -337,9 +372,12 @@ None.
    `crates/cli/web/README.md`. Check whether 2522, 3052, 2802 and
    2803 are done, and read `package` as 3039 left it.
 2. Add the flags and the feature-name check, with their tests.
-3. Write the server: requests, files, types, Host and Origin, the
-   `dev` switch, the injection, and the two endpoints. Test it on port
-   0 over a temporary folder.
+3. Move `preview/http.rs` to `crates/cli/src/http.rs` with its limits
+   as an argument and `Host` and `Origin` read, and book-pad's path
+   helpers beside it; point the preview and book-pad at it, and see
+   their tests pass. Then write the server on it: files, types, Host
+   and Origin, the `dev` switch, the injection, and the two endpoints.
+   Test it on port 0 over a temporary folder.
 4. Write `dev.js`.
 5. Write the watcher, the loop over the builder trait, then the real
    builder and the lock.
@@ -391,6 +429,10 @@ None.
       left, the Completion notes say so and a follow-up ticket is
       written.
 - [ ] `Cargo.lock` gains no package.
+- [ ] One request reader: `grep -rn "fn read_request\|struct Response\b" crates/xtask/src/book_pad.rs`
+      and `ls crates/cli/src/preview/http.rs` find nothing, and the
+      preview's, book-pad's and `web --serve`'s servers all read through
+      `crates/cli/src/http.rs`.
 - [ ] All gates in the `run-gates` skill pass.
 
 ## Tests required
