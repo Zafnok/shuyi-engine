@@ -4,8 +4,8 @@
 //! their own paths.
 //!
 //! Run in the warm worktree (the donor), into the new one. Only the host's
-//! `target/debug/` is seeded, in one of cargo's two layouts
-//! ([`layout`](super::layout)): **the one the donor was last built in**,
+//! `target/debug/` is seeded, in one of cargo's two layouts (the private
+//! module `worktrees::layout`): **the one the donor was last built in**,
 //! the layout of its newest fingerprint. A donor built by cargo 1.100 and
 //! later is in the build-dir layout, and older files of the old layout may
 //! stay beside it, unread: they are not seeded, so the new worktree holds
