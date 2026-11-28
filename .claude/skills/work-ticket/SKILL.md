@@ -199,6 +199,18 @@ the PR.
    tickets, and anything Nick should know. The ticket lint reads the
    notes of the ticket the PR moves to `done/` (ticket 2059):
 
+   - **A `Follow-ups:` line, always.** It names every ticket this one
+     leaves (written with the `write-ticket` skill), or says there are
+     none:
+
+     ```text
+     Follow-ups: 3550, 3551
+     Follow-ups: none
+     ```
+
+     Write it even when nothing follows: a missing line can't be told
+     from a forgotten one. Without it the lint fails (ticket 3549). The
+     same line goes in the PR's body.
    - **A follow-up named, not promised.** A line, or a bullet with its
      indented lines, that says "worth a ticket", "for now", "follow-up",
      "later", "not yet", "out of scope" or "TODO" names the ticket that
@@ -320,8 +332,8 @@ the PR.
   that only writes or edits tickets is `Ticket NNNN: …` instead (the
   `write-ticket` skill). **No bare `@word`** in a title, body, commit
   message or comment. Use backticks.
-- Body: summary bullets, the acceptance criteria (checked), follow-up
-  tickets, the ticket's `Breaking:` lines (or "No break"), its
+- Body: summary bullets, the acceptance criteria (checked), the
+  ticket's `Follow-ups:` line (§5, `none` included), its `Breaking:` lines (or "No break"), its
   `Behaviour:` lines, a `Nick input:` line, and the summary block of
   `cargo xtask gates --fast` run on the commit you push (§4), with the
   crates you ran clippy and the tests of. The game's

@@ -59,4 +59,5 @@ repository (`game#NNNN`).
 ## Completion notes
 
 *(Filled in by the session that completes the ticket: what was done,
-deviations, follow-up tickets created, notes for Nick.)*
+deviations, notes for Nick, and always a `Follow-ups:` line naming the
+tickets it leaves or saying `Follow-ups: none`.)*
