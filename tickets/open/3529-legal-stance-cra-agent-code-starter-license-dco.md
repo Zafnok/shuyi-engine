@@ -118,7 +118,8 @@ urgent today. Each one, once answered, lets a ticket start.
      later only turns things on.
 
 Two related questions are asked elsewhere: whether `main` requires CI's
-checks (2060), and a GitHub account successor (3528).
+checks (2060), and a GitHub account successor (3528: Nick named
+none on 2026-11-28).
 
 ## Nick input
 
@@ -252,8 +253,8 @@ what it costs and what it lets start.
 - Whether `main` requires CI's checks and refuses a push that isn't a
   PR: 2060 asks it. That includes `launch (windows)` and
   `launch (macos)` (3336), which land as checks that are not required.
-- A GitHub account successor and a second crates.io owner: 3528 asks
-  them, and 2016 (parked) holds the rest of governance.
+- A GitHub account successor and a second crates.io owner: 3528
+  (done) recorded none, and 2016 (parked) holds the rest of governance.
 - Which community channel opens: 1132 asks it.
 - Legal advice. The questions say what the law and the cases say, and
   what each choice costs; a lawyer is one of the options.

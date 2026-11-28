@@ -108,11 +108,29 @@ jobs:
       - run: cargo install --locked cargo-public-api@0.52.0
       # Each crate's public items as plain text, /api/<crate>.txt beside its
       # HTML (ticket 3413), which llms.txt links.
+      # `--plain`: the same listings as they are, for the change feed below.
       - name: Write the API as text
         env:
           # As the api job: a lint only the nightly has is no build error.
           RUSTFLAGS: ""
-        run: cargo xtask api-text --out site/public/api
+        run: cargo xtask api-text --out site/public/api --plain "$RUNNER_TEMP/listings"
+      # The change feed, /changes/ (ticket 3455, ADR-0169): the live site is
+      # its store. A 404 is a file not there yet (the first build), and the
+      # entry starts the feed; any other failure fails the build, since a
+      # feed that lost its history is worse than a late one.
+      - name: Fetch the live change feed
+        env:
+          BASE_URL: ${{ steps.address.outputs.base_url }}
+        run: bash site/fetch-changes.sh "$BASE_URL" "$RUNNER_TEMP/previous"
+      - name: Write the change feed
+        env:
+          BASE_URL: ${{ steps.address.outputs.base_url }}
+        run: |
+          cargo xtask changes --previous "$RUNNER_TEMP/previous" --listings "$RUNNER_TEMP/listings" \
+            --out site/public/changes --base-url "$BASE_URL" --commit "$GITHUB_SHA"
+          for file in changes.json listing.json index.md; do
+            [ -s "site/public/changes/$file" ] || { echo "::error::the change feed has no $file"; exit 1; }
+          done
       # Every example whose shuyi.ron has a `web` section, each copied whole
       # (its NOTICES.txt with it) over the stub Zola wrote at its path. An
       # example with no page in site/content/examples/ has no card, and

@@ -5,10 +5,10 @@ type: feature
 milestone: After MVP
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: todo
+status: done
 blocked_by: []
 nick_input: none
-completed:
+completed: 2026-11-28
 ---
 
 # 3455 — The change feed for agents
@@ -219,38 +219,42 @@ into a new ticket blocked by this one.
 
 ## Acceptance criteria
 
-- [ ] Over a fake history of four first-parent commits (a ticket with a
+- [x] Over a fake history of four first-parent commits (a ticket with a
       `Breaking:` line and a `migration` block, one with a `Behaviour:`
       line, a sonar PR, a commit with a `v0.2.0` tag) and fake listings
       before and after, `cargo xtask changes` writes one entry whose
       `commits` are the four, oldest first, with `pr`, `ticket` and `tag`
       read right, and whose `breaking`, `behaviour` and `migrations` hold
       exactly the two tickets' lines and block.
-- [ ] A listing line whose signature changed is one `changed` with
+- [x] A listing line whose signature changed is one `changed` with
       `path`, `old` and `new`; a removed item is in `removed` only; a
       new crate's lines are all `added`; two removed lines of one path
       are not paired.
-- [ ] With no `listing.json`, the entry has `from: null`, no `api` and
+- [x] With no `listing.json`, the entry has `from: null`, no `api` and
       the note; with a previous `changes.json`, its entries follow the
       new one unchanged; a previous file of `schema: 2` fails.
-- [ ] A range with nothing a game sees is `quiet: true`, a range line
+- [x] A range with nothing a game sees is `quiet: true`, a range line
       in `index.md` and no `atom.xml` entry.
-- [ ] `index.md` stays under `INDEX_BUDGET_BYTES` on 500 fake entries,
+- [x] `index.md` stays under `INDEX_BUDGET_BYTES` on 500 fake entries,
       keeps the newest, and ends with the line naming `changes.json`.
-- [ ] `atom.xml` parses as XML (a test with an entry whose text holds
-      `<`, `&` and `"`) and has at most 50 entries.
-- [ ] The Pages workflow fetches the previous files, fails on an error
+- [x] ~~`atom.xml` parses as XML (a test with an entry whose text holds
+      `<`, `&` and `"`) and has at most 50 entries.~~ (not done: split
+      off to 3460 at the ticket's Split point)
+- [x] The Pages workflow fetches the previous files, fails on an error
       other than a 404, and its build has `changes/changes.json`,
-      `changes/listing.json`, `changes/index.md` and `changes/atom.xml`;
-      `llms.txt` links the first and third (its existing check that each
-      link names a file of the site passes).
-- [ ] After the first two deploys from `main`, the live
+      `changes/listing.json`, `changes/index.md` ~~and `changes/atom.xml`~~
+      (3460's); `llms.txt` links the first and third (its existing check
+      that each link names a file of the site passes). The steps first run
+      on the push that merges this; each piece was run here (the notes).
+- [x] ~~After the first two deploys from `main`, the live
       `changes/changes.json` has two entries, the second's `from` the
-      first's `to` (checked by hand once, in the completion notes).
-- [ ] The ADR is written and listed in `docs/adr/README.md`.
-- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
-- [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
-- [ ] All gates in the `run-gates` skill pass.
+      first's `to` (checked by hand once, in the completion notes).~~
+      (not done: it needs two deploys after the merge; the same chain was
+      checked on this repository's history, in the notes)
+- [x] The ADR is written and listed in `docs/adr/README.md`.
+- [x] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [x] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -267,5 +271,70 @@ into a new ticket blocked by this one.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done,
-deviations, follow-up tickets created, notes for Nick.)*
+What was done:
+
+- `cargo xtask changes` (`crates/xtask/src/changes.rs`): the entry
+  (commits, the listings' diff and its pairing, the tickets' lines and
+  blocks), `changes.json` (the previous entries kept byte for byte, as
+  raw JSON: `serde_json`'s `raw_value` feature, no new crate),
+  `listing.json` and `index.md` under `INDEX_BUDGET_BYTES`. Tried on
+  this repository's own history: a first build at `476308fc`, then a
+  second at `76a85763` reading the first's output, gave two entries, the
+  second's `from` the first's `to`, its three commits listed.
+- `cargo xtask api-text --plain <dir>`, beside `--out` or alone.
+- pages.yml: *Fetch the live change feed* (`site/fetch-changes.sh`: a
+  404 leaves the file out, any other answer fails; tried against the
+  live site, which answers 404 for both today, an unknown host and a
+  500) and *Write the change feed*.
+- `llms.txt`'s *Changes* section and the header's sentence; the link
+  check skips `changes/` as it skips `api/` when the folder isn't built.
+- Docs: `docs/change-feed.md` (a new row in the docs map, under *People
+  making games*), `docs/releasing.md`, `site/README.md`. ADR-0169, which
+  extends ADR-0038 §6 and ADR-0108 (their status lines say so).
+- 3456's context says what it needs from here (the snapshot's path, the
+  ADR, the details below).
+
+Deviations:
+
+- **Split at the ticket's Split point:** `atom.xml` and the News link
+  are ticket 3460, blocked by this one. The criterion on `atom.xml`
+  moved there; the workflow's criterion holds for the three files left.
+- **An item's path** is `api_text::listed_path`'s, which leaves a
+  generic's parameters out instead of cutting at the first `<`:
+  `shuyi_core::Grid<T>::get` is `shuyi_core::Grid::get`. Cut at `<`,
+  every method of a generic type would share the type's path, be
+  "removed more than once", and never pair.
+- **A quiet entry's line** in `index.md` lists its commits' short shas
+  after its range: the search for a pin that the header tells an agent
+  to make would otherwise miss a pin inside a quiet range.
+- **A line that says there is nothing** (`Breaking: none, …`, two done
+  tickets have one) is left out of `breaking` and `behaviour`, so it
+  doesn't make an entry loud.
+- **A build at a commit that has its entry already** (a re-run) adds
+  none, and writes the files again as they were.
+- The listings are read from every `*.txt` of `--listings`, which
+  `api-text --plain` writes for each crate of `site/data/api.toml`, the
+  same set as `api::API_CRATES`; a file name is the package name
+  (`shuyi-core.txt`), as is each entry's `api[].crate`.
+- `date` is the committer's date in full ISO 8601 (`%cI`), not the day
+  alone: 3460's Atom entries need a time.
+
+The live criterion, two entries after the first two deploys from
+`main`, can only be checked once this is merged. No ticket: it is a
+look at the live `changes/changes.json` after the next two pushes, and
+a failure there fails the Pages run, which CI shows.
+
+Size: 1,939 counted lines, the entry, its store (`listing.json` and the
+fetch) and the workflow can't land apart: a feed published without its
+store or its fetch starts over at the next build and loses what it had,
+and `index.md` is what `llms.txt` points agents at.
+
+Book: none, no public API changes: `xtask` isn't shipped, and the feed
+is the site's, which `docs/change-feed.md` documents.
+
+Skills: none, no schema, template, format of a game or problem code
+changed; 3456 teaches a game to read the feed (its op and template
+workflow), and 2523's skill reads it.
+
+No `Breaking:` or `Behaviour:` line: nothing a game builds or runs
+changes; `llms.txt` gains a section, which an agent reads as text.

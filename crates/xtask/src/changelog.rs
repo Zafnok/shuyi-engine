@@ -23,7 +23,7 @@ use serde::Deserialize;
 use crate::tickets::{behaviour_lines, breaking_lines, extract_frontmatter, read_ticket_files};
 
 /// The repository, for the links to a ticket and a PR.
-const REPO_URL: &str = "https://github.com/Zafnok/shuyi-engine";
+pub(crate) const REPO_URL: &str = "https://github.com/Zafnok/shuyi-engine";
 /// A release post's introduction, if Nick or Claude wrote one, is
 /// `INTRO_DIR/<tag>.md` (relative to the repository's root).
 const INTRO_DIR: &str = "site/content/news/intro";
@@ -347,7 +347,7 @@ struct Commit<'a> {
 }
 
 /// `vX.Y.Z`, with numbers.
-fn is_release_tag(tag: &str) -> bool {
+pub(crate) fn is_release_tag(tag: &str) -> bool {
     tag.strip_prefix('v').is_some_and(|v| {
         let parts: Vec<&str> = v.split('.').collect();
         parts.len() == 3
@@ -378,13 +378,13 @@ fn parse_log(log: &str) -> Result<Vec<Commit<'_>>, String> {
 }
 
 /// The ticket id of a `[NNNN] …` subject.
-fn subject_ticket(subject: &str) -> Option<&str> {
+pub(crate) fn subject_ticket(subject: &str) -> Option<&str> {
     let id = subject.strip_prefix('[')?.split_once(']')?.0;
     (id.len() == 4 && id.chars().all(|c| c.is_ascii_digit())).then_some(id)
 }
 
 /// The PR number of a squash or merge subject ending in `(#N)`.
-fn subject_pr(subject: &str) -> Option<u64> {
+pub(crate) fn subject_pr(subject: &str) -> Option<u64> {
     subject
         .trim_end()
         .strip_suffix(')')?
@@ -899,7 +899,7 @@ fn added_tickets(
 }
 
 /// `[workspace.package] version` of the root `Cargo.toml`'s text.
-fn workspace_version(manifest: &str) -> Result<String, String> {
+pub(crate) fn workspace_version(manifest: &str) -> Result<String, String> {
     let table: toml::Table = toml::from_str(manifest).map_err(|e| format!("Cargo.toml: {e}"))?;
     table
         .get("workspace")
