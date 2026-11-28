@@ -2,7 +2,7 @@
 id: "2847"
 title: Agent-written code has a provenance policy, and a PR that adds license text outside a notice file fails
 type: infra
-milestone: After MVP
+milestone: MVP
 model: opus-5.5 / gpt-6.1-sol
 effort: medium
 status: todo
@@ -70,6 +70,8 @@ AI-assisted work is judged" for outside contributors. 2849 writes the
 other community files. 2846 writes the SBOM. Research 2915 sorted
 AI-use *signals* for previews (C2PA and so on). That is about media a
 game shows, not about this repository's code.
+
+**Milestone:** MVP. Nick put it in the MVP on 2026-11-28 (`docs/decisions.md`, 2026-11-28, *the first release's guards*), and 2005 waits for it.
 
 ## Nick input
 
@@ -142,9 +144,6 @@ for. Its answer in `docs/decisions.md` is what step 1 writes up.
 - A lawyer's opinion: Nick's call in 3529, outside the repository.
 - The game's own policy: the game repository's business.
 - Rewriting history or commit trailers.
-- Whether the first release (2005) waits for this: decision 3528 asks
-  Nick which audit tickets join the MVP. Don't add it to 2005's
-  `blocked_by` here.
 
 **Estimated size:** about 600 lines (code 220, tests 220, docs 160).
 

@@ -25,6 +25,15 @@ and the `migration` blocks. It needs no token to read. Nick
 without giving us a token, and their agents should be able to "read
 changes, query the codebase, make changes".
 
+**From 3455 (done):** the feed's fields are in `docs/change-feed.md`,
+why in ADR-0169. The snapshot feed a test here reads is
+`crates/xtask/src/changes/snapshots/xtask__changes__tests__changes.json.snap`
+(insta's header, then the JSON). An entry's `api[].crate` is the
+package name (`shuyi-core`); `note` is on the first entry only, and
+absent elsewhere; a line `Breaking: none, …` is not in the feed; a
+build at a commit that has its entry adds none, so two entries never
+share a `to`.
+
 This ticket makes a game read the feed itself, from its own pin:
 
 - **A game's pin** is in its `Cargo.lock`: the `[[package]]` entries

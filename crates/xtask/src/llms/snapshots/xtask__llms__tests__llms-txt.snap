@@ -31,6 +31,11 @@ This copy documents Shuyi Engine 0.3.0 at commit [`0123456`](https://github.com/
 - [The tool contract](https://raw.githubusercontent.com/Zafnok/shuyi-engine/0123456789abcdef0123456789abcdef01234567/docs/contract.md): the operations an agent, CI or a person runs on a game, each with a typed input and a typed answer, on the command line or over MCP
 - [Its schemas, version 2](https://docs.invalid/engine/contract/schemas/v2/index.md): the JSON Schema of each operation's input and answer
 
+## Changes
+
+- [The change feed](https://docs.invalid/engine/changes/index.md): what a game sees change, as it lands on `main`, newest first: each signature changed, removed or added, each `Breaking:` and `Behaviour:` line, and how a game's code moves over a break; search it for your `Cargo.lock`'s engine commit
+- [The same as JSON](https://docs.invalid/engine/changes/changes.json): every entry, with each commit and field
+
 ## API
 
 Each crate's API is rustdoc's HTML, and its items as text: a line each, its signature, its first doc sentence and the names other engines use for it (its doc aliases), to read or search whole.

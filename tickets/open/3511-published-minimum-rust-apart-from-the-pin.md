@@ -2,7 +2,7 @@
 id: "3511"
 title: "The published minimum Rust trails the pinned toolchain, and CI's msrv job builds on it"
 type: infra
-milestone: After MVP
+milestone: MVP
 model: opus-5.5 / gpt-6.1-sol
 effort: medium
 status: todo
@@ -63,6 +63,8 @@ The game is not touched. It pins this repository by git revision
 builds on its own `rust-toolchain.toml`, `channel = "1.100.0"` (read
 with `gh api repos/Zafnok/visions-of-shuyi/contents/rust-toolchain.toml`).
 Lowering the engine's `rust-version` only loosens what cargo asks of it.
+
+**Milestone:** MVP. Nick put it in the MVP on 2026-11-28 (`docs/decisions.md`, 2026-11-28, *the first release's guards*), and 2005 waits for it.
 
 ## Nick input
 

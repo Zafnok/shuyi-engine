@@ -664,7 +664,7 @@ fn the_api_links_name_each_shuyi_crate_by_rustdoc_s_folder() {
     let fixture = Fixture::new("api");
     let outcome = fixture.passes();
     assert!(
-        has(&outcome.notes, "the API links weren't checked"),
+        has(&outcome.notes, "the links into api/ weren't checked"),
         "{:?}",
         outcome.notes
     );
@@ -846,7 +846,7 @@ fn a_broken_llms_txt_link_fails_on_its_line() {
          - [not here](https://github.com/{REPO}/blob/{COMMIT}/docs/gone.md)\n\
          - [elsewhere](https://example.com/gone)\n"
     );
-    let errors = check_links(&llms, &facts, &fixture.root, &fixture.public, false);
+    let errors = check_links(&llms, &facts, &fixture.root, &fixture.public, &["api/"]);
     assert_eq!(errors.len(), 2, "{errors:?}");
     assert!(
         errors[0].starts_with(&format!(
@@ -859,7 +859,7 @@ fn a_broken_llms_txt_link_fails_on_its_line() {
             && errors[1].contains("names docs/gone.md, which isn't in the checkout"),
         "{errors:?}"
     );
-    let errors = check_links(&llms, &facts, &fixture.root, &fixture.public, true);
+    let errors = check_links(&llms, &facts, &fixture.root, &fixture.public, &[]);
     assert!(has(&errors, "llms.txt:5: "), "{errors:?}");
 }
 

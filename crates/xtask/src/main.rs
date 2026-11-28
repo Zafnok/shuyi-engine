@@ -20,7 +20,7 @@
 //! - `cargo xtask book-pad [--out <dir>] [--no-build]`
 //! - `cargo xtask contract [--base <rev>]`
 //! - `cargo xtask api [--base <rev>] [--pr-branch <branch>] [--pr-title <title>] [--summary <file>] [--verdict <file>]`
-//! - `cargo xtask api-text (--out <dir> | --check)`
+//! - `cargo xtask api-text (--out <dir> [--plain <dir>] | --plain <dir> | --check)`
 //! - `cargo xtask skill-examples [<skill>...] [--shard <i>/<n>]`
 //! - `cargo xtask eval-grade <task.ron> <project> [--base <dir>] [--out <file>]`
 //! - `cargo xtask eval-reference (<id> | --all) [--out <dir>] [--template-only]`
@@ -33,6 +33,7 @@
 //! - `cargo xtask docs-rules [--base <rev>] [--head <rev>] [--pr-branch <branch>] [--pr-title <title>]`
 //! - `cargo xtask flaky rerun|report|calibration …`
 //! - `cargo xtask changelog [--site <content dir>] [--format keep-a-changelog] [--base <rev>]`
+//! - `cargo xtask changes --previous <dir> --listings <dir> --out <dir> --base-url <url> --commit <sha>`
 //! - `cargo xtask llms --public <dir> --base-url <url> --commit <sha>`
 //! - `cargo xtask llms --full-only --out <dir> --base-url <url> --commit <sha>`
 //! - `cargo xtask site-data --site <dir>`
@@ -51,6 +52,7 @@ mod api_text;
 mod book;
 mod book_pad;
 mod changelog;
+mod changes;
 mod compile_messages;
 mod compile_times;
 mod compress;
@@ -206,11 +208,12 @@ usage:
       (origin/main), and check that contract::VERSION rose by one for a
       break and stayed for anything else (ADR-0150): the api job's rule,
       without its tools.
-  cargo xtask api-text (--out <dir> | --check)
+  cargo xtask api-text (--out <dir> [--plain <dir>] | --plain <dir> | --check)
       Write <dir>/<crate>.txt for each crate of site/data/api.toml: its
       public items, a line each (cargo-public-api's), with the first doc
       sentence, the doc aliases and the deprecation from rustdoc's JSON, on
-      the api check's nightly (ticket 3413). --check writes nothing, and
+      the api check's nightly (ticket 3413). --plain writes the listing's
+      lines alone to <dir>/<package>.txt, for `changes` (ticket 3455). --check writes nothing, and
       fails on a path of site/data/engine-terms.toml that names no public
       item, an alias of it an item lacks, a doc(alias) it lacks, or a
       \"none yet\" row whose ticket is done.
@@ -326,6 +329,15 @@ usage:
       added to tickets/done/ since <rev> (default: where HEAD left
       origin/main, else main), whose `since` is not the workspace version
       (ticket 2058).
+  cargo xtask changes --previous <dir> --listings <dir> --out <dir> --base-url <url> --commit <sha>
+      Write the change feed into <dir> of --out (ticket 3455): changes.json,
+      listing.json and index.md. The new entry covers the
+      first-parent commits after the last build's (--previous's listing.json)
+      up to <sha>: the API's lines changed since its listings (--listings,
+      from `api-text --plain`), and the Breaking: and Behaviour: lines and
+      migration blocks of the commits' tickets; then the previous
+      changes.json's entries, as they were. With no listing.json, the entry
+      starts the feed. Needs the whole history (a full clone).
   cargo xtask llms --public <dir> --base-url <url> --commit <sha>
       After `zola build` into <dir> at <url>, write the docs for agents there
       (ticket 2808): a Markdown twin of each Learn page (its URL + index.md),
@@ -465,6 +477,7 @@ fn main() -> ExitCode {
             report("flaky", &errors, &warnings)
         }
         Some("changelog") => changelog(&root, &args[1..]),
+        Some("changes") => changes(&root, &args[1..]),
         Some("llms") => llms(&root, &args[1..]),
         Some("site-data") => site_data(&root, &args[1..]),
         Some("tutorial-tries") => tutorial_tries(&root, &args[1..]),
@@ -952,6 +965,24 @@ fn changelog(root: &Path, args: &[String]) -> ExitCode {
         }
         Err(errors) => report("changelog", &errors, &[]),
     }
+}
+
+fn changes(root: &Path, args: &[String]) -> ExitCode {
+    let Some(options) = changes::Options::parse(args) else {
+        eprintln!("{USAGE}");
+        return ExitCode::FAILURE;
+    };
+    let git = changelog::system_git(root);
+    let errors: Vec<String> = changes::run(root, &options, &git)
+        .and_then(|written| {
+            // A note that can't be printed leaves the verdict as it is.
+            let _ = writeln!(std::io::stdout().lock(), "{}", written.note);
+            changes::write(&options.out, &written)
+        })
+        .err()
+        .into_iter()
+        .collect();
+    report("changes", &errors, &[])
 }
 
 fn llms(root: &Path, args: &[String]) -> ExitCode {
