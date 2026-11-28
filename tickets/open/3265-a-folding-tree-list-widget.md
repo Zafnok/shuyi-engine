@@ -24,7 +24,7 @@ browser by slot. Bevy has a headless tree and a disclosure toggle
 `crates/bevy_feathers/src/controls/tree_view.rs`,
 `disclosure_toggle.rs`; `examples/ui/widgets/headless_tree.rs`).
 3230 gives every widget one contract for measure, input, focus, paint
-and hits. 3453's state browser uses this widget too.
+and hits. 3455's state browser uses this widget too.
 
 ## Nick input
 
