@@ -14,8 +14,8 @@
 //! in those profile folders that no build read in days (ADR-0123): files
 //! of `deps/`, and units' folders `build/<package>/<hash>/`.
 //!
-//! A profile folder is read in either of cargo's layouts
-//! ([`layout`](super::layout)): the build-dir layout cargo 1.100 builds in
+//! A profile folder is read in either of cargo's layouts (the private
+//! module `worktrees::layout`): the build-dir layout cargo 1.100 builds in
 //! (`build/<package>/<hash>/fingerprint/` and `out/`), and the old one of
 //! an older cargo (`deps/`, `.fingerprint/`). Its last build is the newest
 //! fingerprint of either.
