@@ -80,11 +80,9 @@ None.
   --unset-upstream`, or push the branch again).
 
 **Out (do not do):**
-- Reading the new layout in `trim`, `stale` and `seed`: 3457.
-  **Either order with 3457:** if 3457 is done, the real-cargo test lands
-  passing, and 3457's step 4 check by hand needs nothing more; if not,
-  land the test `#[ignore = "3457: the trim reads cargo 1.100's
-  layout"]`, and 3457 takes the `ignore` off when its fix lands.
+- Reading the new layout in `trim`, `stale` and `seed`: 3457 did it
+  (#681, `crates/cli/src/worktrees/layout.rs`), so the real-cargo test
+  lands passing. Seeding a new worktree's build dir is 3461's.
 - `--merged` on a branch with no commits of its own: 3458 does it, in
   `merged`, which this ticket doesn't touch.
 - Checking every string literal of `xtask` for runs of spaces.
@@ -101,7 +99,8 @@ None.
    fixture's `target/`. Then `profile_dirs` on it is `[target/debug]`
    and `last_build` is within the last minute; `trim::run` with
    `--dry-run` reports the worktree as built just now. Write it first,
-   and see it fail at `b5f697ce` (3457's clause says how it lands).
+   and see it fail at `b5f697ce`, before 3457's fix (#681), then pass
+   at `main`.
 2. **The skill.** In `bump-rust`'s checklist, after step 4 (the full
    gates on Windows): "The trim reads what the new cargo writes:
    `a_target_built_by_the_pinned_cargo_is_found` (`cargo test -p
@@ -129,8 +128,8 @@ None.
 ## Acceptance criteria
 
 - [ ] `a_target_built_by_the_pinned_cargo_is_found` builds with the
-      pinned cargo and fails without 3457's fix (seen by hand, in the
-      notes), and passes with it.
+      pinned cargo, fails at `b5f697ce` before 3457's fix (seen by hand,
+      in the notes), and passes on `main`.
 - [ ] `bump-rust` has the step, and the loaders are current.
 - [ ] A mended merge's split commit has no line starting with a space,
       holds the merge's subject, and ends with the merge's

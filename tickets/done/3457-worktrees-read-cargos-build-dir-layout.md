@@ -86,12 +86,6 @@ None.
 - `--merged` deciding that a fresh branch is merged (3458). **Either
   order with 3458:** they change different functions of `trim.rs`; the
   second to land merges with the first.
-- A test that builds a real target with the pinned cargo, and the
-  `bump-rust` step that names it: 3555. **Either order with 3555:** if
-  3555 is done, its test `a_target_built_by_the_pinned_cargo_is_found`
-  is in `trim/tests.rs` under `#[ignore]`: take the `ignore` off in this
-  PR, and it must pass (it also covers step 4's check); if not, nothing
-  to do (3555 lands the test passing).
 - Moving the pinned Rust back, or setting an `unstable`/`build-dir`
   option to keep the old layout.
 - Deleting a worktree's old-layout files as such (a future
