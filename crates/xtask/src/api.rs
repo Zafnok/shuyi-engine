@@ -120,7 +120,7 @@ pub const API_CRATES: &[ApiCrate] = &[
     // what the semver check's own heuristic turned on (no name it skips).
     ApiCrate {
         name: "shuyi-core",
-        features: Features::Only(&["std", "schema", "toy"]),
+        features: Features::Only(&["std", "schema", "toy", "bots"]),
     },
     ApiCrate {
         name: "shuyi-assets",
@@ -152,11 +152,16 @@ pub const API_CRATES: &[ApiCrate] = &[
             "toy",
             "schema",
             "parts",
+            "grid",
+            "dialogue",
+            "cinematic",
         ]),
     },
     ApiCrate {
         name: "shuyi-platform",
-        features: Features::Only(&["std", "harness", "link", "heap", "capture", "schema"]),
+        features: Features::Only(&[
+            "std", "harness", "link", "heap", "capture", "schema", "grid", "dialogue", "bots",
+        ]),
     },
     // Its `in-house-sound` can't be built outside this workspace (ADR-0075): the rest,
     // which is what the semver check's own choice comes to without it.
@@ -170,7 +175,18 @@ pub const API_CRATES: &[ApiCrate] = &[
     },
     ApiCrate {
         name: "shuyi",
-        features: Features::Only(&["std", "app", "schema", "script", "net", "system-languages"]),
+        features: Features::Only(&[
+            "std",
+            "app",
+            "schema",
+            "script",
+            "net",
+            "system-languages",
+            "grid",
+            "dialogue",
+            "cinematic",
+            "bots",
+        ]),
     },
     ApiCrate {
         name: "shuyi-sound",

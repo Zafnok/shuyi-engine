@@ -393,20 +393,34 @@ pub const GATES: &[Gate] = &[
         .steps(&["cargo test --workspace --locked --no-fail-fast"]),
     // The host test denies its warnings through cargo's `build.warnings`,
     // not `RUSTFLAGS`: the flags are part of every unit's hash, so they
-    // built each dependency again; the setting is not (ticket 2079).
+    // built each dependency again; the setting is not (ticket 2079). The
+    // first build has none of the default engine's kits; the kits' own
+    // lines build them, so each stays `no_std` (ADR-0170). The host test
+    // has every kit: each crate's dev-dependency on itself names them.
     gate("no-std", "no-std", CODE).steps(&[
         "cargo build -p shuyi-core -p shuyi-ui -p shuyi-platform -p shuyi-alloc-count --no-default-features --target thumbv7em-none-eabihf --locked",
+        "cargo build -p shuyi-core --no-default-features --features bots --target thumbv7em-none-eabihf --locked",
+        "cargo build -p shuyi-ui --no-default-features --features grid,dialogue,cinematic --target thumbv7em-none-eabihf --locked",
         "cargo build -p shuyi-assets --no-default-features --target thumbv7em-none-eabihf --locked",
         "cargo build -p shuyi-assets --no-default-features --features sfx,corners,parts --target thumbv7em-none-eabihf --locked",
         "cargo build -p shuyi-ui --no-default-features --features raster,parts --target thumbv7em-none-eabihf --locked",
-        "cargo build -p shuyi-platform --no-default-features --features capture --target thumbv7em-none-eabihf --locked",
+        "cargo build -p shuyi-platform --no-default-features --features capture,grid,dialogue,bots --target thumbv7em-none-eabihf --locked",
         "RUSTFLAGS=\"--cfg shuyi_playdate_sdk\" cargo build -p shuyi-playdate --target thumbv7em-none-eabihf --locked",
         "cargo build -p hello-grid --lib --no-default-features --features playdate --target thumbv7em-none-eabihf --locked",
         "cargo xtask check-no-std",
         "CARGO_BUILD_WARNINGS=deny cargo test -p shuyi-core -p shuyi-ui -p shuyi-platform -p shuyi-sound --no-default-features --locked --no-fail-fast",
     ]),
+    // The default engine without its kits, and `shuyi-ui` with each kit off
+    // in turn (ADR-0170): a part of one that another part names fails here.
     gate("modules", "modules", CODE).steps(&[
         "cargo xtask check-modules",
+        "CARGO_BUILD_WARNINGS=deny cargo check -p shuyi-ui --no-default-features --features std --locked",
+        "CARGO_BUILD_WARNINGS=deny cargo check -p shuyi-ui --no-default-features --features std,dialogue,cinematic --locked",
+        "CARGO_BUILD_WARNINGS=deny cargo check -p shuyi-ui --no-default-features --features std,grid,cinematic --locked",
+        "CARGO_BUILD_WARNINGS=deny cargo check -p shuyi-ui --no-default-features --features std,grid,dialogue --locked",
+        "CARGO_BUILD_WARNINGS=deny cargo check -p shuyi-core --no-default-features --features std --locked",
+        "CARGO_BUILD_WARNINGS=deny cargo check -p shuyi-platform --no-default-features --features std --locked",
+        "CARGO_BUILD_WARNINGS=deny cargo check -p shuyi --no-default-features --features std --locked",
         "cargo build -p shuyi --locked",
         "cargo test -p shuyi --all-features --locked",
     ]),
@@ -1225,6 +1239,56 @@ mod tests {
             }
         }
         assert!(seen > 0, "no step builds in target/gates/games");
+    }
+
+    /// The default engine's kits (ADR-0170): the modules gate checks the
+    /// default crates without them, warnings denied, and `shuyi-ui` with each
+    /// kit off in turn; the no-std gate builds them for a target with no
+    /// `std`.
+    #[test]
+    fn the_kits_are_checked_off_and_built_without_std() {
+        let steps = |name: &str| {
+            GATES
+                .iter()
+                .find(|gate| gate.name == name)
+                .unwrap_or_else(|| panic!("the {name} gate"))
+                .steps
+        };
+        let modules = steps("modules");
+        let checks = [
+            ("shuyi-ui", "std"),
+            ("shuyi-ui", "std,dialogue,cinematic"),
+            ("shuyi-ui", "std,grid,cinematic"),
+            ("shuyi-ui", "std,grid,dialogue"),
+            ("shuyi-core", "std"),
+            ("shuyi-platform", "std"),
+            ("shuyi", "std"),
+        ];
+        for (krate, features) in checks {
+            let step = format!(
+                "CARGO_BUILD_WARNINGS=deny cargo check -p {krate} --no-default-features \
+                 --features {features} --locked"
+            );
+            assert!(
+                modules.contains(&step.as_str()),
+                "{step} missing: {modules:?}"
+            );
+        }
+        let no_std = steps("no-std");
+        for (krate, features) in [
+            ("shuyi-core", "bots"),
+            ("shuyi-ui", "grid,dialogue,cinematic"),
+            ("shuyi-platform", "capture,grid,dialogue,bots"),
+        ] {
+            let step = format!(
+                "cargo build -p {krate} --no-default-features --features {features} \
+                 --target thumbv7em-none-eabihf --locked"
+            );
+            assert!(
+                no_std.contains(&step.as_str()),
+                "{step} missing: {no_std:?}"
+            );
+        }
     }
 
     /// The no-std gate's host test denies its warnings with cargo's

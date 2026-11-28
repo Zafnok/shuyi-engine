@@ -2,7 +2,8 @@
 //! letter each, the map's colors in the toy's palette, terrain tiles for
 //! the sprite skin, both skins, a painter of the pieces for each, and a
 //! stage: a 10 × 8 [`Field`] with two pieces, yours to move and one in the
-//! way, whose picture the scene camera shows ([`Field::camera`]).
+//! way, whose picture the scene camera shows (`Field::camera`, with the
+//! `cinematic` feature).
 
 use crate::prelude::*;
 use alloc::collections::{BTreeMap, BTreeSet};
@@ -17,7 +18,9 @@ use shuyi_assets::tileset::{
 use shuyi_core::{Dir, Grid as Map, Pos, Reach, StateHash, TerrainId, reachable};
 
 use super::{Action, Toy, ToyCtx};
-use crate::debug::{CameraLayout, Gizmos, SceneCameraScreen};
+use crate::debug::Gizmos;
+#[cfg(feature = "cinematic")]
+use crate::debug::{CameraLayout, SceneCameraScreen};
 use crate::frame::color::{EngineColor, Palette, Rgb};
 use crate::frame::glyph_buffer::{Cell, GlyphBuffer, Layer, Overlay, PxRect, Rect, Sprite};
 use crate::grid::debug::{GRID, layout_gizmos};
@@ -423,6 +426,7 @@ pub const AREA: Rect = Rect::new(0, 0, 40, 20);
 /// Where the scene camera's window and text box go on the toy's console:
 /// a window of 24 × 10 cells (192 × 160 pixels: more than the field in
 /// glyphs at 1×, less from 2× up), the box over its bottom-right corner.
+#[cfg(feature = "cinematic")]
 pub const CAMERA: CameraLayout = CameraLayout {
     window: Rect::new(2, 4, 24, 10),
     text_box: Rect::new(18, 12, 20, 5),
@@ -595,6 +599,7 @@ impl Field {
 
     /// The scene camera over the field's [`picture`](Self::picture), in
     /// the toy's [`CAMERA`] layout.
+    #[cfg(feature = "cinematic")]
     pub fn camera(&self, ctx: &ToyCtx) -> SceneCameraScreen {
         let picture = self.picture(ctx).map(|p| p.scene);
         // check-text: not player text (debug tools are English only)

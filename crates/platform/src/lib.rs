@@ -133,7 +133,9 @@ pub mod prelude {
     /// cursor, skins, scene and painters (`shuyi-ui`'s `grid`), the map
     /// file (`GridMap`, `MapText`) and its lights. Its `Grid` is the
     /// screen's layout, not the rules' `shuyi_core::Grid`: a file that
-    /// names both names one by its path.
+    /// names both names one by its path. With the `grid` feature, on by
+    /// default.
+    #[cfg(feature = "grid")]
     pub mod grid {
         pub use shuyi_assets::grid_map::{self, GridMap, MapFeature, MapFormat, MapText};
         pub use shuyi_assets::lighting::Lighting;
@@ -173,21 +175,26 @@ pub mod prelude {
     /// A game's tests, by one path (ADR-0161): `use
     /// shuyi::prelude::test::*;`. The Harness, with the `harness` feature
     /// (a game's tests get it through `shuyi-cli`), its session files, the
-    /// playtest runner's checks and the autobalance search. The bots that
-    /// play a turn game are in `shuyi_core::prelude`.
+    /// playtest runner's checks and the autobalance search (with the `bots`
+    /// feature, on by default). The bots that play a turn game are in
+    /// `shuyi_core::prelude`.
     pub mod test {
         #[cfg(all(feature = "harness", feature = "std"))]
         pub use crate::harness::assert_session;
         #[cfg(feature = "harness")]
         pub use crate::harness::{FRAME_DT, Harness, check_session};
         pub use crate::session::{SessionRecord, Stamps};
+        #[cfg(feature = "bots")]
         pub use shuyi_core::bots::balance::Change;
+        #[cfg(feature = "bots")]
         pub use shuyi_core::bots::playtest;
+        #[cfg(feature = "bots")]
         pub use shuyi_core::bots::playtest::{
             Band, Check, Condition, Entrant, Found, Measure, Measures, MedianVerdict, PlayedTry,
             PlaytestError, PlaytestReport, RateVerdict, Tried, Tries, UnknownEntrant, bot_seed,
             judge, play_tries, play_try,
         };
+        #[cfg(feature = "bots")]
         pub use shuyi_core::{BalanceSettings, Balanced, Knob, Stop, autobalance};
     }
 }

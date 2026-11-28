@@ -269,13 +269,22 @@ cargo xtask check-publish
 The modules (CI's `modules` job, ADR-0009): no default crate depends on
 one; each has a README, its `[package.metadata.shuyi]` and a row in
 `docs/modules.md`; its answers are in `docs/modules.ron`; alternatives
-name each other; and each feature of the `shuyi` crate names a row. Then
-the `shuyi` crate as the default engine, with each module's feature
-alone (`cargo build -p shuyi --features <feature>`, for each), and with
-every one:
+name each other; and each feature of the `shuyi` crate names a row, but
+the default engine's own (`std`, `app`, …) and its kits (`grid`,
+`dialogue`, `cinematic`, `bots`: ADR-0170). Then the default crates
+without their kits, and `shuyi-ui` with each kit off in turn; the `shuyi`
+crate as the default engine, with each module's feature alone (`cargo
+build -p shuyi --features <feature>`, for each), and with every one:
 
 ```bash
 cargo xtask check-modules
+CARGO_BUILD_WARNINGS=deny cargo check -p shuyi-ui --no-default-features --features std --locked
+CARGO_BUILD_WARNINGS=deny cargo check -p shuyi-ui --no-default-features --features std,dialogue,cinematic --locked
+CARGO_BUILD_WARNINGS=deny cargo check -p shuyi-ui --no-default-features --features std,grid,cinematic --locked
+CARGO_BUILD_WARNINGS=deny cargo check -p shuyi-ui --no-default-features --features std,grid,dialogue --locked
+CARGO_BUILD_WARNINGS=deny cargo check -p shuyi-core --no-default-features --features std --locked
+CARGO_BUILD_WARNINGS=deny cargo check -p shuyi-platform --no-default-features --features std --locked
+CARGO_BUILD_WARNINGS=deny cargo check -p shuyi --no-default-features --features std --locked
 cargo build -p shuyi --locked
 cargo test -p shuyi --all-features --locked
 ```
@@ -293,18 +302,22 @@ proc macros are linked, for the host, by MSYS2's `gcc` as usual.
 
 ```bash
 cargo build -p shuyi-core -p shuyi-ui -p shuyi-platform -p shuyi-alloc-count --no-default-features --target thumbv7em-none-eabihf --locked
+cargo build -p shuyi-core --no-default-features --features bots --target thumbv7em-none-eabihf --locked
+cargo build -p shuyi-ui --no-default-features --features grid,dialogue,cinematic --target thumbv7em-none-eabihf --locked
 cargo build -p shuyi-assets --no-default-features --target thumbv7em-none-eabihf --locked
 cargo build -p shuyi-assets --no-default-features --features sfx --target thumbv7em-none-eabihf --locked
 cargo build -p shuyi-ui --no-default-features --features raster --target thumbv7em-none-eabihf --locked
-cargo build -p shuyi-platform --no-default-features --features capture --target thumbv7em-none-eabihf --locked
+cargo build -p shuyi-platform --no-default-features --features capture,grid,dialogue,bots --target thumbv7em-none-eabihf --locked
 RUSTFLAGS="--cfg shuyi_playdate_sdk" cargo build -p shuyi-playdate --target thumbv7em-none-eabihf --locked
 cargo build -p hello-grid --lib --no-default-features --features playdate --target thumbv7em-none-eabihf --locked
 cargo xtask check-no-std   # no `std::` path outside cfg(feature = "std") in those three
 CARGO_BUILD_WARNINGS=deny cargo test -p shuyi-core -p shuyi-ui -p shuyi-platform -p shuyi-sound --no-default-features --locked --no-fail-fast
 ```
 
-The last runs their tests without `std` on the host, the headless
-backend's included, and fails on a warning in them. It denies warnings
+The first builds them without the default engine's kits, the next two
+with them (ADR-0170). The last runs their tests without `std` on the
+host, the headless backend's included, every kit's too (each crate's
+dev-dependency on itself names them), and fails on a warning in them. It denies warnings
 with cargo's `build.warnings` setting, not `RUSTFLAGS`: the flags are
 part of every unit's hash, so a `RUSTFLAGS` of its own built each
 dependency again (ticket 2079).

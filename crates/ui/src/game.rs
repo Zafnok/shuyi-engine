@@ -22,10 +22,10 @@ use crate::audio::{
     AudioConfig, AudioRequest, DuckState, Gain, Gains, GroupGains, MusicClock, MusicCommand,
     MusicState, OUTSIDE_THE_STACK, SoundGroups,
 };
-use crate::cinematic::millis;
 use crate::ctx::{Ctx, GameData, KeyPrompt, Keyboard};
 use crate::debug;
 use crate::debug::gizmo::{Gizmo, GizmoRole, Gizmos, READOUT};
+use crate::ease::millis;
 use crate::frame::EngineColor;
 use crate::frame::glyph_buffer::{Cell, GlyphBuffer, Rect};
 use crate::frame::key_cap::KeyCaps;

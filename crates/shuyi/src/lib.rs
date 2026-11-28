@@ -25,6 +25,12 @@
 //!   so a new player starts in the system's language when the game has
 //!   it. Off, a desktop game starts in its source language until the
 //!   player picks one; the web reads the browser's either way.
+//! - `grid`, `dialogue`, `cinematic` and `bots` (features, on by default):
+//!   the default engine's kits (ADR-0170), parts of its crates that some
+//!   kinds of game don't use: `ui::grid` and `prelude::grid`,
+//!   `ui::dialogue` and the dialogue preview, `ui::cinematic`, and
+//!   `core::bots` and `core::threat`. A game that turns the default
+//!   features off names the kits it uses.
 #![cfg_attr(not(feature = "std"), no_std)]
 
 extern crate alloc;

@@ -91,7 +91,7 @@ Related tickets, none of which plans a size check or this split
 (`grep -rn 'check-sizes\|size-budget\|shuyi-contract' tickets/open`
 finds nothing):
 
-- 3520 puts the genre kits in `shuyi-ui` and `shuyi-core` behind
+- 3520 (done) put the genre kits in `shuyi-ui` and `shuyi-core` behind
   default-on features. A build without them compiles less, but the
   crates' line counts stay the same, so their budgets here do not fall
   from it.
@@ -159,8 +159,8 @@ None.
   game's PR that moves the pin follows (ADR-0038).
 
 **Out (do not do):**
-- Splitting `shuyi-ui` or `shuyi-core`. 3520 puts their genre kits
-  behind features, which leaves their source sizes as they are.
+- Splitting `shuyi-ui` or `shuyi-core`. 3520 (done) put their genre kits
+  behind features, which left their source sizes as they are.
 - Making today's large files smaller. The ratchet records them as they
   are, and each one that shrinks later lowers its number.
 - Moving the MCP server, the export or `worktrees` into crates of their

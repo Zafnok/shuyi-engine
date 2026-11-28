@@ -67,8 +67,21 @@ const NOT_MODULES: [&str; 4] = ["shuyi", "xtask", "shuyi-sound", "shuyi-sound-ou
 /// and are no feature of the front door.
 const BACKENDS: &str = "## Platform backends";
 
-/// The features of the front door that are the default engine's, no modules.
-const ENGINE_FEATURES: [&str; 5] = ["default", "std", "app", "schema", "system-languages"];
+/// The features of the front door that are the default engine's, no modules:
+/// its own, and the default engine's kits (`grid`, `dialogue`, `cinematic`
+/// and `bots`, ADR-0170), parts of the default crates behind a default-on
+/// feature, which have no crate and so no row.
+const ENGINE_FEATURES: [&str; 9] = [
+    "default",
+    "std",
+    "app",
+    "schema",
+    "system-languages",
+    "grid",
+    "dialogue",
+    "cinematic",
+    "bots",
+];
 
 /// `docs/modules.ron`, as the check reads it (`shuyi_cli::catalog` reads
 /// all of it).

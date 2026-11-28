@@ -12,7 +12,7 @@ repository.workspace = true
 workspace = true
 
 [features]
-default = ["std"]
+default = ["std", "grid", "dialogue", "cinematic"]
 # Without it the crate is `no_std` + `alloc` for the Playdate (game ADR-0070 §3).
 std = ["shuyi-core/std", "shuyi-assets/std", "ron/std", "thiserror/std", "serde/std"]
 # The developer's actions (those a player can't rebind) keep their keys
@@ -36,10 +36,23 @@ raster = []
 # reads the set and rolls the look. No dependency and no `std`. A game that
 # makes its people's pictures from parts turns it on.
 parts = ["shuyi-assets/parts"]
+# The default engine's kits (ADR-0170), each on by default and each
+# without `std`: a game that doesn't use one turns the default features off
+# and names the others. Its build compiles less; nothing else changes.
+# `grid`: the tactics kit's grid map (`grid`): its scene, skins, camera,
+# cursor, paths and walks.
+grid = []
+# `dialogue`: a `.dlg` scene played one text box at a time (`dialogue`),
+# and the writer's dialogue preview.
+dialogue = []
+# `cinematic`: a timeline of a game's shots drawn from the time alone
+# (`cinematic`), and the scene camera among the debug screens
+# (`debug::SceneCameraScreen`), which pans as a shot does.
+cinematic = []
 # `toy`: a toy game of a few screens over the sample game's actions, for
 # this crate's integration tests, with a stage stepping core's toy tick
-# simulation.
-toy = ["shuyi-assets/sample-actions", "shuyi-core/toy"]
+# simulation, a grid field and a dialogue.
+toy = ["shuyi-assets/sample-actions", "shuyi-core/toy", "grid", "dialogue"]
 # JSON schemas of the perf records (`perf`), for the tool contract
 # (`shuyi-cli`).
 schema = ["dep:schemars"]
@@ -58,8 +71,9 @@ libm.workspace = true
 schemars = { version = "1", optional = true, default-features = false, features = ["derive"] }
 
 [dev-dependencies]
-# The toy game for the integration tests in tests/.
-shuyi-ui = { path = ".", default-features = false, features = ["toy", "parts"] }
+# The toy game for the integration tests in tests/, and every kit, whose
+# tests run with or without `std`.
+shuyi-ui = { path = ".", default-features = false, features = ["toy", "parts", "cinematic"] }
 # The Harness the integration tests drive the toy with (a dev-dependency
 # cycle Cargo allows: it is built on this crate as the tests see it).
 shuyi-platform = { path = "../platform", default-features = false, features = ["harness"] }

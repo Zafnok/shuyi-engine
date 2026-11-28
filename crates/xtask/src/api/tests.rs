@@ -1740,17 +1740,17 @@ fn a_feature_new_in_the_head_is_listed_there_and_its_items_are_added() {
         format!(
             "head: cargo +{NIGHTLY} public-api -p shuyi-core --simplified \
              --no-default-features --features std --features schema --features toy \
-             --target-dir {target}"
+             --features bots --target-dir {target}"
         ),
         format!(
             "base: cargo +{NIGHTLY} public-api -p shuyi-core --simplified \
-             --no-default-features --features std --features schema \
+             --no-default-features --features std --features schema --features bots \
              --target-dir {base_target}"
         ),
         format!(
             "head: cargo semver-checks check-release -p shuyi-core --baseline-root {base_root} \
              --release-type minor --color never --only-explicit-features --features std \
-             --features schema"
+             --features schema --features bots"
         ),
     ] {
         assert!(ran.contains(&command), "no `{command}` in {ran:#?}");
@@ -1803,15 +1803,16 @@ const ADDED_CRATES: [(&str, &str, &str, &str); 2] = [
 
 /// `shuyi-core`'s semver flags, and `shuyi-ui`'s listing flags.
 const CORE_SEMVER: &str =
-    " --only-explicit-features --features std --features schema --features toy";
+    " --only-explicit-features --features std --features schema --features toy --features bots";
 const UI_LISTING: &str = " --no-default-features --features std --features debug-tools \
      --features storage-conformance --features onebit-reference --features raster \
-     --features toy --features schema --features parts";
+     --features toy --features schema --features parts --features grid --features dialogue \
+     --features cinematic";
 
 /// Each crate of the catalog and the features it is checked with (ticket
 /// 2041), spelled out here rather than read from [`API_CRATES`].
 const CONFIGURATIONS: &[(&str, &[&str])] = &[
-    ("shuyi-core", &["std", "schema", "toy"]),
+    ("shuyi-core", &["std", "schema", "toy", "bots"]),
     (
         "shuyi-assets",
         &[
@@ -1842,11 +1843,16 @@ const CONFIGURATIONS: &[(&str, &[&str])] = &[
             "toy",
             "schema",
             "parts",
+            "grid",
+            "dialogue",
+            "cinematic",
         ],
     ),
     (
         "shuyi-platform",
-        &["std", "harness", "link", "heap", "capture", "schema"],
+        &[
+            "std", "harness", "link", "heap", "capture", "schema", "grid", "dialogue", "bots",
+        ],
     ),
     (
         "shuyi-app",
@@ -1855,7 +1861,18 @@ const CONFIGURATIONS: &[(&str, &[&str])] = &[
     ("shuyi-cli", &["toy", "jis", "corners"]),
     (
         "shuyi",
-        &["std", "app", "schema", "script", "net", "system-languages"],
+        &[
+            "std",
+            "app",
+            "schema",
+            "script",
+            "net",
+            "system-languages",
+            "grid",
+            "dialogue",
+            "cinematic",
+            "bots",
+        ],
     ),
     ("shuyi-sound", &["std", "wav", "vorbis"]),
     ("shuyi-sound-out", &[]),

@@ -5,10 +5,10 @@ type: infra
 milestone: MVP
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: todo
+status: done
 blocked_by: []
 nick_input: none
-completed:
+completed: 2026-11-28
 ---
 
 # 3520 — The grid kit, dialogue, cinematics and bots sit behind default-on features
@@ -242,34 +242,34 @@ reads `API_CRATES`, which this ticket fills).
 
 ## Acceptance criteria
 
-- [ ] `cargo check -p shuyi-ui --no-default-features --features std`
+- [x] `cargo check -p shuyi-ui --no-default-features --features std`
       builds with none of `grid`, `dialogue` and `cinematic`, and with
       each of them alone off.
-- [ ] `cargo check -p shuyi-core --no-default-features --features std`
+- [x] `cargo check -p shuyi-core --no-default-features --features std`
       builds with no `bots` module and no `threat` module.
-- [ ] `cargo check -p shuyi-platform --no-default-features --features
+- [x] `cargo check -p shuyi-platform --no-default-features --features
       std` builds without the dialogue preview, and `cargo check -p
       shuyi --no-default-features --features std` builds.
-- [ ] The thumbv7em `no-std` builds pass both without the kits and with
+- [x] The thumbv7em `no-std` builds pass both without the kits and with
       all of them.
-- [ ] With default features the public listing of each engine crate is
+- [x] With default features the public listing of each engine crate is
       the same as before: the PR's `api` job reports no item added or
       removed (the moved helpers keep their old paths too).
-- [ ] `shuyi_ui::ease::millis`, `shuyi_ui::ease::ease_in_out` and
+- [x] `shuyi_ui::ease::millis`, `shuyi_ui::ease::ease_in_out` and
       `shuyi_ui::frame::glyph_buffer::pixel_size` exist with every kit
       off, and `shuyi_ui::audio`, `game` and `debug` use them.
-- [ ] `cargo xtask check-modules` passes with the four new features of
+- [x] `cargo xtask check-modules` passes with the four new features of
       `shuyi`, and fails a fifth feature that names no catalog row and
       isn't in `ENGINE_FEATURES` (its test).
-- [ ] `examples/hello-grid` and every template part build and test
+- [x] `examples/hello-grid` and every template part build and test
       as before.
-- [ ] The new ADR is accepted, and ADR-0009's status line and
+- [x] The new ADR is accepted, and ADR-0009's status line and
       `docs/adr/README.md` name it.
-- [ ] Each break has a `Breaking:` line and a `migration` block in the
+- [x] Each break has a `Breaking:` line and a `migration` block in the
       completion notes.
-- [ ] The book's chapter is updated (2802), or the completion notes
+- [x] The book's chapter is updated (2802), or the completion notes
       have a `Book:` line saying why not.
-- [ ] All gates in the `run-gates` skill pass.
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -286,5 +286,155 @@ reads `API_CRATES`, which this ticket fills).
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done,
-deviations, follow-up tickets created, notes for Nick.)*
+**What was done.**
+
+- `shuyi-core`'s `bots` feature (on by default) gates `bots`, `threat`,
+  their root re-exports and their items in `shuyi_core::prelude`; its
+  dev-dependency on itself names it, so its tests always run.
+- `shuyi-ui`'s `grid`, `dialogue` and `cinematic` (on by default) gate
+  the three modules. `cinematic` also gates the debug screens' scene
+  camera (`debug::camera`, its `pub use`, and `debug::glyph::paint_camera`),
+  since `SceneCameraView` holds a `PanFrame`. `toy` turns on `grid` and
+  `dialogue`; the toy field's `CAMERA` and `Field::camera` are behind
+  `cinematic`. `text/hint_tests.rs` is behind `dialogue`. The
+  dev-dependency on itself names `cinematic` too, so every kit's tests run
+  with or without `std`.
+- `millis` and `ease_in_out` moved to `shuyi_ui::ease`, `pixel_size` to
+  `shuyi_ui::frame::glyph_buffer`, each with a `pub use` at its old path;
+  `audio`, `game`, `debug::camera` and `ease`'s test use the new paths.
+  Their tests moved with them (`millis` of a negative and a non-finite
+  time is 0; `ease_in_out` at 0, 0.5 and 1 and its proptest), and
+  `pixel_size` has one of its own.
+- Doc links from one kit to another, and from the crate docs to a kit,
+  are plain text or a `cfg_attr` doc: `cargo doc -D warnings` of
+  `shuyi-core`, `shuyi-ui` (each kit off in turn, with `raster`) and
+  `shuyi-platform` without the kits warns of nothing.
+- `shuyi-platform`: `grid`, `dialogue` and `bots`, on by default (see
+  the deviations). `shuyi`: `grid`, `dialogue`, `cinematic` and `bots`,
+  forwarding to the crates, in its `default`.
+- `shuyi-app` names `shuyi-ui/dialogue` and `shuyi-platform/dialogue`;
+  `shuyi-cli` names `shuyi-core/bots`.
+- `examples/hello-grid` names `grid`, `dialogue` and `bots`;
+  `examples/snake` names `grid`.
+- xtask: the features in `API_CRATES` and the `api` tests' listings;
+  the four kits in `ENGINE_FEATURES`, with a test that they need no row
+  and a fifth feature still fails; the `no-std` gate builds
+  `shuyi-core --features bots` and `shuyi-ui --features
+  grid,dialogue,cinematic` for thumbv7em, and `shuyi-platform` with
+  `capture,grid,dialogue,bots`; the `modules` gate checks, warnings
+  denied, `shuyi-ui` with no kit and with each off in turn, and
+  `shuyi-core`, `shuyi-platform` and `shuyi` with `std` alone; a gates
+  test pins those steps. CI's `no-std` and `modules` jobs and the
+  `run-gates` skill match.
+- ADR-0170 amends ADR-0009 §1; ADR-0009's status line and the index
+  name it. `docs/modules.md` has a paragraph on the kits, outside the
+  tables; the book's *Modules* section says how a game drops one; each
+  feature has its comment in its `Cargo.toml`; `shuyi`'s crate docs list
+  them.
+
+**Deviations.**
+
+- `shuyi-platform` has `grid` and `bots` too, not only `dialogue`. Its
+  prelude re-exports the grid kit (`prelude::grid`) and the bots
+  (`prelude::test`), and a crate can't test another's feature, so those
+  domains need features of its own. `shuyi`'s `grid` and `bots` forward
+  to them.
+- `examples/hello-grid` names `bots` as well as `grid` and `dialogue`:
+  its stage screen and its tools use `Bot`, `Sides`, `RandomBot` and
+  `Report`. `examples/snake` (`default-features = false`, `std`) names
+  `grid`: it uses `shuyi::prelude::grid`. The ticket named neither.
+- `prelude::grid` is behind `grid` whole, its map file types
+  (`GridMap`, `MapText`, from `shuyi-assets`) included, as 3438's note
+  asked.
+- The no-std gate's host test line is unchanged: each crate's
+  dev-dependency on itself names its kits, so `cargo test
+  --no-default-features` already runs every kit's tests, and
+  `--features` over four packages would only repeat that.
+- No `[package.metadata.docs.rs]` list: 2842 is not done, so nothing to
+  do here; 2842's clause now says the features are in `API_CRATES`.
+
+**Measured.** `cargo build --timings` of `shuyi-ui` alone (debug,
+Nick's machine, shared with other builds, so noisy), three runs each,
+alternating, `shuyi-core` the same in both: without the kits 9.47 s,
+9.25 s, 7.58 s; with them 12.98 s, 7.74 s, 9.41 s. `cargo check`:
+3.70 s and 4.38 s without, 4.62 s and 4.46 s with. The difference is
+within this machine's noise for one crate; the kits' 15,700 lines
+(and 8,200 in `shuyi-core`) are not compiled at all without their
+features.
+
+**API.** With the default features nothing a game names moves, and no
+public type is added or changes shape. A crate that names one of these
+crates with `default-features = false` loses the kits until it names
+their features. The game does: its root `Cargo.toml` declares
+`shuyi-core`, `shuyi-assets`, `shuyi-ui` and `shuyi-platform` with
+`default-features = false`. `gh search code --repo
+Zafnok/visions-of-shuyi` finds `shuyi_ui::grid` (`crates/ui/src/map_view*`,
+`harness.rs`, `cinematic.rs`), `shuyi_ui::dialogue`
+(`crates/ui/src/dialogue.rs`, `screens/dialogue*`, `story_preview.rs`),
+`shuyi_ui::cinematic` (`crates/ui/src/cinematic.rs`),
+`SceneCameraScreen` (`crates/ui/src/debug.rs`, `debug/scene_camera.rs`,
+`screens/actions.rs`), `shuyi_core::bots` (`crates/bots`,
+`crates/tools/src/playtest.rs`), `prelude::grid` and `prelude::test`
+(`crates/ui`, `crates/tools`). Its pin move names `grid`, `dialogue`
+and `cinematic` on `shuyi-ui`, `bots` on `shuyi-core` and the features it
+uses on `shuyi-platform`.
+
+Breaking: shuyi-core: `bots`, `threat`, their root re-exports and their items in `prelude`: behind the new `bots` feature, on by default; a crate that names `shuyi-core` with `default-features = false` adds `"bots"` to its features to keep them.
+
+```migration
+since: 0.1.0
+what: The bots and the threat areas are behind shuyi-core's bots feature, on by default.
+old: shuyi-core = { default-features = false }
+new: shuyi-core = { default-features = false, features = ["bots"] }
+before: |
+  shuyi-core = { workspace = true, default-features = false, features = ["std"] }
+after: |
+  shuyi-core = { workspace = true, default-features = false, features = ["std", "bots"] }
+```
+
+Breaking: shuyi-ui: `grid`, `dialogue`, `cinematic`, `debug::SceneCameraScreen`, `debug::CameraLayout`, `debug::camera` and `debug::glyph::paint_camera`: behind the new `grid`, `dialogue` and `cinematic` features (the scene camera with `cinematic`), on by default; a crate that names `shuyi-ui` with `default-features = false` adds the kits it uses to its features.
+
+```migration
+since: 0.1.0
+what: The grid kit, dialogue and cinematics are behind shuyi-ui's grid, dialogue and cinematic features, on by default; the scene camera is behind cinematic.
+old: shuyi-ui = { default-features = false }
+new: shuyi-ui = { default-features = false, features = ["grid", "dialogue", "cinematic"] }
+before: |
+  shuyi-ui = { workspace = true, default-features = false, features = ["std"] }
+after: |
+  shuyi-ui = { workspace = true, default-features = false, features = ["std", "grid", "dialogue", "cinematic"] }
+```
+
+Breaking: shuyi-platform: `prelude::grid`, the bots' items in `prelude::test` (`playtest`, `Change`, `BalanceSettings`, `autobalance` and the rest), and `BasicGame::preview_game`, `preview_start` and `preview_harness`: behind the new `grid`, `bots` and `dialogue` features, on by default; a crate that names `shuyi-platform` with `default-features = false` adds the ones it uses.
+
+```migration
+since: 0.1.0
+what: The prelude's grid domain, its test domain's bots and BasicGame's dialogue preview are behind shuyi-platform's grid, bots and dialogue features, on by default.
+old: shuyi-platform = { default-features = false }
+new: shuyi-platform = { default-features = false, features = ["grid", "dialogue", "bots"] }
+before: |
+  shuyi-platform = { workspace = true, default-features = false, features = ["std"] }
+after: |
+  shuyi-platform = { workspace = true, default-features = false, features = ["std", "grid", "dialogue", "bots"] }
+```
+
+Breaking: shuyi: `ui::grid`, `ui::dialogue`, `ui::cinematic`, `core::bots`, `core::threat`, `prelude::grid`, the bots in `prelude::test` and `core::prelude`, and the dialogue preview: behind the new `grid`, `dialogue`, `cinematic` and `bots` features, in `default`; a game that keeps `shuyi`'s defaults changes nothing, and one with `default-features = false` names the kits it uses.
+
+```migration
+since: 0.1.0
+what: The default engine's kits are features of shuyi, on by default; a game that turns the defaults off names the ones it uses.
+old: shuyi = { default-features = false, features = ["std"] }
+new: shuyi = { default-features = false, features = ["std", "grid"] }
+before: |
+  shuyi = { path = "../../crates/shuyi", default-features = false, features = ["std"] }
+after: |
+  shuyi = { path = "../../crates/shuyi", default-features = false, features = ["std", "grid"] }
+```
+
+Book: `site/content/learn/book/games-and-screens.md`, *Modules*, says what the kits are and how a game drops one.
+
+Skills: none, no schema, template, format or problem code changes; the templates use `shuyi` with its defaults.
+
+Follow-ups: none
+
+Nick: nothing to decide. A game that keeps `shuyi`'s defaults sees no change; the game, which turns the defaults off, names the kits in its pin-move PR, which follows this one.
