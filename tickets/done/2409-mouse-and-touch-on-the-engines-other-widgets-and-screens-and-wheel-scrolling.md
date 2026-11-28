@@ -507,7 +507,7 @@ Done, split (see *Deviations*): items 1 to 5, 8, 11 to 16 here; items
   (item 10), with their acceptance criteria and tests, are ticket 2418,
   written and tested in this session on the local branch
   `t2418-pointer-on-key-bindings-profiles-and-grid-stages`. This PR is
-  1,458 counted lines.
+  1,500 counted lines, with the tests CI's diff mutants asked for.
 - **The grid template moved** since the ticket was written (35 days
   old): it is the `top-down-grid` stage of `templates/shuyi-default`
   (`stages/top-down-grid/crates/game/src/stages/top_down_grid.rs`), not
