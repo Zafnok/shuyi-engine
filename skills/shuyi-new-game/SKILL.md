@@ -66,8 +66,9 @@ game one part at a time.
    Linux and macOS rustup says which linker. On Windows the linker
    follows Rust's toolchain: with the MSVC one, rustup's default, Visual
    Studio's C++ build tools and the Windows SDK, as rustup's installer
-   offers; with the GNU one (`rustup default stable-x86_64-pc-windows-gnu`),
-   MSYS2's GCC (`winget install -e --id MSYS2.MSYS2`, then
+   offers; with the GNU one (`rustup set default-host
+   x86_64-pc-windows-gnu`, so that a game's pinned Rust is GNU too, then
+   `rustup default stable-x86_64-pc-windows-gnu`), MSYS2's GCC (`winget install -e --id MSYS2.MSYS2`, then
    `C:\msys64\usr\bin\pacman.exe -S mingw-w64-x86_64-gcc`, with
    `C:\msys64\mingw64\bin` on `PATH`).
 
