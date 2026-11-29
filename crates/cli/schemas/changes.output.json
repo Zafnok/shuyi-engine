@@ -208,7 +208,7 @@
           }
         },
         "behaviour": {
-          "description": "Its `Behaviour:` lines: a change a game sees with no break.",
+          "description": "Its `Behaviour:` lines: a change a game sees with no break. The\nfield is spelled the US way (ADR-0170); its key is the feed's,\n`behaviour`, and `behavior` reads too.",
           "type": "array",
           "items": {
             "$ref": "#/$defs/Line"
