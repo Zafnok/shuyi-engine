@@ -1,6 +1,7 @@
 //! The kept fuzz inputs, replayed on stable (ticket 2020): every file of
-//! `tests/fuzz-regressions/formats/` through `fuzz::formats`, as the fuzz
-//! job runs them. An input the fuzz job found a crash with is kept there once
+//! `tests/fuzz-regressions/formats/` through `fuzz::formats`, and of
+//! `tests/fuzz-regressions/pack/` through `fuzz::pack`, as the fuzz job
+//! runs them. An input the fuzz job found a crash with is kept there once
 //! the crash is fixed (that folder's `README.md`).
 
 use std::path::Path;
@@ -33,7 +34,7 @@ fn kept(target: &str) -> Vec<(String, Vec<u8>)> {
 
 /// Runs every kept input of `target` through `driver`, and fails naming
 /// each one it panicked on.
-fn replay(target: &str, driver: fn(&[u8]) -> usize) {
+fn replay<T>(target: &str, driver: fn(&[u8]) -> T) {
     let files = kept(target);
     assert!(!files.is_empty(), "no kept input in {target}/");
     let failed: Vec<&str> = files
@@ -50,4 +51,9 @@ fn replay(target: &str, driver: fn(&[u8]) -> usize) {
 #[test]
 fn fuzz_formats_takes_every_kept_input() {
     replay("formats", shuyi_assets::fuzz::formats);
+}
+
+#[test]
+fn fuzz_pack_takes_every_kept_input() {
+    replay("pack", shuyi_assets::fuzz::pack);
 }

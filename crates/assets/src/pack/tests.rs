@@ -549,14 +549,22 @@ fn a_pack_keeps_a_file_as_it_is_when_compressing_doesnt_make_it_smaller() {
 pub(super) fn resummed(bytes: &[u8], change: impl FnOnce(&mut Vec<u8>)) -> Vec<u8> {
     let mut bytes = bytes.to_vec();
     change(&mut bytes);
-    if bytes.len() >= HEADER {
-        let length = u32::from_le_bytes(take(&bytes, 20).unwrap());
-        let end = usize::try_from(length)
-            .map_or(bytes.len(), |length| (HEADER + length).min(bytes.len()));
-        let sum = header_sum(&bytes[..end]);
-        bytes[SUM_AT].copy_from_slice(&sum.to_le_bytes());
-    }
+    resum(&mut bytes);
     bytes
+}
+
+#[test]
+fn resum_mends_a_bare_header_and_leaves_shorter_bytes_alone() {
+    let info = PackInfo::new("a", None, ContentHash(0));
+    let mut header = write(&info, &BTreeMap::new())[..HEADER].to_vec();
+    header[SUM_AT.start] ^= 1;
+    resum(&mut header);
+    assert_eq!(header[SUM_AT], header_sum(&header).to_le_bytes());
+    let mut short = header[..HEADER - 1].to_vec();
+    short[0] ^= 1;
+    let before = short.clone();
+    resum(&mut short);
+    assert_eq!(short, before);
 }
 
 /// The pack of `listing` and `data`, with a right header.
