@@ -42,8 +42,9 @@ at 2a4ab1af, the engine at 0b9914ed), added to Steam as a non-Steam game:
   game's `desktop` frame is 800 × 512 at `scale: integer`: in the Deck's
   1280 × 800 the largest whole scale that fits is 1, so the frame sits at
   its own size inside wide borders. This ticket's *Display* is the fix on
-  the Deck; until then the game draws at `ScaleMode::Fit` (ADR-0140),
-  which fills the Deck at × 1.5625 (game#0935).
+  the Deck. Meanwhile game#0935 plans to switch the game, which draws at
+  `ScaleMode::Integer` today, to `ScaleMode::Fit` (ADR-0140), which would
+  fill the Deck at × 1.5625.
 - **Which build a Deck runs.** *Display* below assumes the Deck runs a
   build of its own (`SHUYI_TARGET=steam-deck`). Before building that, find
   out from Steamworks' documentation whether Steam can hand a Deck a
