@@ -500,9 +500,9 @@ regression folder here.
 
 ## Acceptance criteria
 
-- [x] ~~`fuzz (formats)` ran on the PR for 60 seconds and passed (link
-      in the PR description).~~ (not done: waiting for this PR's job)
-      `fuzz (pack)` and `fuzz (script)`: moved to 3552.
+- [x] `fuzz (formats)` ran on the PR for 60 seconds and passed (link in
+      the PR description). `fuzz (pack)` and `fuzz (script)`: moved to
+      3552.
 - [x] ~~The planted panic failed the PR's job and uploaded its input
       (link in the PR description), and the commit that planted it is
       reverted.~~ (not done: waiting for this PR's job)
@@ -527,13 +527,11 @@ regression folder here.
 - [x] ~~`fuzz.yml` has the weekly `schedule` and `workflow_dispatch`;
       the weekly run differs from the PR run only in its time, `cmin`
       and the saved cache.~~ (not done: moved to 3552)
-- [x] ~~cargo-deny over `fuzz/Cargo.toml` passes in the job, with the
-      NCSA exception commented in `deny.toml`.~~ (not done: waiting for
-      this PR's job; it passes locally with cargo-deny 0.20.2)
+- [x] cargo-deny over `fuzz/Cargo.toml` passes in the job, with the
+      NCSA exception commented in `deny.toml`.
 - [x] The ADR is in `docs/adr/` with its row. `docs/formats.md`'s
       *Untrusted files*: moved to 3552.
-- [x] ~~All gates in the `run-gates` skill pass.~~ (not done: waiting
-      for this PR's CI)
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -627,7 +625,18 @@ regression folder here.
 - From 2011 (done): `/fuzz` in `.github/dependabot.yml`. From 2012
   (done): the `bump-rust` skill's *Don'ts* names the fuzz nightly.
 
-**CI:** (filled in once the PR's jobs ran)
+**CI:** at 212c471a every check passed. `fuzz (formats)`
+(https://github.com/Zafnok/shuyi-engine/actions/runs/46201976896/job/141158023581) ran 15,065 inputs in 61 seconds from 44 seeds, coverage
+from 9,043 to 10,861 edges, at most 483 MB resident, and found nothing;
+its cargo-deny step passed. The first push failed two other checks,
+fixed in the PR:
+
+- `test` and `mutants (diff, baseline)`: the sound-parity footprint
+  (`tools/sound-parity/footprint.ron`) pins `changes.yml`'s summary echo,
+  so `assets` prints on a line of its own;
+- `mutants (diff, shard 0)` missed mutants of the sample `terrain` (a
+  map test now needs it) and of `fuzz::formats` (now returning how many
+  decodes a pass made, which a test checks).
 
 Follow-ups: 3552
 
