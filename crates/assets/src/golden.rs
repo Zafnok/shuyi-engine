@@ -288,7 +288,7 @@ fn ron_string(s: &str) -> String {
 /// The golden table at `$path`, under the calling crate's folder
 /// (`CARGO_MANIFEST_DIR`), read at compile time with `include_str!`: a
 /// [`Golden`](crate::golden::Golden) to check rows against. The file must
-/// exist; a new table starts as `{}` ([module docs](crate::golden)).
+/// exist; a new table starts as `{}` ([module docs](mod@crate::golden)).
 ///
 /// ```ignore
 /// let mut golden = shuyi_assets::golden!("tests/golden/formats.ron");

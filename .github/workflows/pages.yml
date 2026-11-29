@@ -88,12 +88,15 @@ jobs:
       # Every workspace library's API docs at /api/<crate>/ (ticket 2802),
       # which Learn links: each crate site/data/api.toml names must be
       # there. `--lib`: shuyi-cli's binary is also called `shuyi`, and its
-      # page would take the front door's place at /api/shuyi/.
+      # page would take the front door's place at /api/shuyi/. With every
+      # crate's docs.rs features, which are the api check's (ticket 2872):
+      # what docs.rs shows, on stable, so without its labels.
       - name: Set up Linux
         run: bash scripts/setup-linux.sh
       - name: Build the API docs and put them in the site
         run: |
-          cargo doc --workspace --no-deps --lib --locked
+          features=$(cargo xtask docs-rs --features-flag)
+          cargo doc --workspace --no-deps --lib --locked --features "$features"
           rm -rf site/public/api
           cp -r target/doc site/public/api
           for name in $(sed -nE 's/^name = "([a-z0-9_]+)"$/\1/p' site/data/api.toml); do

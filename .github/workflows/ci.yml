@@ -99,6 +99,29 @@ jobs:
       # doc comment (ticket 2842).
       - run: cargo xtask check-doc-examples
 
+  # Each engine crate documented as docs.rs will (ticket 2872): in a copy
+  # of the workspace without the root's patch, each crate the root of its
+  # own build, offline, on the api job's nightly, with its manifest's
+  # `[package.metadata.docs.rs]` features and `--cfg docsrs`, warnings
+  # denied; and `Harness`'s page carries the `harness` feature's label.
+  docs-rs:
+    name: docs-rs
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup show
+      # `NIGHTLY` in crates/xtask/src/api.rs, the api job's.
+      - run: rustup toolchain install nightly-2026-08-16 --profile minimal
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      # `shuyi-app`'s dependencies need them to be documented.
+      - name: Set up Linux
+        run: bash scripts/setup-linux.sh
+      - run: cargo xtask docs-rs
+
   # The examples built for the web, as Pages publishes them (pages.yml);
   # natively, `test` builds and plays them.
   wasm:
@@ -613,12 +636,13 @@ jobs:
           pwsh -File scripts/sync-agent-skills.ps1 -Check
       # Bar the lines `give_up::KEPT` names: `shuyi-app` keeps its feature, doing
       # nothing, so a game that turned it on still builds, and the API check
-      # holds its name (ADR-0068 §8, ticket 2091).
+      # holds its name (ADR-0068 §8, ticket 2091), and docs.rs's list is the
+      # API check's (ticket 2872).
       - name: Nothing of it is left outside the record
         run: |
           if git grep -I -E 'sound-parity|sound_parity|sound_probe|sound-probe|SoundProbeBackend|in-house-sound|shuyi-sound|shuyi_sound' \
             -- . ':!tickets' ':!docs/adr' ':!docs/research' ':!docs/decisions.md' ':!docs/ROADMAP.md' \
-            | grep -v -x -F               -e 'crates/app/Cargo.toml:in-house-sound = []'               -e 'crates/xtask/src/api.rs:        features: Features::Only(&["link", "capture", "in-house-sound", "system-languages"]),'               -e 'crates/xtask/src/api/tests.rs:        &["link", "capture", "in-house-sound", "system-languages"],'; then
+            | grep -v -x -F               -e 'crates/app/Cargo.toml:in-house-sound = []'               -e 'crates/app/Cargo.toml:features = ["link", "capture", "in-house-sound", "system-languages"]'               -e 'crates/xtask/src/api.rs:        features: Features::Only(&["link", "capture", "in-house-sound", "system-languages"]),'               -e 'crates/xtask/src/api/tests.rs:        &["link", "capture", "in-house-sound", "system-languages"],'; then
             echo "::error::Giving up left these behind"
             exit 1
           fi
@@ -1641,7 +1665,7 @@ jobs:
   ci-result:
     name: ci-result
     if: always()
-    needs: [changes, fmt, clippy, test, docs, wasm, export, render, web-render, sound-parity, sound-give-up, templates, tutorial, tutorial-tries, exercises, playtest, skills, eval, compile-times, compile-messages, no-std, determinism, bench, layers, modules, api, api-label, deny, zizmor, machete, coverage, tickets, site]
+    needs: [changes, fmt, clippy, test, docs, docs-rs, wasm, export, render, web-render, sound-parity, sound-give-up, templates, tutorial, tutorial-tries, exercises, playtest, skills, eval, compile-times, compile-messages, no-std, determinism, bench, layers, modules, api, api-label, deny, zizmor, machete, coverage, tickets, site]
     runs-on: ubuntu-latest
     # `actions: read` reads the attempt before a re-run (ticket 2064).
     permissions:

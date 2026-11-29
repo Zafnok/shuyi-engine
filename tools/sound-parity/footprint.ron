@@ -184,6 +184,31 @@ text = \"hands a mix to the system: CPAL on Windows, a Web Audio worklet in the 
             find: r##"const LEFT_OUT: [(&str, &str); 1] = [("shuyi-app", "in-house-sound")];"##,
             with: r##"const LEFT_OUT: [(&str, &str); 0] = [];"##,
         ),
+        // Ticket 2872: docs.rs's lists, which are the API check's, and what its
+        // imitation leaves out.
+        Replace(
+            file: "crates/app/Cargo.toml",
+            find: r##"# list to (ticket 2872). `--cfg docsrs` labels each item with them.
+# Not `in-house-sound`, which the API gate leaves out too: its
+# dependencies need the root's patch (ADR-0075).
+[package.metadata.docs.rs]
+features = ["link", "capture", "sound-probe", "system-languages"]
+"##,
+            // The API check's list after giving up. The xtask and CI allow this line.
+            with: r##"# list to (ticket 2872). `--cfg docsrs` labels each item with them.
+[package.metadata.docs.rs]
+features = ["link", "capture", "in-house-sound", "system-languages"]
+"##,
+        ),
+        Replace(
+            file: "crates/xtask/src/docs_rs.rs",
+            find: r##"pub const LEFT_OUT: &[(&str, &str, &str)] = &[(
+    "shuyi-app",
+    "in-house-sound",
+    "its optional dependencies bring CPAL beside quad-snd: only the root's patch allows both",
+)];"##,
+            with: r##"pub const LEFT_OUT: &[(&str, &str, &str)] = &[];"##,
+        ),
         Replace(
             file: "crates/xtask/src/modules.rs",
             find: r##"/// modules: the front door, this tool, and what only the sound replacement

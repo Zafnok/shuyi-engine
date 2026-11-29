@@ -343,7 +343,13 @@ The sign-off also:
     the published `shuyi-app` no `in-house-sound` until 3084 or 3079
     removes the conflict, or publish with `--no-verify` once CI's
     `cargo package` (with verification) has built the packages. Record
-    the choice in the version ADR.
+    the choice in the version ADR. **From 2872 (done):** docs.rs builds
+    each crate as the root of its own build too, so a `shuyi-app`
+    published with `in-house-sound`'s dependencies gets no docs.rs page
+    either, whatever its `[package.metadata.docs.rs]` turns on. CI's
+    `docs-rs` job documents it with that feature emptied and those
+    dependencies removed (`LEFT_OUT` in `crates/xtask/src/docs_rs.rs`):
+    the package published needs the same.
   - **The workspace's `publish` turns on here.** Cargo checks a package
     against the others of the same run only when they may be published,
     so CI's `layers` job turns the workspace's `publish` on in its own checkout
@@ -450,10 +456,10 @@ The sign-off also:
 **Out (do not do):**
 - The MVP tickets themselves.
 - The docs.rs metadata, feature labels and the CI job that imitates a
-  docs.rs build: 2872 (split from 2842). **Either order with 2872:** if
-  2872 is done, after the publish open each crate's docs.rs page and
-  check that its build passed; if not, nothing to do (2872 does it, and
-  the next release carries it).
+  docs.rs build: 2872 (done, split from 2842). **From 2872 (done):**
+  after the publish, open each crate's docs.rs page, check that its
+  build passed and that `shuyi_platform::harness::Harness` shows a
+  `harness` label, and write what you saw in the completion notes.
 - `shuyi upgrade` and the warnings in `shuyi check` that rest on the
   formats' rule (2517, after this release).
 - Checking a release against the last version on crates.io (`cargo
