@@ -72,7 +72,7 @@ None.
   builders onto the start (`hello_grid::start()`, the template's
   `lib.rs`), so their tool programs and their windows answer the same.
   `BasicGame` games have no scene, as today.
-- **Either order with 3469:** if 3469 is done, `until`, `expect`
+- **Either order with 3469:** if 3469 is done, `until`, `checks`
   and `watch` work over the link on this scene, counting the build's
   frames; if not, nothing to do (3469 is told so).
 - **From 3467 (done):** the attached session's `answer: "new"`

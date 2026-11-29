@@ -345,9 +345,12 @@ fn answer_only_whats_new(client: &mut Client) {
         "{still}"
     );
     let scene = client.call("scene", &json!({}));
-    // A plan read before a reset plays nothing.
-    let frames = scene["structuredContent"]["result"]["frames"].clone();
-    client.call("reset", &json!({}));
+    // A plan read before a reset plays nothing: its run is stale, though
+    // the frame it expects is the reset's own.
+    assert!(scene["structuredContent"]["result"]["frames"].as_u64() > Some(0));
+    let reset = client.call("reset", &json!({}));
+    let frames = reset["structuredContent"]["result"]["frames"].clone();
+    assert_eq!(frames, 0, "{reset}");
     let stale = client.call(
         "step",
         &json!({ "frames": 5, "expect": { "run": run, "frame": frames } }),

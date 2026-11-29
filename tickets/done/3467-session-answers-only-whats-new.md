@@ -231,7 +231,14 @@ run before a `reset` answers `SH0009`, the frame still 0.
   would start at 1 each time. The server stamps every session answer's
   `result` with it and checks `expect.run`; the host checks
   `expect.frame`. Sending the host a run would have broken a game tool
-  program of an older engine (its inputs refuse unknown fields).
+  program of an older engine (its inputs refuse unknown fields). For a
+  session that another workspace's server runs, the server the client
+  talks to counts the runs, stamps that server's answers with them and
+  sends it the call without `expect.run`: each server counts from 1, so a
+  run of the session before could pass there (review of #710).
+- **Over the link, `expect` checks the `run` only:** the build runs on in
+  its window, so its frame moves between any two calls (and between a
+  check and the play's start, review of #710).
 - **`frame` and `modules` are not left out:** with `answer: "new"`,
   `frame` is `""` beside `frame_unchanged: true`, and `modules` is `[]`.
   Leaving them out makes the step's answer schema say they may be absent
@@ -254,7 +261,7 @@ run before a `reset` answers `SH0009`, the frame still 0.
 
 Follow-ups: 3723
 
-Size: 1,614 counted lines, after the ticket's own valve split the patch off (3723) at 2,034. What is left is one change to the same answers: the cursors, `run`, `expect` and the doorbell each add fields to the same five session answers, their schemas and the same paths of `host.rs`, `attached.rs` and `server.rs`, and `new_problems` is moved on by the log cursor itself.
+Size: 1,685 counted lines, after the ticket's own valve split the patch off (3723) at 2,034. What is left is one change to the same answers: the cursors, `run`, `expect` and the doorbell each add fields to the same five session answers, their schemas and the same paths of `host.rs`, `attached.rs` and `server.rs`, and `new_problems` is moved on by the log cursor itself.
 
 Book: `site/content/learn/book/tools-for-agents.md` says how an agent
 steps with `answer: "new"` and `expect`, and what `new_problems` is.

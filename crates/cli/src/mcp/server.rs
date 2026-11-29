@@ -853,6 +853,8 @@ impl<'a> Server<'a> {
                 }
                 if away.op == Op::Start && is_ok(&answered) {
                     self.session_at = Some(away.workspace);
+                    self.run += 1;
+                    self.stamp_forwarded(Op::Start, &mut answered);
                 }
                 answered
             }
@@ -954,9 +956,16 @@ impl<'a> Server<'a> {
             // A `start` task that completed elsewhere makes the session there.
             self.advance();
             if let Some(workspace) = self.session_at.clone() {
-                return self
-                    .forwarded_call(&workspace, id, name, &arguments)
+                // This server counts the runs of the session wherever it
+                // runs: each server counts from 1.
+                if let Some(refused) = self.moved(op, &arguments) {
+                    return response(id, &tool_result(&refused, None));
+                }
+                let mut answered = self
+                    .forwarded_call(&workspace, id, name, &without_run(arguments))
                     .unwrap_or_else(|why| gone(op, why));
+                self.stamp_forwarded(op, &mut answered);
+                return answered;
             }
             let (answer, png) = self.call(op, session, arguments);
             return response(id, &tool_result(&answer, png));
@@ -1350,6 +1359,26 @@ impl<'a> Server<'a> {
         }
     }
 
+    /// `answered`, the response of another workspace's server to session
+    /// tool `op`, with this server's `run` in its answer (a `reset` there
+    /// raises it), and its text made again from the answer.
+    fn stamp_forwarded(&mut self, op: Op, answered: &mut Value) {
+        let Some(mut answer) = answered.pointer("/result/structuredContent").cloned() else {
+            return;
+        };
+        if op == Op::Reset && answer["result"].is_object() {
+            self.run += 1;
+        }
+        if op == Op::Stop {
+            return;
+        }
+        self.stamp(&mut answer);
+        if let Some(text) = answered.pointer_mut("/result/content/0/text") {
+            *text = json!(serde_json::to_string_pretty(&answer).unwrap_or_default());
+        }
+        answered["result"]["structuredContent"] = answer;
+    }
+
     /// The refusal of `op`'s call with `arguments` when it `expect`s a run
     /// the session isn't on: checked here, since the host starts afresh at
     /// each `start` (the host checks the frame).
@@ -1408,6 +1437,15 @@ impl<'a> Server<'a> {
             }
         }
     }
+}
+
+/// A session call's `arguments` without `expect.run`, for another
+/// workspace's server, which counts its own runs: this server checked it.
+fn without_run(mut arguments: Value) -> Value {
+    if let Some(expect) = arguments.get_mut("expect").and_then(Value::as_object_mut) {
+        expect.remove("run");
+    }
+    arguments
 }
 
 /// Whether the response `answered` holds a tool result that isn't an

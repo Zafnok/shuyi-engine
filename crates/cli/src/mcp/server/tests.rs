@@ -657,7 +657,8 @@ impl Forwarded {
             .borrow_mut()
             .push((name.clone(), params["arguments"].clone()));
         let ok = !(name == "start" && params["arguments"]["start"] == "fail");
-        let answer = json!({ "ok": ok, "op": name, "by": "forwarded", "limits": [] });
+        let answer = json!({ "ok": ok, "op": name, "by": "forwarded", "limits": [],
+                             "result": { "frames": 0, "run": 1 } });
         tool_result(&answer, None)
     }
 }
@@ -875,6 +876,26 @@ fn forwarding<'a>(
     (server, written)
 }
 
+/// The session `started` in another workspace's server (its first run):
+/// this server counts its runs, the answer's text too, and checks
+/// `expect.run` itself, since that server counts its own.
+fn runs_there_are_counted_here(server: &mut Server<'_>, asked: &Asked, started: &Value) {
+    let last = || asked.called.borrow().last().cloned().unwrap();
+    let run = |result: &Value| result["structuredContent"]["result"]["run"].clone();
+    assert_eq!(run(started), 1, "{started}");
+    let text: Value =
+        serde_json::from_str(started["content"][0]["text"].as_str().unwrap()).unwrap();
+    assert_eq!(text, started["structuredContent"]);
+    let expect = json!({ "expect": { "run": 1, "frame": 0 } });
+    assert_eq!(run(&called(server, "step", &expect)), 1);
+    assert_eq!(last().1["expect"], json!({ "frame": 0 }), "without its run");
+    assert_eq!(run(&called(server, "reset", &json!({}))), 2);
+    let before = asked.called.borrow().len();
+    let stale = called(server, "step", &expect);
+    assert_eq!(stale["structuredContent"]["code"], "SH0009", "{stale}");
+    assert_eq!(asked.called.borrow().len(), before, "not sent");
+}
+
 #[test]
 fn a_call_in_another_workspace_is_answered_by_its_own_server() {
     let own = scratch("fw-own", GAME);
@@ -958,16 +979,22 @@ fn a_call_in_another_workspace_is_answered_by_its_own_server() {
     assert!(!server.has_game());
 
     // The session runs where `start` went, and a start elsewhere ends it.
-    assert_eq!(called(&mut server, "start", &json!({}))["isError"], false);
+    let started = called(&mut server, "start", &json!({}));
+    assert_eq!(started["isError"], false);
     assert!(server.has_game());
     called(&mut server, "step", &json!({ "frames": 1 }));
     assert_eq!(last().0, "step");
+    runs_there_are_counted_here(&mut server, &asked, &started);
     let result = called(
         &mut server,
         "start",
         &json!({ "project": own.display().to_string() }),
     );
     assert_eq!(result["isError"], false, "{result}");
+    assert_eq!(
+        result["structuredContent"]["result"]["run"], 3,
+        "the next run: {result}"
+    );
     assert_eq!(last().0, "stop");
     let before = asked.called.borrow().len();
     let result = called(&mut server, "step", &json!({}));

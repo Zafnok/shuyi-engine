@@ -64,7 +64,7 @@ None.
   most `frames` of them (the field that today plays that many). The
   answer gains `until: {met: bool, frame}`; not met is `ok: false` with
   no code and a limit naming the condition, like `replay`'s difference.
-- **`expect`**, a list of conditions on the same inputs, checked once at
+- **`checks`**, a list of conditions on the same inputs, checked once at
   the end (after `until`): each failed one in `expected`, with what was
   found (`{"path": "/hero/x", "is": 3, "found": 2}`), and `ok: false`.
   The game stays where it is.
@@ -91,14 +91,17 @@ None.
   frames and the most `until` may add) without playing; a pointer the
   shape can't hold is `SH0005` (bevy_mcp_harness's `plan_check`, for
   one call).
-- **Over the link:** refused with a limit (`until`, `expect` and `watch`
+- **Over the link:** refused with a limit (`until`, `checks` and `watch`
   need the scene). **Either order with 3474:** if 3474 is done, they
   work over the link on the scene it carries, with frames as the
   build's; if not, nothing to do (3474 adds it).
 - **Either order with 2357:** if 2357 is done, `try` (its amendment)
-  takes `until`, `expect` and `watch` too; if not, nothing to do.
+  takes `until`, `checks` and `watch` too; if not, nothing to do.
 - **From 3467 (done):** `answer: "new"` (`crates/cli/src/mcp/news.rs`)
   leaves `watched` and `expected` as they are (they are this step's).
+  `step` and `frame_png` already take `expect`, 3467's precondition
+  (`{ run, frame }`, refused with `SH0009`): this ticket's conditions are
+  `checks`, a key of their own, and `expect` stays as it is.
 - Docs: `docs/contract.md` (a *Conditions* section, the inputs), the
   `shuyi-test` and `shuyi-debug-replay` skills (wait for a state, never
   guess frames; watch the value that jitters), the book's *Tools for
@@ -129,7 +132,7 @@ None.
 3. Add `Session::play_each(&mut self, script: &Script, after: &mut dyn
    FnMut(&dyn Session) -> Flow)` (defaulted to `play` then one call),
    and `Headless`'s frame-by-frame version over `script::frames`.
-4. Add `until` and `expect` to `step`, `run` and `scene`.
+4. Add `until` and `checks` to `step`, `run` and `scene`.
 5. Add `watch`.
 6. Frames on game events.
 7. `dry_run`.
@@ -143,7 +146,7 @@ None.
       is that frame (checked against a frame-by-frame walk in the test).
 - [ ] An `until` that never holds plays `frames` frames and answers
       `ok: false` with the condition in a limit.
-- [ ] `expect: [{"path": "/hero/x", "is": 99}]` answers `ok: false` with
+- [ ] `checks: [{"path": "/hero/x", "is": 99}]` answers `ok: false` with
       `found` the hero's x; the game stays on its frame.
 - [ ] `watch: ["/hero/x"]` over three moves lists four entries: the
       value before and one per move, with their frames.

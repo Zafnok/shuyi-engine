@@ -1633,7 +1633,11 @@ no scene or events.
 `frame_png` is refused with `SH0009` when the session's `run` or frames
 differ, naming both, and nothing plays: a plan made from one answer
 never plays on a game that a `reset`, a second `start` or another call
-moved. The server checks `run`, the game's tool program the frame.
+moved. The server checks `run`, the game's tool program the frame. The
+server the client talks to counts the runs, of a session that another
+workspace's server runs too, and sends that server the call without
+`expect.run`. Over the link only `run` is checked: the build runs on in
+its window, its frame moving between any two calls.
 
 **A session over the link.** `start` with `link` (`{ "address":
 "127.0.0.1:7357", "token": "…" }`, from the build's log line) attaches

@@ -7,6 +7,8 @@
 //!
 //! The link carries no scene, events or sounds: `scene` answers the
 //! frame's text in their place, and the answers say so in their limits.
+//! A call's `expect` is checked for its `run` only (the server does): the
+//! build runs on in its window, its frame moving between any two calls.
 //! `perf` reads the build's frames' records over the link and answers as
 //! a headless session's does, the heap snapshots it takes kept here.
 
@@ -17,9 +19,9 @@ use shuyi_ui::perf::HeapSnapshot;
 use super::host::{PerfTaken, failed, perf_answer, read, to_json};
 use super::news::{self, doorbell};
 use super::{
-    Answering, EventsInput, EventsOutput, Expect, FramePngInput, FramePngOutput, NoInput,
-    PerfInput, PerfOutput, SceneInput, SessionSceneOutput, StartLink, StartOutput, StepInput,
-    StepOutput, StopOutput,
+    Answering, EventsInput, EventsOutput, FramePngInput, FramePngOutput, NoInput, PerfInput,
+    PerfOutput, SceneInput, SessionSceneOutput, StartLink, StartOutput, StepInput, StepOutput,
+    StopOutput,
 };
 use crate::contract::attach::{self, AttachInput, Connection, Failed, Seen};
 use crate::contract::codes;
@@ -186,15 +188,6 @@ impl Attached {
         Ok(doorbell(&entries(log.lines)))
     }
 
-    /// Refused, with the problem code and why, if the build moved from the
-    /// frame `expect` names.
-    fn moved(&mut self, expect: Option<&Expect>) -> Result<(), Failed> {
-        if expect.is_some_and(|e| e.frame.is_some()) {
-            news::moved(expect, attach::status(&mut self.link)?.frames)?;
-        }
-        Ok(())
-    }
-
     /// `log`, read over the link from the first line it keeps, put `into`
     /// an answer as `answering` carries it (with `new`, its lines since
     /// the last answer that carried the log), the cursor moved past it:
@@ -231,7 +224,6 @@ impl Attached {
     fn step(&mut self, input: &StepInput) -> Result<(Value, Option<String>), Failed> {
         let asked = self.input(input.script.steps.clone(), input.frames);
         asked.check().map_err(wrong)?;
-        self.moved(input.expect.as_ref())?;
         let seen = attach::played(&mut self.link, &asked)?;
         let mut limits = attach::limits_of(&asked, &seen);
         if seen.status.quit {
@@ -340,7 +332,6 @@ impl Attached {
                 "every, count and columns: one picture at a time over the link".to_owned(),
             ));
         }
-        self.moved(input.expect.as_ref())?;
         let (new_problems, problem) = self.problems()?;
         let status = attach::status(&mut self.link)?;
         let shot = attach::picture(&mut self.link)?;
