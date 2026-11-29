@@ -157,13 +157,25 @@ breaking versions; how the types meet it is technical.
   allows) and a `migration` block whose `find` lists the literal or the
   match a game writes. The game's PR that moves the pin follows; the
   game's uses found above are the first `find`s to check.
-- **Either order with 3442:** if 3442 is done, every name this adds (a
+- **3442 is done** (#687, ADR-0170). Every name this adds (a
   constructor, a `with_` setter) is US-spelled, and its `api-text
-  --check` holds it; the types 3442 renamed (`CenterFill`, `ColorGroupDef`,
+  --check` holds it. The types 3442 renamed (`CenterFill`, `ColorGroupDef`,
   `Scroll::Centered`, `Rule::SharedColor`) are moved or argued under
-  their new names. If not, write the names this adds in US spelling
-  anyway, and move `Scroll` and `onebit::Rule` (both `open` today)
-  with their variants as they are: 3442 renames them after.
+  their new names.
+- **The first release ships no deprecated item.** 3442 kept each old
+  UK name one release as a `#[deprecated]` alias (ADR-0170): `CentreFill`,
+  `ColourGroupDef`, `with_centre`, `print_centred`, `centre_x`,
+  `centred_on` and the rest (`git grep -n '#\[deprecated' crates`).
+  Nothing is released yet, so an alias protects no game but ours, which
+  pins by git. This ticket deletes every alias 3442 added, and
+  the preludes' old names (`shuyi::prelude::print_centred`). It
+  amends ADR-0170: before the first release a rename has no alias,
+  only a `Breaking:` line and a `migration` block; after it, ADR-0170's
+  one release of alias holds. The files' keys that read the UK
+  spelling too (`colour:`, `colours:`) stay, since a file isn't
+  compiled. The game moves off the old names at its pin bump: its uses
+  of `print_centred`, `centre_x` and `centred_on` are the `find`s
+  (`gh search code --repo Zafnok/visions-of-shuyi print_centred`).
 
 **Out (do not do):**
 
@@ -228,6 +240,8 @@ this ticket.
 
 ## Acceptance criteria
 
+- [ ] `git grep -n '#\[deprecated' crates` finds no alias 3442 added, and
+      ADR-0170 says a rename before the first release keeps no alias.
 - [ ] `cargo xtask api` fails a constructor of a `#[non_exhaustive]` or
       a `private`-listed type that returns `Result<Self, _>` or
       `Option<Self>` and takes two neighbouring integers, floats or

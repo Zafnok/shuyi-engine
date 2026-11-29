@@ -57,7 +57,7 @@ None.
 
 ## Scope
 
-**US spelling (the retro of PRs #489–#680):** write the US names (`CenterFill`, `center`, `with_center`, `color`). 3442 renames the UK ones before 0.1, and its spelling check fails a new one. **Either order with 3442:** if 3442 is done, use the names it chose; if not, write the US names here and 3442 skips them.
+**US spelling:** 3442 (done, #687, ADR-0170) renamed the nine-slice's names: write `CenterFill`, `center`, `with_center` and `color`, never the deprecated UK aliases, which 3556 removes before 0.1. `cargo xtask api-text --check` fails a new UK name.
 
 **In:**
 - **The kind**, in `shuyi_assets::nine_slice`

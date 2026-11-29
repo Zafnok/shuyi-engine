@@ -219,7 +219,7 @@ These tickets, in order:
 | 3504 (done) | A game with private files exports for Linux: the sniper image gets the ssh its private files' checkout needs |
 | 3407 (done) | Every template workflow job that checks out a game's private files caches no build and uploads none, checked over every workflow |
 | 3510 | The publish list comes from the workspace, internal pins are exact, and a half-finished publish has a runbook |
-| 3442 | One spelling of identifiers: the UK names renamed to US before the first release, and a spelling check in api-text over names, fields and RON keys |
+| 3442 (done) | One spelling of identifiers: the US names beside deprecated UK ones, and a spelling check in api-text (3556 removes the aliases before the release) |
 | 3459 | Before every release, a fresh agent makes the box pusher from llms.txt and the MCP server alone, and each miss it hits becomes a ticket |
 | 3511 | The published minimum Rust trails the pinned toolchain, and CI's msrv job builds on it |
 | 3512 | Security releases, advisories and yanks follow a written runbook |
