@@ -79,16 +79,23 @@ looks in for programs. A new game's `.cargo/config.toml` already links with it.
 
 ## Install the tools
 
-The engine isn't on crates.io, Rust's public list of crates, yet. So install its
-tools, the program called `shuyi`, straight from its repository:
+The engine's tools are one program, `shuyi`. On Linux or macOS, in a terminal:
 
-```bash
-cargo install --locked --git https://github.com/Zafnok/shuyi-engine shuyi-cli
-```
+{{ install_line(shell="sh") }}
 
-This takes some minutes, and needs only Rust and a C linker. If it stops with
-``linker `cc` not found``, or a similar line about a linker, the step above is what's
-missing.
+On Windows, in PowerShell:
+
+{{ install_line(shell="powershell") }}
+
+The script downloads the `shuyi` of the engine's latest release for your system,
+checks it against the release's list of SHA-256 sums, a fingerprint of each file,
+and refuses it if they differ. It puts `shuyi` in your own folder of programs
+(`~/.cargo/bin` if Rust is there, else `~/.local/bin`; on Windows
+`%USERPROFILE%\.cargo\bin`, else `%LOCALAPPDATA%\shuyi\bin`), so it needs no
+administrator, and says the line that adds that folder to your `PATH` if it isn't
+on it. Until the engine's first release there is nothing to download yet: the
+script says so, and you [build the tools from source](#build-the-tools-from-source)
+instead.
 
 Then ask the tools whether your machine has the rest:
 
@@ -98,6 +105,18 @@ shuyi doctor
 
 `shuyi doctor` checks what a game needs, and says how to install each piece it
 finds missing.
+
+### Build the tools from source
+
+The engine isn't on crates.io, Rust's public list of crates, yet. With Rust and a
+C linker installed, you can also build its tools straight from its repository:
+
+```bash
+cargo install --locked --git https://github.com/Zafnok/shuyi-engine shuyi-cli
+```
+
+This takes some minutes. If it stops with ``linker `cc` not found``, or a similar
+line about a linker, [the linker](#install-rust) is what's missing.
 
 ## Make a game
 
