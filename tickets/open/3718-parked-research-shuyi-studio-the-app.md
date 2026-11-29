@@ -56,7 +56,7 @@ so the research is how, not whether. On the toolchain, Nick: "if the
 release download doesn't violate license terms or cost money then we
 can do that": the research checks each bundled tool's license against
 ADR-0002 §8 (a GPL compiler in a download is the case to settle) and
-otherwise has the app run 3562's `shuyi setup`, which installs the
+otherwise has the app run 3582's `shuyi setup`, which installs the
 official toolchain from its own sources.
 
 ## Scope

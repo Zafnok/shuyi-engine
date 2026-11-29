@@ -297,7 +297,13 @@ fn write_site(root: &Path, public: &Path, written: &Written, out: &mut Outcome) 
         }
     };
     let header = match fs::read_to_string(root.join(HEADER)) {
-        Ok(text) => text.replace("\r\n", "\n"),
+        Ok(text) => {
+            // Its install lines, on this build's base (ticket 3562).
+            let text = text.replace("\r\n", "\n");
+            let (text, errors) = expand_at(HEADER, &text, 1, &root.join(SNIPPETS), &facts.base);
+            out.errors.extend(errors);
+            text
+        }
         Err(e) => {
             out.errors.push(format!("{HEADER}: {e}"));
             String::new()
@@ -733,7 +739,7 @@ fn twin(page: &Page, site: &Site, snippets: &Path, leave_out: &[&str]) -> (Strin
         } else if let Some(exercise) = &part.exercise {
             exercised(exercise)
         } else {
-            let (text, part_errors) = expand(&shown, part.text, part.line, snippets);
+            let (text, part_errors) = expand_at(&shown, part.text, part.line, snippets, site.base);
             errors.extend(part_errors);
             text
         };
@@ -834,11 +840,30 @@ fn quoted(mark: &book::Mark, text: &str) -> String {
     out
 }
 
+/// [`expand_at`] on the site at the install lines' own address.
+#[cfg(test)]
+fn expand(shown: &str, body: &str, first_line: usize, snippets: &Path) -> (String, Vec<String>) {
+    expand_at(
+        shown,
+        body,
+        first_line,
+        snippets,
+        crate::install_lines::SITE,
+    )
+}
+
 /// `body`, the text of `shown` from its line `first_line`, with Zola's
 /// shortcodes expanded, as Zola reads them: before the Markdown, so in code
-/// too. `snippet` becomes its code; the escaped form, `{{/*` … `*/}}`,
+/// too. `snippet` becomes its code, and `install_line` the install script's
+/// one-liner on the site at `base`; the escaped form, `{{/*` … `*/}}`,
 /// becomes plain `{{` … `}}`; any other is an error.
-fn expand(shown: &str, body: &str, first_line: usize, snippets: &Path) -> (String, Vec<String>) {
+fn expand_at(
+    shown: &str,
+    body: &str,
+    first_line: usize,
+    snippets: &Path,
+    base: &str,
+) -> (String, Vec<String>) {
     let mut out = String::with_capacity(body.len());
     let mut errors = Vec::new();
     let mut at = 0;
@@ -874,10 +899,14 @@ fn expand(shown: &str, body: &str, first_line: usize, snippets: &Path) -> (Strin
             Some(Ok(call)) => {
                 at = open + 2 + call.len;
                 if opener == "{{"
-                    && matches!(call.name, "snippet" | "try_it" | "shot" | "engine_terms")
+                    && matches!(
+                        call.name,
+                        "snippet" | "try_it" | "shot" | "engine_terms" | "install_line"
+                    )
                 {
                     let expanded = match call.name {
                         "snippet" => snippet(call.args, snippets),
+                        "install_line" => install_line(call.args, base),
                         "try_it" => try_it(call.args, snippets),
                         "engine_terms" => engine_terms(call.args, snippets),
                         _ => shot(call.args, snippets),
@@ -1025,6 +1054,25 @@ fn snippet(args: &str, snippets: &Path) -> Result<String, String> {
 /// The `engine_terms` shortcode (`site/templates/shortcodes/engine_terms.md`,
 /// ticket 3413): appendix A's table, from `site/data/engine-terms.toml`
 /// beside `site/snippets`. It takes no argument.
+/// The `install_line` shortcode's code block on the site at `base`:
+/// `shell="sh"`, or `shell="powershell"` (ticket 3562), as its template
+/// (`site/templates/shortcodes/install_line.md`) writes it.
+fn install_line(args: &str, base: &str) -> Result<String, String> {
+    match args.split_whitespace().collect::<String>().as_str() {
+        "shell=\"sh\"" => Ok(format!(
+            "```bash\n{}\n```",
+            crate::install_lines::sh_at(base)
+        )),
+        "shell=\"powershell\"" => Ok(format!(
+            "```powershell\n{}\n```",
+            crate::install_lines::ps_at(base)
+        )),
+        _ => Err(format!(
+            "install_line: it takes `shell=\"sh\"` or `shell=\"powershell\"`, and was given `{args}`"
+        )),
+    }
+}
+
 fn engine_terms(args: &str, snippets: &Path) -> Result<String, String> {
     if !args.trim().is_empty() {
         return Err(format!(

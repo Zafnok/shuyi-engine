@@ -217,7 +217,8 @@ commands:
   check-text                         count screen text still written as literals,
                                      and fail on a screen that reads a data name itself
   check-leaks                        with private files: fail on a tracked file quoting a
-                                     line of their scripts or a row of their maps
+                                     private script line or map row, or a workflow job
+                                     with them that caches target/ or uploads an artifact
   check-skills [<dir>] [--tickets <dir>]
                                      check a skill pack (skills/ or .claude/skills/): each
                                      skill's frontmatter, the commands and files it names,
@@ -269,8 +270,8 @@ commands:
                                      on stdin, a JSON line, answered with the frame after it
   bench-play <file> --out <file>     the game's side of `bench`: one scenario, its frames
 
-It runs on the project in the first folder from here up that holds a
-{file} (new, doctor, sfx, explain, docs, changes, attach, crash, schema, check-skills, mcp, reveal verify
+`{command} --version` says which version this is. It runs on the project in
+the first folder from here up that holds a {file} (new, doctor, sfx, explain, docs, changes, attach, crash, schema, check-skills, mcp, reveal verify
 and reveal open need none). An error has a problem
 code: `{command} explain <code>` says what it means. The exit code is 0
 when it passed, 1 when not, 2 for a wrong command, and 3 for a setup to fix
@@ -289,6 +290,12 @@ pub fn main_with(args: impl Iterator<Item = String>, game: Option<&dyn GameTools
     let args: Vec<String> = args.collect();
     let here = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
     let project = Project::find(&here);
+    if let [flag] = args.as_slice()
+        && (flag == "--version" || flag == "-V")
+    {
+        println!("shuyi {}", env!("CARGO_PKG_VERSION"));
+        return 0;
+    }
     if let Some((name, rest)) = args.split_first() {
         let command = project
             .as_ref()
@@ -545,9 +552,9 @@ fn check_text(project: &Project, args: &[String]) -> Outcome {
     )
 }
 
-/// `check-leaks`: 0 when no tracked file quotes the private files, or when
-/// the project has none; 1 when one does or the files can't be read; 2 for
-/// wrong arguments.
+/// `check-leaks`: 0 when no tracked file quotes the private files and no
+/// job with them keeps a build of them, or when the project has none; 1
+/// when one does or the files can't be read; 2 for wrong arguments.
 fn check_leaks(project: &Project, args: &[String]) -> u8 {
     if !args.is_empty() {
         eprintln!("usage: {} check-leaks", project.config.command());

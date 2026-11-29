@@ -23,7 +23,6 @@
 use std::borrow::Cow;
 use std::collections::BTreeMap;
 
-use macroquad::miniquad::date;
 use quad_snd::AudioContext;
 #[cfg(not(feature = "in-house-sound"))]
 use quad_snd::Sound;
@@ -215,6 +214,43 @@ async fn wait_for_gesture() {
     }
 }
 
+/// Seconds on a clock that never goes back, as `shuyi-app`'s loop reads it
+/// (its `pacing::seconds()` is the crate's own): an `Instant` natively,
+/// the page's `Date.now()` on the web, which has no `Instant` until 3068.
+fn seconds() -> f64 {
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        static START: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
+        START
+            .get_or_init(std::time::Instant::now)
+            .elapsed()
+            .as_secs_f64()
+    }
+    #[cfg(target_arch = "wasm32")]
+    {
+        // The web build's clock, as in `pacing`, until 3068 replaces both.
+        #[allow(clippy::disallowed_methods)]
+        macroquad::miniquad::date::now()
+    }
+}
+
+/// Seconds since 1970 on the system's clock: a step's `wall`, which
+/// `capture.py` sets against the recording's own wall clock to find the
+/// output latency. A stamp of the wall time, not a frame clock.
+fn wall_seconds() -> f64 {
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let since = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH);
+        since.map_or(0.0, |d| d.as_secs_f64())
+    }
+    #[cfg(target_arch = "wasm32")]
+    {
+        // The system's time is the one meant here.
+        #[allow(clippy::disallowed_methods)]
+        macroquad::miniquad::date::now()
+    }
+}
+
 async fn play_scenario(plan: &Plan, scenario: &Scenario) -> Result<(), String> {
     let mut backend = SoundProbeBackend::default();
     let mut player = player(plan, &mut backend).await?;
@@ -224,17 +260,17 @@ async fn play_scenario(plan: &Plan, scenario: &Scenario) -> Result<(), String> {
     for action in &scenario.setup {
         request(action, &mut ids, &mut requests, &mut music);
     }
-    player.play(&mut backend, &requests, &music, date::now());
+    player.play(&mut backend, &requests, &music, seconds());
     wait_for_gesture().await;
-    let settle = date::now() + f64::from(scenario.settle) / 1000.0;
-    while date::now() < settle {
-        player.play(&mut backend, &[], &[], date::now());
+    let settle = seconds() + f64::from(scenario.settle) / 1000.0;
+    while seconds() < settle {
+        player.play(&mut backend, &[], &[], seconds());
         tick().await;
     }
-    let started = date::now();
+    let started = seconds();
     let mut steps = scenario.steps.iter().peekable();
     loop {
-        let now = date::now();
+        let now = seconds();
         let elapsed_ms = (now - started) * 1000.0;
         requests.clear();
         music.clear();
@@ -252,8 +288,9 @@ async fn play_scenario(plan: &Plan, scenario: &Scenario) -> Result<(), String> {
         player.play(&mut backend, &requests, &music, now);
         for at in due {
             let (cue, secs) = player.music_playing(now).unwrap_or(("", 0.0));
+            let wall = wall_seconds();
             say(&format!(
-                r#"{{"event":"step","at":{at},"wall":{now:.4},"cue":"{cue}","secs":{secs:.4}}}"#
+                r#"{{"event":"step","at":{at},"wall":{wall:.4},"cue":"{cue}","secs":{secs:.4}}}"#
             ));
         }
         for warning in player.take_warnings() {
@@ -381,14 +418,14 @@ fn request(
 /// grows by `burn` percent of it, so the gate can prove it sees a slowdown.
 async fn perf(plan: &Plan, burn: u32) -> Result<(), String> {
     let measure = say_measure;
-    let timed = date::now();
+    let timed = seconds();
     let wav = read("corpus/long.wav").await?;
     let ogg = read("corpus/long.ogg").await?;
     measure("file_io_ms", burned(timed, burn) * 1000.0);
 
     #[cfg(not(feature = "in-house-sound"))]
     let ctx = {
-        let timed = date::now();
+        let timed = seconds();
         let ctx = AudioContext::new();
         measure("context_ms", burned(timed, burn) * 1000.0);
         ctx
@@ -406,11 +443,11 @@ async fn perf(plan: &Plan, burn: u32) -> Result<(), String> {
     ] {
         request(&action, &mut ids, &mut requests, &mut music);
     }
-    player.play(&mut backend, &requests, &music, date::now());
+    player.play(&mut backend, &requests, &music, seconds());
     wait_for_gesture().await;
-    let settle = date::now() + PERF_SETTLE;
-    while date::now() < settle {
-        player.play(&mut backend, &[], &[], date::now());
+    let settle = seconds() + PERF_SETTLE;
+    while seconds() < settle {
+        player.play(&mut backend, &[], &[], seconds());
         tick().await;
     }
     requests.clear();
@@ -422,14 +459,14 @@ async fn perf(plan: &Plan, burn: u32) -> Result<(), String> {
         &mut requests,
         &mut music,
     );
-    player.play(&mut backend, &requests, &music, date::now());
+    player.play(&mut backend, &requests, &music, seconds());
     say(&format!(
         r#"{{"event":"step","at":0,"wall":{:.4},"cue":"","secs":0}}"#,
-        date::now()
+        wall_seconds()
     ));
-    let settle = date::now() + 0.5;
-    while date::now() < settle {
-        player.play(&mut backend, &[], &[], date::now());
+    let settle = seconds() + 0.5;
+    while seconds() < settle {
+        player.play(&mut backend, &[], &[], seconds());
         tick().await;
     }
     requests.clear();
@@ -442,13 +479,13 @@ async fn perf(plan: &Plan, burn: u32) -> Result<(), String> {
         let action = Action::Music(cue.to_owned(), 0.25);
         request(&action, &mut ids, &mut requests, &mut music);
     }
-    player.play(&mut backend, &requests, &music, date::now());
+    player.play(&mut backend, &requests, &music, seconds());
     let cpu = cpu_ns();
-    let started = date::now();
+    let started = seconds();
     say(r#"{"event":"playing"}"#);
-    while date::now() - started < PERF_PLAY {
-        let tick_started = date::now();
-        player.play(&mut backend, &[], &[], date::now());
+    while seconds() - started < PERF_PLAY {
+        let tick_started = seconds();
+        player.play(&mut backend, &[], &[], seconds());
         tick().await;
         burned(tick_started, burn);
     }
@@ -457,9 +494,9 @@ async fn perf(plan: &Plan, burn: u32) -> Result<(), String> {
         measure("cpu_ms", (after - before) as f64 / 1e6);
     }
     say(r#"{"event":"played"}"#);
-    let drained = date::now() + PERF_DRAIN;
-    while date::now() < drained {
-        player.play(&mut backend, &[], &[], date::now());
+    let drained = seconds() + PERF_DRAIN;
+    while seconds() < drained {
+        player.play(&mut backend, &[], &[], seconds());
         tick().await;
     }
     player.stop_all(&mut backend);
@@ -483,7 +520,7 @@ async fn perf(plan: &Plan, burn: u32) -> Result<(), String> {
 #[cfg_attr(not(target_arch = "wasm32"), allow(clippy::unused_async))]
 async fn perf_decodes_old(ctx: &AudioContext, wav: &[u8], ogg: &[u8], burn: u32) {
     for (metric, bytes) in [("decode_wav_ms", wav), ("decode_ogg_ms", ogg)] {
-        let timed = date::now();
+        let timed = seconds();
         for _ in 0..PERF_DECODES {
             let sound = Sound::load(ctx, bytes);
             // The browser decodes in the background; natively it is done.
@@ -504,7 +541,7 @@ fn perf_decodes_new(wav: &[u8], ogg: &[u8], burn: u32) -> Result<(), String> {
         ("decode_wav_ms", Kind::Wav, wav),
         ("decode_ogg_ms", Kind::Ogg, ogg),
     ] {
-        let timed = date::now();
+        let timed = seconds();
         for _ in 0..PERF_DECODES {
             decode_new(kind, bytes)?;
         }
@@ -579,7 +616,7 @@ fn decode_new(kind: Kind, bytes: &[u8]) -> Result<(), String> {
 /// [`DECODER_DECODES`] whole decodes by `shuyi-sound`, in milliseconds, with
 /// `burn` percent more.
 fn timed_new(kind: Kind, bytes: &[u8], burn: u32) -> Result<f64, String> {
-    let timed = date::now();
+    let timed = seconds();
     for _ in 0..DECODER_DECODES {
         decode_new(kind, bytes)?;
     }
@@ -591,7 +628,7 @@ fn timed_new(kind: Kind, bytes: &[u8], burn: u32) -> Result<f64, String> {
 async fn timed_old(ctx: &AudioContext, bytes: &[u8]) -> f64 {
     use quad_snd::Sound;
 
-    let timed = date::now();
+    let timed = seconds();
     for _ in 0..DECODER_DECODES {
         let sound = Sound::load(ctx, bytes);
         // The browser decodes in the background; natively it is done.
@@ -601,7 +638,7 @@ async fn timed_old(ctx: &AudioContext, bytes: &[u8]) -> f64 {
         }
         sound.delete(ctx);
     }
-    (date::now() - timed) * 1000.0
+    (seconds() - timed) * 1000.0
 }
 
 /// Old against new on the same bytes in the same process, then the new side
@@ -674,7 +711,7 @@ fn timed_mix(sounds: &[SharedPcm], burn: u32) -> Result<f64, String> {
     }
     let frames = u64::from(MIXER_RATE) * u64::from(MIXER_AUDIO_MS) / 1000;
     let mut block = vec![0; MIXER_BLOCK * 2];
-    let timed = date::now();
+    let timed = seconds();
     for _ in 0..frames / MIXER_BLOCK as u64 {
         mixer.render(&mut block);
         core::hint::black_box(&block);
@@ -699,12 +736,12 @@ async fn mixer(pair: u32) -> Result<(), String> {
 
 /// The seconds since `timed`, after spinning for `burn` percent more.
 fn burned(timed: f64, burn: u32) -> f64 {
-    let took = date::now() - timed;
-    let until = date::now() + took * f64::from(burn) / 100.0;
-    while date::now() < until {
+    let took = seconds() - timed;
+    let until = seconds() + took * f64::from(burn) / 100.0;
+    while seconds() < until {
         core::hint::spin_loop();
     }
-    date::now() - timed
+    seconds() - timed
 }
 
 /// What this process's threads have run for, the mixers' among them, in

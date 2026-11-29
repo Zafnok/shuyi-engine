@@ -109,12 +109,19 @@ If it prints a version number, you have Rust. **Cargo** is the tool you will use
 the most. It runs the compiler for you, fetches the code your game depends on,
 and runs your game and your tests.
 
-**Shuyi's tools.** This fetches the engine's tools and compiles them, which takes
-a few minutes the first time:
+**Shuyi's tools.** They are one program, `shuyi`. On Linux or macOS, paste this
+into a terminal:
 
-```bash
-cargo install --locked --git https://github.com/Zafnok/shuyi-engine shuyi-cli
-```
+{{ install_line(shell="sh") }}
+
+On Windows, paste this into PowerShell:
+
+{{ install_line(shell="powershell") }}
+
+It downloads `shuyi`, checks that the file is the one the engine released, and
+says what to run next. Before the engine's first release there is nothing to
+download yet, and it gives the line that builds the tools from their source
+instead, which takes a few minutes.
 
 Then ask them whether your computer has what a game needs. If something is
 missing, this says what, and how to install it:

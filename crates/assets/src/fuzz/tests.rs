@@ -1,6 +1,7 @@
-//! The fuzz driver's tests: the registry holds every format it should, a
-//! format that panics or answers twice differently makes the driver panic,
-//! and the second walk runs only the formats that read other files.
+//! The fuzz drivers' tests: the registry holds every format it should, a
+//! format that panics or answers twice differently makes a driver panic, the
+//! second walk runs only the formats that read other files, and a plan
+//! makes a pack that opens.
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
@@ -318,6 +319,118 @@ fn every_fixture_of_the_built_in_tests_goes_through_the_formats_driver() {
     for bytes in all {
         formats(bytes);
     }
+}
+
+#[test]
+fn a_baked_file_reaches_its_kinds_baked_format() {
+    let table = Table { rows: vec![1, 2] };
+    let binary = postcard::to_allocvec(&table).unwrap_or_default();
+    let at = BAKED.iter().position(|&kind| kind == "table").unwrap_or(0);
+    let choice = u8::try_from(at).unwrap_or(0);
+    assert_ne!(choice, 0, "0 is a raw file");
+    let length = u8::try_from(binary.len()).unwrap_or(0);
+    let plan = [&[1, choice, length][..], &binary].concat();
+    let (written, _) = planned(&plan);
+    let opened = Pack::open(&written, STAMP).unwrap_or_else(|e| panic!("{e}"));
+    let file = &opened.files()[0];
+    let outcomes = registry().walk(&file.bytes, &DecodeCx::new(), &|id, extensions| {
+        Some(alone(id, extensions))
+    });
+    let baked = outcomes
+        .iter()
+        .find(|o| o.kind == "table" && o.format == "baked");
+    assert_eq!(
+        baked.map(|o| (o.sniffed, o.result.is_ok())),
+        Some((true, true))
+    );
+}
+
+#[test]
+fn a_plan_is_a_pack_that_opens_before_it_is_changed() {
+    fn open(bytes: &[u8]) -> Pack<'_> {
+        Pack::open(bytes, STAMP).unwrap_or_else(|e| panic!("{e}"))
+    }
+    // No input: no file.
+    let (written, changed) = planned(&[]);
+    assert_eq!(written, changed);
+    assert_eq!(open(&written).files(), []);
+    // A raw file, then one baked as the second kind.
+    let (written, changed) = planned(&[2, 0, 3, b'a', b'b', b'c', 1, 2, 9, 9]);
+    assert_eq!(written, changed);
+    let pack = open(&written);
+    let files: Vec<(&str, &[u8], Vec<String>)> = pack
+        .files()
+        .iter()
+        .map(|f| (f.path.as_str(), &*f.bytes, f.kinds.clone()))
+        .collect();
+    assert_eq!(files[0], ("f0", &b"abc"[..], Vec::new()));
+    assert_eq!(
+        (files[1].0, files[1].2.clone()),
+        ("f1", vec![BAKED[1].to_owned()])
+    );
+    // Cut short: what is missing is 0, and a file has what there is.
+    let (short, _) = planned(&[3, 0, 200, 7]);
+    let pack = open(&short);
+    let sizes: Vec<_> = pack.files().iter().map(|f| f.bytes.len()).collect();
+    assert_eq!(sizes, [1, 0, 0]);
+    // Its last byte changed, the header's checksum right again: the header
+    // and index read, and the file is refused.
+    let plan = [1, 0, 2, b'x', b'y'];
+    let body = planned(&plan).0.len() - pack::HEADER;
+    let [low, high] = u16::try_from(body - 1).unwrap_or(0).to_le_bytes();
+    let (written, changed) = planned(&[&plan[..], &[low, high, 0xff]].concat());
+    let differ: Vec<usize> = (0..written.len())
+        .filter(|&i| written[i] != changed[i])
+        .collect();
+    assert_eq!(differ, [written.len() - 1]);
+    assert!(pack::info(&changed).is_ok());
+    assert!(Pack::open(&changed, STAMP).is_err());
+}
+
+#[test]
+fn each_file_of_a_pack_that_opens_goes_through_the_walk_twice() {
+    let (toys, seen) = recording(&["other"]);
+    pack_in(&toys, &[2, 0, 1, b'a', 0, 1, b'b']);
+    let file = |path: &str| ("other", path.to_owned(), false);
+    assert_eq!(
+        taken(&seen),
+        [file("f0"), file("f0"), file("f1"), file("f1")]
+    );
+    // A pack given as it is opens too.
+    let (toys, seen) = recording(&["other"]);
+    let (written, _) = planned(&[1, 0, 1, b'a']);
+    pack_in(&toys, &written);
+    assert_eq!(taken(&seen)[..2], [file("f0"), file("f0")]);
+}
+
+#[test]
+fn the_pack_driver_takes_nothing_at_all_and_a_bare_magic() {
+    assert_eq!(pack(b""), 0);
+    let _ = pack(&pack::MAGIC);
+}
+
+#[test]
+fn the_pack_driver_counts_the_files_of_the_input_and_of_its_plan() {
+    // As a plan: two raw files, `a` and `b`.
+    let plan = [2, 0, 1, b'a', 0, 1, b'b'];
+    assert_eq!(pack(&plan), 2);
+    // Written, it opens as a pack of two, then as a plan of its own.
+    let (written, _) = planned(&plan);
+    assert!(pack(&written) >= 2);
+}
+
+#[test]
+fn a_change_twice_at_one_byte_with_one_mask_undoes_itself() {
+    let plan = [1, 0, 2, b'x', b'y'];
+    let (written, changed) = planned(&[&plan[..], &[0, 0, 0b1010, 0, 0, 0b1010]].concat());
+    assert_eq!(written, changed);
+    let (written, changed) = planned(&[&plan[..], &[0, 0, 0b1010]].concat());
+    assert_ne!(written, changed);
+    // An offset of the body's length wraps round to its first byte.
+    let body = written.len() - pack::HEADER;
+    let [low, high] = u16::try_from(body).unwrap_or(0).to_le_bytes();
+    let (written, changed) = planned(&[&plan[..], &[0, 0, 0b1010, low, high, 0b1010]].concat());
+    assert_eq!(written, changed);
 }
 
 #[test]

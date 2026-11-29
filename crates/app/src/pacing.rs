@@ -316,6 +316,9 @@ pub(crate) fn seconds() -> f64 {
     }
     #[cfg(target_arch = "wasm32")]
     {
+        // The one frame clock allowed to read the page's `Date.now()`: the
+        // web build has no `Instant`, until 3068 gives it `performance.now()`.
+        #[allow(clippy::disallowed_methods)]
         macroquad::miniquad::date::now()
     }
 }

@@ -1864,7 +1864,7 @@ const CONFIGURATIONS: &[(&str, &[&str])] = &[
     ("shuyi-alloc-count", &["global"]),
     ("shuyi-embed", &[]),
     ("shuyi-embed-macros", &[]),
-    ("shuyi-script", &[]),
+    ("shuyi-script", &["fuzz"]),
     ("shuyi-net", &["testing"]),
 ];
 

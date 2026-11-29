@@ -1420,8 +1420,10 @@ fn the_docs_search_reads_each_learn_page_as_its_twin_does() {
         .iter()
         .map(|page| (page.source.clone(), page.url.clone()))
         .collect();
+    // At the site's own address, which the docs search's install lines
+    // name (`shuyi_cli`'s `ENGINE_SITE`).
     let site = Site {
-        base: "https://docs.invalid/",
+        base: crate::install_lines::SITE,
         twins: &twins,
     };
     let searched: BTreeMap<String, shuyi_cli::contract::docs::corpus::Page> =

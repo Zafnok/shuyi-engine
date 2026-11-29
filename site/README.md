@@ -77,7 +77,7 @@ python -m http.server --directory public 1111
 | `data/features.toml` | The home page's feature cards, the first rows from `docs/ROADMAP.md`, *Bevy's homepage*. A card names its `tickets`, and its status is made from them; a card with none has its own `status` ([What follows the tickets](#what-follows-the-tickets)) |
 | `data/tickets.toml` | **Never committed**: `cargo xtask site-data --site site` writes each card's status and link text made from its tickets, and `pages.yml` and CI run it before `zola build`. Without it, each card shows its own `status`, or "Planned" |
 | `data/api.toml` | The crates whose API docs Learn links, at `/api/`, where `pages.yml` puts `cargo doc`'s output |
-| `templates/` | The HTML, our own (no theme): `base.html` has the menu, the footer and a Learn page's link to its twin; `book.html` the book's front page and contents, `chapter.html` every page of the book, a step's too, `project.html` a project's landing page, `guides.html` the guides' landing page, and `book-macros.html` the book's order, the pager through it, the reader's filter's bar, popup and order as JSON ([The reader's filter](#the-reader-s-filter)), and the book's contents and the page's headings beside each page ([Beside each page](#beside-each-page)); `shortcodes/snippet.md` shows the book's code, `shortcodes/newcomer.md` marks a passage for a newcomer ([Marking a passage](#marking-a-passage)), `shortcodes/check.html` is a quick check ([Quick checks](#quick-checks)), and `shortcodes/exercise.html` an exercise ([Exercises](#exercises)) |
+| `templates/` | The HTML, our own (no theme): `base.html` has the menu, the footer and a Learn page's link to its twin; `book.html` the book's front page and contents, `chapter.html` every page of the book, a step's too, `project.html` a project's landing page, `guides.html` the guides' landing page, and `book-macros.html` the book's order, the pager through it, the reader's filter's bar, popup and order as JSON ([The reader's filter](#the-reader-s-filter)), and the book's contents and the page's headings beside each page ([Beside each page](#beside-each-page)); `shortcodes/snippet.md` shows the book's code, `shortcodes/newcomer.md` marks a passage for a newcomer ([Marking a passage](#marking-a-passage)), `shortcodes/check.html` is a quick check ([Quick checks](#quick-checks)), and `shortcodes/exercise.html` an exercise ([Exercises](#exercises)), and `shortcodes/install_line.md` the install script's one-liner ([The install line](#the-install-line)) |
 | `static/book-filter.js` | The reader's filter: plain JavaScript with no build step ([The reader's filter](#the-reader-s-filter)) |
 | `static/book-side.js` | The folds of the book's contents and of the page's headings beside each page of the book, and the heading being read: plain JavaScript ([Beside each page](#beside-each-page)) |
 | `static/book-check.js` | The quick checks' answers as buttons, plain JavaScript too ([Quick checks](#quick-checks)) |
@@ -713,14 +713,16 @@ the shape of <https://llmstxt.org/>:
 - a Markdown twin of each Learn page that isn't a draft, at its URL with
   `index.md` on the end (`/learn/book/quick-start/index.md`): its title,
   a `Source:` line, and its text, each `snippet` shortcode replaced by the
-  code it shows, each `try_it` and `shot` by its pictures as Markdown
+  code it shows, each `install_line` by the install script's one-liner on
+  the build's base URL, each `try_it` and `shot` by its pictures as Markdown
   images (a `shot`'s caption a line in italics under it, and a shot not in
   `static/shots/` an error naming the page and the line), each passage marked for a newcomer a blockquote under its
   label and topic (`` > **New to Rust?** `match` ``), and each link made absolute (a `@/` link to a Learn page
   goes to that page's twin). The page's HTML links its twin
   (`templates/base.html`);
-- `llms.txt`: [`llms-header.md`](llms-header.md), written by hand, the
-  version and the commit, then a list of links for each section of Learn,
+- `llms.txt`: [`llms-header.md`](llms-header.md), written by hand, with
+  its `install_line` shortcodes expanded the same way, the version and the
+  commit, then a list of links for each section of Learn,
   the contract, the API docs, the released versions' copies and the
   optional reading;
 - `llms-full.txt`: every twin but a project's (a section whose `_index.md`
@@ -769,6 +771,18 @@ on it. To try it on a local build:
 zola build --output-dir public
 cargo xtask llms --public public --base-url http://127.0.0.1:1111/ --commit HEAD
 ```
+
+## The install line
+
+`static/install.sh` and `static/install.ps1` install the prebuilt `shuyi`
+of a GitHub Release (ticket 3562), served at the site's root. A page gives
+the line that runs them with the `install_line` shortcode,
+`{{/* install_line(shell="sh") */}}` or
+`{{/* install_line(shell="powershell") */}}`, never with the address: the
+shortcode builds it with `get_url`, so a new base URL moves it too. `cargo
+xtask llms` and the docs search (`shuyi docs`) expand it, and `cargo xtask
+check-install` (`crates/xtask/src/install_lines.rs`) holds it, and every
+page that gives the line, to the same lines as the README and the skills.
 
 ## The checks
 

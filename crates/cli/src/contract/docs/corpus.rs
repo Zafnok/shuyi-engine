@@ -8,7 +8,8 @@
 //! its front matter dropped, a `snippet` shortcode replaced by the code it
 //! shows, a `shot` by its picture's alt text and caption, the bodies of
 //! `newcomer`, `check` and `exercise` kept without their markers,
-//! `engine_terms` replaced by appendix A's table, and `try_it` dropped.
+//! `engine_terms` replaced by appendix A's table, `install_line` by the
+//! install script's one-liner on the engine's site, and `try_it` dropped.
 //! [`learn_page`] is that text.
 
 use std::collections::BTreeMap;
@@ -182,6 +183,20 @@ struct Terms {
     term: Vec<Term>,
 }
 
+/// The `install_line` shortcode: the install script's
+/// one-liner on the engine's site, as a code block, `shell="sh"` or
+/// `shell="powershell"`.
+fn install_line(args: &str) -> Result<String, String> {
+    let site = crate::contract::new::ENGINE_SITE;
+    match args.split_whitespace().collect::<String>().as_str() {
+        "shell=\"sh\"" => Ok(format!("```bash\ncurl -fsSL {site}/install.sh | sh\n```")),
+        "shell=\"powershell\"" => Ok(format!("```powershell\nirm {site}/install.ps1 | iex\n```")),
+        _ => Err(format!(
+            "install_line: it takes `shell=\"sh\"` or `shell=\"powershell\"`, and was given `{args}`"
+        )),
+    }
+}
+
 /// The `engine_terms` shortcode: appendix A's table, from `terms` (the
 /// TOML of `site/data/engine-terms.toml`), as its twin writes it.
 fn engine_terms(terms: &str) -> Result<String, String> {
@@ -263,6 +278,10 @@ pub fn clean(
                 Err(e) => unknown.push(e),
             },
             ("{{", "try_it") => {}
+            ("{{", "install_line") => match install_line(args) {
+                Ok(code) => out.push_str(&code),
+                Err(e) => unknown.push(e),
+            },
             ("{{", "engine_terms") => match engine_terms(ENGINE_TERMS) {
                 Ok(table) => out.push_str(&table),
                 Err(e) => unknown.push(e),

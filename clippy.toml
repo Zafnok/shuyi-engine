@@ -1,2 +1,11 @@
 allow-unwrap-in-tests = true
 allow-expect-in-tests = true
+
+# The system's time can jump; the loop's one clock is `pacing::seconds()`
+# (2321, 3063, 3067, ticket 3576). The one reader allowed is the web
+# build's clock in `pacing`, until 3068 replaces it, and the two readers
+# that want the wall time itself (a crash's and a saved session's stamp).
+disallowed-methods = [
+    { path = "miniquad::date::now", reason = "the system's time can jump: read the loop's clock, `pacing::seconds()`, or `std::time::Instant` outside `shuyi-app`" },
+    { path = "macroquad::time::get_time", reason = "it reads the system's time, which can jump: read the loop's clock, `pacing::seconds()`" },
+]

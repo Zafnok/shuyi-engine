@@ -35,32 +35,58 @@ game one part at a time.
 
 ## Steps
 
-1. **Get the engine.** Clone it, and check the toolchain from its
-   folder. `doctor` says what is missing and how to install it (on
-   Windows with the GNU toolchain, MSYS2's linker). On Linux, or in a
-   cloud agent's bare container, run `bash scripts/setup-linux.sh`
-   first: it installs the C linker, `pkg-config`, the system libraries
-   and the pinned Rust, and the new game gets its own copy.
+1. **Get the engine's tools.** Install the prebuilt `shuyi`, then check
+   what a game builds with. No clone of the engine is needed. On Linux
+   or macOS:
 
    ```bash
-   git clone https://github.com/Zafnok/shuyi-engine
-   cd shuyi-engine
-   cargo shuyi doctor
+   curl -fsSL https://zafnok.github.io/shuyi-engine/install.sh | sh
    ```
 
+   On Windows, in PowerShell:
+
+   ```powershell
+   irm https://zafnok.github.io/shuyi-engine/install.ps1 | iex
+   ```
+
+   If the script prints a `PATH` line (its folder isn't on `PATH` yet),
+   run that line first, or the next command isn't found. Then:
+
+   ```bash
+   shuyi doctor
+   ```
+
+   `doctor` says what is missing and how to install it: Rust through
+   rustup, the C linker (on Windows with the GNU toolchain, MSYS2's),
+   and on Linux, or in a cloud agent's bare container, the system's
+   libraries. Before the engine's first release the script installs
+   nothing: it says so and prints the `cargo install --git` line that
+   builds `shuyi` from source. Install Rust ([rustup](https://rustup.rs))
+   and a C linker first, run that line, and then `shuyi doctor`. On
+   Linux and macOS rustup says which linker. On Windows the linker
+   follows Rust's toolchain: with the MSVC one, rustup's default, Visual
+   Studio's C++ build tools and the Windows SDK, as rustup's installer
+   offers; with the GNU one (`rustup set default-host
+   x86_64-pc-windows-gnu`, so that a game's pinned Rust is GNU too, then
+   `rustup default stable-x86_64-pc-windows-gnu`), MSYS2's GCC (`winget install -e --id MSYS2.MSYS2`, then
+   `C:\msys64\usr\bin\pacman.exe -S mingw-w64-x86_64-gcc`, with
+   `C:\msys64\mingw64\bin` on `PATH`).
+
 2. **Make the game.** First read the engine's direction guide for the
-   kind of game it is, in the engine's docs (`docs/guides/`, which the
-   game's `AGENTS.md` names with the engine's other docs): it says which
+   kind of game it is, in the engine's docs: on its site
+   (<https://zafnok.github.io/shuyi-engine/learn/book/guides/>), or
+   `docs/guides/` in a clone, which a game's `AGENTS.md` names with the
+   engine's other docs once the game exists. It says which
    template starts it, which kits and modules it uses, which look related
    but aren't for it, and which example to read. Only the top-down grid
    with turns is built; a guide marked planned says what not to use
    meanwhile. Then pick a template by its short name. `blank` is one
    screen, the title. `grid` adds a turn-based grid stage, with its
-   rules in a crate of their own, a bot and records. Pin the engine to
-   the commit you cloned:
+   rules in a crate of their own, a bot and records. `--engine-rev
+   <commit>` pins the engine to a commit:
 
    ```bash
-   cargo shuyi new ../moon-garden --template grid --name "Moon Garden" --engine-rev "$(git rev-parse HEAD)"
+   shuyi new moon-garden --template grid --name "Moon Garden" --engine-rev <commit>
    ```
 
    Without `--engine-rev` the game follows the engine's `main`, and the
@@ -73,7 +99,7 @@ game one part at a time.
    which makes nothing:
 
    ```bash
-   cargo shuyi new ../moon-garden --questions --json
+   shuyi new moon-garden --questions --json
    ```
 
    Through MCP it is the `new` tool with `questions: true` (and the
