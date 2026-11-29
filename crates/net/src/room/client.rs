@@ -1,17 +1,30 @@
 //! A client's side of a room: [`RoomClient`] follows the frames a
 //! [`Room`](super::Room) sends, behind a jitter buffer, checks its hash
-//! and asks for a catch-up when its sim differs ([`Advance`]).
+//! and asks for a catch-up when its sim differs or it falls far behind
+//! ([`Advance`]).
 
 use std::collections::VecDeque;
 
 use shuyi_core::tick::{ActionId, SeatInput, TickSim};
 
 use super::wire::{ClientMsg, Frame, Roster, RoundStart, WireError};
-use super::{Checked, Joined, RoomGame};
+use super::{CATCH_UPS, Checked, FAR_BEHIND, Joined, RoomGame};
 
 /// The steps that wait before the buffer starts applying them, at the
 /// start and after it ran dry.
 const BUFFER: usize = 2;
+
+/// What holds a client back from following the frames.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Hold {
+    /// Nothing: frames wait in the queue and apply.
+    Free,
+    /// A step came past [`FAR_BEHIND`]: frames are dropped, and the next
+    /// advance resyncs.
+    FarBehind,
+    /// It asked for a catch-up: frames are dropped until it arrives.
+    Stopped,
+}
 
 /// The event of a step of game `G`'s sim.
 type Event<G> = <<G as RoomGame>::Sim as TickSim>::Event;
@@ -25,11 +38,24 @@ pub enum Advance {
     /// No step applied: the buffer fills, or the client waits for its
     /// catch-up.
     Waiting,
-    /// The client's sim differs from the room's: these are the bytes of a
+    /// The client's sim differs from the room's, or more than
+    /// [`FAR_BEHIND`] steps wait: these are the bytes of a
     /// [`ClientMsg::Resync`], for the game to send to the room on the
     /// [`Reliable`](crate::Channel::Reliable) channel. It applies nothing
     /// until the catch-up arrives.
     Resync(Vec<u8>),
+    /// A [`Resync`](Self::Resync) that is the client's [`CATCH_UPS`]-th of
+    /// the round, of either kind: the bytes to send all the same, and a
+    /// warning for the game to show its player. The room lets the client
+    /// go at its next resync in the same round (the room counts a resync
+    /// in the round it is in when the resync arrives, so one that reaches
+    /// it after a new round starts counts there).
+    ///
+    /// A client whose resyncs came from mismatches runs a sim that differs
+    /// from the room's: another build, or rules that aren't deterministic
+    /// (a float, a `HashMap`'s order). One whose resyncs were all for
+    /// falling behind is too slow for the room, not a different build.
+    Desynced(Vec<u8>),
     /// The server shuts down.
     Closed,
 }
@@ -51,6 +77,15 @@ pub enum Advance {
 ///   whose number isn't the next, stops it: that `advance` returns
 ///   [`Advance::Resync`], and the next ones [`Advance::Waiting`] until the
 ///   catch-up arrives.
+/// - **Far behind:** the queue holds at most [`FAR_BEHIND`] steps and
+///   their frames. A step past them is dropped with every frame after it,
+///   and the next `advance` resyncs as after a mismatch: the catch-up
+///   reaches the room's step at once.
+/// - **Desynced:** the client counts its resyncs in each round, of both
+///   kinds, as the room counts them (its join's catch-up left out). Its
+///   [`CATCH_UPS`]-th returns [`Advance::Desynced`] in place of
+///   [`Advance::Resync`]. A client the room let go starts afresh with a
+///   new `RoomClient`.
 ///
 /// ```
 /// use shuyi_net::PeerId;
@@ -89,8 +124,10 @@ pub struct RoomClient<G: RoomGame> {
     steps: usize,
     /// Whether the buffer filled and applies.
     flowing: bool,
-    /// Stopped after a mismatch, until the catch-up.
-    stopped: bool,
+    /// Whether it follows the frames, or is held back.
+    hold: Hold,
+    /// The resyncs asked in this round.
+    resyncs: u32,
     closed: bool,
     events: Vec<Event<G>>,
     /// The held set last sent.
@@ -114,7 +151,8 @@ impl<G: RoomGame> RoomClient<G> {
             queue: VecDeque::new(),
             steps: 0,
             flowing: false,
-            stopped: false,
+            hold: Hold::Free,
+            resyncs: 0,
             closed: false,
             events: Vec::new(),
             held: Vec::new(),
@@ -125,8 +163,9 @@ impl<G: RoomGame> RoomClient<G> {
     /// Takes a frame's bytes, as the room sent them. A catch-up rebuilds
     /// the sim at once; a step, a roster and a round's end or start wait
     /// for [`advance`](Self::advance); a `Closing` closes the client.
-    /// Frames before the first catch-up, and while it waits for one after
-    /// a mismatch, are dropped. The handshake's frames
+    /// Frames before the first catch-up, while it waits for one after a
+    /// mismatch, and from a step past [`FAR_BEHIND`] on, are dropped. The
+    /// handshake's frames
     /// ([`Frame::Welcome`], [`Frame::Refused`]) are the game's to read,
     /// with [`Frame::decode`]: the client passes over them.
     pub fn on_frame(&mut self, bytes: &[u8]) -> Result<(), WireError> {
@@ -138,6 +177,9 @@ impl<G: RoomGame> RoomClient<G> {
                 round_start,
                 steps,
             } => {
+                if round_start.round != self.round {
+                    self.resyncs = 0;
+                }
                 let mut sim = self.game.new_round(round_start.seed, round_start.round);
                 for inputs in &steps {
                     // Played before: their events are dropped.
@@ -150,12 +192,16 @@ impl<G: RoomGame> RoomClient<G> {
                 self.wins = round_start.wins;
                 self.step = u32::try_from(steps.len()).unwrap_or(u32::MAX);
                 self.empty();
-                self.stopped = false;
+                self.hold = Hold::Free;
             }
             Frame::Closing => self.closed = true,
-            _ if self.sim.is_none() || self.stopped => {}
+            _ if self.sim.is_none() || self.hold != Hold::Free => {}
             frame => {
                 if matches!(frame, Frame::Step { .. }) {
+                    if self.steps >= usize::try_from(FAR_BEHIND).unwrap_or(usize::MAX) {
+                        self.hold = Hold::FarBehind;
+                        return Ok(());
+                    }
                     self.steps += 1;
                 }
                 self.queue.push_back(frame);
@@ -166,15 +212,18 @@ impl<G: RoomGame> RoomClient<G> {
 
     /// Runs one step of the game's tick: applies the frames that wait
     /// before the next step, then that step, or two while more than 2
-    /// wait, then the frames after them up to the next step.
+    /// wait, then the frames after them up to the next step. Past
+    /// [`FAR_BEHIND`] steps waiting, it applies none and resyncs.
     pub fn advance(&mut self) -> Advance {
         self.events.clear();
         self.quiet = self.quiet.saturating_add(1);
         if self.closed {
             return Advance::Closed;
         }
-        if self.stopped {
-            return Advance::Waiting;
+        match self.hold {
+            Hold::Free => {}
+            Hold::FarBehind => return self.resync(),
+            Hold::Stopped => return Advance::Waiting,
         }
         self.apply_news();
         if !self.flowing && self.steps >= BUFFER {
@@ -187,10 +236,7 @@ impl<G: RoomGame> RoomClient<G> {
         let take = if self.steps > BUFFER { 2 } else { 1 };
         for _ in 0..take {
             if !self.apply_step() {
-                self.stopped = true;
-                self.empty();
-                self.quiet = 0;
-                return Advance::Resync(ClientMsg::Resync.encode());
+                return self.resync();
             }
             self.apply_news();
         }
@@ -270,6 +316,22 @@ impl<G: RoomGame> RoomClient<G> {
         ClientMsg::Leave.encode()
     }
 
+    /// Stops until a catch-up, forgets the frames that wait, and counts the
+    /// resync: the [`CATCH_UPS`]-th of the round on is
+    /// [`Advance::Desynced`].
+    fn resync(&mut self) -> Advance {
+        self.hold = Hold::Stopped;
+        self.empty();
+        self.quiet = 0;
+        self.resyncs = self.resyncs.saturating_add(1);
+        let bytes = ClientMsg::Resync.encode();
+        if self.resyncs >= CATCH_UPS {
+            Advance::Desynced(bytes)
+        } else {
+            Advance::Resync(bytes)
+        }
+    }
+
     /// Forgets the frames that wait.
     fn empty(&mut self) {
         self.queue.clear();
@@ -299,6 +361,9 @@ impl<G: RoomGame> RoomClient<G> {
             Frame::RoundOver { wins, .. } => self.wins = wins,
             Frame::RoundStart(RoundStart { round, seed, wins }) => {
                 self.sim = Some(self.game.new_round(seed, round));
+                if round != self.round {
+                    self.resyncs = 0;
+                }
                 self.round = round;
                 self.wins = wins;
                 self.step = 0;

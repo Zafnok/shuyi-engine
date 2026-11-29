@@ -1,15 +1,21 @@
 //! Rooms over the in-memory network: a host loop around a `Room` of
 //! `Dots`, and `RoomClient`s that follow it under delays, loss,
 //! duplicates and reordering, a joiner mid-round and a client whose
-//! catch-up was spoiled on the way.
+//! catch-up was spoiled on the way. And the bounds on catch-ups: a client
+//! that asks one every step, one whose sim differs from the room's, and
+//! one that falls far behind.
 
 use std::collections::BTreeMap;
 
-use shuyi_core::SimRng;
-use shuyi_core::tick::{ActionId, SeatInput, TickSim};
-use shuyi_net::room::testing::{DOWN, Dots, LEFT, OUT, RIGHT, UP};
+use shuyi_core::tick::{ActionId, SeatInput, TickInput, TickSim};
+use shuyi_core::{Made, SimRng};
+use shuyi_net::director::{Director, DirectorConfig};
+use shuyi_net::room::testing::{DOWN, DotEvent, Dots, DotsSim, LEFT, OUT, RIGHT, UP};
 use shuyi_net::room::wire::{ClientMsg, Frame};
-use shuyi_net::room::{Advance, HASH_EVERY, Outbox, Room, RoomClient};
+use shuyi_net::room::{
+    Advance, CATCH_UPS, FAR_BEHIND, HASH_EVERY, Joined, Outbox, Room, RoomClient, RoomGame,
+    RoundEnd, Seat,
+};
 use shuyi_net::{Channel, Faults, MemoryEndpoint, MemoryNetwork, NetEvent, PeerId, Transport};
 
 /// The room's sim's hash after each of its steps, by round and step.
@@ -74,9 +80,14 @@ struct Player {
     rng: SimRng,
     /// Whether to spoil the seed of the next catch-up it receives.
     spoil: bool,
+    /// Its resyncs of both kinds, `Desynced` included.
     resyncs: u32,
     /// Each comparison of its sim with the room's, after an advance.
     equal: Vec<bool>,
+    /// The most steps its client held waiting.
+    most_behind: usize,
+    /// Where each catch-up it received left its client: round and step.
+    catch_ups: Vec<(u32, u32)>,
 }
 
 impl Player {
@@ -91,6 +102,8 @@ impl Player {
             spoil: false,
             resyncs: 0,
             equal: Vec::new(),
+            most_behind: 0,
+            catch_ups: Vec::new(),
         }
     }
 
@@ -112,6 +125,10 @@ impl Player {
                 self.spoil = false;
             }
             assert_eq!(self.client.on_frame(&bytes), Ok(()));
+            if catch_up && let Some(sim) = self.client.sim() {
+                self.catch_ups.push((self.client.round(), sim.steps));
+            }
+            self.most_behind = self.most_behind.max(self.client.steps_behind());
         }
     }
 
@@ -119,7 +136,7 @@ impl Player {
     /// or an `Alive`, and its sim compared with the room's.
     fn advance(&mut self, hashes: &Hashes) {
         match self.client.advance() {
-            Advance::Resync(bytes) => {
+            Advance::Resync(bytes) | Advance::Desynced(bytes) => {
                 self.resyncs += 1;
                 self.send(&bytes);
             }
@@ -275,4 +292,215 @@ fn a_client_whose_catch_up_was_spoiled_resyncs_and_is_equal_after() {
     let after = &spoiled.equal[differed..];
     assert!(after.len() > 3 * usize::try_from(HASH_EVERY).unwrap_or(0));
     assert!(after.iter().all(|equal| *equal));
+}
+
+/// `n` as a count.
+fn count(n: u32) -> usize {
+    usize::try_from(n).unwrap_or(usize::MAX)
+}
+
+#[test]
+fn a_client_that_asks_a_resync_every_step_gets_its_catch_ups_spaced_then_is_let_go() {
+    let mut director = Director::new(DirectorConfig::new(), Dots, Dots.made(), 5);
+    let say = |director: &mut Director<Dots>, peer: PeerId, msg: &ClientMsg| {
+        director.on_event(NetEvent::Message {
+            peer,
+            channel: Channel::Reliable,
+            bytes: msg.encode(),
+        });
+    };
+    // Eight players fill a room, so its round outlasts the 300 steps.
+    let peers: Vec<PeerId> = (0..8).map(PeerId).collect();
+    for &peer in &peers {
+        director.on_event(NetEvent::Connected(peer));
+        say(&mut director, peer, &ClientMsg::hello(Dots.made()));
+        say(&mut director, peer, &ClientMsg::Play);
+    }
+    let asker = peers[0];
+    let id = director.room_of(asker).expect("seated");
+    let seat = director
+        .room(id)
+        .and_then(|room| room.place(asker))
+        .and_then(Joined::seat)
+        .expect("a seat");
+    let mut out = Outbox::new();
+    let mut catch_ups = Vec::new();
+    let (mut catch_up_bytes, mut largest, mut step_bytes, mut other_bytes) = (0, 0, 0, 0);
+    let mut dropped = 0;
+    for n in 0..300_u32 {
+        say(&mut director, asker, &ClientMsg::Resync);
+        for &peer in &peers[1..] {
+            say(&mut director, peer, &ClientMsg::Alive);
+        }
+        out.clear();
+        director.step(&mut out);
+        for (_, frame) in out.frames.iter().filter(|(p, _)| *p == asker) {
+            let bytes = frame.encode().len();
+            match frame {
+                Frame::Joined { .. } => {
+                    catch_ups.push(n);
+                    catch_up_bytes += bytes;
+                    largest = largest.max(bytes);
+                }
+                Frame::Step { .. } => step_bytes += bytes,
+                _ => other_bytes += bytes,
+            }
+        }
+        dropped += out.drop.iter().filter(|p| **p == asker).count();
+    }
+    // The join's catch-up, then one every HASH_EVERY steps.
+    assert_eq!(catch_ups.len(), count(CATCH_UPS) + 1);
+    assert!(catch_ups.windows(2).all(|w| w[1] - w[0] >= HASH_EVERY));
+    // At most CATCH_UPS + 1 catch-ups and its steps: the rest is the
+    // handshake's welcome.
+    assert!(catch_up_bytes <= (count(CATCH_UPS) + 1) * largest);
+    assert!(other_bytes <= Frame::Welcome.encode().len());
+    // A catch-up a step would have cost about 300 of them.
+    assert!(catch_up_bytes + step_bytes + other_bytes < 20 * largest);
+    // Let go once: its seat the bot's, counted by the director.
+    assert_eq!(dropped, 1);
+    assert_eq!(director.room_of(asker), None);
+    assert_eq!(
+        director.room(id).map(|room| room.seats()[seat]),
+        Some(Seat::Bot)
+    );
+    assert_eq!(director.stats().refused.desynced, 1);
+}
+
+/// Dots whose bots never act, so a round runs to its longest, and whose
+/// sim built for a client adds 1 to its hash from step 20 on: a client
+/// whose sim differs from the room's, honestly.
+#[derive(Debug, Clone, Copy)]
+struct Skewed {
+    client: bool,
+}
+
+/// A round of [`Skewed`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct SkewedSim {
+    dots: DotsSim,
+    client: bool,
+}
+
+impl TickSim for SkewedSim {
+    type Event = DotEvent;
+
+    fn step(&mut self, input: &TickInput) -> Vec<DotEvent> {
+        self.dots.step(input)
+    }
+
+    fn hash(&self) -> u64 {
+        let skew = u64::from(self.client && self.dots.steps >= 20);
+        self.dots.hash().wrapping_add(skew)
+    }
+}
+
+impl RoomGame for Skewed {
+    type Sim = SkewedSim;
+    const SEATS: usize = Dots::SEATS;
+    const STEPS_PER_SECOND: u32 = Dots::STEPS_PER_SECOND;
+    const MAX_ROUND_STEPS: u32 = Dots::MAX_ROUND_STEPS;
+    const PAUSE_STEPS: u32 = Dots::PAUSE_STEPS;
+
+    fn made(&self) -> Made {
+        Dots.made()
+    }
+
+    fn new_round(&self, seed: u64, round: u32) -> SkewedSim {
+        SkewedSim {
+            dots: Dots.new_round(seed, round),
+            client: self.client,
+        }
+    }
+
+    fn round_winner(sim: &SkewedSim) -> RoundEnd {
+        Dots::round_winner(&sim.dots)
+    }
+
+    fn seat_alive(sim: &SkewedSim, seat: usize) -> bool {
+        Dots::seat_alive(&sim.dots, seat)
+    }
+
+    fn bot_input(_sim: &SkewedSim, _seat: usize, _rng: &mut SimRng) -> SeatInput {
+        SeatInput::default()
+    }
+}
+
+#[test]
+fn an_honest_client_whose_sim_differs_is_warned_at_its_catch_ups_then_let_go() {
+    let me = PeerId(1);
+    let mut room = Room::new(Skewed { client: false }, 9);
+    assert_eq!(room.join(me), Ok(Joined::Seat(0)));
+    let mut client = RoomClient::new(Skewed { client: true });
+    let mut out = Outbox::new();
+    let mut said = Vec::new();
+    let mut let_go = false;
+    for _ in 0..200 {
+        room.receive(me, ClientMsg::Alive);
+        out.clear();
+        room.step(&mut out);
+        if out.drop.contains(&me) {
+            let_go = true;
+            break;
+        }
+        for (_, frame) in out.frames.iter().filter(|(p, _)| *p == me) {
+            assert_eq!(client.on_frame(&frame.encode()), Ok(()));
+        }
+        let bytes = match client.advance() {
+            Advance::Resync(bytes) => {
+                said.push("resync");
+                bytes
+            }
+            Advance::Desynced(bytes) => {
+                said.push("desynced");
+                bytes
+            }
+            _ => continue,
+        };
+        room.receive(me, ClientMsg::decode(&bytes).expect("a resync"));
+    }
+    // Resyncs at its first mismatches, the warning at the CATCH_UPS-th,
+    // and the room lets it go at the next.
+    let mut want = vec!["resync"; count(CATCH_UPS) - 1];
+    want.extend(["desynced", "desynced"]);
+    assert_eq!(said, want);
+    assert!(let_go);
+    assert_eq!(room.place(me), None);
+    assert_eq!(room.seats()[0], Seat::Bot);
+}
+
+#[test]
+fn a_client_that_hears_nothing_for_ten_seconds_resyncs_far_behind_and_is_equal_after() {
+    let mut net = bad_network(14);
+    let mut host = Host::new(&mut net, 24);
+    let server = host.end.id();
+    let mut players = vec![Player::new(&mut net, server, 4)];
+    for _ in 0..40 {
+        tick(&mut host, &mut net, &mut players);
+    }
+    assert!(players[0].client.sim().is_some());
+    // Ten seconds of steps in which nothing reaches the player, and then
+    // all of it at once, as a stalled link delivers: it reads nothing,
+    // and its own messages go on.
+    for _ in 0..10 * Dots::STEPS_PER_SECOND {
+        host.tick();
+        net.step();
+        players[0].advance(&host.hashes);
+    }
+    for _ in 0..15 * Dots::STEPS_PER_SECOND {
+        tick(&mut host, &mut net, &mut players);
+    }
+    let player = &players[0];
+    assert_eq!(player.resyncs, 1, "one resync, for falling behind");
+    assert_eq!(
+        player.most_behind,
+        count(FAR_BEHIND),
+        "its queue full, never more"
+    );
+    assert!(player.equal.iter().all(|equal| *equal));
+    // It passed a check after the catch-up: a failed one would resync.
+    let &(round, step) = player.catch_ups.last().expect("caught up");
+    let past = |sim: &DotsSim| sim.steps >= (step / HASH_EVERY + 1) * HASH_EVERY;
+    assert!(player.client.round() > round || player.client.sim().is_some_and(past));
+    assert!(host.room.place(player.end.id()).is_some());
 }

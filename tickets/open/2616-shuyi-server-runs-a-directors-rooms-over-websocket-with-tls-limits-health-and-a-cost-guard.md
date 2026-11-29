@@ -6,7 +6,7 @@ milestone: "Engine: networking"
 model: opus-5.5 / gpt-6.1-sol
 effort: xhigh
 status: todo
-blocked_by: ["2615", "2623"]
+blocked_by: ["2615", "2623", "2639"]
 nick_input: setup
 completed:
 ---
@@ -45,6 +45,9 @@ completed:
   the outbox's other `drop` peers, and `/stats` shows them in
   `DirectorStats::refused.desynced` with the rest of `DirectorStats`:
   nothing else to do here.
+- **2639 (needed first)** makes the memory network stall and cut links,
+  the reliable channel included, so the rooms' tests run on the faults a
+  socket has. It was split from 2623: nothing else to do here.
 - What exists, checked on 2026-11-25: no tokio, tungstenite or rustls
   in `Cargo.lock`; `deny.toml` allows MIT, Apache-2.0, ISC, BSD and the
   rest (ring is Apache-2.0 AND ISC; rustls and tokio-rustls are

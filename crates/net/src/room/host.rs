@@ -7,7 +7,7 @@ use shuyi_core::SimRng;
 use shuyi_core::tick::{ActionId, SeatInput, TickInput, TickSim};
 
 use super::wire::{ClientMsg, Frame, Roster, RoundStart, fit};
-use super::{Checked, Full, HASH_EVERY, Joined, RoomGame, RoundEnd, Seat, SeatKind};
+use super::{CATCH_UPS, Checked, Full, HASH_EVERY, Joined, RoomGame, RoundEnd, Seat, SeatKind};
 use crate::PeerId;
 
 /// The most press-and-release edges a seat keeps between two steps: a
@@ -23,9 +23,9 @@ pub struct Outbox {
     /// The host encodes each ([`Frame::encode`]) and sends it on the
     /// [`Reliable`](crate::Channel::Reliable) channel.
     pub frames: Vec<(PeerId, Frame)>,
-    /// Peers let go: by a room, silent too long; by a
-    /// [`Director`](crate::director::Director), refused or cut off. The
-    /// host closes them, after sending the frames.
+    /// Peers let go: by a room, silent too long or past its
+    /// [`CATCH_UPS`]; by a [`Director`](crate::director::Director),
+    /// refused or cut off. The host closes them, after sending the frames.
     pub drop: Vec<PeerId>,
 }
 
@@ -60,6 +60,8 @@ pub struct RoomStats {
     pub step: u32,
     /// The round, the first 1.
     pub round: u32,
+    /// Catch-ups sent in this round, joins' and resyncs' alike.
+    pub catch_ups: u32,
 }
 
 /// A seat's latch: the last held set, the edges waiting for their steps,
@@ -92,6 +94,27 @@ impl Latch {
     }
 }
 
+/// What a peer is owed at the next step.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Owed {
+    /// Its join's catch-up, sent at once.
+    Join,
+    /// A resync's catch-up, sent once [`HASH_EVERY`] steps have run since
+    /// its last.
+    Resync,
+    /// Nothing more: it asked past its [`CATCH_UPS`], and is let go.
+    LetGo,
+}
+
+/// A peer's catch-ups: the resyncs it asked in this round, and the room's
+/// step its last catch-up was sent at.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct CatchUps {
+    peer: PeerId,
+    resyncs: u32,
+    last: Option<u64>,
+}
+
 /// A room on the server: seats ridden by peers or the game's bot, the real
 /// sim, its rounds, and what every peer is sent. It does no I/O: a host
 /// hands it what peers do ([`join`](Self::join), [`leave`](Self::leave),
@@ -114,6 +137,13 @@ impl Latch {
 ///   as a draw at [`MAX_ROUND_STEPS`](RoomGame::MAX_ROUND_STEPS); after
 ///   [`PAUSE_STEPS`](RoomGame::PAUSE_STEPS) steps the next starts from a
 ///   seed the room's rng draws, and seats the watchers.
+/// - **Catch-ups:** a peer's `Resync` is answered with a catch-up once
+///   [`HASH_EVERY`] steps of the room have run since its last (its join's
+///   included); one sooner waits until then, and one asked while another
+///   waits is the same. Each a peer asks in a round counts, in the round
+///   it arrives in; past [`CATCH_UPS`] of them, the next lets it go at
+///   the next step: its seat is the bot's and it is listed in
+///   [`Outbox::drop`]. A peer that joins again starts its count afresh.
 ///
 /// ```
 /// use shuyi_net::room::testing::Dots;
@@ -149,8 +179,17 @@ pub struct Room<G: RoomGame> {
     log: Vec<TickInput>,
     /// Between rounds: the steps left before the next.
     pause: Option<u32>,
-    /// Peers owed a catch-up at the next step.
-    owed: Vec<PeerId>,
+    /// Peers owed a catch-up, or to be let go, at the next step: one entry
+    /// a peer.
+    owed: Vec<(PeerId, Owed)>,
+    /// Each peer's catch-ups, from its join to its leave.
+    catch_ups: Vec<CatchUps>,
+    /// The steps the room has run, rounds and pauses alike.
+    ticks: u64,
+    /// Catch-ups sent in this round.
+    sent: u32,
+    /// Peers let go for asking past their [`CATCH_UPS`], ever.
+    pub(crate) desynced: u64,
     roster_changed: bool,
     round_started: bool,
 }
@@ -177,6 +216,10 @@ impl<G: RoomGame> Room<G> {
             log: Vec::new(),
             pause: None,
             owed: Vec::new(),
+            catch_ups: Vec::new(),
+            ticks: 0,
+            sent: 0,
+            desynced: 0,
             roster_changed: false,
             round_started: false,
         }
@@ -223,6 +266,7 @@ impl<G: RoomGame> Room<G> {
             watchers: self.watchers.len(),
             step: self.step,
             round: self.round,
+            catch_ups: self.sent,
         }
     }
 
@@ -245,7 +289,12 @@ impl<G: RoomGame> Room<G> {
             self.watchers.push((peer, 0));
             Joined::Watching
         };
-        self.owed.push(peer);
+        self.owed.push((peer, Owed::Join));
+        self.catch_ups.push(CatchUps {
+            peer,
+            resyncs: 0,
+            last: None,
+        });
         Ok(place)
     }
 
@@ -258,7 +307,7 @@ impl<G: RoomGame> Room<G> {
             self.roster_changed = true;
         }
         self.watchers.retain(|(p, _)| *p != peer);
-        self.owed.retain(|p| *p != peer);
+        self.forget(peer);
     }
 
     /// Takes a message from `peer`. Anything from it counts as heard; an
@@ -279,11 +328,7 @@ impl<G: RoomGame> Room<G> {
                     self.latches[seat].latch(input);
                 }
             }
-            ClientMsg::Resync => {
-                if !self.owed.contains(&peer) {
-                    self.owed.push(peer);
-                }
-            }
+            ClientMsg::Resync => self.resync(peer),
             ClientMsg::Leave => self.leave(peer),
             // The handshake is the director's: here it only counts as
             // heard.
@@ -296,7 +341,9 @@ impl<G: RoomGame> Room<G> {
     /// start, the roster), and steps the sim, sending each peer the step's
     /// inputs and, at its end, the round's result.
     pub fn step(&mut self, out: &mut Outbox) {
+        self.ticks += 1;
         self.drop_silent(out);
+        self.let_go(out);
         match self.pause {
             Some(0) => self.start_round(),
             Some(left) => self.pause = Some(left - 1),
@@ -312,6 +359,45 @@ impl<G: RoomGame> Room<G> {
         for (_, quiet) in &mut self.watchers {
             *quiet = quiet.saturating_add(1);
         }
+    }
+
+    /// Takes a `Resync` from `peer`, which is in the room: counted in this
+    /// round and owed, or past its [`CATCH_UPS`], let go at the next step.
+    /// A peer already owed something is left as it is.
+    fn resync(&mut self, peer: PeerId) {
+        if self.owed.iter().any(|(p, _)| *p == peer) {
+            return;
+        }
+        let Some(record) = self.catch_ups.iter_mut().find(|c| c.peer == peer) else {
+            return;
+        };
+        if record.resyncs >= CATCH_UPS {
+            self.owed.push((peer, Owed::LetGo));
+        } else {
+            record.resyncs += 1;
+            self.owed.push((peer, Owed::Resync));
+        }
+    }
+
+    /// Lets go of every peer that asked past its [`CATCH_UPS`].
+    fn let_go(&mut self, out: &mut Outbox) {
+        let gone: Vec<PeerId> = self
+            .owed
+            .iter()
+            .filter(|(_, owed)| *owed == Owed::LetGo)
+            .map(|(peer, _)| *peer)
+            .collect();
+        for peer in gone {
+            self.leave(peer);
+            out.drop.push(peer);
+            self.desynced += 1;
+        }
+    }
+
+    /// Forgets what `peer` is owed and its catch-ups.
+    fn forget(&mut self, peer: PeerId) {
+        self.owed.retain(|(p, _)| *p != peer);
+        self.catch_ups.retain(|c| c.peer != peer);
     }
 
     fn humans(&self) -> usize {
@@ -377,7 +463,7 @@ impl<G: RoomGame> Room<G> {
             .partition(|(_, quiet)| *quiet >= limit);
         self.watchers = kept;
         for (peer, _) in silent {
-            self.owed.retain(|p| *p != peer);
+            self.forget(peer);
             out.drop.push(peer);
         }
     }
@@ -391,6 +477,10 @@ impl<G: RoomGame> Room<G> {
         self.step = 0;
         self.log.clear();
         self.pause = None;
+        self.sent = 0;
+        for record in &mut self.catch_ups {
+            record.resyncs = 0;
+        }
         for latch in &mut self.latches {
             latch.edges.clear();
         }
@@ -405,20 +495,29 @@ impl<G: RoomGame> Room<G> {
     }
 
     /// Sends what changed since the last step: a catch-up to each peer owed
-    /// one, and to the others the round's start and the roster.
+    /// one whose turn has come, and to the others the round's start and
+    /// the roster. A resync's catch-up that must wait stays owed.
     fn send_news(&mut self, out: &mut Outbox) {
         let owed = core::mem::take(&mut self.owed);
         let roster = self.roster();
         for (peer, place) in self.members() {
-            if owed.contains(&peer) {
-                let frame = Frame::Joined {
-                    place,
-                    roster: roster.clone(),
-                    round_start: self.round_start(),
-                    steps: self.log.clone(),
-                };
-                out.send(peer, frame);
-                continue;
+            let waiting = owed.iter().find(|(p, _)| *p == peer).map(|(_, o)| *o);
+            if let Some(what) = waiting {
+                if self.catch_up_due(peer, what) {
+                    let frame = Frame::Joined {
+                        place,
+                        roster: roster.clone(),
+                        round_start: self.round_start(),
+                        steps: self.log.clone(),
+                    };
+                    out.send(peer, frame);
+                    self.sent = self.sent.saturating_add(1);
+                    if let Some(record) = self.catch_ups.iter_mut().find(|c| c.peer == peer) {
+                        record.last = Some(self.ticks);
+                    }
+                    continue;
+                }
+                self.owed.push((peer, what));
             }
             if self.round_started {
                 out.send(peer, Frame::RoundStart(self.round_start()));
@@ -430,6 +529,21 @@ impl<G: RoomGame> Room<G> {
         }
         self.round_started = false;
         self.roster_changed = false;
+    }
+
+    /// Whether `peer`'s catch-up, owed for `what`, is sent now: a join's at
+    /// once, a resync's once [`HASH_EVERY`] steps have run since its last.
+    fn catch_up_due(&self, peer: PeerId, what: Owed) -> bool {
+        match what {
+            Owed::Join => true,
+            Owed::Resync => self
+                .catch_ups
+                .iter()
+                .find(|c| c.peer == peer)
+                .and_then(|c| c.last)
+                .is_none_or(|last| self.ticks >= last + u64::from(HASH_EVERY)),
+            Owed::LetGo => false,
+        }
     }
 
     /// Steps the sim with every seat's input, sends it, and ends the round
