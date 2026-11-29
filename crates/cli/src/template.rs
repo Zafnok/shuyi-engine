@@ -190,7 +190,7 @@ impl Answers {
     /// system.
     pub fn to_ron(&self) -> String {
         let pretty = shuyi_assets::ron::pretty_config();
-        ron::ser::to_string_pretty(self, pretty).unwrap_or_default()
+        shuyi_assets::ron::to_string_pretty(self, pretty).unwrap_or_default()
     }
 
     /// The answers of `--set <question>=<answer[,answer]>`.

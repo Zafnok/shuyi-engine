@@ -342,7 +342,7 @@ pub fn to_text(def: &SfxDef) -> String {
         .depth_limit(1)
         .extensions(::ron::extensions::Extensions::IMPLICIT_SOME);
     // Numbers, enums and options always serialise.
-    let text = ::ron::ser::to_string_pretty(def, config).unwrap_or_default();
+    let text = crate::ron::to_string_pretty(def, config).unwrap_or_default();
     // [`from_source`] reads with `implicit_some` on: the line that turns
     // it on is not needed.
     let text = text

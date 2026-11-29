@@ -74,7 +74,9 @@ None.
   form with `.new_line("\n")`. Every crate with a RON writer already
   depends on `shuyi-assets` (`tools/layers.ron` allows it), so one
   function serves them all, and games reach it as
-  `shuyi::assets::ron::pretty_config()`.
+  `shuyi::assets::ron::pretty_config()`. Beside it,
+  `shuyi_assets::ron::to_string_pretty` is the one pretty writer: it ends
+  lines with `\n` whatever its config says.
 - All 14 writers in the workspace start from it: the four of the ticket
   (`answers.ron`, the ledger, profiles, player keys) and the ten pinned by
   hand before (`sfx::to_text`, the font atlas, the reveal kit and its
@@ -87,13 +89,17 @@ None.
   ran here on Windows.
 - Deviation: `PrettyConfig::default` is the `Default` trait's method,
   and clippy's `disallowed-methods` can't name a trait impl's method
-  (it warns the path "does not refer to a reachable function"). So
-  `clippy.toml` lists `ron::ser::PrettyConfig::new` under
-  `disallowed-methods` and the type `ron::ser::PrettyConfig` under
-  `disallowed-types`, which refuses `PrettyConfig::default()`, a struct
-  literal and a `use` of it. A planted `PrettyConfig::new()` and
-  `PrettyConfig::default()` in `shuyi-ui` were both refused. The one
-  function has an `#[expect]` with the reason.
+  (it warns the path "does not refer to a reachable function"), and a
+  `Default::default()` whose type is only inferred names nothing at all
+  (found in review). So the guard is on the writers instead:
+  `clippy.toml`'s `disallowed-methods` lists `PrettyConfig::new` and
+  `ron`'s five pretty writers (`ron::ser::to_string_pretty` and
+  `to_writer_pretty`, `Options::to_string_pretty`, `to_writer_pretty` and
+  `to_io_writer_pretty`), and every writer goes through
+  `shuyi_assets::ron::to_string_pretty`, which pins `\n` on any config,
+  default included. A planted `ron::ser::to_string_pretty(&1,
+  Default::default())` and a `PrettyConfig::new()` in `shuyi-ui` were
+  refused. The two functions have an `#[expect]` with the reason.
 - Deviation: the player-keys test of a file saved before 1106 expected
   the writer to give CRLF back on Windows. It now checks that the CRLF
   form reads the same as the LF one, and that the file is saved back as
@@ -108,7 +114,7 @@ Templates: none, the template format is unchanged: `answers.ron` holds the same 
 Crash: none, the crash report's text is unchanged: its writer was LF-pinned before and only moved to the shared config.
 Behaviour: shuyi-ui: profiles and player key files written on Windows end lines with `\n` (they were CRLF); both forms read the same.
 Behaviour: shuyi-cli: `answers.ron` and the recipient ledger written on Windows end lines with `\n` (they were CRLF).
-Book: none, `pretty_config` is a helper for a writer of RON files, which no chapter of the book writes; the `shuyi-gates` skill names it where it talks about line endings.
-Skills: `shuyi-gates` names `shuyi::assets::ron::pretty_config()` under its line endings.
-Guard: `clippy.toml`'s `disallowed-methods` (`PrettyConfig::new`) and `disallowed-types` (`PrettyConfig`) refuse every config built by naming it, anywhere in the workspace; `the_pretty_config_ends_lines_with_lf_on_every_system` tests the one function. Not covered: a bare `Default::default()` whose type is only inferred (`to_string_pretty(&value, Default::default())`), which names no type clippy can refuse; no writer here has that form.
+Book: none, `pretty_config` and `to_string_pretty` are helpers for a writer of RON files, which no chapter of the book writes; the `shuyi-gates` skill names them where it talks about line endings.
+Skills: `shuyi-gates` names `shuyi::assets::ron::to_string_pretty` and `pretty_config()` under its line endings.
+Guard: `clippy.toml`'s `disallowed-methods` refuses `ron`'s five pretty writers and `PrettyConfig::new` anywhere in the workspace, so every pretty RON text goes through `shuyi_assets::ron::to_string_pretty`, and `the_pretty_writer_ends_lines_with_lf_whatever_its_config_says` holds it to `\n` for a CRLF config and a default one.
 Follow-ups: none

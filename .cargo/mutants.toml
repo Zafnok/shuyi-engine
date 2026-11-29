@@ -170,11 +170,10 @@ exclude_re = [
     # `move_aside`, tested on its own; the call is tested on Windows
     # (`a_running_server_moves_its_program_aside_…` in `tests/it/binary.rs`).
     "replace this_program with \\(\\)",
-    # `pretty_config` is `ron`'s default with `\n` line ends, and on Linux,
-    # where mutants run, the default's line end is `\n` already: its
-    # `Default::default()` mutant is the same function there. On Windows
-    # it writes CRLF, which `the_pretty_config_ends_lines_with_lf_on_every_system`
-    # catches in CI's Windows leg (ticket 3575).
+    # `pretty_config` is `ron`'s default with `\n` line ends, and
+    # `to_string_pretty`, which every writer goes through, ends lines with
+    # `\n` whatever its config says: its `Default::default()` mutant writes
+    # the same text (ticket 3575).
     'replace pretty_config -> ::ron::ser::PrettyConfig with Default::default\(\)',
     # The default `theme_def` is `None` (one palette): its `None` mutant is
     # the same function. Its other mutant is caught.

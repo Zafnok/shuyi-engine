@@ -119,7 +119,7 @@ impl SessionRecord {
         let config = shuyi_assets::ron::pretty_config()
             .depth_limit(2)
             .indentor(" ");
-        ron::ser::to_string_pretty(self, config)
+        shuyi_assets::ron::to_string_pretty(self, config)
             .unwrap_or_else(|error| panic!("a session record has no value RON refuses: {error}"))
     }
 

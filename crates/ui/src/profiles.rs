@@ -235,7 +235,7 @@ impl Profiles {
         };
         let config = shuyi_assets::ron::pretty_config().struct_names(true);
         // Numbers and strings always serialise.
-        ron::ser::to_string_pretty(&file, config).unwrap_or_default()
+        shuyi_assets::ron::to_string_pretty(&file, config).unwrap_or_default()
     }
 
     /// Reads the saved form. Text that can't be read, of another version

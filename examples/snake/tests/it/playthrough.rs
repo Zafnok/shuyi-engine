@@ -60,7 +60,8 @@ fn a_run_eats_its_first_food_grows_dies_on_a_wall_and_starts_again() {
 fn write_the_golden_record() {
     let (_, record) = playthrough();
     let config = shuyi_assets::ron::pretty_config();
-    let text = ron::ser::to_string_pretty(&record, config).unwrap_or_else(|e| panic!("{e}"));
+    let text =
+        shuyi_assets::ron::to_string_pretty(&record, config).unwrap_or_else(|e| panic!("{e}"));
     let path = crate::root().join("tests/records/seed-1.ron");
     std::fs::write(&path, text + "\n").unwrap_or_else(|e| panic!("{}: {e}", path.display()));
 }

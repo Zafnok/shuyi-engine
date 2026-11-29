@@ -132,7 +132,7 @@ impl SaveBundle {
         // Strings, a number, RON values ron checked, and maps of them,
         // always serialize.
         let mut text =
-            ron::ser::to_string_pretty(&BundleText::of(self), config).unwrap_or_default();
+            shuyi_assets::ron::to_string_pretty(&BundleText::of(self), config).unwrap_or_default();
         text.push('\n');
         text
     }

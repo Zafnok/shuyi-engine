@@ -145,6 +145,11 @@
             why: "the LF-pinned RON config a tool or a test that writes a committed RON file starts from (ticket 3575): clippy refuses `ron`'s own, and a game's runtime never writes one, so no prelude holds it",
         ),
         (
+            path: "shuyi_assets::ron::to_string_pretty",
+            in: ["examples/hello-grid/src/tools.rs", "examples/snake/tests/it/playthrough.rs"],
+            why: "the LF-pinned RON writer those files write their committed RON with (ticket 3575): clippy refuses `ron`'s own, and a game's runtime never writes one, so no prelude holds it",
+        ),
+        (
             path: "shuyi_assets::message",
             in: ["examples/hello-grid/tests/it/parses.rs"],
             why: "the parse counter, behind the assets' `parse-count` feature the one test that counts turns on",

@@ -230,7 +230,7 @@ impl Salts {
     /// A file that can't be written.
     pub fn save(&self, path: &Path) -> Result<(), Failed> {
         let pretty = shuyi_assets::ron::pretty_config();
-        let mut text = ron::ser::to_string_pretty(self, pretty)
+        let mut text = shuyi_assets::ron::to_string_pretty(self, pretty)
             .map_err(|e| Failed::new(codes::FILE, format!("can't write the salts: {e}")))?;
         text.push('\n');
         if let Some(parent) = path.parent()

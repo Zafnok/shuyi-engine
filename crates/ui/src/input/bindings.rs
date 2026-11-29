@@ -495,7 +495,7 @@ impl<A: ActionSet> PlayerKeys<A> {
             .struct_names(true)
             .compact_arrays(true);
         // Strings, maps and options always serialise.
-        ron::ser::to_string_pretty(&file, config).unwrap_or_default()
+        shuyi_assets::ron::to_string_pretty(&file, config).unwrap_or_default()
     }
 
     /// Reads the saved form, repairing rather than failing, and returns

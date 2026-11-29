@@ -1,16 +1,17 @@
 allow-unwrap-in-tests = true
 allow-expect-in-tests = true
 
-# `ron`'s own pretty configs end lines with the system's line end, CRLF on
-# Windows: every RON writer starts from `shuyi_assets::ron::pretty_config`,
-# the one place that builds one (ticket 3575). `PrettyConfig::default` is a
-# trait's method, which `disallowed-methods` can't name: the type's entry
-# refuses it, a struct literal and a `use` of the type. A bare
-# `Default::default()` whose type is only inferred names neither: neither
-# entry sees it.
+# `ron`'s pretty writers end lines as their config says, and its own configs
+# say the system's line end, CRLF on Windows: every RON writer goes through
+# `shuyi_assets::ron::to_string_pretty`, which ends them with `\n` whatever
+# its config says, and starts from `shuyi_assets::ron::pretty_config`
+# (ticket 3575). `PrettyConfig::default` is a trait's method, which no entry
+# can name: the writer pins the line end of any config, default or not.
 disallowed-methods = [
     { path = "ron::ser::PrettyConfig::new", reason = "ends lines with CRLF on Windows: use `shuyi_assets::ron::pretty_config()` (ticket 3575)" },
-]
-disallowed-types = [
-    { path = "ron::ser::PrettyConfig", reason = "its own configs end lines with CRLF on Windows: use `shuyi_assets::ron::pretty_config()` (ticket 3575)" },
+    { path = "ron::ser::to_string_pretty", reason = "a default config ends lines with CRLF on Windows: use `shuyi_assets::ron::to_string_pretty` (ticket 3575)" },
+    { path = "ron::ser::to_writer_pretty", reason = "a default config ends lines with CRLF on Windows: use `shuyi_assets::ron::to_string_pretty` (ticket 3575)" },
+    { path = "ron::options::Options::to_string_pretty", reason = "a default config ends lines with CRLF on Windows: use `shuyi_assets::ron::to_string_pretty` (ticket 3575)" },
+    { path = "ron::options::Options::to_writer_pretty", reason = "a default config ends lines with CRLF on Windows: use `shuyi_assets::ron::to_string_pretty` (ticket 3575)" },
+    { path = "ron::options::Options::to_io_writer_pretty", reason = "a default config ends lines with CRLF on Windows: use `shuyi_assets::ron::to_string_pretty` (ticket 3575)" },
 ]
