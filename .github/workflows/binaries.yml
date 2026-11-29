@@ -1,0 +1,354 @@
+name: Binaries
+
+# The prebuilt `shuyi` (ticket 3562): `crates/cli` built in release for five
+# targets, each archived with both licenses and its NOTICES.txt, then
+# SHA256SUMS, all attached to a GitHub Release. The install scripts
+# (site/static/install.sh and install.ps1) and `cargo binstall` download
+# these archives.
+#
+# - A pushed `v*` tag: the tag's Release, made if it doesn't exist, gets the
+#   archives. Once release.yml (2005) calls this file after its publish
+#   step, that call replaces the tag trigger.
+# - `workflow_call`: the same, for the tag the caller names.
+# - `workflow_dispatch`: a draft prerelease at the dispatched commit, named
+#   `v<version>-pre.<commit>`; a draft makes no tag and nobody sees it but
+#   the repository's writers.
+# - A pull request that changes this file, the install scripts or the
+#   tool's crate: everything but the Release, so the archives and the
+#   scripts are tried before they merge.
+#
+# Then each install script runs on a fresh runner of each OS against this
+# run's own files (a draft's files need a token to download), and refuses a
+# corrupted copy. On a tag, it also runs against the published Release, and
+# `cargo binstall --dry-run` finds its archive. Last, `shuyi setup --yes`
+# on a Linux runner with its Rust taken away installs Rust and what the
+# host needs, and `shuyi doctor` passes. No cache: a release builds from
+# nothing.
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_call:
+    inputs:
+      tag:
+        description: The release's tag (`v0.1.0`), already pushed.
+        type: string
+        required: true
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/binaries.yml
+      - site/static/install.sh
+      - site/static/install.ps1
+      - crates/cli/Cargo.toml
+      - crates/cli/src/contract/doctor/**
+
+permissions: {}
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  plan:
+    name: plan
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      tag: ${{ steps.plan.outputs.tag }}
+      version: ${{ steps.plan.outputs.version }}
+      draft: ${{ steps.plan.outputs.draft }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Name the release
+        id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          CALLED_TAG: ${{ inputs.tag }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          # The workspace's version, from the root Cargo.toml.
+          version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n 1)
+          if [ "$EVENT" = workflow_dispatch ] || [ "$EVENT" = pull_request ]; then
+            version="$version-pre.$(git rev-parse --short=8 HEAD)"
+            tag="v$version"
+            draft=true
+          else
+            tag="${CALLED_TAG:-$REF_NAME}"
+            if [ "$tag" != "v$version" ]; then
+              echo "::error::the tag $tag is not v$version, the workspace's version"
+              exit 1
+            fi
+            draft=false
+          fi
+          {
+            echo "tag=$tag"
+            echo "version=$version"
+            echo "draft=$draft"
+          } >> "$GITHUB_OUTPUT"
+          echo "Release: $tag (draft: $draft)" >> "$GITHUB_STEP_SUMMARY"
+
+  build:
+    name: build (${{ matrix.target }})
+    needs: plan
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The oldest supported Ubuntu runners: a lower glibc, so the
+          # program runs on more distributions.
+          - { target: x86_64-unknown-linux-gnu, os: ubuntu-22.04 }
+          - { target: aarch64-unknown-linux-gnu, os: ubuntu-22.04-arm }
+          - { target: x86_64-pc-windows-msvc, os: windows-latest }
+          - { target: aarch64-apple-darwin, os: macos-latest }
+          - { target: x86_64-apple-darwin, os: macos-latest }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      TARGET: ${{ matrix.target }}
+      VERSION: ${{ needs.plan.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Rust
+        run: |
+          rustup show
+          rustup target add "$TARGET"
+      - name: Build shuyi
+        run: cargo build -p shuyi-cli --bin shuyi --release --locked --target "$TARGET"
+      - name: Package it
+        run: |
+          set -euo pipefail
+          name="shuyi-$VERSION-$TARGET"
+          mkdir -p "dist/$name"
+          exe=""
+          case "$TARGET" in *windows*) exe=".exe" ;; esac
+          cp "target/$TARGET/release/shuyi$exe" "dist/$name/"
+          cp LICENSE-MIT LICENSE-APACHE "dist/$name/"
+          # The crates compiled into this build, as `export` writes a
+          # game's.
+          cargo xtask cli-notices --target "$TARGET" --out "dist/$name"
+          cd dist
+          case "$TARGET" in
+            *windows*) 7z a -tzip "$name.zip" "$name" > /dev/null ;;
+            *) tar -czf "$name.tar.gz" "$name" ;;
+          esac
+          rm -r "$name"
+          ls -l
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: shuyi-${{ matrix.target }}
+          path: dist/*
+          if-no-files-found: error
+
+  sums:
+    name: sums
+    needs: build
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: shuyi-*
+          path: files
+          merge-multiple: true
+      - name: Write SHA256SUMS
+        working-directory: files
+        run: |
+          set -euo pipefail
+          sha256sum shuyi-* > SHA256SUMS
+          cat SHA256SUMS
+          count=$(wc -l < SHA256SUMS)
+          if [ "$count" -ne 5 ]; then
+            echo "::error::$count archives, not 5"
+            exit 1
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-files
+          path: files/*
+
+  release:
+    name: release
+    needs: [plan, sums]
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    # The one job that may write: it makes the Release and uploads to it.
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ needs.plan.outputs.tag }}
+      DRAFT: ${{ needs.plan.outputs.draft }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      SHA: ${{ github.sha }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-files
+          path: files
+      - name: Attach them to the Release
+        working-directory: files
+        run: |
+          set -euo pipefail
+          if [ "$DRAFT" = true ]; then
+            gh release create "$TAG" --draft --prerelease --target "$SHA" \
+              --title "$TAG (draft)" --notes "A draft of the prebuilt shuyi at $SHA (binaries.yml)." ./*
+          else
+            gh release view "$TAG" > /dev/null 2>&1 ||
+              gh release create "$TAG" --verify-tag --title "$TAG" --notes "Shuyi Engine $TAG."
+            gh release upload "$TAG" ./* --clobber
+          fi
+
+  install:
+    name: install (${{ matrix.os }})
+    needs: [plan, sums, release]
+    if: ${{ !cancelled() && needs.sums.result == 'success' && needs.release.result != 'failure' }}
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+      DRAFT: ${{ needs.plan.outputs.draft }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-files
+          path: ${{ runner.temp }}/release
+      - name: A corrupted copy, whose sum differs
+        shell: bash
+        run: |
+          set -euo pipefail
+          bad="$RUNNER_TEMP/corrupted"
+          cp -r "$RUNNER_TEMP/release" "$bad"
+          for archive in "$bad"/shuyi-*; do printf 'x' >> "$archive"; done
+      - name: The POSIX script installs this run's shuyi
+        if: runner.os != 'Windows'
+        run: |
+          set -eu
+          SHUYI_INSTALL_FROM="$RUNNER_TEMP/release" sh site/static/install.sh --version "$VERSION"
+          shuyi --version | grep -F "$VERSION"
+      - name: The POSIX script refuses the corrupted copy
+        if: runner.os != 'Windows'
+        run: |
+          set -u
+          rm -f "$HOME/.cargo/bin/shuyi"
+          if SHUYI_INSTALL_FROM="$RUNNER_TEMP/corrupted" sh site/static/install.sh --version "$VERSION" 2> err.txt; then
+            echo "::error::install.sh installed a corrupted archive"
+            exit 1
+          fi
+          cat err.txt
+          if ! grep -qF "SHA-256" err.txt; then
+            echo "::error::install.sh failed, but not on the archive's SHA-256"
+            exit 1
+          fi
+          if [ -e "$HOME/.cargo/bin/shuyi" ]; then
+            echo "::error::install.sh left a shuyi from the corrupted archive"
+            exit 1
+          fi
+      - name: The POSIX script installs the published Release
+        if: runner.os != 'Windows' && env.DRAFT != 'true'
+        run: |
+          set -eu
+          sh site/static/install.sh --version "$VERSION"
+          shuyi --version | grep -F "$VERSION"
+      - name: The PowerShell script installs this run's shuyi
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $env:SHUYI_INSTALL_FROM = "$env:RUNNER_TEMP\release"
+          ./site/static/install.ps1 -Version $env:VERSION
+          $said = shuyi --version
+          if ($said -notmatch [regex]::Escape($env:VERSION)) { throw "shuyi --version said: $said" }
+      - name: The PowerShell script refuses the corrupted copy
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Remove-Item "$env:USERPROFILE\.cargo\bin\shuyi.exe" -ErrorAction SilentlyContinue
+          $env:SHUYI_INSTALL_FROM = "$env:RUNNER_TEMP\corrupted"
+          $refused = $false
+          try { ./site/static/install.ps1 -Version $env:VERSION } catch { $refused = "$_" -match 'SHA-256'; Write-Host "$_" }
+          if (-not $refused) { throw 'install.ps1 did not refuse a corrupted archive' }
+          if (Test-Path "$env:USERPROFILE\.cargo\bin\shuyi.exe") { throw 'install.ps1 left a shuyi from the corrupted archive' }
+      - name: The PowerShell script installs the published Release
+        if: runner.os == 'Windows' && env.DRAFT != 'true'
+        shell: pwsh
+        run: |
+          ./site/static/install.ps1 -Version $env:VERSION
+          $said = shuyi --version
+          if ($said -notmatch [regex]::Escape($env:VERSION)) { throw "shuyi --version said: $said" }
+      # binstall reads `[package.metadata.binstall]` from crates/cli's
+      # manifest and must find the published archive, never compile.
+      - uses: taiki-e/install-action@75a7c0f87bd666af3cdb75c5b9e9d03ab6044e6f # v2.90.6
+        if: runner.os == 'Linux' && env.DRAFT != 'true'
+        with:
+          tool: cargo-binstall
+      - name: cargo binstall finds the archive
+        if: runner.os == 'Linux' && env.DRAFT != 'true'
+        run: |
+          cargo binstall --dry-run --no-confirm --disable-strategies compile \
+            --manifest-path crates/cli/Cargo.toml shuyi-cli
+
+  # `shuyi setup` on a Linux runner with its Rust taken away, in an empty
+  # folder, as a stranger's agent starts: without --yes it changes nothing
+  # and lists Rust; with --yes it installs Rust (and what the host needs
+  # then), and doctor passes.
+  setup:
+    name: setup (no Rust)
+    needs: [plan, sums]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-files
+          path: ${{ runner.temp }}/release
+      - name: Take Rust away
+        run: |
+          rm -rf "$HOME/.cargo" "$HOME/.rustup"
+          if command -v rustc; then
+            echo "::error::rustc is still there"
+            exit 1
+          fi
+      - name: Install shuyi, then set up
+        run: |
+          set -euo pipefail
+          SHUYI_INSTALL_FROM="$RUNNER_TEMP/release" sh site/static/install.sh --version "$VERSION"
+          export PATH="$HOME/.local/bin:$PATH"
+          mkdir "$RUNNER_TEMP/empty"
+          cd "$RUNNER_TEMP/empty"
+          status=0
+          shuyi setup > listed.txt || status=$?
+          cat listed.txt
+          if [ "$status" -ne 3 ] || ! grep -q "rust, cargo, rustup" listed.txt; then
+            echo "::error::setup without --yes did not list Rust (exit $status)"
+            exit 1
+          fi
+          if [ -e "$HOME/.cargo" ]; then
+            echo "::error::setup without --yes changed something"
+            exit 1
+          fi
+          shuyi setup --yes
+          export PATH="$HOME/.cargo/bin:$PATH"
+          shuyi doctor

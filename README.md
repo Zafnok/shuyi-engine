@@ -186,14 +186,34 @@ its status. `cargo shuyi modules` lists the same catalog for a game, and
 
 ## Starting a game, and the tools on it
 
+Install the engine's tools, the program `shuyi`, with one line, then let
+it install Rust and the C linker (on Linux, the system's libraries too):
+
+```bash
+curl -fsSL https://zafnok.github.io/shuyi-engine/install.sh | sh
+```
+
+```powershell
+irm https://zafnok.github.io/shuyi-engine/install.ps1 | iex
+```
+
+```
+shuyi setup --yes
+```
+
+The scripts download the prebuilt `shuyi` of the latest release and
+check it against the release's `SHA256SUMS`; `cargo install --locked
+--git https://github.com/Zafnok/shuyi-engine shuyi-cli` builds it from
+source ([the quick start](site/content/learn/book/quick-start.md)).
+
 `shuyi new` makes a game that builds and passes its own gates as it is,
 from the engine's template, made of parts that its answers pick
 ([`docs/templates.md`](docs/templates.md)): `--template grid` (a title
 and a turn-based grid stage, with its rules in a crate of their own, a
-bot and records) or `--template blank` (one screen). On Linux, run
-`bash scripts/setup-linux.sh` first: it installs the C linker,
-`pkg-config`, the system libraries and the pinned Rust, and the new game
-has its own copy. From this repository:
+bot and records) or `--template blank` (one screen). In a clone of
+this repository on Linux, `bash scripts/setup-linux.sh` installs the C
+linker, `pkg-config`, the system libraries and the pinned Rust, and the
+new game has its own copy. From this repository:
 
 ```
 cargo shuyi new ../moon-garden --template grid --engine-rev <commit>

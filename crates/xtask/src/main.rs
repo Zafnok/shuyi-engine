@@ -4,6 +4,8 @@
 //! - `cargo xtask check-links`
 //! - `cargo xtask check-docs`
 //! - `cargo xtask check-paths`
+//! - `cargo xtask check-install`
+//! - `cargo xtask cli-notices --target <triple> --out <dir>`
 //! - `cargo xtask check-doc-examples`
 //! - `cargo xtask check-merges [--base <rev>] [--head <rev>]`
 //! - `cargo xtask mend-merges`
@@ -70,6 +72,7 @@ mod golden;
 mod guides;
 mod ids;
 mod imports;
+mod install_lines;
 mod layers;
 mod links;
 mod llms;
@@ -114,6 +117,15 @@ usage:
   cargo xtask check-docs
       Check that the docs map (docs/README.md) links every Markdown file, and
       that no two ADRs, or two rows of docs/adr/README.md, share a number.
+  cargo xtask check-install
+      Check that the book's quick start, llms.txt's header, the README and
+      the shuyi-new-game skill give the same install lines, which the
+      install scripts' headers name, and binaries.yml's triggers and
+      permissions (ticket 3562).
+  cargo xtask cli-notices --target <triple> --out <dir>
+      Write NOTICES.txt for the release build of `shuyi` for <triple> into
+      <dir>: the crates compiled in, as `export` writes a game's
+      (binaries.yml, ticket 3562).
   cargo xtask check-paths
       Check that no tracked path is over 150 characters: Cargo's git checkout
       on Windows adds about 80, and libgit2 stops at 260 (ticket 2071).
@@ -426,6 +438,10 @@ fn main() -> ExitCode {
             report("check-docs", &errors, &[])
         }
         Some("check-paths") if args.len() == 1 => report("check-paths", &paths::run(&root), &[]),
+        Some("check-install") if args.len() == 1 => {
+            report("check-install", &install_lines::run(&root), &[])
+        }
+        Some("cli-notices") => cli_notices(&root, &args[1..]),
         Some("check-doc-examples") if args.len() == 1 => {
             report("check-doc-examples", &doc_examples::run(&root), &[])
         }
@@ -1051,6 +1067,31 @@ fn tutorial_steps(root: &Path, args: &[String]) -> ExitCode {
         return ExitCode::FAILURE;
     };
     report("tutorial-steps", &tutorial_steps::run(root, &mode), &[])
+}
+
+/// `cli-notices --target <triple> --out <dir>`: `NOTICES.txt` for the
+/// release build of `shuyi` for `triple`, written into `dir`.
+fn cli_notices(root: &Path, args: &[String]) -> ExitCode {
+    use shuyi_cli::notices;
+    let [target_flag, triple, out_flag, out] = args else {
+        eprintln!("{USAGE}");
+        return ExitCode::FAILURE;
+    };
+    if target_flag != "--target" || out_flag != "--out" {
+        eprintln!("{USAGE}");
+        return ExitCode::FAILURE;
+    }
+    let build = ["build", "-p", "shuyi-cli", "--target", triple, "--release"].map(str::to_owned);
+    let written =
+        notices::built_crates(root, "shuyi-cli", triple, &build, None).and_then(|mut works| {
+            works.extend(notices::engine_files(notices::Build::Native, &works));
+            notices::write(&root.join(out), "shuyi", &works)
+        });
+    report(
+        "cli-notices",
+        &written.err().into_iter().collect::<Vec<_>>(),
+        &[],
+    )
 }
 
 fn tutorial_tries(root: &Path, args: &[String]) -> ExitCode {

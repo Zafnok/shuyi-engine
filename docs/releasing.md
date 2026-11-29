@@ -23,6 +23,23 @@ The release workflow itself is 2005's.
   ([`change-feed.md`](change-feed.md)) is per push to `main`, published
   by each build of the site, and a release changes nothing in it.
 
+- The prebuilt `shuyi`, on the tag's GitHub Release:
+  `.github/workflows/binaries.yml` (ticket 3562) builds `crates/cli` in
+  release for `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu`,
+  `x86_64-pc-windows-msvc`, `aarch64-apple-darwin` and
+  `x86_64-apple-darwin`. Each archive, `shuyi-<version>-<target>.tar.gz`
+  (a `.zip` on Windows), holds a folder of that name with the program,
+  `LICENSE-MIT`, `LICENSE-APACHE` and its `NOTICES.txt` (`cargo xtask
+  cli-notices`). `SHA256SUMS` lists every archive's sum. They are
+  unsigned (Nick, 2026-11-28). The install scripts
+  (`site/static/install.sh` and `install.ps1`) and `cargo binstall
+  shuyi-cli` download them; then the workflow runs each script on a
+  fresh runner of each OS, and `shuyi setup --yes` on a Linux runner
+  with no Rust.
+- `gh workflow run binaries.yml --ref <branch>` makes a draft
+  prerelease of the branch's commit (`v<version>-pre.<commit>`), for
+  trying the archives before a release; delete it once read.
+
 A version on crates.io can never be replaced or deleted, only yanked.
 
 ## A publish that stopped part way

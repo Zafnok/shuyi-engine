@@ -830,11 +830,18 @@ Checks Rust, Cargo, rustup's targets, MSYS2's linker, `windres` (for
 `x86_64-w64-mingw32-windres` if found, else `windres`) and `objcopy`
 (for `export --release`) on the Windows GNU toolchain, on Linux the C
 linker, `pkg-config` and the system libraries the backend links and
-opens, and the web target.
+opens, on macOS Apple's Command Line Tools (`xcode-tools`), and the web
+target.
 
 Flags: none.
 
-Answers: how to fix each. As optional checks (`optional`)
+Answers: how to fix each (`help`), and for a failed check that isn't
+optional the one command that installs it (`install`, or null): rustup's
+installer with the working folder's `rust-toolchain.toml` toolchain,
+`rustup target add`, MSYS2 through `winget` and its `pacman`, the
+game's `scripts/setup-linux.sh` or the distribution's package manager,
+or `xcode-select --install`. `shuyi setup` lists them, and with `--yes`
+runs them in order (ticket 3562). As optional checks (`optional`)
 that never fail it: `gh`, which only `shuyi repos` needs, `ssh-keygen`,
 which it and `export --recipient` need, and, in a git checkout, the disk
 its worktrees take: `git-hooks`, whether `core.hooksPath` names the

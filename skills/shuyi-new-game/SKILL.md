@@ -32,18 +32,29 @@ game one part at a time.
 
 ## Steps
 
-1. **Get the engine.** Clone it, and check the toolchain from its
-   folder. `doctor` says what is missing and how to install it (on
-   Windows with the GNU toolchain, MSYS2's linker). On Linux, or in a
-   cloud agent's bare container, run `bash scripts/setup-linux.sh`
-   first: it installs the C linker, `pkg-config`, the system libraries
-   and the pinned Rust, and the new game gets its own copy.
+1. **Get the engine's tools.** Install the prebuilt `shuyi`, then let
+   it install what a game builds with: Rust through rustup, and the C
+   linker (MSYS2's on Windows; on Linux the system's libraries too,
+   through `sudo`). No clone of the engine is needed. On Linux or macOS:
 
    ```bash
-   git clone https://github.com/Zafnok/shuyi-engine
-   cd shuyi-engine
-   cargo shuyi doctor
+   curl -fsSL https://zafnok.github.io/shuyi-engine/install.sh | sh
+   shuyi setup --yes
    ```
+
+   On Windows, in PowerShell:
+
+   ```powershell
+   irm https://zafnok.github.io/shuyi-engine/install.ps1 | iex
+   shuyi setup --yes
+   ```
+
+   `shuyi setup` without `--yes` lists each missing piece with its
+   command and changes nothing; `shuyi doctor` checks again. On a Mac,
+   Apple's Command Line Tools need a person to click Install. Before
+   the engine's first release the script says there is nothing to
+   download, and gives the `cargo install --git` line that builds
+   `shuyi` from source.
 
 2. **Make the game.** First read the engine's direction guide for the
    kind of game it is, in the engine's docs (`docs/guides/`, which the
@@ -53,11 +64,11 @@ game one part at a time.
    with turns is built; a guide marked planned says what not to use
    meanwhile. Then pick a template by its short name. `blank` is one
    screen, the title. `grid` adds a turn-based grid stage, with its
-   rules in a crate of their own, a bot and records. Pin the engine to
-   the commit you cloned:
+   rules in a crate of their own, a bot and records. `--engine-rev
+   <commit>` pins the engine to a commit:
 
    ```bash
-   cargo shuyi new ../moon-garden --template grid --name "Moon Garden" --engine-rev "$(git rev-parse HEAD)"
+   shuyi new moon-garden --template grid --name "Moon Garden"
    ```
 
    Without `--engine-rev` the game follows the engine's `main`, and the
@@ -70,7 +81,7 @@ game one part at a time.
    which makes nothing:
 
    ```bash
-   cargo shuyi new ../moon-garden --questions --json
+   shuyi new moon-garden --questions --json
    ```
 
    Through MCP it is the `new` tool with `questions: true` (and the

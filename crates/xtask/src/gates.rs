@@ -328,6 +328,7 @@ pub const GATES: &[Gate] = &[
         "cargo xtask check-devcontainers",
         "cargo xtask check-docs",
         "cargo xtask check-paths",
+        "cargo xtask check-install",
         "cargo xtask check-merges",
         "cargo xtask docs-rules",
     ]),

@@ -1,0 +1,103 @@
+# Installs Shuyi Engine's tools, the program `shuyi`, from the prebuilt
+# archive of a GitHub Release (ticket 3562), on Windows:
+#
+#   irm https://zafnok.github.io/shuyi-engine/install.ps1 | iex
+#   & ([scriptblock]::Create((irm https://zafnok.github.io/shuyi-engine/install.ps1))) -Version 0.1.0
+#
+# It downloads the latest release's archive (or that of -Version), checks
+# it against the release's SHA256SUMS and refuses it on a mismatch, then
+# puts shuyi.exe in %USERPROFILE%\.cargo\bin if that folder exists, else in
+# %LOCALAPPDATA%\shuyi\bin. No administrator. Then it says what to run
+# next: `shuyi setup`, which installs what a game builds with.
+#
+# SHUYI_INSTALL_FROM, a folder or a URL holding the archive and SHA256SUMS,
+# replaces the release's address: the engine's CI tests this script with it.
+# A failure throws, never `exit`: under `iex`, exit would close the
+# terminal.
+
+param([string]$Version = '')
+
+$ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'
+
+function Install-Shuyi([string]$Version) {
+    $repo = 'Zafnok/shuyi-engine'
+    $fromSource = "cargo install --locked --git https://github.com/$repo shuyi-cli"
+    $Version = $Version.TrimStart('v')
+
+    # Windows on Arm runs the x86_64 program, emulated.
+    $cpu = [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture
+    if ($cpu -ne 'X64' -and $cpu -ne 'Arm64') {
+        throw "shuyi-install: no prebuilt shuyi for the CPU ${cpu}: build from source: $fromSource"
+    }
+    $target = 'x86_64-pc-windows-msvc'
+
+    $from = $env:SHUYI_INSTALL_FROM
+    if (-not $Version) {
+        if ($from) { throw 'shuyi-install: SHUYI_INSTALL_FROM needs -Version' }
+        try {
+            $latest = Invoke-RestMethod -UseBasicParsing "https://api.github.com/repos/$repo/releases/latest"
+            $Version = "$($latest.tag_name)".TrimStart('v')
+        } catch {
+            Write-Host 'shuyi-install: Shuyi Engine has no release yet, so there is no prebuilt shuyi to install.'
+            Write-Host 'shuyi-install: Build it from source instead (it takes some minutes, and needs Rust and a C linker):'
+            Write-Host "shuyi-install:   $fromSource"
+            throw 'shuyi-install: no release yet'
+        }
+    }
+    if (-not $from) { $from = "https://github.com/$repo/releases/download/v$Version" }
+
+    $name = "shuyi-$Version-$target"
+    $archive = "$name.zip"
+    $work = Join-Path ([System.IO.Path]::GetTempPath()) ("shuyi-install-" + [guid]::NewGuid())
+    New-Item -ItemType Directory -Path $work | Out-Null
+    try {
+        # A folder is read where it is; an address is downloaded.
+        function Get-ReleaseFile([string]$file) {
+            if ($from -match '^https?://') {
+                Invoke-WebRequest -UseBasicParsing "$from/$file" -OutFile (Join-Path $work $file)
+            } else {
+                Copy-Item (Join-Path $from $file) (Join-Path $work $file)
+            }
+        }
+        Write-Host "shuyi-install: downloading $archive (shuyi $Version for $target)"
+        try { Get-ReleaseFile 'SHA256SUMS' } catch {
+            throw "shuyi-install: no SHA256SUMS for ${Version}: is $Version a release of Shuyi Engine?"
+        }
+        try { Get-ReleaseFile $archive } catch { throw "shuyi-install: no $archive in the release $Version" }
+        $expected = Get-Content (Join-Path $work 'SHA256SUMS') |
+            ForEach-Object { $hash, $file = $_ -split '\s+', 2; if ($file -and $file.TrimStart('*') -eq $archive) { $hash } } |
+            Select-Object -First 1
+        if (-not $expected) { throw "shuyi-install: SHA256SUMS lists no $archive" }
+        $actual = (Get-FileHash -Algorithm SHA256 (Join-Path $work $archive)).Hash.ToLowerInvariant()
+        if ($actual -ne $expected.ToLowerInvariant()) {
+            throw "shuyi-install: the SHA-256 of $archive is $actual, but SHA256SUMS says ${expected}: refusing it, nothing was installed"
+        }
+
+        Expand-Archive -Path (Join-Path $work $archive) -DestinationPath $work
+        $cargoBin = Join-Path $env:USERPROFILE '.cargo\bin'
+        $dir = if (Test-Path $cargoBin) { $cargoBin } else { Join-Path $env:LOCALAPPDATA 'shuyi\bin' }
+        New-Item -ItemType Directory -Force -Path $dir | Out-Null
+        $exe = Join-Path $dir 'shuyi.exe'
+        # A running shuyi.exe can't be overwritten, but it can be renamed.
+        if (Test-Path $exe) { Move-Item -Force $exe (Join-Path $dir 'shuyi.old.exe') }
+        Copy-Item (Join-Path $work "$name\shuyi.exe") $exe
+        Remove-Item -Force (Join-Path $dir 'shuyi.old.exe') -ErrorAction SilentlyContinue
+        Write-Host "shuyi-install: installed shuyi $Version in $dir"
+
+        $onPath = ($env:Path -split ';') | Where-Object { $_.TrimEnd('\') -ieq $dir.TrimEnd('\') }
+        if (-not $onPath) {
+            Write-Host "shuyi-install: $dir is not on your PATH. Add it, for this terminal and the next ones:"
+            Write-Host ("shuyi-install:   `$env:Path = '$dir;' + `$env:Path; [Environment]::SetEnvironmentVariable('Path', " +
+                "'$dir;' + [Environment]::GetEnvironmentVariable('Path', 'User'), 'User')")
+        }
+        Write-Host 'shuyi-install: next, install what a game builds with (Rust and a C linker):'
+        Write-Host 'shuyi-install:   shuyi setup --yes'
+        Write-Host 'shuyi-install: then make a game:'
+        Write-Host 'shuyi-install:   shuyi new my-game --template blank'
+    } finally {
+        Remove-Item -Recurse -Force $work -ErrorAction SilentlyContinue
+    }
+}
+
+Install-Shuyi $Version

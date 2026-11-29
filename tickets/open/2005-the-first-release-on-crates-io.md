@@ -448,6 +448,13 @@ The sign-off also:
   release workflow calls its reusable `.github/workflows/binaries.yml`
   after the publish step, so each release's GitHub Release carries the
   `shuyi` archives, and the quick start's install line is 3562's.
+  **From 3562 (done):** `binaries.yml` runs on a pushed `v*` tag
+  itself until then: when `release.yml` calls it (`with: tag: …`,
+  `permissions: contents: write`), take its `push` trigger out, and
+  `cargo xtask check-install`'s check of its triggers with it, so a tag
+  doesn't build the archives twice. Its run also checks the published
+  Release: each install script on three OSes, and `cargo binstall
+  --dry-run`.
 - **The MCP session's cost (3467 and 3471, blockers since 2026-11-28):**
   the session answers only what is new, and the tool list is small and
   marks each tool's access, before strangers' agents arrive.
