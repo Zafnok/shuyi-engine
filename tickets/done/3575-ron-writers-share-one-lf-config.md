@@ -73,10 +73,14 @@ None.
 - `shuyi_assets::ron::pretty_config()` is the one function: RON's pretty
   form with `.new_line("\n")`. Every crate with a RON writer already
   depends on `shuyi-assets` (`tools/layers.ron` allows it), so one
-  function serves them all, and games reach it as
-  `shuyi::assets::ron::pretty_config()`. Beside it,
+  function serves them all. Beside it,
   `shuyi_assets::ron::to_string_pretty` is the one pretty writer: it ends
   lines with `\n` whatever its config says.
+- Deviation: both name `ron`'s types, which ADR-0119 keeps out of the
+  public API (CI's `api` job refused them), so both are `#[doc(hidden)]`,
+  the engine's own and not covered by semver. A game sets
+  `.new_line("\n")` on `ron`'s config itself, as the `shuyi-gates` skill
+  says.
 - All 14 writers in the workspace start from it: the four of the ticket
   (`answers.ron`, the ledger, profiles, player keys) and the ten pinned by
   hand before (`sfx::to_text`, the font atlas, the reveal kit and its
@@ -114,7 +118,7 @@ Templates: none, the template format is unchanged: `answers.ron` holds the same 
 Crash: none, the crash report's text is unchanged: its writer was LF-pinned before and only moved to the shared config.
 Behaviour: shuyi-ui: profiles and player key files written on Windows end lines with `\n` (they were CRLF); both forms read the same.
 Behaviour: shuyi-cli: `answers.ron` and the recipient ledger written on Windows end lines with `\n` (they were CRLF).
-Book: none, `pretty_config` and `to_string_pretty` are helpers for a writer of RON files, which no chapter of the book writes; the `shuyi-gates` skill names them where it talks about line endings.
-Skills: `shuyi-gates` names `shuyi::assets::ron::to_string_pretty` and `pretty_config()` under its line endings.
+Book: none, the public API is unchanged: `pretty_config` and `to_string_pretty` are hidden (ADR-0119), and no chapter of the book writes a RON file.
+Skills: `shuyi-gates` says to set `.new_line("\n")` on `ron`'s config under its line endings.
 Guard: `clippy.toml`'s `disallowed-methods` refuses `ron`'s five pretty writers and `PrettyConfig::new` anywhere in the workspace, so every pretty RON text goes through `shuyi_assets::ron::to_string_pretty`, and `the_pretty_writer_ends_lines_with_lf_whatever_its_config_says` holds it to `\n` for a CRLF config and a default one.
 Follow-ups: none

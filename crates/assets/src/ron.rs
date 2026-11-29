@@ -112,10 +112,12 @@ pub fn parse_ron_seed<'de, S: DeserializeSeed<'de>>(
 }
 
 /// RON's pretty form with its lines ended by `\n` on every system: the
-/// config a RON writer starts from, and adds its own settings to, for
-/// [`to_string_pretty`]. `ron`'s own `PrettyConfig::new()` ends lines with
-/// the system's line end, CRLF on Windows; clippy refuses it everywhere
-/// but here (`clippy.toml`).
+/// config the engine's RON writers start from, and add their own settings
+/// to, for [`to_string_pretty`]. `ron`'s own `PrettyConfig::new()` ends
+/// lines with the system's line end, CRLF on Windows; clippy refuses it
+/// everywhere but here (`clippy.toml`). It names `ron`'s type, so it is
+/// not part of the API: semver doesn't cover it (ADR-0119).
+#[doc(hidden)]
 #[must_use]
 #[expect(
     clippy::disallowed_methods,
@@ -127,9 +129,10 @@ pub fn pretty_config() -> ::ron::ser::PrettyConfig {
 
 /// `value` in RON's pretty form as `config` lays it out, its lines ended by
 /// `\n` on every system, whatever `config` says: the one way the engine
-/// writes pretty RON, and a game should. `ron`'s own pretty writers end
-/// lines as their config says, CRLF on Windows for a default one; clippy
-/// refuses them everywhere but here (`clippy.toml`).
+/// writes pretty RON. `ron`'s own pretty writers end lines as their config
+/// says, CRLF on Windows for a default one; clippy refuses them everywhere
+/// but here (`clippy.toml`). It names `ron`'s types, so it is not part of
+/// the API: semver doesn't cover it (ADR-0119).
 ///
 /// ```
 /// let config = shuyi_assets::ron::pretty_config().struct_names(true);
@@ -140,6 +143,7 @@ pub fn pretty_config() -> ::ron::ser::PrettyConfig {
 /// # Errors
 ///
 /// A value RON can't write, as `ron` says.
+#[doc(hidden)]
 #[expect(
     clippy::disallowed_methods,
     reason = "the one pretty writer, LF-pinned (ticket 3575)"
