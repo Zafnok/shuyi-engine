@@ -21,6 +21,11 @@ this way is [ADR-0169](adr/0169-the-change-feed-a-pull-on-the-site.md).
 
 ## Finding a game's pin
 
+`cargo shuyi changes` does all of this for a game: it reads the pin from
+the game's `Cargo.lock`, lists each entry past it, and finds each
+migration's call sites in the game's code ([contract.md](contract.md),
+ADR-0171). By hand:
+
 A game made by `shuyi new` follows `main` by commit: its `Cargo.lock`
 names the engine's commit in each engine crate's `source`
 (`git+https://github.com/Zafnok/shuyi-engine…#<sha>`).
