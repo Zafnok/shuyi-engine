@@ -36,9 +36,12 @@ it find enough real problems to be worth the extra agent turns).
   those followed by a fix commit on the branch; those answered as wrong;
   those that became a ticket. List the fixes worth naming (a real bug,
   a wrong ticket claim).
-- Count the sessions its reviews woke: each CodeRabbit review (its
-  summary, `pulls/<n>/reviews`) followed by a reply or a commit from a
-  session. Several comments of one review answered together count once.
+- Count the agent turns its reviews woke, the cost under Auto-fix. A
+  PR has one session, and Auto-fix wakes it once per CodeRabbit review
+  (its summary, `pulls/<n>/reviews`), so a turn is a review followed by
+  a reply or a commit from that session. Several comments of one review
+  answered together are one turn. Also give the PRs that had a turn at
+  all.
   The replies carry the line `Addressed by [Claude Code]`, which is the
   evidence; name the reviews and replies in the notes.
 - Recommend keep, tune (which settings in `.coderabbit.yaml`, and why)
@@ -63,7 +66,7 @@ it find enough real problems to be worth the extra agent turns).
 2. For each, read CodeRabbit's review comments, every page
    (`gh api --paginate repos/Zafnok/shuyi-engine/pulls/<n>/comments --jq '.[] | select(.user.login=="coderabbitai[bot]")'`)
    and the replies and commits after them.
-3. Tabulate the counts above, sessions included, as a table in the completion notes.
+3. Tabulate the counts above, turns included, as a table in the completion notes.
 4. Recommend, ask Nick (`ask-nick`), carry out his answer.
 
 ## Acceptance criteria
