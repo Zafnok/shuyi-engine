@@ -503,9 +503,9 @@ regression folder here.
 - [x] `fuzz (formats)` ran on the PR for 60 seconds and passed (link in
       the PR description). `fuzz (pack)` and `fuzz (script)`: moved to
       3552.
-- [x] ~~The planted panic failed the PR's job and uploaded its input
+- [x] The planted panic failed the PR's job and uploaded its input
       (link in the PR description), and the commit that planted it is
-      reverted.~~ (not done: waiting for this PR's job)
+      reverted.
 - [x] The fuzz registry holds every format of `Formats::standard()`
       (with `png`), the game-registered formats listed above, and
       `Packed<K>` for each kind `pack/tests.rs`'s `every_kind()` bakes
@@ -628,7 +628,18 @@ regression folder here.
 **CI:** at 212c471a every check passed. `fuzz (formats)`
 (https://github.com/Zafnok/shuyi-engine/actions/runs/46201976896/job/141158023581) ran 15,065 inputs in 61 seconds from 44 seeds, coverage
 from 9,043 to 10,861 edges, at most 483 MB resident, and found nothing;
-its cargo-deny step passed. The first push failed two other checks,
+its cargo-deny step passed.
+
+The planted panic: commit `169b30500620ed35a1dc5b63c74a2e1731252583`
+made the palette format panic on text starting with `FUZZME` and kept
+that input as `fuzz-regressions/formats/planted`. `fuzz (formats)` failed
+on it (https://github.com/Zafnok/shuyi-engine/actions/runs/46218201763/job/141207982935): "planted panic", libFuzzer's deadly signal, the
+input written as `crash-7bc5ffbb9e2973735e346446085e584bdaf55904` (the
+SHA-1 of `FUZZME`) and uploaded as the artifact `fuzz-formats-46218201763`.
+The stable replay failed on it too, naming `planted`. The next commit
+reverts it.
+
+The first push failed two other checks,
 fixed in the PR:
 
 - `test` and `mutants (diff, baseline)`: the sound-parity footprint
