@@ -224,7 +224,7 @@ Done on 2026-11-28.
   Linux one-line install, macOS's `xcode-tools` check, the steps and
   their re-checks, a `setup (no Rust)` CI job) on the local branch
   `t3582-shuyi-setup` of this checkout, whose one commit restores it on
-  top of this branch's `6b3181bc`; 3582 says how to land it. Until then the install line ends
+  top of this branch's `6b3181bc`; from any clone, `git fetch origin pull/706/head` then `git diff 6b3181bc 27145482`; 3582 says how to land it. Until then the install line ends
   with `shuyi doctor`, not `shuyi setup --yes`, and 3582 changes it in
   every page (`install_lines.rs`'s `NEXT`). So the acceptance line on
   `setup` is 3582's.

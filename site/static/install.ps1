@@ -56,9 +56,11 @@ function Install-Shuyi([string]$Version) {
     $work = Join-Path ([System.IO.Path]::GetTempPath()) ("shuyi-install-" + [guid]::NewGuid())
     New-Item -ItemType Directory -Path $work | Out-Null
     try {
-        # A folder is read where it is; an address is downloaded.
+        # A folder is read where it is; an address is downloaded, over
+        # HTTPS only.
+        if ($from -match '^http://') { throw "shuyi-install: $from is plain HTTP: give an https:// address or a folder" }
         function Get-ReleaseFile([string]$file) {
-            if ($from -match '^https?://') {
+            if ($from -match '^https://') {
                 Invoke-WebRequest -UseBasicParsing "$from/$file" -OutFile (Join-Path $work $file)
             } else {
                 Copy-Item (Join-Path $from $file) (Join-Path $work $file)
@@ -83,17 +85,28 @@ function Install-Shuyi([string]$Version) {
         $dir = if (Test-Path $cargoBin) { $cargoBin } else { Join-Path $env:LOCALAPPDATA 'shuyi\bin' }
         New-Item -ItemType Directory -Force -Path $dir | Out-Null
         $exe = Join-Path $dir 'shuyi.exe'
+        $new = Join-Path $dir 'shuyi.new.exe'
+        $old = Join-Path $dir 'shuyi.old.exe'
+        # Copied beside it first, so a failed copy leaves the old one in place.
+        Copy-Item -Force (Join-Path $work "$name\shuyi.exe") $new
         # A running shuyi.exe can't be overwritten, but it can be renamed.
-        if (Test-Path $exe) { Move-Item -Force $exe (Join-Path $dir 'shuyi.old.exe') }
-        Copy-Item (Join-Path $work "$name\shuyi.exe") $exe
-        Remove-Item -Force (Join-Path $dir 'shuyi.old.exe') -ErrorAction SilentlyContinue
+        if (Test-Path $exe) { Move-Item -Force $exe $old }
+        try {
+            Move-Item -Force $new $exe
+        } catch {
+            if (Test-Path $old) { Move-Item -Force $old $exe }
+            throw "shuyi-install: could not put shuyi.exe in ${dir}: $_"
+        }
+        Remove-Item -Force $old -ErrorAction SilentlyContinue
         Write-Host "shuyi-install: installed shuyi $Version in $dir"
 
         $onPath = ($env:Path -split ';') | Where-Object { $_.TrimEnd('\') -ieq $dir.TrimEnd('\') }
         if (-not $onPath) {
+            # In a single-quoted literal, an apostrophe is written twice.
+            $quoted = $dir.Replace("'", "''")
             Write-Host "shuyi-install: $dir is not on your PATH. Add it, for this terminal and the next ones:"
-            Write-Host ("shuyi-install:   `$env:Path = '$dir;' + `$env:Path; [Environment]::SetEnvironmentVariable('Path', " +
-                "'$dir;' + [Environment]::GetEnvironmentVariable('Path', 'User'), 'User')")
+            Write-Host ("shuyi-install:   `$env:Path = '$quoted;' + `$env:Path; [Environment]::SetEnvironmentVariable('Path', " +
+                "'$quoted;' + [Environment]::GetEnvironmentVariable('Path', 'User'), 'User')")
         }
         Write-Host 'shuyi-install: next, check what a game builds with (Rust and a C linker):'
         Write-Host 'shuyi-install:   shuyi doctor'

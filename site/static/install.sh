@@ -119,10 +119,13 @@ archive="$name.tar.gz"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
-# A folder is read where it is; an address is downloaded.
+# A folder is read where it is; an address is downloaded, over HTTPS only.
+case "$from" in
+  http://*) die "$from is plain HTTP: give an https:// address or a folder" ;;
+esac
 get() {
   case "$from" in
-    http://* | https://*) fetch "$from/$1" "$work/$1" ;;
+    https://*) fetch "$from/$1" "$work/$1" ;;
     *) cp "$from/$1" "$work/$1" 2> /dev/null || die "no $1 in $from" ;;
   esac
 }
@@ -153,10 +156,17 @@ say "installed shuyi $version in $dir"
 case ":$PATH:" in
   *":$dir:"*) ;;
   *)
+    # The file a new terminal of the user's shell reads: zsh's (macOS's
+    # default) and bash's own, else the POSIX login shells' .profile.
+    case "${SHELL:-}" in
+      */zsh) rc="~/.zshrc" ;;
+      */bash) rc="~/.bashrc" ;;
+      *) rc="~/.profile" ;;
+    esac
     say "$dir is not on your PATH. Add it, for this terminal and the next ones:"
     # The line itself, as written: $PATH is expanded when it runs.
     # shellcheck disable=SC2016
-    say "  export PATH=\"$dir:\$PATH\"; echo 'export PATH=\"$dir:\$PATH\"' >> ~/.profile"
+    say "  export PATH=\"$dir:\$PATH\"; echo 'export PATH=\"$dir:\$PATH\"' >> $rc"
     ;;
 esac
 say "next, check what a game builds with (Rust, a C linker, the system's libraries):"

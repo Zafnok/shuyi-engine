@@ -35,8 +35,16 @@ git fetch origin
 git rebase --onto origin/main 6b3181bc t3582-shuyi-setup
 ```
 
-replays only that commit. Without the branch, `git diff 6b3181bc
-27145482` is the same change. What it holds:
+replays only that commit. Without the branch, from any clone, the same
+change is the diff between two commits of 3562's PR, which GitHub keeps
+under `refs/pull/706/head` after the merge:
+
+```bash
+git fetch origin pull/706/head
+git diff 6b3181bc 27145482 | git apply --3way
+```
+
+What it holds:
 
 - `crates/cli/src/contract/doctor/install.rs`: each failed check that
   isn't optional gets an `install` field on `doctor`'s `Check`, the one
@@ -87,6 +95,10 @@ of that MVP ticket.
   `skills/shuyi-new-game/SKILL.md`), and both scripts' last lines.
 - The book's quick start says what setup installs on each system.
 - `docs/releasing.md`: the `setup (no Rust)` job.
+- **Either order with 2843:** if 2843 is done, the README's *For a
+  coding agent* block is one of `check-install`'s pages: its line
+  changes too; if not, nothing to do, and 2843 writes the line as it is
+  then.
 
 **Out (do not do):**
 - Installing Visual Studio's Build Tools.

@@ -45,6 +45,14 @@ None.
   (`install.sh --version X.Y.Z`).
 - `mcp install` registers the installed `shuyi` (`shuyi mcp`) when the
   game is on a release, and the `cargo run` line otherwise.
+- A game pinned to another release than the installed `shuyi`'s is
+  never answered by the installed engine. Check how `forward::words`
+  picks a forwarded server's command: if it takes the workspace's
+  `.mcp.json` entry, which this ticket's `mcp install` makes `shuyi
+  mcp`, before the project's own build, such a game would reach the
+  installed engine's tools. Its forwarded server is then built from its
+  pinned engine as today, or the answer refuses with the limit and the
+  install line for its version; a test holds it.
 - An ADR that amends ADR-0035 §2.
 
 **Out (do not do):**

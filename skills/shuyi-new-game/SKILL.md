@@ -41,26 +41,35 @@ game one part at a time.
 
    ```bash
    curl -fsSL https://zafnok.github.io/shuyi-engine/install.sh | sh
-   shuyi doctor
    ```
 
    On Windows, in PowerShell:
 
    ```powershell
    irm https://zafnok.github.io/shuyi-engine/install.ps1 | iex
+   ```
+
+   If the script prints a `PATH` line (its folder isn't on `PATH` yet),
+   run that line first, or the next command isn't found. Then:
+
+   ```bash
    shuyi doctor
    ```
 
    `doctor` says what is missing and how to install it: Rust through
    rustup, the C linker (on Windows with the GNU toolchain, MSYS2's),
    and on Linux, or in a cloud agent's bare container, the system's
-   libraries. Before the engine's first release the script says there
-   is nothing to download, and gives the `cargo install --git` line
-   that builds `shuyi` from source.
+   libraries. Before the engine's first release the script installs
+   nothing: it says so and prints the `cargo install --git` line that
+   builds `shuyi` from source. Install Rust and the C linker first
+   ([rustup](https://rustup.rs); on Windows MSYS2's GCC, as `doctor`
+   would say), run that line, and then `shuyi doctor`.
 
 2. **Make the game.** First read the engine's direction guide for the
-   kind of game it is, in the engine's docs (`docs/guides/`, which the
-   game's `AGENTS.md` names with the engine's other docs): it says which
+   kind of game it is, in the engine's docs: on its site
+   (<https://zafnok.github.io/shuyi-engine/learn/book/guides/>), or
+   `docs/guides/` in a clone, which a game's `AGENTS.md` names with the
+   engine's other docs once the game exists. It says which
    template starts it, which kits and modules it uses, which look related
    but aren't for it, and which example to read. Only the top-down grid
    with turns is built; a guide marked planned says what not to use
@@ -70,7 +79,7 @@ game one part at a time.
    <commit>` pins the engine to a commit:
 
    ```bash
-   shuyi new moon-garden --template grid --name "Moon Garden"
+   shuyi new moon-garden --template grid --name "Moon Garden" --engine-rev <commit>
    ```
 
    Without `--engine-rev` the game follows the engine's `main`, and the
