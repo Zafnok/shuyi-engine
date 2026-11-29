@@ -258,5 +258,11 @@ Book: none, the book teaches no sound backend, and what changed is the in-house 
 
 Skills: none, the template's change is four crate names added to its layers test's list of device crates, which no skill lists or teaches.
 
-**Nick's sign-off:** *(pending: listening on the Steam Deck or Linux, and a Mac if one
-is at hand.)*
+**Nick's sign-off on the Steam Deck** (2026-11-29), after playing the package above
+(`visions-of-shuyi-0.3.0-linux`, the new backend, beside a quad-snd build of the same
+game to compare) through the guide's checks: music, effects and voices, loop points,
+pause, headphones in and out, suspend in Game Mode, and a busy battle:
+
+> steam deck works across all tests
+
+**The Mac:** *(pending: Nick's M1 Mac, built there from the same game branch.)*
