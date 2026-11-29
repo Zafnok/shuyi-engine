@@ -23,6 +23,7 @@
 //! are behind a guard that turns their panics into errors where the target can
 //! unwind, which `wasm32-unknown-unknown` can't.
 
+#![cfg_attr(docsrs, feature(doc_cfg))]
 #![cfg_attr(not(any(feature = "std", test)), no_std)]
 #![cfg_attr(not(test), deny(clippy::float_arithmetic))]
 
