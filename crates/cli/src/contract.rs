@@ -50,6 +50,7 @@ pub mod check;
 pub mod cli;
 pub mod codes;
 pub mod crash;
+pub mod diff;
 pub mod docs;
 pub mod doctor;
 pub mod explain;
@@ -463,8 +464,8 @@ fn names_its_op(mut answer: Schema, op: Op) -> Schema {
 /// tool does (named `session.<op>`; [`Op::SESSION`]).
 pub fn op_schemas(op: Op, session: bool) -> [SchemaFile; 2] {
     use crate::mcp::{
-        EventsOutput, FramePngInput, FramePngOutput, NoInput, PerfInput, PerfOutput, SceneInput,
-        StartInput, StartOutput, StepInput, StopOutput,
+        EventsInput, EventsOutput, FramePngInput, FramePngOutput, NoInput, PerfInput, PerfOutput,
+        SceneInput, SessionSceneOutput, StartInput, StartOutput, StepInput, StepOutput, StopOutput,
     };
     let name = if session {
         format!("session.{}", op.name())
@@ -480,7 +481,7 @@ pub fn op_schemas(op: Op, session: bool) -> [SchemaFile; 2] {
         (Op::Add, _) => pair::<add::AddInput, add::AddOutput>(op, name),
         (Op::Run, _) => pair::<run::RunInput, run::RunOutput>(op, name),
         (Op::Scene, false) => pair::<run::RunInput, run::SceneOutput>(op, name),
-        (Op::Scene, true) => pair::<SceneInput, run::SceneOutput>(op, name),
+        (Op::Scene, true) => pair::<SceneInput, SessionSceneOutput>(op, name),
         (Op::Replay, _) => pair::<replay::ReplayInput, replay::ReplayOutput>(op, name),
         (Op::Crash, _) => pair::<crash::CrashInput, crash::CrashOutput>(op, name),
         (Op::Playtest, _) => {
@@ -498,9 +499,9 @@ pub fn op_schemas(op: Op, session: bool) -> [SchemaFile; 2] {
         (Op::Attach, _) => pair::<attach::AttachInput, attach::AttachOutput>(op, name),
         (Op::Export, _) => pair::<export::ExportInput, export::ExportResult>(op, name),
         (Op::Start, _) => pair::<StartInput, StartOutput>(op, name),
-        (Op::Step, _) => pair::<StepInput, run::RunOutput>(op, name),
+        (Op::Step, _) => pair::<StepInput, StepOutput>(op, name),
         (Op::FramePng, _) => pair::<FramePngInput, FramePngOutput>(op, name),
-        (Op::Events, _) => pair::<NoInput, EventsOutput>(op, name),
+        (Op::Events, _) => pair::<EventsInput, EventsOutput>(op, name),
         (Op::Perf, _) => pair::<PerfInput, PerfOutput>(op, name),
         (Op::Reset, _) => pair::<NoInput, StartOutput>(op, name),
         (Op::Stop, _) => pair::<NoInput, StopOutput>(op, name),

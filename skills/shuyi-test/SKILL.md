@@ -130,6 +130,16 @@ colours or the frame's text.
    `cargo shuyi run --script "Enter Right" --frames 30` gives the same
    answer once, for a script.
 
+   Step with `answer: "new"` and `expect`, the last answer's `run` and
+   `frames`: `{ "script": …, "answer": "new", "expect": { "run": 1,
+   "frame": 14 } }`. The answer then holds only what is new since the
+   last (the events, sounds and log lines after it; the scene as
+   `scene_patch`, RFC 6902 changes to the data you hold, or
+   `scene_unchanged`), and a step on a game that moved since (a `reset`,
+   another call) plays nothing and answers `SH0009`: read the scene
+   again, then plan. `new_problems` above 0 means the log gained a warning
+   or an error: the limits name the first.
+
 8. **A running build, in its window.** The headless runs above test a
    change. To look at what only the window shows (the real renderer, its
    size, a stutter), attach to a debug build that is running:

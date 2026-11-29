@@ -225,6 +225,52 @@ fn a_session_runs_from_start_to_stop() {
 }
 
 #[test]
+fn every_session_answer_says_its_run_and_a_stale_run_is_refused() {
+    let dir = scratch("runs", GAME);
+    let game = Fake::default();
+    let mut server = Server::new(dir.clone(), Box::new(InProcess::new(&game)));
+    let run = |result: &Value| result["structuredContent"]["result"]["run"].clone();
+    let started = called(&mut server, "start", &json!({}));
+    assert_eq!(run(&started), 1, "{started}");
+    let stepped = called(&mut server, "step", &json!({ "frames": 4 }));
+    assert_eq!(run(&stepped), 1, "{stepped}");
+    for tool in ["scene", "events", "perf", "frame_png"] {
+        assert_eq!(run(&called(&mut server, tool, &json!({}))), 1, "{tool}");
+    }
+    let reset = called(&mut server, "reset", &json!({}));
+    assert_eq!(run(&reset), 2, "{reset}");
+    // A plan read before the reset: refused, nothing played.
+    for tool in ["step", "frame_png"] {
+        let stale = called(
+            &mut server,
+            tool,
+            &json!({ "frames": 1, "expect": { "run": 1, "frame": 4 } }),
+        );
+        assert_eq!(stale["isError"], true, "{stale}");
+        let answer = &stale["structuredContent"];
+        assert_eq!(answer["code"], "SH0009", "{answer}");
+        let error = answer["error"].as_str().unwrap_or_default();
+        assert!(
+            error.contains("run 2 (expected 1)") && error.contains("frame 0 (expected 4)"),
+            "{error}"
+        );
+    }
+    let scene = called(&mut server, "scene", &json!({}));
+    assert_eq!(scene["structuredContent"]["result"]["frames"], 0, "{scene}");
+    let fresh = called(
+        &mut server,
+        "step",
+        &json!({ "frames": 1, "expect": { "run": 2, "frame": 0 } }),
+    );
+    assert_eq!(fresh["structuredContent"]["result"]["frames"], 1, "{fresh}");
+    let again = called(&mut server, "start", &json!({}));
+    assert_eq!(run(&again), 3, "{again}");
+    let ended = called(&mut server, "stop", &json!({}));
+    assert_eq!(run(&ended), Value::Null, "{ended}");
+    fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
 fn start_finds_the_game_or_says_why_not() {
     let dir = scratch("start", "()");
     fs::create_dir_all(dir.join("game")).unwrap();

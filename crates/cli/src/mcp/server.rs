@@ -44,7 +44,7 @@ use super::attached::Attached;
 use super::forward::{Forward, Forwarding, path_of_uri};
 use super::host::{Reply, Request, failed, no_session, one_off};
 use super::tasks::{EXTENSION, State, Tasks};
-use super::{StartInput, takes_project, tasked, tool, tools};
+use super::{Expect, StartInput, takes_project, tasked, tool, tools};
 use crate::contract::codes::{self, Code};
 use crate::contract::{Op, VERSION};
 use crate::project::Project;
@@ -59,7 +59,10 @@ pub const PROTOCOL_VERSIONS: [&str; 4] = ["2025-06-18", "2025-11-25", "2025-03-2
 const INSTRUCTIONS: &str = "Shuyi Engine's tool contract on a game. Each operation is a tool; \
     the tools that run the game take `project`, the game's folder. To play a game and look at \
     it: `start` (with `project`), then `step`, `scene`, `frame_png` and `events` (`perf` for \
-    the frames' times), `reset` to start over, `stop` at the end; call `start` again after changing the game's code. `start` \
+    the frames' times), `reset` to start over, `stop` at the end; call `start` again after changing the game's code. \
+    Step with `answer: \"new\"` and `expect` (the last answer's `run` and `frames`): each answer \
+    then carries only what is new since the last, and a step on a game that moved is refused; \
+    `new_problems` counts the log's new warnings and errors. `start` \
     with `link` attaches the session to a debug build running in its window instead. A failed \
     answer is an error result with a `code` (`SH0001`): branch on it, and `explain` says what \
     it means. Before guessing a type's, a function's or a file's name, call `docs` (`query`: \
@@ -155,6 +158,12 @@ pub struct Server<'a> {
     /// Whether its own workspace's calls go to a fresh server of it: the
     /// engine moved under it.
     restarted: bool,
+    /// The session's run: it rises by one at each `start` and `reset`, and
+    /// every session answer says it (a host starts afresh each `start`, so
+    /// the server counts).
+    run: u32,
+    /// The frames the session's last answer said it had run.
+    frames: Option<u32>,
     /// The tasks of the process, and the calls that wait on their hosts or
     /// on another server.
     tasks: Tasks<Work<'a>>,
@@ -389,6 +398,8 @@ impl<'a> Server<'a> {
             listing: None,
             tools: tools(),
             restarted: false,
+            run: 0,
+            frames: None,
             tasks: Tasks::default(),
             now: SystemTime::now,
         }
@@ -1149,6 +1160,8 @@ impl<'a> Server<'a> {
             if answer["ok"] == true || !answer["result"].is_null() {
                 self.game = Some(pending.host);
                 self.command = pending.command;
+                self.run += 1;
+                self.stamp(&mut answer);
             }
             if let Some(list) = answer["limits"].as_array_mut() {
                 list.extend(pending.limits.into_iter().map(Value::String));
@@ -1271,6 +1284,10 @@ impl<'a> Server<'a> {
                 return answered(failed(op, codes::WRONG_ARGUMENTS, error));
             }
             let (attached, mut answer) = Attached::start(to);
+            if attached.is_some() {
+                self.run += 1;
+                self.stamp(&mut answer);
+            }
             self.attached = attached;
             if let Some(list) = answer["limits"].as_array_mut() {
                 list.extend(limits.into_iter().map(Value::String));
@@ -1311,6 +1328,51 @@ impl<'a> Server<'a> {
     /// while `start`'s task builds it, which the answer names.
     fn in_session(&mut self, op: Op, arguments: Value) -> (Value, Option<String>) {
         self.advance();
+        let (mut answer, png) = self.in_session_answer(op, arguments);
+        if op == Op::Reset && answer["result"].is_object() {
+            self.run += 1;
+        }
+        // `stop` answers only the frames: the session is over.
+        if op != Op::Stop {
+            self.stamp(&mut answer);
+        }
+        (answer, png)
+    }
+
+    /// `answer`'s result (a session answer's) with the session's `run`,
+    /// its frames kept as the session's last.
+    fn stamp(&mut self, answer: &mut Value) {
+        if let Some(result) = answer["result"].as_object_mut() {
+            result.insert("run".to_owned(), json!(self.run));
+            if let Some(frames) = result.get("frames").and_then(Value::as_u64) {
+                self.frames = u32::try_from(frames).ok();
+            }
+        }
+    }
+
+    /// The refusal of `op`'s call with `arguments` when it `expect`s a run
+    /// the session isn't on: checked here, since the host starts afresh at
+    /// each `start` (the host checks the frame).
+    fn moved(&self, op: Op, arguments: &Value) -> Option<Value> {
+        if !matches!(op, Op::Step | Op::FramePng) {
+            return None;
+        }
+        let expect: Expect = serde_json::from_value(arguments.get("expect")?.clone()).ok()?;
+        let run = expect.run?;
+        (run != self.run).then(|| {
+            let error = super::news::moved_error(&expect, Some(self.run), self.frames);
+            failed(op, codes::SESSION_MOVED, error)
+        })
+    }
+
+    /// Session tool `op`'s answer to `arguments`, and its picture, before
+    /// the server stamps it.
+    fn in_session_answer(&mut self, op: Op, arguments: Value) -> (Value, Option<String>) {
+        if (self.game.is_some() || self.attached.is_some())
+            && let Some(refused) = self.moved(op, &arguments)
+        {
+            return (refused, None);
+        }
         if let Some(attached) = self.attached.as_mut() {
             let answered = attached.call(op, arguments);
             if attached.ended() {

@@ -75,9 +75,11 @@ None.
 - **Either order with 3469:** if 3469 is done, `until`, `expect`
   and `watch` work over the link on this scene, counting the build's
   frames; if not, nothing to do (3469 is told so).
-- **Either order with 3467:** if 3467 is done, the attached
-  session's `answer: "new"` covers scene, events and sounds; if not,
-  nothing to do.
+- **From 3467 (done):** the attached session's `answer: "new"`
+  covers only the log (`Attached::take_log`,
+  `crates/cli/src/mcp/attached.rs`). With the scene, events and sounds
+  over the link, it covers them as the headless session does, through
+  the same `Carried` (`crates/cli/src/mcp/news.rs`).
 - An ADR amending ADR-0047's consequences: the link reads the game's
   scene, events and sounds, still never changes anything.
 - Docs: `docs/contract.md` (*Attaching to a running build*, the table

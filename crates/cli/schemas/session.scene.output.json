@@ -51,7 +51,7 @@
       "description": "What it found or made; absent when it could not run.",
       "anyOf": [
         {
-          "$ref": "#/$defs/SceneOutput"
+          "$ref": "#/$defs/SessionSceneOutput"
         },
         {
           "type": "null"
@@ -98,6 +98,76 @@
         "text"
       ]
     },
+    "PatchOp": {
+      "description": "One change of a JSON Patch (RFC 6902): what it does, at `path`, a JSON\nPointer (RFC 6901) into the value.",
+      "oneOf": [
+        {
+          "description": "A key added to an object, or a value added to an array at an index.",
+          "type": "object",
+          "properties": {
+            "op": {
+              "type": "string",
+              "const": "add"
+            },
+            "path": {
+              "description": "Where.",
+              "type": "string"
+            },
+            "value": {
+              "description": "The value added."
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "path",
+            "value"
+          ]
+        },
+        {
+          "description": "The key or the array's value at `path` removed.",
+          "type": "object",
+          "properties": {
+            "op": {
+              "type": "string",
+              "const": "remove"
+            },
+            "path": {
+              "description": "Where.",
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "path"
+          ]
+        },
+        {
+          "description": "The value at `path` replaced.",
+          "type": "object",
+          "properties": {
+            "op": {
+              "type": "string",
+              "const": "replace"
+            },
+            "path": {
+              "description": "Where.",
+              "type": "string"
+            },
+            "value": {
+              "description": "The value now."
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "path",
+            "value"
+          ]
+        }
+      ]
+    },
     "Scene": {
       "description": "The scene a stage shows, as text and as data.",
       "type": "object",
@@ -124,63 +194,6 @@
         "kind",
         "text",
         "data"
-      ]
-    },
-    "SceneOutput": {
-      "description": "What `scene` saw.",
-      "type": "object",
-      "properties": {
-        "frames": {
-          "description": "The frames run in all.",
-          "type": "integer",
-          "format": "uint32",
-          "minimum": 0
-        },
-        "log": {
-          "description": "The game's log, oldest first: its last lines.",
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/LogEntry"
-          }
-        },
-        "scene": {
-          "description": "The scene, if a stage is open; left out with `path` or `shape`,\nwhich answer what was asked instead.",
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Scene"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "session": {
-          "description": "How far the session record played, with `session`.",
-          "anyOf": [
-            {
-              "$ref": "#/$defs/SessionPlayed"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "shape": {
-          "description": "With `shape`, the JSON Schema of the scene's data in serialize mode,\nif the game gave one (`Scene::with_data`)."
-        },
-        "top_screen": {
-          "description": "The top screen's name.",
-          "type": "string"
-        },
-        "value": {
-          "description": "With `path`, the value at that pointer in the scene's data."
-        }
-      },
-      "additionalProperties": false,
-      "required": [
-        "frames",
-        "top_screen",
-        "log"
       ]
     },
     "SessionDifference": {
@@ -246,6 +259,109 @@
         "file",
         "frames",
         "of"
+      ]
+    },
+    "SessionSceneOutput": {
+      "description": "What the session's `scene` saw: one-off `scene`'s answer; with\n`answer: \"new\"`, the scene as the changes from the last one carried,\nand only the log's new lines.",
+      "type": "object",
+      "properties": {
+        "frames": {
+          "description": "The frames run in all.",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "log": {
+          "description": "The game's log, oldest first: its last lines (with `answer: \"new\"`,\nthose since the last answer that carried it).",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LogEntry"
+          }
+        },
+        "new_problems": {
+          "description": "The warnings and errors in the log since the last answer that\ncarried it: the limits name the first.",
+          "type": "integer",
+          "format": "uint32",
+          "default": 0,
+          "minimum": 0
+        },
+        "run": {
+          "description": "The session's run: it rises by one at each `start` and `reset`.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        },
+        "scene": {
+          "description": "The scene, null if no stage is open, or with `path` or `shape`,\nwhich answer what was asked instead. With `answer: \"new\"`, left out\nwhen unchanged (`scene_unchanged`) or patched (`scene_patch`).",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Scene"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "scene_patch": {
+          "description": "With `answer: \"new\"`, the changes from the last scene's data an\nanswer carried, as RFC 6902 operations.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/PatchOp"
+          }
+        },
+        "scene_text": {
+          "description": "With `scene_patch`, the scene's text, if it changed.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "scene_unchanged": {
+          "description": "With `answer: \"new\"`, true when the scene is the last one an\nanswer carried.",
+          "type": "boolean"
+        },
+        "session": {
+          "description": "Null: a session's `scene` plays no record (`start` does).",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SessionPlayed"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "shape": {
+          "description": "With `shape`, the JSON Schema of the scene's data in serialize mode,\nif the game gave one."
+        },
+        "since": {
+          "description": "With `answer: \"new\"`, the frames run at the last answer that\ncarried the log.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        },
+        "top_screen": {
+          "description": "The top screen's name.",
+          "type": "string"
+        },
+        "value": {
+          "description": "With `path`, the value at that pointer in the scene's data."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "frames",
+        "top_screen",
+        "log"
       ]
     }
   }

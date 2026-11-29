@@ -97,9 +97,8 @@ None.
   build's; if not, nothing to do (3474 adds it).
 - **Either order with 2357:** if 2357 is done, `try` (its amendment)
   takes `until`, `expect` and `watch` too; if not, nothing to do.
-- **Either order with 3467:** if 3467 is done, `answer: "new"`
-  leaves `watched` and `expected` as they are (they are this step's);
-  if not, nothing to do.
+- **From 3467 (done):** `answer: "new"` (`crates/cli/src/mcp/news.rs`)
+  leaves `watched` and `expected` as they are (they are this step's).
 - Docs: `docs/contract.md` (a *Conditions* section, the inputs), the
   `shuyi-test` and `shuyi-debug-replay` skills (wait for a state, never
   guess frames; watch the value that jitters), the book's *Tools for

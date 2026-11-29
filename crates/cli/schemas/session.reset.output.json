@@ -194,6 +194,13 @@
           "description": "The running build's game, its window's title, when attached over\nthe link; empty when started headless.",
           "type": "string"
         },
+        "new_problems": {
+          "description": "The warnings and errors in the log since the last answer that\ncarried it: the limits name the first.",
+          "type": "integer",
+          "format": "uint32",
+          "default": 0,
+          "minimum": 0
+        },
         "options": {
           "description": "The start options the game offers.",
           "type": "array",
@@ -204,6 +211,15 @@
         "project": {
           "description": "The game's folder; empty when attached over the link.",
           "type": "string"
+        },
+        "run": {
+          "description": "The session's run: it rises by one at each `start` and `reset`.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
         },
         "screens": {
           "description": "The open screens, bottom first.",

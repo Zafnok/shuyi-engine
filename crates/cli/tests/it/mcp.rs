@@ -15,6 +15,7 @@ use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 
 use serde_json::{Value, json};
 use shuyi_cli::codec::decode_png;
+use shuyi_cli::contract::diff::{PatchOp, apply};
 use shuyi_cli::toy::link::{LinkHost, TOKEN};
 use shuyi_ui::perf::PerfLine;
 
@@ -225,6 +226,7 @@ fn an_agent_starts_hello_grid_steps_into_the_stage_and_looks_at_it() {
     let after = client.call("scene", &json!({}));
     assert_eq!(after["structuredContent"]["code"], "SH0002");
 
+    answer_only_whats_new(&mut client);
     attach_to_a_running_build(&mut client);
 
     client.stdin = None;
@@ -289,6 +291,92 @@ fn start_from_the_golden_session(client: &mut Client) {
     assert_eq!(scene(client), first);
     let ended = client.call("stop", &json!({}));
     assert_eq!(ended["isError"], false, "{ended}");
+}
+
+/// A step of your piece one tile `dir` on Hello, Grid's stage (pick it
+/// up, steer, send it, and frames for the walk and the foe's move), with
+/// `answer: "new"`: its answer's result.
+fn moved(client: &mut Client, dir: &str) -> Value {
+    let script = json!({ "steps": [{ "act": "Confirm" }, { "act": dir }, { "act": "Confirm" }] });
+    let stepped = client.call(
+        "step",
+        &json!({ "script": script, "frames": 40, "answer": "new" }),
+    );
+    assert_eq!(stepped["isError"], false, "{stepped}");
+    stepped["structuredContent"]["result"].clone()
+}
+
+/// Hello, Grid's stage, stepped with `answer: "new"`: each answer only
+/// what is new, its scene patched from the last, every patch in turn
+/// making the first answer's data into the scene's; then a reset, and a
+/// step that expects the run before it, refused.
+fn answer_only_whats_new(client: &mut Client) {
+    let start = json!([{ "flag": "--stage" }, { "flag": "--seed", "value": "0" }]);
+    let started = client.call(
+        "start",
+        &json!({ "project": "examples/hello-grid", "start": start }),
+    );
+    assert_eq!(started["isError"], false, "{started}");
+    let run = started["structuredContent"]["result"]["run"].clone();
+    assert!(run.as_u64() > Some(0), "{started}");
+    let first = moved(client, "Right");
+    let mut data = first["scene"]["data"].clone();
+    assert_eq!(data["hero"], json!({ "x": 2, "y": 8 }), "{first}");
+    assert!(first["events"].as_array().is_some_and(|e| !e.is_empty()));
+    let second = moved(client, "Up");
+    // Only the second move's events: none the first answered.
+    let count = |answer: &Value| answer["events"].as_array().map_or(0, Vec::len);
+    assert!(count(&second) > 0, "{second}");
+    let all = client.call("events", &json!({}));
+    let all = &all["structuredContent"]["result"];
+    assert_eq!(count(all), count(&first) + count(&second), "{all}");
+    assert_eq!(second["modules"], json!([]), "{second}");
+    assert_eq!(second["since"], first["frames"], "{second}");
+    assert!(second.get("scene").is_none(), "{second}");
+    let patch = second["scene_patch"]
+        .as_array()
+        .cloned()
+        .unwrap_or_default();
+    assert!(
+        patch.contains(&json!({ "op": "replace", "path": "/hero/y", "value": 7 })),
+        "{patch:?}"
+    );
+    let patched = |data: &mut Value, answer: &Value| {
+        let patch: Vec<PatchOp> =
+            serde_json::from_value(answer["scene_patch"].clone()).unwrap_or_default();
+        apply(data, &patch).unwrap_or_else(|e| panic!("{e}: {answer}"));
+    };
+    patched(&mut data, &second);
+    // A step of no frames: nothing changed.
+    let still = client.call("step", &json!({ "answer": "new" }));
+    let result = &still["structuredContent"]["result"];
+    assert_eq!(
+        (&result["scene_unchanged"], &result["frame_unchanged"]),
+        (&json!(true), &json!(true)),
+        "{still}"
+    );
+    // Twenty steps more, every patch played in turn: the scene's data.
+    for dir in ["Up", "Up", "Right", "Left", "Down"]
+        .iter()
+        .cycle()
+        .take(20)
+    {
+        let answer = moved(client, dir);
+        patched(&mut data, &answer);
+    }
+    let scene = client.call("scene", &json!({}));
+    assert_eq!(scene["structuredContent"]["result"]["scene"]["data"], data);
+    // A plan read before a reset plays nothing.
+    let frames = scene["structuredContent"]["result"]["frames"].clone();
+    client.call("reset", &json!({}));
+    let stale = client.call(
+        "step",
+        &json!({ "frames": 5, "expect": { "run": run, "frame": frames } }),
+    );
+    assert_eq!(stale["structuredContent"]["code"], "SH0009", "{stale}");
+    let after = client.call("scene", &json!({}));
+    assert_eq!(after["structuredContent"]["result"]["frames"], 0, "{after}");
+    client.call("stop", &json!({}));
 }
 
 /// The records' frames in `perf`'s answer.
