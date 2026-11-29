@@ -164,8 +164,32 @@ its workflows' artifacts are anyone's. So:
   packages, which publish them inside the program anyway;
 - no job that checks them out caches `target/`: its `rust-cache` step
   keeps `cache-targets` false when the private files' action is there,
-  and any other cache waits on the same guard. A pull request's run may
+  or only restores (`save-if: false`) what a job without them saved, and
+  any other cache waits on the same guard. A pull request's run may
   restore its base branch's caches.
+
+`cargo shuyi check-leaks` checks that no tracked file quotes them, and
+the game's CI runs it:
+
+```bash
+cargo shuyi check-leaks
+```
+
+It reads every line of the private scripts (`.dlg`: a caption, a speech,
+a narration, a reply) and every row of the private maps (`.map`) under
+the checkout's folders, and fails on a tracked file holding 7 words in a
+row of a line (case, punctuation and line breaks aside, so a line wrapped
+in a snapshot's text box is found), a whole short line of 4 words or more
+as written, or a map row of 12 characters with three kinds of tile. A
+`{token}` splits a line into parts looked for apart. `tickets/` isn't
+searched, but a `README.md` is wherever it is.
+
+It names places only (`README.md:3 quotes private/files/dialogue/gate.dlg:3`),
+never the text, because CI's logs are public. Fix a quote by reading the
+line from the private files, or by testing made-up ones; never copy it.
+`shuyi.ron`'s `private_assets.leaks` holds its rules, each with a
+default: `phrase` (7), `short` (4), `row` (12) and `unsearched`
+(`["tickets/"]`).
 
 A failing test's log may quote a line of a private file. That is the
 price of testing the real files: keep it to what the failure needs.

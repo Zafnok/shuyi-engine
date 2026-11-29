@@ -68,10 +68,9 @@ None.
   their arrows, the question's box and answers, the name grid's cells,
   the layout picker's panels): they move onto the helpers with the rest,
   each `hit_at` test unchanged.
-- **Either order with 2418:** if 2418 is done, move the hit areas it
-  added to the profiles and key bindings painters onto the helpers with
-  the rest, each `hit_at` test unchanged; if not, nothing to do (2418
-  records them at the helpers, its clause says so).
+- **From 2418 (done):** it added hit areas to the profiles and key
+  bindings painters, at each painter's own code: move them onto the
+  helpers with the rest, each `hit_at` test unchanged.
 
 **Out (do not do):**
 - Moving profiles' `paint_actions` onto `menu::glyph::paint_with`: its

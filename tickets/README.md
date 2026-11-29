@@ -170,7 +170,7 @@ CI reads the ticket a PR is for from its **title** first, then its branch
 
 | Title | The PR | What CI checks |
 | ----- | ------ | -------------- |
-| `[NNNN] …` | ticket NNNN's work | NNNN is in `done/`; its `Follow-ups:`, `Breaking:` and `Book:` lines |
+| `[NNNN] …` | ticket NNNN's work | NNNN is in `done/`; its `Follow-ups:`, `Breaking:` and `Book:` lines, and a bug's `Guard:` line |
 | `Ticket NNNN: …`, `Tickets NNNN, MMMM and KKKK: …` (a range `NNNN-MMMM` too) | writes or edits tickets only | it changes only `tickets/`, `docs/ROADMAP.md` and `docs/decisions.md`, and each named ticket is in `open/` |
 | `Game NNNN: …` | a game ticket's small change (the `write-ticket` skill) | it neither breaks nor adds to the public API |
 | `Post: …` | a post for the website's News, by hand or with the `write-post` skill (ticket 2805) | it changes only `site/content/news/` and `THIRD_PARTY_ASSETS.md` |

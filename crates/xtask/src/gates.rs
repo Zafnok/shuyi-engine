@@ -320,6 +320,10 @@ pub const GATES: &[Gate] = &[
             "record a step's edit: cargo xtask tutorial-steps --record NN, or make the steps from the source again: --write (the run-gates skill, \"The tutorial's steps\")",
         )
         .steps(&["cargo xtask tutorial-steps --check"]),
+    // A crate's copy of the workspace's lints (ticket 3261).
+    gate("lint copy", "layers", CODE)
+        .fast(Fast::Yes)
+        .steps(&["cargo xtask lint-copy"]),
     gate("tickets' checks", "tickets", Filter::Always).steps(&[
         "cargo xtask check-links",
         "cargo xtask changelog >null",
@@ -1608,11 +1612,18 @@ mod tests {
     fn fast_runs_the_quick_gates_and_the_lint_only_on_rust() {
         assert_eq!(
             running(&["crates/core/src/lib.rs"], true),
-            ["fmt", "typos", "ticket-lint", "engine lint", "imports"]
+            [
+                "fmt",
+                "typos",
+                "ticket-lint",
+                "engine lint",
+                "imports",
+                "lint copy"
+            ]
         );
         assert_eq!(
             running(&["crates/core/Cargo.toml"], true),
-            ["fmt", "typos", "ticket-lint", "imports"]
+            ["fmt", "typos", "ticket-lint", "imports", "lint copy"]
         );
         assert_eq!(running(&["docs/x.md"], true), ["typos", "ticket-lint"]);
     }

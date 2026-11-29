@@ -832,5 +832,13 @@ pub(crate) mod device {
 "##,
             with: "",
         ),
+        // Ticket 3261: the sound output crate's own lints, which lint-copy allows.
+        Replace(
+            file: "crates/xtask/src/lint_copy.rs",
+            find: r##"    ("shuyi-sound-out", "clippy", "undocumented_unsafe_blocks"),
+    ("shuyi-sound-out", "rust", "unsafe_code"),
+"##,
+            with: "",
+        ),
     ],
 )

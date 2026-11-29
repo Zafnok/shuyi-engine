@@ -370,6 +370,7 @@ mod tests {
             no_access: "Only the team can read this private repository; without it the \
                         game runs with the public placeholders."
                 .to_owned(),
+            leaks: crate::project::Leaks::default(),
         }
     }
 
