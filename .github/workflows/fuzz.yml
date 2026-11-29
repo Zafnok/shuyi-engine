@@ -135,11 +135,21 @@ jobs:
         run: >
           cargo +"$FUZZ_TOOLCHAIN" fuzz run "$TARGET" "fuzz/corpus/$TARGET" --
           -max_total_time="$SECONDS_TO_RUN" $LIBFUZZER_LIMITS
+      # cargo-fuzz 0.13.2's `cmin` exits 0 when libFuzzer fails (it prints
+      # "Failed to minimize corpus" and keeps the corpus as it was): that
+      # line fails the step, so a crash while merging is a crash, and the
+      # corpus isn't saved.
       - name: Minimize the corpus
         if: github.event_name != 'pull_request'
-        run: >
-          cargo +"$FUZZ_TOOLCHAIN" fuzz cmin "$TARGET" "fuzz/corpus/$TARGET" --
-          $LIBFUZZER_LIMITS
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/cmin.log"
+          cargo +"$FUZZ_TOOLCHAIN" fuzz cmin "$TARGET" "fuzz/corpus/$TARGET" -- \
+            $LIBFUZZER_LIMITS 2>&1 | tee "$log"
+          if grep -q '^Failed to minimize corpus' "$log"; then
+            echo "::error::cargo fuzz cmin failed to minimize the corpus"
+            exit 1
+          fi
       # A pull request's run never saves: only the weekly corpus is kept.
       - name: Save the corpus
         if: github.event_name != 'pull_request'

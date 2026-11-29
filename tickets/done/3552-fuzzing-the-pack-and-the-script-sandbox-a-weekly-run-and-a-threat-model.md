@@ -222,6 +222,10 @@ at `873b44ff`:
   run on the PR fuzzed its 60 seconds clean, then AddressSanitizer's own
   check at exit reported the engine's deliberate leaks (66 bytes) as a
   crash, which libFuzzer's `-detect_leaks=0` doesn't cover.
+- The weekly run's `cmin` step fails on cargo-fuzz's `Failed to minimize
+  corpus` line: 0.13.2 prints it when libFuzzer fails, then exits 0
+  (`project.rs`), which would have saved the corpus and skipped the crash
+  upload (a review comment on the PR).
 - For the mutants job: `fuzz::pack` returns how many files it walked and
   `fuzz::script` whether the text compiled (the targets drop both, as
   `formats`' does); `planned` drops its `body > 0` guard, which no input
