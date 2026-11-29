@@ -50,7 +50,6 @@ pub mod check;
 pub mod cli;
 pub mod codes;
 pub mod crash;
-pub mod diff;
 pub mod docs;
 pub mod doctor;
 pub mod explain;

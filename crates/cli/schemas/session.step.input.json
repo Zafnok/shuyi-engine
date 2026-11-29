@@ -47,7 +47,7 @@
           "const": "all"
         },
         {
-          "description": "Only what is new: the events, sounds and log lines since the last\nanswer that carried them; the scene as the changes from the last\none carried (`scene_patch`), or left out unchanged; the frame left\nout unchanged; no modules.",
+          "description": "Only what is new: the events, sounds and log lines since the last\nanswer that carried them; the scene and the frame marked unchanged\nwhen they are the last ones carried; no modules.",
           "type": "string",
           "const": "new"
         }

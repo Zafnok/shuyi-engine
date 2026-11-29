@@ -450,7 +450,6 @@ fn step(live: &mut Live, input: &StepInput) -> Answer<StepOutput> {
     let log_at = carried.take_log(game, &mut output.log, answering);
     let scene = carried.take_scene(std::mem::take(&mut output.scene).into_scene(), answering);
     (output.scene, output.scene_unchanged) = (scene.scene, scene.unchanged);
-    (output.scene_patch, output.scene_text) = (scene.patch, scene.text);
     let frame = std::mem::take(&mut output.frame);
     (output.frame, output.frame_unchanged) = carried.take_frame(frame, answering);
     output.new_problems = new_problems;
@@ -463,7 +462,7 @@ fn step(live: &mut Live, input: &StepInput) -> Answer<StepOutput> {
 }
 
 /// The session's `scene`, as one-off `scene` answers it, or with `answer:
-/// "new"` the scene as the changes from the last one carried and the
+/// "new"` the scene left out when it is the last one carried, and the
 /// log's new lines.
 fn scene(live: &mut Live, input: &SceneInput) -> Answer<SessionSceneOutput> {
     let game = &*live.game;
@@ -478,7 +477,6 @@ fn scene(live: &mut Live, input: &SceneInput) -> Answer<SessionSceneOutput> {
     if input.path.is_none() && !input.shape {
         let scene = carried.take_scene(std::mem::take(&mut output.scene).into_scene(), answering);
         (output.scene, output.scene_unchanged) = (scene.scene, scene.unchanged);
-        (output.scene_patch, output.scene_text) = (scene.patch, scene.text);
     }
     if answering == Answering::New {
         output.since = Some(log_at);

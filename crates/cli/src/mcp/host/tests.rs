@@ -653,7 +653,7 @@ fn a_step_with_answer_new_carries_only_what_is_new() {
         (&result["events"], &result["sounds"]),
         (&json!([]), &json!([]))
     );
-    for gone in ["scene", "dropped", "scene_patch"] {
+    for gone in ["scene", "dropped"] {
         assert!(!result.contains_key(gone), "{gone}: {second}");
     }
     assert_eq!(

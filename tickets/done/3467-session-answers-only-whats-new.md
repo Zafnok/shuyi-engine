@@ -156,13 +156,15 @@ a ticket of its own.
 
 - [x] On Hello, Grid from `--stage --seed 0`, two `step`s of one move
       each with `answer: "new"`: the second answer's events are only the
-      second move's, its `scene_patch` moves the hero by one tile, and it
-      has no `modules`.
+      second move's, ~~its `scene_patch` moves the hero by one tile~~
+      (not done: the patch is 3723's; its whole scene has the hero one
+      tile on), and it has no `modules` (they are empty: see the notes).
 - [x] A `step` of no frames after a `step` answers `scene_unchanged:
       true` and `frame_unchanged: true`.
-- [x] Applying each answer's `scene_patch` to the data of the first
+- [x] ~~Applying each answer's `scene_patch` to the data of the first
       answer, in order, gives the data a `scene` with `answer: "all"`
-      answers (a test over 20 seeded steps).
+      answers (a test over 20 seeded steps).~~ (not done: moved to 3723
+      with the patch)
 - [x] A `step` with `expect.run` from before a `reset` is refused with
       the new code and plays nothing (the next `scene` has the same
       frame).
@@ -192,28 +194,38 @@ a ticket of its own.
 `answer: "all" | "new"` (`"all"` by default). With `"new"` an answer
 carries only what came after the last answer that carried it: each
 kind has its own cursor in the host's `Live` (`Carried`,
-`crates/cli/src/mcp/news.rs`), the scene comes as `scene_patch` (RFC
-6902, `shuyi_cli::contract::diff::{json_patch, apply}`, a closed
-`PatchOp` of three) with `scene_text` when the text changed, or
-`scene_unchanged`, the frame as `frame_unchanged`, and `since` says the
-frames at the last answer. Every session answer but `stop`'s has `run`
-and `new_problems` (the log's new warnings and errors, the first named in
-`limits`). `step` and `frame_png` take `expect: { run, frame }`, refused
-with the new `SH0009` (`session-moved`, its row and page) naming both,
-nothing played. The attached session's `step` and `scene` take
-`answer: "new"` for the log. Docs: `docs/contract.md` (*What is new
-since the last answer*, the session table), the server's instructions,
-the tools' descriptions, the `shuyi-test` and `shuyi-debug-replay`
-skills, the book's *Tools for agents*. The schemas regenerated, their
-line in `versions.json`; `cargo xtask contract` finds no break, so the
-contract stays 62.
+`crates/cli/src/mcp/news.rs`; the events of frames and the game's own
+apart, the sounds, the dropped plays, the log's lines with the dropped
+ones counted), `since` says the frames at that last answer, the scene is
+left out with `scene_unchanged` when it is the last one carried, the
+frame is `""` with `frame_unchanged`, and `modules` is empty. Every
+session answer but `stop`'s has `run` and `new_problems` (the log's new
+warnings and errors since the last answer that carried the log, the
+first named in `limits`). `step` and `frame_png` take `expect: { run,
+frame }`, refused with the new `SH0009` (`session-moved`, its row and
+page) naming both, nothing played. The attached session's `step` and
+`scene` take `answer: "new"` for the log. Docs: `docs/contract.md`
+(*What is new since the last answer*, the session table), the server's
+instructions, the tools' descriptions, the `shuyi-test` and
+`shuyi-debug-replay` skills, the book's *Tools for agents*. The schemas
+regenerated, their line in `versions.json`; `cargo xtask contract` finds
+no break, so the contract stays 62.
 
 Checked on Hello, Grid through this session's MCP tools (`start
 --stage --seed 0`, two `step`s with `answer: "new"`): the second answered
-only its sound, `scene_patch` and `scene_text`, `since: 2`, no log.
+only its own sound, `since: 2` and an empty log. The integration test
+(`answer_only_whats_new`, `crates/cli/tests/it/mcp.rs`) moves the hero
+twice: the second answer's events are the second move's alone (the
+`events` tool's `all` count is the sum), its scene has the hero one tile
+up, a step of no frames answers both unchanged, and a step expecting the
+run before a `reset` answers `SH0009`, the frame still 0.
 
 **Deviations:**
 
+- **The patch is split off to 3723**, at the ticket's own split valve:
+  the PR passed 2,000 counted lines with it. A changed scene is answered
+  whole here; `diff.rs` and `scene_patch` (and the criterion of 20
+  patched steps) are 3723's, its draft in this PR's first commit.
 - **`run` is the server's** (`Server::run`, `crates/cli/src/mcp/server.rs`):
   each `start` launches a fresh game tool program, so a count in the host
   would start at 1 each time. The server stamps every session answer's
@@ -233,12 +245,16 @@ only its sound, `scene_patch` and `scene_text`, `since: 2`, no log.
   that carried the events and the last that carried the log (a `scene`
   carries only the log).
 - Over the link, `scene` takes `answer: "new"` too, for its log.
+- The scene as a session answer shows it is `mcp::ShownScene` (left out,
+  null, whole), a closed enum: clippy refuses an `Option<Option<_>>`.
 - `StepInput`, `FramePngInput`, `EventsOutput` and `FramePngOutput` grew,
   so they moved under ADR-0039 (`#[non_exhaustive]`, out of
   `tools/exhaustive.ron`'s `open` list): the `Breaking:` line below.
 - No ADR: the ticket sets the design, and the deviations are above.
 
-Follow-ups: none
+Follow-ups: 3723
+
+Size: 1,614 counted lines, after the ticket's own valve split the patch off (3723) at 2,034. What is left is one change to the same answers: the cursors, `run`, `expect` and the doorbell each add fields to the same five session answers, their schemas and the same paths of `host.rs`, `attached.rs` and `server.rs`, and `new_problems` is moved on by the log cursor itself.
 
 Book: `site/content/learn/book/tools-for-agents.md` says how an agent
 steps with `answer: "new"` and `expect`, and what `new_problems` is.

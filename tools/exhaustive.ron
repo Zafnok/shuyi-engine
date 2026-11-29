@@ -338,8 +338,7 @@
                 "shuyi_cli::project::CopyOut", "shuyi_cli::template::Answers", "shuyi_cli::toy::ToyTools",
             ],
             closed: [
-                "shuyi_cli::contract::diff::PatchOp", "shuyi_cli::contract::export::Ci",
-                "shuyi_cli::contract::target::Level", "shuyi_cli::export::InCi",
+                "shuyi_cli::contract::export::Ci", "shuyi_cli::contract::target::Level", "shuyi_cli::export::InCi",
                 "shuyi_cli::export::disclosure::Panic", "shuyi_cli::mcp::ShownScene", "shuyi_cli::prelude::Level",
                 "shuyi_cli::private_assets::Mode",
                 "shuyi_cli::project::WasmOptRule", "shuyi_cli::template::Pick", "shuyi_cli::template::When",

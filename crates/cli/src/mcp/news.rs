@@ -7,7 +7,6 @@
 //! Every answer that carries a kind moves its cursor on, whatever its
 //! `answer`: what an `all` answer carried is not new to the next one.
 
-use crate::contract::diff::{PatchOp, json_patch};
 use crate::contract::session::{Dropped, Event, LogEntry, Scene, Session, Sound};
 use crate::contract::{Answer, codes};
 
@@ -38,18 +37,13 @@ pub(crate) struct Carried {
     frame: Option<String>,
 }
 
-/// The scene as an answer carries it: whole, left out unchanged, or
-/// patched.
+/// The scene as an answer carries it: whole, or left out unchanged.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub(crate) struct SceneNews {
     /// The scene, whole, null, or left out.
     pub(crate) scene: ShownScene,
     /// Whether it is the last one carried.
     pub(crate) unchanged: bool,
-    /// The changes from the last one's data.
-    pub(crate) patch: Option<Vec<PatchOp>>,
-    /// With a patch, its text if it changed.
-    pub(crate) text: Option<String>,
 }
 
 /// The game's log's lines since the first: the dropped and those kept.
@@ -154,29 +148,21 @@ impl Carried {
                 ..SceneNews::default()
             };
         }
-        let unchanged = SceneNews {
-            unchanged: true,
-            ..SceneNews::default()
+        let same = |was: &Scene, now: &Scene| {
+            (&was.screen, &was.kind, &was.text, &was.data)
+                == (&now.screen, &now.kind, &now.text, &now.data)
         };
-        match (last, now) {
-            (ShownScene::None, None) => unchanged,
-            (ShownScene::Whole(was), Some(now))
-                if (&was.screen, &was.kind) == (&now.screen, &now.kind) =>
-            {
-                if was.data == now.data && was.text == now.text {
-                    return unchanged;
-                }
-                SceneNews {
-                    patch: Some(json_patch(&was.data, &now.data)),
-                    text: (was.text != now.text).then_some(now.text),
-                    ..SceneNews::default()
-                }
-            }
-            (_, now) => SceneNews {
-                scene: ShownScene::of(now),
-                ..SceneNews::default()
-            },
-        }
+        let unchanged = match (&last, &now) {
+            (ShownScene::None, None) => true,
+            (ShownScene::Whole(was), Some(now)) => same(was, now),
+            _ => false,
+        };
+        let scene = if unchanged {
+            ShownScene::LeftOut
+        } else {
+            ShownScene::of(now)
+        };
+        SceneNews { scene, unchanged }
     }
 
     /// The frame's text `now` as an answer `answering` carries it (empty

@@ -15,7 +15,6 @@ use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 
 use serde_json::{Value, json};
 use shuyi_cli::codec::decode_png;
-use shuyi_cli::contract::diff::{PatchOp, apply};
 use shuyi_cli::toy::link::{LinkHost, TOKEN};
 use shuyi_ui::perf::PerfLine;
 
@@ -307,9 +306,9 @@ fn moved(client: &mut Client, dir: &str) -> Value {
 }
 
 /// Hello, Grid's stage, stepped with `answer: "new"`: each answer only
-/// what is new, its scene patched from the last, every patch in turn
-/// making the first answer's data into the scene's; then a reset, and a
-/// step that expects the run before it, refused.
+/// what is new, the scene whole when it changed and marked when it
+/// didn't; then a reset, and a step that expects the run before it,
+/// refused.
 fn answer_only_whats_new(client: &mut Client) {
     let start = json!([{ "flag": "--stage" }, { "flag": "--seed", "value": "0" }]);
     let started = client.call(
@@ -320,8 +319,11 @@ fn answer_only_whats_new(client: &mut Client) {
     let run = started["structuredContent"]["result"]["run"].clone();
     assert!(run.as_u64() > Some(0), "{started}");
     let first = moved(client, "Right");
-    let mut data = first["scene"]["data"].clone();
-    assert_eq!(data["hero"], json!({ "x": 2, "y": 8 }), "{first}");
+    assert_eq!(
+        first["scene"]["data"]["hero"],
+        json!({ "x": 2, "y": 8 }),
+        "{first}"
+    );
     assert!(first["events"].as_array().is_some_and(|e| !e.is_empty()));
     let second = moved(client, "Up");
     // Only the second move's events: none the first answered.
@@ -332,21 +334,8 @@ fn answer_only_whats_new(client: &mut Client) {
     assert_eq!(count(all), count(&first) + count(&second), "{all}");
     assert_eq!(second["modules"], json!([]), "{second}");
     assert_eq!(second["since"], first["frames"], "{second}");
-    assert!(second.get("scene").is_none(), "{second}");
-    let patch = second["scene_patch"]
-        .as_array()
-        .cloned()
-        .unwrap_or_default();
-    assert!(
-        patch.contains(&json!({ "op": "replace", "path": "/hero/y", "value": 7 })),
-        "{patch:?}"
-    );
-    let patched = |data: &mut Value, answer: &Value| {
-        let patch: Vec<PatchOp> =
-            serde_json::from_value(answer["scene_patch"].clone()).unwrap_or_default();
-        apply(data, &patch).unwrap_or_else(|e| panic!("{e}: {answer}"));
-    };
-    patched(&mut data, &second);
+    let hero = &second["scene"]["data"]["hero"];
+    assert_eq!(hero, &json!({ "x": 2, "y": 7 }), "{second}");
     // A step of no frames: nothing changed.
     let still = client.call("step", &json!({ "answer": "new" }));
     let result = &still["structuredContent"]["result"];
@@ -355,17 +344,7 @@ fn answer_only_whats_new(client: &mut Client) {
         (&json!(true), &json!(true)),
         "{still}"
     );
-    // Twenty steps more, every patch played in turn: the scene's data.
-    for dir in ["Up", "Up", "Right", "Left", "Down"]
-        .iter()
-        .cycle()
-        .take(20)
-    {
-        let answer = moved(client, dir);
-        patched(&mut data, &answer);
-    }
     let scene = client.call("scene", &json!({}));
-    assert_eq!(scene["structuredContent"]["result"]["scene"]["data"], data);
     // A plan read before a reset plays nothing.
     let frames = scene["structuredContent"]["result"]["frames"].clone();
     client.call("reset", &json!({}));

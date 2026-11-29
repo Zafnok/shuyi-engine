@@ -98,76 +98,6 @@
         "text"
       ]
     },
-    "PatchOp": {
-      "description": "One change of a JSON Patch (RFC 6902): what it does, at `path`, a JSON\nPointer (RFC 6901) into the value.",
-      "oneOf": [
-        {
-          "description": "A key added to an object, or a value added to an array at an index.",
-          "type": "object",
-          "properties": {
-            "op": {
-              "type": "string",
-              "const": "add"
-            },
-            "path": {
-              "description": "Where.",
-              "type": "string"
-            },
-            "value": {
-              "description": "The value added."
-            }
-          },
-          "additionalProperties": false,
-          "required": [
-            "op",
-            "path",
-            "value"
-          ]
-        },
-        {
-          "description": "The key or the array's value at `path` removed.",
-          "type": "object",
-          "properties": {
-            "op": {
-              "type": "string",
-              "const": "remove"
-            },
-            "path": {
-              "description": "Where.",
-              "type": "string"
-            }
-          },
-          "additionalProperties": false,
-          "required": [
-            "op",
-            "path"
-          ]
-        },
-        {
-          "description": "The value at `path` replaced.",
-          "type": "object",
-          "properties": {
-            "op": {
-              "type": "string",
-              "const": "replace"
-            },
-            "path": {
-              "description": "Where.",
-              "type": "string"
-            },
-            "value": {
-              "description": "The value now."
-            }
-          },
-          "additionalProperties": false,
-          "required": [
-            "op",
-            "path",
-            "value"
-          ]
-        }
-      ]
-    },
     "Scene": {
       "description": "The scene a stage shows, as text and as data.",
       "type": "object",
@@ -262,7 +192,7 @@
       ]
     },
     "SessionSceneOutput": {
-      "description": "What the session's `scene` saw: one-off `scene`'s answer; with\n`answer: \"new\"`, the scene as the changes from the last one carried,\nand only the log's new lines.",
+      "description": "What the session's `scene` saw: one-off `scene`'s answer; with\n`answer: \"new\"`, the scene left out when it is the last one carried,\nand only the log's new lines.",
       "type": "object",
       "properties": {
         "frames": {
@@ -295,7 +225,7 @@
           "minimum": 0
         },
         "scene": {
-          "description": "The scene, null if no stage is open, or with `path` or `shape`,\nwhich answer what was asked instead. With `answer: \"new\"`, left out\nwhen unchanged (`scene_unchanged`) or patched (`scene_patch`).",
+          "description": "The scene, null if no stage is open, or with `path` or `shape`,\nwhich answer what was asked instead. With `answer: \"new\"`, left out\nwhen unchanged (`scene_unchanged`).",
           "anyOf": [
             {
               "$ref": "#/$defs/Scene"
@@ -303,23 +233,6 @@
             {
               "type": "null"
             }
-          ]
-        },
-        "scene_patch": {
-          "description": "With `answer: \"new\"`, the changes from the last scene's data an\nanswer carried, as RFC 6902 operations.",
-          "type": [
-            "array",
-            "null"
-          ],
-          "items": {
-            "$ref": "#/$defs/PatchOp"
-          }
-        },
-        "scene_text": {
-          "description": "With `scene_patch`, the scene's text, if it changed.",
-          "type": [
-            "string",
-            "null"
           ]
         },
         "scene_unchanged": {

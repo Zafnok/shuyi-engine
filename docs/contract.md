@@ -1566,16 +1566,10 @@ answer after one carries everything.
   cursor, and `since` says the frames at the last answer that carried
   them (for `step`, the earlier of the events' and the log's).
 - The scene, beside the last one an answer carried (`step`'s or
-  `scene`'s): left out with `scene_unchanged: true` when its data and
-  text are the same; on the same screen and of the same kind,
-  `scene_patch`, the changes from that data as RFC 6902 operations
-  (`{"op": "replace", "path": "/hero/x", "value": 3}`, `add`, `remove`:
-  objects key by key, arrays index by index, a longer or shorter array
-  added to or removed from at its end), with `scene_text` when its text
-  changed; otherwise the whole `scene` (`null` when none is open). A
-  client applies each answer's patch to the data it holds, in order
-  (`shuyi_cli::contract::diff::apply`). `scene` with `path` or `shape`
-  answers what it did.
+  `scene`'s): left out with `scene_unchanged: true` when its screen,
+  kind, text and data are the same; otherwise the whole `scene` (`null`
+  when none is open). `scene` with `path` or `shape` answers what it
+  did. (The changes alone, as an RFC 6902 patch, are ticket 3723.)
 - `step`'s `frame` is empty with `frame_unchanged: true` when it is the
   last `step` answer's, and its `modules` are empty (an `all` answer
   lists them).

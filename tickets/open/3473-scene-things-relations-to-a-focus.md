@@ -69,13 +69,12 @@ None.
 - **Either order with 3468:** if 3468 is done, each thing with a
   `rect` is a box (`thing`) and a `crop_to: {"thing": …}`; if not,
   nothing to do (3468 adds it).
-- **From 3467 (done):** `scene_patch` is the changes of the scene's
-  `data`, and `scene_text` its changed `text`
-  (`Carried::take_scene` in `crates/cli/src/mcp/news.rs`, which compares
-  the screen, kind, text and data). `things` and `relations` outside
-  `data` are compared there too: their changes patched as the data's
-  are, so the scene isn't answered `scene_unchanged` when only they
-  moved.
+- **From 3467 (done):** with `answer: "new"`, a scene is answered
+  `scene_unchanged` when its screen, kind, text and data are the last
+  one's (`Carried::take_scene` in `crates/cli/src/mcp/news.rs`).
+  `things` and `relations` outside `data` are compared there too, so the
+  scene isn't answered unchanged when only they moved. Its patch is
+  3723's, whose scope says what it does for them.
 - Docs: `docs/contract.md` (*The scene's data*: things and relations),
   the `shuyi-stage-grid` and `shuyi-screen` skills (name your things),
   the book's *Tools for agents*.

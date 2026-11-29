@@ -1,7 +1,6 @@
 use serde_json::{Value, json};
 
 use super::*;
-use crate::contract::diff::apply;
 use crate::frame_png::Script;
 
 /// A session whose log, events and sounds grow as it plays: each frame a
@@ -172,7 +171,7 @@ fn scene(screen: &str, text: &str, data: Value) -> Scene {
 }
 
 #[test]
-fn the_scene_is_whole_first_then_patched_unchanged_or_whole_again() {
+fn the_scene_is_whole_when_it_changed_and_left_out_when_it_didnt() {
     let mut carried = Carried::default();
     let first = scene("stage", "@.", json!({ "hero": { "x": 0 } }));
     let news = carried.take_scene(Some(first.clone()), Answering::New);
@@ -185,18 +184,13 @@ fn the_scene_is_whole_first_then_patched_unchanged_or_whole_again() {
             ..SceneNews::default()
         }
     );
-    // The hero moves: the data's change, and the text, which changed.
+    // The hero moves: the whole scene again; only the data changes too.
     let moved = scene("stage", ".@", json!({ "hero": { "x": 1 } }));
     let news = carried.take_scene(Some(moved.clone()), Answering::New);
-    assert!(news.scene.is_left_out());
-    assert_eq!(news.text.as_deref(), Some(".@"));
-    let mut data = first.data.clone();
-    apply(&mut data, news.patch.as_deref().unwrap_or_default()).unwrap();
-    assert_eq!(data, moved.data);
-    // Only the data changed: no text.
+    assert_eq!(news.scene, ShownScene::Whole(moved));
     let turned = scene("stage", ".@", json!({ "hero": { "x": 1 }, "turn": 2 }));
     let news = carried.take_scene(Some(turned.clone()), Answering::New);
-    assert_eq!((news.text, news.patch.map(|p| p.len())), (None, Some(1)));
+    assert_eq!(news.scene, ShownScene::Whole(turned.clone()));
     // Another screen's scene is whole; none is null, then unchanged.
     let other = scene("map", "#", json!(null));
     let news = carried.take_scene(Some(other.clone()), Answering::New);

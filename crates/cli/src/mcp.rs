@@ -63,7 +63,6 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
-use crate::contract::diff::PatchOp;
 use crate::contract::perf::PerfSummary;
 use crate::contract::run::{RunOutput, SceneOutput};
 use crate::contract::session::{
@@ -91,9 +90,8 @@ pub enum Answering {
     #[default]
     All,
     /// Only what is new: the events, sounds and log lines since the last
-    /// answer that carried them; the scene as the changes from the last
-    /// one carried (`scene_patch`), or left out unchanged; the frame left
-    /// out unchanged; no modules.
+    /// answer that carried them; the scene and the frame marked unchanged
+    /// when they are the last ones carried; no modules.
     New,
 }
 
@@ -125,7 +123,7 @@ pub struct SceneInput {
     pub path: Option<String>,
     /// Answer the JSON Schema of the scene's data, as the game derived it.
     pub shape: bool,
-    /// `new`: the scene as the changes from the last one an answer
+    /// `new`: the scene left out when it is the last one an answer
     /// carried, and only the log's new lines; `all` (the default): the
     /// whole scene and the log.
     pub answer: Answering,
@@ -283,8 +281,7 @@ pub struct StepOutput {
     /// The frame the game asked to quit in, if it did.
     pub quit: Option<u32>,
     /// The scene on screen, null if no stage is open. With `answer:
-    /// "new"`, left out when it is unchanged (`scene_unchanged`) or
-    /// changed only in its data and text (`scene_patch`).
+    /// "new"`, left out when it is unchanged (`scene_unchanged`).
     #[serde(default, skip_serializing_if = "ShownScene::is_left_out")]
     #[schemars(with = "Option<Scene>")]
     pub scene: ShownScene,
@@ -292,13 +289,6 @@ pub struct StepOutput {
     /// answer carried.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub scene_unchanged: bool,
-    /// With `answer: "new"`, the changes from the last scene's data an
-    /// answer carried, as RFC 6902 operations.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub scene_patch: Option<Vec<PatchOp>>,
-    /// With `scene_patch`, the scene's text, if it changed.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub scene_text: Option<String>,
     /// The last frame drawn, in the snapshot text format; with `answer:
     /// "new"`, empty when it is the last answer's (`frame_unchanged`).
     pub frame: String,
@@ -351,8 +341,6 @@ impl From<RunOutput> for StepOutput {
             quit: output.quit,
             scene: ShownScene::of(output.scene),
             scene_unchanged: false,
-            scene_patch: None,
-            scene_text: None,
             frame: output.frame,
             frame_unchanged: false,
             events: output.events,
@@ -370,7 +358,7 @@ impl From<RunOutput> for StepOutput {
 }
 
 /// What the session's `scene` saw: one-off `scene`'s answer; with
-/// `answer: "new"`, the scene as the changes from the last one carried,
+/// `answer: "new"`, the scene left out when it is the last one carried,
 /// and only the log's new lines.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -386,7 +374,7 @@ pub struct SessionSceneOutput {
     pub top_screen: String,
     /// The scene, null if no stage is open, or with `path` or `shape`,
     /// which answer what was asked instead. With `answer: "new"`, left out
-    /// when unchanged (`scene_unchanged`) or patched (`scene_patch`).
+    /// when unchanged (`scene_unchanged`).
     #[serde(default, skip_serializing_if = "ShownScene::is_left_out")]
     #[schemars(with = "Option<Scene>")]
     pub scene: ShownScene,
@@ -394,13 +382,6 @@ pub struct SessionSceneOutput {
     /// answer carried.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub scene_unchanged: bool,
-    /// With `answer: "new"`, the changes from the last scene's data an
-    /// answer carried, as RFC 6902 operations.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub scene_patch: Option<Vec<PatchOp>>,
-    /// With `scene_patch`, the scene's text, if it changed.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub scene_text: Option<String>,
     /// The game's log, oldest first: its last lines (with `answer: "new"`,
     /// those since the last answer that carried it).
     pub log: Vec<LogEntry>,
@@ -432,8 +413,6 @@ impl From<SceneOutput> for SessionSceneOutput {
             top_screen: output.top_screen,
             scene: ShownScene::of(output.scene),
             scene_unchanged: false,
-            scene_patch: None,
-            scene_text: None,
             log: output.log,
             session: output.session,
             value: output.value,
@@ -448,8 +427,7 @@ impl From<SceneOutput> for SessionSceneOutput {
 /// open) or whole.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub enum ShownScene {
-    /// Left out: none carried yet, or with `answer: "new"` unchanged or
-    /// patched.
+    /// Left out: none carried yet, or with `answer: "new"` unchanged.
     #[default]
     LeftOut,
     /// No stage is open: `null`.
@@ -814,7 +792,8 @@ fn description(op: Op, session: bool) -> &'static str {
             "The scene on screen in the session now (a stage's map and state), and the log. Not \
              ok when no stage is open. `path` (a JSON Pointer, `/hero/x`) answers one value of \
              its data instead, and `shape` its data's JSON Schema. With `answer: \"new\"`, the \
-             scene as the changes from the last one an answer carried, and the log's new lines."
+             scene left out when it is the last one an answer carried (`scene_unchanged`), and \
+             the log's new lines."
         }
         (Op::Replay, _) => REPLAY,
         (Op::Crash, _) => CRASH,
@@ -859,8 +838,8 @@ fn description(op: Op, session: bool) -> &'static str {
             "Play on in the session: a script of keys, pad buttons and waits, then `frames` idle \
              frames. Answers as `run` does, for everything since the start; with `answer: \
              \"new\"`, only what is new since the last answer: the events, sounds and log lines \
-             after it, the scene as `scene_patch` (RFC 6902) or `scene_unchanged`, the frame \
-             left out when unchanged. `expect` (`run` and `frame`, from an answer) refuses the \
+             after it, the scene and the frame marked `scene_unchanged` and `frame_unchanged` \
+             when they are the last ones. `expect` (`run` and `frame`, from an answer) refuses the \
              step, playing nothing, if the session moved since. Every answer has `run` and \
              `new_problems`, the log's new warnings and errors."
         }
