@@ -50,8 +50,9 @@ impl Directive for AnyDirective {
 
 /// The private lines and map rows, each with the place it comes from
 /// (`private/files/dialogue/ch01.dlg:72`), and the rules they are looked
-/// for by.
+/// for by. Build it with [`Sources::new`] or [`Sources::read`] (ADR-0039).
 #[derive(Debug)]
+#[non_exhaustive]
 pub struct Sources {
     /// [`Leaks::phrase`], [`Leaks::short`] and [`Leaks::row`].
     phrase: usize,
