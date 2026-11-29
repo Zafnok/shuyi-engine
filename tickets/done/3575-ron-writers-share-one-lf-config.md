@@ -110,5 +110,5 @@ Behaviour: shuyi-ui: profiles and player key files written on Windows end lines 
 Behaviour: shuyi-cli: `answers.ron` and the recipient ledger written on Windows end lines with `\n` (they were CRLF).
 Book: none, `pretty_config` is a helper for a writer of RON files, which no chapter of the book writes; the `shuyi-gates` skill names it where it talks about line endings.
 Skills: `shuyi-gates` names `shuyi::assets::ron::pretty_config()` under its line endings.
-Guard: `clippy.toml`'s `disallowed-methods` (`PrettyConfig::new`) and `disallowed-types` (`PrettyConfig`) refuse a bare config anywhere in the workspace; `the_pretty_config_ends_lines_with_lf_on_every_system` tests the one function.
+Guard: `clippy.toml`'s `disallowed-methods` (`PrettyConfig::new`) and `disallowed-types` (`PrettyConfig`) refuse every config built by naming it, anywhere in the workspace; `the_pretty_config_ends_lines_with_lf_on_every_system` tests the one function. Not covered: a bare `Default::default()` whose type is only inferred (`to_string_pretty(&value, Default::default())`), which names no type clippy can refuse; no writer here has that form.
 Follow-ups: none

@@ -105,10 +105,10 @@ fix the code. Never write it again blindly.
 
 ## When CI fails and this machine passes
 
-Most often an operating system's difference (paths, line endings: a
-RON file the game writes starts from `shuyi::assets::ron::pretty_config()`,
-whose lines end in `\n` on every system, where `ron`'s own config writes
-CRLF on Windows), the
+Most often an operating system's difference (paths, line endings: `ron`'s
+own config writes CRLF on Windows, so a RON file the game writes should
+start from `shuyi::assets::ron::pretty_config()`, whose lines end in `\n`
+on every system; a writer the game had before may still use `ron`'s), the
 Windows toolchain (on Windows with the GNU toolchain the game links with
 MSYS2's `gcc`: `cargo shuyi doctor` checks it), or a tool's version. Run
 the exact command from the failing job's log.
