@@ -22,6 +22,7 @@
 //!   the SDK into the game runs on;
 //! - [`report`]: the run report a game may turn on, of its start and its
 //!   speed, in the console.
+#![cfg_attr(docsrs, feature(doc_cfg))]
 #![no_std]
 
 extern crate alloc;

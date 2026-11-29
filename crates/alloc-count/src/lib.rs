@@ -49,6 +49,7 @@
 //! counts twice. The `global` counter has tags, in debug builds only; a
 //! [`CountingAlloc::new`] has none, and no header.
 
+#![cfg_attr(docsrs, feature(doc_cfg))]
 #![cfg_attr(not(feature = "std"), no_std)]
 // Counts are whole bytes (ADR-0032).
 #![deny(clippy::float_arithmetic)]

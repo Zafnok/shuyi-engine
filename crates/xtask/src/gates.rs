@@ -523,6 +523,7 @@ pub const GATES: &[Gate] = &[
         .ci_only("cargo llvm-cov and the SonarCloud scan"),
     gate("zizmor", "zizmor", CODE).ci_only("the zizmor action audits the workflows"),
     gate("api", "api", CRATES).ci_only("needs a nightly and two tools"),
+    gate("docs.rs", "docs-rs", CODE).ci_only("needs a nightly"),
     gate("sound parity", "sound-parity", Filter::Output("sound")).ci_only(
         "records the backend's output from PulseAudio, Chromium and a Windows runner",
     ),

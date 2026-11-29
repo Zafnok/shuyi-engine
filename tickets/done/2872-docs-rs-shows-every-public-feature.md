@@ -5,10 +5,10 @@ type: infra
 milestone: MVP
 model: sonnet-5 / gpt-6.1-terra
 effort: high
-status: todo
+status: done
 blocked_by: []
 nick_input: none
-completed:
+completed: 2026-11-28
 ---
 
 # 2872 — docs.rs shows every public feature, labelled, and CI builds each crate as docs.rs will
@@ -165,20 +165,20 @@ docs 80).
 
 ## Acceptance criteria
 
-- [ ] Each `API_CRATES` crate's `Cargo.toml` has a
+- [x] Each `API_CRATES` crate's `Cargo.toml` has a
       `[package.metadata.docs.rs]` whose features equal its entry, and a
       test fails when one differs. No list holds `in-house-sound`.
-- [ ] CI's `docs-rs` job documents every crate of `API_CRATES` with no
+- [x] CI's `docs-rs` job documents every crate of `API_CRATES` with no
       `[patch.crates-io]`, offline, on the pinned nightly, with
       `-D warnings`, and passes.
-- [ ] In the `docs-rs` job's output for shuyi-platform, `Harness` carries
+- [x] In the `docs-rs` job's output for shuyi-platform, `Harness` carries
       a label naming the `harness` feature.
-- [ ] `/api/` shows `shuyi_platform::harness` and `shuyi::script`.
-- [ ] `cargo xtask sound-parity give-up` passes, and so does CI's
+- [x] `/api/` shows `shuyi_platform::harness` and `shuyi::script`.
+- [x] `cargo xtask sound-parity give-up` passes, and so does CI's
       `sound-give-up` job.
-- [ ] The book's chapter is updated, or the completion notes have a
+- [x] The book's chapter is updated, or the completion notes have a
       `Book:` line saying why not.
-- [ ] All gates in the `run-gates` skill pass.
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -193,5 +193,83 @@ docs 80).
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done,
-deviations, follow-up tickets created, notes for Nick.)*
+What was done:
+
+- Every crate of `API_CRATES` has a `[package.metadata.docs.rs]` with its
+  entry's features, `rustdoc-args = ["--cfg", "docsrs"]` and
+  `targets = ["x86_64-unknown-linux-gnu"]`;
+  `each_crates_docs_rs_list_is_its_entry` (`api/tests.rs`) holds them.
+  Each crate root has `#![cfg_attr(docsrs, feature(doc_cfg))]`, and the
+  five `check-cfg` lists name `cfg(docsrs)`.
+- `cargo xtask docs-rs [<crate>...]` (`crates/xtask/src/docs_rs.rs`)
+  imitates docs.rs as the ticket's step 3 says, and CI's `docs-rs` job
+  runs it (the `docs.rs` gate, CI only). Each crate's manifest is
+  rewritten with `toml_edit` (the version `shuyi-cli` already locks, so no
+  new crate), which keeps its comments.
+- The three broken links are fixed: `mod@crate::golden`; `reference` as
+  plain text naming its feature; `PIECE`'s doc without the private link.
+- `pages.yml` builds `/api/` with `cargo xtask docs-rs --features-flag`.
+- The give-up: `footprint.ron` turns `shuyi-app`'s docs.rs list into its
+  API list after it and empties `LEFT_OUT`; the kept line joins `KEPT` and
+  the `sound-give-up` job's allowed lines.
+
+Evidence (on Windows, this branch):
+
+- `cargo xtask docs-rs`, every crate: ok, 3 min 23 s, on
+  `nightly-2026-08-16`. `Harness`'s page reads "Available on crate
+  features `harness` only" (`any(test, feature = "harness")` shows as the
+  feature alone). With `PIECE`'s old doc put back, `shuyi-ui` fails with
+  rustdoc's "public documentation for `PIECE` links to private item
+  `PIECE_RGB`", the crate named: the check finds what the default build
+  doesn't. A crate's copy resolves alone: shuyi-platform's lockfile went
+  from 288 packages to 68.
+- `cargo doc --workspace --no-deps --lib --locked --features
+  "$(cargo xtask docs-rs --features-flag)"`, as `pages.yml` now runs it,
+  passes: `target/doc/shuyi_platform/harness/` is there, and
+  `shuyi/index.html` lists `pub use shuyi_script as script`.
+- In a worktree of this branch, `cargo xtask sound-parity give-up --apply`
+  passed, the `sound-give-up` job's `git grep` found nothing left, and
+  xtask's 967 tests passed on what was left, and `cargo xtask docs-rs
+  shuyi-app` passed with its list then (`in-house-sound` doing nothing,
+  `LEFT_OUT` empty).
+
+Deviations:
+
+- On Windows the imitation documents for the host, not
+  `x86_64-unknown-linux-gnu`: it passes no `--target`, as CI's runner is
+  that target, and a Linux target on Windows needs its C libraries for
+  the build scripts. The run-gates skill says so.
+- The docs map's rustdoc row names the docs.rs lists; `site/README.md`'s
+  `/api/` row says it is built with them.
+- 2005's two handoffs are written as **From 2872 (done):** lines (the
+  docs.rs check after the publish; a `shuyi-app` published with
+  `in-house-sound`'s dependencies gets no docs.rs page), and 3079 (parked)
+  has one for the `LEFT_OUT` entry. 3520's and 2843's clauses now say
+  2872 is done.
+- **Either order with 2005:** 2005 isn't done, so nothing was published;
+  its first publish carries the metadata, and its completion notes record
+  what docs.rs shows.
+- Where it would split: the imitation and its CI job (steps 3–4) from the
+  rest (metadata, labels, links, `/api/`, give-up). It wasn't split: the
+  metadata's test and the imitation read the same table.
+
+Follow-ups: none
+
+No break.
+
+Book: none, no item, feature or behaviour a game uses changed: the
+metadata, labels and links only show the existing API, on docs.rs and
+`/api/`.
+
+Sound parity: none, the gates' README and budget are unchanged; only the
+give-up's footprint and `KEPT` learn the new lines.
+
+Playdate: none, its manifest gains only the docs.rs table and
+`cfg(docsrs)`, and its root the label attribute: nothing the exporter or
+the device does changes.
+
+Game: nothing to adopt, the game builds the engine by revision and its
+docs aren't docs.rs's (`gh search code --repo Zafnok/visions-of-shuyi
+'docsrs'` and `'PIECE_RGB'`: no hits).
+
+Nick input: none.
