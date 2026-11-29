@@ -1,23 +1,23 @@
 ---
-id: "2624"
+id: "2632"
 title: "World views: each player's view built by the game, sent as a patch against the last one, and a WorldClient that mirrors it and resyncs"
 type: feature
 milestone: "Engine: networking"
 model: opus-5.5 / gpt-6.1-sol
 effort: high
 status: todo
-blocked_by: ["2623"]
+blocked_by: ["2631"]
 nick_input: none
 completed:
 ---
 
-# 2624 — World views, patches and the client
+# 2632 — World views, patches and the client
 
 ## Context
 
 - Nick's decision of 2026-11-28 (`docs/decisions.md`): delve, a shared
   online dungeon world (3601–3609).
-- 2623 builds `shuyi_net::world`: the server holds the world and applies
+- 2631 builds `shuyi_net::world`: the server holds the world and applies
   commands. Each player must also *see* the world: what is in front of
   them, who stands near, their party, their own sheet. Sending the whole
   world to everyone leaks hidden state and costs bytes; sending a full
@@ -33,9 +33,9 @@ completed:
 - What exists: `room::RoomClient` (`crates/net/src/room/client.rs`)
   checks a hash every `room::HASH_EVERY` steps and asks for a resync.
   `grep -rnw` over `tickets/open` for `WorldView`, `ViewPatch`,
-  `WorldClient`: only 2623's set.
+  `WorldClient`: only 2631's set.
 
-**Who uses it**: the same games as 2623 (a dungeon world, a farming
+**Who uses it**: the same games as 2631 (a dungeon world, a farming
 town, a shared canvas, a slow strategy game), and any server that shows
 each player a part of a bigger state.
 
@@ -48,7 +48,7 @@ None.
 **In:** in `shuyi_net::world`, pure.
 
 - **`WorldRules::View`** and `fn view(&self, id: PlayerId) -> Self::View`
-  join 2623's trait. `View` has 2623's byte form and must be `PartialEq`.
+  join 2631's trait. `View` has 2631's byte form and must be `PartialEq`.
 - **Patches, generic over the view:**
   - `pub trait Patchable`: `type Patch`; `fn diff(old: &Self, new: &Self)
     -> Option<Self::Patch>` (`None` when equal); `fn apply(&mut self,
@@ -61,7 +61,7 @@ None.
     (`Whole<T>`). A game's view struct gets `Patchable` by writing a
     `diff` that calls its fields' (a derive macro is **out**, below).
 - **The host sends views:** after each `advance`, for each player whose
-  view changed, the `Outbox` (2623) gets a `ViewUpdate { step, patch }`,
+  view changed, the `Outbox` (2631) gets a `ViewUpdate { step, patch }`,
   and every `HASH_EVERY_WORLD` steps (a const, 20: five seconds at
   delve's 4 a second) a hash of the player's view. A player who just
   joined, or asked to resync, gets the whole view.
@@ -73,16 +73,16 @@ None.
   - `send(command: &R::Command) -> Vec<u8>`: the bytes to send;
   - a patch that fails to apply, or a hash that differs, makes the
     client ask for the whole view once and drop patches until it comes.
-- **Wire messages** for all of it in `world::wire`, with 2623's byte
+- **Wire messages** for all of it in `world::wire`, with 2631's byte
   form, and a version byte first.
-- **Bytes measured:** `WorldStats` (2623) gains the bytes of views sent
+- **Bytes measured:** `WorldStats` (2631) gains the bytes of views sent
   per step, so 3608 can read them.
 
 **Out (do not do):**
 - A derive macro for `Patchable` (a follow-up if delve's view shows it
   is worth it; 3605's completion notes say).
 - A spatial grid of subscriptions, zones (1150).
-- Sockets (2628), the clients' transports (2617, 1142).
+- Sockets (2636), the clients' transports (2617, 1142).
 - Prediction on the client: a command's effect shows when the server's
   view says so. At 4 steps a second that is at most 250 ms plus the
   network, fine for a game of steps and turns.
@@ -97,7 +97,7 @@ None.
 
 ## Implementation steps
 
-1. Read 2623's `world` module, `room/client.rs` and its tests.
+1. Read 2631's `world` module, `room/client.rs` and its tests.
 2. `world/patch.rs`: `Patchable`, the ready-made patches, the law check.
 3. The host side: views built after `advance`, patches, hashes, the
    whole view on join and on asking.

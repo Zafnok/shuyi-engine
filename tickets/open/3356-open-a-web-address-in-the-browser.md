@@ -16,7 +16,7 @@ completed:
 ## Context
 
 - Nick's decision of 2026-11-28 (`docs/decisions.md`): delve's players
-  sign in through GitHub or Discord. 2626's sign-in hands the game a
+  sign in through GitHub or Discord. 2634's sign-in hands the game a
   link that the player opens in their browser; nothing in the engine
   can open one today.
 - What exists, checked on this commit: a screen asks for its player's

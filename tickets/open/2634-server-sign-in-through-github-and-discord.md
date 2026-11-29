@@ -1,24 +1,24 @@
 ---
-id: "2626"
+id: "2634"
 title: "shuyi-server signs players in through GitHub and Discord: OAuth with PKCE, the HTTPS routes, the code exchange, and a fake provider for tests"
 type: feature
 milestone: "Engine: networking"
 model: opus-5.5 / gpt-6.1-sol
 effort: high
 status: todo
-blocked_by: ["2625", "2616"]
+blocked_by: ["2633", "2616"]
 nick_input: none
 completed:
 ---
 
-# 2626 — Sign-in through GitHub and Discord on shuyi-server
+# 2634 — Sign-in through GitHub and Discord on shuyi-server
 
 ## Context
 
 - Nick's decision of 2026-11-28 (`docs/decisions.md`): delve signs
   players in through GitHub or Discord, keeping no password and no
   email.
-- 2625 keeps accounts, sessions and sign-ins as pure data. This ticket
+- 2633 keeps accounts, sessions and sign-ins as pure data. This ticket
   is the I/O in `shuyi-server` (2616): routes on the server's one port,
   the code exchange with the provider, the server's secret, hashing and
   random tokens.
@@ -64,7 +64,7 @@ completed:
   *games* on the client; this is the server's own, and needs nothing of
   2601. `SignIn`, `Resume`, `SignedIn` are named by no other ticket.
 
-**Who uses it**: any game on `shuyi-server` with accounts (2625's list).
+**Who uses it**: any game on `shuyi-server` with accounts (2633's list).
 
 ## Nick input
 
@@ -84,7 +84,7 @@ default: rule 13, a server without accounts builds none of it).
   - `redirect` (`ServerCallback` or `PagesPage { url, allowed_origin }`);
   - `secret_file`: 32 random bytes made on the first start (mode 0600 on
     Unix), the key of the `ProviderKey` hash; losing it loses every
-    account, so 2629's backup copies it;
+    account, so 2637's backup copies it;
   - `signed_in_page`: a short text for the browser page (the game's
     words).
 - **Routes:** `GET /auth/start`, `GET /auth/callback`, `POST
@@ -104,7 +104,7 @@ default: rule 13, a server without accounts builds none of it).
   `getrandom` (MIT OR Apache-2.0). These stay in `shuyi-server`.
 - **Wire messages:** `SignIn`, `SignInLink`, `SignedIn`, `Resume`,
   `Resumed`, `SignInFailed(reason)`, `SignOut`, `DeleteAccount`
-  (answered `Deleted` after 2628 removes the player), in a
+  (answered `Deleted` after 2636 removes the player), in a
   `shuyi_net::account::wire` module (pure, so `WorldClient` users can
   speak it), with a version byte.
 - **The fake provider for tests:** `shuyi_server::testing::FakeProvider`,
@@ -141,7 +141,7 @@ provider.
 2. `AuthConfig`, the secret file, the routes.
 3. The exchange client and its limits.
 4. The wire messages in `shuyi-net`, and their handling on a
-   connection (a connection is signed in or not; 2628 seats only signed
+   connection (a connection is signed in or not; 2636 seats only signed
    in players).
 5. `FakeProvider` and the integration tests.
 6. The README section; `cargo deny check`.

@@ -6,7 +6,7 @@ milestone: "Engine: examples"
 model: opus-5.5 / gpt-6.1-sol
 effort: high
 status: todo
-blocked_by: ["3601", "2623", "2624", "2627", "2741", "2742", "2744", "2745", "2747"]
+blocked_by: ["3601", "2631", "2632", "2635", "2741", "2742", "2744", "2745", "2747"]
 nick_input: none
 completed:
 ---
@@ -18,12 +18,12 @@ completed:
 - Nick's decision of 2026-11-28 (`docs/decisions.md`) and delve's design
   (3601, `examples/delve/DESIGN.md`).
 - This ticket creates `examples/delve` and its pure rules: a
-  `WorldRules` (2623) of a town and the floors under it, with players'
-  characters, parties, moving, views (2624) and the loop. Battles,
+  `WorldRules` (2631) of a town and the floors under it, with players'
+  characters, parties, moving, views (2632) and the loop. Battles,
   encounters, items, abilities and shops are part two (3604). The screens
   are 3605.
 - What it builds on:
-  - 2623 and 2624: `WorldRules` (`arrive`, `depart`, `check`, `apply`,
+  - 2631 and 2632: `WorldRules` (`arrive`, `depart`, `check`, `apply`,
     `step`, `view`, `hash`), `PlayerId`, `Audience`, `Patchable`;
   - 2741: `CrawlMap` (cells, edges, doors, specials as data, the
     `crawl-ron` format), `Explorer { floor, pos, facing, effects }`, and
@@ -64,20 +64,20 @@ alike) and `window` (the screens, 3605) as trails' `room` and `window`.
   - **characters:** a player's first visit makes no character; the hall
     makes one with 2747's rules (a name unique in the world, checked
     case-insensitively; refused `NameTaken`). One character per account
-    (the decision's "one character"). `Player` (2623's kept state) is
+    (the decision's "one character"). `Player` (2631's kept state) is
     the character's sheet, place, automap and gold;
   - **parties:** `Invite(name)`, `Accept`, `Decline`, `Leave`, `Kick` (by
     the leader), `Lead(name)`; at most six; formed in town or in one
-    cell; a blocked pair (2627's `blocked`) can't share a party. A party
+    cell; a blocked pair (2635's `blocked`) can't share a party. A party
     of one is every lone character. Only the leader's moves move the
-    party; the others follow. A member who departs (2623's `depart`)
+    party; the others follow. A member who departs (2631's `depart`)
     leaves the party, and their character stays where it stood, out of
     the world until they come back (then they rejoin alone, in town if
     their party left the floor);
   - **moving:** the leader's `Step`, `Turn`, `Open`, `Search`, `Use
     stairs` through 2741's moves on the party's `Explorer`; stairs up
     from floor 1 return to town;
-  - **seeing:** `View` (with `Patchable`, 2624): the place; on a floor,
+  - **seeing:** `View` (with `Patchable`, 2632): the place; on a floor,
     the `CrawlView` from the party's explorer with other parties as
     things; the party's members (names, pools, conditions); the
     character's own sheet; the automap of the current floor (only what
@@ -98,7 +98,7 @@ alike) and `window` (the screens, 3605) as trails' `room` and `window`.
   same process with one player and `bots` other characters that walk
   the fixed floor (a bot is a few lines of the example's own code over
   `legal` moves, as trails' bots are the game's), through
-  `MemoryNetwork` and `WorldClient` (2624), so the client (3605) plays
+  `MemoryNetwork` and `WorldClient` (2632), so the client (3605) plays
   the same path offline as online.
 - **Tests:** rules tests for each command and refusal, parties of one
   and six, the loop; goldens (`tests/golden/delve.ron`: 1,000 steps with
@@ -109,7 +109,7 @@ alike) and `window` (the screens, 3605) as trails' `room` and `window`.
 - Battles, encounters, monsters, items, gold earned, death, the town's
   services (3604).
 - Screens and pictures (3605, 3602).
-- The server binary (3606), chat (3606 wires 2627 in).
+- The server binary (3606), chat (3606 wires 2635 in).
 - Replacing the generator with 2119's (parked; **Out**: if 2119 is ever
   done, its session may move delve onto it).
 

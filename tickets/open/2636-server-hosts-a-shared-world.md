@@ -1,17 +1,17 @@
 ---
-id: "2628"
+id: "2636"
 title: "shuyi-server hosts a shared world: signed-in players over WebSocket, the world's clock, chat beside it, and an operator's command to ban, delete and save"
 type: feature
 milestone: "Engine: networking"
 model: opus-5.5 / gpt-6.1-sol
 effort: high
 status: todo
-blocked_by: ["2624", "2626", "2627"]
+blocked_by: ["2632", "2634", "2635"]
 nick_input: none
 completed:
 ---
 
-# 2628 — shuyi-server hosts a shared world
+# 2636 — shuyi-server hosts a shared world
 
 ## Context
 
@@ -20,7 +20,7 @@ completed:
 - 2616 makes `shuyi-server` run a director's **rooms**
   (`pub fn run<G: RoomGame>(config, game)`). This ticket adds a second
   kind of server in the same crate: `run_world<R: WorldRules>`, over
-  2623's `World`, 2624's views, 2626's sign-in and 2627's chat. The
+  2631's `World`, 2632's views, 2634's sign-in and 2635's chat. The
   socket, TLS, limits, `/healthz`, `/stats`, the cost guard, the logs and
   SIGTERM handling are 2616's and are reused, not copied.
 - The decision keeps the operator able to act without reading reports:
@@ -29,9 +29,9 @@ completed:
 - `grep -rnw` over `tickets/open` for `run_world`, `WorldServer`,
   `shuyi-server` and `operator`: 1146 (parked, a referee room kind, a
   third kind beside these), 2550 and 2606 (parked, read against the
-  crate) and this set. 2629 adds the files; 3606 is delve's binary.
+  crate) and this set. 2637 adds the files; 3606 is delve's binary.
 
-**Who uses it**: every game of 2623's list that runs on a server.
+**Who uses it**: every game of 2631's list that runs on a server.
 
 ## Nick input
 
@@ -40,7 +40,7 @@ None.
 ## Scope
 
 **In:** in `crates/server`, behind a feature `world` (off by default)
-that turns on `accounts` (2626).
+that turns on `accounts` (2634).
 
 - **`pub fn run_world<R: WorldRules, P: ChatPlaces>(config: ServerConfig,
   rules: R, …) -> Result<(), ServerError>`**: the exact shape (how the
@@ -48,10 +48,10 @@ that turns on `accounts` (2626).
   function) is settled here and written in the crate's docs. It blocks
   until shutdown, as `run` does.
 - **A connection's life:** `/play` upgrades as in 2616. Until it signs
-  in or resumes (2626), a connection may send only `SignIn`, `Resume`
+  in or resumes (2634), a connection may send only `SignIn`, `Resume`
   and close; anything else closes it. Once signed in, its `AccountId` is
-  the `JoinKey` of `World::join` (2623), with the kept player state
-  (2629 loads it; until 2629 is done, a memory table). One account has
+  the `JoinKey` of `World::join` (2631), with the kept player state
+  (2637 loads it; until 2637 is done, a memory table). One account has
   at most one connection: a second one takes over and the first is
   closed with a `Replaced` message.
 - **The clock:** an interval at `R::STEPS_PER_SECOND`, as 2616's tick
@@ -61,7 +61,7 @@ that turns on `accounts` (2626).
 - **Silence and leaving:** a connection silent for `silent_secs`
   (default 60) or closed leaves the world (`World::leave`); the player's
   state is kept for their return.
-- **Deleting an account** (`DeleteAccount` from 2626's wire): the world
+- **Deleting an account** (`DeleteAccount` from 2634's wire): the world
   removes the player (`depart`, then the kept state dropped), chat
   `forget`s them, `Accounts::delete`, then `Deleted` and close.
 - **The operator's command:** a Unix socket at
@@ -70,25 +70,25 @@ that turns on `accounts` (2626).
   small client in the game's binary (`<game>-server operator …`):
   - `stats`; `who` (a count and the characters' names, never an
     account's provider key); `ban <name> [days]` and `unban <name>`
-    (closes the connection; 2625's `ban`); `delete <name>` (as deleting
-    an account); `save` (2629's snapshot now); `say <text>` (a world
+    (closes the connection; 2633's `ban`); `delete <name>` (as deleting
+    an account); `save` (2637's snapshot now); `say <text>` (a world
     line from "the operator").
   - Each command is logged by its name and its target's character name
     only.
 - **`/stats`** gains the world's numbers: players connected, players
-  kept, commands a second, bytes of views a second (2624's
+  kept, commands a second, bytes of views a second (2632's
   `WorldStats`), chat lines a second (a count only).
 - **Limits:** `max_conns`, `per_ip` and `max_msg_bytes` from 2616;
   `max_players` (default 100): past it, `Busy` and close.
-- **Either order with 2630:** if 2630 is done, `run_world` calls its
+- **Either order with 2638:** if 2638 is done, `run_world` calls its
   `CountryGate` on `/play` as `run` does, and a refused connection gets
   `Refused(Region)` on the world wire before the close; if not, nothing
-  to do here (2630 then adds the check and the message to `run_world`).
-- **Tests:** over real sockets on 127.0.0.1 with 2626's `FakeProvider`
-  and 2623's `Tag` world: sign in, play, chat, be banned, delete.
+  to do here (2638 then adds the check and the message to `run_world`).
+- **Tests:** over real sockets on 127.0.0.1 with 2634's `FakeProvider`
+  and 2631's `Tag` world: sign in, play, chat, be banned, delete.
 
 **Out (do not do):**
-- Files: the snapshot, the journal, the backup (2629).
+- Files: the snapshot, the journal, the backup (2637).
 - Delve's binary and rules (3606, 3603).
 - Several worlds in one process, zones, handing players between servers
   (1150, parked).
@@ -102,7 +102,7 @@ then also waits for.
 
 ## Implementation steps
 
-1. Read `crates/server` (2616, 2626) whole.
+1. Read `crates/server` (2616, 2634) whole.
 2. Factor what `run` and `run_world` share (the listener, the
    connection tasks, the loop's timing, the guard) so neither copies the
    other; keep `run`'s behaviour and its tests unchanged.

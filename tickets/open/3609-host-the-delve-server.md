@@ -6,7 +6,7 @@ milestone: "Engine: examples"
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
 status: todo
-blocked_by: ["3607", "3608", "2618", "2619", "2630"]
+blocked_by: ["3607", "3608", "2618", "2619", "2638"]
 nick_input: setup
 completed:
 ---
@@ -25,7 +25,7 @@ completed:
   setup script, TLS on a Let's Encrypt IP certificate renewed by
   certbot, and a systemd unit; 2619 watches it from outside and opens an
   issue for Nick. 3608 says whether delve fits beside trails.
-- Delve also needs two OAuth apps (2626), which only Nick may register.
+- Delve also needs two OAuth apps (2634), which only Nick may register.
 
 ## Nick input
 
@@ -57,7 +57,7 @@ they were known on 2026-11-28, to check then):
   would cost money stops here with a question to Nick.
 - **The redirect:** check whether GitHub and Discord accept the
   server's IP-certificate address as a redirect; if both do, use
-  `/auth/callback`; if not, the Pages `auth.html` (2626's second way,
+  `/auth/callback`; if not, the Pages `auth.html` (2634's second way,
   3607's page).
 - **The setup script** (2618's, extended or its sibling): a
   `delve-server` user, `StateDirectory=delve-server`, the binary from
@@ -66,13 +66,13 @@ they were known on 2026-11-28, to check then):
   `MemoryMax` from 3608's numbers, certbot's deploy hook reloading it
   too, the firewall's port.
 - **United States only** (Nick's decision of 2026-11-28): the production
-  `delve-server.ron` sets 2630's `countries` with `allow: ["US"]` and
+  `delve-server.ron` sets 2638's `countries` with `allow: ["US"]` and
   `allow_local: false`. A systemd timer fetches DB-IP's *IP to Country
   Lite* once a month (the address its download page gives on the day;
   check its licence again then), writes it beside the old one, and
   reloads the service, which keeps the old table if the new one doesn't
   parse. If the source's terms changed, stop and ask Nick.
-- **Backups:** 2629's daily copy stays on the VM; say in the runbook
+- **Backups:** 2637's daily copy stays on the VM; say in the runbook
   that a lost VM loses the world (an example may start over), unless a
   free place for a copy exists on the day (then the runbook says how).
 - **The watch:** 2619's check covers delve's `/healthz` and certificate
@@ -80,7 +80,7 @@ they were known on 2026-11-28, to check then):
 - **The client's `server.ron`** (3607) points at the production
   address; delve's web build on Pages plays online.
 - **The runbook:** `deploy/delve/README.md` beside trails' `deploy/trails/README.md` (2618), with a row in `docs/README.md`'s docs
-  map, and the operator's commands (2628): how Nick bans a
+  map, and the operator's commands (2636): how Nick bans a
   character, deletes one, saves, and backs up.
 
 **Out (do not do):**

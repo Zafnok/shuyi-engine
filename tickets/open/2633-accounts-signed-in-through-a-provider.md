@@ -1,17 +1,17 @@
 ---
-id: "2625"
+id: "2633"
 title: "Accounts signed in through a provider, sans-IO: sign-in tickets, accounts keyed by a hash of the provider's id, sessions, bans and deleting an account"
 type: feature
 milestone: "Engine: networking"
 model: opus-5.5 / gpt-6.1-sol
 effort: high
 status: todo
-blocked_by: ["2623"]
+blocked_by: ["2631"]
 nick_input: none
 completed:
 ---
 
-# 2625 — Accounts signed in through a provider
+# 2633 — Accounts signed in through a provider
 
 ## Context
 
@@ -22,12 +22,12 @@ completed:
   mutes and blocks, and when it was last seen. A player can delete their
   account.
 - This ticket is the pure half: what the server remembers about
-  accounts and sign-ins, and the rules for them. 2626 is the I/O half in
+  accounts and sign-ins, and the rules for them. 2634 is the I/O half in
   `shuyi-server` (the HTTPS routes, the code exchange with the provider,
   the hashing and the random tokens).
 - 1148 (parked) plans "accounts, a matchmaking queue, Glicko-2 ratings
   and verified results". Its accounts become these: 1148 is amended to
-  build its ratings on 2625's `AccountId` instead of its own.
+  build its ratings on 2633's `AccountId` instead of its own.
 - `grep -rnw` over `tickets/open` for `AccountId`, `Accounts`,
   `SignIn`, `Session`: 1148 (parked, amended as above), 2606 (parked:
   consent records, which name no account type) and this ticket's set.
@@ -45,13 +45,13 @@ None. (Nick registers the OAuth apps in 3609.)
 
 **In:** `shuyi_net::account`, pure: no I/O, no clock (the time is passed
 in as unix seconds), no randomness of its own (tokens and tickets are
-made by the caller, 2626), no crypto (the caller hashes).
+made by the caller, 2634), no crypto (the caller hashes).
 
 - **`Provider`**: `GitHub`, `Discord` (`#[non_exhaustive]`, so a game or
   a later ticket adds one).
 - **`ProviderKey([u8; 32])`**: what the store keeps instead of the
   provider's user id: the caller computes a keyed hash of
-  `(provider, user id)` with the server's secret (2626). The store never
+  `(provider, user id)` with the server's secret (2634). The store never
   sees the id itself.
 - **`AccountId(u64)`**, handed out in order, never reused.
 - **`Accounts`**, the table:
@@ -69,7 +69,7 @@ made by the caller, 2626), no crypto (the caller hashes).
   - `ban(id, reason_key, until: Option<u64>)`, `unban(id)`;
   - `delete(id) -> Deleted`: removes the account, its key and every
     session; the caller removes what else it kept for that id (the
-    world's player, 2628; the chat lists, 2627). A deleted account that
+    world's player, 2636; the chat lists, 2635). A deleted account that
     signs in again is a new account with a new id.
 - **`SignIns`**, sign-ins under way:
   - `begin(ticket: [u8; 16], waiting: PeerId, provider, verifier: [u8;
@@ -79,17 +79,17 @@ made by the caller, 2626), no crypto (the caller hashes).
     a ticket is taken at most once and expires after `ticket_secs`
     (default 600);
   - at most `pending_max` (default 64) at once; the oldest is dropped.
-- **Saving:** `Accounts` serializes with 2623's byte form, with a version
-  byte, so 2629 can write it. `SignIns` is never saved.
+- **Saving:** `Accounts` serializes with 2631's byte form, with a version
+  byte, so 2637 can write it. `SignIns` is never saved.
 - **`accounts.ron` is not a thing:** no account data in any text file a
-  person reads by accident; the store's bytes are written by 2629 only.
+  person reads by accident; the store's bytes are written by 2637 only.
 
 **Out (do not do):**
-- HTTPS, the provider's endpoints, hashing, random tokens (2626).
-- Writing to disk (2629).
+- HTTPS, the provider's endpoints, hashing, random tokens (2634).
+- Writing to disk (2637).
 - Passwords, email addresses, a password reset (Nick's decision).
 - Ratings, a matchmaking queue (1148, parked).
-- Chat mutes and blocks (2627 keeps those per `AccountId`).
+- Chat mutes and blocks (2635 keeps those per `AccountId`).
 
 `Account`, `AccountsConfig`, `Session` and `SessionError` are
 `#[non_exhaustive]`; `AccountId` and `ProviderKey` are listed in
@@ -99,7 +99,7 @@ made by the caller, 2626), no crypto (the caller hashes).
 
 ## Implementation steps
 
-1. Read 2623's `world` module for the byte form and the layout of a
+1. Read 2631's `world` module for the byte form and the layout of a
    sans-IO module in `shuyi-net`.
 2. `account.rs`: the types, `Accounts`, `SignIns`, the config.
 3. Tests, then the module's docs with a worked sign-in from `begin` to

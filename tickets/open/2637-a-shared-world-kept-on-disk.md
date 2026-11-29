@@ -1,31 +1,31 @@
 ---
-id: "2629"
+id: "2637"
 title: "A shared world kept on disk: a snapshot and a journal written so a crash loses at most a second, restored at start, and a daily backup"
 type: feature
 milestone: "Engine: networking"
 model: opus-5.5 / gpt-6.1-sol
 effort: high
 status: todo
-blocked_by: ["2628"]
+blocked_by: ["2636"]
 nick_input: none
 completed:
 ---
 
-# 2629 — A shared world kept on disk
+# 2637 — A shared world kept on disk
 
 ## Context
 
 - Nick's decision of 2026-11-28 (`docs/decisions.md`): delve's world
   and its players' characters persist, and the world runs for a long
   time without updates.
-- 2623 makes the world a pure state machine with a `Journal` that
-  replays it exactly; 2625's `Accounts` and 2627's chat lists serialize;
-  2628 runs it all in `shuyi-server`. This ticket writes them to disk and
+- 2631 makes the world a pure state machine with a `Journal` that
+  replays it exactly; 2633's `Accounts` and 2635's chat lists serialize;
+  2636 runs it all in `shuyi-server`. This ticket writes them to disk and
   reads them back, in the server (the only layer that touches files,
   `AGENTS.md` rule 5).
 - **The scheme:** a snapshot of the world, the kept players, the
   accounts and the chat lists every `snapshot_secs` (default 300), and
-  between snapshots a journal of 2623's entries appended and flushed
+  between snapshots a journal of 2631's entries appended and flushed
   every second. A start loads the last good snapshot and replays the
   journal after it, so a crash loses at most the last second; a
   replayed world's hash is checked against the hashes the journal holds.
@@ -38,7 +38,7 @@ completed:
   is amended to read this. 2607 (parked) syncs a game's local saves to a
   cloud, also different.
 
-**Who uses it**: every game of 2623's list on a server.
+**Who uses it**: every game of 2631's list on a server.
 
 ## Nick input
 
@@ -51,9 +51,9 @@ None.
 - **Files** in `state_dir` (2616's setting):
   - `world-<step>.snap`: a version byte, the engine version, the game's
     `Made`, then the world, the kept players, the accounts and the chat
-    lists, in 2623's byte form, and a checksum (a 64-bit hash of the
+    lists, in 2631's byte form, and a checksum (a 64-bit hash of the
     rest, `shuyi_core`'s);
-  - `journal-<step>.log`: 2623's entries after that snapshot, each
+  - `journal-<step>.log`: 2631's entries after that snapshot, each
     length-prefixed with its checksum, plus the world's hash every 20
     entries.
 - **Writing:** a snapshot is written to `*.tmp`, flushed (`sync_all`),
@@ -74,18 +74,18 @@ None.
   default that refuses), written in the crate's docs. Delve's loop of
   floors (3603) is part of the rules, so a long run needs no migration.
 - **Backup:** once a day, the newest snapshot and the secret file
-  (2626) are copied to `state_dir/backup/` (seven kept). A command
+  (2634) are copied to `state_dir/backup/` (seven kept). A command
   `operator backup <dir>` writes a copy elsewhere.
 - **Shutdown:** SIGTERM writes a snapshot before exiting (2616's flush
   window grows to 5 s when a world is running).
-- **Crash test:** a test runs the server binary of `Tag` (2623) as a
+- **Crash test:** a test runs the server binary of `Tag` (2631) as a
   child process, plays scripted clients, kills it without warning at
   random moments (`Child::kill`), starts it again, and checks that the
   world's hash equals a replay of what the clients saw acknowledged.
 
 **Out (do not do):**
 - A database (SQLite or other): plain files fit one process and dozens
-  of players; the ADR of 2623 says so, and a later ticket may change it.
+  of players; the ADR of 2631 says so, and a later ticket may change it.
 - Copies off the machine (3609 decides).
 - Migrating a real game's old snapshots (each game's own work).
 
@@ -96,7 +96,7 @@ backup` into a new ticket that 3609 then also waits for.
 
 ## Implementation steps
 
-1. Read 2623's `Journal` and 2628's `run_world`.
+1. Read 2631's `Journal` and 2636's `run_world`.
 2. The snapshot's writer and reader, with the checksum and the atomic
    rename.
 3. The journal's appender and reader.

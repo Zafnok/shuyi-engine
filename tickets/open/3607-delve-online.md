@@ -6,7 +6,7 @@ milestone: "Engine: examples"
 model: opus-5.5 / gpt-6.1-sol
 effort: high
 status: todo
-blocked_by: ["3605", "3606", "3356", "3272", "2617", "1142", "2630"]
+blocked_by: ["3605", "3606", "3356", "3272", "2617", "1142", "2638"]
 nick_input: none
 completed:
 ---
@@ -24,10 +24,10 @@ completed:
   the connection's states on screen. Delve's screens already read a
   `WorldClient` (3605), so going online changes the transport and adds
   sign-in, chat with people, and the account screens.
-- Sign-in (2626): the game sends `SignIn { provider }`, receives a link,
+- Sign-in (2634): the game sends `SignIn { provider }`, receives a link,
   opens it in the browser (3356), and waits on its connection for
   `SignedIn { token }`; it keeps the token in its save and sends `Resume`
-  next time. 2626 has two ways back from the provider; one of them is a
+  next time. 2634 has two ways back from the provider; one of them is a
   static page on the game's Pages site, written here.
 
 ## Nick input
@@ -52,21 +52,21 @@ None. (3609 has Nick register the OAuth apps.)
   in a log; "Sign out" forgets it and sends `SignOut`.
 - **Playing online:** the screens of 3605 over a `WorldClient` on the
   network transport; the connection's states (connecting, signed in,
-  lost, retrying; trails' wording style); "Replaced" (2628) shown as
+  lost, retrying; trails' wording style); "Replaced" (2636) shown as
   "You signed in somewhere else".
 - **Chat:** the `ChatPanel` (3272) with delve's four channels and the
   world's messages; a typed line to `Say`; refusals (`TooFast`,
   `TooLong`) shown as text; `/w name` or a channel picker for whispers
   (the design's words).
 - **Mute and block:** from a character's name in the panel or a list:
-  mute, unmute, block, unblock, and a screen listing both (2627's
+  mute, unmute, block, unblock, and a screen listing both (2635's
   `Lists`).
 - **Account:** "Delete my account and character", with a confirmation
   that says it can't be undone, then `DeleteAccount` and back to the
   title.
 - **The way-back page:** `examples/delve/web/auth.html`, deployed with
   delve's web build to Pages: it reads `code` and `state` from its
-  address and posts them to the server's `/auth/finish` (2626), then
+  address and posts them to the server's `/auth/finish` (2634), then
   says the game's line to go back. Plain JS of our own, no library.
 - **The privacy page:** `site/content/examples/delve-privacy.md`: what
   the server keeps (the keyed hash, the character, mutes and blocks,
@@ -78,11 +78,11 @@ None. (3609 has Nick register the OAuth apps.)
 - **United States only** (Nick's decision of 2026-11-28, *delve is
   offered in the United States only*): the title's "Play online", the
   sign-in screen, the site card and the privacy page say so. A
-  connection refused with `Region` (2630) shows a screen saying delve
+  connection refused with `Region` (2638) shows a screen saying delve
   online isn't offered in the player's country, with "Play alone"
   offered instead. The privacy page says the address's country is looked
   up when connecting and never kept, and gives DB-IP's credit line.
-  `server.ron`'s dev address on 127.0.0.1 is admitted by 2630's
+  `server.ron`'s dev address on 127.0.0.1 is admitted by 2638's
   `allow_local`.
 
 **Out (do not do):**
@@ -99,7 +99,7 @@ screens into a new ticket that 3609 then also waits for.
 ## Implementation steps
 
 1. Read 2790's completed client (its `server.ron`, connection states and
-   tests), 2626's flow and wire, 2627's wire, 3356's `open_link`.
+   tests), 2634's flow and wire, 2635's wire, 3356's `open_link`.
 2. The transport under 3605's screens; the connection states.
 3. Sign-in, the token, sign out.
 4. Chat; mute and block.
@@ -121,8 +121,8 @@ screens into a new ticket that 3609 then also waits for.
       a new player with no character.
 - [ ] No token appears in any log or in `en.ron`'s formatted lines (a
       test captures the log).
-- [ ] The privacy page states what is kept, matching 2625's `Account` and
-      2627's lists field by field.
+- [ ] The privacy page states what is kept, matching 2633's `Account` and
+      2635's lists field by field.
 - [ ] Against a local server with `allow: ["US"]` and `allow_local:
       false`, the client shows the region screen and offers "Play
       alone".

@@ -6,7 +6,7 @@ milestone: "Engine: examples"
 model: sonnet-5 / gpt-6.1-terra
 effort: high
 status: todo
-blocked_by: ["3604", "2628", "2629"]
+blocked_by: ["3604", "2636", "2637"]
 nick_input: none
 completed:
 ---
@@ -21,8 +21,8 @@ completed:
   turns on `window`, a binary over `shuyi-server`, a dev config, a
   dependency-tree test, CI builds for `x86_64-unknown-linux-gnu` and
   `aarch64-unknown-linux-gnu`, and a release workflow on a tag. This
-  ticket does the same for delve with `run_world` (2628), sign-in
-  (2626), chat (2627) and the files (2629).
+  ticket does the same for delve with `run_world` (2636), sign-in
+  (2634), chat (2635) and the files (2637).
 - `grep -rnw` over `tickets/open` for `delve-server`: only this set
   (3607 connects to it, 3608 measures it, 3609 hosts it).
 
@@ -36,13 +36,13 @@ None.
 
 - **Features:** `server = ["world", "dep:shuyi-server"]` with
   `shuyi-server`'s `world` feature; never `window`.
-- **`impl ChatPlaces`** (2627) for delve: `near` is the characters in
+- **`impl ChatPlaces`** (2635) for delve: `near` is the characters in
   the speaker's cell or the same town place, `party` the speaker's
-  party, `by_name` the character names; in the shape 2628 settled.
+  party, `by_name` the character names; in the shape 2636 settled.
 - **`src/bin/delve-server.rs`** (`required-features = ["server"]`):
-  `--config <path>` (2616's and 2626's settings as RON), `operator …`
-  (2628's client), `--version` (the `Made`). With no config, the dev
-  default: `127.0.0.1:7778`, plain, `FakeProvider` (2626) as the only
+  `--config <path>` (2616's and 2634's settings as RON), `operator …`
+  (2636's client), `--version` (the `Made`). With no config, the dev
+  default: `127.0.0.1:7778`, plain, `FakeProvider` (2634) as the only
   provider, `state_dir` in a temp folder.
 - **`examples/delve/server.ron`**: the dev config, commented. The
   production config is 3609's.
@@ -59,7 +59,7 @@ None.
 - **An end-to-end test:** the server on 127.0.0.1 with `FakeProvider`,
   two scripted clients sign in, make characters, form a party, walk,
   fight, chat, one is banned through `operator`, the server is killed
-  and restarted (2629), and both characters are as they were.
+  and restarted (2637), and both characters are as they were.
 - **README:** "Run a server" (dev and with a config).
 
 **Out (do not do):**
@@ -72,7 +72,7 @@ None.
 ## Implementation steps
 
 1. Read 2789's completed work (`examples/trails`' server parts, the CI
-   job, the release workflow) and 2628's `run_world`.
+   job, the release workflow) and 2636's `run_world`.
 2. Features, `ChatPlaces`, the binary, the dev config.
 3. The dependency test, the end-to-end test.
 4. CI and the release workflow; README.

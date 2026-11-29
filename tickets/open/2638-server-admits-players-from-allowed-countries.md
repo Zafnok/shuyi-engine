@@ -1,5 +1,5 @@
 ---
-id: "2630"
+id: "2638"
 title: "shuyi-server admits players from the countries a game allows: a country table from a free file, checked when a connection opens, a refusal the game can show, and nothing kept"
 type: feature
 milestone: "Engine: networking"
@@ -11,7 +11,7 @@ nick_input: none
 completed:
 ---
 
-# 2630 — Admit players from the countries a game allows
+# 2638 — Admit players from the countries a game allows
 
 ## Context
 
@@ -27,7 +27,7 @@ completed:
   socket or, with `behind_proxy`, from `CF-Connecting-IP` or
   `X-Forwarded-For`; addresses kept in memory only, never logged or
   written. The director refuses a player with 2615's `Refusal` (`Busy`
-  and the rest) on its wire. 2628's `run_world` refuses with `Busy` and
+  and the rest) on its wire. 2636's `run_world` refuses with `Busy` and
   closes.
 - **The country table:** DB-IP's *IP to Country Lite*, a free monthly
   CSV of address ranges with country codes, IPv4 and IPv6, under CC BY
@@ -39,9 +39,9 @@ completed:
   agreement and its account. The file is server data, never shipped in a
   game, and never committed to this repository (tests use a tiny table of
   our own).
-- **Either order with 2628:** if 2628 is done, `run_world` checks too,
+- **Either order with 2636:** if 2636 is done, `run_world` checks too,
   and a refused connection gets the world wire's `Refused(Region)` before
-  the close; if not, nothing to do here for worlds (2628 then calls this
+  the close; if not, nothing to do here for worlds (2636 then calls this
   ticket's `CountryGate` the same way).
 - `grep -rnw` over `tickets/open` for `CountryGate`, `allowed_countries`,
   `Region`: none.

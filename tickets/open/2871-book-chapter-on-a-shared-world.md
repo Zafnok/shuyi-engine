@@ -17,7 +17,7 @@ completed:
 
 - Nick's decision of 2026-11-28 (`docs/decisions.md`): delve, the
   example after trails, a shared online world (3601–3609), on the
-  engine's world pieces (2623–2629).
+  engine's world pieces (2631–2637).
 - 2854 writes the book's chapter on online play with trails' rooms. This
   chapter follows it: the next step from "a room of eight that restarts"
   to "a world that stays", walked through on delve. Each world ticket's

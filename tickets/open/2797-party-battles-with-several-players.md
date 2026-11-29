@@ -44,7 +44,7 @@ None.
 
 - **Who controls a member:** `MemberControl::{Local, Player(u32), Auto}`
   per member in `BattleSetup` (2751's) or `BattleState`. `Player(n)` is
-  the game's id of a person (delve's 2623 `PlayerId`); the engine only
+  the game's id of a person (delve's 2631 `PlayerId`); the engine only
   compares them.
 - **`ChoosingMode`** in `battle.ron` (2748's format, a new field with a
   default that keeps 2748's behaviour): `InTurn` (2748's, one member
@@ -53,7 +53,7 @@ None.
 - **The time to choose:** `choose_steps: Option<u32>` in `battle.ron`
   (default `None`: no limit). The battle counts it down through a new
   call `BattleRules::tick(&mut self) -> Vec<BattleEvent>` the game makes
-  once per step of its own clock (a world's step, 2623; a tick game's
+  once per step of its own clock (a world's step, 2631; a tick game's
   step; never a wall clock). When it runs out, every member without a
   pick takes `Defend` (`BattleEvent::TimedOut { member }`) and the round
   resolves.
@@ -72,7 +72,7 @@ None.
     start of the next round, if the party has room (`PartyConfig`'s
     `max`, 2745);
   - events `Joined`, `Left`.
-- **Who hears what** stays the game's (2623's `Audience`); the battle's
+- **Who hears what** stays the game's (2631's `Audience`); the battle's
   events name members, and the game maps them to players.
 - `BattleState`'s hash and text dump cover the new fields; 2748's golden
   rows are unchanged in `InTurn` mode (the default).

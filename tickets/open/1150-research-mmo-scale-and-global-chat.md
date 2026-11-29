@@ -38,9 +38,9 @@ commitment more than a library:
 This ticket gives Nick a costed answer before any of it is built.
 
 **A shared world for dozens exists first** (Nick's decision of
-2026-11-28, `docs/decisions.md`): 2623's ADR and `shuyi_net::world`
+2026-11-28, `docs/decisions.md`): 2631's ADR and `shuyi_net::world`
 (one server holding the world, commands in order, views per player),
-2624's views, 2625–2626's accounts, 2627's chat and 2628–2629's server
+2632's views, 2633–2634's accounts, 2635's chat and 2636–2637's server
 and files serve delve's dozens of players. This research starts from
 them: zones and interest grids, sharding, and the costs past one free
 VM are what is left.

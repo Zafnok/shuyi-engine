@@ -1,5 +1,5 @@
 ---
-id: "2623"
+id: "2631"
 title: "A shared world in shuyi-net: many players' commands applied in order on a world's steps, a journal of what was applied, and an ADR for the sync model"
 type: feature
 milestone: "Engine: networking"
@@ -11,7 +11,7 @@ nick_input: none
 completed:
 ---
 
-# 2623 — A shared world in shuyi-net, sans-IO
+# 2631 — A shared world in shuyi-net, sans-IO
 
 ## Context
 
@@ -42,9 +42,9 @@ completed:
   crate: the crate is pure"); `shuyi-core` already uses `serde`, and
   `postcard` is in `Cargo.lock`.
 - `grep -rnw` over `tickets/open` for `WorldRules`, `World`,
-  `WorldClient`, `PlayerId` and `Journal`: only this ticket's set (2624
-  adds the views and `WorldClient`; 2625 the `AccountId` a player joins
-  with; 2627 chat beside the world; 2628 hosts it; 2629 writes the
+  `WorldClient`, `PlayerId` and `Journal`: only this ticket's set (2632
+  adds the views and `WorldClient`; 2633 the `AccountId` a player joins
+  with; 2635 chat beside the world; 2636 hosts it; 2637 writes the
   journal to disk; 3603 implements `WorldRules` for delve). 1150 (parked)
   sketches zones and persistence for MMO scale; it is amended to read
   this ADR.
@@ -90,7 +90,7 @@ None.
     - `fn arrive(&mut self, id: PlayerId, player: Option<Self::Player>)
       -> Self::Player`: a player joins; `None` is a first visit, which
       makes a new player's state; `Some` brings the state kept while
-      they were away (2629 keeps it);
+      they were away (2637 keeps it);
     - `fn depart(&mut self, id: PlayerId) -> Self::Player`: a player
       leaves (or goes silent); the game takes them out of the world and
       hands back what to keep;
@@ -107,14 +107,14 @@ None.
     Some(Vec<PlayerId>), All}`: the game says who hears an event, so a
     hidden event never leaves the server for the wrong player.
   - **`PlayerId(u32)`**, handed out by the host, never reused within a
-    world's life; a returning account (2625) gets its old id back from
+    world's life; a returning account (2633) gets its old id back from
     the host's table.
   - **`World<R: WorldRules>`**, the host side, without I/O:
     - `World::new(rules: R, seed: u64)`: the world's own `SimRng` from
       `seed`, passed to `apply` and `step`;
     - `join(&mut self, key: JoinKey, kept: Option<R::Player>) ->
       PlayerId` and `leave(&mut self, id)`. `JoinKey` is opaque bytes
-      the host is given (2628 passes the `AccountId` of 2625), so this
+      the host is given (2636 passes the `AccountId` of 2633), so this
       module knows nothing of accounts;
     - `command(&mut self, id, bytes: &[u8])`: decoded and queued; a
       bad decode is dropped and counted, never a panic;
@@ -131,20 +131,20 @@ None.
   - **`Journal`**: every `advance` appends one entry: the step number,
     and the joins, leaves and commands in the order applied, each with
     its `PlayerId`. `World::replay(rules, seed, kept, &[Entry])` rebuilds
-    the world; its hash equals the original's at every step. 2629 writes
+    the world; its hash equals the original's at every step. 2637 writes
     entries to disk; here they are values.
   - **`Outbox`**: events addressed to players, already split per
-    player. 2624 adds each player's view patch to it; until then, an
+    player. 2632 adds each player's view patch to it; until then, an
     `Outbox` holds events and refusals only.
 - **`testing` feature**: `world::testing::Tag`, a tiny world game (a
   grid where players walk, pick up and drop a flag, and see who is in
-  their row), for the tests of this module and those built on it (2624,
-  2628), as `room::testing::Dots` is for rooms.
+  their row), for the tests of this module and those built on it (2632,
+  2636), as `room::testing::Dots` is for rooms.
 
 **Out (do not do):**
-- Views and their patches, `WorldClient` (2624).
-- Accounts and sign-in (2625, 2626); chat (2627).
-- Sockets, the clock, files (2628, 2629).
+- Views and their patches, `WorldClient` (2632).
+- Accounts and sign-in (2633, 2634); chat (2635).
+- Sockets, the clock, files (2636, 2637).
 - Zones, shards, moving between servers, an interest grid (1150,
   parked).
 - Changing `room` or the director: rooms stay as they are.
@@ -157,7 +157,7 @@ exhaustive, listed in `tools/exhaustive.ron` as `closed` and `plain`.
 docs 200).
 
 **Split:** past 1,000 lines, split off the `Journal` and `replay` (step
-5 and its tests) into a new ticket that 2629 then also waits for.
+5 and its tests) into a new ticket that 2637 then also waits for.
 
 ## Implementation steps
 

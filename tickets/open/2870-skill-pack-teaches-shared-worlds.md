@@ -6,7 +6,7 @@ milestone: "Engine: networking"
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
 status: todo
-blocked_by: ["3606", "2855", "2630"]
+blocked_by: ["3606", "2855", "2638"]
 nick_input: none
 completed:
 ---
@@ -16,8 +16,8 @@ completed:
 ## Context
 
 - Nick's decision of 2026-11-28 (`docs/decisions.md`) and the shared-world
-  set: 2623 (the world), 2624 (views and `WorldClient`), 2625 (accounts),
-  2626 (sign-in on the server), 2627 (chat), 2628 (`run_world`), 2629
+  set: 2631 (the world), 2632 (views and `WorldClient`), 2633 (accounts),
+  2634 (sign-in on the server), 2635 (chat), 2636 (`run_world`), 2637
   (files), used by delve (3603–3607). Each of those leaves its
   `Skills:` line to this ticket.
 - 2855 rewrites `skills/shuyi-net/SKILL.md` for rooms and quick play and
@@ -41,13 +41,13 @@ None.
 - **`skills/shuyi-net/SKILL.md`**: a section *A shared world* after 2855's
   rooms, with the names that landed: when to use a world instead of
   rooms (many players, hidden state, a world that lives for weeks), the
-  model (ADR of 2623), `impl WorldRules` and the `View` with
+  model (ADR of 2631), `impl WorldRules` and the `View` with
   `Patchable`, who hears an event (`Audience`), the server's
   `run_world` behind `world`, accounts and sign-in (what is kept, the two
   OAuth apps the game's owner registers), chat (channels, limits, mute
   and block, the filter hook), the files and the operator's command,
   testing over `MemoryNetwork` and the crash test's pattern, and
-  keeping a server to some countries (2630) with what that can't do.
+  keeping a server to some countries (2638) with what that can't do.
   It keeps 2855's rule "no chat, names or accounts without the owner's decision"
   and says why: a game's owner decides (Nick decided for delve, with the
   legal flag the decision records). `version` goes up a minor.
@@ -57,7 +57,7 @@ None.
   `example.ron` as the rooms example is.
 - **`docs/modules.ron`**: an answer `world` under `online` ("a shared
   world on a server: accounts, views, chat", `by: "shuyi-net"`, `ready`,
-  tickets 2623–2629), and the catalog and the guides' line in step.
+  tickets 2631–2637), and the catalog and the guides' line in step.
 - **Cross-links** from `skills/shuyi-ship` (shipping a world server) and
   `skills/shuyi-test` (testing a world).
 

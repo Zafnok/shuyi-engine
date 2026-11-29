@@ -1,17 +1,17 @@
 ---
-id: "2627"
+id: "2635"
 title: "Chat for online games, sans-IO: near, party, world and whisper channels, length and rate limits, mute and block per account, relayed and never stored"
 type: feature
 milestone: "Engine: networking"
 model: opus-5.5 / gpt-6.1-sol
 effort: high
 status: todo
-blocked_by: ["2625"]
+blocked_by: ["2633"]
 nick_input: none
 completed:
 ---
 
-# 2627 — Chat: channels, limits, mute and block
+# 2635 — Chat: channels, limits, mute and block
 
 ## Context
 
@@ -20,15 +20,15 @@ completed:
   reports** ("nobody gonna read reports"). Messages are relayed, never
   stored on the server. The decision flags online-safety law for a
   lawyer's look before delve is announced; what the engine gives is an
-  operator's ban (2625, 2628).
+  operator's ban (2633, 2636).
 - ADR-0006 §8 planned chat "with a word filter (`rustrict`), block, mute
   and report, and a moderation hook". 1149 (parked) builds that whole
   set over sessions and lobbies. This ticket is the smaller, ready part
   it builds on: channels, limits, mute and block, and a **filter hook**
   that passes everything by default. 1149 is amended to add `rustrict`
   behind that hook, reports and its lobby channels on top of this.
-- It builds on 2625's `AccountId` (mutes and blocks are kept per
-  account, so they survive a new session) and on 2623's `PlayerId` and
+- It builds on 2633's `AccountId` (mutes and blocks are kept per
+  account, so they survive a new session) and on 2631's `PlayerId` and
   `Audience`, without depending on the world: the game tells chat who is
   "near" and who is in a party.
 - `grep -rnw` over `tickets/open` for `Chat`, `ChatChannel`, `Mute`,
@@ -78,11 +78,11 @@ None.
     -> FilterVerdict }` with `Pass`, `Replace(String)` and
     `Refuse(text key)`; `NoFilter` passes everything and is the default.
     Delve sets none (Nick's decision); 1149 adds a `rustrict` filter.
-  - `forget(account)`: removes an account from every list (2625's
+  - `forget(account)`: removes an account from every list (2633's
     `delete`).
 - **Never stored:** `Chat` keeps no line after `say` returns; only the
-  rate windows and the lists. The lists serialize (2623's byte form,
-  with a version byte) for 2629; the rate windows don't.
+  rate windows and the lists. The lists serialize (2631's byte form,
+  with a version byte) for 2637; the rate windows don't.
 - **Wire messages** `Say { channel, text }`, `Line(ChatLine)`,
   `Refused(ChatRefused)`, `Mute`, `Unmute`, `Block`, `Unblock`,
   `Lists`, in `chat::wire`, with a version byte.
@@ -101,7 +101,7 @@ None.
 
 ## Implementation steps
 
-1. Read 2625's `account` module and 2623's `world` module.
+1. Read 2633's `account` module and 2631's `world` module.
 2. `chat.rs`: the types, `Chat`, the limits, mute and block, the hook.
 3. `chat/wire.rs`.
 4. Tests and the module's docs, with a worked example over a tiny

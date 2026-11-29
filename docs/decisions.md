@@ -2600,14 +2600,14 @@ Asked how big the world is and where it runs, he answered:
     blocks, and when it was last seen.
   - A player can delete their account and character from the game.
   - Nick registers the two OAuth apps himself (free); agents never do.
-  - This is not 1148's accounts (ratings, matchmaking): 2625 and 2626
+  - This is not 1148's accounts (ratings, matchmaking): 2633 and 2634
     build the sign-in alone, and 1148 builds on them later.
 - **Chat is free text, unfiltered, with mute and block, and no
   reports.**
   - Channels: the players near you, your party, the whole world, and a
     whisper to one character.
   - Messages are relayed, never stored on the server.
-  - The engine's chat (2627) has a filter hook that passes everything
+  - The engine's chat (2635) has a filter hook that passes everything
     by default; delve sets none. 1149 (parked) still plans the word
     filter and reports for games that want them.
   - **Not legal advice, but flagged:** a public service where strangers
@@ -2617,7 +2617,7 @@ Asked how big the world is and where it runs, he answered:
     services' minimum age of 13. A lawyer's look is worth it before
     delve is announced. What stays possible without reading reports:
     Nick (or an agent he asks) can ban an account and delete a
-    character with the server's operator command (2628).
+    character with the server's operator command (2636).
 - **Hosting is always free.**
   - Dozens of players at a peak, 0 to 5 on average, one world on one
     server.
@@ -2640,8 +2640,8 @@ Asked how big the world is and where it runs, he answered:
     template) and 2755 (its bots) stay parked, and so do the rest of
     networking and 1150's MMO-scale research: dozens of players are not
     MMO scale.
-- **The new tickets:** 2623–2629 (the shared world, its views, sign-in,
-  chat, the server's world host and its files), 2630 (a country check on
+- **The new tickets:** 2631–2637 (the shared world, its views, sign-in,
+  chat, the server's world host and its files), 2638 (a country check on
   the server, below), 2797 (party battles
   with several players), 3272 (a line of free text and the chat panel),
   3356 (opening a web address in the browser), 3601–3609 (delve
@@ -2664,13 +2664,13 @@ Online Safety Act or the EU's Digital Services Act, Nick answered:
 - **delve's server admits players from the United States only.** It
   looks up the country of a connection's address when the connection
   opens, and refuses others with a message saying delve isn't offered in
-  their country. 2630 adds this check to `shuyi-server` for any game, and
+  their country. 2638 adds this check to `shuyi-server` for any game, and
   delve turns it on with `US` (3607, 3609).
 - **No personal data comes of it.** The country is looked up in memory
   and never logged or kept, like the address itself (2616).
 - **The lookup costs nothing.** The country table is a free file under a
   permissive licence (DB-IP's *IP to Country Lite*, CC BY 4.0 as last
-  known; 2630 checks it on the day and asks Nick before using anything
+  known; 2638 checks it on the day and asks Nick before using anything
   else), refreshed monthly on the server, with its credit on delve's
   privacy page.
 - **A check by address is not airtight.** A VPN gets around it. It
@@ -2680,7 +2680,7 @@ Online Safety Act or the EU's Digital Services Act, Nick answered:
 - **The legal flag stays as it is, for the US.** This is not legal
   advice. Even in the US, a service where people type to each other has
   duties: one example is reporting child sexual abuse material it learns
-  of. The operator's ban and delete (2628) are how Nick acts. A lawyer's
+  of. The operator's ban and delete (2636) are how Nick acts. A lawyer's
   look is still worth it before delve is announced, and Nick may skip
   it.
 - **Trails is unchanged.** It has no chat, so it needs no country check.

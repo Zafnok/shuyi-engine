@@ -47,7 +47,7 @@ skins, the automap), `shuyi-rpg` (2745–2752, 2797: a party of one or
 more in rows, sheets of stats and pools, items with unknown names and
 curses, making characters, battles from the front with a time to choose,
 abilities, encounter and drop tables, shops and services), the shared
-world (2623, 2624), chat (2627).
+world (2631, 2632), chat (2635).
 
 ## Nick input
 

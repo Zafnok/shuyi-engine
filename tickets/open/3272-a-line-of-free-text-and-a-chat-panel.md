@@ -17,7 +17,7 @@ completed:
 
 - Nick's decision of 2026-11-28 (`docs/decisions.md`): delve's players
   type to each other in free text, on four channels (near, party, world,
-  whisper), with mute and block (2627 is the server's half).
+  whisper), with mute and block (2635 is the server's half).
 - What exists, checked on this commit:
   - `crates/ui/src/widgets/name_entry.rs` (2310): `NameBox` (typed) and
     `NameEntry` (a letter grid), for names: `NameRules::allows` takes
@@ -55,7 +55,7 @@ None.
 - **`TextLine`**, a one-line entry for free text:
   - any printable character (as the either-order clause above says),
     spaces and punctuation; a cap in characters set by the screen
-    (delve: 200, 2627's);
+    (delve: 200, 2635's);
   - a caret moved by `UiAction`s (left, right, start, end), delete
     before and after, and paste where the platform gives typed text (no
     clipboard work here);
@@ -84,7 +84,7 @@ None.
 
 **Out (do not do):**
 - The network: the panel shows what the screen gives and hands back
-  what was submitted; 2627 and 3607 send and receive.
+  what was submitted; 2635 and 3607 send and receive.
 - Speech bubbles over the world (2766's Out says so too).
 - A word filter (Nick's decision; 1149 for games that want one).
 - Clipboard copy and selection with the mouse (a follow-up if a game

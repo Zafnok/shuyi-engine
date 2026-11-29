@@ -30,7 +30,7 @@ strangers brings legal duties to whoever runs the game:
 
 1150 studies global chat. For our game, global chat is Nick's decision.
 
-**Chat's base comes from 2627** (Nick's decision of 2026-11-28,
+**Chat's base comes from 2635** (Nick's decision of 2026-11-28,
 `docs/decisions.md`): `shuyi_net::chat` gives channels (near, party,
 world, whisper), limits, mute and block per account, and a
 `ChatFilter` hook that passes everything by default; 3272 gives the

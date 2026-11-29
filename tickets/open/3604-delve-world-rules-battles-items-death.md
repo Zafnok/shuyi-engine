@@ -55,7 +55,7 @@ None.
 - **Battles:** a party's battle is a `BattleRules` in delve's state,
   keyed by the party; each member's `MemberControl::Player(id)`; the world's
   `step` calls the battle's `tick`; commands `Battle(Pick)` from a
-  member's player; the battle's events go to the party (2623's
+  member's player; the battle's events go to the party (2631's
   `Audience::Some`), and a "fighting" mark on the cell to others who see
   it. A member whose player departs mid-battle `leave`s it (defends);
   the party can't move until the battle ends.

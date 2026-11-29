@@ -1030,14 +1030,14 @@ its bots (2755) and the rest of networking stay parked. The order:
 | 2797 | Party battles with several players: choosing together, a time to choose, joining and leaving (after 2748) |
 | 3272 | A line of free text and the chat panel (after 2766) |
 | 3356 | Opening a web address in the player's browser |
-| 2623 | A shared world in `shuyi-net`, and its ADR (after trails: 2790, 2791) |
-| 2624 | World views: patches and `WorldClient` |
-| 2625 | Accounts signed in through a provider, sans-IO |
-| 2626 | `shuyi-server` signs players in through GitHub and Discord (after 2616) |
-| 2627 | Chat: near, party, world and whisper, mute and block |
-| 2628 | `shuyi-server` hosts a shared world, with the operator's command |
-| 2629 | A shared world kept on disk |
-| 2630 | `shuyi-server` admits players from the countries a game allows (delve: the United States only) |
+| 2631 | A shared world in `shuyi-net`, and its ADR (after trails: 2790, 2791) |
+| 2632 | World views: patches and `WorldClient` |
+| 2633 | Accounts signed in through a provider, sans-IO |
+| 2634 | `shuyi-server` signs players in through GitHub and Discord (after 2616) |
+| 2635 | Chat: near, party, world and whisper, mute and block |
+| 2636 | `shuyi-server` hosts a shared world, with the operator's command |
+| 2637 | A shared world kept on disk |
+| 2638 | `shuyi-server` admits players from the countries a game allows (delve: the United States only) |
 | 3601 | delve: the world, story, loop and look (Nick signs off the pitch and the loop) |
 | 3603 | delve's world rules: places, characters, parties, views, the loop |
 | 3602 | delve's pictures |
