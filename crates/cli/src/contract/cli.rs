@@ -6,7 +6,7 @@
 //! to fix before running it again (`SH1nnn`: no project, a project file
 //! that lacks what it needs, the toolchain).
 //!
-//! `new`, `doctor`, `sfx`, `explain`, `docs`, `attach`, `crash` and `schema` need no project. `lint`,
+//! `new`, `doctor`, `sfx`, `explain`, `docs`, `changes`, `attach`, `crash` and `schema` need no project. `lint`,
 //! `modules` and `add` run on the project, not its game. The others run on
 //! the project's game, in its tool program; `import` without one reads
 //! only the engine's standard kinds.
@@ -18,8 +18,8 @@ use serde::Serialize;
 
 use super::codes::{self, Code};
 use super::{
-    Answer, Op, add, attach, autobalance, bake, check, crash, docs, doctor, explain, export,
-    import, lint, modules, new, playtest, replay, run, schemas, sfx,
+    Answer, Op, add, attach, autobalance, bake, changes, check, crash, docs, doctor, explain,
+    export, import, lint, modules, new, playtest, replay, run, schemas, sfx,
 };
 use crate::game::GameTools;
 use crate::project::Project;
@@ -100,7 +100,7 @@ pub fn no_game(name: &str, args: &[String]) -> u8 {
 }
 
 /// Runs `name` with `args` if it is an op that needs no project (`new`,
-/// `doctor`, `sfx`, `explain`, `docs`, `attach`, `crash`, `schema`, and `mcp`, which finds a project per
+/// `doctor`, `sfx`, `explain`, `docs`, `changes`, `attach`, `crash`, `schema`, and `mcp`, which finds a project per
 /// call), in the working folder `cwd`; `None` if it isn't.
 pub fn without_project(name: &str, args: &[String], cwd: &Path, command: &str) -> Option<u8> {
     if name == "mcp" {
@@ -154,6 +154,10 @@ pub fn without_project(name: &str, args: &[String], cwd: &Path, command: &str) -
         "docs" => match docs::parse_args(&args) {
             Ok(input) => print(json, &docs::docs(&input), docs::text),
             Err(e) => wrong(json, Op::Docs, &e, &docs::usage(command)),
+        },
+        "changes" => match changes::parse_args(&args) {
+            Ok(input) => print(json, &changes::changes(&input, cwd), changes::text),
+            Err(e) => wrong(json, Op::Changes, &e, &changes::usage(command)),
         },
         "attach" => match attach::parse_args(&args) {
             Ok(input) => print(json, &attach::attach(&input, cwd), attach::text),
@@ -754,7 +758,7 @@ mod tests {
     }
 
     #[test]
-    fn the_ops_without_a_project_are_new_doctor_sfx_explain_docs_attach_and_schema() {
+    fn the_ops_without_a_project_are_new_doctor_sfx_explain_docs_changes_attach_and_schema() {
         let dir = std::env::temp_dir().join(format!("shuyi-cli-free-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
@@ -772,7 +776,7 @@ mod tests {
             without_project("schema", &args(&["--out", "s"]), &dir, "shuyi"),
             Some(0)
         );
-        assert_eq!(fs::read_dir(dir.join("s")).unwrap().count(), 56);
+        assert_eq!(fs::read_dir(dir.join("s")).unwrap().count(), 58);
         // A file where the folder should be.
         fs::write(dir.join("f"), "").unwrap();
         assert_eq!(

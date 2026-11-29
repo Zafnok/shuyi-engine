@@ -329,7 +329,7 @@
             plain: [
                 "shuyi_cli::GameArg", "shuyi_cli::app_info::Icon", "shuyi_cli::check_text::Hit",
                 "shuyi_cli::contract::SchemaFile", "shuyi_cli::contract::VersionLine",
-                "shuyi_cli::contract::doctor::ThisMachine", "shuyi_cli::contract::export::FileSize",
+                "shuyi_cli::contract::changes::Curl", "shuyi_cli::contract::doctor::ThisMachine", "shuyi_cli::contract::export::FileSize",
                 "shuyi_cli::contract::lint::ThisMachine", "shuyi_cli::contract::playtest::Spread",
                 "shuyi_cli::contract::replay::Difference", "shuyi_cli::contract::replay::Record",
                 "shuyi_cli::export::FileSize", "shuyi_cli::export::playdate::PlaydateExporter",

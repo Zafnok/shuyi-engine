@@ -724,6 +724,21 @@ jobs:
           cargo shuyi check-skills .claude/skills
           cargo shuyi lint
           cargo shuyi doctor
+      # Ticket 3456 (ADR-0171): `changes` runs in the game over a fixture
+      # feed. The game pins the engine by path, so `--from` names the
+      # fixture's newest commit: nothing is new, and it passes; without
+      # `--from` it fails, naming it.
+      - name: changes over a fixture feed
+        run: |
+          cd "$RUNNER_TEMP/demo"
+          feed="$GITHUB_WORKSPACE/crates/cli/src/contract/changes/fixture.json"
+          newest=$(jq -r '.entries[0].to' "$feed")
+          cargo shuyi changes --feed "$feed" --from "$newest"
+          if cargo shuyi changes --feed "$feed" > path.txt 2>&1; then
+            echo "::error::changes passed on a game pinned by path with no --from"
+            exit 1
+          fi
+          grep -qF -- '--from' path.txt
       # Ticket 3050: the game's workflows (ci.yml, export.yml, release.yml)
       # pass actionlint (MIT; its release, pinned by the tarball's SHA-256,
       # which the release's checksums file lists), and its release plan
