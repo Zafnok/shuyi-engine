@@ -1,11 +1,11 @@
 ---
 id: "2766"
-title: "Parked: A message log widget: event lines with colour roles, repeats folded, a few lines on screen, and a history screen"
+title: "A message log widget: event lines with colour roles, repeats folded, a few lines on screen, and a history screen"
 type: feature
 milestone: "Engine: roguelikes"
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
-status: blocked
+status: todo
 blocked_by: []
 nick_input: none
 completed:
@@ -13,7 +13,7 @@ completed:
 
 # 2766 — A message log widget
 
-> **Parked** (Nick, 2026-10-20, choosing roguelikes as a kind of game the engine serves, and 2026-10-22: "I also want support for roguelikes, and Diablo-likes"): like the other roguelike tickets, this waits until after Visions of Shuyi launches, unless the game asks for it sooner through its `engine-change` skill. Nobody starts it until Nick unparks it. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`: "our next example game I want is a MUD type game, but first person and with graphics"): delve (3601–3609) needs it, after trails.
 
 ## Context
 
