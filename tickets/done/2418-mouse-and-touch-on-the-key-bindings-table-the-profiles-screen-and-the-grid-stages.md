@@ -226,6 +226,20 @@ Gates: `cargo xtask gates --fast`, `cargo clippy -p shuyi-ui -p
 hello-grid --all-targets -- -D warnings`, `cargo test -p shuyi-ui` and
 `cargo test -p hello-grid` locally; the full gates are CI's (ADR-0166).
 
+CI's mutants on the diff found 33 bounds and edges no test reached: the
+hit areas' borders in both painters, and in the two screens' `point`
+each bound of a hit (a slot past the last, Restore defaults' second
+column, a third side of the switch, a row past the last, a choice past
+the last) and what a click returns. Tests for each are in
+`key_bindings/pointer_tests.rs`, `profiles/pointer_tests.rs` and the key
+bindings painter's tests, from hits made by hand where no painter
+records one.
+
+Size: 1,228 counted lines (code 446, tests 761), measured after those
+tests. Not split at the ticket's Split point (the two grid stages):
+the code was 446 lines and the PR 972 before CI's mutants asked for the
+tests, all of them on the two screens, which would stay here.
+
 Book: the chapter's pointer section (`site/content/learn/book/actions.md`,
 *The mouse and taps*) names the two screens.
 Skills: `skills/shuyi-stage-grid` says a click beside your piece sends

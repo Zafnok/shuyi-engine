@@ -1132,3 +1132,6 @@ impl<G: GameData> Screen<G> for KeyBindingsScreen<G> {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod pointer_tests;

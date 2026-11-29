@@ -828,3 +828,55 @@ fn the_slots_the_switch_restore_and_the_choices_are_hit_areas() {
     let row = restore.rect.y / ch;
     assert!(text(&buf, row).contains("Restore defaults"));
 }
+
+/// The hit areas end where the panel's, the switch's and the choices'
+/// borders begin: Restore defaults spans the panel's inner width, each
+/// side of the switch its name and a cell either side, and each choice
+/// the box's inner width.
+#[test]
+fn the_hit_areas_end_at_the_borders() {
+    let context = ctx();
+    let mut shown = view(Side::Keyboard);
+    row_mut(&mut shown, Action::Info).focus = Some(1);
+    shown.choices = Some(ChoicesView {
+        lines: CHOICES.map(|key| context.text(key).to_owned()).to_vec(),
+        focused: 0,
+        slot: 1,
+    });
+    let buf = painted(&context, &shown);
+    let (cw, ch) = PC.cell_px();
+    let at = |x: i32, y: i32| {
+        let hit = buf.hit_at(x * cw + cw / 2, y * ch + ch / 2)?;
+        Some((hit.widget, hit.item()))
+    };
+    let table = |row, col| Some((WidgetKey::default(), Some(grid_item(row, col))));
+    let rows = shown.rows().count();
+    // Restore defaults: from the cell after the panel's left border to
+    // the one before its right border.
+    let restore = buf.hits().iter().find(|h| h.item == grid_item(rows, 0));
+    let restore = restore.unwrap_or_else(|| panic!("no Restore defaults"));
+    let y = restore.rect.y / ch;
+    let (left, right) = (PANEL.x, PANEL.x + PANEL.w - 1);
+    assert_eq!(at(left, y), None, "the left border");
+    assert_eq!(at(left + 1, y), table(rows, 0));
+    assert_eq!(at(right - 1, y), table(rows, 0));
+    assert_eq!(at(right, y), None, "the right border");
+    // The keyboard's side: its name and a cell either side.
+    let name = buf.text_cells("Keyboard · Left-handed");
+    assert_eq!(at(LABEL_X - 1, SWITCH_Y), table(rows + 1, 0));
+    assert_eq!(at(LABEL_X + name, SWITCH_Y), table(rows + 1, 0));
+    assert_eq!(at(LABEL_X + name + 1, SWITCH_Y), None);
+    // A choice: from the cell after the box's left border to the one
+    // before its right border, which are the box's own.
+    let area = buf.hits().iter().find(|h| h.widget == CHOICES_WIDGET);
+    let area = area.unwrap_or_else(|| panic!("no choices")).rect;
+    let (x, y) = (area.x / cw, area.y / ch + 1);
+    assert_eq!(at(x, y), Some((CHOICES_WIDGET, None)), "the left border");
+    assert_eq!(at(x + 1, y), Some((CHOICES_WIDGET, Some(0))));
+    assert_eq!(at(x + CHOICE_W - 2, y), Some((CHOICES_WIDGET, Some(0))));
+    assert_eq!(
+        at(x + CHOICE_W - 1, y),
+        Some((CHOICES_WIDGET, None)),
+        "the right border"
+    );
+}

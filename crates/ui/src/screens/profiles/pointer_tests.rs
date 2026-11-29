@@ -5,7 +5,7 @@
 use super::*;
 use crate::frame::Rgb;
 use crate::frame::console::ConsoleSpec;
-use crate::frame::glyph_buffer::Cell;
+use crate::frame::glyph_buffer::{Cell, Rect as PxRect};
 use crate::toy::{Toy, ToyCtx, ctx};
 
 type ProfilesScreen = super::ProfilesScreen<Toy>;
@@ -64,12 +64,75 @@ fn each_row_and_each_item_of_the_open_menu_is_a_hit_area() {
     assert_eq!(row(&buf, 50, 15), None, "the blank row");
     assert_eq!(row(&buf, 50, 16), Some((ROWS_WIDGET, Some(8))), "Add");
     assert_eq!(row(&buf, 30, 7), None, "the border");
+    assert_eq!(row(&buf, 69, 7), None, "the right border");
     // Mei's actions: Switch, Rename and Delete, in a box from row 12.
     s.update(&mut c, &pointer_at(&buf, (50, 8), true));
     let buf = painted(&s, &c);
     assert_eq!(row(&buf, 50, 13), Some((ACTIONS_WIDGET, None)), "the box");
     assert_eq!(row(&buf, 50, 14), Some((ACTIONS_WIDGET, Some(0))));
     assert_eq!(row(&buf, 50, 16), Some((ACTIONS_WIDGET, Some(2))));
+    // An item spans the box's inner width: its borders are the box's.
+    let (cw, _) = PC.cell_px();
+    let area = buf.hits().iter().find(|h| h.widget == ACTIONS_WIDGET);
+    let area = area.unwrap_or_else(|| panic!("no box")).rect;
+    let (x, y, right) = (area.x / cw, 14, (area.x + area.w) / cw - 1);
+    assert_eq!(
+        row(&buf, x, y),
+        Some((ACTIONS_WIDGET, None)),
+        "the left border"
+    );
+    assert_eq!(row(&buf, x + 1, y), Some((ACTIONS_WIDGET, Some(0))));
+    assert_eq!(row(&buf, right - 1, y), Some((ACTIONS_WIDGET, Some(0))));
+    assert_eq!(
+        row(&buf, right, y),
+        Some((ACTIONS_WIDGET, None)),
+        "the right border"
+    );
+}
+
+/// A pointer released over `hit` (or only moved over it), however no
+/// painter records it.
+fn over(hit: Hit, click: bool) -> PointerInput {
+    let mut p = PointerInput::at(0, 0);
+    p.over = Some(hit);
+    if click {
+        p.released = true;
+        p.clicked = Some(hit);
+    } else {
+        p.moved = true;
+    }
+    p
+}
+
+#[test]
+fn a_hit_past_the_last_row_does_nothing() {
+    let mut c = full();
+    let mut s = ProfilesScreen::new(&c);
+    let shown = s.view(&c);
+    let n = u32::try_from(shown.rows.len()).unwrap_or(u32::MAX);
+    let past = Hit::new(PxRect::new(0, 0, 1, 1), ROWS_WIDGET, n);
+    for click in [false, true] {
+        assert!(s.point(&mut c, Some(&over(past, click))).is_none());
+        assert_eq!(s.view(&c), shown, "click: {click}");
+    }
+}
+
+#[test]
+fn a_click_that_opens_a_box_ends_the_frames_input() {
+    let mut c = full();
+    let mut s = ProfilesScreen::new(&c);
+    // Mei's row: her actions open.
+    let mei = Hit::new(PxRect::new(0, 0, 1, 1), ROWS_WIDGET, 1);
+    assert!(s.point(&mut c, Some(&over(mei, true))).is_some());
+    assert!(s.view(&c).actions.is_some());
+    // The row that adds one, with room: the name box opens.
+    let mut c = ctx();
+    let mut s = ProfilesScreen::new(&c);
+    let add = Hit::new(PxRect::new(0, 0, 1, 1), ROWS_WIDGET, 1);
+    assert_eq!(s.focused(&c), RowKind::Profile(c.profiles().all()[0].id));
+    assert!(s.point(&mut c, Some(&over(add, true))).is_some());
+    let view = s.view(&c);
+    assert!(view.typing.is_some() || view.grid.is_some(), "the name box");
 }
 
 #[test]
