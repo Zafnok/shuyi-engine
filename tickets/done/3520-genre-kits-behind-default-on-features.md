@@ -478,6 +478,8 @@ Book: `site/content/learn/book/games-and-screens.md`, *Modules*, says what the k
 
 Skills: none, no schema, template, format or problem code changes; the templates use `shuyi` with its defaults.
 
+Sound parity: none, the give-up chain's edits (`tools/sound-parity/footprint.ron`) and the lines it keeps (`give_up::KEPT`, and CI's `sound-give-up` job) only follow `shuyi-app`'s lists gaining `dialogue`; the README names neither those lines nor the lists, and no gate's measure or budget changes.
+
 Follow-ups: 3583
 
 Nick: nothing to decide. A game that keeps `shuyi`'s defaults sees no change; the game, which turns the defaults off, names the kits in its pin-move PR, which follows this one.
