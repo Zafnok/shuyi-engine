@@ -221,8 +221,18 @@ Size: 1,270 counted lines, past the 1,000 planned: the CI evidence needed each f
 above. A split would put macOS's job and `mac-floor.sh` (about 150 lines) apart.
 
 Game: game#1241 turns `in-house-sound` on, and now names `quad-alsa-sys`'s patch
-in place of `alsa-sys`'s (below). A scratch worktree of the game, never committed,
-built with its pins at this branch, the patch and the feature on.
+in place of `alsa-sys`'s (below).
+
+**The copy built for Nick's listening** is the game's `main` (2a4ab1af) on its
+branch `scratch/engine-3032-listen`, never merged: `cargo xtask engine-pin` at this
+branch after merging `main` (0b9914ed), the patch and the feature on, and nothing of
+this ticket's to change in the game's code. Four call sites did change, for breaks
+from other tickets on the engine's `main` since the game's pin (`DialogueLimits` and
+`DialogueFile`, now built by their constructors): the game's next pin move takes
+them. The Steam Deck's package is `shuyi export linux --release` in the sniper SDK
+image at CI's digest, with the private assets and voice clips in; the Mac's is built
+on the Mac, as no CI run of the public game repository may hand out a package with
+the bought art.
 
 Breaking: shuyi-app: `in-house-sound`: a game that turns it on patches `quad-alsa-sys` in its root `Cargo.toml` instead of `alsa-sys`
 
