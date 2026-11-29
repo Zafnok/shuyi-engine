@@ -1,10 +1,13 @@
 //! `cargo xtask check-install`: every page that says how to install
 //! `shuyi` says it with the same lines (ticket 3562). The install script's
 //! one-liner for Linux and macOS, PowerShell's for Windows, then `shuyi
-//! doctor`, as [`LINES`] holds them, in each of [`DOCS`]; each script's
-//! own header names its line. A line that runs one of the scripts some
-//! other way (another address, another shell) is an error too, so the
-//! pages can't drift apart one at a time.
+//! doctor`, as [`LINES`] holds them, in each of [`DOCS`]. A page of the
+//! site names no host (`site/check-build.sh`), so it gives the one-liners
+//! through the `install_line` shortcode ([`SITE_LINES`]), whose template
+//! must build the same lines from the base URL, and which `cargo xtask
+//! llms` expands with [`sh_at`] and [`ps_at`]. A line that runs one of the
+//! scripts some other way (another address, another shell) is an error
+//! too, so the pages can't drift apart one at a time.
 //!
 //! It also holds `.github/workflows/binaries.yml`, which makes the archives
 //! the scripts download, to the rules of a release workflow: no permission
@@ -14,8 +17,8 @@
 use std::fs;
 use std::path::Path;
 
-/// The site's address, where `site/static/` is served.
-const SITE: &str = "https://zafnok.github.io/shuyi-engine";
+/// The site's address, where `site/static/` is served, with its `/`.
+pub const SITE: &str = "https://zafnok.github.io/shuyi-engine/";
 
 /// The one-liner for Linux and macOS.
 pub const SH: &str = "curl -fsSL https://zafnok.github.io/shuyi-engine/install.sh | sh";
@@ -29,19 +32,34 @@ pub const NEXT: &str = "shuyi doctor";
 /// The install lines, in order.
 pub const LINES: [&str; 3] = [SH, PS, NEXT];
 
-/// The pages that give the install lines, from the root.
-pub const DOCS: [&str; 5] = [
-    "site/content/learn/book/quick-start.md",
-    "site/content/learn/book/before-you-start.md",
-    "site/llms-header.md",
-    "README.md",
-    "skills/shuyi-new-game/SKILL.md",
+/// The one-liner for Linux and macOS on the site at `base` (with its `/`).
+pub fn sh_at(base: &str) -> String {
+    SH.replace(SITE, base)
+}
+
+/// PowerShell's one-liner on the site at `base` (with its `/`).
+pub fn ps_at(base: &str) -> String {
+    PS.replace(SITE, base)
+}
+
+/// The shortcode that gives the one-liners on the site's pages.
+pub const SHORTCODE: &str = "site/templates/shortcodes/install_line.md";
+
+/// The install lines as a page of the site gives them.
+pub const SITE_LINES: [&str; 3] = [
+    "{{ install_line(shell=\"sh\") }}",
+    "{{ install_line(shell=\"powershell\") }}",
+    NEXT,
 ];
 
-/// The scripts, each with the line its header gives.
-pub const SCRIPTS: [(&str, &str); 2] = [
-    ("site/static/install.sh", SH),
-    ("site/static/install.ps1", PS),
+/// The pages that give the install lines, from the root, and whether each
+/// is the site's (and so gives [`SITE_LINES`]).
+pub const DOCS: [(&str, bool); 5] = [
+    ("site/content/learn/book/quick-start.md", true),
+    ("site/content/learn/book/before-you-start.md", true),
+    ("site/llms-header.md", true),
+    ("README.md", false),
+    ("skills/shuyi-new-game/SKILL.md", false),
 ];
 
 /// The workflow that makes the archives.
@@ -57,20 +75,30 @@ pub fn run(root: &Path) -> Vec<String> {
             None
         }
     };
-    for file in DOCS {
+    for (file, site) in DOCS {
         if let Some(text) = read(file, &mut errors) {
-            errors.extend(check(file, &text, &LINES));
+            let lines = if site { SITE_LINES } else { LINES };
+            errors.extend(check(file, &text, &lines));
         }
     }
-    for (file, line) in SCRIPTS {
-        if let Some(text) = read(file, &mut errors) {
-            errors.extend(check(file, &text, &[line]));
-        }
+    if let Some(text) = read(SHORTCODE, &mut errors) {
+        errors.extend(shortcode(&text));
     }
     if let Some(text) = read(WORKFLOW, &mut errors) {
         errors.extend(workflow(&text));
     }
     errors
+}
+
+/// The errors of the `install_line` shortcode's template, `text`: it must
+/// build each one-liner from the base URL (Zola's `get_url`).
+pub fn shortcode(text: &str) -> Vec<String> {
+    let lines = [
+        sh_at("{{ get_url(path=\"install.sh\") }}").replace("}}install.sh", "}}"),
+        ps_at("{{ get_url(path=\"install.ps1\") }}").replace("}}install.ps1", "}}"),
+    ];
+    let lines: Vec<&str> = lines.iter().map(String::as_str).collect();
+    check(SHORTCODE, text, &lines)
 }
 
 /// A line of `text` with its leading spaces, comment marks (`#`) and
@@ -95,8 +123,8 @@ pub fn check(file: &str, text: &str, lines: &[&str]) -> Vec<String> {
         }
     }
     let scripts = [
-        (format!("{SITE}/install.sh"), SH),
-        (format!("{SITE}/install.ps1"), PS),
+        (format!("{SITE}install.sh"), SH),
+        (format!("{SITE}install.ps1"), PS),
     ];
     for (number, line) in text.lines().enumerate() {
         let line = bare(line);
@@ -211,6 +239,36 @@ mod tests {
         // As a comment, or with the version's arguments after it.
         let script = format!("#   {SH}\n#   {SH} -s -- --version 0.1.0\n");
         assert_eq!(check("install.sh", &script, &[SH]), Vec::<String>::new());
+    }
+
+    #[test]
+    fn the_lines_follow_the_base_url() {
+        // The address `shuyi new` and the docs search name too.
+        assert_eq!(SITE, format!("{}/", shuyi_cli::contract::new::ENGINE_SITE));
+        assert_eq!(sh_at(SITE), SH);
+        assert_eq!(
+            sh_at("https://example.org/"),
+            "curl -fsSL https://example.org/install.sh | sh"
+        );
+        assert_eq!(
+            ps_at("https://example.org/"),
+            "irm https://example.org/install.ps1 | iex"
+        );
+    }
+
+    #[test]
+    fn the_shortcode_must_build_the_lines_from_the_base_url() {
+        let good = "```bash\ncurl -fsSL {{ get_url(path=\"install.sh\") }} | sh\n```\n\
+                    ```powershell\nirm {{ get_url(path=\"install.ps1\") }} | iex\n```\n";
+        assert_eq!(shortcode(good), Vec::<String>::new());
+        let errors = shortcode(&good.replace("| sh", "| bash"));
+        assert_eq!(
+            errors,
+            [format!(
+                "{SHORTCODE}: no line `curl -fsSL {{{{ get_url(path=\"install.sh\") }}}} | sh` \
+                 (crates/xtask/src/install_lines.rs)"
+            )]
+        );
     }
 
     #[test]

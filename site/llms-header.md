@@ -6,15 +6,15 @@ A game's state changes only through commands (turn games) or inputs per fixed st
 
 Install the tools, the program `shuyi`, then check what else a game needs (Rust and a C linker); `shuyi doctor` says how to install each missing piece. On Linux or macOS:
 
-```bash
-curl -fsSL https://zafnok.github.io/shuyi-engine/install.sh | sh
-shuyi doctor
-```
+{{ install_line(shell="sh") }}
 
 On Windows, in PowerShell:
 
-```powershell
-irm https://zafnok.github.io/shuyi-engine/install.ps1 | iex
+{{ install_line(shell="powershell") }}
+
+Then, on either:
+
+```bash
 shuyi doctor
 ```
 

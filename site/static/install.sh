@@ -2,8 +2,11 @@
 # Installs Shuyi Engine's tools, the program `shuyi`, from the prebuilt
 # archives of a GitHub Release (ticket 3562), on Linux and macOS:
 #
-#   curl -fsSL https://zafnok.github.io/shuyi-engine/install.sh | sh
-#   curl -fsSL https://zafnok.github.io/shuyi-engine/install.sh | sh -s -- --version 0.1.0
+#   curl -fsSL <the site>/install.sh | sh
+#   curl -fsSL <the site>/install.sh | sh -s -- --version 0.1.0
+#
+# where <the site> is the engine's website, which serves this file: the
+# book's quick start gives the line in full.
 #
 # It finds the OS and the CPU, downloads the latest release's archive (or
 # that of --version), checks it against the release's SHA256SUMS and

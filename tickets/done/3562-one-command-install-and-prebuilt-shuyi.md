@@ -247,6 +247,16 @@ Done on 2026-11-28.
 - **2525's YAML checks don't exist** (2525 is open): `install_lines.rs`
   reads `binaries.yml` as YAML and checks its triggers and permissions
   itself.
+- **The site's pages give the line through a shortcode:** a file under
+  `site/` may not name the Pages host (`site/check-build.sh`, so that a
+  custom domain, 2807, changes only the base URL). The book's pages and
+  `site/llms-header.md` call `install_line(shell="sh")` and
+  `install_line(shell="powershell")`
+  (`site/templates/shortcodes/install_line.md`, built with `get_url`);
+  `cargo xtask llms` expands it with the build's base URL in the twins
+  and in llms.txt's header, and the docs search (`shuyi docs`) with
+  `ENGINE_SITE`. `check-install` holds the shortcode to the same lines.
+  The scripts' headers say `<the site>` instead of the address.
 - **A fifth page:** the book's *Before you start* gave the
   `cargo install` path too, so it has the line and is checked.
 - **3551** was `status: blocked` with its blocker (game#1426) done,

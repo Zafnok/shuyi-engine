@@ -81,15 +81,11 @@ looks in for programs. A new game's `.cargo/config.toml` already links with it.
 
 The engine's tools are one program, `shuyi`. On Linux or macOS, in a terminal:
 
-```bash
-curl -fsSL https://zafnok.github.io/shuyi-engine/install.sh | sh
-```
+{{ install_line(shell="sh") }}
 
 On Windows, in PowerShell:
 
-```powershell
-irm https://zafnok.github.io/shuyi-engine/install.ps1 | iex
-```
+{{ install_line(shell="powershell") }}
 
 The script downloads the `shuyi` of the engine's latest release for your system,
 checks it against the release's list of SHA-256 sums, a fingerprint of each file,

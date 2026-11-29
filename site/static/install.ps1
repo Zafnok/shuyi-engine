@@ -1,8 +1,11 @@
 # Installs Shuyi Engine's tools, the program `shuyi`, from the prebuilt
 # archive of a GitHub Release (ticket 3562), on Windows:
 #
-#   irm https://zafnok.github.io/shuyi-engine/install.ps1 | iex
-#   & ([scriptblock]::Create((irm https://zafnok.github.io/shuyi-engine/install.ps1))) -Version 0.1.0
+#   irm <the site>/install.ps1 | iex
+#   & ([scriptblock]::Create((irm <the site>/install.ps1))) -Version 0.1.0
+#
+# where <the site> is the engine's website, which serves this file: the
+# book's quick start gives the line in full.
 #
 # It downloads the latest release's archive (or that of -Version), checks
 # it against the release's SHA256SUMS and refuses it on a mismatch, then

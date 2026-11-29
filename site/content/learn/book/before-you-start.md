@@ -112,15 +112,11 @@ and runs your game and your tests.
 **Shuyi's tools.** They are one program, `shuyi`. On Linux or macOS, paste this
 into a terminal:
 
-```bash
-curl -fsSL https://zafnok.github.io/shuyi-engine/install.sh | sh
-```
+{{ install_line(shell="sh") }}
 
 On Windows, paste this into PowerShell:
 
-```powershell
-irm https://zafnok.github.io/shuyi-engine/install.ps1 | iex
-```
+{{ install_line(shell="powershell") }}
 
 It downloads `shuyi`, checks that the file is the one the engine released, and
 says what to run next. Before the engine's first release there is nothing to
