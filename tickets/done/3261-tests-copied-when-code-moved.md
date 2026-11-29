@@ -162,5 +162,7 @@ Book: none, no public API changed (tests and xtask only).
 
 Skills: none, no schema, template, format or problem code changed.
 
+Playdate: none, only its copied lint test and a Cargo.toml comment changed.
+
 Game: nothing to adopt, the change is the engine's tests and its own
 tool.
