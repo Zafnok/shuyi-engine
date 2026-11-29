@@ -202,7 +202,8 @@ These tickets, in order:
 | 2348 (done) | Messages that choose their words: ICU's plural, ordinal and select, and CLDR's plural rules |
 | 3218 (done) | Typed label arguments: screen text and tips choose their words by a number, a value, the device and the target |
 | 2405 (done) | Mouse and touch for menus and grid maps |
-| 2409 | Mouse and touch on the engine's other widgets and screens, and wheel scrolling (after 2405) |
+| 2409 (done) | Mouse and touch on the engine's other widgets and screens, and wheel scrolling (after 2405) |
+| 2418 | Mouse and touch on the key bindings table, the profiles screen and the grid stages (after 2409) |
 | 2133 (done) | The bots' data made alike: the settings refuse unknown fields |
 | 2136 (done) | The motions written by hand moved onto `shuyi_core::ease` |
 | 2239 (done) | Translated dialogue lines get the text box's page check |
@@ -967,7 +968,7 @@ The parked ones are under *Parked* below.
 | 2378 (done) | Cue rules, part two: file lengths, copy caps, priority and a voice limit (after 2345) |
 | 3419 (done) | `run`'s answer lists the plays the cue rules dropped (after 2345) |
 | 2380 | The profiles screen asks the system keyboard for a name (after 2346) |
-| 2409 | Mouse and touch on the engine's other widgets and screens, and wheel scrolling (after 2405) |
+| 2409 (done) | Mouse and touch on the engine's other widgets and screens, and wheel scrolling (after 2405) |
 | 2552 | `shuyi module new`: an outside module's crate, metadata, README and skill (after 2526) |
 | 2811 | Animated previews on the website's Examples cards (after 2514 and 2801) |
 | 3059 | A one-language build: `shuyi bake --lang` and `shuyi export --lang` (game#1049) |

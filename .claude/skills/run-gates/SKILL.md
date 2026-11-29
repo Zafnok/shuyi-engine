@@ -100,7 +100,9 @@ warning, not a failed gate. `--fast` and `--list` skip it.
 A new worktree's first build can start from a warm one: `cargo xtask
 seed-target --into <worktree>`, run in the warm worktree (the
 `work-ticket` skill's §2 has the commands; ticket 2078). It fills only
-`target/debug/`'s `deps`, `build` and `.fingerprint`: third-party output
+`target/debug/`, in the cargo layout the warm worktree was last built in
+(the pinned Rust's `build/<package>/<hash>/`, or an older cargo's `deps`,
+`build` and `.fingerprint`, ticket 3461): third-party output
 hard-linked, the files cargo rewrites in place copied with their times,
 and no fingerprint of a workspace crate, so each of those builds fresh
 with its own worktree's paths. Never share a `target/` between worktrees
@@ -206,6 +208,7 @@ cargo fmt --all --check
 cargo clippy --workspace --all-targets --features shuyi-app/capture,hello-grid/capture --locked -- -D warnings   # pedantic: the workspace's lints
 cargo test --workspace --locked --no-fail-fast   # without --no-fail-fast cargo stops at the first failing test binary
 RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --locked
+cargo xtask check-doc-examples   # each entry point of tools/doc-entry-points.ron has a Rust code fence in its own doc comment (ticket 2842)
 cargo deny check
 cargo machete
 ```

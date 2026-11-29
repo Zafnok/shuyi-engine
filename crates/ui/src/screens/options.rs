@@ -28,6 +28,15 @@
 //! bought UI pack, another device's screen) is another painter of the same
 //! view. Tests of what happened read the view or the settings; only the
 //! painters' tests read cells.
+//!
+//! **The pointer** works beside the keys, never instead of them
+//! (ADR-0134): hover moves the focus to a row, a click on a row does what
+//! Confirm does there, and a click on the `◄` or `►` round a focused
+//! value does what Left or Right does. The question asked on leaving
+//! takes it too ([`Ask::point`]); the yes/no questions and the volume box
+//! are answered with their keys. [`glyph::paint`] records the rows' hit
+//! areas (its module says which, and under which key), and a game's own
+//! painter records the same.
 
 pub mod glyph;
 pub mod view;
@@ -44,7 +53,9 @@ use crate::audio::MenuSound;
 use crate::audio::groups::{MASTER, MUSIC, SFX, UI, VOICE};
 use crate::ctx::{Ctx, GameData};
 use crate::frame::glyph_buffer::GlyphBuffer;
+use crate::frame::hit::{Hit, WidgetKey, grid_cell};
 use crate::input::fixed::{TextKey, text_key};
+use crate::input::pointer::PointerInput;
 use crate::screen::{FrameInput, Screen, Transition};
 use crate::settings::{GameSettings, MAX_VOLUME, TextSpeed};
 use crate::widgets::{Ask, ListCursor};
@@ -87,6 +98,11 @@ pub const LANGUAGE_ROW: &str = "options.row.language";
 pub const VOLUME_STEP: u8 = 5;
 /// The most digits the volume box takes.
 const MAX_DIGITS: usize = 3;
+/// The widget key of the rows' hit areas: the default one.
+const ROWS_WIDGET: WidgetKey = WidgetKey(0);
+/// The widget key of the question asked on leaving ([`LeaveChoice::ask`]):
+/// another than the rows'.
+pub const LEAVE_WIDGET: WidgetKey = WidgetKey(1);
 
 /// One row of an options screen, as the game gives it.
 pub struct OptionRow<G: GameData> {
@@ -662,12 +678,14 @@ impl LeaveChoice {
     }
 
     /// The question asked on leaving with changes ([`LEAVE_QUESTION`]):
-    /// every answer, focused on staying, which Cancel answers too.
+    /// every answer, focused on staying, which Cancel answers too, keyed
+    /// [`LEAVE_WIDGET`].
     pub fn ask() -> Ask<LeaveChoice> {
         let answers = LeaveChoice::ALL.map(|choice| (choice, choice.key()));
         Ask::new(LEAVE_QUESTION, answers)
             .focused_on(LeaveChoice::Back)
             .cancelled_by(LeaveChoice::Back)
+            .keyed(LEAVE_WIDGET)
     }
 }
 
@@ -1082,16 +1100,22 @@ impl<G: GameData> OptionsScreen<G> {
         let Some(choice) = ask.handle(action, &mut ctx.audio) else {
             return (Transition::None, false);
         };
+        (self.leave_with(ctx, choice), true)
+    }
+
+    /// `choice`, answered to the question asked on leaving (by a key or
+    /// the pointer), which closes.
+    fn leave_with(&mut self, ctx: &mut Ctx<G>, choice: LeaveChoice) -> Transition<G> {
         self.leaving = None;
         match choice {
             LeaveChoice::Keep => {
                 if ctx.keep_settings().is_err() {
                     self.message = Some(NOT_SAVED_MESSAGE);
                     ctx.audio.menu(MenuSound::Denied);
-                    return (Transition::None, true);
+                    return Transition::None;
                 }
                 ctx.audio.menu(MenuSound::Select);
-                (Transition::Pop, true)
+                Transition::Pop
             }
             LeaveChoice::Discard => {
                 if let Some(opened) = self.opened_with.clone() {
@@ -1101,13 +1125,61 @@ impl<G: GameData> OptionsScreen<G> {
                     self.put_back_unsaved(ctx);
                 }
                 ctx.audio.menu(MenuSound::Cancel);
-                (Transition::Pop, true)
+                Transition::Pop
             }
             LeaveChoice::Back => {
                 ctx.audio.menu(MenuSound::Cancel);
-                (Transition::None, true)
+                Transition::None
             }
         }
+    }
+
+    /// This frame's pointer, before its actions: the question asked on
+    /// leaving takes it while it is open; with no box or question open,
+    /// hover focuses a row, a click on a row does what Confirm does on it
+    /// (as from the keys), and one on its arrows what Left or Right does.
+    /// Returns the transition when what it did ends the frame's input (an
+    /// answer, or a click that opened a box, a question or a screen).
+    fn point(&mut self, ctx: &mut Ctx<G>, pointer: Option<&PointerInput>) -> Option<Transition<G>> {
+        let pointer = pointer?;
+        if let Some(ask) = &mut self.leaving {
+            let choice = ask.point(Some(pointer), &mut ctx.audio)?;
+            return Some(self.leave_with(ctx, choice));
+        }
+        // (The volume box takes the frame before the pointer: `update`.)
+        if self.asking.is_some() {
+            return None;
+        }
+        let keys: Vec<_> = self.rows(ctx).iter().map(|r| r.key).collect();
+        let at = |hit: Option<Hit>| {
+            let hit = hit.filter(|h| h.widget == ROWS_WIDGET)?;
+            let (i, part) = grid_cell(hit.item)?;
+            Some((*keys.get(i)?, part))
+        };
+        if let Some((key, part)) = at(pointer.clicked) {
+            self.row = Some(key);
+            match part {
+                0 => {
+                    let transition = self.confirm(ctx, false);
+                    let opened = self.asking.is_some() || self.typing.is_some();
+                    if opened || !matches!(transition, Transition::None) {
+                        return Some(transition);
+                    }
+                }
+                1 | 2 => self.change(ctx, part == 2, false),
+                _ => {}
+            }
+            return None;
+        }
+        if pointer.moved
+            && let Some((key, _)) = at(pointer.over)
+            && key != self.focus(ctx)
+        {
+            self.row = Some(key);
+            self.message = None;
+            ctx.audio.menu(MenuSound::Move);
+        }
+        None
     }
 
     /// Puts each row that isn't a setting back as it was when the screen
@@ -1172,6 +1244,9 @@ impl<G: GameData> Screen<G> for OptionsScreen<G> {
             self.type_number(ctx, input);
             return Transition::None;
         }
+        if let Some(transition) = self.point(ctx, input.pointer()) {
+            return transition;
+        }
         for &action in &input.actions {
             if self.leaving.is_some() {
                 let (transition, closed) = self.answer_leave(ctx, action);
@@ -1229,3 +1304,6 @@ impl<G: GameData> Screen<G> for OptionsScreen<G> {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod pointer_tests;

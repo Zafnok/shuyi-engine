@@ -268,6 +268,7 @@ mod tests {
                 answer(DeleteChoice::No, "No", true),
             ],
             keys: None,
+            widget: crate::frame::hit::WidgetKey::default(),
         });
         let buf = painted(&c, &v);
         let top = (i32::from(PC.rows) - ask::glyph::HEIGHT) / 2;

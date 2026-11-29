@@ -19,7 +19,7 @@ completed:
   ([`tickets/open/1274-trim-idle-worktrees-and-seed-new-ones-with-the-engines-worktrees-module.md`](https://github.com/Zafnok/visions-of-shuyi/blob/main/tickets/open/1274-trim-idle-worktrees-and-seed-new-ones-with-the-engines-worktrees-module.md)),
   which would replace the game's own `cargo xtask clean-merged-targets`
   with `cargo shuyi trim-targets --merged`, run at the start of every
-  ticket. Nick held it until this ticket, 3457 (done) and 3461 are
+  ticket. Nick held it until this ticket, 3457 (done) and 3461 (done) are
   fixed.
 - **The job in one sentence:** free the build folders of the worktrees
   whose work has landed, and never the one a session has just opened.
