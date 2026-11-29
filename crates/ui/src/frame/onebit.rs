@@ -29,7 +29,8 @@
 //! (a sprite's too), only the cells near the part being
 //! drawn visited, and
 //! [`render_changed`] redraws only where a frame differs from the last.
-//! [`reference`] is the plain renderer this one must equal.
+//! The module `reference` (behind the `onebit-reference` feature) is the
+//! plain renderer this one must equal.
 
 use core::ops::Range;
 

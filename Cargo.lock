@@ -2765,6 +2765,7 @@ dependencies = [
  "shuyi-embed",
  "shuyi-sound",
  "toml",
+ "toml_edit",
 ]
 
 [[package]]

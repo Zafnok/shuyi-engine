@@ -34,6 +34,7 @@
 //! ([`basic`]).
 //!
 //! A CLI tool prints to stdout by design, so `print_stdout` is allowed here.
+#![cfg_attr(docsrs, feature(doc_cfg))]
 #![allow(clippy::print_stdout)]
 
 pub mod app_info;

@@ -78,6 +78,11 @@ Missing mandatory automated evidence still blocks removal.
 - **From 3031 (done):** the root `Cargo.toml`'s `[patch.crates-io]` of `alsa-sys`
   and `tools/sound-parity/alsa-sys-held` go with quad-snd, as nothing needs them then
   ([ADR-0075](../../docs/adr/0075-in-house-sound-output-cpal-beside-quad-snd-a-worklet-fed-by-messages-and-a-virtual-endpoint-for-windows-evidence.md)).
+- **From 2872 (done):** `shuyi-app`'s entry of `LEFT_OUT` in
+  `crates/xtask/src/docs_rs.rs` (the docs.rs imitation empties
+  `in-house-sound` there, as CPAL and quad-snd can't share a build
+  without the patch) goes with quad-snd, and `shuyi-app`'s
+  `[package.metadata.docs.rs]` list moves with its `API_CRATES` entry.
 - **Either order with 3015:** if 3015 (mobile, parked) is done, its
   phone builds play through quad-snd's Android and iOS outputs: the
   parity matrix gains a phone row, and quad-snd stays until the phone

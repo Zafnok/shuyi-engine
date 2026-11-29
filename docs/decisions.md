@@ -2908,3 +2908,25 @@ leaving the machine". How a non-coder gets the toolchain:
 - **The toolchain:** a bundled download only if every bundled tool's
   license passes ADR-0002 §8 and it costs nothing; otherwise the agent
   installs the official toolchain (3562's `shuyi setup`, 3718).
+
+## 2026-11-28: games show a "Made with Shuyi Engine" card unless they turn it off
+
+Source: Nick, in a Claude Code session on 2026-11-28:
+
+> "would be good to have an opt out title intro card like "Made with
+> Shuyi Engine" similar to other game engines which probably needs our
+> own logo and such make tickets for this and to port to our own Visions
+> of Shuyi"
+
+**Rules:**
+
+- **Every game shows the card unless it turns it off.** It is on by
+  default, in every new game and every game that moves its pin past
+  3279, and one call turns it off. Turning it off is always allowed and
+  free: the licenses (MIT OR Apache-2.0) ask nothing of the kind.
+- **The engine gets a logo of its own.** 2874 draws it, a mark and a
+  wordmark, with the card's pictures in colour and in one bit. Nick picks
+  one of three candidates. It is original, nothing of the game's, and
+  not like another engine's mark.
+- **Visions of Shuyi shows the card** (`game#1430`), and its credits name
+  the engine.
