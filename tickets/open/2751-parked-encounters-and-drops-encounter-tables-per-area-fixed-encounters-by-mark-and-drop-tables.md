@@ -3,6 +3,7 @@ id: "2751"
 title: "Encounters and drops: encounter tables per area, fixed encounters by mark, and drop tables"
 type: feature
 milestone: "Engine: dungeon crawlers"
+tier: 2
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
 status: todo
@@ -13,7 +14,7 @@ completed:
 
 # 2751 — Encounters and drops
 
-> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`: "our next example game I want is a MUD type game, but first person and with graphics"): delve (3601–3609) needs it, after trails.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`: "our next example game I want is a MUD type game, but first person and with graphics"): delve (3601–3609) needs it, after trails. It is tier 2 (`docs/decisions.md`, 2026-11-28, *the tiers*).
 
 ## Context
 

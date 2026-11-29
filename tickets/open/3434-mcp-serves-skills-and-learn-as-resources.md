@@ -158,6 +158,13 @@ missing resource is `-32602` (SEP-2164), on the old protocol `-32002`.
   `serde_json::Value`.
 - **Estimated size:** about 900 lines (code 350, tests 400, docs 150).
 
+- **Either order with 3471** (The MCP tool list says each tool's access (read-only, destructive, idempotent), stays under a size budget with compact answer schemas, and can be cut to groups; written 2026-11-28 from the analysis of other engines): 3471 builds beside this ticket and its scope says what it takes from here. If 3471 is done, build on what it added where the two touch the same code, and don't make a second copy of it; if not, nothing to do (3471 does its part when it lands).
+
+**Either order with 3705:** if 3705 is done, serve its
+`shuyi://status` resource through this ticket's resource machinery with
+`listChanged`; if not, nothing to do (3705 adds its own resource, and
+this ticket's resources stay static).
+
 **Out (do not do):**
 - The 2026-07-28 protocol itself (`server/discover`, `_meta`,
   `resultType`): 3435.

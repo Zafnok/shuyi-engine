@@ -3,6 +3,7 @@ id: "2744"
 title: "The crawl automap: cells and edges seen kept in the save, a map widget and screen, notes on cells, and travel to a seen cell"
 type: feature
 milestone: "Engine: dungeon crawlers"
+tier: 2
 model: sonnet-5 / gpt-6.1-terra
 effort: high
 status: todo
@@ -13,7 +14,7 @@ completed:
 
 # 2744 — The crawl automap and travel
 
-> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`: "our next example game I want is a MUD type game, but first person and with graphics"): delve (3601–3609) needs it, after trails.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`: "our next example game I want is a MUD type game, but first person and with graphics"): delve (3601–3609) needs it, after trails. It is tier 2 (`docs/decisions.md`, 2026-11-28, *the tiers*).
 
 ## Context
 

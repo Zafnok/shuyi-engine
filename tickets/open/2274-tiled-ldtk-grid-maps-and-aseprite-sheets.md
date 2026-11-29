@@ -1,11 +1,12 @@
 ---
 id: "2274"
-title: "Parked: Tile layers from Tiled and LDtk read into a GridMap with objects at whole tiles, and Aseprite sheets into the atlas"
+title: "Tile layers from Tiled and LDtk read into a GridMap with objects at whole tiles, and Aseprite sheets into the atlas"
 type: feature
-milestone: "Parked: map import"
+milestone: "Engine: real time"
+tier: 2
 model: sonnet-5 / gpt-6.1-terra
 effort: high
-status: blocked
+status: todo
 blocked_by: ["3525", "2222"]
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 2274 — Tiled and LDtk tile layers into a GridMap, and Aseprite sheets into the atlas
 
-> **Parked** (the blind-spot audit, 2026-11-23): it may start when Nick unparks it in decision ticket 3525 (what 1.0 is for, among them "map import": whether Tiled and LDtk maps and Aseprite sheets should be read soon, as the level editor until the engine has its own). Until then nobody starts it. Whoever unparks it sets `status: todo`, drops `Parked:` from the title, and sets the milestone 3525's answer gives. If Nick says no, it stays parked with 1124 and 1123.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): real-time core moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 

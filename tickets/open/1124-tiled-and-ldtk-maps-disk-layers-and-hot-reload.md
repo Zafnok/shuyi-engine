@@ -1,11 +1,12 @@
 ---
 id: "1124"
-title: "Parked: Tiled and LDtk maps, as formats that reload with the rest through 2220"
+title: "Tiled and LDtk maps, as formats that reload with the rest through 2220"
 type: feature
 milestone: "Engine: real time"
+tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: blocked
+status: todo
 blocked_by: ["1119", "2231"]
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 1124 — Tiled and LDtk maps
 
-> **Parked** (Nick, 2026-10-14: "document the parked (i.e. after MVP/parity) tickets for networking, styles for later"; 2026-10-20: "unless these real-time work tickets overlap with visions of shuyi they should be parked until visions of shuyi is complete"): after Visions of Shuyi launches, not only after the MVP (`docs/decisions.md`, 2026-10-20). Unparked early only if the game needs it: its ticket 0060 says the army walks around freely (then 1119–1125 become game work), or it asks for a piece of this through its `engine-change` skill, which is then split out and unparked alone. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): real-time core moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 

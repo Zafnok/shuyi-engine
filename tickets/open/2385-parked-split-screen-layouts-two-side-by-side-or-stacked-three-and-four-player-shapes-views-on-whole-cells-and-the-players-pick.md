@@ -1,11 +1,12 @@
 ---
 id: "2385"
-title: "Parked: Split-screen layouts: two side by side or stacked, the three- and four-player shapes, views on whole cells, dividers, and the player's pick"
+title: "Split-screen layouts: two side by side or stacked, the three- and four-player shapes, views on whole cells, dividers, and the player's pick"
 type: feature
 milestone: "Engine: real time"
+tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: blocked
+status: todo
 blocked_by: ["1120", "2314", "2351"]
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 2385 — Split-screen layouts for two, three and four players
 
-> **Parked** (Nick, 2026-10-24: "These will be parked since they're not needed for Visions of Shuyi"): local split screen waits until Nick unparks it. Visions of Shuyi is turn-based and plays hotseat on one shared view, so nothing here is for the game. Nobody starts it until Nick unparks it. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): split screen moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 

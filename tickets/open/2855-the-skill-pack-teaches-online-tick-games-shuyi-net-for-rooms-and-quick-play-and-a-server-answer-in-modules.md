@@ -142,6 +142,18 @@ None.
     the game maker's version; if not, nothing to do (2856 links it);
   - `cargo xtask check-docs` passes.
 
+- **Putting the server online, as an agent does it.** A section "Hosting"
+  that an agent follows on the developer's account, never Nick's: what the
+  developer must do by hand (make the account, the payment card some free
+  tiers ask for, the domain or IP certificate), then each command from
+  `deploy/trails/README.md` (2618) with the check that proves it worked
+  before the next one: the health endpoint 2616 serves answers `200`, the
+  certificate's expiry is more than 7 days away, and a quick-play join from
+  the game's own client reaches a room (2790). It names the cost guard
+  (2616) and says to stop and ask the developer before anything that bills.
+  **Either order with 2856:** if 2856 is done, the section links its page
+  for the person's version; if not, nothing to do (2856 links the skill).
+
 **Out (do not do):**
 
 - The book's chapter. 2854 writes it.

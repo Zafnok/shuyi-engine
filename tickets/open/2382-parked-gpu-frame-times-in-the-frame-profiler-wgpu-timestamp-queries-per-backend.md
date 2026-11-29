@@ -1,11 +1,12 @@
 ---
 id: "2382"
-title: "Parked: GPU frame times in the frame profiler: wgpu timestamp queries per backend, a GPU time in FrameTimes, and its ticks in the graph, the readout and the trace file"
+title: "GPU frame times in the frame profiler: wgpu timestamp queries per backend, a GPU time in FrameTimes, and its ticks in the graph, the readout and the trace file"
 type: feature
 milestone: "Engine: debug view"
+tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: blocked
+status: todo
 blocked_by: ["2325", "3034", "2018", "3325", "3326"]
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 2382 — GPU frame times in the frame profiler
 
-> **Parked** (Nick, 2026-10-14: "document the parked (i.e. after MVP/parity) tickets for networking, styles for later", for the frame profiler 2325; and Nick, 2026-10-19, chose "Park until MVP" for the in-house platform layer, `docs/decisions.md`, for the wgpu renderer that 3034's research plans): a follow-up of both, and a follow-up of parked work is parked. It needs 2325's profiler and the renderer's GPU, so it starts after 2325 and the renderer's ticket are unparked and done. Nobody starts it until Nick unparks it. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): visual effects moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 

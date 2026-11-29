@@ -1,11 +1,12 @@
 ---
 id: "2103"
-title: "Parked: Particles: emitters as data, each particle a function of the seed and the time, painted by the skin"
+title: "Particles: emitters as data, each particle a function of the seed and the time, painted by the skin"
 type: feature
 milestone: "Engine: animation"
+tier: 2
 model: sonnet-5 / gpt-6.1-terra
 effort: high
-status: blocked
+status: todo
 blocked_by: ["1119", "2114", "2231", "2335", "2337"]
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 2103 — Particles: emitters as data, painted by the skin
 
-> **Parked** (Nick, 2026-10-14: "document the parked (i.e. after MVP/parity) tickets for networking, styles for later"): the game doesn't need particles, so this waits until after the engine reaches parity with the game (the MVP in `docs/ROADMAP.md`) and after 1119, 2114, 2231, 2335 and 2337. Nobody starts it until Nick unparks it. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): visual effects moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 

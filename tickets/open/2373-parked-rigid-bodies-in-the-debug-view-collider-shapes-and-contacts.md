@@ -1,11 +1,12 @@
 ---
 id: "2373"
-title: "Parked: Rigid bodies in the debug view: each collider's shape and the last step's contacts on the collision channel"
+title: "Rigid bodies in the debug view: each collider's shape and the last step's contacts on the collision channel"
 type: feature
 milestone: "Engine: more styles"
+tier: 2
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
-status: blocked
+status: todo
 blocked_by: ["1128", "2317"]
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 2373 — Rigid bodies in the debug view: colliders and contacts
 
-> **Parked** (Nick, 2026-10-14: "document the parked (i.e. after MVP/parity) tickets for networking, styles for later"; and 2026-10-20 for 1128, as its note quotes, `docs/decisions.md`): a follow-up of the parked rigid-body module (1128) and of the parked collision bounds in the debug view (2317), and a follow-up of parked work is parked. So it starts after both are unparked and done. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): real-time core moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 

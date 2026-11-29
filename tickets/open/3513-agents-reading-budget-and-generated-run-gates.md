@@ -72,6 +72,10 @@ Related open tickets:
   first* cells of the `20xx`, `21xx`, `23xx`, `30xx`, `32xx`, `33xx` and
   `35xx` rows of the docs map, so most tickets read it whole.
 
+- 3706 (parked, the north star in `docs/ROADMAP.md`) later builds a
+  per-ticket context pack whose fixed part this budget caps. Nothing
+  here waits for it.
+
 ## Nick input
 
 None.
@@ -129,6 +133,18 @@ capped row, read by "the *Read first* cell of most blocks", with its cap
 by the 5 % rule, and the total counts it; if not, nothing to do (2844
 adds that row to `tools/context-budget.ron` and raises the total by its
 cap).
+
+- **A new game's always-read text too.**
+  - `check-context` also makes a game with `shuyi new --template grid` in a temp folder (as
+    the `templates` CI job does) and checks two caps in `tools/context-budget.ron`:
+    - the game's `AGENTS.md` plus `crates/rules/AGENTS.md`;
+    - the largest `SKILL.md` of the pack.
+  - It also prints the pack's total as a report-only row.
+  - Why: a stranger's agent reads these before its first line of a game. The template's
+    `AGENTS.md` is 210 lines. The pack's `SKILL.md` files total 189,179 bytes (measured
+    2026-11-28). Arcane's 194 KB `rendering.d.ts` shows how this grows.
+  - **Either order with 3487:** if 3487 is done, the cap counts its rendered *Common
+    mistakes* section; if not, nothing to do (3487 adds its own cap and names this row).
 
 **Out (do not do):**
 - The command that lists ready tickets, and the `work-ticket` skill's

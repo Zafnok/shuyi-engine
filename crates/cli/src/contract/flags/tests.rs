@@ -187,3 +187,90 @@ fn flags_are_read_from_a_text_once_each_and_never_from_inside_a_word() {
     );
     assert_eq!(flags_in(""), Vec::<String>::new());
 }
+
+/// The lines of `op`'s section under `## Each operation` in
+/// `docs/contract.md`: from its `` ### `<op>` `` heading to the next `### `
+/// or `## ` heading, or `None` when it has none.
+fn section_of(contract: &str, op: Op) -> Option<String> {
+    let heading = format!("### `{}`", op.name());
+    let lines: Vec<&str> = contract
+        .lines()
+        .skip_while(|l| *l != "## Each operation")
+        .skip(1)
+        .take_while(|l| !l.starts_with("## "))
+        .skip_while(|l| *l != heading)
+        .collect();
+    let (_, body) = lines.split_first()?;
+    let body: Vec<&str> = body
+        .iter()
+        .copied()
+        .take_while(|l| !l.starts_with("### "))
+        .collect();
+    Some(body.join("\n"))
+}
+
+/// The flags named inside `text`'s backticks, outside its fenced blocks:
+/// the usage in a section's code block names every flag, so a flag counts
+/// only where the section says what it does.
+fn flags_in_backticks(text: &str) -> BTreeSet<String> {
+    let mut fenced = false;
+    let prose: Vec<&str> = text
+        .lines()
+        .filter(|l| {
+            if l.starts_with("```") {
+                fenced = !fenced;
+                return false;
+            }
+            !fenced
+        })
+        .collect();
+    prose
+        .join("\n")
+        .split('`')
+        .skip(1)
+        .step_by(2)
+        .flat_map(flags_in)
+        .collect()
+}
+
+#[test]
+fn every_flag_an_op_s_usage_names_is_in_its_section_of_the_contract() {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/contract.md");
+    let contract = std::fs::read_to_string(&path).unwrap();
+    let mut missing = Vec::new();
+    for &op in Op::ALL {
+        let Some(section) = section_of(&contract, op) else {
+            missing.push(format!(
+                "docs/contract.md has no `### `{}`` under `## Each operation`: add it",
+                op.name()
+            ));
+            continue;
+        };
+        let named = flags_in_backticks(&section);
+        for flag in flags_in(&usage(op)) {
+            // `--json` is every op's, and said once for all of them.
+            if flag != "--json" && !named.contains(&flag) {
+                missing.push(format!(
+                    "docs/contract.md's section on `{}` never names `{flag}`, which its usage \
+                     does: add it to the section's flags, in backticks",
+                    op.name()
+                ));
+            }
+        }
+    }
+    assert!(missing.is_empty(), "{}", missing.join("\n"));
+}
+
+#[test]
+fn a_section_and_its_flags_are_read_up_to_the_next_heading() {
+    let contract = "## Each operation\n\n### `bake`\n\n```text\nshuyi bake [--check]\n```\n\n\
+                    - `--out <file>`: x --sheet\n\n\
+                    ### `check`\n\n`--baked`\n\n## The answer\n\n### `lint`\n";
+    let bake = section_of(contract, Op::Bake).unwrap();
+    assert_eq!(
+        flags_in_backticks(&bake).into_iter().collect::<Vec<_>>(),
+        ["--out"]
+    );
+    assert!(section_of(contract, Op::Check).unwrap().contains("--baked"));
+    assert_eq!(section_of(contract, Op::Lint), None);
+}

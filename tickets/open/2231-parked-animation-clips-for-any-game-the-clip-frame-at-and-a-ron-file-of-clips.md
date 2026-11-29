@@ -1,11 +1,12 @@
 ---
 id: "2231"
-title: "Parked: Animation clips for any game: AnimationClip, frame_at and a RON file of clips, split out of 1123"
+title: "Animation clips for any game: AnimationClip, frame_at and a RON file of clips, split out of 1123"
 type: feature
 milestone: "Engine: real time"
+tier: 2
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
-status: blocked
+status: todo
 blocked_by: []
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 2231 — Animation clips for any game
 
-> **Parked** (Nick, 2026-10-20: "unless these real-time work tickets overlap with visions of shuyi they should be parked until visions of shuyi is complete"): this is real-time work, so it waits until Visions of Shuyi launches, unless the game needs it first (a game ticket asks, through the game's `engine-change` skill, for animated terrain tiles or for unit idle and walk frames as data, which unparks this ticket and 2359 together; or the game's ticket 0060 says the army walks around freely, which unparks 1119–1125 and this with them). Nobody starts it until Nick unparks it. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): real-time core moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 

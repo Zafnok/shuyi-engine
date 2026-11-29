@@ -1,11 +1,12 @@
 ---
 id: "2216"
-title: "Parked: DragonBones JSON import into the skeletal module's rigs"
+title: "DragonBones JSON import into the skeletal module's rigs"
 type: feature
 milestone: "Engine: animation"
+tier: 2
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
-status: blocked
+status: todo
 blocked_by: ["2105"]
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 2216 — DragonBones JSON import
 
-> **Parked** (Nick, 2026-10-14: "document the parked (i.e. after MVP/parity) tickets for networking, styles for later"): a follow-up of the parked skeletal module (2105), so it starts after 2105 is unparked and done. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): animation moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 

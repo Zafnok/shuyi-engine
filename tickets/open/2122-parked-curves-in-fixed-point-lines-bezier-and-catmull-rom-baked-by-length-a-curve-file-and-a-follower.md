@@ -1,11 +1,12 @@
 ---
 id: "2122"
-title: "Parked: Curves in fixed point: lines, Bézier and Catmull-Rom baked by length, a curve file, and a follower that stops, loops or ping-pongs"
+title: "Curves in fixed point: lines, Bézier and Catmull-Rom baked by length, a curve file, and a follower that stops, loops or ping-pongs"
 type: feature
 milestone: "Engine: real time"
+tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: blocked
+status: todo
 blocked_by: ["1119", "2335", "2139"]
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 2122 — Curves in fixed point and a follower
 
-> **Parked** (Nick, 2026-10-20: "unless these real-time work tickets overlap with visions of shuyi they should be parked until visions of shuyi is complete"): this is real-time work, so it waits until Visions of Shuyi launches, unless the game needs it first (its ticket 0060 says the army walks around freely, which unparks 1119 too, or the game asks through its `engine-change` skill for something that moves along a curved line, such as a marker travelling between two places on a map). Nobody starts it until Nick unparks it. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): real-time core moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 

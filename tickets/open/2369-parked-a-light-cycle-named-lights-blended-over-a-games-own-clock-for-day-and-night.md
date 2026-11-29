@@ -1,11 +1,12 @@
 ---
 id: "2369"
-title: "Parked: A light cycle: named lights blended over the game's own clock, for day and night, read from a cycle file and painted by the grid skin"
+title: "A light cycle: named lights blended over the game's own clock, for day and night, read from a cycle file and painted by the grid skin"
 type: feature
 milestone: "Engine: 2D effects"
+tier: 2
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
-status: blocked
+status: todo
 blocked_by: ["3228"]
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 2369 — A light cycle: named lights blended over the game's clock
 
-> **Parked** (Nick, 2026-10-22: "some random thoughts I have are supporting weather system, day/night cycle, and proximity audio and voice chat"): Visions of Shuyi doesn't ask for a day and night, so this waits until after the MVP like the rest of the 2D effects, unless the game asks for it first through its `engine-change` skill. Nobody starts it until Nick unparks it. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): visual effects moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 

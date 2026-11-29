@@ -1,11 +1,12 @@
 ---
 id: "2139"
-title: "Parked: A game gets deterministic fixed-point numbers, vectors, rects, angles, square roots and an arena from shuyi-core"
+title: "A game gets deterministic fixed-point numbers, vectors, rects, angles, square roots and an arena from shuyi-core"
 type: feature
-milestone: "Parked: real time"
+milestone: "Engine: real time"
+tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: blocked
+status: todo
 blocked_by: ["3525"]
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 2139 — Fixed-point numbers, vectors, rects, angles, square roots and an arena in shuyi-core
 
-> **Parked** (the blind-spot audit, 2026-11-23): it may start when Nick unparks it in decision ticket 3525 (what 1.0 is for, among them "a numeric core"). Until then nobody starts it. Whoever unparks it sets `status: todo`, drops `Parked:` from the title, and sets the milestone 3525's answer gives.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): real-time core moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 

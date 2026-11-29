@@ -64,11 +64,11 @@ test reads.
   operation's new field reaches the docs and not what an agent reads in
   `tools/list` (found by the retro of PRs #489–#680).
 
-**Either order with 2873:** if 2873 is done, *The operations* is an
-index of one-line rows with a `### ` section per op under
-`## Each operation`: settle `schema` in that shape, and keep 2873's
-30-word cap passing; if not, nothing to do (2873 keeps what this
-ticket settles for `schema`).
+**From 2873 (done):** *The operations* is an index of one-line rows
+with a `### ` section per op under `## Each operation`, and `schema` has
+a row and a section there: settle `schema` in that shape, and keep
+2873's 30-word cap passing (`operations_index_problems` in
+`tests/it/docs.rs`).
 
 ## Nick input
 
