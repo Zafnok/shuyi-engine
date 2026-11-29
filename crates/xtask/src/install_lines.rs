@@ -1,7 +1,7 @@
 //! `cargo xtask check-install`: every page that says how to install
 //! `shuyi` says it with the same lines (ticket 3562). The install script's
 //! one-liner for Linux and macOS, PowerShell's for Windows, then `shuyi
-//! setup --yes`, as [`LINES`] holds them, in each of [`DOCS`]; each script's
+//! doctor`, as [`LINES`] holds them, in each of [`DOCS`]; each script's
 //! own header names its line. A line that runs one of the scripts some
 //! other way (another address, another shell) is an error too, so the
 //! pages can't drift apart one at a time.
@@ -23,11 +23,11 @@ pub const SH: &str = "curl -fsSL https://zafnok.github.io/shuyi-engine/install.s
 /// The one-liner for Windows' PowerShell.
 pub const PS: &str = "irm https://zafnok.github.io/shuyi-engine/install.ps1 | iex";
 
-/// What installs the rest, once `shuyi` is there.
-pub const SETUP: &str = "shuyi setup --yes";
+/// What says how to install the rest, once `shuyi` is there.
+pub const NEXT: &str = "shuyi doctor";
 
 /// The install lines, in order.
-pub const LINES: [&str; 3] = [SH, PS, SETUP];
+pub const LINES: [&str; 3] = [SH, PS, NEXT];
 
 /// The pages that give the install lines, from the root.
 pub const DOCS: [&str; 5] = [
@@ -196,7 +196,7 @@ mod tests {
     /// A page that gives the lines as the docs do.
     fn page() -> String {
         format!(
-            "# Install\n\n```bash\n{SH}\n```\n\n```powershell\n{PS}\n```\n\nThen:\n\n```bash\n{SETUP}\n```\n"
+            "# Install\n\n```bash\n{SH}\n```\n\n```powershell\n{PS}\n```\n\nThen:\n\n```bash\n{NEXT}\n```\n"
         )
     }
 
@@ -216,10 +216,10 @@ mod tests {
 
     #[test]
     fn a_page_without_a_line_fails() {
-        let text = page().replace(SETUP, "shuyi doctor");
+        let text = page().replace(NEXT, "shuyi check");
         assert_eq!(
             check("a.md", &text, &LINES),
-            ["a.md: no line `shuyi setup --yes` (crates/xtask/src/install_lines.rs)"]
+            ["a.md: no line `shuyi doctor` (crates/xtask/src/install_lines.rs)"]
         );
     }
 

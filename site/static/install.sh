@@ -9,7 +9,8 @@
 # that of --version), checks it against the release's SHA256SUMS and
 # refuses it on a mismatch, then puts `shuyi` in ~/.cargo/bin if that
 # folder exists, else in ~/.local/bin. No sudo. Then it says what to run
-# next: `shuyi setup`, which installs what a game builds with.
+# next: `shuyi doctor`, which checks what a game builds with and says how
+# to install each missing piece.
 #
 # SHUYI_INSTALL_FROM, a folder or a URL holding the archives and
 # SHA256SUMS, replaces the release's address: the engine's CI tests this
@@ -155,7 +156,8 @@ case ":$PATH:" in
     say "  export PATH=\"$dir:\$PATH\"; echo 'export PATH=\"$dir:\$PATH\"' >> ~/.profile"
     ;;
 esac
-say "next, install what a game builds with (Rust, a C linker, the system's libraries):"
-say "  shuyi setup --yes"
+say "next, check what a game builds with (Rust, a C linker, the system's libraries):"
+say "  shuyi doctor"
+say "It says how to install each piece it finds missing."
 say "then make a game:"
 say "  shuyi new my-game --template blank"

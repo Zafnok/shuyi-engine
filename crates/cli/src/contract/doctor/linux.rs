@@ -136,53 +136,6 @@ impl Manager {
             Self::Pacman => format!("pacman -S --needed {}", row.pacman),
         }
     }
-
-    /// `row`'s package on this manager.
-    fn package(self, row: &Row) -> &'static str {
-        match self {
-            Self::Apt => row.apt,
-            Self::Dnf => row.dnf,
-            Self::Pacman => row.pacman,
-        }
-    }
-}
-
-/// A game's copy of the engine's script that installs every row, from
-/// the game's root.
-pub(crate) const SCRIPT: &str = "scripts/setup-linux.sh";
-
-/// The one command that installs the packages of the rows named
-/// `missing`, with no question (ticket 3562): the game's [`SCRIPT`] when
-/// the working folder has it, else the distribution's package manager,
-/// through `sudo` unless the user is root; none on an unknown
-/// distribution.
-pub(crate) fn install_all(probe: &dyn Probe, missing: &[&str]) -> Option<String> {
-    if probe.exists(Path::new(SCRIPT)) {
-        return Some(format!("bash {SCRIPT}"));
-    }
-    let manager = manager(&probe.read(Path::new(OS_RELEASE))?)?;
-    let sudo = if is_root(probe) { "" } else { "sudo " };
-    let packages = ROWS
-        .iter()
-        .filter(|row| missing.contains(&row.name))
-        .map(|row| manager.package(row))
-        .collect::<Vec<_>>()
-        .join(" ");
-    Some(match manager {
-        Manager::Apt => format!(
-            "{sudo}apt-get update && {sudo}env DEBIAN_FRONTEND=noninteractive apt-get install -y \
-             --no-install-recommends {packages}"
-        ),
-        Manager::Dnf => format!("{sudo}dnf install -y {packages}"),
-        Manager::Pacman => format!("{sudo}pacman -S --needed --noconfirm {packages}"),
-    })
-}
-
-/// Whether the user is root (`id -u` says 0).
-fn is_root(probe: &dyn Probe) -> bool {
-    probe
-        .output("id", &["-u"])
-        .is_some_and(|uid| uid.trim() == "0")
 }
 
 /// The package manager of the distribution `os_release` describes: its
@@ -247,7 +200,9 @@ pub(super) fn checks(probe: &dyn Probe) -> Vec<Check> {
         .read(Path::new(OS_RELEASE))
         .as_deref()
         .and_then(manager);
-    let root = is_root(probe);
+    let root = probe
+        .output("id", &["-u"])
+        .is_some_and(|uid| uid.trim() == "0");
     let ldconfig = probe.output("ldconfig", &["-p"]);
     ROWS.iter()
         .map(|row| {

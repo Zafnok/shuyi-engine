@@ -186,8 +186,9 @@ its status. `cargo shuyi modules` lists the same catalog for a game, and
 
 ## Starting a game, and the tools on it
 
-Install the engine's tools, the program `shuyi`, with one line, then let
-it install Rust and the C linker (on Linux, the system's libraries too):
+Install the engine's tools, the program `shuyi`, with one line, then ask
+it what else a game needs (Rust, the C linker, on Linux the system's
+libraries) and how to install each:
 
 ```bash
 curl -fsSL https://zafnok.github.io/shuyi-engine/install.sh | sh
@@ -198,7 +199,7 @@ irm https://zafnok.github.io/shuyi-engine/install.ps1 | iex
 ```
 
 ```
-shuyi setup --yes
+shuyi doctor
 ```
 
 The scripts download the prebuilt `shuyi` of the latest release and
