@@ -118,8 +118,10 @@ None.
    over `info.message` (through `git`, as the module calls it).
 5. **The upstream.** In `mend`, before listing the unpushed commits:
    read `branch.<name>.remote` and `branch.<name>.merge` (`git config
-   --get`); if both are set and `refs/remotes/<remote>/<branch of
-   merge>` doesn't exist (`git rev-parse -q --verify`), return a line
+   --get`); if both are set and git can't resolve the upstream (`git
+   rev-parse -q --verify <branch>@{upstream}`, which git resolves itself,
+   so a branch tracking local `main` with remote `.` is found at
+   `refs/heads/main`; no path is built by hand), return a line
    saying "<branch>'s upstream <remote>/<name> is gone (pruned?): its
    pushed commits would look unpushed, so nothing was mended; `git branch
    --unset-upstream` or push it again". The post-commit hook prints it as
@@ -140,7 +142,8 @@ None.
 - [ ] A branch whose upstream ref is missing is left as it was, and the
       report names the branch and the ref (a test: a bad merge on a
       branch with `branch.<b>.merge` set and no remote ref).
-- [ ] A branch with no upstream configured is mended as before.
+- [ ] A branch with no upstream configured is mended as before, and so
+      is one tracking local `main` (remote `.`) (a test).
 - [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
 - [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
 - [ ] All gates in the `run-gates` skill pass.

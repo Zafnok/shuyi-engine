@@ -174,7 +174,9 @@ feature), into a new ticket.
    losing its runner again, log `df -h` and `free -m` before and after
    the run in that shard and say what was found in the notes.
 3. **`weekly-result`.** A job that `needs: [weekly, weekly-adapters]`,
-   `if: ${{ !cancelled() }}`, `permissions: issues: write` (only it),
+   `if: ${{ !cancelled() && (github.event_name == 'schedule' ||
+   github.event_name == 'workflow_dispatch') }}` (so a pull request's
+   skipped weekly jobs never report), `permissions: issues: write` (only it),
    `timeout-minutes: 10`. It downloads every `mutants-weekly-*` artifact
    and lists each `MISSED` and `TIMEOUT` mutant (file, line, the
    replacement) and each shard that didn't conclude. If there are any,
@@ -201,10 +203,14 @@ feature), into a new ticket.
 6. **The `eval` output.** In `changes.yml`, an `eval` output beside
    `crates` and `sound` (the description, the outputs of `detect` and
    of `workflow_call`, `eval=false` set first, `eval=true` on other
-   events, and an arm). The arm's paths are `builds_a_game`'s
-   (`GAME_FOLDERS`, `GAME_FILES`, `crates/*`), `evals/*`,
+   events, and its arms). The paths are `builds_a_game`'s
+   (`GAME_FOLDERS`, `GAME_FILES`, and `crates/*` but not
+   `crates/xtask/*`, as `builds_a_game` leaves xtask out), `evals/*`,
    `crates/xtask/src/eval.rs`, `crates/xtask/src/eval/*`,
-   `.github/workflows/ci.yml` and `.github/workflows/changes.yml`. The
+   `.github/workflows/ci.yml` and `.github/workflows/changes.yml`: in
+   the `case`, an arm for the eval runner's files sets `eval=true`, then
+   an arm `crates/xtask/*` sets nothing, before the arm holding
+   `crates/*`, so `crates/xtask/src/tickets.rs` skips `eval`. The
    `eval` job's `if:` reads `needs.changes.outputs.eval`, and its gate
    in `gates.rs` takes `Filter::Output("eval")`. A test checks that every
    path `builds_a_game` is true for (its table test's paths) classes as

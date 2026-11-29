@@ -86,7 +86,9 @@ None.
   ```rust
   pub trait SearchKey: TurnRules {
       /// What the search compares: everything `legal_commands`, `apply`
-      /// and `outcome` read, nothing they don't (a turn counter).
+      /// and `outcome` read, nothing they don't (a turn counter). Its
+      /// maps are ordered (`BTreeMap`), as `state_hash` needs: a
+      /// `HashMap` can compare equal and hash differently.
       type Key: Serialize + Eq;
       fn search_key(&self) -> Self::Key;
   }

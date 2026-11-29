@@ -118,9 +118,14 @@ None.
     and `run_with_input` as provided methods that answer "this runner
     can't" (the fakes that need neither write nothing more), and one real
     `System` runner;
-  - the four callers use them. `lint`'s `Cargo` trait becomes a
-    `Runner` that runs `cargo`. `api::Ran` and `api::Runner` stay
-    nameable where they are (a `pub use`).
+  - the four callers use them. `api::Ran` and `api::Runner` stay
+    nameable where they are (a `pub use`). `contract::lint`'s `Cargo`,
+    `Ran` (`success`, `stdout`, `stderr`) and `ThisMachine` are public
+    API, and `lint(&dyn Cargo, …)` and `contract::cli::lint` take a
+    `Cargo`, which a game may implement: they keep their names, fields
+    and signatures, and only `ThisMachine::run`'s body runs through
+    `System` (a `tools::Ran` turned into a `lint::Ran`). No break, so
+    no `Breaking:` line.
 - **One front-matter splitter**, `shuyi_cli::tools::front_matter(text)
   -> Option<(&str, &str)>` (the TOML and the body), no I/O: it skips a
   BOM, takes `+++` lines with `\n` or `\r\n` ends, and is `None`

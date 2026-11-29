@@ -249,8 +249,11 @@ this ticket.
 - [ ] `PcmFormat::new`, `Capture::new`, `LoopRegion::new`,
       `Samples::new` and the other findings are each fixed or in
       `tools/constructors.ron` with why.
-- [ ] `tools/exhaustive.ron` has no `open` list, and
-      `exhaustive.rs` fails a file that has one (a unit test).
+- [ ] If the Split was not used: `tools/exhaustive.ron` has no `open`
+      list, and `exhaustive.rs` fails a file that has one (a unit test).
+      If it was: the crates this PR did have no `open` list, the PR names
+      the split tickets, and the last of them carries this criterion
+      (and step 7) word for word.
 - [ ] Each type that left `open` for `plain`, `closed` or `private` has
       a comment saying why.
 - [ ] ADR-0039 says every exhaustive type is under it or argued before

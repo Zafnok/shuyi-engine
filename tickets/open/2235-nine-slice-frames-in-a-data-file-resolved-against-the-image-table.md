@@ -46,7 +46,7 @@ loading*).
 
 **From 3249 (done):** the plain types are in `shuyi_assets::nine_slice`
 already, with the borders in a `Borders` value (`NineSlice { picture,
-borders, edges, centre, zoom }`), and a panel's frame is a `PanelFrame`
+borders, edges, center, zoom }`), and a panel's frame is a `PanelFrame`
 (a `NineSlice` and an `outset`). A `NineSliceDef` reads into those: give
 it an optional `outset` too, so a frame with wide corners keeps off a
 panel's text from its file.
@@ -66,15 +66,15 @@ None.
   - `NineSliceDefs { frames: BTreeMap<String, NineSliceDef> }`, an
     `AssetKind` whose `NAME` is `"nine-slice frames"`;
   - `NineSliceDef { image: String, rect: Option<ImageRect>, left: u32,
-    top: u32, right: u32, bottom: u32, edges: EdgeFill, centre:
+    top: u32, right: u32, bottom: u32, edges: EdgeFill, center:
     CenterFill, zoom: u8 }`: the image's full bundle path (as
     `ImageTable::id` takes it, extension and all), the part of it the
     frame uses (the whole image when `None`), the borders in image
-    pixels, how the edges and the centre fill, and how many console
-    pixels one image pixel is. `rect`, `edges` (`Stretch`), `centre`
+    pixels, how the edges and the center fill, and how many console
+    pixels one image pixel is. `rect`, `edges` (`Stretch`), `center`
     (`Stretch`) and `zoom` (1) may be left out of the file
     (`#[serde(default)]`). An unknown field is an error
-    (`#[serde(deny_unknown_fields)]`), so `center` for `centre` is
+    (`#[serde(deny_unknown_fields)]`), so `centre` for `center` is
     caught;
   - both derive `Debug, Clone, PartialEq, Eq, Serialize, Deserialize`,
     so the kind is `Bakeable`. `EdgeFill` and `CenterFill` gain

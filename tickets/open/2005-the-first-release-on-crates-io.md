@@ -144,7 +144,7 @@ The sign-off also:
   exist already (the 0.0.0 placeholders, below), so no token is made
   for this release: Nick adds this repository's `release.yml` and the
   `release` environment as the trusted publisher on the settings page
-  of each of the fifteen crates he holds on crates.io, and turns on the setting that refuses API
+  of each crate he holds that this release publishes (fifteen, or fourteen without `shuyi-net`, below) on crates.io, and turns on the setting that refuses API
   tokens for the crate if crates.io offers it. The session writes the
   clicks here, checked against crates.io on the day, before it asks.
   The setup also has one click on GitHub, which Nick may do at any
@@ -312,7 +312,13 @@ The sign-off also:
 - A release workflow (`.github/workflows/release.yml`): on a tag
   `vX.Y.Z`, a check that the tag is `v` and the workspace's `version`,
   the gates, then `cargo publish --workspace`, which publishes the
-  fifteen engine crates (fourteen until 2613 added `shuyi-net`; 3510's `cargo xtask check-publish --order`,
+  engine crates of 3510's `cargo xtask check-publish --order` (fifteen with
+  `shuyi-net`, which 2613 added. **`shuyi-net` publishes only if 2623 is
+  done** (`docs/decisions.md`, 2026-11-28: its rooms bound what a peer can
+  make them send). If 2623 is still open, the release sets
+  `publish = false` in `crates/net/Cargo.toml`, gates the `shuyi` facade's
+  `net` feature off the published facade, and publishes fourteen. The
+  session says which in the sign-off;
   `shuyi-embed`, `shuyi-embed-macros`, `shuyi-script`, `shuyi-sound`
   and `shuyi-sound-out` among them) in dependency order; every other
   member is `publish = false` (3510). A run that stops part way follows
@@ -320,7 +326,7 @@ The sign-off also:
   in a `release` environment with `permissions: id-token: write`. It
   gets a short-lived token through crates.io trusted publishing
   (`rust-lang/crates-io-auth-action`, pinned by SHA). crates.io lets a
-  crate trust a workflow only once the crate exists. The fifteen crates
+  crate trust a workflow only once the crate exists. The crates
   exist since the 0.0.0 placeholders (the last five held on 2026-11-24;
   below), so the first real version goes out through the workflow too,
   with no publish by hand. Check this against crates.io's docs on the
@@ -506,7 +512,8 @@ game's ticket for the move waits for.
 ## Tests required
 
 - `cargo package` (with verification) and `cargo publish --dry-run
-  --workspace` of the fifteen together, in CI; 3510's step runs
+  --workspace` of the crates this release publishes together (fifteen,
+  or fourteen without `shuyi-net`), in CI; 3510's step runs
   `--no-verify` until the templates, targets and skills move into the
   packages here.
 - Integration (2003's operations): `shuyi modules` and `shuyi add` on

@@ -121,6 +121,12 @@ with the `ask-nick` skill; this ticket asks nothing.
   today);
   and with a deadline already past it answers 408 having read nothing.
   It runs in the normal `cargo test`, before anything is deployed.
+  **Either order with 2528:** if 2528 is done, the reader is
+  `crates/cli/src/http.rs` (`http::read`, with the preview's `Limits`
+  of 8 KiB and 1 KiB in place of `MAX_HEAD` and `MAX_BODY`), and the
+  test goes in `crates/cli/src/http/tests.rs`; if not, it is
+  `preview/http.rs` as written here, and 2528 moves the test with the
+  module.
 - The load test runs with the memory and CPU limits on, and its report
   says so: the cost in the completion notes is measured under them.
 - The book's chapter on targets and export, *Releasing*: what the hosted
@@ -171,12 +177,15 @@ worker's limits this ticket keeps.
       CPU and which wall time.
 - [ ] The `proptest` of `http::read` runs at least 1,000 cases in
       `cargo test` and holds the bounds in the Scope.
-- [ ] The p95 action-to-picture time, a session's CPU and memory, its
-      bytes, and the sessions a machine holds are reported, measured
-      with the memory and CPU limits on.
-- [ ] The completion notes turn them into a plain monthly estimate of
-      hosting a closed preview (machine size, traffic per session), for
-      Nick to decide on; nothing is deployed or paid for.
+- [ ] Unless the Split moved the load test to its new ticket (the PR
+      says so, and that ticket takes these two over): the p95
+      action-to-picture time, a session's CPU and memory, its bytes, and
+      the sessions a machine holds are reported, measured with the
+      memory and CPU limits on.
+- [ ] Unless the Split moved them: the completion notes turn them into
+      a plain monthly estimate of hosting a closed preview (machine size,
+      traffic per session), for Nick to decide on; nothing is deployed or
+      paid for.
 - [ ] The keyboard and screen-reader paths are usable for the fixture, as
       the review says.
 - [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.

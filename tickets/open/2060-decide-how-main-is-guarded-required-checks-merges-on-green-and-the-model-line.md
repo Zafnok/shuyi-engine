@@ -70,7 +70,8 @@ option's cost is in plain words.
 ## Scope
 
 **In:**
-- Ask the three questions and record the answers in
+- Ask the questions left (2 and 3, and question 1 for the game's `main`
+  only: the engine's is answered) and record the answers in
   `docs/decisions.md`.
 - For each "yes", the steps for Nick: exact clicks in GitHub's
   *Settings → Rules → Rulesets* (the required check `ci-result`,
@@ -84,7 +85,9 @@ option's cost is in plain words.
 
 ## Implementation steps
 
-1. Ask with `ask-nick`, one question at a time, in the words above.
+1. Ask with `ask-nick`, one question at a time, in the words above:
+   questions 2 and 3, and question 1 only for the game's `main`. Never
+   ask question 1 about the engine again.
 2. Record each answer verbatim in `docs/decisions.md`.
 3. Write the follow-up tickets (`write-ticket`), and the game's
    matching ones if Nick wants the game guarded the same way.

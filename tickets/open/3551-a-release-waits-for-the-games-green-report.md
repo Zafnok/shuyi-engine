@@ -79,9 +79,13 @@ anything is published, and 2005's sign-off shows Nick the green status.
   naming the run's URL. `cancelled` is common on `main`: `ci.yml`
   cancels a run when a newer push starts, and 24 of the 30 runs on
   `main` before 2026-11-28 were cancelled. So the error says to re-run
-  CI on that commit (`gh run rerun <id>`, or `gh workflow run ci.yml
-  --ref <commit>` when there is none). The same output names both
-  checks, the game's and ours.
+  CI on that commit (`gh run rerun <id>`). `ci.yml` has no
+  `workflow_dispatch` (it runs on `push` to `main` and on pull
+  requests), and `gh workflow run --ref` takes a branch or tag, not a
+  commit, so there is no manual run to accept: with no push run, the
+  error says the commit was never pushed to `main` and a release is cut
+  from one that was. The same output names both checks, the game's and
+  ours.
 - **The context's name** is one constant, `GAME_CONTEXT =
   "visions-of-shuyi"`, matching game#1426. A doc comment says that the
   game sets it, and links game#1426.

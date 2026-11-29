@@ -152,15 +152,20 @@ None.
   job.
 
 **Either order with 3434:** if 3434 is done, `check.py` also asks
-`resources/list` on 2026-07-28 and reads one `skill://` resource it
-lists (and asks `skills/list` if the pinned SDK speaks the skills
-extension); if not, nothing to do (3434 adds those calls to `check.py`).
+`resources/list` on 2025-11-25 and reads one `skill://` resource it
+lists; and, if the pinned SDK speaks 2026-07-28, asks `resources/list`
+there (a Learn page listed) and `skills/list` if it speaks the skills
+extension, reading one `skill://` URI `skills/list` names. The
+2026-07-28 calls the pinned SDK can't make go to step 1's follow-up
+ticket, which lists them. If not, nothing to do (3434 adds those calls
+to `check.py`).
 
-**Either order with 3437:** if 3437 is done, `check.py` also declares
-`elicitation` on 2026-07-28, calls `new` with a scratch `dir`, accepts
-the first form with its defaults through the SDK's elicitation handler,
-and checks that the game is made; if not, nothing to do (3437 adds that
-call to `check.py`).
+**Either order with 3437:** if 3437 is done and the pinned SDK speaks
+2026-07-28, `check.py` also declares `elicitation` there, calls `new`
+with a scratch `dir`, accepts the first form with its defaults through
+the SDK's elicitation handler, and checks that the game is made; if the
+SDK doesn't speak it, that call goes to step 1's follow-up ticket. If
+not, nothing to do (3437 adds that call to `check.py`).
 
 **Estimated size:** about 900 lines (code 400, tests 350, docs 150),
 `requirements.txt` not counted.

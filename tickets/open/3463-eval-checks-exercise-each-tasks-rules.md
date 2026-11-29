@@ -88,11 +88,15 @@ None.
     bottom-right, O bottom-left: `/winner` `o`.
 - **snake.** The prompt adds that the snake moves 7.5 cells a second at
   the start (a move every 8 steps at 60 steps a second) and that a
-  game's first food is on the cell right ahead of its head. One new
-  `Scene` check: `Confirm`, then a `Wait` long enough for two moves and
-  short of a third: `/score` `1`, `/length` `4`, `/over` `false`. Work
-  the `Wait` out from the prompt's speed, not from the reference's
-  output.
+  game's first food is on the cell right ahead of its head. Two new
+  `Scene` checks, since the second food is random and may be right
+  ahead too: `Confirm`, then a `Wait` long enough for one move and
+  short of a second: `/score` `1`, `/length` `3`, `/over` `false`; and
+  `Confirm`, then a `Wait` long enough for two moves and short of a
+  third: `/length` `4`, `/over` `false` (no `/score`, which is 2 if the
+  second food was ahead; a growth shows at the move after the eating).
+  Work each `Wait` out from the prompt's speed, not from the
+  reference's output.
 - **examples/snake places its first food on the cell ahead of the
   head**, as the prompt now says: in `Snake::new`
   (`examples/snake/src/rules.rs:173`), with every later food drawn by
@@ -152,7 +156,7 @@ nothing to do (2572 writes its task that way).
 ## Acceptance criteria
 
 - [ ] box-pushing has the four new `Scene` checks, tic-tac-toe the
-      three, snake the one, each with the values this ticket gives.
+      three, snake the two, each with the values this ticket gives.
 - [ ] Each prompt states every fact its new checks read: level 1's
       layout and refused moves; a refused mark on a taken cell; the
       speed and the first food.

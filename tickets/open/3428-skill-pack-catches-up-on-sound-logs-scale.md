@@ -85,6 +85,11 @@ None.
   (`Harness::dropped_sounds`, `run`'s `dropped`, its reasons `Copies`
   and `Voices`). Its worked example (`example.ron`) gets a step if the
   skill's example can show one; `cargo xtask check-skills` runs it.
+  **Either order with 3557:** if 3557 is done, `docs/formats.md`'s
+  audio manifest section names `volume_curve`, and the skill's line
+  links to it; if not, teach `volume_curve` from
+  `AudioManifest::volume_curve`'s rustdoc and ADR-0158, and 3557 adds
+  it to `docs/formats.md` (it leaves this teaching here either way).
 - `shuyi-debug-replay`: where a shipped build's log file is (one link
   to the doc that says it per OS: `docs/crash-reports.md` or
   `docs/platform-backends.md`), that it keeps the last three runs, and

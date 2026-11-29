@@ -78,8 +78,9 @@ None.
     `Formats::standard()` registers with every feature of
     `shuyi-assets` on, the file of the format's type and the file of its
     kind's type (`std::any::type_name`, its module path read as a file
-    under `crates/assets/src`, `x.rs` or `x/mod.rs`) is matched by the
-    `format-doc` rule's triggers. The type names come from the registry
+    under `crates/assets/src`, `x.rs` or `x/mod.rs`) is matched by each
+    of the three rules' triggers, `format-doc`, `format-skills` and
+    `format-book`, and the test names the rule a file is missing from. The type names come from the registry
     (a list kept beside each `KindList` when a format is registered);
     prefer a way that adds no public item, and if it needs one, make it
     `#[doc(hidden)]` and say in the notes how CI's `api` job saw it;
@@ -87,7 +88,7 @@ None.
     `crates/assets/src` (outside `tests`) with an `impl … Format for` or
     an `impl AssetKind for` is matched too (a scan of the files, for the
     formats `standard()` leaves to the game: dialogue, grid maps,
-    keymaps, …).
+    keymaps, …), by each of the three rules.
 - `docs/formats.md`'s audio manifest section names `volume_curve`
   (`Decibels`, the default, or `Linear`; one curve for every group;
   ADR-0158), with the manifest's other top-level fields.
@@ -130,6 +131,10 @@ None.
 - Step 1's `files/audio.ron`, `files/sfx/` and every other file a new
   game has that step 1 lacks: 2850's.
 - Teaching `volume_curve` and the cue rules in the skill pack: 3428's.
+  **Either order with 3428:** if 3428 is done, its skill teaches
+  `volume_curve` already: link that section to the new
+  `docs/formats.md` text if it names none; if not, nothing to do (3428
+  links to it when it lands).
 - Formats outside `shuyi-assets` (saves in `shuyi-core`, bundles in
   `shuyi-ui`): their docs aren't `docs/formats.md`; a ticket if the
   session finds one drifted.
@@ -160,7 +165,7 @@ doubled from the steps.
 ## Acceptance criteria
 
 - [ ] The registry test fails when a format's file or its kind's file
-      is taken out of the triggers, and passes on the new list (shown in
+      is taken out of any one of the three rules' triggers, and passes on the new list (shown in
       the completion notes).
 - [ ] The source scan fails on a file with an `impl Format for` that no
       trigger matches.
@@ -174,8 +179,17 @@ doubled from the steps.
       whichever the clause chose; step 1's import is the template's.
 - [ ] ADR-0149 is amended, and the skills, the template and the READMEs
       name the new marks; `sync-agent-skills.ps1 -Check` passes.
-- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
-- [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
+- [ ] The book's chapter is updated (2802), or the completion notes
+      waive each book rule the diff triggers with its new mark and a
+      reason (`Book (format): none, <why>`, and likewise `Book
+      (contract):`, `Book (template):`, `Book (API):` or `Book
+      (tutorial):`), since this PR's gate reads the new marks.
+- [ ] The skill pack (`skills/`) is updated for a changed schema,
+      template, format or problem code, or the completion notes waive
+      each skills rule the diff triggers with its new mark and a reason
+      (`Skills (format): none, <why>`, and likewise `Skills
+      (contract):`, `Skills (template):` or `Skills (problem code):`)
+      (`cargo xtask docs-rules`, 3534).
 - [ ] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).
 - [ ] All gates in the `run-gates` skill pass.
 

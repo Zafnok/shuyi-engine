@@ -296,6 +296,10 @@ None.
     `sapp_jsutils` objects. As planned here, `dev.js` is a page script
     that sends with `fetch` and is no plugin, so it needs no row. If
     not, nothing to do (3346 lists the plugins that exist then);
+  - **Either order with 2611:** if 2611 is done, its `proptest` of the
+    reader (`crates/cli/src/preview/http/tests.rs`) moves with the
+    module to `crates/cli/src/http/tests.rs` and runs with the
+    preview's `Limits`; if not, 2611 writes it there (its text says so);
   - **From 2840 (done):** the book's Codespace
     (`.devcontainer/book/devcontainer.json`) serves the whole book with
     `cargo xtask book-pad` (`crates/xtask/src/book_pad.rs`), which
@@ -429,10 +433,13 @@ None.
       left, the Completion notes say so and a follow-up ticket is
       written.
 - [ ] `Cargo.lock` gains no package.
-- [ ] One request reader: `grep -rn "fn read_request\|struct Response\b" crates/xtask/src/book_pad.rs`
-      and `ls crates/cli/src/preview/http.rs` find nothing, and the
-      preview's, book-pad's and `web --serve`'s servers all read through
-      `crates/cli/src/http.rs`.
+- [ ] One request reader: `ls crates/cli/src/preview/http.rs` finds
+      nothing, and the preview's and `web --serve`'s servers read through
+      `crates/cli/src/http.rs`. Unless the size rule moved book-pad's
+      move to the follow-up (the PR says so, and the follow-up takes this
+      check over): `grep -rn "fn read_request\|struct Response\b"
+      crates/xtask/src/book_pad.rs` finds nothing, and book-pad reads
+      through it too.
 - [ ] All gates in the `run-gates` skill pass.
 
 ## Tests required

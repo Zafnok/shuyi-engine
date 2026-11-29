@@ -92,9 +92,13 @@ None.
     `FAR_BEHIND` steps and their frames;
   - a new `Advance::Desynced(Vec<u8>)`: the resync bytes, returned in
     place of `Advance::Resync` when this is the client's
-    `CATCH_UPS`-th mismatch in the round (catch-ups for falling behind
-    don't count), so the game can tell its player that its build doesn't
-    match the room's. The doc says the room will let it go at the next.
+    `CATCH_UPS`-th resync in the round of either kind, a mismatch or
+    falling `FAR_BEHIND` (the client counts what the room counts, its
+    join's catch-up left out, so mixed resyncs can't reach the room's
+    bound before the warning), so the game can tell its player. The doc
+    says the room will let it go at the next, and that a client whose
+    resyncs were all for falling behind is too slow for the room, not a
+    different build.
 - **Network-side faults** (`faults.rs`, `memory.rs`), additive on the
   `#[non_exhaustive]` `Faults` with `with_`/getter pairs:
   - `with_cut(per_mille)`: each link may be cut at each step, both ends
@@ -117,6 +121,13 @@ None.
   `CATCH_UPS` and the client resyncing when far behind. No break:
   `Advance`, `Faults`, `RoomStats` and `Refusals` are all
   `#[non_exhaustive]`.
+
+**The first release (2005) and `shuyi-net`:** 2005 doesn't wait for this
+ticket, but `shuyi-net` publishes in it only if this ticket is done
+(`docs/decisions.md`, 2026-11-28). **Either order with 2005:** if 2005
+is done first, `shuyi-net` wasn't published, and this ticket's PR says
+the crate may now publish with the next release; if not, nothing more:
+2005 publishes `shuyi-net` with the rest.
 
 **Out (do not do):**
 - Sockets, the server and its byte budget: 2616. The native client:
@@ -142,7 +153,7 @@ and add it to 2616's `blocked_by`.
 3. `director.rs`: `Refusals::desynced`, counted from the rooms' drops
    for it.
 4. `client.rs`: the queue's bound, the resync when far behind, the
-   mismatch count and `Advance::Desynced`.
+   resync count (both kinds) and `Advance::Desynced`.
 5. `faults.rs` and `memory.rs`: cuts and stalls, drawn only when on.
 6. `tests/rooms.rs`: the renames and the new tests; unit tests beside
    each change.
@@ -162,6 +173,9 @@ and add it to 2616's `blocked_by`.
       `Advance::Resync` at its first mismatches and
       `Advance::Desynced` at its `CATCH_UPS`-th, and the room then lets
       it go.
+- [ ] A client that resyncs three times for falling `FAR_BEHIND` and
+      then has one mismatch returns `Advance::Desynced` at that
+      mismatch, before the room lets it go (test).
 - [ ] A client whose link stalls for 10 seconds of steps (`with_stall`)
       resyncs once it is `FAR_BEHIND` steps behind, is equal to the
       room at its next hash check after the catch-up, and its queue
@@ -183,7 +197,7 @@ and add it to 2616's `blocked_by`.
 ## Tests required
 
 - Unit: the room's catch-up spacing and count, its reset at a new round;
-  the client's queue bound, its far-behind resync, its mismatch count
+  the client's queue bound, its far-behind resync, its resync count
   and `Desynced`; `Faults`' new setters and their clamps.
 - Property: for any seed with cuts and stalls off, deliveries equal
   today's; for any seed with them on, `Reliable` messages on a link
