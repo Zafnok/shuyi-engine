@@ -337,6 +337,12 @@ jobs:
           $refused = $false
           try { ./site/static/install.ps1 -Version $env:VERSION } catch { $refused = "$_" -match 'plain HTTP'; Write-Host "$_" }
           if (-not $refused) { throw 'install.ps1 did not refuse a plain HTTP source' }
+      # No redirect may leave HTTPS, under 5.1 and 7: a chain from HTTPS to
+      # plain HTTP and back must fail before the HTTP hop is requested.
+      - name: The PowerShell script refuses a redirect to plain HTTP
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/install-redirect-test.ps1 "$env:GITHUB_WORKSPACE\site\static\install.ps1" $env:VERSION
       - name: The PowerShell script refuses the corrupted copy
         if: runner.os == 'Windows'
         shell: pwsh

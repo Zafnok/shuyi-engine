@@ -269,10 +269,14 @@ Done on 2026-11-28.
 
 **From the PR's review:** the scripts read HTTPS only, redirects
 included (curl's `--proto`, which limits redirects too, and
-`--proto-redir`; PowerShell's final address checked; no `wget`), held
-by `binaries.yml`'s plain-HTTP steps and `scripts/install-redirect-test.sh`
-(a local HTTPS server redirecting to plain HTTP: the script must fail and
-never reach it). A failed Windows copy keeps the installed `shuyi.exe`,
+`--proto-redir`; no `wget`; in PowerShell, every redirect followed by
+hand with `HttpClient` and a hop to anything but HTTPS refused before it
+is requested, since Windows PowerShell 5.1 follows HTTPS to plain HTTP and
+back). Held by `binaries.yml`'s plain-HTTP steps and
+`scripts/install-redirect-test.sh` and `.ps1`, on
+`scripts/install-redirect-servers.py`'s chain of HTTPS, plain HTTP and
+HTTPS again: the script must fail, under 5.1 and 7 on Windows, and never
+reach the HTTP server. A failed Windows copy keeps the installed `shuyi.exe`,
 held by a step that locks the staging file. A caller's tag picks the
 commit that is built and the Release; the PATH lines follow the shell.
 
@@ -282,6 +286,8 @@ winget, Scoop): No ticket: Nick hasn't asked for one, and each would be
 a self-hosted manifest with its own upkeep.
 
 Follow-ups: 3581, 3582
+
+Size: 1,577 counted lines, the review's security fixes to the install scripts (HTTPS through every redirect, the staged Windows replacement) and the CI tests that hold them, which can't land after the scripts they fix without shipping the scripts unfixed
 
 **Handoffs:** 2005 gets a **From 3562** note (take `binaries.yml`'s tag
 trigger out when `release.yml` calls it) and 3582 in its `blocked_by`;

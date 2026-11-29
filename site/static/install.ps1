@@ -24,6 +24,45 @@ param([string]$Version = '')
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 
+# Downloads $Url to the file $Out over HTTPS only, every redirect included:
+# redirects are followed here, one at a time, and a hop to anything but
+# HTTPS is refused before it is requested. Windows PowerShell 5.1's own
+# redirects would follow HTTPS to plain HTTP and back, which a check of
+# the last address can't see. scripts/install-redirect-test.ps1 holds it.
+function Save-OverHttps([string]$Url, [string]$Out) {
+    Add-Type -AssemblyName System.Net.Http
+    # Windows PowerShell 5.1's .NET may offer only older TLS by default.
+    [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+    $handler = New-Object System.Net.Http.HttpClientHandler
+    $handler.AllowAutoRedirect = $false
+    $client = New-Object System.Net.Http.HttpClient($handler)
+    try {
+        $uri = [Uri]$Url
+        for ($hop = 0; $hop -le 10; $hop++) {
+            if ($uri.Scheme -ne 'https') {
+                throw "shuyi-install: $Url was sent on to $uri, not over HTTPS: refusing it"
+            }
+            $response = $client.GetAsync($uri).GetAwaiter().GetResult()
+            try {
+                $code = [int]$response.StatusCode
+                if ($code -ge 300 -and $code -lt 400 -and $response.Headers.Location) {
+                    $uri = New-Object Uri($uri, $response.Headers.Location)
+                    continue
+                }
+                if (-not $response.IsSuccessStatusCode) { throw "HTTP $code from $uri" }
+                $file = [IO.File]::Create($Out)
+                try { $null = $response.Content.CopyToAsync($file).GetAwaiter().GetResult() } finally { $file.Dispose() }
+                return
+            } finally {
+                $response.Dispose()
+            }
+        }
+        throw "shuyi-install: $Url redirects more than 10 times"
+    } finally {
+        $client.Dispose()
+    }
+}
+
 function Install-Shuyi([string]$Version) {
     $repo = 'Zafnok/shuyi-engine'
     $fromSource = "cargo install --locked --git https://github.com/$repo shuyi-cli"
@@ -61,16 +100,7 @@ function Install-Shuyi([string]$Version) {
         if ($from -match '^http://') { throw "shuyi-install: $from is plain HTTP: give an https:// address or a folder" }
         function Get-ReleaseFile([string]$file) {
             if ($from -match '^https://') {
-                $out = Join-Path $work $file
-                $r = Invoke-WebRequest -UseBasicParsing "$from/$file" -OutFile $out -PassThru
-                # Where the redirects ended: a file that came over plain HTTP
-                # is refused (PowerShell 7's response, then 5.1's).
-                $final = $r.BaseResponse.RequestMessage.RequestUri
-                if (-not $final) { $final = $r.BaseResponse.ResponseUri }
-                if (-not $final -or $final.Scheme -ne 'https') {
-                    Remove-Item -Force $out -ErrorAction SilentlyContinue
-                    throw "shuyi-install: $file came from $final, not over HTTPS: refusing it"
-                }
+                Save-OverHttps "$from/$file" (Join-Path $work $file)
             } else {
                 Copy-Item (Join-Path $from $file) (Join-Path $work $file)
             }
