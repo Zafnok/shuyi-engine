@@ -113,10 +113,9 @@ None.
     Vec<ContentError>`, over `Lang::has` (`crates/assets/src/lang.rs:201`),
     as `palette::theme_problems` is a check of its own. The toy's tests
     call it, and a game calls it from its `GameTools::check`;
-  - a property test that random bytes never panic it. If 2020 is done,
-    the format joins its fuzz registry by its skills' line (a format in
-    `Formats::standard()` is there already); if not, nothing to do
-    (2020 walks every registered format).
+  - a property test that random bytes never panic it. The format joins
+    the fuzz registry as `docs/formats.md`'s *Fuzzing* says (2020: a
+    format in `Formats::standard()` is there already).
 - **The service**, in `shuyi_ui::leaderboards`
   (`crates/ui/src/leaderboards.rs`). It builds without `std` (3005):
   `use crate::prelude::*` and `alloc`, as `storage.rs` does. Its types

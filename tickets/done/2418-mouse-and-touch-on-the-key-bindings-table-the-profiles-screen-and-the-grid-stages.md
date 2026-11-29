@@ -5,10 +5,10 @@ type: feature
 milestone: MVP
 model: sonnet-5 / gpt-6.1-terra
 effort: high
-status: todo
+status: done
 blocked_by: ["2409"]
 nick_input: none
-completed:
+completed: 2026-11-28
 ---
 
 # 2418 — Mouse and touch on the key bindings table, the profiles screen and the grid stages
@@ -145,31 +145,31 @@ code about 450, tests about 580.
 
 ## Acceptance criteria
 
-- [ ] On the key bindings screen, a click on an action's second slot,
+- [x] On the key bindings screen, a click on an action's second slot,
       then a key, puts the key in that slot, as moving there and `Enter`
       then the key do. A click on the switch's controller side shows it.
       With the choices open, a click on Clear empties the slot.
-- [ ] On the profiles screen (a Harness started on it), a click on a
+- [x] On the profiles screen (a Harness started on it), a click on a
       profile opens its actions, a click on Delete opens the question,
       and a click on Yes deletes the profile, as the keys do.
-- [ ] With a box open over the profiles list, a click outside the box
+- [x] With a box open over the profiles list, a click outside the box
       does nothing, and a click on a row under it doesn't reach the row.
-- [ ] The grid template: a stage played by clicks on the tiles beside
+- [x] The grid template: a stage played by clicks on the tiles beside
       your piece gives the same commands and the same state as one
       played by keys, and a click on the map once it is over starts the
       next stage.
-- [ ] Hello, Grid: a turn played with the pointer (click your piece,
+- [x] Hello, Grid: a turn played with the pointer (click your piece,
       then a tile of its reach) sends the same commands and leaves the
       stage in the same state as `walk_to` by keys. A whole stage played
       out with the pointer gives the same commands as one played with
       keys, with the glyph look and the tile look.
-- [ ] With no pointer events, every existing test and snapshot passes
+- [x] With no pointer events, every existing test and snapshot passes
       unchanged, and the targets' fit tests don't change.
-- [ ] The book's chapter is updated, or the completion notes have a
+- [x] The book's chapter is updated, or the completion notes have a
       `Book:` line saying why not.
-- [ ] The skill pack (`skills/`) is updated for a changed template, or
+- [x] The skill pack (`skills/`) is updated for a changed template, or
       the completion notes have a `Skills:` line saying why not.
-- [ ] All gates in the `run-gates` skill pass.
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -185,5 +185,74 @@ code about 450, tests about 580.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done,
-deviations, follow-up tickets created, notes for Nick.)*
+Done on the branch 2409's session wrote it on
+(`t2418-pointer-on-key-bindings-profiles-and-grid-stages`), with `main`
+merged in once 2409 was: the merge took `main`'s side of every file of
+2409's own (the widgets, the options screen, `hit.rs`, 2409's ticket),
+so what is left is this ticket's diff.
+
+- **The profiles screen:** `glyph::paint` records each row and the
+  actions box and its items; `ProfilesScreen::point` runs before the
+  frame's actions (hover moves the focus, a click confirms); an open box
+  or question takes the pointer alone. Public `ACTIONS_WIDGET`,
+  `GRID_WIDGET`, `DELETE_WIDGET` and `KEEP_WIDGET`. Unit tests in
+  `profiles/pointer_tests.rs`.
+- **The key bindings table:** the painter records each slot, Restore
+  defaults and the switch's sides as `grid_item`s, and the choices
+  under public `CHOICES_WIDGET`; `point` and `point_choices` in
+  `update`, after the capture and the restore question, which the
+  pointer never reaches. Confirm on a choice and a click on one share
+  `take_choice`.
+- **The grid template's stage** and **Hello, Grid's stage** as the scope
+  says, with `click_tile` and `walk_by_pointer` in Hello, Grid's tests.
+- **Either order with 2354 and 3260:** neither is done, so a hit sets
+  `row` and `slot`, and the hits are recorded at each painter's own
+  code. Both tickets now say what they move ("From 2418 (done)").
+- Checked a made game from the grid template (`--no-examples`): fmt,
+  clippy, its tests, `shuyi check` (and `--target all`), `check-keys`,
+  `check-skills` and `lint` pass. Hello, Grid played by keys through the
+  MCP session as before; the session's script has no pointer step, so
+  the pointer is checked by the Harness tests.
+
+Deviations: none from the scope. The test modules' docs name 2418
+where the branch, written before the split, named 2409. The import
+check (3438) came after the branch: the template's stage reads the
+pointer through its `FrameInput` rather than naming `PointerInput`, and
+`tools/imports.ron` lets the template's stage test name
+`shuyi::ui::RawInputEvent`, as Hello, Grid's tests do, for a press and a
+release on two tiles.
+
+Gates: `cargo xtask gates --fast`, `cargo clippy -p shuyi-ui -p
+hello-grid --all-targets -- -D warnings`, `cargo test -p shuyi-ui` and
+`cargo test -p hello-grid` locally; the full gates are CI's (ADR-0166).
+
+CI's mutants on the diff found 33 bounds and edges no test reached: the
+hit areas' borders in both painters, and in the two screens' `point`
+each bound of a hit (a slot past the last, Restore defaults' second
+column, a third side of the switch, a row past the last, a choice past
+the last) and what a click returns. Tests for each are in
+`key_bindings/pointer_tests.rs`, `profiles/pointer_tests.rs` and the key
+bindings painter's tests, from hits made by hand where no painter
+records one.
+
+Size: 1,232 counted lines (code 446, tests 761), measured after those
+tests. Not split at the ticket's Split point (the two grid stages):
+the code was 446 lines and the PR 972 before CI's mutants asked for the
+tests, all of them on the two screens, which would stay here.
+
+Book: the chapter's pointer section (`site/content/learn/book/actions.md`,
+*The mouse and taps*) names the two screens.
+Skills: `skills/shuyi-stage-grid` says a click beside your piece sends
+the same `Command::Step`.
+No break: the new items are additions (five widget-key constants in
+`shuyi-ui`).
+Behaviour: shuyi-ui: the profiles screen and the key bindings screen
+take the mouse and taps (hover moves the focus, a click does what
+Confirm does), where their painter records the hit areas: the engine's
+glyph painters do; a game's own painter records none until it does.
+Searched the game (`gh search code --repo Zafnok/visions-of-shuyi
+'ProfilesScreen'`, `'KeyBindingsScreen'`): it uses `ProfilesScreen` as
+is, and `KeyBindingsScreen` with a painter of its own.
+Game: nothing to adopt, the game's screens gain the pointer at its next
+pin move with no change of its own.
+Follow-ups: none
