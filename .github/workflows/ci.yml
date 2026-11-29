@@ -1232,6 +1232,9 @@ jobs:
       # The template's, the examples', the snippets' and the skills' imports
       # through the preludes (ticket 3438, ADR-0161).
       - run: cargo xtask check-imports
+      # A crate's copy of the workspace's lints equals it, apart from the
+      # entries the check allows (ticket 3261).
+      - run: cargo xtask lint-copy
       # No two packages build a binary or an example of one name: on
       # Windows their links collide (ticket 2056).
       - run: cargo xtask check-targets

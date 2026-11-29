@@ -5,10 +5,10 @@ type: infra
 milestone: After MVP
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
-status: todo
+status: done
 blocked_by: []
 nick_input: none
-completed:
+completed: 2026-11-28
 ---
 
 # 3261 — The tests copied when code moved, each kept once
@@ -86,18 +86,18 @@ removed.
 
 ## Acceptance criteria
 
-- [ ] `grep -rn "fn hand_checked_frame" crates` finds one, in `crates/ui`.
-- [ ] `grep -rln "font/atlas.png\")" crates` finds the fixture file alone.
-- [ ] `the_lints_are_the_workspace_lints_except_unsafe_code` is gone
+- [x] `grep -rn "fn hand_checked_frame" crates` finds one, in `crates/ui`.
+- [x] `grep -rln "font/atlas.png\")" crates` finds the fixture file alone.
+- [x] `the_lints_are_the_workspace_lints_except_unsafe_code` is gone
       from both crates, and `cargo xtask lint-copy` passes on `main`.
-- [ ] A crate whose `[lints]` is not `workspace = true` and that lacks
+- [x] A crate whose `[lints]` is not `workspace = true` and that lacks
       an entry of `[workspace.lints]` fails `cargo xtask lint-copy`
       (a unit test of the check).
-- [ ] Every ui, platform, app, cli and alloc-count test passes with the
+- [x] Every ui, platform, app, cli and alloc-count test passes with the
       same names and assertions, apart from the deleted copies.
-- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
-- [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
-- [ ] All gates in the `run-gates` skill pass.
+- [x] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [x] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -108,5 +108,57 @@ removed.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done,
-deviations, follow-up tickets created, notes for Nick.)*
+- **The cli's hand-checked frame:** `crates/cli/src/frame_png/tests.rs`
+  loses `card_png`, `painter`, `hand_checked_frame`, `EXPECTED`,
+  `matches_a_hand_checked_frame` and
+  `a_missing_image_draws_magenta_where_the_sprite_shows`, and the imports
+  and `TEST_CARD_PATH` only they used. `tiny_atlas` and `CLEAR` stay: the
+  bad-atlas test and `tests/formats.rs` use them. ui's
+  `frame/raster/tests.rs` keeps both tests. 2335 isn't done, so no
+  turned-sprite checks moved; its step 8 now says to write them in ui's
+  alone.
+- **The template's files:** `crates/ui/src/basic/template_files.rs`
+  holds the five constants and `GOOD`; the four tests `include!` it. Its
+  `include_bytes!` paths are relative to it, and every includer is at the
+  same depth. `basic_reload.rs` builds its `FILES` from `GOOD` plus
+  `stage.map` in a `LazyLock`; platform's `WITH_PREVIEW` (which replaces
+  `en.ron` rather than adding a row) and the `BROKEN`/`MISSPELLED`/
+  `NO_KEYMAP` tables stay as they were, on the shared constants.
+- **`cargo xtask lint-copy`** (`crates/xtask/src/lint_copy.rs`): for each
+  member of the root's `members` whose `[lints]` is not
+  `workspace = true`, every `[lints.<tool>]` table holds exactly
+  `[workspace.lints.<tool>]`'s entries at equal values (TOML values
+  compared, so a changed `priority` counts), apart from the entries
+  `ALLOWED` names for that package, which must still be set. A gate of
+  `--fast` (`lint copy`, CI's `layers` job, with a step added to
+  `ci.yml`), in the `run-gates` skill and in `cargo xtask`'s usage. Eight
+  unit tests, the repository's own run among them.
+- **Deviation, the ticket's crates:** the ticket named `shuyi-app` and
+  `shuyi-alloc-count` as today's copies. `shuyi-playdate` and
+  `shuyi-sound-out` copy the lints too, each with the same test: both
+  tests are removed as well, and the allowlist names `unsafe_code` for
+  all four, plus `sound-out`'s added `undocumented_unsafe_blocks`
+  (clippy). Their `Cargo.toml` comments now point at the check.
+- **Deviation, the second criterion:** `grep -rln "font/atlas.png\")"
+  crates` also finds hidden lines of seven doc examples (`app`,
+  `platform`'s `basic.rs` and `harness.rs`, `shuyi`, ui's `ctx.rs` and
+  `screen.rs`) and two assertions on the file's name. Out of this
+  ticket's four test files, which the criterion meant; no test file but
+  the fixture names the template's atlas. No ticket: a doc example stands
+  alone, as a reader copies it.
+- app's deleted test also checked that six named crates inherit the
+  lints; the check covers that case where it matters, since such a crate
+  copying them with a level of its own fails unless the allowlist names
+  it. ADR-0039 (line 150) still names the old test; accepted ADRs aren't
+  edited.
+
+Follow-ups: none
+
+No break.
+
+Book: none, no public API changed (tests and xtask only).
+
+Skills: none, no schema, template, format or problem code changed.
+
+Game: nothing to adopt, the change is the engine's tests and its own
+tool.

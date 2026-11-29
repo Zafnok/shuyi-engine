@@ -337,30 +337,4 @@ mod tests {
         let refused = OutputError::Device("busy".to_owned());
         assert_eq!(refused.to_string(), "the sound device refused: busy");
     }
-
-    /// The one lint that differs from the workspace's is `unsafe_code`, as ADR-0021
-    /// §6 says, and the one added is what makes each block say why it holds.
-    #[test]
-    fn the_lints_are_the_workspace_lints_except_unsafe_code() {
-        let manifest = include_str!("../Cargo.toml");
-        let root = include_str!("../../../Cargo.toml");
-        let section = |text: &'static str, name: &str| -> Vec<&'static str> {
-            text.lines()
-                .skip_while(|line| *line != name)
-                .skip(1)
-                .take_while(|line| !line.starts_with('['))
-                .filter(|line| !line.is_empty() && !line.starts_with('#'))
-                .collect()
-        };
-        let rust = section(manifest, "[lints.rust]");
-        assert!(rust.contains(&"unsafe_code = \"deny\""), "{rust:?}");
-        let workspace_rust: Vec<String> = section(root, "[workspace.lints.rust]")
-            .iter()
-            .map(|line| line.replace("\"forbid\"", "\"deny\""))
-            .collect();
-        assert_eq!(rust, workspace_rust);
-        let mut clippy = section(manifest, "[lints.clippy]");
-        clippy.retain(|line| !line.starts_with("undocumented_unsafe_blocks"));
-        assert_eq!(clippy, section(root, "[workspace.lints.clippy]"));
-    }
 }

@@ -10,7 +10,8 @@ repository.workspace = true
 
 # The workspace lints (`[workspace.lints]` in the root Cargo.toml), copied because
 # one differs, as `shuyi-app`'s are (ADR-0021 §6): `unsafe_code` is `deny` here, and
-# `src/sys.rs` alone allows it. A test in `lib.rs` keeps the rest equal.
+# `src/sys.rs` alone allows it. `cargo xtask lint-copy` keeps the rest
+# equal, `undocumented_unsafe_blocks` aside (ticket 3261).
 [lints.rust]
 unsafe_code = "deny"
 missing_docs = "warn"

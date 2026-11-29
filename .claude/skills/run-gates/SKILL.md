@@ -258,6 +258,18 @@ on Windows the MSVC linker fails when both link at once.
 cargo xtask check-targets
 ```
 
+A crate that copies the workspace's lints instead of inheriting them
+(`[lints]` without `workspace = true`, because Cargo can't override one
+inherited lint) holds every `[workspace.lints]` entry at its level
+(CI's `layers` job and `--fast`, ticket 3261). Only the entries the
+allowlist in `crates/xtask/src/lint_copy.rs` names for that crate differ:
+`unsafe_code` in the backends and `shuyi-alloc-count`. A new lint in the
+workspace is added to each copy.
+
+```bash
+cargo xtask lint-copy
+```
+
 The publish list (CI's `layers` job, ADR-0152): every engine crate is
 published at the workspace's version, every other member says
 `publish = false`, and an engine crate's dependencies on the others come

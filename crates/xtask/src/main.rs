@@ -12,6 +12,7 @@
 //! - `cargo xtask check-no-std`
 //! - `cargo xtask check-layers`
 //! - `cargo xtask check-imports`
+//! - `cargo xtask lint-copy`
 //! - `cargo xtask check-targets`
 //! - `cargo xtask check-publish [--order | --index]`
 //! - `cargo xtask check-modules`
@@ -72,6 +73,7 @@ mod ids;
 mod imports;
 mod layers;
 mod links;
+mod lint_copy;
 mod llms;
 mod merges;
 mod modules;
@@ -153,6 +155,10 @@ usage:
       Check that the template, the examples, the book's snippets and the
       skills' worked examples name an engine item only through a prelude, or
       through a deeper path tools/imports.ron allows with why (ADR-0161).
+  cargo xtask lint-copy
+      Check that a crate copying the workspace's lints instead of inheriting
+      them holds every [workspace.lints] entry at its level, apart from the
+      entries the check's allowlist names (ticket 3261).
   cargo xtask check-targets
       Check that no two workspace packages build a binary, or an example, of
       the same name: their outputs are one file (ticket 2056).
@@ -438,6 +444,7 @@ fn main() -> ExitCode {
         Some("check-imports") if args.len() == 1 => {
             report("check-imports", &imports::run(&root), &[])
         }
+        Some("lint-copy") if args.len() == 1 => report("lint-copy", &lint_copy::run(&root), &[]),
         Some("check-targets") if args.len() == 1 => {
             report("check-targets", &targets::run(&root), &[])
         }

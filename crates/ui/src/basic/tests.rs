@@ -6,26 +6,7 @@ use shuyi_assets::keymap::{Layout, UiAction};
 
 use super::*;
 
-/// The blank template's files.
-const EN: &[u8] =
-    include_bytes!("../../../../templates/shuyi-default/base/crates/game/files/en.ron");
-const KEYMAP: &[u8] =
-    include_bytes!("../../../../templates/shuyi-default/base/crates/game/files/keymap.ron");
-const PALETTE: &[u8] =
-    include_bytes!("../../../../templates/shuyi-default/base/crates/game/files/palette.ron");
-const ATLAS_RON: &[u8] =
-    include_bytes!("../../../../templates/shuyi-default/base/crates/game/files/font/atlas.ron");
-const ATLAS_PNG: &[u8] =
-    include_bytes!("../../../../templates/shuyi-default/base/crates/game/files/font/atlas.png");
-
-/// Every file a game on the short path has.
-static GOOD: &[(&str, &[u8])] = &[
-    ("en.ron", EN),
-    ("font/atlas.png", ATLAS_PNG),
-    ("font/atlas.ron", ATLAS_RON),
-    ("keymap.ron", KEYMAP),
-    ("palette.ron", PALETTE),
-];
+include!("template_files.rs");
 
 /// The console of the tests.
 const CONSOLE: ConsoleSpec = ConsoleSpec::text(48, 24);

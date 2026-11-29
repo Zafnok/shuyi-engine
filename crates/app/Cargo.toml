@@ -15,8 +15,8 @@ repository.workspace = true
 # `src/storage/web.rs`, `src/page.rs`, `src/languages/web.rs` with
 # `crates/cli/web/languages.js`, and the other web plugins', the only
 # `#[allow(unsafe_code)]` with the Windows calls; game ADR-0034, and
-# game ADR-0004 rule 5: no `unsafe` outside the platform). A test in `lib.rs`
-# keeps the rest equal to the workspace's.
+# game ADR-0004 rule 5: no `unsafe` outside the platform). `cargo xtask lint-copy`
+# keeps the rest equal to the workspace's (ticket 3261).
 [lints.rust]
 unsafe_code = "deny"
 missing_docs = "warn"
