@@ -144,7 +144,7 @@ new, since `34xx` and `22xx` filled up.
 hosting, gallery or service of ours (no); telemetry of any kind (no);
 paid model runs for users (no).
 
-Size: 1809 counted lines, the research report is one document of the
+Size: 1800 counted lines, the research report is one document of the
 field (about 1,300 lines), and the decisions and roadmap entries belong
 with the tickets they rule; the tickets themselves are counted apart.
 
