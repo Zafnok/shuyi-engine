@@ -164,7 +164,7 @@ Deviations:
   `base/crates/game/files/en.ron` (the `blank` template has no file of
   its own), in snake's `files/en.ron` and in the toy's; 2351's clause
   now says what it moves.
-- Size: 1,274 counted lines, past the 900 planned. It would have split
+- Size: 1,322 counted lines, past the 900 planned. It would have split
   cleanly at the focus-loss hook (`Start`, `App`, `Harness`, `BasicGame`,
   `Game::push` and its Harness tests) after the overlays.
 
