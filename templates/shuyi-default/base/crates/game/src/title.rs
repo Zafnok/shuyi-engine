@@ -5,7 +5,9 @@
 //! tab, nor on a console, where the home button leaves).
 //!
 //! It builds a [`TitleView`] (plain data) and paints it with glyphs:
-//! tests of what it shows read the view.
+//! tests of what it shows read the view. Its rows follow the console's
+//! height ([`block_top`]): on the default console of 24 rows the box is at
+//! row 8, on a Playdate's 15 at row 3.
 
 use shuyi::prelude::text::{StyledText, print_centered_styled};
 use shuyi::prelude::*;
@@ -26,6 +28,15 @@ pub struct TitleView {
     /// only thing it would name. Its keys are key spans, which the
     /// palette's `key` colour paints.
     pub help: StyledText,
+}
+
+/// The play line's row, counted from the box's top row.
+pub const PLAY: i32 = 7;
+
+/// The box's top row: the block (the box, the subtitle and the play line)
+/// centred in the console's height, so a short console keeps it all.
+pub fn block_top(buf: &GlyphBuffer) -> i32 {
+    ((i32::from(buf.height()) - PLAY - 1) / 2).max(0)
 }
 
 /// The title screen.
@@ -80,19 +91,20 @@ impl Screen<Data> for Title {
         let bg = c(EngineColor::Background);
         buf.fill_rect(buf.bounds(), Cell::new(' ', bg, bg));
         let view = Self::view(ctx);
+        let top = block_top(buf);
         let width = i32::try_from(view.title.chars().count()).unwrap_or(0) + 6;
         let x = (i32::from(buf.width()) - width).max(0) / 2;
         buf.draw_box(
-            Rect::new(x, 8, width, 3),
+            Rect::new(x, top, width, 3),
             BoxStyle::Double,
             c(EngineColor::Border),
             bg,
         );
-        print_centered(buf, 9, &view.title, c(EngineColor::Highlight), bg);
-        print_centered(buf, 12, &view.subtitle, c(EngineColor::TextDim), bg);
+        print_centered(buf, top + 1, &view.title, c(EngineColor::Highlight), bg);
+        print_centered(buf, top + 4, &view.subtitle, c(EngineColor::TextDim), bg);
         if let Some(play) = &view.play {
             let colors = ctx.palette.text_colors_on(c(EngineColor::Text), bg);
-            print_centered_styled(buf, 15, play, colors);
+            print_centered_styled(buf, top + PLAY, play, colors);
         }
         let last = i32::from(buf.height()) - 1;
         let colors = ctx.palette.text_colors_on(c(EngineColor::TextDim), bg);
