@@ -60,16 +60,14 @@ while [ $# -gt 0 ]; do
 done
 version="${version#v}"
 
-# Downloads $1 to the file $2.
+# Downloads $1 to the file $2, over HTTPS only, redirects included: curl
+# follows a redirect to plain HTTP unless --proto-redir says otherwise, and
+# wget has no such switch (its --https-only is for recursive downloads),
+# so only curl, which the one-liner runs this with anyway.
 fetch() {
-  if command -v curl > /dev/null; then
-    curl --proto '=https' --tlsv1.2 -fsSL "$1" -o "$2"
-  elif command -v wget > /dev/null; then
-    wget -q --https-only -O "$2" "$1"
-  else
-    die "neither curl nor wget is installed: install one, or build from source: $FROM_SOURCE"
-  fi
+  curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL "$1" -o "$2"
 }
+command -v curl > /dev/null || die "downloading needs curl: install it, or build from source: $FROM_SOURCE"
 
 # The SHA-256 of the file $1.
 sha256() {
@@ -97,10 +95,9 @@ target="$cpu-$os"
 from="${SHUYI_INSTALL_FROM:-}"
 if [ -z "$version" ]; then
   [ -z "$from" ] || die "SHUYI_INSTALL_FROM needs --version"
-  command -v curl > /dev/null || die "finding the latest release needs curl: install it, or give --version"
   # GitHub sends .../releases/latest on to the latest release's tag page,
   # or to the list of releases while there is none.
-  latest=$(curl --proto '=https' --tlsv1.2 -fsSL -o /dev/null -w '%{url_effective}' \
+  latest=$(curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL -o /dev/null -w '%{url_effective}' \
     "https://github.com/$REPO/releases/latest" 2> /dev/null || true)
   case "$latest" in
     */releases/tag/v*) version="${latest##*/releases/tag/v}" ;;

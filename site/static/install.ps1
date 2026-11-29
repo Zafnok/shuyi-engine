@@ -61,16 +61,30 @@ function Install-Shuyi([string]$Version) {
         if ($from -match '^http://') { throw "shuyi-install: $from is plain HTTP: give an https:// address or a folder" }
         function Get-ReleaseFile([string]$file) {
             if ($from -match '^https://') {
-                Invoke-WebRequest -UseBasicParsing "$from/$file" -OutFile (Join-Path $work $file)
+                $out = Join-Path $work $file
+                $r = Invoke-WebRequest -UseBasicParsing "$from/$file" -OutFile $out -PassThru
+                # Where the redirects ended: a file that came over plain HTTP
+                # is refused (PowerShell 7's response, then 5.1's).
+                $final = $r.BaseResponse.RequestMessage.RequestUri
+                if (-not $final) { $final = $r.BaseResponse.ResponseUri }
+                if (-not $final -or $final.Scheme -ne 'https') {
+                    Remove-Item -Force $out -ErrorAction SilentlyContinue
+                    throw "shuyi-install: $file came from $final, not over HTTPS: refusing it"
+                }
             } else {
                 Copy-Item (Join-Path $from $file) (Join-Path $work $file)
             }
         }
         Write-Host "shuyi-install: downloading $archive (shuyi $Version for $target)"
+        # A refusal of this script's own (`shuyi-install: …`) is said as it is.
         try { Get-ReleaseFile 'SHA256SUMS' } catch {
+            if ("$_" -like 'shuyi-install:*') { throw }
             throw "shuyi-install: no SHA256SUMS for ${Version}: is $Version a release of Shuyi Engine?"
         }
-        try { Get-ReleaseFile $archive } catch { throw "shuyi-install: no $archive in the release $Version" }
+        try { Get-ReleaseFile $archive } catch {
+            if ("$_" -like 'shuyi-install:*') { throw }
+            throw "shuyi-install: no $archive in the release $Version"
+        }
         $expected = Get-Content (Join-Path $work 'SHA256SUMS') |
             ForEach-Object { $hash, $file = $_ -split '\s+', 2; if ($file -and $file.TrimStart('*') -eq $archive) { $hash } } |
             Select-Object -First 1

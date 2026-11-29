@@ -61,9 +61,15 @@ game one part at a time.
    and on Linux, or in a cloud agent's bare container, the system's
    libraries. Before the engine's first release the script installs
    nothing: it says so and prints the `cargo install --git` line that
-   builds `shuyi` from source. Install Rust and the C linker first
-   ([rustup](https://rustup.rs); on Windows MSYS2's GCC, as `doctor`
-   would say), run that line, and then `shuyi doctor`.
+   builds `shuyi` from source. Install Rust ([rustup](https://rustup.rs))
+   and a C linker first, run that line, and then `shuyi doctor`. On
+   Linux and macOS rustup says which linker. On Windows the linker
+   follows Rust's toolchain: with the MSVC one, rustup's default, Visual
+   Studio's C++ build tools and the Windows SDK, as rustup's installer
+   offers; with the GNU one (`rustup default stable-x86_64-pc-windows-gnu`),
+   MSYS2's GCC (`winget install -e --id MSYS2.MSYS2`, then
+   `C:\msys64\usr\bin\pacman.exe -S mingw-w64-x86_64-gcc`, with
+   `C:\msys64\mingw64\bin` on `PATH`).
 
 2. **Make the game.** First read the engine's direction guide for the
    kind of game it is, in the engine's docs: on its site
