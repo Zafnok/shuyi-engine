@@ -217,7 +217,7 @@ pub fn workflow(text: &str) -> Vec<String> {
 
 /// The `ref` every checkout takes: the caller's tag as a tag, since a
 /// branch of the same name is taken first otherwise, else the run's own.
-/// Never a job's output: one choosing the code a job runs is what CodeQL's
+/// Never a job's output: one choosing the code a job runs is what `CodeQL`'s
 /// cache poisoning query refuses.
 pub const CHECKOUT_REF: &str = "${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || '' }}";
 
