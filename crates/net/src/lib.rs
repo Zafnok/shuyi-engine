@@ -74,6 +74,7 @@
 //! [`room::RoomGame`]. [`director`] is quick play over rooms: a
 //! [`director::Director`] seats each player who asks to play in a room
 //! with a free seat, and opens rooms up to a cap.
+#![cfg_attr(docsrs, feature(doc_cfg))]
 #![forbid(unsafe_code)]
 // No floats anywhere: delivery is in whole steps, chances in per mille.
 #![cfg_attr(not(test), deny(clippy::float_arithmetic))]

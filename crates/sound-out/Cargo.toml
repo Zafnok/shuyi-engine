@@ -8,13 +8,21 @@ publish.workspace = true
 license.workspace = true
 repository.workspace = true
 
+# What docs.rs documents: the features the API gate checks, its entry
+# in `API_CRATES` (crates/xtask/src/api.rs), which a test holds this
+# list to (ticket 2872). `--cfg docsrs` labels each item with them.
+[package.metadata.docs.rs]
+features = []
+rustdoc-args = ["--cfg", "docsrs"]
+targets = ["x86_64-unknown-linux-gnu"]
+
 # The workspace lints (`[workspace.lints]` in the root Cargo.toml), copied because
 # one differs, as `shuyi-app`'s are (ADR-0021 §6): `unsafe_code` is `deny` here, and
 # `src/sys.rs` alone allows it. A test in `lib.rs` keeps the rest equal.
 [lints.rust]
 unsafe_code = "deny"
 missing_docs = "warn"
-unexpected_cfgs = { level = "warn", check-cfg = ['cfg(coverage)'] }
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(coverage)', 'cfg(docsrs)'] }
 
 [lints.clippy]
 all = { level = "warn", priority = -1 }

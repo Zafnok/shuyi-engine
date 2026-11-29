@@ -137,10 +137,9 @@ and `shuyi::prelude::test`). The preludes are in `shuyi_core::prelude`
 `text`, `audio` and `test` modules (`crates/platform/src/lib.rs`),
 ADR-0161.
 
-**Either order with 2872:** if 2872 is done, add the new features to
-each crate's `[package.metadata.docs.rs]` list with its `API_CRATES`
-entry, so its test still holds them equal; if not, nothing to do (2872
-reads `API_CRATES`, which this ticket fills).
+**From 2872 (done):** add the new features to each crate's
+`[package.metadata.docs.rs]` list with its `API_CRATES` entry, so its
+test still holds them equal.
 
 **Out (do not do):**
 - Moving a kit into a crate of its own. The grid kit and dialogue use
