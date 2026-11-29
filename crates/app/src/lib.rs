@@ -796,6 +796,46 @@ fn answer_link<G: GameData>(link: &mut link::Listener, app: &App<G>, platform: &
 /// with them either way. The game's private files (`BasicGame::private`)
 /// are read before all of them, and `run --watch` watches their folder
 /// too when the game has a checkout of them (ADR-0111).
+///
+/// # Example
+///
+/// A game's binary: its `main` runs the game in a window until it quits.
+/// A game names it as `shuyi::prelude::run_game`.
+///
+/// ```no_run
+/// use shuyi_platform::prelude::*;
+/// # type Data = BasicData<UiAction>;
+/// # struct Hello;
+/// # impl Screen<Data> for Hello {
+/// #     fn name(&self) -> &'static str { "hello" }
+/// #     fn update(&mut self, _: &mut Ctx<Data>, _: &FrameInput<UiAction>) -> Transition<Data> {
+/// #         Transition::None
+/// #     }
+/// #     fn draw(&self, _: &Ctx<Data>, _: &mut GlyphBuffer) {}
+/// # }
+/// # const EN: &[u8] = include_bytes!("../../../templates/shuyi-default/base/crates/game/files/en.ron");
+/// # const ATLAS_PNG: &[u8] = include_bytes!("../../../templates/shuyi-default/base/crates/game/files/font/atlas.png");
+/// # const ATLAS_RON: &[u8] = include_bytes!("../../../templates/shuyi-default/base/crates/game/files/font/atlas.ron");
+/// # const KEYMAP: &[u8] = include_bytes!("../../../templates/shuyi-default/base/crates/game/files/keymap.ron");
+/// # const PALETTE: &[u8] = include_bytes!("../../../templates/shuyi-default/base/crates/game/files/palette.ron");
+/// # static FILES: &[(&str, &[u8])] = &[
+/// #     ("en.ron", EN),
+/// #     ("font/atlas.png", ATLAS_PNG),
+/// #     ("font/atlas.ron", ATLAS_RON),
+/// #     ("keymap.ron", KEYMAP),
+/// #     ("palette.ron", PALETTE),
+/// # ];
+///
+/// /// The game: who it is, its files and its first screen.
+/// fn game() -> BasicGame<UiAction> {
+///     let app = AppInfo::new("Hello", "com.example.hello", "0.1.0");
+///     BasicGame::new(app, Layer::table("files", FILES), |_| Box::new(Hello))
+/// }
+///
+/// fn main() {
+///     shuyi_app::run_game(game());
+/// }
+/// ```
 pub fn run_game<A: ActionSet, T: Debug + 'static>(game: BasicGame<A, T>) {
     run_game_checked(game, &[]);
 }

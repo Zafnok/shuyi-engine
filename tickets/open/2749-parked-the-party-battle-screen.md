@@ -14,7 +14,7 @@ completed:
 
 # 2749 — The party battle screen
 
-> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): genre packs moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`: "our next example game I want is a MUD type game, but first person and with graphics"): delve (3601–3609) needs it, after trails. It is tier 2 (`docs/decisions.md`, 2026-11-28, *the tiers*).
 
 ## Context
 
@@ -79,11 +79,21 @@ None.
 - **Snapshots**: `frame-png` at choosing, at targeting and mid-log, for
   a party of one and of six.
 
+- **Either order with 2797:** if 2797 is done, show its time to choose
+  (a bar for `choose_steps`) and mark the members still choosing in
+  `ChoosingMode::Together`, from its phase in `BattleState`; if not,
+  nothing to do here (2797 then adds them to this ticket's
+  `BattleScene`).
+
 **Out (do not do):**
 - what any command does (2748, 2750);
 - enemy animation beyond the cue (a game's skin may animate);
 - the hub (2752) and the chest screen (the game's own code: the crawler
   example's, 2754).
+
+**Estimated size:** about 1,100 lines (code 600, tests 350, docs 150).
+
+**Split:** past 1,000 lines, split off the paced battle log into a new ticket that 3605 then also waits for; until then the log shows each round's lines at once.
 
 ## Implementation steps
 

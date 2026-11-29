@@ -14,7 +14,7 @@ completed:
 
 # 2741 — The shuyi-crawl module: a labyrinth of cells and walls
 
-> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): genre packs moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`: "our next example game I want is a MUD type game, but first person and with graphics"): delve (3601–3609) needs it, after trails. It is tier 2 (`docs/decisions.md`, 2026-11-28, *the tiers*).
 
 ## Context
 
@@ -189,6 +189,10 @@ None.
 - generating floors (2119 makes grids of cells; turning them into a
   crawl floor is a ticket of its own if a game asks);
 - real-time movement (ADR-0033, *Consequences*).
+
+**Estimated size:** about 2,200 lines (code 1,000, tests 900, docs 300).
+
+**Split:** past 1,000 lines, split off the `crawl-ron` format (its grammar, errors, fuzz-style test, golden row and format page) into a new ticket that 2742 and 3603 then also wait for; until then floors are built in code with `CrawlMap::build`.
 
 ## Implementation steps
 

@@ -14,7 +14,7 @@ completed:
 
 # 2748 — Party battles as turn rules
 
-> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): genre packs moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`: "our next example game I want is a MUD type game, but first person and with graphics"): delve (3601–3609) needs it, after trails. It is tier 2 (`docs/decisions.md`, 2026-11-28, *the tiers*).
 
 ## Context
 
@@ -104,6 +104,10 @@ None.
 - chests: the game's own code (the crawler example's, 2754);
 - any formula beyond the trait's placeholder defaults;
 - real-time battles (ADR-0034).
+
+**Estimated size:** about 1,800 lines (code 900, tests 700, docs 200).
+
+**Split:** past 1,000 lines, split off surprise, running and unknown enemies (identifying) into a new ticket that 2751 and 3604 then also wait for.
 
 ## Implementation steps
 

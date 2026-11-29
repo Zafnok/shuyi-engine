@@ -14,7 +14,7 @@ completed:
 
 # 2750 — Abilities as data
 
-> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): genre packs moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`: "our next example game I want is a MUD type game, but first person and with graphics"): delve (3601–3609) needs it, after trails. It is tier 2 (`docs/decisions.md`, 2026-11-28, *the tiers*).
 
 ## Context
 
@@ -85,6 +85,8 @@ None.
   the engine's menus (the example's camp menu, 2754; a game's place
   list, 2752, can pop to one by name);
 - skills with cooldowns in real time (ADR-0034, 2757).
+
+**Estimated size:** about 1,000 lines (code 450, tests 450, docs 100).
 
 ## Implementation steps
 

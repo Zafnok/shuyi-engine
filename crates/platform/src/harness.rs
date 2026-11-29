@@ -105,6 +105,63 @@ impl FrameClock {
 
 /// The test runner: drives a [`Game`] with simulated key presses and time,
 /// as the platform would, in an [`App`], on the [`HeadlessPlatform`].
+///
+/// # Example
+///
+/// A game on the short path started in the Harness, an action pressed, and
+/// what happened read back: the screens open, and the game's wish to quit.
+///
+/// ```
+/// use shuyi_platform::prelude::*;
+///
+/// type Data = BasicData<UiAction>;
+///
+/// /// A line of the game's text, until the player cancels.
+/// struct Hello;
+///
+/// impl Screen<Data> for Hello {
+///     fn name(&self) -> &'static str {
+///         "hello"
+///     }
+///     fn actions(&self) -> Option<Vec<UiAction>> {
+///         Some(vec![UiAction::Cancel])
+///     }
+///     fn update(&mut self, _: &mut Ctx<Data>, input: &FrameInput<UiAction>) -> Transition<Data> {
+///         if input.actions.contains(&UiAction::Cancel) {
+///             Transition::Quit
+///         } else {
+///             Transition::None
+///         }
+///     }
+///     fn draw(&self, ctx: &Ctx<Data>, buf: &mut GlyphBuffer) {
+///         let ink = ctx.palette.engine(EngineColor::Text);
+///         let paper = ctx.palette.engine(EngineColor::Panel);
+///         buf.print(1, 1, ctx.text("title.subtitle"), ink, paper);
+///     }
+/// }
+///
+/// # const EN: &[u8] = include_bytes!("../../../templates/shuyi-default/base/crates/game/files/en.ron");
+/// # const ATLAS_PNG: &[u8] = include_bytes!("../../../templates/shuyi-default/base/crates/game/files/font/atlas.png");
+/// # const ATLAS_RON: &[u8] = include_bytes!("../../../templates/shuyi-default/base/crates/game/files/font/atlas.ron");
+/// # const KEYMAP: &[u8] = include_bytes!("../../../templates/shuyi-default/base/crates/game/files/keymap.ron");
+/// # const PALETTE: &[u8] = include_bytes!("../../../templates/shuyi-default/base/crates/game/files/palette.ron");
+/// # static FILES: &[(&str, &[u8])] = &[
+/// #     ("en.ron", EN),
+/// #     ("font/atlas.png", ATLAS_PNG),
+/// #     ("font/atlas.ron", ATLAS_RON),
+/// #     ("keymap.ron", KEYMAP),
+/// #     ("palette.ron", PALETTE),
+/// # ];
+/// let app = AppInfo::new("Hello", "com.example.hello", "0.1.0");
+/// let game = BasicGame::new(app, Layer::table("files", FILES), |_| Box::new(Hello));
+///
+/// let mut h = game.harness();
+/// assert_eq!(h.screens(), ["hello"]);
+/// h.wait(0.5);
+/// assert!(!h.quit_requested());
+/// h.act(UiAction::Cancel);
+/// assert!(h.quit_requested());
+/// ```
 #[doc(alias = "TestRunner")]
 pub struct Harness<G: GameData> {
     app: App<G>,

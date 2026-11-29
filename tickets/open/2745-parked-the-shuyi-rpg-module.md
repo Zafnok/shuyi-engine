@@ -14,7 +14,7 @@ completed:
 
 # 2745 — The shuyi-rpg module: a party of any size, numbers as data
 
-> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): genre packs moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`: "our next example game I want is a MUD type game, but first person and with graphics"): delve (3601–3609) needs it, after trails. It is tier 2 (`docs/decisions.md`, 2026-11-28, *the tiers*).
 
 ## Context
 
@@ -122,6 +122,10 @@ None.
   abilities (2750), encounters and drops (2751), the hub (2752);
 - any stat, pool or condition named by the engine, and any formula;
 - drawing a party panel (2749).
+
+**Estimated size:** about 1,600 lines (code 750, tests 650, docs 200).
+
+**Split:** past 1,000 lines, split off the party commands (`PartyCommand`) and `party.ron` into a new ticket that 2746, 2748 and 3603 then also wait for; until then a party is built in code.
 
 ## Implementation steps
 

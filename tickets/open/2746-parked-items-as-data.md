@@ -14,7 +14,7 @@ completed:
 
 # 2746 — Items as data
 
-> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): genre packs moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`: "our next example game I want is a MUD type game, but first person and with graphics"): delve (3601–3609) needs it, after trails. It is tier 2 (`docs/decisions.md`, 2026-11-28, *the tiers*).
 
 ## Context
 
@@ -103,6 +103,10 @@ None.
   rolled modifiers (2758), an inventory grid of shapes (2759);
 - what an item does when used or worn: the game's formulas read
   `Equipment` (2748's `PartyMath`).
+
+**Estimated size:** about 1,200 lines (code 550, tests 500, docs 150).
+
+**Split:** past 1,000 lines, split off unknown names, identifying and cursed equipment into a new ticket that 2752 then also waits for.
 
 ## Implementation steps
 

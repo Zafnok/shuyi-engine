@@ -58,6 +58,62 @@ impl UiAction {
 /// The keymap file, the keymap, held keys and repeat, the player's saved
 /// bindings and help text are all built on it, never on one game's
 /// actions.
+///
+/// # Example
+///
+/// A game's actions: two moves that repeat while held, and a jump and a
+/// back that the engine's menus take for their confirm and cancel.
+///
+/// ```
+/// use shuyi_assets::keymap::{ActionSet, Chord, UiAction};
+///
+/// #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
+/// enum Action {
+///     Up,
+///     Down,
+///     Jump,
+///     Back,
+/// }
+///
+/// impl ActionSet for Action {
+///     type Group = ();
+///     const ALL: &[Self] = &[Self::Up, Self::Down, Self::Jump, Self::Back];
+///
+///     fn name(self) -> &'static str {
+///         match self {
+///             Self::Up => "Up",
+///             Self::Down => "Down",
+///             Self::Jump => "Jump",
+///             Self::Back => "Back",
+///         }
+///     }
+///     fn is_repeatable(self) -> bool {
+///         matches!(self, Self::Up | Self::Down)
+///     }
+///     fn is_required(self) -> bool {
+///         true
+///     }
+///     fn is_rebindable(self) -> bool {
+///         true
+///     }
+///     fn group(self) {}
+///     fn ui(self) -> Option<UiAction> {
+///         Some(match self {
+///             Self::Up => UiAction::Up,
+///             Self::Down => UiAction::Down,
+///             Self::Jump => UiAction::Confirm,
+///             Self::Back => UiAction::Cancel,
+///         })
+///     }
+///     fn fixed_keys() -> &'static [(Chord, Self)] {
+///         &[]
+///     }
+/// }
+///
+/// // The keymap file names each action; a menu reads Back as its cancel.
+/// assert_eq!(Action::from_name("Jump"), Some(Action::Jump));
+/// assert_eq!(Action::for_ui(UiAction::Cancel), Some(Action::Back));
+/// ```
 #[diagnostic::on_unimplemented(
     message = "`{Self}` is not a set of actions: it doesn't implement `ActionSet`",
     label = "write `impl ActionSet for {Self}`, or use the engine's `UiAction`",

@@ -133,7 +133,7 @@ None.
   lists it under "Not yet" with the ticket that builds it. Its ticket
   adds the recipe.
 - Doc examples on the entry-point types and the `shuyi` crate root's
-  game: 2842.
+  game: 2842 (done).
 - Publishing the recipes as how-to pages on the website, and site
   search: 2843's job.
 - **From 3412 (done):** add a row to `site/data/how-do-i.toml` for

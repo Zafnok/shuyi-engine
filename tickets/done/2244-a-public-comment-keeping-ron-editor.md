@@ -5,10 +5,10 @@ type: feature
 milestone: After MVP
 model: opus-5.5 / gpt-6.1-sol
 effort: medium
-status: todo
+status: done
 blocked_by: []
 nick_input: none
-completed:
+completed: 2026-11-28
 ---
 
 # 2244 — A public comment-keeping RON editor
@@ -110,19 +110,19 @@ None.
 
 ## Acceptance criteria
 
-- [ ] `ron_merge`'s tests pass unchanged; `shuyi-cli` has no RON parser
+- [x] `ron_merge`'s tests pass unchanged; `shuyi-cli` has no RON parser
       of its own (`grep -n "struct Parser" crates/cli/src/template`
       finds nothing).
-- [ ] `append_to_list` on a list with comments between and after its
+- [x] `append_to_list` on a list with comments between and after its
       items, on an empty list and on a one-line list gives the expected
       text (unit tests); a path naming no list is an `EditError`.
-- [ ] `set_field` replaces a value whatever its spacing, never matches a
+- [x] `set_field` replaces a value whatever its spacing, never matches a
       name inside a string or a comment, and adds a missing field.
-- [ ] Property: outside the edited span the output equals the input; the
+- [x] Property: outside the edited span the output equals the input; the
       output parses; neither edit panics on random text.
-- [ ] `shuyi-assets` builds with `--no-default-features` (no `std`).
-- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
-- [ ] All gates in the `run-gates` skill pass.
+- [x] `shuyi-assets` builds with `--no-default-features` (no `std`).
+- [x] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -131,5 +131,69 @@ None.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done,
-deviations, follow-up tickets created, notes for Nick.)*
+- Moved `ron_merge.rs`'s parser (`Delim`, `Node`, `Container`, `Item`,
+  `Parser`, `parse`, `indent_at`) into `crates/assets/src/ron_text.rs`,
+  public and `no_std` with `alloc`. 2517 isn't done, so the move is
+  here, and 2517's clause now builds `find` on this module. `ron_merge`
+  keeps `merge`, `Merge`, `normalized`, `shown`, `reindent` and
+  `leading`, reads the tree through accessors, and its 12 tests pass
+  unchanged (their error texts too: `ParseError` shows as
+  `message at line:column`).
+- Accessors: `Node::span`, `field`, `at`, `items`, `delim`, `container`;
+  `Container::delim`, `name`, `open`, `close`, `items`,
+  `trailing_comma` (what `ron_merge` needs); `Item::span`, `key`,
+  `lead`, `value`; `ParseError::offset`, `message`, `line_column`. Every
+  type is `#[non_exhaustive]` and built only by `parse`.
+- `append_to_list`, `set_field` and `EditError` (`Display` and
+  `core::error::Error`), with 14 unit tests (the parser's own among them, since CI's mutants run only this crate's tests), 3 property tests and the
+  module's doc example.
+- Deviations:
+  - A one-line list or struct gains its piece on that line
+    (`[1, 2]` gives `[1, 2, 3]`, `()` gives `(b: 2)`); only one across
+    lines gets a line of its own. The ticket's "on its own line" read as
+    every list would turn `[]` into three lines; its acceptance names
+    the one-line list as its own case.
+  - `set_field` adds a missing field to a struct across lines on a line
+    of its own, as `append_to_list` adds an item, not on the last
+    field's line: `a: 1, b: 2,` on one line of a hand-laid file is what
+    a designer would undo. In a one-line struct it is the ticket's
+    `(a: 1, name: value)`. 2273's `set_entry` clause now says the same.
+  - `EditError::NotAValue`: the item or value is parsed first, and must
+    be one value with nothing after it (`1 // c` would swallow a
+    one-line list's closing bracket). Without it the property "the
+    output parses" can't hold. 3417's list of variants to add now says
+    it exists.
+  - New lines end as the text's first line does (`
+` or `
+`), so a
+    Windows file stays CRLF; 3417 planned this for its edits.
+- Handoffs written: 2517 (the parser is here; build `find` on it), 2273
+  (the field-adding rule), 3417 (`NotAValue` and line endings exist).
+- No game change is needed for this PR: the game's own scanner keeps
+  working until game#1220 replaces it. `gh search code --repo
+  Zafnok/visions-of-shuyi 'ron_text'` finds only game#1220's plan
+  (`parse(..)?.at(&["enemies"])`, `set_field(&text, &[], key, value)`,
+  `append_to_list(source, &["nodes"], &node)`), which these signatures
+  meet, and an unrelated `lettering::ron_text`.
+
+Follow-ups: none
+
+Game: game#1220
+
+No break: every item is new (`shuyi_assets::ron_text`), and `ron_merge`
+is private to `shuyi-cli`.
+
+Book: the chapter *Assets and formats* gains *A tool that edits a file*.
+
+Templates: none, the template format and the composer's behaviour are
+unchanged: only `ron_merge`'s parser moved, and its tests pass as they were.
+
+Skills: none, no format or registry changed; the shipped skills don't
+teach writing a data file back, and game#1220 is the first user.
+
+Size: 1,638 counted lines, about 940 of them the parser moved, counted
+once as removed from `ron_merge.rs` and once as added to `ron_text.rs`;
+the new code is about 350 lines and the tests 283, so neither half
+alone is past 1,000.
+
+Nick input: none.

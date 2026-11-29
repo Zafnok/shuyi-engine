@@ -14,7 +14,7 @@ completed:
 
 # 2743 — Crawl skins in 2D: lines and pictures
 
-> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): genre packs moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`: "our next example game I want is a MUD type game, but first person and with graphics"): delve (3601–3609) needs it, after trails. It is tier 2 (`docs/decisions.md`, 2026-11-28, *the tiers*).
 
 ## Context
 
@@ -111,6 +111,10 @@ None.
 - the battle screen (2749);
 - a raycasting skin (ADR-0033, *Alternatives*);
 - art beyond a test skin made from shapes (2754 makes the example's).
+
+**Estimated size:** about 1,400 lines (code 700, tests 450, data and docs 250).
+
+**Split:** past 1,000 lines, split off `LinesSkin` (the wireframe of lines) into a new ticket that 2754 then also waits for; delve needs only `PictureSkin` (3605).
 
 ## Implementation steps
 

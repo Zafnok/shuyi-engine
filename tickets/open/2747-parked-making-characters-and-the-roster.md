@@ -14,7 +14,7 @@ completed:
 
 # 2747 — Making characters and the roster
 
-> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): genre packs moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`: "our next example game I want is a MUD type game, but first person and with graphics"): delve (3601–3609) needs it, after trails. It is tier 2 (`docs/decisions.md`, 2026-11-28, *the tiers*).
 
 ## Context
 
@@ -96,6 +96,10 @@ None.
 `shuyi_core::WeightedTable<Entry>` and drop this ticket's own weight
 checks. If not, write `WeightedTable` in `shuyi-core` beside `rng.rs`
 as 2119's Scope says, and 2119 uses it.
+
+**Estimated size:** about 1,300 lines (code 600, tests 450, docs 250).
+
+**Split:** past 1,000 lines, split off the roster and its screen into a new ticket that 2754 then also waits for; delve keeps characters on its server (3603) and needs only `MakeRules` and the making screen.
 
 ## Implementation steps
 
