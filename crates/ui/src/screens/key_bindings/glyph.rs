@@ -26,7 +26,7 @@ use crate::frame::color::EngineColor;
 use crate::frame::draw::PanelLook;
 use crate::frame::glyph_buffer::{BoxStyle, Cell, GlyphBuffer, Rect};
 use crate::prelude::*;
-use crate::screens::{cut, print_centred, print_centred_styled};
+use crate::screens::{cut, print_centered, print_centered_styled};
 use crate::widgets::ask;
 use shuyi_assets::font::CellWidths;
 use shuyi_assets::lang::text_width;
@@ -334,7 +334,7 @@ pub fn paint<G: GameData>(ctx: &Ctx<G>, view: &KeyBindingsView<G::Action>, buf: 
 
     if let Some(message) = &view.message {
         let row = at.message_row();
-        print_centred(buf, row, message, c(EngineColor::Warning), black);
+        print_centered(buf, row, message, c(EngineColor::Warning), black);
     }
     if let Some(question) = &view.question {
         ask::glyph::paint(&ctx.palette, question, buf);
@@ -350,7 +350,7 @@ pub fn paint<G: GameData>(ctx: &Ctx<G>, view: &KeyBindingsView<G::Action>, buf: 
     }
     let bottom = i32::from(buf.height()) - 1;
     let colors = ctx.palette.text_colors_on(dim, black);
-    print_centred_styled(buf, bottom, &view.help, colors);
+    print_centered_styled(buf, bottom, &view.help, colors);
 }
 
 /// Paints the keyboard / controller switch from column `x`: the shown side

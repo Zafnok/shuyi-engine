@@ -112,33 +112,46 @@ fn a_title_longer_than_the_panel_is_cut() {
 #[test]
 fn centring_an_odd_and_an_even_width() {
     let mut buf = GlyphBuffer::new(7, 1, BLANK);
-    buf.print_centred(buf.bounds(), "abc", RED);
+    buf.print_centered(buf.bounds(), "abc", RED);
     assert_eq!(row(&buf, 0), "..abc..");
     let mut buf = GlyphBuffer::new(7, 1, BLANK);
-    buf.print_centred(buf.bounds(), "ab", RED);
+    buf.print_centered(buf.bounds(), "ab", RED);
     assert_eq!(row(&buf, 0), "..ab...");
     let mut buf = GlyphBuffer::new(8, 1, BLANK);
-    buf.print_centred(buf.bounds(), "abc", RED);
+    buf.print_centered(buf.bounds(), "abc", RED);
     assert_eq!(row(&buf, 0), "..abc...");
     let mut buf = GlyphBuffer::new(8, 1, BLANK);
-    buf.print_centred(buf.bounds(), "ab", RED);
+    buf.print_centered(buf.bounds(), "ab", RED);
     assert_eq!(row(&buf, 0), "...ab...");
+}
+
+#[test]
+#[expect(deprecated)]
+fn print_centred_is_print_centered() {
+    let (mut old, mut new) = (GlyphBuffer::new(8, 3, BLANK), GlyphBuffer::new(8, 3, BLANK));
+    let rect = Rect::new(1, 0, 6, 3);
+    assert_eq!(
+        old.print_centred(rect, "abc", RED),
+        new.print_centered(rect, "abc", RED)
+    );
+    assert_eq!(old, new);
+    assert_eq!(row(&old, 1), "..abc...");
 }
 
 #[test]
 fn centring_in_a_rectangle_cuts_and_keeps_the_background() {
     let mut buf = GlyphBuffer::new(8, 4, BLANK);
-    let written = buf.print_centred(Rect::new(2, 0, 4, 4), "abcdef", RED);
+    let written = buf.print_centered(Rect::new(2, 0, 4, 4), "abcdef", RED);
     assert_eq!(written, 4);
     assert_eq!(row(&buf, 1), "..abc…..");
     assert_eq!(buf.get(2, 1), Some(&Cell::new('a', RED, BLUE)));
-    assert_eq!(buf.print_centred(Rect::new(0, 0, 0, 1), "a", RED), 0);
+    assert_eq!(buf.print_centered(Rect::new(0, 0, 0, 1), "a", RED), 0);
     // Five rows: the third; two: the first.
     let mut buf = GlyphBuffer::new(1, 5, BLANK);
-    buf.print_centred(buf.bounds(), "a", RED);
+    buf.print_centered(buf.bounds(), "a", RED);
     assert_eq!(buf.get(0, 2).unwrap().glyph, 'a');
     let mut buf = GlyphBuffer::new(1, 2, BLANK);
-    buf.print_centred(buf.bounds(), "a", RED);
+    buf.print_centered(buf.bounds(), "a", RED);
     assert_eq!(buf.get(0, 0).unwrap().glyph, 'a');
 }
 
@@ -147,7 +160,7 @@ fn wide_text_is_centred_and_cut_by_its_cells() {
     let widths = CellWidths::wide(['あ', 'い']);
     let mut buf = GlyphBuffer::new(8, 1, BLANK).with_widths(widths.clone());
     // Four cells, centred in eight: two each side.
-    assert_eq!(buf.print_centred(buf.bounds(), "あい", RED), 4);
+    assert_eq!(buf.print_centered(buf.bounds(), "あい", RED), 4);
     assert_eq!(buf.get(2, 0).unwrap().glyph, 'あ');
     assert_eq!(buf.get(4, 0).unwrap().glyph, 'い');
     let mut buf = GlyphBuffer::new(8, 1, BLANK).with_widths(widths.clone());

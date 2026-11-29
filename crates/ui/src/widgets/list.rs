@@ -22,7 +22,15 @@ pub enum Scroll {
     KeepInView,
     /// The focus sits in the middle of the window, except near the ends of
     /// the list, where the window stops at the first or the last row.
-    Centred,
+    Centered,
+}
+
+impl Scroll {
+    /// The old name of [`Centered`](Self::Centered) (ADR-0170): a
+    /// constant, so a `match` on it still compiles.
+    #[deprecated(note = "renamed `Centered` (ADR-0170: identifiers are spelled the US way)")]
+    #[expect(non_upper_case_globals, reason = "the old variant's name")]
+    pub const Centred: Self = Self::Centered;
 }
 
 /// A focus over `len` rows and the window of rows shown around it.
@@ -155,7 +163,7 @@ impl ListCursor {
             Scroll::KeepInView => self
                 .first
                 .clamp((self.focus + 1).saturating_sub(rows), self.focus),
-            Scroll::Centred => self.focus.saturating_sub((rows - 1) / 2),
+            Scroll::Centered => self.focus.saturating_sub((rows - 1) / 2),
         };
         self.first = first.min(last_first);
         self.first..self.first + rows
@@ -171,7 +179,7 @@ impl ListCursor {
     ///   window left moves to the nearest row in it that `enabled`
     ///   accepts: its first when the window moved down, its last when it
     ///   moved up. A window with no such row moves nothing.
-    /// - [`Scroll::Centred`]: the focus steps `rows` rows that way, over
+    /// - [`Scroll::Centered`]: the focus steps `rows` rows that way, over
     ///   rows `enabled` rejects, stopping at the ends, and the window
     ///   follows it.
     ///
@@ -187,7 +195,7 @@ impl ListCursor {
             return false;
         }
         let down = rows.is_positive();
-        if self.scroll == Scroll::Centred {
+        if self.scroll == Scroll::Centered {
             let before = self.focus;
             for _ in 0..rows.unsigned_abs() {
                 if !self.step(down, false, &enabled) {
@@ -238,7 +246,7 @@ impl ListCursor {
         let first = match self.scroll {
             Scroll::KeepInView => self.first.min(focus),
             // As many rows above the focus as fill half the room left.
-            Scroll::Centred => {
+            Scroll::Centered => {
                 let half = room.saturating_sub(heights[focus]) / 2;
                 (0..focus)
                     .find(|&f| height(f..focus) <= half)
@@ -354,6 +362,21 @@ mod tests {
     }
 
     #[test]
+    #[expect(deprecated)]
+    fn centred_scroll_is_centered_and_matches_as_one() {
+        assert_eq!(Scroll::Centred, Scroll::Centered);
+        let named = |scroll: Scroll| match scroll {
+            Scroll::Centred => "middle",
+            Scroll::KeepInView => "edge",
+        };
+        assert_eq!(named(Scroll::Centered), "middle");
+        assert_eq!(named(Scroll::KeepInView), "edge");
+        let mut old = ListCursor::new(20).scrolling(Scroll::Centred).at(10);
+        let mut new = ListCursor::new(20).scrolling(Scroll::Centered).at(10);
+        assert_eq!(old.window(5), new.window(5));
+    }
+
+    #[test]
     fn keep_in_view_moves_the_window_by_one_at_its_edge() {
         let mut c = ListCursor::new(10);
         assert_eq!(c.window(4), 0..4);
@@ -381,8 +404,8 @@ mod tests {
 
     #[test]
     fn centred_keeps_the_focus_in_the_middle() {
-        let mut c = ListCursor::new(20).scrolling(Scroll::Centred);
-        assert_eq!(c.scroll(), Scroll::Centred);
+        let mut c = ListCursor::new(20).scrolling(Scroll::Centered);
+        assert_eq!(c.scroll(), Scroll::Centered);
         assert_eq!(c.window(5), 0..5, "the top stops at the first row");
         let mut c = c.at(10);
         assert_eq!(c.window(5), 8..13);
@@ -430,7 +453,7 @@ mod tests {
     #[test]
     fn rows_of_different_heights_centred() {
         let heights = [1, 1, 1, 1, 1, 3, 1, 1, 1, 1, 1];
-        let mut c = ListCursor::new(11).scrolling(Scroll::Centred).at(5);
+        let mut c = ListCursor::new(11).scrolling(Scroll::Centered).at(5);
         // Room 7, the focus 3 tall: 2 above, 2 below.
         assert_eq!(c.window_by_heights(&heights, 7), 3..8);
         let mut c = c.at(0);
@@ -486,7 +509,7 @@ mod tests {
     fn centred_scrolling_steps_the_focus_and_stops_at_the_ends() {
         let on = [true, true, false, true, true, true, true, true, true, true];
         let enabled = |i: usize| on[i];
-        let mut c = ListCursor::new(10).scrolling(Scroll::Centred);
+        let mut c = ListCursor::new(10).scrolling(Scroll::Centered);
         assert!(c.scroll_by(2, 3, enabled));
         assert_eq!(c.focus(), 3, "two steps, over the disabled row");
         assert_eq!(c.window(3), 2..5);
@@ -505,7 +528,7 @@ mod tests {
         assert_eq!((c.focus(), c.window(3)), (1, 0..3));
         let mut c = ListCursor::new(10);
         assert!(!c.scroll_by(0, 3, all));
-        let mut c = ListCursor::new(10).scrolling(Scroll::Centred);
+        let mut c = ListCursor::new(10).scrolling(Scroll::Centered);
         assert!(!c.scroll_by(0, 3, all));
         assert!(!ListCursor::new(0).scroll_by(1, 3, all));
         assert!(
@@ -513,7 +536,7 @@ mod tests {
             "one row fits any box"
         );
         // A centred list that fits keeps its focus too.
-        let mut c = ListCursor::new(3).scrolling(Scroll::Centred);
+        let mut c = ListCursor::new(3).scrolling(Scroll::Centered);
         assert!(!c.scroll_by(1, 3, all));
         assert!(!c.scroll_by(2, 4, all));
         assert_eq!(c.focus(), 0);
@@ -529,7 +552,7 @@ mod tests {
             start in 0usize..30,
         ) {
             let enabled = |i: usize| on[i];
-            let scroll = if centred { Scroll::Centred } else { Scroll::KeepInView };
+            let scroll = if centred { Scroll::Centered } else { Scroll::KeepInView };
             let mut c = ListCursor::new(on.len()).scrolling(scroll).at(start);
             c.settle(enabled);
             for n in notches {
@@ -560,7 +583,7 @@ mod tests {
             removed in 0usize..30,
         ) {
             let enabled = |i: usize| on[i];
-            let scroll = if centred { Scroll::Centred } else { Scroll::KeepInView };
+            let scroll = if centred { Scroll::Centered } else { Scroll::KeepInView };
             let mut c = ListCursor::new(on.len()).scrolling(scroll);
             c.settle(enabled);
             let check = |c: &mut ListCursor| -> Result<(), TestCaseError> {

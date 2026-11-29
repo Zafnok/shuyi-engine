@@ -50,9 +50,23 @@ completed:
      source), never the text, because CI logs are public.
   2. **Workflows.** It reports any job in `.github/workflows/*.yml`
      that uses the private files' action and also caches `target/`
-     (`rust-cache` without `cache-targets: false`, or another cache
-     step) or uploads an artifact. An allow list of
-     `(workflow, job, artifact)` covers a release's packages.
+     (`rust-cache` with neither `cache-targets: false` nor the literal
+     `save-if: false`, or another cache step on `target`) or uploads an
+     artifact. An allow list of `(workflow, job, artifact)` covers a
+     release's packages. A restore-only `rust-cache` (`save-if: false`)
+     passes with `target/` kept: it saves nothing, and restores a cache
+     that a job **without** the private files saved. An expression in
+     `save-if` (`${{ github.ref == 'refs/heads/main' }}`) does not pass,
+     since it may be true; nor does `cache-workspace-crates: "false"`
+     with `cache-all-crates: "false"`, which still saves `target/` and
+     leans on rust-cache's cleaning, which misses folders such as
+     `target/playdate/` and `target/doc/` (game ticket 0171).
+- **2026-11-28 (game 0198):** the game's `ci.yml` now has a `deps-cache`
+  job with no private checkout that saves the dependencies' `target/`,
+  and its `test` and `bench` jobs restore it with `save-if: false`. The
+  game's `workflow_guard.rs` passes that and no longer passes the
+  `cache-workspace-crates`/`cache-all-crates` pair (game PR 917). The
+  workflow half above follows it.
 - **An example from a game that isn't tactics:** a visual novel kept
   public for its code, with its script in a private repository. Its
   snapshot tests or a pasted README excerpt would quote a line in the
@@ -121,7 +135,9 @@ allow list) into a new ticket.
       row of one repeated tile is not.
 - [ ] A workflow job with the private files' action and a
       `Swatinem/rust-cache` step without `cache-targets: false` fails.
-      The same job with it passes, and an allowed upload passes.
+      The same job with it passes, with `save-if: false` instead passes,
+      with `save-if` set to an expression or `true` fails, and an allowed
+      upload passes.
 - [ ] A project without `private_assets` says the check has nothing to
       do and passes.
 - [ ] The book's chapter is updated (2802), or the completion notes

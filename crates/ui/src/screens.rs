@@ -34,31 +34,56 @@ pub fn text_keys_help<G: GameData>(ctx: &Ctx<G>) -> StyledText {
 }
 
 /// Column at which `width` cells are centred in `buf` (rounded left).
-pub fn centre_x(buf: &GlyphBuffer, width: usize) -> i32 {
+pub fn center_x(buf: &GlyphBuffer, width: usize) -> i32 {
     let width = i32::try_from(width).unwrap_or(i32::MAX);
     (i32::from(buf.width()) - width) / 2
 }
 
 /// Prints `text` centred on row `y`. A text wider than `buf` starts at
 /// column 0, [`cut`] to the buffer's width.
-pub fn print_centred(buf: &mut GlyphBuffer, y: i32, text: &str, fg: Rgb, bg: Rgb) {
+pub fn print_centered(buf: &mut GlyphBuffer, y: i32, text: &str, fg: Rgb, bg: Rgb) {
     let shown = cut(text, usize::from(buf.width()), buf.widths());
-    let x = centre_x(buf, text_width(&shown, buf.widths()));
+    let x = center_x(buf, text_width(&shown, buf.widths()));
     buf.print(x, y, &shown, fg, bg);
 }
 
-/// [`print_centred`] for styled text, each span in the colours `colors`
+/// [`print_centered`] for styled text, each span in the colours `colors`
 /// gives for its role ([`GlyphBuffer::print_styled`]): centred on row `y`,
 /// or from column 0 [`cut`](StyledText::cut) to the buffer's width.
-pub fn print_centred_styled(
+pub fn print_centered_styled(
     buf: &mut GlyphBuffer,
     y: i32,
     text: &StyledText,
     colors: impl Fn(Option<TextRole>) -> (Rgb, Option<Rgb>),
 ) {
     let shown = text.cut(usize::from(buf.width()), buf.widths());
-    let x = centre_x(buf, shown.width(buf.widths()));
+    let x = center_x(buf, shown.width(buf.widths()));
     buf.print_styled(x, y, &shown, colors);
+}
+
+/// The old name of [`center_x`] (ADR-0170).
+#[deprecated(note = "renamed `center_x` (ADR-0170: identifiers are spelled the US way)")]
+pub fn centre_x(buf: &GlyphBuffer, width: usize) -> i32 {
+    center_x(buf, width)
+}
+
+/// The old name of [`print_centered`] (ADR-0170).
+#[deprecated(note = "renamed `print_centered` (ADR-0170: identifiers are spelled the US way)")]
+pub fn print_centred(buf: &mut GlyphBuffer, y: i32, text: &str, fg: Rgb, bg: Rgb) {
+    print_centered(buf, y, text, fg, bg);
+}
+
+/// The old name of [`print_centered_styled`] (ADR-0170).
+#[deprecated(
+    note = "renamed `print_centered_styled` (ADR-0170: identifiers are spelled the US way)"
+)]
+pub fn print_centred_styled(
+    buf: &mut GlyphBuffer,
+    y: i32,
+    text: &StyledText,
+    colors: impl Fn(Option<TextRole>) -> (Rgb, Option<Rgb>),
+) {
+    print_centered_styled(buf, y, text, colors);
 }
 
 #[cfg(test)]
