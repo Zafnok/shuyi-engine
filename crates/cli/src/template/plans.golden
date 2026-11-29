@@ -6,7 +6,7 @@
 [blank] base
 83704d78ca4c46ba .cargo/config.toml
 6fb8a5f8aaaea98a .devcontainer/devcontainer.json
-ccb09fcd68a93cb9 .github/workflows/ci.yml
+4df4c1b2eee70c80 .github/workflows/ci.yml
 0b7759cf3680c5d7 .github/workflows/export.yml
 2d0a7246dc0e7b2c .github/workflows/release.yml
 7798fc67608aa8a1 .gitignore
@@ -45,7 +45,7 @@ c3c371288a292ea9 shuyi.ron
 [grid] base, stage-top-down-grid
 83704d78ca4c46ba .cargo/config.toml
 6fb8a5f8aaaea98a .devcontainer/devcontainer.json
-ccb09fcd68a93cb9 .github/workflows/ci.yml
+4df4c1b2eee70c80 .github/workflows/ci.yml
 0b7759cf3680c5d7 .github/workflows/export.yml
 76f61b855c33dfa7 .github/workflows/playtest.yml
 2d0a7246dc0e7b2c .github/workflows/release.yml
@@ -74,12 +74,12 @@ f23feaa7846d2643 crates/game/src/app_info.rs
 e4a4cf13178deddf crates/game/src/lib.rs
 c2a32153feca5b36 crates/game/src/main.rs
 5c08f04598f61a03 crates/game/src/stages/top_down_grid/tools.rs
-1add6676e436aa73 crates/game/src/stages/top_down_grid.rs
+8cb40a682289c47d crates/game/src/stages/top_down_grid.rs
 990e9c3f7a8a2ef1 crates/game/src/stages.rs
 2027d30bedb92123 crates/game/src/title.rs
 3158b6560715dcc7 crates/game/tests/it/main.rs
 5345aaa7d287c113 crates/game/tests/reload.rs
-bc6ded9f5d6d8126 crates/game/tests/stage.rs
+58a0e79c40b6c246 crates/game/tests/stage.rs
 a3cd68b7f9ac4a3c crates/rules/AGENTS.md
 b7aa8f2f58462c41 crates/rules/Cargo.toml
 a9360fff8f48cb78 crates/rules/clippy.toml
@@ -96,11 +96,11 @@ bc1bd62c158563b5 scripts/setup-linux.sh
 83704d78ca4c46ba .cargo/config.toml
 6fb8a5f8aaaea98a .devcontainer/devcontainer.json
 f40f9293286d0c58 .github/actions/private-files/action.yml
-ccb09fcd68a93cb9 .github/workflows/ci.yml
+4df4c1b2eee70c80 .github/workflows/ci.yml
 0b7759cf3680c5d7 .github/workflows/export.yml
 2d0a7246dc0e7b2c .github/workflows/release.yml
 49ee40e211c25cec .gitignore
-2b015039e88abbe9 AGENTS.md
+7df7138de8b52e9f AGENTS.md
 affd7179f0813dc2 CLAUDE.md
 1741fe660ef71f1d Cargo.toml
 484e9ac9d524680f README.md

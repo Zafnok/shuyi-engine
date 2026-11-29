@@ -153,8 +153,8 @@ You don't write any of this. It works since your code only ever asked for action
 
 ## The mouse and taps
 
-A mouse or a finger points at the engine's menus and screens (the options, the layout
-picker, a question, the letter grid): the row or cell
+A mouse or a finger points at the engine's menus and screens (the options, the key
+bindings, the profiles, the layout picker, a question, the letter grid): the row or cell
 under it takes the focus as it moves, a click or a tap does what Confirm does there, and a
 click on the `◄` or `►` of a value does what Left or Right does. It is no key, so
 nothing binds it, and it is never the only way: a menu takes its keys as before, and a
