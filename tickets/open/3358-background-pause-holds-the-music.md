@@ -67,9 +67,22 @@ the null and headless audio, not by a check after merge.
   `Output::suspend`, `crates/app/src/audio/in_house.rs`), so a cue played
   once that is sounding when the focus goes stops where it is and finishes
   once the focus is back, which the game's rule asks for ("everything
-  continues where it stopped"). On quad-snd it plays out at volume 0, as
-  today. Looped sounds started before the focus loss are held with the rest,
+  continues where it stopped"). On quad-snd it plays out at the volume it
+  started with, audible, as today: `Player::suspend` mutes only the sounds
+  started with a handle, the music and the voice, and ADR-0077 says a sound
+  already playing plays out, its volume set when it starts. Muting it there
+  is out of scope (below). Looped sounds started before the focus loss are held with the rest,
   where today they stay audible (ADR-0077's *Consequences*).
+- **A held copy keeps its place in its cue's copy count.** The player
+  ends each copy of a cue at its start plus its file's length on the
+  backend's clock (`Player::copies`, `crates/platform/src/audio/player.rs`,
+  `retain(|_, (_, ends)| *ends > now)`), and that clock runs on while the
+  game is away (`App`'s `Clock::restart` only drops the frame's step). So a
+  copy held over a focus loss longer than its length would leave the count
+  while it still waits to finish, and a new play of the same cue could start
+  beside it past its `max_copies`. While the audio is held, the copies' ends
+  move on by the time held, as a held track's clock does (`held_at`), on the
+  backends that pause; on quad-snd, where nothing waits, they stay.
 - **The docs that say otherwise:** `Audio::suspend`
   (`crates/platform/src/audio.rs`) and `Player::suspend`
   (`crates/platform/src/audio/player.rs`) say "sound cues played once
@@ -83,7 +96,7 @@ the null and headless audio, not by a check after merge.
 
 **Out (do not do):**
 - Making quad-snd pause (it can't; 3079 removes it, and 3084 makes the
-  in-house backend the default).
+  in-house backend the default), or muting its sounds already playing.
 - The web's hidden tab and its own suspend (3043). **Either order with
   3043:** if 3043 is done, check its *Mute in background* row against this
   change and say in the notes whether its tests still hold; if not, nothing
@@ -113,6 +126,9 @@ the null and headless audio, not by a check after merge.
 - [ ] Muted but not paused still plays at volume 0 (a test).
 - [ ] On the in-house backend, a cue played once that is sounding at the
       focus loss finishes after the focus is back, not during (a test).
+- [ ] A cue with `max_copies: 1` whose copy is held over a focus loss
+      longer than its file follows its `when_full` rule for a play right
+      after the focus is back, while the held copy still sounds (a test).
 - [ ] `Audio::suspend`'s and `Player::suspend`'s docs say what happens to a
       sound played once on each kind of backend.
 - [ ] With quad-snd, the behaviour is today's (its `suspend` mutes).
