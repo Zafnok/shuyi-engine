@@ -355,7 +355,7 @@ reads `API_CRATES`, which this ticket fills).
   `frame/raster/card/tests.rs` names `Vec` and `String` without the
   `alloc` prelude. The no-std gate's host test hides it, since
   `shuyi-platform`'s dev-dependency names `link`, which turns `std` on
-  for the whole run. Ticket 3561 fixes both. With `std`, `cargo test -p
+  for the whole run. Ticket 3574 fixes both. With `std`, `cargo test -p
   shuyi-ui --no-default-features --features std,toy` passes and runs 262
   unit tests of `grid` and `dialogue`.
 - No `[package.metadata.docs.rs]` list: 2842 is not done, so nothing to
@@ -452,6 +452,6 @@ Book: `site/content/learn/book/games-and-screens.md`, *Modules*, says what the k
 
 Skills: none, no schema, template, format or problem code changes; the templates use `shuyi` with its defaults.
 
-Follow-ups: 3561
+Follow-ups: 3574
 
 Nick: nothing to decide. A game that keeps `shuyi`'s defaults sees no change; the game, which turns the defaults off, names the kits in its pin-move PR, which follows this one.

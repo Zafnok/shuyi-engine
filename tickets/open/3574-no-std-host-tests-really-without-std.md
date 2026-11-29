@@ -1,5 +1,5 @@
 ---
-id: "3561"
+id: "3574"
 title: The no-std gate's host tests run without std
 type: infra
 milestone: MVP
@@ -11,7 +11,7 @@ nick_input: none
 completed:
 ---
 
-# 3561 — The no-std gate's host tests run without std
+# 3574 — The no-std gate's host tests run without std
 
 ## Context
 
