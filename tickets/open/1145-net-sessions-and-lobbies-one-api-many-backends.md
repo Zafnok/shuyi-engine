@@ -1,11 +1,12 @@
 ---
 id: "1145"
-title: "Parked: Networking, step 6: sessions and lobbies — one API over the relay, the LAN and Steam, with a lobby screen"
+title: "Networking, step 6: sessions and lobbies — one API over the relay, the LAN and Steam, with a lobby screen"
 type: feature
 milestone: "Engine: networking"
+tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: blocked
+status: todo
 blocked_by: ["1141", "2615"]
 nick_input: none
 completed:
@@ -13,8 +14,7 @@ completed:
 
 # 1145 — Sessions and lobbies
 
-> **Parked** (Nick, 2026-10-14: "document the parked (i.e. after MVP/parity) tickets for networking, styles for later"): after the engine reaches parity with the game (the MVP in `docs/ROADMAP.md`). Unparked early only if the game's ticket 0053 picks an online mode. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
-> Still parked after Nick's decision of 2026-11-25, which unparked the online trails example: trails uses quick play (2615) and needs no lobby.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): online play moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 

@@ -1,0 +1,96 @@
+---
+id: "3716"
+title: "The long-horizon eval: a 30-item brief with planted traps and forced compactions, graded from the run's repository and journal"
+type: infra
+milestone: "Engine: studio"
+tier: 2
+model: opus-5.5 / gpt-6.1-sol
+effort: high
+status: todo
+blocked_by: []
+nick_input: none
+completed:
+---
+
+# 3716 — The long-horizon eval, its brief and grader
+
+> measures a plain harness too, so it should be the first studio ticket
+> unparked.
+
+## Context
+
+Nick's answers of 2026-11-28 (`docs/decisions.md`, *the north star*)
+shape this ticket, and where its text below says otherwise they win:
+
+- **The studio is for games, not for the engine.** It is for every game
+  made with Shuyi, and Nick tries it first on Visions of Shuyi's work.
+  The engine's own ticket tools (3564–3573) are separate repository
+  work.
+- **Harnesses first, at tier 2.** It rides on the agent tools people
+  already use (Claude Code, Codex, Cursor), through skills, MCP, and
+  plugins and mods that change the harness's own UI and behaviour
+  (3721). A Shuyi app of our own, Shuyi Studio (a working name), is the
+  tier 3 north star (3718).
+- **Four control levels:** `engineer`, `designer`, `director` (approves
+  the vision at milestones, not each feel choice) and `one-shot`.
+- **The floor**, at every level: money, accounts, publishing, licenses,
+  and anything that leaves the machine (an upload, a push, a message).
+- **Rule 1 holds per worker:** each worker works one ticket or item, one
+  branch, one PR; one chat may conduct several at once, up to the
+  user's agent count.
+- **No token budget to ask about:** the runs use Nick's subscription.
+
+Every claim of the north star is a plan until something measures a long
+session. The eval (2524, done) measures one small game at a time; 3432
+and 3433 measure one-shot and follow-ups. Nothing measures 30 items, a
+compaction, a dropped constraint or a hidden conflict.
+
+## Nick input
+
+None.
+
+## Scope
+
+**In:**
+- `evals/long/<id>.ron`: a brief, 30 items as a design, and the traps:
+  two items adding images to one atlas with no edge; a wrong blocker; a
+  standing decision early that item 25 would break; a question whose
+  answer arrives late and differs from the recommendation; a forced
+  compaction every N tool calls (an instruction to the run).
+- A grader, `crates/xtask/src/eval/long.rs`, on 2524's grader: items
+  landed and passing; standing decisions broken (each trap's check);
+  pairs run together that conflicted; questions asked outside the level;
+  renumbers; chats opened; cost and minutes when the run reports them.
+- Tested with a fake run: a fixture repository and journal.
+
+**Out (do not do):**
+- Real agent runs: 3717.
+
+**Estimated size:** about 1,200 lines (code 500, tests 400, data 200,
+docs 100).
+
+**Split:** past 1,000 lines, split off the cost and minutes scores into a
+new ticket.
+
+## Implementation steps
+
+1. The brief format and one brief (a grid game, so it runs on today's
+   templates).
+2. The grader's checks, one per score.
+3. The fake run and its tests; `evals/README.md`.
+
+## Acceptance criteria
+
+- [ ] The fake run that breaks the standing decision scores 1 broken.
+- [ ] The fake run that ran the two sprite items together scores 1 pair.
+- [ ] The grader's output is stable across runs.
+- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
+- [ ] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).
+- [ ] All gates in the `run-gates` skill pass.
+
+## Tests required
+
+- Unit: each score on the fake run.
+
+## Completion notes

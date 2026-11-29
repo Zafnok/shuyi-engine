@@ -1,11 +1,12 @@
 ---
 id: "1121"
-title: "Parked: Analog sticks as axes and the pointer in a tick game: a dead zone, mouse buttons as bindable inputs, and the pointer in world pixels in TickInput"
+title: "Analog sticks as axes and the pointer in a tick game: a dead zone, mouse buttons as bindable inputs, and the pointer in world pixels in TickInput"
 type: feature
 milestone: "Engine: real time"
+tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: blocked
+status: todo
 blocked_by: ["1119", "1120", "2405", "2415"]
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 1121 — Pointer and analog input
 
-> **Parked** (Nick, 2026-10-14: "document the parked (i.e. after MVP/parity) tickets for networking, styles for later"; 2026-10-20: "unless these real-time work tickets overlap with visions of shuyi they should be parked until visions of shuyi is complete"): after Visions of Shuyi launches, not only after the MVP (`docs/decisions.md`, 2026-10-20). Unparked early only if the game needs it: its ticket 0060 says the army walks around freely (then 1119–1125 become game work), or it asks for a piece of this through its `engine-change` skill, which is then split out and unparked alone. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): real-time core moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 
@@ -114,6 +115,8 @@ None. Our game doesn't use these unless a later ticket says so.
   boundary, but only to make the detents
   (`RawInputEvent::from_crank_steps`). It reports no `Crank` axis: this
   ticket adds it there, from the same steps, with a fake-SDK test.
+
+- **Either order with 3472** (The script holds and lets go of keys, buttons and actions, and moves, clicks and scrolls the pointer, in run, scene, frame-png, MCP and the live link; written 2026-11-28 from the analysis of other engines): 3472 builds beside this ticket and its scope says what it takes from here. If 3472 is done, build on what it added where the two touch the same code, and don't make a second copy of it; if not, nothing to do (3472 does its part when it lands).
 
 **Out (do not do):** pinch and other two-finger gestures (2416); swipes and
 on-screen touch controls (2407, parked); the pointer in menus and on

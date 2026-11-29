@@ -1,11 +1,12 @@
 ---
 id: "2768"
-title: "Parked: The roguelike template grows: the genre's habits as the game's own code, a run save removed on death, unknown items shuffled per seed, and turns by speed"
+title: "The roguelike template grows: the genre's habits as the game's own code, a run save removed on death, unknown items shuffled per seed, and turns by speed"
 type: feature
 milestone: "Engine: roguelikes"
+tier: 2
 model: sonnet-5 / gpt-6.1-terra
 effort: high
-status: blocked
+status: todo
 blocked_by: ["2735", "2765", "2766", "2767", "2746"]
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 2768 — The roguelike template grows
 
-> **Parked** (Nick, 2026-10-20, choosing roguelikes as a kind of game the engine serves, and 2026-10-22: "I also want support for roguelikes, and Diablo-likes"): like the other roguelike tickets, this waits until after Visions of Shuyi launches. Nobody starts it until Nick unparks it. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): genre packs moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 

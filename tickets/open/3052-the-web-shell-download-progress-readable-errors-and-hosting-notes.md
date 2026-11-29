@@ -355,6 +355,19 @@ None.
   xtask check-pins` fails otherwise); if not, nothing to do (3346 writes
   the rows where the code is then).
 
+- **A device with touch and no keyboard or pad.** When the page loads on a
+  device whose `navigator.maxTouchPoints > 0` and `matchMedia("(pointer:
+  coarse)")` matches, and no gamepad has connected, the shell shows a line
+  above the canvas, `data-shuyi="controls"`: "This game is played with a
+  keyboard or a controller." The game still starts (a tablet with a keyboard
+  plays). A connected pad or a key press hides the line. A game whose
+  `shuyi.ron` says its web build takes touch (2407, when unparked) never
+  shows it. **Either order with 2407:** if 2407 is done, its web-touch target
+  suppresses the line; if not, nothing to do (2407 suppresses it when it
+  lands).
+
+- **Either order with 3357** (A web build at a link; written 2026-11-28): 3357 builds beside this ticket and its scope says what it takes from here. If 3357 is done, build on what it added where the two touch the same code, and don't make a second copy of it; if not, nothing to do (3357 does its part when it lands).
+
 **Out (do not do):**
 - a fullscreen button on the page: the game's setting and shortcut
   already call the Fullscreen API, and itch.io's frame has its own;
@@ -446,6 +459,8 @@ None.
 - If 2528 is done, its server's tests: a posted `state` line prints as
   the `state` event with `--json` and as `page: …` without it.
 - Browser: the checks above, through 2019's `check.py` or by hand.
+
+- Headless Chromium with touch emulation (`hasTouch: true`, coarse pointer) shows the `controls` line; a synthetic key press hides it (beside 2019's job).
 
 ## Completion notes
 

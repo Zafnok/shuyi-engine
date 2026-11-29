@@ -3,6 +3,7 @@ id: "2748"
 title: "Party battles as turn rules: enemy groups at ranges, a choosing phase per member, resolution by the game's math, surprise, running, and unknown enemies"
 type: feature
 milestone: "Engine: dungeon crawlers"
+tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: xhigh
 status: todo
@@ -13,7 +14,7 @@ completed:
 
 # 2748 — Party battles as turn rules
 
-> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`: "our next example game I want is a MUD type game, but first person and with graphics"): delve (3601–3609) needs it, after trails.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`: "our next example game I want is a MUD type game, but first person and with graphics"): delve (3601–3609) needs it, after trails. It is tier 2 (`docs/decisions.md`, 2026-11-28, *the tiers*).
 
 ## Context
 

@@ -1,11 +1,12 @@
 ---
 id: "1146"
-title: "Parked: Networking, step 7: a referee server for turn-based games — hidden seed and fog, per-player views, listen or dedicated"
+title: "Networking, step 7: a referee server for turn-based games — hidden seed and fog, per-player views, listen or dedicated"
 type: feature
 milestone: "Engine: networking"
+tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: xhigh
-status: blocked
+status: todo
 blocked_by: ["1145", "2616"]
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 1146 — Referee server: hidden information; listen or dedicated
 
-> **Parked** (Nick, 2026-10-14: "document the parked (i.e. after MVP/parity) tickets for networking, styles for later"): after the engine reaches parity with the game (the MVP in `docs/ROADMAP.md`). Unparked early only if the game's ticket 0053 picks an online mode. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): online play moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 

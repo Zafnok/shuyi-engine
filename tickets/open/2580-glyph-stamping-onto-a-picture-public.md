@@ -66,6 +66,8 @@ None.
 - Additive, no API break. The game's PR that moves the pin follows this
   one (game#1226).
 
+- **Either order with 3494** (Does the art read? cargo shuyi art-sheet lays every picture at its shown size, on each palette background and baked one-bit for each target, in one PNG an agent looks at, and reports pictures that vanish, merge or crowd; written 2026-11-28 from the analysis of other engines): 3494 builds beside this ticket and its scope says what it takes from here. If 3494 is done, build on what it added where the two touch the same code, and don't make a second copy of it; if not, nothing to do (3494 does its part when it lands).
+
 **Out (do not do):**
 - Changing the blend, the centring or `render`'s pictures: every
   existing `glyph_tiles` test and Hello, Grid's tileset stay byte for

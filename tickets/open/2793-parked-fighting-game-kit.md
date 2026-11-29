@@ -1,11 +1,12 @@
 ---
 id: "2793"
-title: "Parked: Fighting games: moves and frame data as data, an input buffer that reads motion inputs, and a two-seat versus example with rollback-ready state"
+title: "Fighting games: moves and frame data as data, an input buffer that reads motion inputs, and a two-seat versus example with rollback-ready state"
 type: feature
 milestone: "Engine: action RPGs"
+tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: blocked
+status: todo
 blocked_by: ["2756", "2123", "2406"]
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 2793 — A fighting-game kit
 
-> **Parked** (Nick, 2026-10-22: "I also want support for roguelikes, and Diablo-likes"): like the other kinds of game, and the real-time work it builds on (2756, 2123, 2406), this waits until after Visions of Shuyi launches. Nobody starts it until Nick unparks it. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): genre packs moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 

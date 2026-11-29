@@ -325,6 +325,10 @@ so in the PR.
 - acting on what the runs show, such as 2808's follow-up on docs agents
   can't find: a ticket each.
 
+- the long-horizon brief (30 items, planted traps, forced compactions)
+  and its two arms: 3716 and 3717, which run on this ticket's
+  run code and budget.
+
 ## Implementation steps
 
 1. Ask Nick (`ask-nick`) with the estimate, and record his answers in

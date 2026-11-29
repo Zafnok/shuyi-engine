@@ -1,11 +1,12 @@
 ---
 id: "2366"
-title: "Parked: Captions for sound effects and music, not speech: a caption key on each cue, a player setting, and a strip the engine paints over every screen"
+title: "Captions for sound effects and music, not speech: a caption key on each cue, a player setting, and a strip the engine paints over every screen"
 type: feature
 milestone: "Engine: accessibility"
+tier: 2
 model: sonnet-5 / gpt-6.1-terra
 effort: high
-status: blocked
+status: todo
 blocked_by: []
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 2366 — Captions for sound effects and music, not speech
 
-> **Parked** (Nick, 2026-10-14: "document the parked (i.e. after MVP/parity) tickets for networking, styles for later"; on 2026-10-20 he kept parked the gaps the game doesn't need): the game doesn't ask for it, so this waits until after the MVP (`docs/ROADMAP.md`). Nobody starts it until Nick unparks it. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): accessibility moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 
