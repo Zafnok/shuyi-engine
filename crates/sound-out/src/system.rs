@@ -65,7 +65,7 @@ pub(crate) struct Stats {
     pub(crate) dry: AtomicU32,
     /// Whether the latest stream's thread runs above normal (`sys::raised`).
     pub(crate) raised: AtomicBool,
-    /// The latest stream's device and format, as CPAL names them (ticket 3032).
+    /// The latest stream's device and format, as CPAL names them.
     pub(crate) device: Mutex<String>,
     /// The most a callback's samples were ahead of their playing, as the system
     /// predicts it, in microseconds: the device's buffer.
@@ -90,7 +90,7 @@ pub(crate) struct Stats {
 /// each time for the buffer's room, which is all of it only at the
 /// first callback and after it ran dry: at its pace a callback finds about one
 /// period's room. That is WASAPI's way: Core Audio hands a block of its own size to
-/// every callback, and on a hosted Mac each was read as dry (ticket 3032), so it is
+/// every callback, and on a hosted Mac each was read as dry, so it is
 /// counted on Windows alone ([`COUNTS_DRY`]).
 #[derive(Debug, Default)]
 struct Dry {

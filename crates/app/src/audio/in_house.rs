@@ -663,7 +663,7 @@ fn level(volume: f32) -> u16 {
 }
 
 /// The rate the sound gates record at, which their probe mixes at so that nothing
-/// resamples what they compare (ticket 3032): `SHUYI_SOUND_PROBE_RATE`, set by
+/// resamples what they compare: `SHUYI_SOUND_PROBE_RATE`, set by
 /// `capture.py` where the system's own default isn't the sink's.
 #[cfg(all(feature = "sound-probe", not(target_arch = "wasm32")))]
 fn probe_rate() -> Option<u32> {
@@ -683,7 +683,7 @@ pub struct InHouse {
     /// Whether a frame of the player's is open: its commands are held back until
     /// it closes, so that what it starts starts at one block.
     framing: bool,
-    /// Why the output discards, for the probe's log, which has no logger (ticket 3032).
+    /// Why the output discards, for the probe's log, which has no logger.
     #[cfg(all(feature = "sound-probe", not(target_arch = "wasm32")))]
     silent_because: Option<String>,
     #[cfg(test)]
