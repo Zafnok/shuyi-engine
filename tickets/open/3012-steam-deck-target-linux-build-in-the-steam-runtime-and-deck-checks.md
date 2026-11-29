@@ -33,6 +33,37 @@ check). The keyboard needs Steamworks. Steam itself (the partner account,
 only offers the `TextInput` hook (3003) that the game's Steam build
 fills.
 
+**Found on the Deck (2026-11-29).** Nick played the game's plain `shuyi
+export linux` package on a Deck (3032's listening copy: the game's `main`
+at 2a4ab1af, the engine at 0b9914ed), added to Steam as a non-Steam game:
+
+- **Game Mode shows the frame very small**, in the intro's dialogue
+  among others. The package runs with the `desktop` profile, and the
+  game's `desktop` frame is 800 × 512 at `scale: integer`: in the Deck's
+  1280 × 800 the largest whole scale that fits is 1, so the frame sits at
+  its own size inside wide borders. This ticket's *Display* is the fix on
+  the Deck. Meanwhile game#0935 plans to switch the game, which draws at
+  `ScaleMode::Integer` today, to `ScaleMode::Fit` (ADR-0140), which would
+  fill the Deck at × 1.5625.
+- **Which build a Deck runs.** *Display* below assumes the Deck runs a
+  build of its own (`SHUYI_TARGET=steam-deck`). Before building that, find
+  out from Steamworks' documentation whether Steam can hand a Deck a
+  different Linux build from the one a Linux PC gets (a depot or a
+  launch option of its own): if it can't, a Steam game ships one Linux
+  build to both, and the `steam-deck` profile has to be chosen when the
+  game starts, on the Deck, not when it is built. Steamworks has
+  `ISteamUtils::IsSteamRunningOnSteamDeck`, which needs Steamworks
+  (the game's 0903); a way that doesn't (an environment variable Steam
+  sets, the system's own name) wasn't confirmed on 2026-11-29, and is
+  for this ticket to verify on the Deck.
+- **In Desktop Mode, the Deck's A button did nothing**, while the D-pad
+  and B worked. Steam's default Desktop layout sends keys, not a pad:
+  Enter for A, Escape for B, the arrow keys for the D-pad, Space for Y.
+  The game binds Confirm to `f` only, so A had no action. That is the
+  game's keymap (game#0265). A game made from the engine's template
+  doesn't meet it: the template's Confirm takes Enter, as Hello, Grid's
+  does.
+
 ## Nick input
 
 None. Running it on a real Deck is 3013.
