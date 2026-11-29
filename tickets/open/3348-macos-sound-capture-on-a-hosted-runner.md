@@ -45,6 +45,16 @@ a virtual render endpoint installed on the runner, and the system's own loopback
 recorded. On macOS the usual virtual device on CI runners is GPL-3.0, which ADR-0002
 §8 denies (2573: no denied capture drivers).
 
+**From 3032 (done):** 3320's per-track stall counts hold macOS once it records:
+no stalled frame in its calibration runs (the probe's `streams` line,
+`stalled_frames` in a timing's metrics, which fail both `underruns` cells), and the
+`sound-feed` thread either raised without rights a player lacks or its ring sized to
+the measured margin (`lowest_margin`). `shuyi_sound_out::raise_worker` says false on
+macOS; an app's main thread there already runs at the user-interactive QoS class,
+so "above the game" would need more than a QoS class (a Mach time-constraint policy,
+which the output's own thread already has). On Linux the ring was enough: in CI run
+46301060422 it never held fewer than 3,328 of its 4,096 frames.
+
 ## Nick input
 
 None. A paid runner or a new legal duty would be a product decision; don't assume one.

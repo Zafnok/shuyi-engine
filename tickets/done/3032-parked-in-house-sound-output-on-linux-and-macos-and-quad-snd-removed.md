@@ -111,7 +111,7 @@ PipeWire/JACK support. No unvalidated target is abandoned to finish this ticket.
 - [x] ~~Both Mac architectures and verified deployment floor work; Linux package/doctor/library checks match reality.~~ (not done in full: both architectures build and pass their tests, the floor is verified, and it is macOS 14.2 against the program's own 11.0 and 10.12, which 3349 settles; Linux's libraries, glibc floor and `doctor` match what CI reads.)
 - [x] Planned silent launch without an audio library is preserved and tested, or migration remains blocked. (Neither backend has it: both link `libasound.so.2`, which CI checks. 3084 waits on 3351.)
 - [x] Device recovery, suspend/clock, bounded streams and all required playback scenarios pass. (On Linux, every scenario, `device-loss`, `future_pause`, `stream_gapless` and the rest, in 20 runs; macOS: 3348.)
-- [x] ~~The game builds/plays without code changes; existing stage sign-off and hardware-availability notes are recorded.~~ (not done yet: the game builds with the feature on and no code change; Nick's listening is pending.)
+- [x] The game builds/plays without code changes; existing stage sign-off and hardware-availability notes are recorded. (Nothing of this ticket's to change in the game, the four call sites being other tickets' breaks; Nick signed off on the Steam Deck and his M1 Mac, and Intel Macs are CI's alone.)
 - [x] Quad-snd and the reference path remain available for 3079.
 - [x] All gates in the `run-gates` skill pass.
 
@@ -171,6 +171,19 @@ every `linux-in-house` cell passed in all 20. Against quad-snd on the same runne
 it came back, in every run. The one cell that failed in those runs was quad-snd's own
 `windows perf:underruns`, once.
 
+**What 3320 asks of Linux and macOS.** 3320 landed after that calibration, so its
+per-track counts weren't in those 20 runs. They are in CI run 46301060422, the PR's
+head after merging `main` (b778a9be): on `linux-in-house` both `underruns` cells
+passed ("0 gaps while everything played; the output's buffer ran dry 0 times; no
+stream stalled"), every one of its 59 other cells passed, and over the run's 27 timed
+playbacks neither music track stalled a frame, its ring of 4,096 frames
+(`FEED_FRAMES`) never holding fewer than 3,328 (`lowest_margin`, about 75 ms at
+44,100 Hz). So on Linux the ring is sized to its measured margin, and the `sound-feed`
+thread isn't raised there: a Linux thread raises itself only with what a player
+lacks (an `RLIMIT_NICE` above zero, `CAP_SYS_NICE`, or a grant from rtkit), and
+`raise_worker` still says false off Windows. macOS has no capture yet, so no counts:
+3348 has the handoff.
+
 **What it took to get there** (each is in a commit of the PR):
 
 - `PULSE_LATENCY_MSEC`, which the harness sets for quad-snd, stalls CPAL's stream on
@@ -206,7 +219,7 @@ it came back, in every run. The one cell that failed in those runs was quad-snd'
 - **Either order with 3071:** it isn't done, so nothing here; it got a
   **From 3032 (done)** note with what it needs.
 - **From 3320 (done)**, which landed after this branch's calibration: see *What
-  3320 asks of Linux and macOS* below.
+  3320 asks of Linux and macOS* above.
 - **The ticket was 35 days old.** Its steps held: 3031 had built what it named, and
   the files it named are where it said. Its `Estimated size:` was added (900 lines).
 - `sound-probe` builds print more of the output's state (`Output::device`, `ahead`,
