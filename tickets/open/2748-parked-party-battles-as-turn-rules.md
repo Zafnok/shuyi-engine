@@ -1,11 +1,11 @@
 ---
 id: "2748"
-title: "Parked: Party battles as turn rules: enemy groups at ranges, a choosing phase per member, resolution by the game's math, surprise, running, and unknown enemies"
+title: "Party battles as turn rules: enemy groups at ranges, a choosing phase per member, resolution by the game's math, surprise, running, and unknown enemies"
 type: feature
 milestone: "Engine: dungeon crawlers"
 model: opus-5.5 / gpt-6.1-sol
 effort: xhigh
-status: blocked
+status: todo
 blocked_by: ["2745", "2114"]
 nick_input: none
 completed:
@@ -13,7 +13,7 @@ completed:
 
 # 2748 — Party battles as turn rules
 
-> **Parked** (Nick, 2026-10-22: "if we can have tickets to add support for this type of game too"): like the other kinds of game, this waits until after Visions of Shuyi launches. Nobody starts it until Nick unparks it. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`: "our next example game I want is a MUD type game, but first person and with graphics"): delve (3601–3609) needs it, after trails.
 
 ## Context
 
@@ -103,6 +103,10 @@ None.
 - chests: the game's own code (the crawler example's, 2754);
 - any formula beyond the trait's placeholder defaults;
 - real-time battles (ADR-0034).
+
+**Estimated size:** about 1,800 lines (code 900, tests 700, docs 200).
+
+**Split:** past 1,000 lines, split off surprise, running and unknown enemies (identifying) into a new ticket that 2751 and 3604 then also wait for.
 
 ## Implementation steps
 
