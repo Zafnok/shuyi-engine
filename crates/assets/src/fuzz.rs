@@ -1,7 +1,7 @@
-//! The fuzz drivers (tickets 2020 and 3552, ADR-0172): what the targets of
-//! the fuzz crate (`fuzz/`, outside the workspace) call with libFuzzer's
-//! bytes, and what `tests/it/fuzz.rs` replays the kept inputs of
-//! `tests/fuzz-regressions/` through, on stable. The engine's own, behind
+//! The fuzz drivers (ADR-0172): what the targets of the fuzz crate
+//! (`fuzz/`, outside the workspace) call with libFuzzer's bytes, and what
+//! `tests/it/fuzz.rs` replays the kept inputs of `tests/fuzz-regressions/`
+//! through, on stable. The engine's own, behind
 //! the `fuzz` feature: no game calls them.
 //!
 //! - [`formats`]: every format of [`registry`] on the bytes, alone, then

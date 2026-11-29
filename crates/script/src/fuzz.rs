@@ -1,6 +1,6 @@
-//! The fuzz driver of the script sandbox (ticket 3552, ADR-0172): what the
-//! fuzz crate's `script` target (`fuzz/`, outside the workspace) calls with
-//! libFuzzer's bytes, and what `tests/fuzz.rs` replays the kept inputs of
+//! The fuzz driver of the script sandbox (ADR-0172): what the fuzz crate's
+//! `script` target (`fuzz/`, outside the workspace) calls with libFuzzer's
+//! bytes, and what `tests/fuzz.rs` replays the kept inputs of
 //! `tests/fuzz-regressions/` through, on stable. The engine's own, behind
 //! the `fuzz` feature: no game calls it.
 
