@@ -1777,9 +1777,19 @@ A game on the short path (a `shuyi_platform::BasicGame`) gives
 `check` (its files' errors), `font_atlas` (its loaded atlas), `session` (`Headless` over its Harness, with
 no scene), `controls` (its keymap and every screen it can show) and `bake`
 (`BasicGame::bake`: its English, palette and font atlas baked, every other
-file as its own bytes, stamped with its id and version). A game that adds a
-scene, a record, a playtest or importers writes its own `GameTools` and calls
-`BasicTools`' methods for the rest.
+file as its own bytes, stamped with its id and version). A stage adds to it,
+each optional and a function of the game's types (ticket 3465):
+`with_scene` (the scene of a stage screen `S`: its map's text and its data,
+the error "no run is open" while no `S` is on the stack), `with_events` (the
+events of `S`, each as its `Debug` text, or `with_events_in_words`),
+`with_seed` (`--seed N` for `frame-png`, `run` and `scene`, set in the game's
+part), `with_replay` (a `TickRecord` played with `replay::ticks` from a first
+state of the game's part and the record's seed) and `with_one_bit` (the
+pattern map beside `palette.ron`, `palette@onebit.ron` unless
+`with_one_bit_from` names another, on every one-bit target). Snake
+(`examples/snake/src/tools.rs`) uses them all. A game that adds a playtest
+or importers writes its own `GameTools` and calls `BasicTools`' methods for
+the rest.
 
 Hello, Grid's `src/tools.rs` writes every one. A game made with `shuyi
 new --template grid` writes every one but `autobalance_plan`, which needs

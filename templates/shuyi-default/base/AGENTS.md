@@ -102,9 +102,12 @@ Each Monday, `.github/workflows/engine-changes.yml` runs `cargo shuyi
 changes` and keeps one open issue labelled `engine-changes` with its
 answer, closed once the pin is current.
 
-`scene`, `replay` and `playtest` need a stage and rules: a stage's own
-`GameTools` gives them (a game made with `shuyi new --template grid`
-has one).
+`scene` and `replay` need a stage and rules: `BasicTools`' builder
+gives them, with the stage's scene (`with_scene`), its events
+(`with_events`), a `--seed` (`with_seed`), the replay of its
+`TickRecord` (`with_replay`) and its one-bit look (`with_one_bit`).
+`playtest` needs a bot: a stage's own `GameTools` gives it (a game made
+with `shuyi new --template grid` has one).
 
 ## The skills
 
@@ -169,9 +172,10 @@ Grow it by adding a part, not by rewriting the start:
   names in `files/keymap.ron`.
 - **A part of its own:** a stage's `Own`, read by its `own` function
   from the files (a stage, a table of rules): it is `BasicData::own`.
-- **Its own tools:** a stage's `GameTools` (a scene, records, a bot run),
-  which calls `BasicTools`' methods for the rest. `shuyi new --template
-  grid` shows one.
+- **Its own tools:** a scene, events, a seed, a tick record's replay and
+  a one-bit look are `BasicTools`' builder's (`with_scene` and the rest);
+  bots and importers are a stage's `GameTools`, which calls `BasicTools`'
+  methods for the rest. `shuyi new --template grid` shows one.
 - **The long form:** its own `GameData` (sounds, voices, themes,
   settings of its own, `GameHooks`), and a plain `main` calling
   `shuyi::app::run_app` with its `AppConfig` and its `Start`.
