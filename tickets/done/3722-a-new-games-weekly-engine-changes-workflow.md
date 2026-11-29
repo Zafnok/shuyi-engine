@@ -222,7 +222,10 @@ golden 20, docs 40).
   run must exit 1 with an answer on stdout and no problem code on stderr
   (a feed it cannot read also exits 1), or the run fails and leaves the
   issue as it was; a
-  `concurrency` group keeps two runs from each creating an issue.
+  `concurrency` group keeps two runs from each creating an issue. CI's
+  `templates` job runs the fresh game's step over a stand-in `cargo`: a
+  report becomes the body, and a text run with `SH3004` fails the step
+  (checked in WSL: it fails too on the step weakened to the exit alone).
 
 Book: `site/content/learn/book/tools-for-agents.md` says a new game runs it weekly and keeps the issue.
 Skills: none, `shuyi-new-game` already says to run `cargo shuyi changes` before moving the pin, and the game's `AGENTS.md` names the workflow; 2523's `shuyi-upgrade` skill reads the issue.
