@@ -284,7 +284,7 @@ fn ok_is_a_pin_at_the_newest_and_not_a_behaviour_line_alone() {
     // A migration with no call site in the game, on a quiet entry's
     // neighbour, is nothing to change.
     let mut feed = read_feed(FIXTURE, "fixture").unwrap();
-    feed.entries[0].behaviour.clear();
+    feed.entries[0].behavior.clear();
     feed.entries[0].migrations = feed.entries[2].migrations.clone();
     feed.entries[0].migrations[0].find = vec!["nowhere(1)".to_owned()];
     let answered = answer_of(&feed, &Rev::Sha(sha("c3")), None);

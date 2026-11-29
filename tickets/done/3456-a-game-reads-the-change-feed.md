@@ -299,6 +299,11 @@ agents* and the `shuyi-new-game` skill name it; 2523's ticket has a
   from the working folder.
 - A prefix two commits share is an error (`names 2 commits`), not the
   first match.
+- **`Entry::behavior`, spelled the US way** (ADR-0170, which landed on
+  `main` while this PR was open): its JSON key stays the feed's,
+  `behaviour` (`#[serde(rename = "behaviour", alias = "behavior")]`), so
+  the answer and the feed name the field alike. `cargo xtask api-text
+  --check` passes.
 
 Size: 1,985 counted lines, the op, its wiring into every list of ops and
 the MCP server, and its tests can't land apart (a half-wired op fails the

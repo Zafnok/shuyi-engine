@@ -175,8 +175,11 @@ pub struct Entry {
     pub api: Vec<CrateApi>,
     /// Its `Breaking:` lines.
     pub breaking: Vec<Line>,
-    /// Its `Behaviour:` lines: a change a game sees with no break.
-    pub behaviour: Vec<Line>,
+    /// Its `Behaviour:` lines: a change a game sees with no break. The
+    /// field is spelled the US way (ADR-0170); its key is the feed's,
+    /// `behaviour`, and `behavior` reads too.
+    #[serde(rename = "behaviour", alias = "behavior")]
+    pub behavior: Vec<Line>,
     /// Its migrations, with their call sites in the game.
     pub migrations: Vec<Migration>,
 }
@@ -220,7 +223,8 @@ pub(crate) struct FeedEntry {
     pub commits: Vec<FeedCommit>,
     pub api: Vec<CrateApi>,
     pub breaking: Vec<Line>,
-    pub behaviour: Vec<Line>,
+    #[serde(rename = "behaviour")]
+    pub behavior: Vec<Line>,
     pub migrations: Vec<FeedMigration>,
     pub quiet: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -635,7 +639,7 @@ fn range(
             partial: start > 0 || end < end_of_entry,
             api: entry.api.clone(),
             breaking: entry.breaking.clone(),
-            behaviour: entry.behaviour.clone(),
+            behavior: entry.behavior.clone(),
             migrations: entry
                 .migrations
                 .iter()
@@ -677,7 +681,7 @@ fn has_api_lines(entry: &Entry) -> bool {
 /// `Behaviour:` line, an API line, or a call site of a migration.
 fn holds_anything(entry: &Entry) -> bool {
     !entry.breaking.is_empty()
-        || !entry.behaviour.is_empty()
+        || !entry.behavior.is_empty()
         || has_api_lines(entry)
         || entry.migrations.iter().any(|m| !m.found.is_empty())
 }
@@ -764,11 +768,11 @@ fn entry_text(out: &mut String, entry: &Entry) {
             }
         }
     }
-    if !entry.breaking.is_empty() || !entry.behaviour.is_empty() {
+    if !entry.breaking.is_empty() || !entry.behavior.is_empty() {
         for line in &entry.breaking {
             line_text(out, "Breaking", line);
         }
-        for line in &entry.behaviour {
+        for line in &entry.behavior {
             line_text(out, "Behaviour", line);
         }
         out.push('\n');
