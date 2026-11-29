@@ -582,7 +582,7 @@ regression folder here.
   Dependabot's cargo update.
 - `docs/formats.md`'s *Fuzzing* (what runs, how to replay a crash, how a
   format joins the registry), *Never a panic* and *5. Testing it*;
-  ADR-0170 (extends ADR-0007 §5) and its rows; the docs map's row; one
+  ADR-0172 (extends ADR-0007 §5) and its rows; the docs map's row; one
   line each in the `work-ticket`, `write-ticket` and `bump-rust` skills.
 
 **Deviations:**

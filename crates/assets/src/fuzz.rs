@@ -1,4 +1,4 @@
-//! The fuzz driver (ADR-0170): what the targets of the fuzz crate
+//! The fuzz driver (ADR-0172): what the targets of the fuzz crate
 //! (`fuzz/`, outside the workspace) call with libFuzzer's bytes, and what
 //! `tests/it/fuzz.rs` replays the kept inputs of `tests/fuzz-regressions/`
 //! through, on stable. The engine's own, behind the `fuzz` feature: no game

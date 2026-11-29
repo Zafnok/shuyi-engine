@@ -17,7 +17,7 @@ completed:
 
 2020 split at its size line (its *Size* paragraph): it built the fuzz
 harness, the `formats` target, the pull request's job and the kept inputs
-([ADR-0170](../../docs/adr/0170-fuzzing-in-ci-every-registered-format-the-pack-and-the-script-sandbox.md)),
+([ADR-0172](../../docs/adr/0172-fuzzing-in-ci-every-registered-format-the-pack-and-the-script-sandbox.md)),
 and left the rest to this ticket, After MVP (`docs/decisions.md`,
 2026-11-28: "if its session splits it, only the first part joins the
 MVP").
@@ -30,7 +30,7 @@ What 2020 left:
 - `.github/workflows/fuzz.yml` runs a matrix over the targets, today
   `[formats]`, on pull requests only, 60 seconds, from the seeds alone
   (no cache). `changes.yml`'s `assets` output decides it.
-- `docs/formats.md` has *Fuzzing*; ADR-0170 names this ticket for the
+- `docs/formats.md` has *Fuzzing*; ADR-0172 names this ticket for the
   `pack` and `script` targets, the weekly run and the threat model.
 
 **The code exists.** 2020's pull request wrote all of it first, then moved
@@ -130,7 +130,7 @@ None.
 
 ## Implementation steps
 
-1. Read ADR-0170, ADR-0023, ADR-0093, `crates/assets/src/fuzz.rs`,
+1. Read ADR-0172, ADR-0023, ADR-0093, `crates/assets/src/fuzz.rs`,
    `pack.rs`, `crates/script/src/lib.rs` and `limits.rs`, and
    `.github/workflows/fuzz.yml`.
 2. Restore the pack driver, `pack::resum`, their tests, the target and

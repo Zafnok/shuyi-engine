@@ -1,6 +1,6 @@
 name: Fuzz
 
-# Coverage-guided fuzzing (ticket 2020, ADR-0170): cargo-fuzz runs each
+# Coverage-guided fuzzing (ticket 2020, ADR-0172): cargo-fuzz runs each
 # target of the fuzz crate (`fuzz/`, outside the workspace) in a job of its
 # own. `formats` runs every registered format on each input, twice, so two
 # results from the same bytes are a crash too.

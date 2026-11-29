@@ -1,7 +1,7 @@
 # ADR-0007: Formats are plugins: standard files always, optimized ones optional, text stays the source
 
 - **Status:** Accepted; extended by ADR-0019 (the registry's rules) and by
-  ADR-0170 (§5: registered formats, the pack and the script sandbox
+  ADR-0172 (§5: registered formats, the pack and the script sandbox
   fuzzed in CI)
 - **Date:** 2026-10-14
 - **Related tickets:** 2201 (the registry), 2202 (dialogue formats), 2203

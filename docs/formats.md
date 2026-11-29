@@ -103,7 +103,7 @@ The code is `shuyi_assets::format` (`crates/assets/src/format.rs`).
 ## Fuzzing
 
 The fuzz job (`.github/workflows/fuzz.yml`,
-[ADR-0170](adr/0170-fuzzing-in-ci-every-registered-format-the-pack-and-the-script-sandbox.md))
+[ADR-0172](adr/0172-fuzzing-in-ci-every-registered-format-the-pack-and-the-script-sandbox.md))
 runs cargo-fuzz over the targets of the fuzz crate, `fuzz/`, outside the
 workspace, on a dated nightly, on Linux in CI only. Its target `formats`
 runs every format of `shuyi_assets::fuzz::registry()` on each input,

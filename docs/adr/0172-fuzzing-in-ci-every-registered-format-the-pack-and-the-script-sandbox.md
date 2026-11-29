@@ -1,4 +1,4 @@
-# ADR-0170: Fuzzing in CI: every registered format, the pack and the script sandbox, kept inputs replayed on stable
+# ADR-0172: Fuzzing in CI: every registered format, the pack and the script sandbox, kept inputs replayed on stable
 
 - **Status:** Accepted
 - **Date:** 2026-11-28

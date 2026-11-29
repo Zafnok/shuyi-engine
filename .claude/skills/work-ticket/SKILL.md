@@ -124,7 +124,7 @@ built already.
   what happened read the scene or the state.
 - **A new file format** is a `Format` plugin (ADR-0007), with a
   fuzz-style test and a determinism fixture.
-  It joins the fuzz registry as `docs/formats.md`'s *Fuzzing* says (ADR-0170).
+  It joins the fuzz registry as `docs/formats.md`'s *Fuzzing* says (ADR-0172).
 - **Write the tests the ticket lists:**
   - unit and property tests for logic;
   - Harness and snapshot tests for screens;

@@ -1,6 +1,6 @@
 # Kept fuzz inputs
 
-Inputs the fuzz job (`.github/workflows/fuzz.yml`, ticket 2020, ADR-0170)
+Inputs the fuzz job (`.github/workflows/fuzz.yml`, ticket 2020, ADR-0172)
 once crashed with, kept after the fix so the crash can't come back. Each
 folder is a target of the fuzz crate (`fuzz/`): `formats/`, whose every
 file every format of the fuzz registry reads (`shuyi_assets::fuzz::formats`).

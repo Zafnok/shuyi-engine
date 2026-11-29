@@ -57,7 +57,7 @@ exceptions = [
     # libfuzzer-sys is (MIT OR Apache-2.0) AND NCSA: it bundles LLVM's
     # libFuzzer, under the University of Illinois/NCSA license, permissive
     # and OSI-approved, which allows commercial use. Only the fuzz crate
-    # (`fuzz/`, ticket 2020, ADR-0170) depends on it, which never ships and
+    # (`fuzz/`, ticket 2020, ADR-0172) depends on it, which never ships and
     # isn't in the workspace: the fuzz job checks it against this file
     # (`cargo deny --manifest-path fuzz/Cargo.toml`).
     { crate = "libfuzzer-sys", allow = ["NCSA"] },
