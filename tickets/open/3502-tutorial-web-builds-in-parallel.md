@@ -67,7 +67,7 @@ runs above it finished 12–15.6 minutes after the run started. A whole PR
 run in about 12 minutes needs that chain shortened too. That is not this
 ticket's job (**Out**).
 
-**A trap that bit twice (3561's survey).** Every step is the same
+**A trap that bit twice (3574's survey).** Every step is the same
 package at the same path, so cargo can take one copy's build for
 another's when their files carry the same times: 2822 (`tries.rs`
 touches the tree) and then 2836 (`exercises::own_build` gives each step

@@ -24,7 +24,7 @@
 //! game PR or ticket adopts it. It also fails when its completion notes
 //! have no `Follow-ups:` line naming the tickets it leaves, or saying
 //! `Follow-ups: none` (ticket 3549), and, for a `bug`, when no `Guard:`
-//! line names what fails if the problem comes back (ticket 3561, `guard`).
+//! line names what fails if the problem comes back (ticket 3574, `guard`).
 //!
 //! An open `feature` or `infra` ticket of effort `high` or above has an
 //! estimate of its size, and past 1,000 lines a split point; the PR's done
@@ -98,7 +98,7 @@ struct TicketFields {
     status: Option<String>,
     completed: Option<String>,
     /// `type` and `effort`: whether an open ticket needs an estimate
-    /// (ticket 2053), and whether a done one needs a `Guard:` line (3561).
+    /// (ticket 2053), and whether a done one needs a `Guard:` line (3574).
     kind: Option<String>,
     effort: Option<String>,
     blocked_by: Option<Vec<String>>,
@@ -1126,7 +1126,7 @@ fn names_a_ticket(text: &str, known: &HashSet<&str>) -> bool {
 }
 
 /// The checks of the ticket a PR moves to `done/`: its follow-ups (2059,
-/// 3549), its game adopter (2059), a bug's guard (3561) and its size
+/// 3549), its game adopter (2059), a bug's guard (3574) and its size
 /// (2053).
 fn check_prs_done_ticket(done: &Ticket, tickets: &[Ticket], report: &mut Report) {
     let known = tickets

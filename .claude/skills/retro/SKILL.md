@@ -106,7 +106,7 @@ window. Always include these seven:
   whether the new fix's `Guard:` line names a check over the whole
   class or only the new instance. A guard that covers one instance of
   a class with more becomes a proposed ticket. Why: the survey of
-  2026-11-28 (ticket 3561) found about twenty problems fixed more than
+  2026-11-28 (ticket 3574) found about twenty problems fixed more than
   once, and no retro had looked for them.
 
 Add 4–6 themes from the clusters you saw in the titles. Past ones:

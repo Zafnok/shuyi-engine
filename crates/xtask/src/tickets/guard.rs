@@ -1,10 +1,10 @@
-//! The `Guard:` line of a fixed bug (ticket 3561).
+//! The `Guard:` line of a fixed bug (ticket 3574).
 //!
 //! A `bug` ticket that a PR moves to `done/` says in its completion notes
 //! what now fails if the problem comes back: a test, a check, a lint, a
 //! type. Or it writes `Guard: none, <why>`, naming the ticket that adds one
 //! where there is one. Why: of the problems that came back after a fix
-//! (the survey of 2026-11-28, ticket 3561), the ones fixed for good had a
+//! (the survey of 2026-11-28, ticket 3574), the ones fixed for good had a
 //! check over the whole class; the ones that kept coming back were fixed
 //! in one place, or only in prose.
 
@@ -18,7 +18,7 @@ const NO_GUARD: &str = "none";
 
 /// An error when a done `bug` ticket's completion notes have no `Guard:`
 /// line naming what fails if the problem comes back, or saying `Guard:
-/// none, <why>` (ticket 3561, `work-ticket` §5.2). Other types pass.
+/// none, <why>` (ticket 3574, `work-ticket` §5.2). Other types pass.
 pub(super) fn check_guard_line(ticket: &Ticket) -> Option<String> {
     if ticket.fields.kind.as_deref() != Some("bug") {
         return None;
@@ -56,10 +56,10 @@ mod tests {
     use super::*;
 
     fn done(kind: &str, notes: &str) -> Ticket {
-        let mut t = ticket("3561", Folder::Done, "done", &[]);
+        let mut t = ticket("3574", Folder::Done, "done", &[]);
         t.fields.kind = Some(kind.to_string());
         t.fields.body = format!(
-            "# 3561 — X\n\n## Context\n\nGuard: in the context.\n\n## Completion notes\n\n{notes}"
+            "# 3574 — X\n\n## Context\n\nGuard: in the context.\n\n## Completion notes\n\n{notes}"
         );
         t
     }
@@ -69,7 +69,7 @@ mod tests {
         // `done` writes a `Guard:` line in the context, which doesn't count.
         let error = check_guard_line(&done("bug", "Fixed.\n")).expect("no Guard: line");
         assert!(error.contains("`Guard:"), "{error}");
-        assert!(error.starts_with("tickets/done/3561-x.md"), "{error}");
+        assert!(error.starts_with("tickets/done/3574-x.md"), "{error}");
     }
 
     #[test]

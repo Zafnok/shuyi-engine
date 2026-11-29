@@ -1,5 +1,5 @@
 ---
-id: "3564"
+id: "3577"
 title: The code that reads cargo's folders is tested on a real build of the pinned cargo
 type: bug
 milestone: After MVP
@@ -11,7 +11,7 @@ nick_input: none
 completed:
 ---
 
-# 3564 — The code that reads cargo's folders is tested on a real build of the pinned cargo
+# 3577 — The code that reads cargo's folders is tested on a real build of the pinned cargo
 
 ## Context
 
@@ -25,7 +25,7 @@ failed (3420); `trim-targets` saw every worktree as never built, and
 `seed-target` linked 19 GB of stale files (3457, 3461). Their tests
 build made-up folder trees by hand, so a change in cargo passes them.
 The move aside alone had broken five times before (2545 to 2599; the
-survey in 3561). `bump-rust` now asks for a manual run; this ticket
+survey in 3574). `bump-rust` now asks for a manual run; this ticket
 makes it a test.
 
 ## Nick input

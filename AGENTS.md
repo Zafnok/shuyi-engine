@@ -130,7 +130,7 @@ that changes more than resolving its parents needs (ticket 2065).
     A new dependency a game doesn't strictly need, and that adds to a
     shipped game's size, comes behind a cargo feature a game can turn
     off. The ticket says its default and how much bigger a game gets.
-14. **A fixed problem stays fixed** (ticket 3561). A fix covers the
+14. **A fixed problem stays fixed** (ticket 3574). A fix covers the
     problem's whole class (every writer, thread, test or path of its
     kind), not the one instance that failed, and leaves a guard that
     fails when it comes back: a test, a `cargo xtask` check, a lint.

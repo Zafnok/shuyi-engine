@@ -157,7 +157,7 @@ built already.
   changes gets a case that reaches it. Why: 3210 was written after its
   code, inside #294, and its case "23 lines at row 2" copied an
   off-by-one; fixing it took three PRs for about 10 lines.
-- **A fix closes the class, not the instance** (ticket 3561). Before
+- **A fix closes the class, not the instance** (ticket 3574). Before
   writing the fix of a bug, name the class it belongs to (every RON
   writer, every audio thread, every timing test, every reader of
   cargo's layout, every PR merged beside another), and grep for the
@@ -241,10 +241,10 @@ the PR.
 
      ```text
      Guard: `the_engines_debug_features_are_its_crates_features` reads every engine crate's Cargo.toml
-     Guard: none, a merge race can't be stopped before the merge (decision of 2026-11-28); 3567 reports it
+     Guard: none, a merge race can't be stopped before the merge (decision of 2026-11-28); 3580 reports it
      ```
 
-     Without one the lint fails (ticket 3561). A test of the one case
+     Without one the lint fails (ticket 3574). A test of the one case
      you fixed is a guard only when the class has one member.
    - **A follow-up named, not promised.** A line, or a bullet with its
      indented lines, that says "worth a ticket", "for now", "follow-up",

@@ -78,7 +78,7 @@ every `rust-version` follow it, and `cargo xtask check-toolchain`
    session is running: the build must relink with no "Access is
    denied" and no warning from `move_aside` that a twin is missing. Run
    `cargo xtask trim-targets --dry-run` and check that it names this
-   worktree as built. Until ticket 3564 makes this a test, this run is
+   worktree as built. Until ticket 3577 makes this a test, this run is
    the check. Why: Rust 1.100 moved cargo to the build-dir layout and
    broke all three readers without a test failing (3420, 3457, 3461).
 5. **Tell the game, for a new minor.** The PR body says: "The game needs

@@ -1,5 +1,5 @@
 ---
-id: "3565"
+id: "3578"
 title: A run of spaces inside any message string fails the engine lint
 type: bug
 milestone: After MVP
@@ -11,7 +11,7 @@ nick_input: none
 completed:
 ---
 
-# 3565 — A run of spaces inside any message string fails the engine lint
+# 3578 — A run of spaces inside any message string fails the engine lint
 
 ## Context
 
@@ -20,7 +20,7 @@ next line's indent: about ten spaces in the middle of a message that
 agents and players read. 2542 fixed SH3005's help line and `lint`'s
 tool description, and tested the codes table and the tool descriptions
 for runs of spaces. 3421 then found the same mistake in xtask's
-eval-reference refusal, outside both (the survey in 3561). The guard
+eval-reference refusal, outside both (the survey in 3574). The guard
 covered two places of a class that is every message.
 
 ## Nick input

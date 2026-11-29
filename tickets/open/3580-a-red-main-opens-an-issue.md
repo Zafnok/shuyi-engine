@@ -1,5 +1,5 @@
 ---
-id: "3567"
+id: "3580"
 title: A red main opens an issue, and the next session fixes main before its own ticket
 type: infra
 milestone: After MVP
@@ -11,14 +11,14 @@ nick_input: none
 completed:
 ---
 
-# 3567 — A red main opens an issue, and the next session fixes main before its own ticket
+# 3580 — A red main opens an issue, and the next session fixes main before its own ticket
 
 ## Context
 
 Two PRs, each green on its own base, broke `main` once merged close
 together four times: 2026 (#83 and #84), 2072, 2276 (#536 and #537) and
 3550 (#666, #669 and #672). Each time `main`'s CI and every open PR's
-went red until someone noticed (the survey in 3561). Nick declined the
+went red until someone noticed (the survey in 3574). Nick declined the
 rule that stops it before the merge, an up-to-date branch or a merge
 queue, because it slows concurrent development (decision of
 2026-11-28). So the guard is after the merge: the red is reported at

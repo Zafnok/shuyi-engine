@@ -96,9 +96,9 @@ ticket fixed the same problem, or one of its class, it came back:
   §3, *A fix closes the class*), and an **Acceptance** box names the
   guard that fails when it comes back anywhere in the class. The
   completion notes' `Guard:` line names it; the lint fails a done bug
-  without one (ticket 3561).
+  without one (ticket 3574).
 
-Why: the survey of 2026-11-28 (ticket 3561) found about twenty problems
+Why: the survey of 2026-11-28 (ticket 3574) found about twenty problems
 fixed more than once. In most of them, the second ticket fixed the new
 instance and said nothing about the first ticket. 2276 fixed a merge
 that broke `main`, two months after 2026, and left no guard, and 3550

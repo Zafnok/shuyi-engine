@@ -1,5 +1,5 @@
 ---
-id: "3563"
+id: "3576"
 title: Clippy refuses the system clock where the frame clock is meant
 type: bug
 milestone: After MVP
@@ -11,7 +11,7 @@ nick_input: none
 completed:
 ---
 
-# 3563 — Clippy refuses the system clock where the frame clock is meant
+# 3576 — Clippy refuses the system clock where the frame clock is meant
 
 ## Context
 
@@ -21,7 +21,7 @@ reason lived in its completion notes. 3063 then built `PerfClock::Real`,
 documented as never going back, on macroquad's `get_time()`, which is
 the same system time, and the frame's `now` read it too; 3067 moved all
 three to `pacing::seconds()`. Nothing stops the next new path from
-calling `date::now()` again (the survey in 3561). `crates/app/examples/sound_probe.rs`
+calling `date::now()` again (the survey in 3574). `crates/app/examples/sound_probe.rs`
 still calls it directly.
 
 ## Nick input

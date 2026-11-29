@@ -1,5 +1,5 @@
 ---
-id: "3566"
+id: "3579"
 title: A test that times the machine is listed with its margin, and the flaky ledger takes local sightings
 type: bug
 milestone: After MVP
@@ -11,12 +11,12 @@ nick_input: none
 completed:
 ---
 
-# 3566 — A test that times the machine is listed with its margin, and the flaky ledger takes local sightings
+# 3579 — A test that times the machine is listed with its margin, and the flaky ledger takes local sightings
 
 ## Context
 
 Tests that judge wall-clock time, or the load of the machine, have
-failed one after another, each fixed alone (the survey in 3561):
+failed one after another, each fixed alone (the survey in 3574):
 
 - `a_fight_draws_fast` (3056): a ratio of times, failed on the wasm job
   (2396) and then under coverage (3070);

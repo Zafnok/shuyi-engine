@@ -306,7 +306,7 @@ Then tell the session "done". It checks the result, read-only, with
   alone don't stop that, and 2026 left the setting to this ticket. Nick
   declined an up-to-date branch rule, and a merge queue with it
   (decision of 2026-11-28: it slows concurrent development), so the
-  ruleset doesn't require one; 3567 catches a red `main` after the
+  ruleset doesn't require one; 3580 catches a red `main` after the
   merge instead.
 
 **Out (do not do):**

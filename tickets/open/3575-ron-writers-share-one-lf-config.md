@@ -1,5 +1,5 @@
 ---
-id: "3562"
+id: "3575"
 title: Every RON writer takes one LF-pinned config, and clippy refuses a bare PrettyConfig
 type: bug
 milestone: After MVP
@@ -11,7 +11,7 @@ nick_input: none
 completed:
 ---
 
-# 3562 — Every RON writer takes one LF-pinned config, and clippy refuses a bare PrettyConfig
+# 3575 — Every RON writer takes one LF-pinned config, and clippy refuses a bare PrettyConfig
 
 ## Context
 
@@ -21,7 +21,7 @@ pinned to `\n` by hand: `storage/bundle.rs`, `font_atlas.rs`, then
 2518's `to_ron`, then 2279's `sfx::to_text` after `shuyi sfx --out`
 wrote mixed ends on Nick's machine (2853). Each fix tested its own
 writer, so the next writer came back with the same bug (the survey in
-3561). Four still write the OS's ends on `main` today:
+3574). Four still write the OS's ends on `main` today:
 
 - `crates/cli/src/template.rs:191` (`answers.ron`, which a game commits);
 - `crates/cli/src/export/recipient/ledger.rs:108` (the ledger, committed);
