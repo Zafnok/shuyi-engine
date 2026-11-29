@@ -153,17 +153,31 @@ say "installed shuyi $version in $dir"
 case ":$PATH:" in
   *":$dir:"*) ;;
   *)
-    # The file a new terminal of the user's shell reads: zsh's (macOS's
-    # default) and bash's own, else the POSIX login shells' .profile.
+    # The files a new terminal of the user's shell reads: zsh's (macOS's
+    # default); for bash, .bashrc (a terminal that isn't a login shell)
+    # and the login shell's .bash_profile, or .profile where there is no
+    # .bash_profile (making one would hide .profile); else .profile.
     case "${SHELL:-}" in
-      */zsh) rc="~/.zshrc" ;;
-      */bash) rc="~/.bashrc" ;;
-      *) rc="~/.profile" ;;
+      */zsh) files="~/.zshrc" ;;
+      */bash)
+        if [ -e "$HOME/.bash_profile" ]; then
+          files="~/.bashrc ~/.bash_profile"
+        else
+          files="~/.bashrc ~/.profile"
+        fi
+        ;;
+      *) files="~/.profile" ;;
     esac
-    say "$dir is not on your PATH. Add it, for this terminal and the next ones:"
     # The line itself, as written: $PATH is expanded when it runs.
     # shellcheck disable=SC2016
-    say "  export PATH=\"$dir:\$PATH\"; echo 'export PATH=\"$dir:\$PATH\"' >> $rc"
+    line="export PATH=\"$dir:\$PATH\""
+    add="export PATH=\"$dir:\$PATH\""
+    for file in $files; do
+      # shellcheck disable=SC2016
+      add="$add; echo '$line' >> $file"
+    done
+    say "$dir is not on your PATH. Add it, for this terminal and the next ones:"
+    say "  $add"
     ;;
 esac
 say "next, check what a game builds with (Rust, a C linker, the system's libraries):"

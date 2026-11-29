@@ -282,6 +282,19 @@ jobs:
             echo "::error::install.sh left a shuyi from the corrupted archive"
             exit 1
           fi
+      - name: The POSIX script refuses a plain HTTP source
+        if: runner.os != 'Windows'
+        run: |
+          set -u
+          if SHUYI_INSTALL_FROM=http://example.invalid sh site/static/install.sh --version "$VERSION" 2> err.txt; then
+            echo "::error::install.sh read a plain HTTP source"
+            exit 1
+          fi
+          cat err.txt
+          if ! grep -qF "plain HTTP" err.txt; then
+            echo "::error::install.sh failed, but not on the source's plain HTTP"
+            exit 1
+          fi
       - name: The POSIX script installs the published Release
         if: runner.os != 'Windows' && env.DRAFT != 'true'
         run: |
@@ -296,6 +309,28 @@ jobs:
           ./site/static/install.ps1 -Version $env:VERSION
           $said = shuyi --version
           if ($said -ne "shuyi $env:PROGRAM") { throw "shuyi --version said: $said" }
+      # A copy that fails (here, a locked staging file) leaves the installed
+      # shuyi.exe as it was.
+      - name: The PowerShell script keeps the old shuyi.exe when its copy fails
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $env:SHUYI_INSTALL_FROM = "$env:RUNNER_TEMP\release"
+          $bin = "$env:USERPROFILE\.cargo\bin"
+          $lock = [IO.File]::Open("$bin\shuyi.new.exe", 'OpenOrCreate', 'ReadWrite', 'None')
+          try { pwsh -NoProfile -File ./site/static/install.ps1 -Version $env:VERSION; $code = $LASTEXITCODE } finally { $lock.Close() }
+          Remove-Item "$bin\shuyi.new.exe"
+          if ($code -eq 0) { throw 'install.ps1 succeeded with its staging file locked' }
+          $said = shuyi --version
+          if ($said -ne "shuyi $env:PROGRAM") { throw "the old shuyi.exe is gone or broken: $said" }
+      - name: The PowerShell script refuses a plain HTTP source
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $env:SHUYI_INSTALL_FROM = 'http://example.invalid'
+          $refused = $false
+          try { ./site/static/install.ps1 -Version $env:VERSION } catch { $refused = "$_" -match 'plain HTTP'; Write-Host "$_" }
+          if (-not $refused) { throw 'install.ps1 did not refuse a plain HTTP source' }
       - name: The PowerShell script refuses the corrupted copy
         if: runner.os == 'Windows'
         shell: pwsh
