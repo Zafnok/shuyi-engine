@@ -87,8 +87,9 @@ None.
   belongs to the sound chain (give-up removes it whole), now runs the
   probe's clippy natively and for the web, with and without
   `in-house-sound`.
-- 3068's Scope says which allows it drops, and its first acceptance
-  criterion names the two stamps (the audio seed it named is gone).
+- 3068's Scope says which allows it drops; its first acceptance
+  criterion and its **Out** name the three wall-time stamps, in place
+  of the audio seed, gone since 2345.
 
 Ran: `cargo clippy --workspace --all-targets --features
 shuyi-app/capture,hello-grid/capture`, the wasm32 clippy of `shuyi-app`

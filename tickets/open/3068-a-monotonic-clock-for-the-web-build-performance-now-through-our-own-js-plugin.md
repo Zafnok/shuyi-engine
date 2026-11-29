@@ -117,9 +117,10 @@ None.
   (3346 lists the plugins that exist then).
 
 **Out (do not do):**
-- **The audio's random seed** (`miniquad::date::now().to_bits()`,
-  `crates/app/src/backend.rs`): it should differ each launch, which the
-  system's time does. It stays (3067 keeps it too).
+- **The wall-time stamps** (Scope's *From 3576*): `crash.rs`'s
+  `now_ms`, `sessions/web.rs`'s `unix_ms` and the probe's
+  `wall_seconds()` keep the system's time. (The audio seed that read it
+  once is gone since 2345.)
 - macroquad's own `get_time()` and `miniquad::date::now()`: the engine
   stops reading them for frame time (3067), and the bundle stays as it
   is vendored.
