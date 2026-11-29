@@ -5,8 +5,9 @@
 //! every screen it can show, the modules it installs and its record of
 //! its play for a crash report. From it come
 //! its data ([`BasicGame::data`]), its context ([`BasicGame::ctx`]), its
-//! [`Game`] and how a backend starts it ([`BasicGame::start`]), and its
-//! dialogue preview for a writer ([`BasicGame::preview_start`]).
+//! [`Game`] and how a backend starts it ([`BasicGame::start`]), and, with
+//! the `dialogue` feature, its dialogue preview for a writer
+//! (`BasicGame::preview_start`).
 
 use crate::alloc_prelude::*;
 use alloc::{format, vec};
@@ -18,6 +19,7 @@ use shuyi_assets::keymap::ActionSet;
 use shuyi_assets::pack::Bake;
 use shuyi_core::Made;
 use shuyi_ui::basic::{BasicData, BasicReload, Own};
+#[cfg(feature = "dialogue")]
 use shuyi_ui::dialogue::preview::{DialogueFolder, DialoguePreview, PreviewGame};
 use shuyi_ui::frame::ConsoleSpec;
 use shuyi_ui::module::{Module, ModuleError};
@@ -406,6 +408,7 @@ impl<A: ActionSet, T: Debug + 'static> BasicGame<A, T> {
     /// when one changes ([`DialogueFolder`] over `folder`). Its
     /// [`modules`](Self::modules) are installed, and no debug screen: it is
     /// a writer's program. Or why a module could not be installed.
+    #[cfg(feature = "dialogue")]
     pub fn preview_game<P: PreviewGame<BasicData<A, T>>>(
         &self,
         ctx: Ctx<BasicData<A, T>>,
@@ -431,6 +434,7 @@ impl<A: ActionSet, T: Debug + 'static> BasicGame<A, T> {
     /// ([`drop_scenes`](shuyi_ui::dialogue::preview::drop_scenes)): on the
     /// web, which has no folders, `folder` is an empty layer the writer
     /// drops their scenes in.
+    #[cfg(feature = "dialogue")]
     pub fn preview_start<P: PreviewGame<BasicData<A, T>>>(
         self,
         folder: Result<Layer, String>,
@@ -456,7 +460,7 @@ impl<A: ActionSet, T: Debug + 'static> BasicGame<A, T> {
     /// # Panics
     ///
     /// As [`harness`](Self::harness).
-    #[cfg(any(test, feature = "harness"))]
+    #[cfg(all(any(test, feature = "harness"), feature = "dialogue"))]
     pub fn preview_harness<P: PreviewGame<BasicData<A, T>>>(
         &self,
         folder: Layer,
@@ -513,7 +517,7 @@ impl<A: ActionSet, T: Debug + 'static> BasicGame<A, T> {
 
 /// The dialogue preview's hook for the system's events: the `.dlg` files
 /// of a drop join its folder ([`drop_scenes`](shuyi_ui::dialogue::preview::drop_scenes)).
-#[cfg(feature = "std")]
+#[cfg(all(feature = "std", feature = "dialogue"))]
 fn dropped_scenes<A: ActionSet, T: Debug + 'static>(
     game: &mut Game<BasicData<A, T>>,
     event: crate::SystemEvent,

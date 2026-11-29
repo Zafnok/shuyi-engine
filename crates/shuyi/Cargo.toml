@@ -12,7 +12,18 @@ repository.workspace = true
 # in `API_CRATES` (crates/xtask/src/api.rs), which a test holds this
 # list to (ticket 2872). `--cfg docsrs` labels each item with them.
 [package.metadata.docs.rs]
-features = ["std", "app", "schema", "script", "net", "system-languages"]
+features = [
+    "std",
+    "app",
+    "schema",
+    "script",
+    "net",
+    "system-languages",
+    "grid",
+    "dialogue",
+    "cinematic",
+    "bots",
+]
 rustdoc-args = ["--cfg", "docsrs"]
 targets = ["x86_64-unknown-linux-gnu"]
 
@@ -25,9 +36,11 @@ workspace = true
 # joins the frame loop, its line in `enabled_modules` (ADR-0009 §6). `cargo xtask
 # check-modules` fails on a feature with no catalog row. `std` and `app` are
 # the default engine's, no modules: a game on a device with neither, such as
-# the Playdate, turns the default features off (ADR-0062).
+# the Playdate, turns the default features off (ADR-0062). So are the
+# default engine's kits, `grid`, `dialogue`, `cinematic` and `bots`, on by
+# default (ADR-0173).
 [features]
-default = ["std", "app", "system-languages"]
+default = ["std", "app", "system-languages", "grid", "dialogue", "cinematic", "bots"]
 std = ["shuyi-core/std", "shuyi-assets/std", "shuyi-ui/std", "shuyi-platform/std"]
 app = ["std", "dep:shuyi-app"]
 # `system-languages`: the macroquad backend reads the system's preferred
@@ -36,6 +49,24 @@ app = ["std", "dep:shuyi-app"]
 # turns it off with `default-features = false` and `features = ["std",
 # "app"]`, and then starts in its source language until the player picks.
 system-languages = ["app", "shuyi-app?/system-languages"]
+# The default engine's kits (ADR-0173), parts of the default crates that
+# some kinds of game don't use, each on by default and each without `std`.
+# A game that turns the default features off names the kits it uses; a build
+# without one compiles less, and nothing else changes.
+# `grid`: the tactics kit's grid map (`ui::grid`) and the prelude's `grid`
+# domain.
+grid = ["shuyi-ui/grid", "shuyi-platform/grid"]
+# `dialogue`: a `.dlg` scene played one text box at a time (`ui::dialogue`)
+# and the writer's dialogue preview (`BasicGame::preview_start`,
+# `run_dialogue_preview`).
+dialogue = ["shuyi-ui/dialogue", "shuyi-platform/dialogue", "shuyi-app?/dialogue"]
+# `cinematic`: a timeline of shots drawn from the time alone
+# (`ui::cinematic`) and the debug screens' scene camera.
+cinematic = ["shuyi-ui/cinematic"]
+# `bots`: the bots that play a turn game, plan, play tests and balance a
+# stage (`core::bots`), the threat areas (`core::threat`), and their items
+# in the preludes.
+bots = ["shuyi-core/bots", "shuyi-platform/bots"]
 # `schema`: the engine's types describe their shapes with `schemars`
 # (ADR-0084 §2), for a game's tools: a game's `tools` feature turns it on,
 # and a shipped game builds no schema.

@@ -48,7 +48,7 @@ use shuyi_assets::voice::ClipVariant;
 
 #[cfg(doc)]
 use crate::GameData;
-use crate::cinematic::millis;
+use crate::ease::millis;
 use crate::input::frame_seconds;
 use alloc::collections::{BTreeMap, BTreeSet};
 use shuyi_core::Tween;

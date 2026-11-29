@@ -213,6 +213,7 @@ mod window;
 
 use core::fmt::Debug;
 use std::borrow::Cow;
+#[cfg(feature = "dialogue")]
 use std::path::Path;
 
 use macroquad::prelude::*;
@@ -222,6 +223,7 @@ use shuyi_assets::keymap::ActionSet;
 use shuyi_platform::{App, BasicGame, FrameOutcome, Millis, Platform, Start, TextInput};
 use shuyi_ui::GameData;
 use shuyi_ui::basic::{BasicData, FONT_PNG};
+#[cfg(feature = "dialogue")]
 use shuyi_ui::dialogue::preview::PreviewGame;
 use shuyi_ui::frame::ConsoleSpec;
 use shuyi_ui::log::{LogFilter, LogLine};
@@ -950,7 +952,9 @@ fn lay_page<A: ActionSet, T: Debug + 'static>(
 /// on the page.
 ///
 /// A visual novel hands its writer a second binary of one call:
-/// `run_dialogue_preview(game(), Path::new("scenes"), MyPreview)`.
+/// `run_dialogue_preview(game(), Path::new("scenes"), MyPreview)`. With the
+/// `dialogue` feature, on by default.
+#[cfg(feature = "dialogue")]
 pub fn run_dialogue_preview<A, T, P>(game: BasicGame<A, T>, folder: &Path, preview: P)
 where
     A: ActionSet,
@@ -964,11 +968,12 @@ where
 }
 
 /// The name of the layer a dialogue preview reads its folder into.
+#[cfg(feature = "dialogue")]
 const PREVIEW_LAYER: &str = "scenes";
 
 /// The folder at `path`, read to be watched in every build, or why it
 /// can't be read.
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(all(feature = "dialogue", not(target_arch = "wasm32")))]
 fn preview_folder(path: &Path) -> Result<Layer, String> {
     let limit = u64::try_from(shuyi_assets::format::DEFAULT_MAX_BYTES).unwrap_or(u64::MAX);
     read_watched_folder(path, PREVIEW_LAYER, limit).map_err(|e| e.to_string())
@@ -976,7 +981,7 @@ fn preview_folder(path: &Path) -> Result<Layer, String> {
 
 /// On the web, which has no folders: an empty layer, which the files the
 /// writer drops on the page join.
-#[cfg(target_arch = "wasm32")]
+#[cfg(all(feature = "dialogue", target_arch = "wasm32"))]
 fn preview_folder(_: &Path) -> Result<Layer, String> {
     Layer::owned(PREVIEW_LAYER.to_owned(), std::collections::BTreeMap::new())
         .map_err(|e| e.to_string())

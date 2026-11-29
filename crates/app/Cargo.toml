@@ -14,7 +14,7 @@ repository.workspace = true
 # Not `in-house-sound`, which the API gate leaves out too: its
 # dependencies need the root's patch (ADR-0075).
 [package.metadata.docs.rs]
-features = ["link", "capture", "sound-probe", "system-languages"]
+features = ["link", "capture", "sound-probe", "system-languages", "dialogue"]
 rustdoc-args = ["--cfg", "docsrs"]
 targets = ["x86_64-unknown-linux-gnu"]
 
@@ -46,7 +46,13 @@ todo = "warn"
 print_stdout = "warn"
 
 [features]
-default = ["system-languages"]
+default = ["system-languages", "dialogue"]
+# `dialogue`: `run_dialogue_preview`, the writer's dialogue preview in a
+# window, over `shuyi-ui`'s and `shuyi-platform`'s `dialogue` kit (ADR-0173).
+# On by default; `shuyi` turns it on with its own `dialogue`. Off, the backend
+# builds none of the dialogue kit, so a game that drops the kit doesn't get
+# it back through the backend.
+dialogue = ["shuyi-ui/dialogue", "shuyi-platform/dialogue"]
 # `system-languages`: the system's preferred languages on Windows, macOS and
 # Linux, read with `sys-locale` (ticket 2349), so a new player starts in the
 # system's language when the game has it (`FirstLanguage::System`). On by
@@ -82,11 +88,12 @@ in-house-sound = ["dep:shuyi-sound", "dep:shuyi-sound-out"]
 
 [dependencies]
 shuyi-assets = { workspace = true, features = ["default"] }
-shuyi-ui = { workspace = true, features = ["default"] }
-# The platform boundary this crate implements, and the `App` it drives;
-# `heap` for its heap snapshots, the counter's rows as `heap::snapshot`
-# reads them.
-shuyi-platform = { workspace = true, features = ["default", "heap"] }
+# The UI and the platform boundary this crate implements, and the `App` it
+# drives, with `std` and no kit: a game's own features choose those
+# (ADR-0173); `heap` for its heap snapshots, the counter's rows as
+# `heap::snapshot` reads them.
+shuyi-ui = { workspace = true, features = ["std"] }
+shuyi-platform = { workspace = true, features = ["std", "heap"] }
 # The heap counter of every debug build (ADR-0046 §9): its `global` feature
 # is the one `#[global_allocator]`, shared with `shuyi-cli`'s.
 shuyi-alloc-count = { workspace = true, features = ["default", "global"] }

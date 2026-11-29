@@ -97,9 +97,10 @@ check that the build passed and that `Harness` shows a `harness` label,
 and write what you saw in the completion notes. If not, nothing to do:
 2005's first publish carries the metadata.
 
-**Either order with 3520:** if 3520 is done, its kit features are
-already in `API_CRATES`, so each docs.rs list reads them; if not,
-nothing to do (3520 adds them to each docs.rs list with `API_CRATES`).
+**From 3520 (done):** its kit features (`bots` in shuyi-core; `grid`,
+`dialogue`, `cinematic` in shuyi-ui; `grid`, `dialogue` and `bots` in
+shuyi-platform; the four in `shuyi`) are in `API_CRATES`, so each
+docs.rs list takes them with the rest.
 
 **Estimated size:** about 950 lines (code 700 with its tests, data 170,
 docs 80).

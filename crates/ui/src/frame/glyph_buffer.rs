@@ -1349,6 +1349,16 @@ impl GlyphBuffer {
     }
 }
 
+/// `buf`'s size in its own pixels: the width and height of its
+/// [`pixel_bounds`](GlyphBuffer::pixel_bounds).
+pub fn pixel_size(buf: &GlyphBuffer) -> (u32, u32) {
+    let px = buf.pixel_bounds();
+    (
+        u32::try_from(px.w).unwrap_or(0),
+        u32::try_from(px.h).unwrap_or(0),
+    )
+}
+
 #[cfg(test)]
 mod backdrop_tests;
 #[cfg(test)]
@@ -1833,6 +1843,12 @@ mod tests {
 
     fn over(x: i32, y: i32, w: i32, h: i32) -> Overlay {
         Overlay::new(Rect::new(x, y, w, h), RED, Layer::Over)
+    }
+
+    #[test]
+    fn a_buffers_pixel_size_is_its_pixel_bounds() {
+        assert_eq!(pixel_size(&buf(3, 2)), (24, 32));
+        assert_eq!(pixel_size(&buf(0, 0)), (0, 0));
     }
 
     #[test]

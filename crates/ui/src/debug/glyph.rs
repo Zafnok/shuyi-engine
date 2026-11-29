@@ -1,10 +1,12 @@
 //! The glyph look of the debug screens: the debug menu ([`paint`]), the
-//! glyph sampler ([`sampler`]), the scene camera ([`paint_camera`]), the
-//! Debug key's hint ([`paint_hint`]), the debug view's screen
+//! glyph sampler ([`sampler`]), the scene camera (`paint_camera`, with
+//! the `cinematic` feature), the Debug key's hint ([`paint_hint`]), the debug view's screen
 //! ([`paint_view`]) and its gizmos over the frame ([`paint_gizmos`]).
 
+#[cfg(feature = "cinematic")]
 use alloc::rc::Rc;
 
+#[cfg(feature = "cinematic")]
 use super::camera::SceneCameraView;
 use super::gizmo::{Gizmo, Gizmos};
 use super::view::DebugViewView;
@@ -13,7 +15,9 @@ use crate::ctx::{Ctx, GameData};
 use crate::frame::color::{EngineColor, Palette};
 use crate::frame::console::ConsoleSpec;
 use crate::frame::gizmo::{GizmoItem, GizmoShape, LabelText};
-use crate::frame::glyph_buffer::{BoxStyle, Cell, GlyphBuffer, Rect};
+#[cfg(feature = "cinematic")]
+use crate::frame::glyph_buffer::BoxStyle;
+use crate::frame::glyph_buffer::{Cell, GlyphBuffer, Rect};
 use crate::prelude::*;
 use crate::screens::{center_x, print_centered};
 use crate::widgets::menu;
@@ -108,11 +112,13 @@ pub fn paint_gizmos(palette: &Palette, gizmos: &Gizmos, buf: &mut GlyphBuffer) {
 }
 
 /// Left column of the scene camera's title and the lines under it.
+#[cfg(feature = "cinematic")]
 const CAMERA_LEFT: i32 = 2;
 
 /// Paints the scene camera's `view` over the whole of `buf`: the title,
 /// the zoom and the help line; the picture through the window in a frame,
 /// the caption over it and the text box over its corner.
+#[cfg(feature = "cinematic")]
 pub fn paint_camera(palette: &Palette, view: &SceneCameraView, buf: &mut GlyphBuffer) {
     let c = |e| palette.engine(e);
     let (black, text, hi) = (

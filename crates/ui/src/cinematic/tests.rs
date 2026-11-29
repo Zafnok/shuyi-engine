@@ -1,6 +1,7 @@
-//! Tests of the timeline, easing and the pan (moved from the game's
-//! cinematic tests, ticket 1113). The player plays a toy cinematic in the
-//! integration tests (`tests/it/cinematic.rs`).
+//! Tests of the timeline and the pan (moved from the game's cinematic
+//! tests, ticket 1113; easing and `millis` are tested in `ease.rs`). The
+//! player plays a toy cinematic in the integration tests
+//! (`tests/it/cinematic.rs`).
 
 use proptest::prelude::*;
 
@@ -91,15 +92,9 @@ fn seconds_are_whole_milliseconds_from_zero() {
     assert_eq!(t.at(6.0), at(1, 0.0));
     assert_eq!(t.at(10.0), at(0, 0.0));
     assert_eq!(t.at(18.0), at(1, 0.5));
-    assert_eq!(millis(1.2344), 1234);
-    assert_eq!(millis(1.2346), 1235);
-    assert_eq!(millis(0.0004), 0);
-    assert_eq!(millis(0.0006), 1);
     for bad in [-0.5, -1e9, f32::NAN, f32::INFINITY, f32::NEG_INFINITY] {
-        assert_eq!(millis(bad), 0, "{bad}");
         assert_eq!(t.at(bad), at(0, 0.0), "{bad}");
     }
-    assert_eq!(millis(f32::MAX), u64::MAX);
 }
 
 #[test]
@@ -124,23 +119,6 @@ fn a_timeline_never_divides_by_nothing() {
     let past = Timeline::new(vec![0, 2000], 1000);
     assert_eq!(past.at_ms(500), at(0, 0.25));
     assert_eq!(past.at_ms(1500), at(0, 0.25));
-}
-
-#[test]
-fn easing_is_slow_at_both_ends() {
-    let eased = |p: f32, expected: f32| {
-        let got = ease_in_out(p);
-        assert!((got - expected).abs() < 1e-6, "{p}: {got}");
-    };
-    eased(0.0, 0.0);
-    eased(0.5, 0.5);
-    eased(1.0, 1.0);
-    eased(0.25, 0.15625);
-    eased(0.75, 0.84375);
-    eased(-3.0, 0.0);
-    eased(7.0, 1.0);
-    eased(f32::NAN, 0.0);
-    eased(f32::INFINITY, 0.0);
 }
 
 proptest! {
@@ -174,15 +152,6 @@ proptest! {
         let shot = test_timeline().at(t);
         prop_assert!(shot.index < 2);
         prop_assert!((0.0..=1.0).contains(&shot.progress), "{shot:?}");
-    }
-
-    #[test]
-    fn easing_stays_between_its_ends_and_never_goes_back(a in 0f32..=1.0, b in 0f32..=1.0) {
-        let (low, high) = (a.min(b), a.max(b));
-        prop_assert!((0.0..=1.0).contains(&ease_in_out(a)));
-        prop_assert!(ease_in_out(low) <= ease_in_out(high));
-        // The same shape from both ends.
-        prop_assert!((ease_in_out(a) + ease_in_out(1.0 - a) - 1.0).abs() < 1e-5);
     }
 }
 

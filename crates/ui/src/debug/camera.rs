@@ -1,5 +1,5 @@
 //! The scene camera: a
-//! picture (a whole map, [`MapPicture`](crate::grid::MapPicture)) as a
+//! picture (a whole map, the grid kit's `grid::MapPicture`) as a
 //! backdrop behind a window of the console, panned by the pixel
 //! and zoomed in whole steps, with a caption and a text box over it. For
 //! checking by eye that a renderer keeps the scene sharp and seamless.
@@ -19,8 +19,7 @@ use crate::cinematic::PanFrame;
 use crate::ctx::{Ctx, GameData};
 use crate::frame::cinema::{self, MAX_ZOOM};
 use crate::frame::console::ConsoleSpec;
-use crate::frame::glyph_buffer::{GlyphBuffer, Rect};
-use crate::grid::picture::pixel_size;
+use crate::frame::glyph_buffer::{GlyphBuffer, Rect, pixel_size};
 use crate::input::help_keys::{cursor_keys_name, help_line, key_name};
 use crate::screen::{FrameInput, Screen, Transition};
 

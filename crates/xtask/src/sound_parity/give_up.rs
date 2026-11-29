@@ -29,21 +29,22 @@ const HISTORY: [&str; 5] = [
 /// The lines that name the chain and stay, file and text: `shuyi-app` keeps
 /// its feature, doing nothing, so a game that turned it on still builds, and
 /// the API check chooses it, so its name is held (ADR-0068 §8, ticket 2091),
-/// and docs.rs's list is the API check's (ticket 2872). CI's `sound-give-up`
-/// job allows the same lines.
+/// and docs.rs's list is the API check's (ticket 2872). The API check's
+/// lists of `shuyi-app`'s features are one name a line, so the kept line is
+/// the name alone. CI's `sound-give-up` job allows the same lines.
 pub(crate) const KEPT: [(&str, &str); 4] = [
     ("crates/app/Cargo.toml", "in-house-sound = []"),
     (
         "crates/app/Cargo.toml",
-        r#"features = ["link", "capture", "in-house-sound", "system-languages"]"#,
+        r#"features = ["link", "capture", "in-house-sound", "system-languages", "dialogue"]"#,
     ),
     (
         "crates/xtask/src/api.rs",
-        r#"        features: Features::Only(&["link", "capture", "in-house-sound", "system-languages"]),"#,
+        r#"            "in-house-sound","#,
     ),
     (
         "crates/xtask/src/api/tests.rs",
-        r#"        &["link", "capture", "in-house-sound", "system-languages"],"#,
+        r#"            "in-house-sound","#,
     ),
 ];
 

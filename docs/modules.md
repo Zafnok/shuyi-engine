@@ -12,6 +12,19 @@ and has one cargo feature per module, all off by default. `shuyi add
 modules a game has on. A module turned on joins the game through
 `shuyi::enabled_modules`, which the templates already install.
 
+The default crates hold a few **kits** that some kinds of game don't
+use: the grid map (`grid`, in `shuyi-ui`), dialogue (`dialogue`, in
+`shuyi-ui`, with `shuyi-platform`'s dialogue preview), cinematics
+(`cinematic`, in `shuyi-ui`) and the bots with their threat areas
+(`bots`, in `shuyi-core`). They are no modules: each is a cargo feature
+of its crate and of `shuyi`, **on** by default, with no crate and no
+row here
+([ADR-0173](adr/0173-the-default-engines-kits-behind-default-on-features.md)).
+A game that keeps `shuyi`'s defaults has them all. One that turns the
+defaults off names the kits it uses, `features = ["std", "app",
+"grid"]` say, and its build compiles none of the others. A new such
+part of a default crate gets its feature when it arrives.
+
 ## How to read it
 
 - A **concern** is a question every game answers one way or another. A

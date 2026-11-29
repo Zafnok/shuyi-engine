@@ -2,9 +2,16 @@
 //! ([`DebugMenuScreen`], with the game's and its modules'
 //! [`DebugEntry`]s), the glyph
 //! sampler that shows every glyph of the font and every color of the
-//! palette ([`GlyphSamplerScreen`]), the scene camera over a picture of
-//! the game's ([`SceneCameraScreen`]), and the hint that names the Debug
+//! palette ([`GlyphSamplerScreen`]), and the hint that names the Debug
 //! key ([`hint`]). Debug tools are in English only.
+//!
+#![cfg_attr(
+    feature = "cinematic",
+    doc = "With the `cinematic` feature, the scene camera over a picture of the
+game's ([`SceneCameraScreen`]): it pans as a cinematic's shot does. Its
+[`SceneCameraView`](camera::SceneCameraView) is painted by
+[`glyph::paint_camera`]."
+)]
 //!
 //! **The debug view** (ADR-0085) draws what a running game's logic sees
 //! over it, as Godot's "Visible Collision Shapes" does: each screen hands
@@ -14,19 +21,20 @@
 //! ([`Ctx::debug_view`]) are drawn over the frame in the debug tools'
 //! colours ([`glyph::paint_gizmos`]). The menu's "Debug view" entry
 //! ([`DebugViewScreen`]) turns them on and off. The grid kit's layout is
-//! the `grid` channel ([`crate::grid::debug`]).
+//! the `grid` channel (`grid::debug`).
 //!
 //! **The look is a skin**: the menu says what it shows as a
-//! [`DebugMenuView`] and [`glyph::paint`] draws it; the scene camera's
-//! [`SceneCameraView`](camera::SceneCameraView), [`glyph::paint_camera`];
-//! the debug view's screen's [`DebugViewView`](view::DebugViewView),
+//! [`DebugMenuView`] and [`glyph::paint`] draws it; the debug view's
+//! screen's [`DebugViewView`](view::DebugViewView),
 //! [`glyph::paint_view`].
 
+#[cfg(feature = "cinematic")]
 pub mod camera;
 pub mod gizmo;
 pub mod glyph;
 pub mod view;
 
+#[cfg(feature = "cinematic")]
 pub use camera::{CameraLayout, SceneCameraScreen};
 pub use gizmo::{Channel, DebugView, Gizmo, GizmoRole, Gizmos};
 pub use view::{DebugViewScreen, ViewRow};

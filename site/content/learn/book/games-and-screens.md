@@ -381,6 +381,19 @@ A feature is an optional part of a crate.
 play, kind of game, scripted rules), each with its status, and `cargo shuyi add <module>` turns one on
 in the game's `Cargo.toml` and copies its skill into `.claude/skills/`.
 
+A few parts of the default engine are for some kinds of game only, so each is a
+feature of `shuyi` too, but one that is *on* by default: the grid map (`grid`),
+dialogue and its preview (`dialogue`), cinematics (`cinematic`) and the bots that
+play and balance a turn game (`bots`). A game that keeps `shuyi`'s default features
+has them all, and needs to know nothing more. A game that doesn't use one, a puzzle
+game in real time with no map, say, turns the defaults off and names what it keeps:
+
+```toml
+shuyi = { version = "0.1", default-features = false, features = ["std", "app", "system-languages", "dialogue"] }
+```
+
+Its build then compiles none of the other kits, and their names stay out of its docs.
+
 A game installs the modules it turned on once, with `.modules(shuyi::enabled_modules)`
 on its `BasicGame`, so turning one on needs no change to its code. A module joins the
 running game with hooks of its own, functions the engine calls at set moments, and

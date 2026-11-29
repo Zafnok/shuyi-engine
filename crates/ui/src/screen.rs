@@ -134,7 +134,7 @@ pub trait Screen<G: GameData> {
     /// Hands in what the debug view shows of this screen (ADR-0085): its
     /// gizmos, each in its channel, in console pixels, built from `self`
     /// and `ctx` alone, so looking changes nothing. A channel's helper
-    /// (the grid kit's [`layout_gizmos`](crate::grid::debug::layout_gizmos))
+    /// (the grid kit's `grid::debug::layout_gizmos`)
     /// does the work. Called after [`draw`](Self::draw) on every screen
     /// drawn, bottom up, only while debug tools are on
     /// ([`Ctx::debug_tools`]). Does nothing unless the screen has

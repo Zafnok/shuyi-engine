@@ -3,36 +3,46 @@
 //! integers ([`ease`]: [`Ease`], [`Tween`], [`Lerp`]), the simulation traits (turns, [`TurnRules`], and fixed
 //! steps in time, [`tick`]: [`TickSim`], its input, its records and their
 //! [`replay`](tick::replay)), a toy one for the engine's tests (`toy`, with
-//! the `toy` feature) and the tactics kit (a square grid, paths over it, the tiles each piece can
-//! strike and the danger at a tile ([`threat`]), turns and their history,
-//! and bots that play a game to its end), a hash of a state that replays
+//! the `toy` feature) and the tactics kit (a square grid, paths over it,
+//! turns and their history, and with the `bots` feature the tiles each
+//! piece can strike, the danger at a tile and bots that play a game to its
+//! end), a hash of a state that replays
 //! compare, the stamp of what made a record or a save ([`made`]), the
 //! version every [`save`] names, and what text and stories need below the
 //! assets: character ids and the `{token}` splitter.
 //!
-//! The bots ([`bots`]: [`Sides`], [`Bot`], [`RandomBot`], [`play`] and
-//! [`play_observed`] at the crate's root) and their modules:
+//! **The `bots` feature**, on by default (ADR-0173): the bots and the
+//! threat areas. A game whose rules need no bot turns it off, and its
+//! build compiles neither module.
 //!
-//! - [`bots::determinize`]: the copy a bot that plans sees and how it
-//!   scores one, [`Determinize`] and [`Evaluate`], at the root;
-//! - [`bots::rollout`]: a rollout bot, [`Rollout`], [`RolloutSettings`],
-//!   [`RolloutSearch`], [`Horizon`], [`Order`], [`Unordered`] and
-//!   [`Playout`], at the root;
-//! - [`bots::plan`]: a turn planner that plans its side's whole turn,
-//!   [`TurnPlan`], [`PlanSettings`] and [`PlanSearch`], at the root;
-//! - [`bots::order`]: the few candidates such a bot tries first, in
-//!   ranked groups, [`ranked_order`] and [`Ranked`], at the root (for grid
-//!   games, [`TacticsOrder`] and [`OrderHooks`] in [`threat`]);
-//! - [`bots::weigh`]: weighted features and personas as data,
-//!   [`Weights`], [`Weighted`], [`Persona`] and [`UnknownFeature`], at the
-//!   root;
-//! - [`bots::playtest`]: a playtest runner that checks how often each of
-//!   several bots succeeds; its items stay in [`bots::playtest`]
-//!   (`run` and `judge` are too plain a name for the root);
-//! - [`bots::balance`]: an autobalance search whose [`Knob`]s change a
-//!   stage until each bot lands in its band, [`autobalance`],
-//!   [`autobalance_by`], [`BalanceSettings`], [`Balanced`] and [`Stop`],
-//!   at the root.
+#![cfg_attr(
+    feature = "bots",
+    doc = r"The tiles each piece can strike and the danger at a tile are
+[`threat`]. The bots ([`bots`]: [`Sides`], [`Bot`], [`RandomBot`], [`play`] and
+[`play_observed`] at the crate's root) and their modules:
+
+- [`bots::determinize`]: the copy a bot that plans sees and how it
+  scores one, [`Determinize`] and [`Evaluate`], at the root;
+- [`bots::rollout`]: a rollout bot, [`Rollout`], [`RolloutSettings`],
+  [`RolloutSearch`], [`Horizon`], [`Order`], [`Unordered`] and
+  [`Playout`], at the root;
+- [`bots::plan`]: a turn planner that plans its side's whole turn,
+  [`TurnPlan`], [`PlanSettings`] and [`PlanSearch`], at the root;
+- [`bots::order`]: the few candidates such a bot tries first, in
+  ranked groups, [`ranked_order`] and [`Ranked`], at the root (for grid
+  games, [`TacticsOrder`] and [`OrderHooks`] in [`threat`]);
+- [`bots::weigh`]: weighted features and personas as data,
+  [`Weights`], [`Weighted`], [`Persona`] and [`UnknownFeature`], at the
+  root;
+- [`bots::playtest`]: a playtest runner that checks how often each of
+  several bots succeeds; its items stay in [`bots::playtest`]
+  (`run` and `judge` are too plain a name for the root);
+- [`bots::balance`]: an autobalance search whose [`Knob`]s change a
+  stage until each bot lands in its band, [`autobalance`],
+  [`autobalance_by`], [`BalanceSettings`], [`Balanced`] and [`Stop`],
+  at the root.
+"
+)]
 //!
 //! The level solver ([`search`]: [`solve`], a [`Solver`] stepped in
 //! slices, its [`Limits`], [`Solve`] and [`SolveError`], at the root): a
@@ -49,6 +59,7 @@
 
 extern crate alloc;
 
+#[cfg(feature = "bots")]
 pub mod bots;
 pub mod character;
 pub mod ease;
@@ -61,6 +72,7 @@ pub mod rng;
 pub mod save;
 pub mod search;
 pub mod text;
+#[cfg(feature = "bots")]
 pub mod threat;
 pub mod tick;
 pub mod timer;
@@ -68,6 +80,7 @@ pub mod timer;
 pub mod toy;
 pub mod turn;
 
+#[cfg(feature = "bots")]
 pub use bots::{
     BalanceSettings, Balanced, Bot, Determinize, Evaluate, Horizon, Knob, Order, Persona,
     PlanSearch, PlanSettings, PlayError, Playout, RandomBot, Ranked, Report, Rollout,
@@ -85,6 +98,7 @@ pub use rng::{Bag, RandomSource, ScriptedRng, SimRng};
 pub use save::{SaveFormat, SaveHeader};
 pub use search::{Limits, Solve, SolveError, Solver, solve};
 pub use text::{Part, split_tokens};
+#[cfg(feature = "bots")]
 pub use threat::{
     Danger, GoalDistance, OrderHooks, Ranges, Strike, TacticsOrder, Threat, Threats, strike_area,
     strike_area_from,
@@ -98,18 +112,23 @@ pub use turn::TurnRules;
 /// writes `shuyi::core::prelude`): the RNG, the turn and step traits, the
 /// step's input, record and [`tick`] module (for [`tick::replay`]), the
 /// timers, the grid's positions and paths, the ease and tween types, a
-/// state's hash and a save's header, the bots that play a turn game and
-/// the level solver that proves a level winnable (the playtest runner and the autobalance search are in
+/// state's hash and a save's header, the bots that play a turn game (with
+/// the `bots` feature) and the level solver that proves a level winnable
+/// (the playtest runner and the autobalance search are in
 /// `shuyi::prelude::test`). A game's code names nothing deeper than a
 /// prelude but the paths `cargo xtask check-imports` allows
 /// (`tools/imports.ron`).
 pub mod prelude {
     pub use crate::tick;
     pub use crate::{
-        ActionId, Bag, Bot, ContentHash, Countdown, Determinize, Dir, Ease, Every, Family, Grid,
-        History, Horizon, Limits, Made, PlayError, Pos, RandomBot, RandomSource, Reach, Report,
-        Rollout, RolloutSettings, SaveFormat, SaveHeader, ScriptedRng, SeatInput, Sides, SimRng,
+        ActionId, Bag, ContentHash, Countdown, Dir, Ease, Every, Family, Grid, History, Limits,
+        Made, Pos, RandomSource, Reach, SaveFormat, SaveHeader, ScriptedRng, SeatInput, SimRng,
         Solve, SolveError, Solver, StateHash, TerrainId, TickInput, TickRecord, TickSim, TurnRules,
-        Tween, Unordered, flow_field, play, reachable, solve, state_hash,
+        Tween, flow_field, reachable, solve, state_hash,
+    };
+    #[cfg(feature = "bots")]
+    pub use crate::{
+        Bot, Determinize, Horizon, PlayError, RandomBot, Report, Rollout, RolloutSettings, Sides,
+        Unordered, play,
     };
 }

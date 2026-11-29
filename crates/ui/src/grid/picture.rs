@@ -1,6 +1,6 @@
 //! A whole grid map painted once into a buffer just big enough, to pan
-//! over: a cinematic's backdrop ([`Pan`](crate::cinematic::Pan))
-//! or the scene camera's ([`debug::camera`](crate::debug::camera)).
+//! over: a cinematic's backdrop (`cinematic::Pan`) or the scene camera's
+//! (`debug::SceneCameraScreen`).
 
 use alloc::rc::Rc;
 
@@ -88,14 +88,10 @@ impl MapPicture {
     }
 }
 
-/// `buf`'s size in its own pixels.
-pub fn pixel_size(buf: &GlyphBuffer) -> (u32, u32) {
-    let px = buf.pixel_bounds();
-    (
-        u32::try_from(px.w).unwrap_or(0),
-        u32::try_from(px.h).unwrap_or(0),
-    )
-}
+/// A frame's size in its own pixels, kept at its first path: it lives in
+/// [`crate::frame::glyph_buffer`], which a build without the grid kit has
+/// too.
+pub use crate::frame::glyph_buffer::pixel_size;
 
 #[cfg(test)]
 mod tests {

@@ -12,7 +12,7 @@ repository.workspace = true
 # in `API_CRATES` (crates/xtask/src/api.rs), which a test holds this
 # list to (ticket 2872). `--cfg docsrs` labels each item with them.
 [package.metadata.docs.rs]
-features = ["std", "schema", "toy"]
+features = ["std", "schema", "toy", "bots"]
 rustdoc-args = ["--cfg", "docsrs"]
 targets = ["x86_64-unknown-linux-gnu"]
 
@@ -22,8 +22,13 @@ workspace = true
 # `std` is on by default; without it the crate builds with `no_std` +
 # `alloc` (for the Playdate, game ADR-0070 §3).
 [features]
-default = ["std"]
+default = ["std", "bots"]
 std = ["serde/std"]
+# `bots`: the bots that play a turn game to its end, plan, play tests and
+# balance a stage (`bots`), and the tiles a piece can strike and the danger
+# at a tile (`threat`), whose command order is a planning bot's. On by
+# default; a game whose rules need no bot turns it off (ADR-0173).
+bots = []
 # JSON schemas of the playtest report and its checks, for the tool
 # contract (`shuyi-cli`).
 schema = ["dep:schemars"]
@@ -36,8 +41,9 @@ serde.workspace = true
 schemars = { version = "1", optional = true, default-features = false, features = ["derive"] }
 
 [dev-dependencies]
-# The toy tick simulation, for the golden table in tests/.
-shuyi-core = { path = ".", default-features = false, features = ["toy"] }
+# The toy tick simulation, for the golden table in tests/, and the bots,
+# whose tests run with or without `std`.
+shuyi-core = { path = ".", default-features = false, features = ["toy", "bots"] }
 # The golden tables (a dev-dependency cycle Cargo allows: the integration
 # tests see one `shuyi-core`). Without `std`, so the run without it stays
 # so.
