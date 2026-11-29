@@ -5,10 +5,10 @@ type: bug
 milestone: MVP
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
-status: todo
+status: done
 blocked_by: []
 nick_input: none
-completed:
+completed: 2026-11-28
 ---
 
 # 3458 — trim-targets --merged never empties a worktree whose branch has no commits of its own
@@ -89,14 +89,14 @@ None.
 
 ## Acceptance criteria
 
-- [ ] A worktree on a branch with no commits of its own keeps its
+- [x] A worktree on a branch with no commits of its own keeps its
       `target/` under `--merged`, without asking `gh`.
-- [ ] A worktree on a branch with commits that are on `base` is still
+- [x] A worktree on a branch with commits that are on `base` is still
       emptied.
-- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
-- [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
-- [ ] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).
-- [ ] All gates in the `run-gates` skill pass.
+- [x] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [x] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
+- [x] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -105,5 +105,34 @@ None.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done,
-deviations, follow-up tickets created, notes for Nick.)*
+- `worktrees::trim::merged` now asks first whether the branch has commits
+  of its own. The rule (in its doc comment): the reflog's oldest entry,
+  when it is the creation (`branch: Created from …`), is the commit the
+  branch was made at. A tip still at that commit is never merged, and
+  `gh` isn't asked. A tip that moved on is merged as before: an ancestor
+  of `base`, or the head of a merged pull request. When the reflog
+  doesn't reach the creation (expired, a clone's, cut short), an ancestor
+  of `base` can't be told from a fresh branch, so only a merged pull
+  request counts. A rename keeps the creation entry (checked), so the
+  `work-ticket` skill's `git branch -m` doesn't lose it.
+- Tests (`trim/tests.rs`): `a_branch_with_no_commit_of_its_own_is_never_merged`
+  (a fresh branch kept, with no `gh` note; a branch whose commit was
+  fast-forwarded into `main` emptied; a fresh branch with its reflog
+  expired kept). The run test's `merged` worktree had no commit of its
+  own, the very case this ticket fixes: it now commits and is
+  fast-forwarded into `main`, and is still emptied.
+- `cargo xtask trim-targets --merged --dry-run` on Nick's machine: the
+  worktrees it would still empty are the ones whose branches moved on.
+- Deviation: also updated `--merged` in `cargo xtask trim-targets`'s help
+  (`crates/xtask/src/main.rs`) and the `run-gates` skill's line, which
+  said the same thing.
+- Game search: `gh search code --repo Zafnok/visions-of-shuyi 'trim-targets
+  --merged'` finds only game#1274 (open), its friction sweep and audit
+  rows: no game code runs it yet.
+
+Behaviour: shuyi-cli: `trim-targets --merged` no longer empties the `target/` of a worktree whose branch has no commit of its own (a fresh branch made from `base`), nor, when the branch's reflog is gone, of one that is only an ancestor of `base` with no merged pull request.
+No break: no public API, format or golden value changed.
+Book: none, no public API changed (`Options::merged` keeps its meaning and type) and the book has no chapter on `trim-targets`.
+Skills: `skills/shuyi-worktrees/SKILL.md` step 4 updated.
+Game: game#1274 adopts it (it replaces the game's `clean-merged-targets` with `trim-targets --merged`).
+Follow-ups: none
