@@ -168,13 +168,12 @@ None.
   job. The 256 cases a test stay. Run the block once on wasm32 and
   natively with the seed before pushing (a seed that fails today is a
   bug to fix or a ticket to write, never a seed to swap).
-  **Either order with 2020:** if 2020 is done, its fuzz job searches
-  these formats at random already (2203's features are in its `fuzz`
-  list); point the comment at its `fuzz-regressions/formats/` folder,
-  where a crash it finds is kept, and add a line to its ADR that the
-  property tests run on a fixed seed. If not, the comment names 2020 and
-  its future `fuzz-regressions/formats/` folder, and nothing more (2020's
-  ADR says the property tests run on a fixed seed).
+  2020 is done (#685): its fuzz job searches these formats at random
+  already. Point the comment at
+  `crates/assets/tests/fuzz-regressions/formats/`, where a crash it
+  finds is kept, and add a line to 2020's ADR that the property tests
+  run on a fixed seed. The pack's and the script's weekly fuzzing is
+  3552's, which this doesn't touch.
 - **(c) LF everywhere, and a check of it:**
   - one test helper, `shuyi_assets::golden::assert_lf(what: &str, text:
     &str)`, under the existing `golden` feature (test support the other
