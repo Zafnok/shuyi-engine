@@ -295,6 +295,12 @@ jobs:
             echo "::error::install.sh failed, but not on the source's plain HTTP"
             exit 1
           fi
+      # The archive and SHA256SUMS come from one source, so their sums can't
+      # catch both replaced after a redirect to plain HTTP: no redirect may
+      # leave HTTPS.
+      - name: The POSIX script refuses a redirect to plain HTTP
+        if: runner.os == 'Linux'
+        run: bash scripts/install-redirect-test.sh "$GITHUB_WORKSPACE/site/static/install.sh" "$VERSION"
       - name: The POSIX script installs the published Release
         if: runner.os != 'Windows' && env.DRAFT != 'true'
         run: |

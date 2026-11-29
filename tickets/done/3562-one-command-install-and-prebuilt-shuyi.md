@@ -267,6 +267,15 @@ Done on 2026-11-28.
   docs_rs_list_is_its_entry`). Added to `crates/assets/Cargo.toml`'s
   `[package.metadata.docs.rs]`, the list that follows the entry.
 
+**From the PR's review:** the scripts read HTTPS only, redirects
+included (curl's `--proto`, which limits redirects too, and
+`--proto-redir`; PowerShell's final address checked; no `wget`), held
+by `binaries.yml`'s plain-HTTP steps and `scripts/install-redirect-test.sh`
+(a local HTTPS server redirecting to plain HTTP: the script must fail and
+never reach it). A failed Windows copy keeps the installed `shuyi.exe`,
+held by a step that locks the staging file. A caller's tag picks the
+commit that is built and the Release; the PATH lines follow the shell.
+
 **The Out's follow-ups:** 3581, a game pinned to a released engine runs
 the prebuilt `shuyi` as its MCP server. The package managers (Homebrew,
 winget, Scoop): No ticket: Nick hasn't asked for one, and each would be

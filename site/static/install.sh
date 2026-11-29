@@ -60,10 +60,11 @@ while [ $# -gt 0 ]; do
 done
 version="${version#v}"
 
-# Downloads $1 to the file $2, over HTTPS only, redirects included: curl
-# follows a redirect to plain HTTP unless --proto-redir says otherwise, and
-# wget has no such switch (its --https-only is for recursive downloads),
-# so only curl, which the one-liner runs this with anyway.
+# Downloads $1 to the file $2, over HTTPS only, redirects included: curl's
+# --proto limits the redirects too, and --proto-redir says so again; wget
+# has no such switch (its --https-only is for recursive downloads), so only
+# curl, which the one-liner runs this with anyway.
+# scripts/install-redirect-test.sh holds it (CI's binaries.yml).
 fetch() {
   curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL "$1" -o "$2"
 }
