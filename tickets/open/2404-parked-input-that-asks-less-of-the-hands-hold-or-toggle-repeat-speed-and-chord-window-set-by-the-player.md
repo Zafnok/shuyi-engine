@@ -1,11 +1,12 @@
 ---
 id: "2404"
-title: "Parked: Input that asks less of the hands: hold or toggle per action, and the repeat speed and the chord window set by the player"
+title: "Input that asks less of the hands: hold or toggle per action, and the repeat speed and the chord window set by the player"
 type: feature
 milestone: "Engine: accessibility"
+tier: 2
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
-status: blocked
+status: todo
 blocked_by: ["3042"]
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 2404 — Hold or toggle, repeat speed and chord window for the player
 
-> **Parked** (Nick, 2026-10-14: "document the parked (i.e. after MVP/parity) tickets for networking, styles for later"): the game doesn't ask for it, so this waits until after the engine reaches parity with the game (the MVP in `docs/ROADMAP.md`). Nobody starts it until Nick unparks it. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): accessibility moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 

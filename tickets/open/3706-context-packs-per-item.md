@@ -1,0 +1,98 @@
+---
+id: "3706"
+title: "shuyi work context builds a budgeted pack for one item, and an item whose pack can't fit must be split"
+type: feature
+milestone: "Engine: studio"
+tier: 2
+model: opus-5.5 / gpt-6.1-sol
+effort: high
+status: todo
+blocked_by: ["3705", "3513"]
+nick_input: none
+completed:
+---
+
+# 3706 — Context packs
+
+## Context
+
+Nick's answers of 2026-11-28 (`docs/decisions.md`, *the north star*)
+shape this ticket, and where its text below says otherwise they win:
+
+- **The studio is for games, not for the engine.** It is for every game
+  made with Shuyi, and Nick tries it first on Visions of Shuyi's work.
+  The engine's own ticket tools (3564–3573) are separate repository
+  work.
+- **Harnesses first, at tier 2.** It rides on the agent tools people
+  already use (Claude Code, Codex, Cursor), through skills, MCP, and
+  plugins and mods that change the harness's own UI and behaviour
+  (3721). A Shuyi app of our own, Shuyi Studio (a working name), is the
+  tier 3 north star (3718).
+- **Four control levels:** `engineer`, `designer`, `director` (approves
+  the vision at milestones, not each feel choice) and `one-shot`.
+- **The floor**, at every level: money, accounts, publishing, licenses,
+  and anything that leaves the machine (an upload, a push, a message).
+- **Rule 1 holds per worker:** each worker works one ticket or item, one
+  branch, one PR; one chat may conduct several at once, up to the
+  user's agent count.
+- **No token budget to ask about:** the runs use Nick's subscription.
+
+An engine ticket starts with about 50k tokens of reading (3513). A
+worker given a pack instead gets what its item needs and the decisions
+that bind it (Cognition's point: sub-agents need the decisions, not only
+the task). If the pack can't fit its budget, the item is too big; that
+rule is what keeps a worker from ever needing compaction.
+
+## Nick input
+
+None.
+
+## Scope
+
+**In:**
+- `shuyi work context <item> --budget BYTES [--since DIGEST]`: the item
+  and its acceptance; standing rules; the decisions governing its paths
+  (3516's `Governs:` for the engine, `decisions/` for a game); the
+  footprint's files as outlines (items and line ranges, from the rustdoc
+  index `crates/xtask/src/rustdoc_index.rs` builds, or plain line counts
+  for other files); `shuyi docs` hits at the pinned revision; the last
+  journal events on its resources; a closing block restating the goal,
+  the acceptance and the standing rules. Each section has a digest and a
+  ref to its whole.
+- Over budget: an error naming each section's size and "split the item".
+- The `work-ticket` skill, §0 and §1: with the studio present, the pack
+  replaces the reading list; 3513's budget caps the pack's fixed part.
+
+**Out (do not do):**
+- Running workers: 3708.
+
+**Estimated size:** about 1,200 lines (code 550, tests 450, docs 200).
+
+**Split:** past 1,000 lines, split off the outlines into a new ticket and
+list footprint paths only.
+
+## Implementation steps
+
+1. The pack as a pure function of gathered inputs, with a fixed section
+   order and a cut order.
+2. The gatherers in the CLI.
+3. Docs and the skill.
+
+## Acceptance criteria
+
+- [ ] A pack for an open engine ticket fits 24,576 bytes and holds its
+      standing rules and governing decisions.
+- [ ] A pack whose fixed sections exceed the budget fails, naming each
+      section's size.
+- [ ] `--since` returns only changed sections.
+- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
+- [ ] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).
+- [ ] All gates in the `run-gates` skill pass.
+
+## Tests required
+
+- Unit: the cut order; the over-budget error; `--since`.
+- Snapshot: a pack for a fixed item.
+
+## Completion notes

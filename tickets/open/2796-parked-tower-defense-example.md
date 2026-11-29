@@ -1,11 +1,12 @@
 ---
 id: "2796"
-title: "Parked: A tower-defense example on the grid: waves as data, creeps on flow fields, towers placed by pointer that may not seal the path, and targeting rules"
+title: "A tower-defense example on the grid: waves as data, creeps on flow fields, towers placed by pointer that may not seal the path, and targeting rules"
 type: feature
 milestone: "Engine: examples"
+tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: blocked
+status: todo
 blocked_by: ["2776"]
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 2796 — A tower-defense example on the grid
 
-> **Parked** (Nick, 2026-10-20: real-time work waits "until visions of shuyi is complete since it's the first game I want to be launched with the engine", and a gallery of small games is one of the three kinds of game he added that wait for the launch): Visions of Shuyi, a turn game, needs no tower defense. Nobody starts it until Nick unparks it. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): genre packs moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 

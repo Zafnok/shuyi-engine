@@ -1,0 +1,114 @@
+---
+id: "3704"
+title: "shuyi work land is a local merge queue: rebase, renumber what was taken, regenerate indexes, re-bless mechanical goldens, run the item's checks, then merge"
+type: feature
+milestone: "Engine: studio"
+tier: 2
+model: opus-5.5 / gpt-6.1-sol
+effort: high
+status: todo
+blocked_by: ["3703", "3564"]
+nick_input: none
+completed:
+---
+
+# 3704 — The local merge queue
+
+## Context
+
+Nick's answers of 2026-11-28 (`docs/decisions.md`, *the north star*)
+shape this ticket, and where its text below says otherwise they win:
+
+- **The studio is for games, not for the engine.** It is for every game
+  made with Shuyi, and Nick tries it first on Visions of Shuyi's work.
+  The engine's own ticket tools (3564–3573) are separate repository
+  work.
+- **Harnesses first, at tier 2.** It rides on the agent tools people
+  already use (Claude Code, Codex, Cursor), through skills, MCP, and
+  plugins and mods that change the harness's own UI and behaviour
+  (3721). A Shuyi app of our own, Shuyi Studio (a working name), is the
+  tier 3 north star (3718).
+- **Four control levels:** `engineer`, `designer`, `director` (approves
+  the vision at milestones, not each feel choice) and `one-shot`.
+- **The floor**, at every level: money, accounts, publishing, licenses,
+  and anything that leaves the machine (an upload, a push, a message).
+- **Rule 1 holds per worker:** each worker works one ticket or item, one
+  branch, one PR; one chat may conduct several at once, up to the
+  user's agent count.
+- **No token budget to ask about:** the runs use Nick's subscription.
+
+Today each PR goes green against its own snapshot of `main`; pinned
+goldens and versions are re-blessed by hand after each merge of `main`
+(158 of 478 PRs had one). A queue that lands one item at a time, tests
+the result and does the mechanical fixes itself removes that work. The
+core's determinism makes the fixes mechanical when the only conflict is
+a pinned value. Golden replays are the semantic-conflict check: two items
+that pass alone but move a replay together have interacted.
+
+## Nick input
+
+None.
+
+## Scope
+
+**In:**
+- `shuyi work land <item>`: one lander at a time (a lock in the store);
+  rebase on `origin/main`; renumber an id or ADR number that `main` took
+  without a reservation; **assign** the contract and pack versions: an
+  item whose schemas break a client gets `main`'s `VERSION` plus one and
+  its `versions.json` line, as ADR-0150's gate requires, and an item that
+  doesn't keeps `main`'s (the steps the `work-ticket` skill does by hand:
+  the constant, the `versions.json` entry, an ADR file and its links);
+  regenerate the indexes that have a generator (3514's marks, 3516's
+  index when they exist); re-bless golden sets marked `mechanical` in
+  `tools/resources.ron` with their regenerate command; run the item's
+  checks (the engine: `cargo xtask gates --fast` plus the touched
+  crates' tests; a game: `shuyi check` and its golden replays); then
+  push for the PR (the engine) or merge locally (a game without a
+  remote). A replay or scene golden that moves is never re-blessed: the
+  item fails, with the diff.
+- A `mechanical` flag and a `regenerate` command per golden resource.
+- Journal events for each step.
+
+**Out (do not do):**
+- GitHub's merge queue (a repository setting: Nick's call, not this
+  ticket's).
+- Testing two items together before either lands: a follow-up once
+  single landing holds.
+
+**Estimated size:** about 1,400 lines (code 650, tests 550, docs 200).
+
+**Split:** past 1,000 lines, split off the renumbering into a new ticket.
+
+## Implementation steps
+
+1. The lock and the step list as a pure function in `shuyi-work`
+   (`land_steps(item, main, resources) -> Vec<Step>`), run by the CLI.
+2. Renumbering, from the rules in the `work-ticket` skill.
+3. Regenerate and re-bless.
+4. Checks and the push or merge.
+5. Docs; the `work-ticket` skill's renumber step points here.
+
+## Acceptance criteria
+
+- [ ] Two items that each break the contract, landed one after the other,
+      get `main`'s version plus one and plus two, each with its
+      `versions.json` line, and `cargo xtask contract` passes after each.
+- [ ] An item that doesn't break the contract lands with `VERSION`
+      unchanged.
+- [ ] A mechanical golden that conflicts is regenerated and committed
+      with a journal event.
+- [ ] A moved golden replay fails the landing with the replay diff.
+- [ ] Two landers at once: the second waits for the lock.
+- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
+- [ ] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).
+- [ ] All gates in the `run-gates` skill pass.
+
+## Tests required
+
+- Unit: `land_steps` for each case.
+- Integration: a temporary repository with a golden and a version
+  constant; each acceptance case.
+
+## Completion notes

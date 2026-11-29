@@ -69,6 +69,8 @@ Any game made from a template is credited and checked from its first
 commit. For the end goal (2026-10-19), an agent that pulls an art pack
 into a new game is stopped by `shuyi check` until it credits the pack.
 
+Unity's generators tag every asset they make as AI-made (`docs/research/2924-agentic-engines.md` (Part 4, Mainstream engines), item 25). Steam's content survey and itch.io's quality guidelines (2864) ask a game to disclose AI-generated content. Shuyi's own recipes make files too: `.sfx.ron` (2225), corner recipes (2259) and part sets (2260). So a credit should say how its file was made, not only who holds it.
+
 ## Nick input
 
 None. ADR-0002 §8 stays the default every game gets. A game that sets a
@@ -264,6 +266,18 @@ ships (rule 7, `deny.toml`) don't change.
   `LICENSES`'s new doc comment; if not, nothing to do (2032 checks
   `CODE_LICENSES` too).
 
+- **How a file was made.** `FileCredit` gains `origin: Origin` (`#[serde(default)]`, `#[non_exhaustive]`), and `own` entries in `shuyi.ron`'s `credits` part may be written `(path: "...", origin: ...)` as well as a bare path. `Origin` is one of:
+  - `Drawn` (the default: made by a person);
+  - `Recipe(path)`: rendered from a recipe file in the game (`.sfx.ron`, `.corners.ron`, a parts file, `.sprite.ron` and `.tune.ron` once 2299 and 3802 exist). `check` fails when `path` is missing;
+  - `Generated(tool: String, model: String, model_license: String, edited: bool)`: made by a generative model, with or without a person's edits after.
+
+  `CreditEntry` carries it. NOTICES.txt gets a section, *Made with generative AI*, that lists every `Generated` file with its tool and model, empty when there are none. `credits::generated(file) -> Vec<&FileCredit>` gives the list a store's disclosure is written from (2864's AI disclosure; 3321's store fields).
+- `model_license` is checked against `credits::MODEL_LICENSES`. That list is **empty until 2922 is decided** (Nick, 2026-11-28: "make a ticket to compare options" for generative models): until then a `Generated` credit fails `check` with a message naming 2922. Once Nick decides 2922, the list is the licenses he allows.
+- **Either order with 2922:** if 2922 is done, fill `MODEL_LICENSES` with the licenses its decision allows; if not, leave it empty as above (2922's decision names this list).
+
+- **Either order with 2300** (Placeholder art a jam game can ship; written 2026-11-28 from the analysis of other engines): 2300 builds beside this ticket and its scope says what it takes from here. If 2300 is done, build on what it added where the two touch the same code, and don't make a second copy of it; if not, nothing to do (2300 does its part when it lands).
+- **Either order with 3495** (A CC0 art picker; written 2026-11-28 from the analysis of other engines): 3495 builds beside this ticket and its scope says what it takes from here. If 3495 is done, build on what it added where the two touch the same code, and don't make a second copy of it; if not, nothing to do (3495 does its part when it lands).
+
 **Out (do not do):**
 - An engine screen of credits: a game asked (game#1211, from the
   game/engine boundary audit of 2026-11-03), and 3201 writes it. It
@@ -340,6 +354,8 @@ blocked by this one), and the completion notes say so.
       the new fields.
 - [ ] `check` without a `credits` part answers as before (the existing
       tests pass unchanged).
+- [ ] A credits file with one `Generated` entry lists it in NOTICES.txt's *Made with generative AI* section, and `credits::generated` returns it. With `MODEL_LICENSES` empty, `check` reports it with the message naming the decision.
+- [ ] `Origin::Recipe("files/sfx/coin.sfx.ron")` with the file missing fails `check` at its line.
 - [ ] All gates in the `run-gates` skill pass.
 
 ## Tests required

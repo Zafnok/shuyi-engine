@@ -1,11 +1,12 @@
 ---
 id: "3121"
-title: "Parked: 3D output quality: anti-aliasing, HDR colour with tonemapping and exposure, and more named effects (ambient occlusion, screen-space reflections, motion blur, outlines)"
+title: "3D output quality: anti-aliasing, HDR colour with tonemapping and exposure, and more named effects (ambient occlusion, screen-space reflections, motion blur, outlines)"
 type: feature
-milestone: "Parked: 3D"
+milestone: "Engine: 3D"
+tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: blocked
+status: todo
 blocked_by: ["3103", "3104", "3227"]
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 3121 — 3D output quality
 
-> **Parked** (Nick, 2026-10-17: "I want to expand on this and add true 3D support (all kinds, first person, third, top down with 3D models), and HD-2D"): after the engine reaches parity with the game (the MVP in `docs/ROADMAP.md`) and after the 2D work already planned (`docs/decisions.md`, 2026-10-17). Nobody starts it until Nick unparks it. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): 3D moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 

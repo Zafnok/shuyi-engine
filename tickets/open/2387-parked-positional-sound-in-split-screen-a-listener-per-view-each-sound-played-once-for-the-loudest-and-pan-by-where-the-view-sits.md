@@ -1,11 +1,12 @@
 ---
 id: "2387"
-title: "Parked: Positional sound in split screen: a listener per view, each sound played once for the listener that hears it loudest, and pan by where the view sits"
+title: "Positional sound in split screen: a listener per view, each sound played once for the listener that hears it loudest, and pan by where the view sits"
 type: feature
 milestone: "Engine: real time"
+tier: 2
 model: sonnet-5 / gpt-6.1-terra
 effort: high
-status: blocked
+status: todo
 blocked_by: ["2363", "2386"]
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 2387 — Positional sound in split screen: a listener per view
 
-> **Parked** (Nick, 2026-10-24: "These will be parked since they're not needed for Visions of Shuyi"): local split screen waits until Nick unparks it. Visions of Shuyi is turn-based and plays hotseat on one shared view, so nothing here is for the game. Nobody starts it until Nick unparks it. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): split screen moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 

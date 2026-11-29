@@ -1,11 +1,12 @@
 ---
 id: "2753"
-title: "Parked: The 3D labyrinth skin: a crawl map built as meshes, the camera at eye height, and smooth steps and turns"
+title: "The 3D labyrinth skin: a crawl map built as meshes, the camera at eye height, and smooth steps and turns"
 type: feature
 milestone: "Engine: dungeon crawlers"
+tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: blocked
+status: todo
 blocked_by: ["2742", "3102", "3103", "3104", "2109"]
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 2753 — The 3D labyrinth skin
 
-> **Parked** (Nick, 2026-10-22: "if we can have tickets to add support for this type of game too"): like the other kinds of game, this waits until after Visions of Shuyi launches, and it needs the 3D work (3101–3104), which is parked too. Nobody starts it until Nick unparks it. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): genre packs moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 

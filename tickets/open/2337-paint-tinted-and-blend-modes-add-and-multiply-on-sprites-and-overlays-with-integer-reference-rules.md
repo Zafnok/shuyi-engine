@@ -263,6 +263,8 @@ None.
   like macroquad's own, and its canvas check covers the blended items;
   if not, nothing to do (3229 covers them when it lands).
 
+- **Either order with 3277** (Floating text for every game; written 2026-11-28): 3277 builds beside this ticket and its scope says what it takes from here. If 3277 is done, build on what it added where the two touch the same code, and don't make a second copy of it; if not, nothing to do (3277 does its part when it lands).
+
 **Out (do not do):**
 - **Screen**, subtract, min and max blending: a follow-up if a game
   asks (Defold and Construct have screen; it is one more material, one

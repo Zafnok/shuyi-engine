@@ -613,7 +613,8 @@ fn a_run_trims_idle_worktrees_only_and_keeps_every_worktree() {
     let idle = worktree(&repo, &dir, "idle", true, 9);
     let busy = worktree(&repo, &dir, "busy", true, 1);
     let held = worktree(&repo, &dir, "held", true, 9);
-    let merged = worktree(&repo, &dir, "merged", false, 9);
+    let merged = worktree(&repo, &dir, "merged", true, 9);
+    git_ok(&repo, &["merge", "-q", "--ff-only", "merged"]);
     write(&held.join("target/debug/.cargo-lock"), "");
     let lock = File::open(held.join("target/debug/.cargo-lock")).unwrap();
     lock.lock().unwrap();
@@ -672,6 +673,61 @@ fn a_run_trims_idle_worktrees_only_and_keeps_every_worktree() {
     );
     assert_eq!(git_ok(&repo, &["worktree", "list", "--porcelain"]), listed);
     lock.unlock().unwrap();
+}
+
+#[test]
+fn a_branch_with_no_commit_of_its_own_is_never_merged() {
+    let dir = scratch("fresh");
+    let repo = repository(&dir);
+    let fresh = worktree(&repo, &dir, "fresh", false, 9);
+    let landed = worktree(&repo, &dir, "landed", true, 9);
+    git_ok(&repo, &["merge", "-q", "--ff-only", "landed"]);
+    let mut options = Options::new(engine_roots());
+    options.base = "main".to_owned();
+    options.merged = true;
+    let rlib = |worktree: &Path| {
+        worktree
+            .join("target/debug/deps/libfoo-0123456789abcdef.rlib")
+            .exists()
+    };
+    let line = |text: &str, name: &str| {
+        text.lines()
+            .find(|line| line.contains(&format!("({name})")))
+            .unwrap_or_default()
+            .to_owned()
+    };
+
+    let mut out = Vec::new();
+    let report = run(&repo, &options, &mut out).unwrap();
+    let text = String::from_utf8(out).unwrap();
+    assert!(rlib(&fresh), "{text}");
+    assert!(!line(&text, "fresh").contains("merged"), "{text}");
+    assert!(
+        line(&text, "landed").contains("merged: deleted all of target/"),
+        "{text}"
+    );
+    assert!(
+        fs::read_dir(landed.join("target"))
+            .unwrap()
+            .next()
+            .is_none()
+    );
+    // Both answered from the reflog and `base`: `gh` wasn't asked, so no
+    // note says it didn't answer.
+    assert!(report.notes.is_empty(), "{:?}", report.notes);
+
+    // Without the reflog, an ancestor of `base` may be a fresh branch:
+    // only a merged pull request would count, and there is none here.
+    let expired = worktree(&repo, &dir, "expired", false, 9);
+    git_ok(
+        &repo,
+        &["reflog", "expire", "--expire=all", "refs/heads/expired"],
+    );
+    let mut out = Vec::new();
+    run(&repo, &options, &mut out).unwrap();
+    let text = String::from_utf8(out).unwrap();
+    assert!(rlib(&expired) && rlib(&fresh), "{text}");
+    assert!(!line(&text, "expired").contains("merged"), "{text}");
 }
 
 /// Writes `deps/<name>` under `target/debug`, last accessed `days` ago.

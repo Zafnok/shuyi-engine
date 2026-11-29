@@ -3,6 +3,7 @@ id: "2752"
 title: "Shops and paid services: buy, sell and stock as data, and services that restore pools, end conditions or apply level-ups for a price"
 type: feature
 milestone: "Engine: dungeon crawlers"
+tier: 2
 model: sonnet-5 / gpt-6.1-terra
 effort: high
 status: todo
@@ -13,7 +14,7 @@ completed:
 
 # 2752 — Shops and paid services
 
-> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`: "our next example game I want is a MUD type game, but first person and with graphics"): delve (3601–3609) needs it, after trails.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`: "our next example game I want is a MUD type game, but first person and with graphics"): delve (3601–3609) needs it, after trails. It is tier 2 (`docs/decisions.md`, 2026-11-28, *the tiers*).
 
 ## Context
 

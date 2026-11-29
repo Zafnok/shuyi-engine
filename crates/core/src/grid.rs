@@ -81,6 +81,18 @@ impl Dir {
             Dir::Up => (0, -1),
         }
     }
+
+    /// The way back: the direction whose [`delta`](Dir::delta) is this
+    /// one's negated. A snake or a light trail refuses a turn into it.
+    #[must_use]
+    pub const fn opposite(self) -> Dir {
+        match self {
+            Dir::Right => Dir::Left,
+            Dir::Down => Dir::Up,
+            Dir::Left => Dir::Right,
+            Dir::Up => Dir::Down,
+        }
+    }
 }
 
 /// A `width × height` rectangle of cells, stored row-major. The cell count
@@ -305,6 +317,20 @@ mod tests {
     use proptest::prelude::*;
 
     use super::*;
+
+    #[test]
+    fn opposite_negates_the_delta_and_twice_is_itself() {
+        for dir in Dir::ALL {
+            let (dx, dy) = dir.delta();
+            assert_eq!(dir.opposite().delta(), (-dx, -dy), "{dir:?}");
+            assert_ne!(dir.opposite(), dir);
+            assert_eq!(dir.opposite().opposite(), dir);
+        }
+        assert_eq!(Dir::Right.opposite(), Dir::Left);
+        assert_eq!(Dir::Down.opposite(), Dir::Up);
+        assert_eq!(Dir::Left.opposite(), Dir::Right);
+        assert_eq!(Dir::Up.opposite(), Dir::Down);
+    }
 
     fn grid(w: u16, h: u16) -> Grid<u32> {
         let n = u32::from(w) * u32::from(h);

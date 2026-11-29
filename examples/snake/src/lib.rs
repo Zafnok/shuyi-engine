@@ -86,18 +86,8 @@ pub fn own(bundle: &Bundle) -> Result<Own, Vec<ContentError>> {
         rules::terrain_named,
     ));
     let _ = formats.register(Ron::<Tuning>::new());
-    let board = formats.load::<Board>(bundle, BOARD);
-    let tuning = formats.load::<Tuning>(bundle, TUNING);
-    let (board, tuning) = match (board, tuning) {
-        (Ok(board), Ok(tuning)) => (board, tuning),
-        (board, tuning) => {
-            return Err([board.err(), tuning.err()]
-                .into_iter()
-                .flatten()
-                .flatten()
-                .collect());
-        }
-    };
+    // Both files' errors at once, when either is wrong.
+    let (board, tuning) = formats.load_all::<(Board, Tuning)>(bundle, [BOARD, TUNING])?;
     Snake::new(&board, tuning, 0).map_err(|e| vec![ContentError::new(BOARD, e)])?;
     Ok(Own {
         board,

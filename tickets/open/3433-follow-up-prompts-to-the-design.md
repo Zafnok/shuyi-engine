@@ -34,6 +34,10 @@ It also measures what one non-interactive turn can't: an MCP server or
 skills the agent installed in its first turn connect when the session is
 resumed, so an engine whose tools help after setup shows it here.
 
+The north star (`docs/ROADMAP.md`, *The north star*) reads two of its
+targets from this ticket's columns: the Shuyi arm's median `follow_ups`
+and `minutes_to_design`, the lowest of all arms on every brief.
+
 ## Nick input
 
 **Decision**, in one `ask-nick` round, with the cost from 3432's first
@@ -96,6 +100,9 @@ His answers go in `docs/decisions.md` and `evals/bench/bench.ron`.
 - Prompts the player writes with advice on how to fix the game.
 - Changing 3432's one-shot grade: its columns stay as they were.
 - Any engine change the turns find: a ticket each, as 3432's step 7.
+
+- A long brief of 20 to 40 items with planted traps and forced
+  compactions: 3717 adds it, with its own scores beside these.
 
 **Estimated size:** about 1,100 lines (code 550, tests 400, docs 150).
 

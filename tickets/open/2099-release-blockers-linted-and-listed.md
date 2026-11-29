@@ -92,6 +92,11 @@ None.
 - One line each in the docs that say where facts live and how to pick
   a ticket (step 6).
 
+**Either order with 3566:** if 3566 is done, the ticket lint
+already fails a cycle, so the walk may assume none and keeps its seen
+set only as a guard; if not, nothing to do (3566 adds the cycle check
+and leaves this walk as it is).
+
 **Out (do not do):**
 - The `(done)` marks and the order of phase 2's table: they stay
   hand-written here; 3514 generates the marks after this ticket.
