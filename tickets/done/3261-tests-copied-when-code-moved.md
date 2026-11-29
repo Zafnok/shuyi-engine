@@ -151,6 +151,8 @@ removed.
   copying them with a level of its own fails unless the allowlist names
   it. ADR-0039 (line 150) still names the old test; accepted ADRs aren't
   edited.
+- 3551 set to `status: todo`: its blocker, game#1426, is done, and the
+  ticket lint failed on it.
 
 Follow-ups: none
 
