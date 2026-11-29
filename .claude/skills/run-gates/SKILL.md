@@ -275,7 +275,7 @@ one; each has a README, its `[package.metadata.shuyi]` and a row in
 `docs/modules.md`; its answers are in `docs/modules.ron`; alternatives
 name each other; and each feature of the `shuyi` crate names a row, but
 the default engine's own (`std`, `app`, …) and its kits (`grid`,
-`dialogue`, `cinematic`, `bots`: ADR-0172). Then the default crates
+`dialogue`, `cinematic`, `bots`: ADR-0173). Then the default crates
 without their kits, and `shuyi-ui` with each kit off in turn; the `shuyi`
 crate as the default engine, with each module's feature alone (`cargo
 build -p shuyi --features <feature>`, for each), and with every one:
@@ -319,7 +319,7 @@ CARGO_BUILD_WARNINGS=deny cargo test -p shuyi-core -p shuyi-ui -p shuyi-platform
 ```
 
 The first builds them without the default engine's kits, the next two
-with them (ADR-0172). The last runs their tests without `std` on the
+with them (ADR-0173). The last runs their tests without `std` on the
 host, the headless backend's included, every kit's too (each crate's
 dev-dependency on itself names them), and fails on a warning in them. It denies warnings
 with cargo's `build.warnings` setting, not `RUSTFLAGS`: the flags are

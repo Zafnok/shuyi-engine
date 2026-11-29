@@ -42,7 +42,7 @@ link = ["window", "shuyi-app/link"]
 
 [dependencies]
 # The engine, by its front door: the short path (`shuyi::prelude`), the
-# grid kit (`grid`, ADR-0172) and the tick rules.
+# grid kit (`grid`, ADR-0173) and the tick rules.
 shuyi = { path = "../../crates/shuyi", default-features = false, features = ["std", "grid"] }
 # The engine's tools, which turn on the Harness.
 shuyi-cli = { path = "../../crates/cli", optional = true }

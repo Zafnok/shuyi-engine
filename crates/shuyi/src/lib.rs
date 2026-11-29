@@ -26,7 +26,7 @@
 //!   it. Off, a desktop game starts in its source language until the
 //!   player picks one; the web reads the browser's either way.
 //! - `grid`, `dialogue`, `cinematic` and `bots` (features, on by default):
-//!   the default engine's kits (ADR-0172), parts of its crates that some
+//!   the default engine's kits (ADR-0173), parts of its crates that some
 //!   kinds of game don't use: `ui::grid` and `prelude::grid`,
 //!   `ui::dialogue` and the dialogue preview, `ui::cinematic`, and
 //!   `core::bots` and `core::threat`. A game that turns the default

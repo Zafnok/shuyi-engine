@@ -69,7 +69,7 @@ const BACKENDS: &str = "## Platform backends";
 
 /// The features of the front door that are the default engine's, no modules:
 /// its own, and the default engine's kits (`grid`, `dialogue`, `cinematic`
-/// and `bots`, ADR-0172), parts of the default crates behind a default-on
+/// and `bots`, ADR-0173), parts of the default crates behind a default-on
 /// feature, which have no crate and so no row.
 const ENGINE_FEATURES: [&str; 9] = [
     "default",

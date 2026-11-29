@@ -282,7 +282,7 @@ fn the_front_doors_own_features_need_no_row() {
 }
 
 /// The default engine's kits are features of the front door with no crate
-/// and no row (ADR-0172); a fifth feature beside them still needs its row.
+/// and no row (ADR-0173); a fifth feature beside them still needs its row.
 #[test]
 fn the_default_engines_kits_need_no_row_and_a_fifth_feature_still_fails() {
     let mut files = clean();

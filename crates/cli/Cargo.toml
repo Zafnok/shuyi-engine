@@ -45,7 +45,7 @@ corners = ["shuyi-assets/corners"]
 
 [dependencies]
 # The state hash `replay` compares, and the turn rules it re-runs; `bots`
-# for `playtest` and `autobalance` (ADR-0172).
+# for `playtest` and `autobalance` (ADR-0173).
 shuyi-core = { workspace = true, features = ["default", "schema", "bots"] }
 # Fonts, images, palettes, languages and credits; with `png`, the
 # pictures a one-bit bake dithers, and the sources its contact sheet draws;

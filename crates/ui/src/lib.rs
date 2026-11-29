@@ -43,7 +43,7 @@
 //! - a [`hurry`] clock for something timed the player can hurry by
 //!   holding a key and finish with a press.
 //!
-//! **The default engine's kits** (ADR-0172), each behind a feature of
+//! **The default engine's kits** (ADR-0173), each behind a feature of
 //! the same name, on by default: a game that doesn't use one turns the
 //! default features off and names the others.
 //!

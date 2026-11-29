@@ -78,7 +78,7 @@ capture = ["window", "shuyi-app/capture"]
 [dependencies]
 # The engine, by its front door: its crates as `shuyi::core`, `shuyi::ui`
 # and the rest, the macroquad backend among them, and no module. Of the
-# default engine's kits (ADR-0172), the grid map, dialogue and the bots,
+# default engine's kits (ADR-0173), the grid map, dialogue and the bots,
 # not the cinematics.
 shuyi = { path = "../../crates/shuyi", default-features = false, features = ["grid", "dialogue", "bots"] }
 # The Playdate backend (the `playdate` feature).

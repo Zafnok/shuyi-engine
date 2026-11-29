@@ -27,7 +27,7 @@ std = ["serde/std"]
 # `bots`: the bots that play a turn game to its end, plan, play tests and
 # balance a stage (`bots`), and the tiles a piece can strike and the danger
 # at a tile (`threat`), whose command order is a planning bot's. On by
-# default; a game whose rules need no bot turns it off (ADR-0172).
+# default; a game whose rules need no bot turns it off (ADR-0173).
 bots = []
 # JSON schemas of the playtest report and its checks, for the tool
 # contract (`shuyi-cli`).

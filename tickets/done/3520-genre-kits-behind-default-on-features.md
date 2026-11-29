@@ -325,7 +325,7 @@ test still holds them equal.
   `shuyi-core`, `shuyi-platform` and `shuyi` with `std` alone; a gates
   test pins those steps. CI's `no-std` and `modules` jobs and the
   `run-gates` skill match.
-- ADR-0172 amends ADR-0009 §1; ADR-0009's status line and the index
+- ADR-0173 amends ADR-0009 §1; ADR-0009's status line and the index
   name it. `docs/modules.md` has a paragraph on the kits, outside the
   tables; the book's *Modules* section says how a game drops one; each
   feature has its comment in its `Cargo.toml`; `shuyi`'s crate docs list

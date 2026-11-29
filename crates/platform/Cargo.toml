@@ -37,7 +37,7 @@ default = ["std", "grid", "dialogue", "bots"]
 # Without it the crate is `no_std` + `alloc`, for the Playdate (ADR-0008 §5;
 # CI's `no-std` job builds it so, ticket 3005).
 std = ["shuyi-core/std", "shuyi-assets/std", "shuyi-ui/std", "serde/std", "ron/std", "shuyi-alloc-count?/std"]
-# The default engine's kits (ADR-0172), each on by default and without
+# The default engine's kits (ADR-0173), each on by default and without
 # `std`, each turning on its crate's: `grid`, the prelude's `grid` domain
 # (`shuyi-ui`'s grid kit); `dialogue`, `BasicGame`'s dialogue preview;
 # `bots`, the bots' items in the prelude's `test` domain (the playtest
