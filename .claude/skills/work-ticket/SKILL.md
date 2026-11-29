@@ -158,6 +158,26 @@ built already.
   changes gets a case that reaches it. Why: 3210 was written after its
   code, inside #294, and its case "23 lines at row 2" copied an
   off-by-one; fixing it took three PRs for about 10 lines.
+- **A fix closes the class, not the instance** (ticket 3574). Before
+  writing the fix of a bug, name the class it belongs to (every RON
+  writer, every audio thread, every timing test, every reader of
+  cargo's layout, every PR merged beside another), and grep for the
+  other members. Fix them too, or write a ticket for them. Then leave a
+  guard that fails when the problem comes back anywhere in the class:
+  a test over the whole list, a check in `cargo xtask`, a clippy
+  `disallowed-methods` entry, a type that can't be built wrong. Not a
+  sentence in a skill, a comment or the completion notes: that is the
+  fix that came back. A flake is not closed unreproduced: one that
+  can't be made to fail is a `tools/flaky.ron` entry, not a done
+  ticket. Search `tickets/done` for the problem's words first: a fix
+  that was there before and didn't hold says what the guard must cover
+  that the old one didn't. Why: the survey of 2026-11-28 found about
+  twenty problems that came back after a ticket fixed them. Merges
+  broke `main` four times (2026, 2072, 2276, 3550), the move aside
+  broke six times (2545 to 3420), and CRLF came back in 2279 after
+  2518. Those fixed with a check over the class (3534's docs rules,
+  2096's exhaustive list, 3532's hooks, 3303's feature table) stayed
+  fixed.
 - **A bug the game's pin move finds** is one PR, its ticket and the fix
   together, when the fix is small (the `write-ticket` skill's
   *A request from the game*). Why: a ticket-only PR followed by a fix
@@ -215,6 +235,18 @@ the PR.
      Write it even when nothing follows: a missing line can't be told
      from a forgotten one. Without it the lint fails (ticket 3549). The
      same line goes in the PR's body.
+   - **A fixed bug names its guard.** A `bug` ticket has a `Guard:`
+     line: what now fails if the problem comes back, anywhere in its
+     class (§3, *A fix closes the class*). Or `Guard: none, <why>`,
+     naming the ticket that adds one:
+
+     ```text
+     Guard: `the_engines_debug_features_are_its_crates_features` reads every engine crate's Cargo.toml
+     Guard: none, a merge race can't be stopped before the merge (decision of 2026-11-28); 3580 reports it
+     ```
+
+     Without one the lint fails (ticket 3574). A test of the one case
+     you fixed is a guard only when the class has one member.
    - **A follow-up named, not promised.** A line, or a bullet with its
      indented lines, that says "worth a ticket", "for now", "follow-up",
      "later", "not yet", "out of scope" or "TODO" names the ticket that
@@ -337,7 +369,8 @@ the PR.
   `write-ticket` skill). **No bare `@word`** in a title, body, commit
   message or comment. Use backticks.
 - Body: summary bullets, the acceptance criteria (checked), the
-  ticket's `Follow-ups:` line (§5, `none` included), its `Breaking:` lines (or "No break"), its
+  ticket's `Follow-ups:` line (§5, `none` included), a bug's `Guard:`
+  line, its `Breaking:` lines (or "No break"), its
   `Behaviour:` lines, a `Nick input:` line, and the summary block of
   `cargo xtask gates --fast` run on the commit you push (§4), with the
   crates you ran clippy and the tests of. The game's

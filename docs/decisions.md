@@ -2930,3 +2930,18 @@ Source: Nick, in a Claude Code session on 2026-11-28:
   not like another engine's mark.
 - **Visions of Shuyi shows the card** (`game#1430`), and its credits name
   the engine.
+
+## 2026-11-28: no up-to-date branch rule for `main`
+
+Ticket 3574's survey found that two PRs, each green on its own base,
+broke `main` once merged close together four times (2026, 2072, 2276,
+3550). Asked whether `main`'s ruleset should require a branch to be up
+to date with `main` before it merges, Nick answered:
+
+> "no, this slows down concurrent development."
+
+**Rule:** `main`'s ruleset never requires an up-to-date branch, and no
+merge queue is planned. Parked 2016 no longer turns the setting on. A
+PR that breaks `main` next to another is caught after the merge
+instead: ticket 3580 makes a red `main` open an issue that the next
+session fixes before its own ticket.
