@@ -117,8 +117,9 @@ each migration with `found` (`file`, `line`, `column`, `text`). It exits
 give the pin (a path checkout, two pins, no lock: give `--from`) and 1
 with `SH3004` when the feed can't be fetched or read. API lines carry no
 call sites (a limit says so); a pin in no entry is taken as older than
-the feed, with a limit. A new game's weekly workflow that keeps an
-`engine-changes` issue with the text answer is ticket 3722's.
+the feed, with a limit. A new game's weekly workflow,
+`.github/workflows/engine-changes.yml` (3722), keeps an
+`engine-changes` issue with the text answer.
 
 Until a release carries a `migration` block, the plan has none and the
 check's tests use fake tickets. That is fine: both are ready when the
@@ -166,7 +167,7 @@ asked in 2005's sign-off.
   format (frontmatter, when to use it and when not, the steps, the ops
   it names):
   - **Use it** to move a game to a newer engine release or revision,
-    and when the game's `engine-changes` issue (3722's workflow) asks
+    and when the game's `engine-changes` issue (from `.github/workflows/engine-changes.yml`) asks
     for it. **Not** for an engine change the game is making itself (the
     game's own process for that), and not for packs (bake again,
     ADR-0023 §5).

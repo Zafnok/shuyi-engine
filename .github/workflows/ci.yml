@@ -739,6 +739,60 @@ jobs:
             exit 1
           fi
           grep -qF -- '--from' path.txt
+          # Ticket 3722: the game keeps an engine-changes issue each week.
+          test -f .github/workflows/engine-changes.yml
+      # Ticket 3722: the game's engine-changes step, run as its workflow
+      # has it over a stand-in `cargo` whose JSON answer says something is
+      # new. A text report (exit 1, on stdout) becomes the issue's body; a
+      # text run that fails (exit 1 too, `SH3004` on stderr) fails the step,
+      # so the step that writes the issue never runs and it stays as it was.
+      # yq (MIT) reads the step out; the image has none, so its release is
+      # pinned by the binary's SHA-256, which the release's checksums list.
+      - name: engine-changes publishes a report and stops on an error
+        env:
+          YQ_VERSION: 4.54.3
+          YQ_SHA256: 129534601871538efe0ba4c5e62a34fb1d5f469bcb975c4fddeb467d82974973
+        run: |
+          guard="$RUNNER_TEMP/engine-changes"
+          mkdir -p "$guard/bin" "$guard/tools"
+          curl -fsSL -o "$guard/tools/yq" "https://github.com/mikefarah/yq/releases/download/v$YQ_VERSION/yq_linux_amd64"
+          echo "$YQ_SHA256  $guard/tools/yq" | sha256sum -c -
+          chmod +x "$guard/tools/yq"
+          cd "$RUNNER_TEMP/demo"
+          "$guard/tools/yq" '.jobs.changes.steps[] | select(.name == "What changed since the pin") | .run' \
+            .github/workflows/engine-changes.yml > "$guard/step.sh"
+          grep -qF 'cargo shuyi changes' "$guard/step.sh"
+          cat > "$guard/bin/cargo" <<'EOF'
+          #!/bin/bash
+          case " $* " in
+            *" --json "*) echo '{"ok":false,"error":null}'; exit 1 ;;
+          esac
+          if [ "$TEXT" = report ]; then
+            echo "the engine: a1a1a1a1a1a1 to d1d1d1d1d1d1, 1 entry"
+          else
+            echo "changes: error[SH3004]: feed.json: not a change feed" >&2
+          fi
+          exit 1
+          EOF
+          chmod +x "$guard/bin/cargo"
+          feed="file://$GITHUB_WORKSPACE/crates/cli/src/contract/changes/fixture.json"
+          for text in report error; do
+            mkdir -p "$guard/$text"
+            status=0
+            TEXT=$text PATH="$guard/bin:$PATH" RUNNER_TEMP="$guard/$text" \
+              GITHUB_OUTPUT="$guard/$text/output" FEED_URL="$feed" \
+              bash -e "$guard/step.sh" > "$guard/$text/log" 2>&1 || status=$?
+            cat "$guard/$text/log"
+            echo "$status" > "$guard/$text/status"
+          done
+          grep -qx 0 "$guard/report/status"
+          grep -qx 'current=false' "$guard/report/output"
+          grep -qF 'the engine: a1a1a1a1a1a1 to d1d1d1d1d1d1' "$guard/report/body.md"
+          if grep -qx 0 "$guard/error/status" || [ -e "$guard/error/body.md" ] \
+            || ! grep -qF "didn't answer" "$guard/error/log"; then
+            echo "::error::a failed text run still made the issue's body"
+            exit 1
+          fi
       # Ticket 3050: the game's workflows (ci.yml, export.yml, release.yml)
       # pass actionlint (MIT; its release, pinned by the tarball's SHA-256,
       # which the release's checksums file lists), and its release plan

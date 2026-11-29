@@ -5,10 +5,10 @@ type: feature
 milestone: After MVP
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
-status: todo
+status: done
 blocked_by: ["3456"]
 nick_input: none
-completed:
+completed: 2026-11-29
 ---
 
 # 3722 — A new game's weekly engine-changes workflow
@@ -187,14 +187,14 @@ golden 20, docs 40).
 
 ## Acceptance criteria
 
-- [ ] A game made by CI's `templates` job has
+- [x] A game made by CI's `templates` job has
       `.github/workflows/engine-changes.yml`, and actionlint passes it.
-- [ ] CI's zizmor job finds nothing in it.
-- [ ] The templates' `AGENTS.md` names `cargo shuyi changes` and the
+- [x] CI's zizmor job finds nothing in it.
+- [x] The templates' `AGENTS.md` names `cargo shuyi changes` and the
       `engine-changes` issue.
-- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
-- [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
-- [ ] All gates in the `run-gates` skill pass.
+- [x] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [x] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -204,5 +204,29 @@ golden 20, docs 40).
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done,
-deviations, follow-up tickets created, notes for Nick.)*
+- `templates/shuyi-default/base/.github/workflows/engine-changes.yml` is
+  3456's draft, with the two changes below: its actions' pins (`actions/checkout` v7.0.1,
+  `Swatinem/rust-cache` v2.9.3) and set-up (`rustup show`,
+  `scripts/setup-linux.sh`) are still the template's `ci.yml`'s. Locally
+  `actionlint` passed it (no `shellcheck` on this machine; CI's
+  `templates` job has it) and `zizmor --offline --min-severity
+  informational` found nothing.
+- The templates' `AGENTS.md` has the `cargo shuyi changes` row and a
+  line on the weekly `engine-changes` issue; the workflows test lists the
+  file and `plans.golden` is blessed again; CI's `templates` job checks
+  the fresh game has the file in "changes over a fixture feed".
+- Docs: `docs/change-feed.md`, the book's *Tools for agents*, ADR-0171
+  §6, and 2523's two mentions of this ticket rewritten as what holds.
+- Deviations from the draft, from review on the PR: the feed is fetched
+  once (`curl` to a file, both runs read it with `--feed`), and the text
+  run must exit 1 with an answer on stdout and no problem code on stderr
+  (a feed it cannot read also exits 1), or the run fails and leaves the
+  issue as it was; a
+  `concurrency` group keeps two runs from each creating an issue. CI's
+  `templates` job runs the fresh game's step over a stand-in `cargo`: a
+  report becomes the body, and a text run with `SH3004` fails the step
+  (checked in WSL: it fails too on the step weakened to the exit alone).
+
+Book: `site/content/learn/book/tools-for-agents.md` says a new game runs it weekly and keeps the issue.
+Skills: none, `shuyi-new-game` already says to run `cargo shuyi changes` before moving the pin, and the game's `AGENTS.md` names the workflow; 2523's `shuyi-upgrade` skill reads the issue.
+Follow-ups: none
