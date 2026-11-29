@@ -236,8 +236,8 @@ He set four tiers for the work (`tickets/README.md`, *Tiers*; a ticket's
 
 He unparked 181 tickets to tier 2 (*Parked*, below, says what still
 waits), and the comparison wrote 79 more, listed in 2924's completion
-notes. Three join the MVP: the one-command install (3562), and the MCP
-session's cost (3467, 3471).
+notes. Three join the MVP: the one-command install (3562, with `shuyi
+setup` split off as 3582), and the MCP session's cost (3467, 3471).
 
 ### The north star: a studio for games in one pane
 
@@ -638,7 +638,7 @@ is done.
 | ------ | ---- |
 | 2116 | Determinism fixtures, the same on x64, ARM64 and wasm32 in CI |
 | 2020 (done) | Fuzzing in CI over every registered format: the harness, the formats target and kept inputs replayed on stable |
-| 3552 | Fuzzing the pack and the script sandbox, a weekly run that keeps the corpus, and a threat model (after 2020) |
+| 3552 (done) | Fuzzing the pack and the script sandbox, a weekly run that keeps the corpus, and a threat model (after 2020) |
 | 2518 | Session records at the platform boundary, played back exactly on the headless backend |
 | 2575 | The Harness starts a game from its real `Start`, records it, and plays a session record to any frame |
 | 2519 | Session records from real builds, played back by `shuyi run`, `scene` and MCP |

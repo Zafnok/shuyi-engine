@@ -5,10 +5,10 @@ type: infra
 milestone: After MVP
 model: opus-5.5 / gpt-6.1-sol
 effort: medium
-status: todo
+status: done
 blocked_by: ["2020"]
 nick_input: none
-completed:
+completed: 2026-11-29
 ---
 
 # 3552 — Fuzzing the pack and the script sandbox, a weekly run, and a threat model
@@ -145,18 +145,21 @@ None.
 
 ## Acceptance criteria
 
-- [ ] `fuzz (pack)` and `fuzz (script)` ran on the PR for 60 seconds
+- [x] `fuzz (pack)` and `fuzz (script)` ran on the PR for 60 seconds
       each and passed (links in the PR description).
-- [ ] `fuzz::script` gives a value or a `ScriptError`, the same twice,
+- [x] `fuzz::script` gives a value or a `ScriptError`, the same twice,
       for a script that hits each of `Limits`' seven limits (unit tests).
-- [ ] Every file in `crates/assets/tests/fuzz-regressions/pack/` and
+- [x] Every file in `crates/assets/tests/fuzz-regressions/pack/` and
       `crates/script/tests/fuzz-regressions/` runs through its driver in
       `cargo test --workspace`, on stable.
-- [ ] `fuzz.yml` has the weekly `schedule` and `workflow_dispatch`; the
+- [x] `fuzz.yml` has the weekly `schedule` and `workflow_dispatch`; the
       weekly run differs from the PR run only in its time, `cmin` and
-      the saved cache; a `workflow_dispatch` run saved a corpus (link).
-- [ ] `docs/formats.md` has *Untrusted files* with the four lists.
-- [ ] All gates in the `run-gates` skill pass.
+      the saved cache.
+- [x] ~~a `workflow_dispatch` run saved a corpus (link).~~ (not done:
+      GitHub dispatches only a workflow the default branch has, so it
+      runs after the merge: `gh workflow run fuzz.yml`)
+- [x] `docs/formats.md` has *Untrusted files* with the four lists.
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -168,4 +171,90 @@ None.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket.)*
+**Done.** Restored from 2020's commit `a37e4176`, checked against `main`
+at `873b44ff`:
+
+- **The pack target.** `shuyi_assets::fuzz` gains `STAMP`, `BAKED` (made
+  by the `baked!` macro), `planned`, `pack` and `pack_in`; `pack.rs`'s
+  `HEADER` is `pub(crate)` and `resum` (test or `fuzz`) is what
+  `pack/tests.rs`'s `resummed` calls. Four unit tests (the plans, the
+  last byte changed, two walks per file, a baked `Table`), and one that
+  `pack` takes nothing and a bare magic. `fuzz/fuzz_targets/pack.rs`,
+  its `[[bin]]`, and `crates/assets/tests/fuzz-regressions/pack/header-only`,
+  replayed by `fuzz_pack_takes_every_kept_input`.
+- **The script target.** `shuyi-script`'s `fuzz` feature (no dependency),
+  a dev-dependency on itself with it, `#[doc(hidden)] pub mod fuzz` with
+  `fuzz::script` and four unit tests (each of the seven limits, text that
+  doesn't compile or isn't UTF-8, the view and `main`, the fixture
+  scripts); `crates/script/tests/fuzz-regressions/deep-expression`,
+  replayed by `crates/script/tests/fuzz.rs`; the target, `fuzz/Cargo.toml`
+  and its lock (the root's copied, then `cargo tree`); `changes.yml`'s
+  `assets` counts `crates/script/`; `api.rs` lists `fuzz`.
+- **The weekly run.** `fuzz.yml`: `schedule` (`0 6 * * 0`) and
+  `workflow_dispatch`, 900 seconds off a pull request, the corpus
+  restored by prefix on every run, `cmin` and `actions/cache/save`
+  (v6.1.0) only off a pull request.
+- **The threat model.** `docs/formats.md`'s `## Untrusted files` before
+  `## Fuzzing`, its four lists re-checked against `main` (every path it
+  names exists; 3079 and 1140 are open); *Fuzzing* lists the three
+  targets, the weekly run, and the script's replay command; the docs
+  map's formats and fuzz rows.
+- **Either order:** `SECURITY.md` doesn't exist, so 1132, 2005 and 2849
+  now say the ticket that writes it links *Untrusted files*.
+
+**Deviations:**
+
+- `fuzz::formats` keeps `main`'s `-> usize` (2020's PR added it after
+  `a37e4176`), so the replay takes `fn(&[u8]) -> T`, and the tests that
+  `main` added there (`the_driver_takes_nothing_at_all_through_every_format`,
+  `a_map_reads_the_sample_terrains_and_no_other`) stay; `a37e4176`'s
+  `the_drivers_take_the_kept_inputs_and_nothing_at_all` is
+  `the_pack_driver_takes_nothing_at_all_and_a_bare_magic`.
+- ADR-0170 in `a37e4176` is ADR-0172 on `main`; restored files say so,
+  and the new ones name this ticket.
+- `main`'s `docs.rs` metadata (2872) is kept: `shuyi-script`'s list is
+  `["fuzz"]`, as its `API_CRATES` entry, and `api/tests.rs`'s
+  `CONFIGURATIONS` says the same. **`shuyi-assets`' list gains `fuzz`
+  too:** 2872 and 2020 crossed, and `main` fails
+  `each_crates_docs_rs_list_is_its_entry` for it; this PR's `xtask`
+  tests can't pass without the one line.
+- The fuzz job also sets `ASAN_OPTIONS=detect_leaks=0`. `pack`'s first
+  run on the PR fuzzed its 60 seconds clean, then AddressSanitizer's own
+  check at exit reported the engine's deliberate leaks (66 bytes) as a
+  crash, which libFuzzer's `-detect_leaks=0` doesn't cover.
+- The weekly run's `cmin` step fails on cargo-fuzz's `Failed to minimize
+  corpus` line: 0.13.2 prints it when libFuzzer fails, then exits 0
+  (`project.rs`), which would have saved the corpus and skipped the crash
+  upload (a review comment on the PR).
+- For the mutants job: `fuzz::pack` returns how many files it walked and
+  `fuzz::script` whether the text compiled (the targets drop both, as
+  `formats`' does); `planned` drops its `body > 0` guard, which no input
+  reaches (the index always holds the stamp); and tests cover a change
+  that undoes itself and wraps round the body, and `resum` on a bare
+  header and on fewer bytes.
+- *Untrusted files* leaves out `a37e4176`'s sentence on the in-house
+  sound crates: `main`'s give-up check (ADR-0068) refuses a doc naming
+  them outside its footprint, and giving up would have to cut it.
+- *Untrusted files* is a `##` section before `## Fuzzing`, as this
+  ticket says, not `a37e4176`'s `###` *Fuzzing* under it.
+- The `workflow_dispatch` run can only start once `fuzz.yml` with the
+  trigger is on `main` (GitHub dispatches only workflows the default
+  branch has): that criterion is met after the merge, by hand
+  (`gh workflow run fuzz.yml`). No ticket: one command after merging.
+
+Size: 707 counted lines (code 396, tests 175, docs 136).
+
+Follow-ups: none
+
+No break. `shuyi-script` gains a feature no game turns on, and both new
+items sit in `#[doc(hidden)]` modules outside semver.
+
+Book: none, the new items are the engine's own fuzz drivers, hidden from
+the docs; no game uses them.
+
+Skills: none, no schema, template, format or problem code changes; a
+format still joins the fuzz registry as *Fuzzing* says.
+
+Game: nothing to adopt, the game names no fuzz driver
+(`gh search code --repo Zafnok/visions-of-shuyi 'shuyi-script'` finds
+only docs and tickets).

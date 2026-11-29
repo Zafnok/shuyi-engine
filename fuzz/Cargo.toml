@@ -18,6 +18,7 @@ cargo-fuzz = true
 [dependencies]
 libfuzzer-sys = "0.4"
 shuyi-assets = { path = "../crates/assets", features = ["fuzz"] }
+shuyi-script = { path = "../crates/script", features = ["fuzz"] }
 
 [workspace]
 members = ["."]
@@ -25,6 +26,20 @@ members = ["."]
 [[bin]]
 name = "formats"
 path = "fuzz_targets/formats.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "pack"
+path = "fuzz_targets/pack.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "script"
+path = "fuzz_targets/script.rs"
 test = false
 doc = false
 bench = false

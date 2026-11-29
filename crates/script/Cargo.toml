@@ -12,7 +12,7 @@ repository.workspace = true
 # in `API_CRATES` (crates/xtask/src/api.rs), which a test holds this
 # list to (ticket 2872). `--cfg docsrs` labels each item with them.
 [package.metadata.docs.rs]
-features = []
+features = ["fuzz"]
 rustdoc-args = ["--cfg", "docsrs"]
 targets = ["x86_64-unknown-linux-gnu"]
 
@@ -24,6 +24,13 @@ workspace = true
 [package.metadata.shuyi]
 answers = [{ concern = "scripting", answer = "rhai" }]
 serves = ["turns", "fixed-ticks"]
+
+[features]
+# `fuzz`: the fuzz driver of the sandbox (ticket 3552, ADR-0172),
+# `fuzz::script`. The fuzz crate (`fuzz/`, outside the workspace) calls it,
+# and `tests/fuzz.rs` replays the kept inputs through it on stable. It adds
+# no dependency. No game turns it on.
+fuzz = []
 
 [dependencies]
 # The language (ADR-0093): its features cut to what a rule may do. No
@@ -47,3 +54,6 @@ proptest.workspace = true
 serde = { workspace = true, features = ["derive"] }
 # The fixture scripts' golden table (ticket 2116).
 shuyi-assets = { path = "../assets", default-features = false, features = ["golden"] }
+# Its own tests reach the fuzz driver (`fuzz`), whatever features the test
+# run turns on.
+shuyi-script = { path = ".", features = ["fuzz"] }

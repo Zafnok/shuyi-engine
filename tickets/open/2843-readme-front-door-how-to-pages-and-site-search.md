@@ -117,9 +117,12 @@ say whether a stranger would know what the engine is and how to start.
   Why: Defold's agent manual and Roblox's `.md` pages give an arriving agent its steps. The
   blind race (3432) gives the agent nothing else.
 
-  **Either order with 3562:** if 3562 is done, the install line is its one-command
-  install; if not, it is the quick start's `cargo install --locked --git …` line, and 3562
-  changes both. **Either order with 3488:** if 3488 is done, keep the `design.ron`
+  **From 3562 (done):** the install line is its one-command install, the install
+  script's one-liner then the next command, as `cargo xtask check-install`
+  (`crates/xtask/src/install_lines.rs`) holds it: add the README's *For a coding agent*
+  block to that check's `DOCS`. **Either order with 3582:** if 3582 is done, the line
+  ends with `shuyi setup --yes`; if not, with `shuyi doctor`, and 3582 changes it in the
+  block too. **Either order with 3488:** if 3488 is done, keep the `design.ron`
   sentence; if not, drop it, and 3488 adds it.
 
 **Out (do not do):**

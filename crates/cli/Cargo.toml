@@ -23,6 +23,17 @@ workspace = true
 name = "shuyi"
 path = "src/main.rs"
 
+# `cargo binstall shuyi-cli` downloads the prebuilt `shuyi` of the release
+# instead of compiling it: the archives `.github/workflows/binaries.yml`
+# attaches to each release (ticket 3562), each a folder named after it.
+[package.metadata.binstall]
+pkg-url = "{ repo }/releases/download/v{ version }/shuyi-{ version }-{ target }{ archive-suffix }"
+bin-dir = "shuyi-{ version }-{ target }/{ bin }{ binary-ext }"
+pkg-fmt = "tgz"
+
+[package.metadata.binstall.overrides.x86_64-pc-windows-msvc]
+pkg-fmt = "zip"
+
 [[example]]
 # The toy game's tool program: `frame-png` and `lang-status` on the toy
 # (`toy/shuyi.ron`).
