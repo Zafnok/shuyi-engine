@@ -1,11 +1,12 @@
 ---
 id: "2551"
-title: "Parked: A template part with online play: a new game that picks lockstep gets a lobby, a two-player mode over the relay and the LAN, and shuyi peers"
+title: "A template part with online play: a new game that picks lockstep gets a lobby, a two-player mode over the relay and the LAN, and shuyi peers"
 type: feature
 milestone: "Engine: networking"
+tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: blocked
+status: todo
 blocked_by: ["2501", "2502", "2529", "1145", "3424"]
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 2551 — A template part with online play
 
-> **Parked** (Nick, 2026-10-14: "document the parked (i.e. after MVP/parity) tickets for networking, styles for later"; on 2026-10-20 he kept parked the gaps the game doesn't need, 2529 among them): a follow-up of the parked peers run (2529) and of the parked sessions and lobbies (1145), and a follow-up of parked work is parked. The game doesn't ask for it, so it waits until after the MVP (`docs/ROADMAP.md`) and until both are unparked and done. If the game's ticket 0053 picks an online mode, it may be unparked with them. Nobody starts it until Nick unparks it. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): online play moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 

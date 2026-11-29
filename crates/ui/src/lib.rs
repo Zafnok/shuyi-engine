@@ -49,6 +49,7 @@
 //!   over the game's units, the glyph and sprite skins that paint it (the
 //!   game's units by its own painter), the tile camera, the virtual
 //!   cursor, a path that follows it and how long a walk is shown.
+#![cfg_attr(docsrs, feature(doc_cfg))]
 #![cfg_attr(not(feature = "std"), no_std)]
 
 extern crate alloc;

@@ -1,0 +1,109 @@
+---
+id: "3705"
+title: "shuyi work status rebuilds a chat's working memory in one budgeted answer, and a state-changing call without the current charter digest is refused"
+type: feature
+milestone: "Engine: studio"
+tier: 2
+model: opus-5.5 / gpt-6.1-sol
+effort: high
+status: todo
+blocked_by: ["3703", "3516"]
+nick_input: none
+completed:
+---
+
+# 3705 — Status, the charter and the refusal
+
+## Context
+
+Nick's answers of 2026-11-28 (`docs/decisions.md`, *the north star*)
+shape this ticket, and where its text below says otherwise they win:
+
+- **The studio is for games, not for the engine.** It is for every game
+  made with Shuyi, and Nick tries it first on Visions of Shuyi's work.
+  The engine's own ticket tools (3564–3573) are separate repository
+  work.
+- **Harnesses first, at tier 2.** It rides on the agent tools people
+  already use (Claude Code, Codex, Cursor), through skills, MCP, and
+  plugins and mods that change the harness's own UI and behaviour
+  (3721). A Shuyi app of our own, Shuyi Studio (a working name), is the
+  tier 3 north star (3718).
+- **Four control levels:** `engineer`, `designer`, `director` (approves
+  the vision at milestones, not each feel choice) and `one-shot`.
+- **The floor**, at every level: money, accounts, publishing, licenses,
+  and anything that leaves the machine (an upload, a push, a message).
+- **Rule 1 holds per worker:** each worker works one ticket or item, one
+  branch, one PR; one chat may conduct several at once, up to the
+  user's agent count.
+- **No token budget to ask about:** the runs use Nick's subscription.
+
+The north star's invariant: the chat holds nothing that exists nowhere
+else. `status` is the one call that rebuilds it. A recurring complaint
+across the products studied is compaction silently dropping a
+constraint (user reports, not measurements); no product found checks
+that a constraint survived. The refusal below proves the standing rules
+were reread after a compaction, not that they are followed; the gates
+still catch a broken code rule. The charter (the standing rules) carries a
+digest; a call that changes state must quote it, and after a compaction
+the quote is missing or stale, so the call is refused until the agent
+rereads the charter. 3516 gives the engine's decisions ids and a
+standing-rules page; this ticket reads it.
+
+## Nick input
+
+None.
+
+## Scope
+
+**In:**
+- `shuyi work status [--json] [--budget BYTES] [--since DIGEST]`: the
+  brief (a game's) or the north star line (the engine), running items
+  and their claims, the next wave with every `why`, blocked items, the
+  last failing checks, the last playtest, open questions, standing rule
+  ids, the next action. Default budget 6,144 bytes; deterministic order,
+  no clock in the body; every detail a `ref` (`journal:E123`,
+  `decision:D0042`) with a digest; `limits` says what was cut.
+- The MCP resource `shuyi://status`.
+- `shuyi work charter`: the standing rules verbatim and their digest.
+- `--ack DIGEST` on `claim`, `land`, `answer` and `decide`: missing or
+  stale is refused with a new problem code and its `explain` text ("read
+  `shuyi work charter`").
+
+**Out (do not do):**
+- Context packs: 3706. Refs on every contract answer: 3707.
+
+**Either order with 3434:** if 3434 is done, serve `shuyi://status` on
+its resource machinery with `listChanged`; if not, add the resource
+here, and 3434 keeps its own resources static.
+
+**Estimated size:** about 1,200 lines (code 500, tests 500, docs 200).
+
+**Split:** past 1,000 lines, split off the MCP resource into a new ticket.
+
+## Implementation steps
+
+1. The status builder as a pure function in `shuyi-work` over the store's
+   data, then the CLI.
+2. The charter and its digest (SHA-256 of the canonical text).
+3. The ack check on the four commands; the problem code with
+   `cargo xtask` codes listing.
+4. The resource; docs; schema in `crates/cli/schemas/`.
+
+## Acceptance criteria
+
+- [ ] `status` on a store with 40 items fits 6,144 bytes and says what
+      it cut.
+- [ ] Two calls on unchanged state are byte-identical.
+- [ ] `claim` without `--ack`, or with an old digest, is refused with
+      the code; with the current digest it runs.
+- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
+- [ ] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).
+- [ ] All gates in the `run-gates` skill pass.
+
+## Tests required
+
+- Unit: the budget cut order; the digest; each refusal.
+- Snapshot: a status answer for a fixed store.
+
+## Completion notes

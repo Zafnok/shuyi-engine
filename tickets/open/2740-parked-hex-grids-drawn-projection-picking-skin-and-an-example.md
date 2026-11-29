@@ -1,11 +1,12 @@
 ---
 id: "2740"
-title: "Parked: Hex grids drawn: a hex projection with picking, the glyph skin in offset rows, and a small hex example with its guide"
+title: "Hex grids drawn: a hex projection with picking, the glyph skin in offset rows, and a small hex example with its guide"
 type: feature
 milestone: "Engine: hex grids"
+tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: blocked
+status: todo
 blocked_by: ["2121", "2511", "3039"]
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 2740 — Hex grids drawn: projection, picking, skin and an example
 
-> **Parked** (Nick, 2026-10-20, choosing hex grids as a kind of game the engine serves; Visions of Shuyi is "the first game I want to be launched with the engine"): like real-time strategy, visual novels and detective games, this waits until after Visions of Shuyi launches. Nobody starts it until Nick unparks it. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): grids and generation moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 

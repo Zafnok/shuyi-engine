@@ -35,6 +35,7 @@
 //!
 //! For tests, behind the `golden` feature: golden tables (`golden`),
 //! values a build gives pinned in a file, the same on every platform.
+#![cfg_attr(docsrs, feature(doc_cfg))]
 #![cfg_attr(not(feature = "std"), no_std)]
 
 extern crate alloc;

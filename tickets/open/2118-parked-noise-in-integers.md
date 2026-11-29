@@ -1,11 +1,12 @@
 ---
 id: "2118"
-title: "Parked: Noise in integers: value and gradient noise with octaves, in a new shuyi-procgen module, with a golden table equal on native and wasm"
+title: "Noise in integers: value and gradient noise with octaves, in a new shuyi-procgen module, with a golden table equal on native and wasm"
 type: feature
 milestone: "Engine: roguelikes"
+tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: blocked
+status: todo
 blocked_by: ["2003", "2013", "2015", "2114", "2116"]
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 2118 — Noise in integers, and the shuyi-procgen module
 
-> **Parked** (Nick, 2026-10-20, choosing roguelikes as a kind of game the engine serves; Visions of Shuyi is "the first game I want to be launched with the engine"): like real-time strategy, visual novels and detective games, this waits until after Visions of Shuyi launches. Nobody starts it until Nick unparks it. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): grids and generation moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 

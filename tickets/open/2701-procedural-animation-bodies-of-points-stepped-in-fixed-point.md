@@ -1,11 +1,12 @@
 ---
 id: "2701"
-title: "Parked: Procedural animation: bodies of points and rules, stepped in fixed-point, in a shuyi-procanim crate"
+title: "Procedural animation: bodies of points and rules, stepped in fixed-point, in a shuyi-procanim crate"
 type: feature
 milestone: "Engine: procedural animation"
+tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: xhigh
-status: blocked
+status: todo
 blocked_by: ["1119", "1122", "2003", "2139"]
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 2701 — Procedural animation: bodies of points and rules
 
-> **Parked** (Nick, 2026-10-16: "this will be very late addition since it won't tie into visions of shuyi game"): after the engine reaches parity with the game (the MVP in `docs/ROADMAP.md`) and after 1119 and 1122. Nobody starts it until Nick unparks it. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): animation moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 

@@ -65,6 +65,12 @@ None.
 - **The API is additive.** It adds new flags and changes no default
   output. `--gif` without the new flags writes the same bytes as before.
 
+- **Either order with 3468:** if 3468 is done, `--crop` reads its
+  rectangle with 3468's `frame_png::Crop::parse` and crops with its
+  `Crop::apply`; if not, add `Crop` here in `crates/cli/src/frame_png.rs`
+  (console pixels `x,y,w,h`, clipped to the frame, an empty result an
+  error) and 3468 uses it.
+
 **Out (do not do):**
 - Lossy palettes or dithering.
 - WebP or video output.

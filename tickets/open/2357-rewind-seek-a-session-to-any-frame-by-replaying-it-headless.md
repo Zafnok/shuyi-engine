@@ -202,9 +202,41 @@ A frame number here counts `App::frame` calls from 1, as 2518's
     frames).
     `frame` must be a frame where an earlier `start` or `step` answer
     ended; another frame is an error that lists those frames;
-  - the next `step` plays on from there. The steps after `frame` are
-    dropped from what the host keeps: a branch. A frame past the last
-    one run is an error.
+  - the next `step` plays on from there: a branch. A frame past the
+    last one run is an error.
+- **Marks, kept branches, a what-if and the history** (added
+  2026-11-28 from the analysis of other engines: Arcane's TAS session
+  with `save`/`load`/`branch()` and its `simulate_action`, Vitric's
+  lookahead, Solers' session journal). All on `seek`'s replay, MCP
+  session only, each an `Op` in `Op::SESSION` with its arms in
+  `Host::call` and `mcp::description` and its schemas
+  `session.<tool>.*.json`; none works over the link (refused with
+  `SH0001`, as `reset` is):
+  - **Kept branches.** A seek no longer drops the steps after its
+    frame. `Live` holds a tree of steps (each node a `step`'s script
+    and idle frames, its parent and its end frame). `seek` and `step`
+    answer `branch` (its id, counted from 0 in the order made). At
+    most 256 kept branches: past that, the oldest one no mark names is
+    dropped, with a limit line saying so.
+  - **`mark { name }`** names the node the last answer ended on. A
+    name is 1 to 32 of `a`-`z`, `0`-`9`, `_` and `-`; a name used
+    again moves; at most 64 marks. `seek` takes `mark` in place of
+    `frame` (exactly one of the two, else `SH0001`) and replays that
+    mark's own branch. `seek` and `step` answer `marks`, each name with
+    its branch and frame.
+  - **`try { script, frames }`** plays as `step` does and answers as
+    `step` does, adding `returned_to` (the frame) and `replayed` (the
+    frames the return replayed), then puts the session back where it
+    was: nothing it played is kept, no mark moves. A return whose state
+    hash (`shuyi_core::state_hash` of the scene's data) differs from
+    the one before fails the answer and names the first frame that
+    differs: a determinism bug.
+  - **`steps { branch }`** answers that branch's steps from the start
+    as one `Script`, in the JSON `run --script` reads, so a line found
+    by hand becomes a test's script or a scenario (3475) in one call.
+  - **`history`** answers each `start`, `step`, `seek` and `try` since
+    `start`, in order, with its frame before and after, its input and
+    its branch (a `try` with `kept: false`), and the marks.
 - The schemas regenerated, their line added to
   `crates/cli/schemas/versions.json`, and `docs/contract.md` says what
   `--until` and `seek` do. `contract::VERSION`
@@ -361,6 +393,9 @@ A frame number here counts `App::frame` calls from 1, as 2518's
   only if `cargo xtask contract` finds a break). Say so in the PR; the
   game's PR that moves the pin follows.
 
+- **Either order with 3467** (The MCP session answers only what is new since the last answer; written 2026-11-28 from the analysis of other engines): 3467 builds beside this ticket and its scope says what it takes from here. If 3467 is done, build on what it added where the two touch the same code, and don't make a second copy of it; if not, nothing to do (3467 does its part when it lands).
+- **Either order with 3469** (A step waits until a condition, checks what must be true, and watches values change frame by frame; game events get their frames; a dry run checks it all first; written 2026-11-28 from the analysis of other engines): 3469 builds beside this ticket and its scope says what it takes from here. If 3469 is done, build on what it added where the two touch the same code, and don't make a second copy of it; if not, nothing to do (3469 does its part when it lands).
+
 **Out (do not do):**
 - snapshots of `App`'s state, and keyframes (a ticket only if the
   measure asks for one);
@@ -400,6 +435,7 @@ A frame number here counts `App::frame` calls from 1, as 2518's
 3. Add `--session`, `--any-stamp` and `--until` to `frame-png`, with
    `GameTools::frame_from_session` if step 1 found it is needed.
 4. Add MCP `seek` and its stdio test.
+4b. Add the kept branches, `mark`, `try`, `steps` and `history` to the host (`crates/cli/src/mcp/host.rs`): the tree of steps and the marks live in `Live` beside the steps `seek` replays; `try` is `step`, then the `seek` path back, comparing the scene data's `state_hash` before and after. Regenerate the schemas and add the `versions.json` line. If Part 1 runs past its Split, these tools go to a follow-up ticket first.
 5. Regenerate the schemas, add their line to
    `crates/cli/schemas/versions.json`, and update `docs/contract.md`;
    raise `VERSION` only if `cargo xtask contract` finds a break.
@@ -443,6 +479,15 @@ Part 1:
       again gives the snapshot seen at 600; other input gives a branch;
       a seek to a frame no answer ended on, or past the last frame, is
       an error.
+- [ ] MCP on Hello, Grid from `--stage --seed 0`: `mark start`, `step` 3
+      moves, `try` 2 more, then `scene` answers the data it answered
+      before the `try`; `history` lists the four calls in order, the
+      `try` with `kept: false`.
+- [ ] MCP: step to frame 300, `mark a`, step one script to 600, `seek
+      {mark: "a"}`, step another script, then `seek {mark: "a"}` and
+      the first script again: the answer equals the first one at 600,
+      and both branches are listed. `steps {branch: 1}` answers a script
+      whose `run --script` gives that branch's last snapshot.
 - [ ] MCP, a session from Hello, Grid's golden session (2519): `seek N`
       for an N inside it answers with the snapshot that
       `run --session <file> --until N` gives.

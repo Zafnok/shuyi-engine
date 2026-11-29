@@ -1,11 +1,12 @@
 ---
 id: "2712"
-title: "Parked: RTS combat: targets in buckets, attacks, attack-move and projectiles"
+title: "RTS combat: targets in buckets, attacks, attack-move and projectiles"
 type: feature
 milestone: "Engine: real-time strategy"
+tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: blocked
+status: todo
 blocked_by: ["2711"]
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 2712 — RTS combat: targets, attacks, attack-move, projectiles
 
-> **Parked** (Nick, 2026-10-18: "make tickets parked for after visions of shuyi launches for all of these"): after Visions of Shuyi launches, which is later than the MVP in `docs/ROADMAP.md`. Nobody starts it until Nick unparks it. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): genre packs moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 

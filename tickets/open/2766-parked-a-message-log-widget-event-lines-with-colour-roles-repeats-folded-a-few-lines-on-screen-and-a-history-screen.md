@@ -3,6 +3,7 @@ id: "2766"
 title: "A message log widget: event lines with colour roles, repeats folded, a few lines on screen, and a history screen"
 type: feature
 milestone: "Engine: roguelikes"
+tier: 2
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
 status: todo
@@ -13,7 +14,7 @@ completed:
 
 # 2766 — A message log widget
 
-> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`: "our next example game I want is a MUD type game, but first person and with graphics"): delve (3601–3609) needs it, after trails.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`: "our next example game I want is a MUD type game, but first person and with graphics"): delve (3601–3609) needs it, after trails. It is tier 2 (`docs/decisions.md`, 2026-11-28, *the tiers*).
 
 ## Context
 

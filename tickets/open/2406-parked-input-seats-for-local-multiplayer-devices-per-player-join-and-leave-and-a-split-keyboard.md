@@ -1,11 +1,12 @@
 ---
 id: "2406"
-title: "Parked: Input seats for local multiplayer: devices per player, join and leave, a split keyboard, keymaps and Harness scripts per seat, and controls checked per player count"
+title: "Input seats for local multiplayer: devices per player, join and leave, a split keyboard, keymaps and Harness scripts per seat, and controls checked per player count"
 type: feature
 milestone: "Engine: real time"
+tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: xhigh
-status: blocked
+status: todo
 blocked_by: ["2010", "2013", "2412", "2082", "2083", "2085"]
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 2406 — Input seats for local multiplayer
 
-> **Parked** (Nick, 2026-10-20: "unless these real-time work tickets overlap with visions of shuyi they should be parked until visions of shuyi is complete"): this is real-time work, so it waits until Visions of Shuyi launches, unless the game needs it first (its ticket 0053, which picks the multiplayer modes after the single-player launch, chooses hotseat played over Steam Remote Play Together, or co-op skirmishes, and wants each player's pad to act only for that player; hotseat with one shared pad works today and needs nothing here). Nobody starts it until Nick unparks it. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): split screen moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 

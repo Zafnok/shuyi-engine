@@ -1,0 +1,124 @@
+---
+id: "3719"
+title: "A game's conductor: one brief becomes work items, waves run at the user's control level within a spend cap, and the end report lists what was assumed"
+type: feature
+milestone: "Engine: studio"
+tier: 2
+model: opus-5.5 / gpt-6.1-sol
+effort: high
+status: todo
+blocked_by: ["3708", "3710", "3711", "3712", "3713", "3714"]
+nick_input: none
+completed:
+---
+
+# 3719 — A game's conductor, and the one-shot path
+
+## Context
+
+Nick's answers of 2026-11-28 (`docs/decisions.md`, *the north star*)
+shape this ticket, and where its text below says otherwise they win:
+
+- **The studio is for games, not for the engine.** It is for every game
+  made with Shuyi, and Nick tries it first on Visions of Shuyi's work.
+  The engine's own ticket tools (3564–3573) are separate repository
+  work.
+- **Harnesses first, at tier 2.** It rides on the agent tools people
+  already use (Claude Code, Codex, Cursor), through skills, MCP, and
+  plugins and mods that change the harness's own UI and behaviour
+  (3721). A Shuyi app of our own, Shuyi Studio (a working name), is the
+  tier 3 north star (3718).
+- **Four control levels:** `engineer`, `designer`, `director` (approves
+  the vision at milestones, not each feel choice) and `one-shot`.
+- **The floor**, at every level: money, accounts, publishing, licenses,
+  and anything that leaves the machine (an upload, a push, a message).
+- **Rule 1 holds per worker:** each worker works one ticket or item, one
+  branch, one PR; one chat may conduct several at once, up to the
+  user's agent count.
+- **No token budget to ask about:** the runs use Nick's subscription.
+
+3708 conducts the engine's own tickets. A game's user has no tickets
+to start from: a one-shot user gives a brief and nothing more, and a
+designer gives a brief and answers questions. Nothing turns a brief into
+work items, runs them at the user's level, or ends with the list of what
+was assumed. This ticket is the one-shot path of the north star, and the
+designer's and engineer's paths in a game. It also ships the hooks a game
+needs, which the template doesn't have (no `.claude/` folder in
+`templates/shuyi-default/base`).
+
+## Nick input
+
+None. Nick's answers of 2026-11-28 (above, and `docs/decisions.md`,
+*the north star*) settle the scope (every game), the levels and the floor.
+
+## Scope
+
+**In:**
+- In the `shuyi-conduct` pack skill, a **plan from the brief** step:
+  `design/brief.ron` → milestones → work items (`work/W-NNNN.md`) with
+  `touches`, `blocked_by` and `accept.ron` lines, checked by `shuyi check`
+  and `shuyi_work::check` before any worker starts. At engineer level the
+  plan is shown and approved; at designer, each milestone's plan in
+  player words; at one-shot, none.
+- The loop of 3708 over a game's items: waves from `shuyi_work::plan`
+  with 3711's footprints, questions through 3712's routing,
+  `done` through 3714's veto, landing through 3704 (a local merge
+  when the game has no remote).
+- **A spend cap** in `shuyi.ron`'s `direction:` (`max_workers`, and a
+  token or time budget per item and per run when the harness reports
+  them); `status` shows spend against the cap; raising it is a floor
+  question at every level.
+- **The end report** at one-shot, and the milestone report at designer:
+  the build, a clip (3713),
+  the change list in player words, and `design/assumptions/` ranked by
+  how much would change.
+- The template's `.claude/settings.json` (new) with the `PreCompact` and
+  `SessionStart` hooks of 3708, and the game's copy of 3703's
+  pre-commit claim hook in the template's `scripts/`; `AGENTS.md` of the
+  template gets the session ritual for Codex.
+
+**Out (do not do):**
+- A pane of Shuyi's own: 3718.
+- Taste memory: 3715.
+
+**Estimated size:** about 1,400 lines (skills 550, code 450, tests 300,
+docs 100).
+
+**Split:** past 1,000 lines, split off the template hooks and the spend
+cap into a new ticket.
+
+## Implementation steps
+
+1. The plan-from-brief step and its checks.
+2. The loop over a game's items, reusing 3708's skill sections.
+3. `direction:`'s cap fields and their `status` line.
+4. The end and milestone reports.
+5. Template files; `cargo xtask template-lines --check`; skills; book.
+
+## Acceptance criteria
+
+- [ ] From a fixed brief, the plan step writes items that pass
+      `shuyi check` with no cycle, each with at least one `accept.ron`
+      line.
+- [ ] At one-shot, a scripted run on a template game asks no question
+      but the floor, and ends with an assumptions list ranked largest
+      first.
+- [ ] At designer, no question names a file, a crate or a problem code
+      (checked on the run's question files).
+- [ ] A run whose next wave would pass the cap asks a floor question and
+      waits for it, while running nothing new.
+- [ ] Two planned items that both add images never run in one wave.
+- [ ] `shuyi new` makes a game with `.claude/settings.json` holding the
+      two hooks, and `template-lines --check` passes.
+- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
+- [ ] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).
+- [ ] All gates in the `run-gates` skill pass.
+
+## Tests required
+
+- Unit: the plan check; the cap's floor question; the report's ranking.
+- Integration: a scripted run on a template game at each level, with a
+  fake worker that applies fixed diffs.
+
+## Completion notes

@@ -236,6 +236,8 @@ None.
     `#: engine` in place of the game's `ui.ron`; if not, nothing to do
     (2227's clause does it).
 
+- **Either order with 3276** (Save slots for every game; written 2026-11-28): 3276 builds beside this ticket and its scope says what it takes from here. If 3276 is done, build on what it added where the two touch the same code, and don't make a second copy of it; if not, nothing to do (3276 does its part when it lands).
+
 **Out (do not do):**
 - The engine's words in other languages (2352, parked).
 - Keys a game names, which stay the game's: `key_bindings.action.*` (a

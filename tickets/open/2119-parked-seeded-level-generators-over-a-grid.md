@@ -1,11 +1,12 @@
 ---
 id: "2119"
-title: "Parked: Seeded level generators over a grid: cellular caves, BSP rooms, a drunkard's walk, connectivity repair, and weighted tables as data"
+title: "Seeded level generators over a grid: cellular caves, BSP rooms, a drunkard's walk, connectivity repair, and weighted tables as data"
 type: feature
 milestone: "Engine: roguelikes"
+tier: 2
 model: sonnet-5 / gpt-6.1-terra
 effort: high
-status: blocked
+status: todo
 blocked_by: ["2118", "2114", "2116"]
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 2119 — Seeded level generators and weighted tables
 
-> **Parked** (Nick, 2026-10-20, choosing roguelikes as a kind of game the engine serves; Visions of Shuyi is "the first game I want to be launched with the engine"): like real-time strategy, visual novels and detective games, this waits until after Visions of Shuyi launches. Nobody starts it until Nick unparks it. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): grids and generation moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 
@@ -90,7 +91,12 @@ Why it matters:
 The comparison's reviewers cut two parts of the first proposal:
 
 - **wave function collapse:** none of Bevy, Godot or Unity ships it in
-  its core, and no game asks for it;
+  its core. Arcane, an agent-first 2D engine, does (the analysis of
+  2026-11-28, its `runtime/procgen/*`): backtracking with weights and a
+  seed, constraints for reachability, exact and bounded tile counts and
+  borders, and a generate-and-test over many seeds. It is left out of
+  this ticket for size, not for want of a user: 2165 builds it after
+  this one;
 - **terrain rules at run time:** the corner rule already follows changed
   terrain (it reads the terrain and `TileView::becomes` each frame).
   Keeping the chosen pictures in map data would move a look into logic
@@ -271,8 +277,10 @@ None.
     (`skills/shuyi-procgen/SKILL.md`, which 2118 writes) lists them,
     and `check-skills` passes.
 
+- **Generate and test.** `procgen::generate_and_test(seeds: Range<u64>, make: impl Fn(u64) -> Grid<T>, test: impl Fn(&Grid<T>) -> Result<(), String>) -> Batch`. `Batch` holds the pass count, the first failing seeds with their reasons, and the `state_hash` of each passing grid. The test may be the level solver (2112, `solve`), so a generator is checked for "every floor can be won". The skill's worked example runs it over 100 seeds.
+
 **Out (do not do):**
-- wave function collapse: a ticket when a game asks;
+- wave function collapse with gameplay constraints: 2165, after this ticket;
 - terrain rules at run time: the grid kit's corner rule draws from
   terrain already. For 1124's tile layers (Tiled terrain sets, LDtk
   auto-layer rules), a follow-up beside 1124 if a game asks;

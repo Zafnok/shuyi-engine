@@ -121,6 +121,10 @@ None.
 - `docs/README.md` (the docs map, the `document` skill) gets a row for
   the cookbook: what it is for, where it lives, who reads it.
 
+- **Either order with 3802** (Tunes from text; written 2026-11-28 from the analysis of other engines): 3802 builds beside this ticket and its scope says what it takes from here. If 3802 is done, build on what it added where the two touch the same code, and don't make a second copy of it; if not, nothing to do (3802 does its part when it lands).
+
+- **Either order with 3276** (Save slots for every game; written 2026-11-28): 3276 builds beside this ticket and its scope says what it takes from here. If 3276 is done, build on what it added where the two touch the same code, and don't make a second copy of it; if not, nothing to do (3276 does its part when it lands).
+
 **Out (do not do):**
 - Whole genre games: the example tickets (1125, 1126, 1127, 2704, 2739,
   2776, and the parked 27xx ones) build those.

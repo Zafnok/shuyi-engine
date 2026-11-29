@@ -78,7 +78,7 @@ None.
   not, nothing to do (3269 uses this ticket's conversion).
 - Edits at run time on the screen (rotation, tint and blend modes of
   sprites): 2335 and 2337. These are offline edits of a picture's bytes.
-- Resizing by any factor but a half, filtering, or colour quantising.
+- Resizing by any factor but a half, and filtering. Colour quantising and fitting to a palette are 3801's (`palette::fit`). **Either order with 3801:** if 3801 is done, `map_colours` stays as written here and 3801's fitting calls `Image::map_pixels`; if not, nothing to do here (3801 calls `map_pixels` once this lands, or walks `rgba` itself).
 - The game's use (game#1406).
 
 ## Implementation steps

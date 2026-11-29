@@ -256,6 +256,8 @@ None.
   with the `write-ticket` skill (After MVP, blocked by 2353), with
   their acceptance criteria. The PR says so.
 
+- **Either order with 3483** (Frame lint; written 2026-11-28 from the analysis of other engines): 3483 builds beside this ticket and its scope says what it takes from here. If 3483 is done, build on what it added where the two touch the same code, and don't make a second copy of it; if not, nothing to do (3483 does its part when it lands).
+
 **Out (do not do):**
 
 - The static overflow list per key (2302's `max_cells`) and the

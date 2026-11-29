@@ -62,6 +62,8 @@ yes to an itch page.
   devlog (Nick pastes it).
 - `docs/launch/` and its docs-map row, if not there yet.
 
+- **Either order with 3493 (store art):** if 3493 is done, make the cover (630 × 500) and the screenshots with `cargo shuyi store-art --sizes itch`, from the same `frame_png` shots. If not, crop them by hand from the `frame_png` shots as written here (3493 adds nothing to this page).
+
 **Out (do not do):**
 - A launch announcement written by an agent.
 - Payments, donations, a sponsor or store link.

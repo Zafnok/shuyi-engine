@@ -143,6 +143,8 @@ Spending money stays the reader's call, as it is Nick's for trails.
   that row as the game maker's version; if not, nothing to do (2855
   links it).
 
+- **Either order with 2855:** if 2855 is done, link its *Hosting* section as the agent's version; if not, nothing to do (2855 links this page).
+
 **Out (do not do):**
 
 - Promoting any vendor beyond the facts: no affiliate links, no "best

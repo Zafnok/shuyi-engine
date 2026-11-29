@@ -198,6 +198,16 @@ None.
   `OnceLock` in `docs/index.rs`): from disk it is built again when a
   file changes, or per call.
 
+- **What changed, as text.**
+  - Each changed data file in `step`'s answer carries `diff`: a unified diff of the bytes the
+    session last loaded against the bytes on disk.
+  - It holds at most 40 lines, then `… N more lines`. A binary file gets its old and new
+    length instead.
+  - So an agent sees what a person, or another agent, changed in `files/` since its last
+    look, not only that something changed. Wanaka keeps its agent in step with a person's
+    edits; VibeGame detects edits that conflict.
+  - The session keeps each file's last loaded bytes for this.
+
 **Out (do not do):**
 - Rebuilding and replaying the session to the same moment after a code
   edit. 2905 researches it (its option 1); this ticket only reports that
@@ -347,6 +357,9 @@ staleness and the embedded tables read from disk).
 - [ ] From a fresh worktree with no `target/`, Claude Code connects to
       `shuyi` without `CONNECTION_CLOSED` (checked by hand once on Nick's
       Windows machine, the time to `initialize` in the completion notes).
+- [ ] A test changes one line of `files/en.ron` between two `step`s, and the second answer's
+  change for that file has a `diff` holding the old and new line; a 200-line change is cut
+  at 40 lines with `… N more lines`.
 - [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
 - [ ] All gates in the `run-gates` skill pass.
 

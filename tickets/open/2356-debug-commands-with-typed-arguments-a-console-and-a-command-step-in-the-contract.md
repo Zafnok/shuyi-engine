@@ -302,13 +302,29 @@ None.
   ticket's replay-hash test on 2137's example sim, `shuyi_core::toy::Dot`
   (stepped by the toy's `shuyi_ui::toy::tick::DotStage`).
 
+- **The commands as data** (Arcane's `list_actions`, Bevy's
+  `brp_list_agent_tools`): MCP's `command` tool takes `list: true` in
+  place of `line` and answers `commands`, `Game::debug_commands()` as
+  JSON: each with its `id`, `help`, `usage` and `args`, each argument
+  with its `name` and its `kind`, as JSON Schema keywords so an agent's
+  client reads them as it reads a tool's input: `Int { min, max }` as
+  `{"type": "integer", "minimum": min, "maximum": max}`, `OneOf(words)`
+  as `{"enum": words}`, `Word` as `{"type": "string", "pattern":
+  "^\\S+$"}`. `command` also takes `args`, a JSON object by argument
+  name, in place of the words after the id (`{"line": "place", "args":
+  {"side": "foe", "x": 3, "y": 4}}`); it is turned into the same words
+  and parsed by `CommandDef::parse`, so one parser decides. `run` and
+  `start`'s answers gain `commands` too, the same list, left out when
+  there are none. `CommandDef`, `ArgDef` and `ArgKind` derive
+  `Serialize` (shuyi-ui already depends on serde, `alloc` only).
+
 **Out (do not do):**
 - Variables (get and set over settings fields). The options screen and
   settings files cover settings, and live edits are the editor's
   (2506, 2507, parked).
-- A typed listing of commands in `run`'s answer, and one MCP tool per
-  command with its own schema. `help` answers as text. Write a ticket
-  when an agent needs more.
+- One MCP tool per command (a tool list that changes with the top
+  screen). The typed listing (*The commands as data*, above) is in
+  scope instead.
 - Rewind (2357). It seeks over session records, so it gets commands
   through 2518 and needs nothing here.
 - A pad path for the console (a list of commands without arguments,
@@ -400,6 +416,10 @@ None.
 - [ ] The schemas have their line in `versions.json`, and
       `contract::VERSION` rose only for a break (`cargo xtask contract`
       passes).
+- [ ] On Hello, Grid's stage, `command { list: true }` answers `place`
+      with `side` as an `enum` of `hero` and `foe`, and `x` and `y` with
+      the map's bounds; `command { line: "place", args: { side: "foe",
+      x: 3, y: 4 } }` does what `place foe 3 4` does.
 - [ ] All gates in the `run-gates` skill pass.
 
 ## Tests required
@@ -430,6 +450,8 @@ None.
   - with the console: insta snapshots in `crates/ui/tests/it/` (a new
     `debug_console.rs`, listed in `main.rs`) of the toy's console with
     and without a keyboard, and a Harness test of it on a paused game.
+
+- Unit: `ArgKind` to JSON Schema for each kind; `args` turned into words (a missing argument, an extra one, a string where an integer goes).
 
 ## Completion notes
 
