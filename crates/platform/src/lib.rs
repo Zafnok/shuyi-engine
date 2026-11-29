@@ -42,6 +42,7 @@
 //! `shuyi-playdate`, and private crates for closed consoles.
 //! `docs/platform-backends.md` says how to write one. Nothing here touches
 //! a device: no window, file, sound card or clock.
+#![cfg_attr(docsrs, feature(doc_cfg))]
 #![cfg_attr(not(feature = "std"), no_std)]
 
 extern crate alloc;

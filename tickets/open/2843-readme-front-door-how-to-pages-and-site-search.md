@@ -125,7 +125,7 @@ say whether a stranger would know what the engine is and how to start.
 
 **Out (do not do):**
 - The `shuyi` crate root's whole-game example, the entry-point doc
-  examples are 2842's (done), the docs.rs metadata 2872's. The README
+  examples are 2842's (done), the docs.rs metadata 2872's (done). The README
   may reuse the crate root's game (`crates/shuyi/src/lib.rs`, *A whole
   game*).
 - The examples gallery and writing the cookbook: 2786. The how-to pages

@@ -169,6 +169,7 @@
 // crates most public types are plain values that rightly stay exhaustive.
 // They live in this file, not in `Cargo.toml`, because its `[lints]` must
 // stay a copy of the workspace's (the test at the bottom).
+#![cfg_attr(docsrs, feature(doc_cfg))]
 #![warn(clippy::exhaustive_structs, clippy::exhaustive_enums)]
 
 mod audio;
