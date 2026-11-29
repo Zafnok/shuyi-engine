@@ -790,13 +790,15 @@ pub struct PrivateAssets {
     /// What a refused clone or fetch says about who may read the
     /// repository.
     pub no_access: String,
-    /// `check-leaks`: how a quote of the private files is found.
+    /// `check-leaks`: how a quote of the private files is found, and the
+    /// uploads a job with them may make.
     pub leaks: Leaks,
 }
 
 /// `check-leaks`' rules ([`crate::check_leaks`]): no tracked file quotes a
-/// line of the private scripts or a row of the private maps. Every field
-/// has a default.
+/// line of the private scripts or a row of the private maps, and no
+/// workflow job that checks the private files out caches `target/` or
+/// uploads an artifact not allowed. Every field has a default.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields, default)]
 // Read from `shuyi.ron`, or built with `default()` and its fields assigned:
@@ -815,6 +817,14 @@ pub struct Leaks {
     /// The tracked files not searched, by path prefix: `["tickets/"]` by
     /// default. A `README.md` is searched wherever it is.
     pub unsearched: Vec<String>,
+    /// The uploads a job with the private files may make: a release's
+    /// packages, which publish them inside the program anyway, and reports
+    /// that hold no build of them. None by default.
+    pub uploads: Vec<AllowedUpload>,
+    /// The private files' action, as a step's `uses:` names it: a job with
+    /// a step that uses it checks them out. The template's,
+    /// `./.github/actions/private-files`, by default.
+    pub action: String,
 }
 
 impl Default for Leaks {
@@ -824,8 +834,24 @@ impl Default for Leaks {
             short: 4,
             row: 12,
             unsearched: vec!["tickets/".to_owned()],
+            uploads: Vec::new(),
+            action: "./.github/actions/private-files".to_owned(),
         }
     }
+}
+
+/// An upload a job with the private files may make ([`Leaks::uploads`]):
+/// the workflow's file name (`export.yml`), the job's id, and the artifact,
+/// as its step's `name:` or one of its `path:` lines is written.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AllowedUpload {
+    /// The workflow's file name, in `.github/workflows/`.
+    pub workflow: String,
+    /// The job's id.
+    pub job: String,
+    /// The artifact's `name:`, or one of its `path:` lines, as written.
+    pub artifact: String,
 }
 
 /// The files of the private checkout that need a credit before `--pin`

@@ -5,10 +5,10 @@ type: feature
 milestone: After MVP
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: todo
+status: done
 blocked_by: ["3443"]
 nick_input: none
-completed:
+completed: 2026-11-29
 ---
 
 # 3499 — check-leaks' workflow half
@@ -111,18 +111,18 @@ None.
 
 ## Acceptance criteria
 
-- [ ] A workflow job with the private files' action and a
+- [x] A workflow job with the private files' action and a
       `Swatinem/rust-cache` step without `cache-targets: false` fails.
       The same job with it passes, with `save-if: false` instead passes,
       with `save-if` set to an expression or `true` fails, and an allowed
       upload passes.
-- [ ] `cache-workspace-crates: "false"` with `cache-all-crates: "false"`
+- [x] `cache-workspace-crates: "false"` with `cache-all-crates: "false"`
       fails; the template's `hashFiles` guard passes.
-- [ ] The template's workflows pass with its `private-files/shuyi.ron`'s
+- [x] The template's workflows pass with its `private-files/shuyi.ron`'s
       rules, and its export's two uploads fail without them.
-- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
-- [ ] The skill pack (`skills/`) is updated (`shuyi-private-files` §6), or the completion notes have a `Skills:` line saying why not.
-- [ ] All gates in the `run-gates` skill pass.
+- [x] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [x] The skill pack (`skills/`) is updated (`shuyi-private-files` §6), or the completion notes have a `Skills:` line saying why not.
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -136,6 +136,84 @@ None.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done,
-deviations, notes for Nick, and always a `Follow-ups:` line naming the
-tickets it leaves or saying `Follow-ups: none`.)*
+`shuyi check-leaks` reads the workflows too
+(`crates/cli/src/check_leaks.rs`): every `.github/workflows/*.yml` and
+`*.yaml`, with `serde_norway`. A job with a step that uses
+`private_assets.leaks.action` fails on a step that caches `target/`
+(`Swatinem/rust-cache` without `cache-targets` or `save-if` false;
+`actions/cache` or `actions/cache/save` with a `target` path) or uploads
+an artifact (`actions/upload-artifact`, `actions/upload-pages-artifact`)
+that `leaks.uploads` doesn't allow by its `name:` or a `path:` line.
+`false` is the literal or the template's `hashFiles` guard, and a step
+whose `if:` holds the guard with `&&` (no `||`) never runs. Each problem
+names the workflow, the job, the step's number and its name. The summary
+counts the workflows and the jobs with the private files.
+
+`Leaks` gets `uploads` (a new `AllowedUpload`, plain, in
+`tools/exhaustive.ron`) and `action`. The template's
+`private-files/shuyi.ron` allows its export's package, and a unit test
+holds the template's workflows to its rules (both export uploads fail
+without them). The code was brought back from the local branch
+`t3499-check-leaks-workflow-half` (commit `00725810`) onto 3443's merged
+`main`.
+
+**Deviations:**
+
+- **`actions/upload-pages-artifact` is read.** The branch's code matched
+  `upload-artifact` as a substring of the action's name, which a pages
+  upload doesn't contain. Both are matched by name now, and an action's
+  name is compared without its case, as GitHub does.
+- **The summary counts the jobs with the private files**
+  (`1 workflow(s), 1 job(s) with the private files
+  (./.github/actions/private-files)`). The game's action is
+  `private-assets`. Until a game sets `leaks.action`, the check finds
+  none of its jobs, and the count shows that instead of a silent pass.
+  `workflows` returns that count in a new `Workflows` type
+  (`#[non_exhaustive]`).
+- **Every upload of a job with the private files fails unless allowed.**
+  This is the ticket's rule, and stricter than the game's guard, which
+  failed only paths under `target/` and `dist/`. Its other uploads (test
+  reports, `mutants.out`) must be listed too. The message and the skill
+  say to allow only a release's package or a report that holds no build.
+- **The game's `cache-all-crates: "true"` case is not ported.** Its guard
+  failed that input beside `cache-targets: false`. That input only
+  changes what rust-cache keeps of `target/`, and `target/` isn't cached
+  at all with `cache-targets: false` or saved with `save-if: false`. The
+  ticket's rules pass it. Every other case of `workflow_guard.rs` is
+  ported (`the_games_rust_cache_cases`,
+  `every_upload_of_a_job_with_the_private_files_fails_unless_allowed`).
+
+**Checked against the game's workflows** (the 17 files of its
+`.github/workflows/` on 2026-11-29, with `action:
+"./.github/actions/private-assets"` and the four `ALLOWED_UPLOADS` of its
+`workflow_guard.rs` as `uploads`): no cache problem, and its `deps-cache`
+job's `target/` restored with `save-if: false` by `test` and `bench`
+passes. 9 uploads fail that its guard passed: `ci.yml` (`clippy`,
+`test`), `mutants.yml` (`pr` twice, `weekly`), `playtest.yml` (`detect`,
+`play` twice), `proptest-explore.yml` (`explore`). game#1400 lists each
+that holds no build in `uploads`, or stops uploading it.
+
+Follow-ups: none
+
+Game: game#1400 (its `shuyi.ron` sets `leaks.action:
+"./.github/actions/private-assets"` and `uploads`: the four of
+`workflow_guard::ALLOWED_UPLOADS`, by path, and the 9 uploads above that
+hold no build; then it deletes `workflow_guard.rs`).
+
+No break: `Leaks` is `#[non_exhaustive]` and its two new fields have
+defaults; `AllowedUpload`, `Workflows`, `check_workflow`, `workflows` and
+`WORKFLOWS` are new. Searched: `gh search code --repo
+Zafnok/visions-of-shuyi 'check-leaks'` (the game runs its own `cargo
+xtask check-leaks`, not the engine's) and `'AllowedUpload'` (no hit).
+
+Behaviour: shuyi-cli: `check-leaks` fails a project with private files
+whose workflow job uses the private files' action and caches `target/`
+or uploads an artifact `leaks.uploads` doesn't allow, and fails on a
+workflow that isn't YAML. It prints a second summary line, for the
+workflows.
+
+Book: the quick start's private-files paragraph says the check reads the
+workflows.
+
+Skills: `shuyi-private-files` §6 says what the workflow half fails and
+shows `uploads`; `shuyi-gates` names it.
