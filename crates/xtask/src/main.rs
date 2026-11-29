@@ -4,6 +4,7 @@
 //! - `cargo xtask check-links`
 //! - `cargo xtask check-docs`
 //! - `cargo xtask check-paths`
+//! - `cargo xtask check-doc-examples`
 //! - `cargo xtask check-merges [--base <rev>] [--head <rev>]`
 //! - `cargo xtask mend-merges`
 //! - `cargo xtask check-book`
@@ -58,6 +59,7 @@ mod compile_times;
 mod compress;
 mod contract;
 mod devcontainers;
+mod doc_examples;
 mod docs;
 mod docs_rules;
 mod eval;
@@ -115,6 +117,10 @@ usage:
   cargo xtask check-paths
       Check that no tracked path is over 150 characters: Cargo's git checkout
       on Windows adds about 80, and libgit2 stops at 260 (ticket 2071).
+  cargo xtask check-doc-examples
+      Check that each item of tools/doc-entry-points.ron, a type, function
+      or module a game starts from, has a Rust code fence in its own doc
+      comment (ticket 2842).
   cargo xtask check-merges [--base <rev>] [--head <rev>]
       Check that no merge commit in <base>..<head> (origin/main..HEAD) changes
       more than resolving its two parents needs (`git show --remerge-diff`):
@@ -281,9 +287,11 @@ usage:
       target/tutorial and target/skill-examples*. With --merged, all of
       target/ of a worktree whose branch is merged into origin/main or whose
       PR is merged (`gh`). With --stale-hashes (ticket 2092), also the older
-      hashes of a crate in those profile folders' deps/ that no build read in
-      the N days before the worktree's last build, keeping the newest-read
-      one; skipped, said in the summary, where last-access updates are off.
+      hashes of a crate in those profile folders (in deps/, or its units'
+      folders build/<package>/<hash>/) that no build read in the N days
+      before the worktree's last build, keeping the newest-read one;
+      skipped, said in the summary, where last-access updates are off. A
+      profile folder is read in either of cargo's layouts (ticket 3457).
       With --dry-run, list each with its target's size and delete nothing.
       With --log, write the lines to <file> instead of stdout (the background
       trim after `gates --fast`, ADR-0167).
@@ -386,7 +394,8 @@ usage:
       target/ from this one's target/debug (ticket 2078). Third-party output
       is hard-linked, what cargo rewrites is copied, what <worktree> already
       built is kept, and the workspace's crates are left to build fresh with
-      their own paths. Refuses while a build runs in either, and across
+      their own paths. Only the cargo layout this one was last built in is
+      seeded (ticket 3461). Refuses while a build runs in either, and across
       volumes.
   cargo xtask sound-parity corpus --out <dir> [--oracle]
       Write the sound gates' test signals into <dir>/corpus, each checked
@@ -416,6 +425,9 @@ fn main() -> ExitCode {
             report("check-docs", &errors, &[])
         }
         Some("check-paths") if args.len() == 1 => report("check-paths", &paths::run(&root), &[]),
+        Some("check-doc-examples") if args.len() == 1 => {
+            report("check-doc-examples", &doc_examples::run(&root), &[])
+        }
         Some("check-merges") => check_merges(&root, &args[1..]),
         Some("mend-merges") => mend_merges(&root),
         Some("check-book") if args.len() == 1 => report("check-book", &book::run(&root), &[]),

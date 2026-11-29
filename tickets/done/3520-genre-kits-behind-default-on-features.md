@@ -137,9 +137,9 @@ and `shuyi::prelude::test`). The preludes are in `shuyi_core::prelude`
 `text`, `audio` and `test` modules (`crates/platform/src/lib.rs`),
 ADR-0161.
 
-**Either order with 2842:** if 2842 is done, add the new features to
+**Either order with 2872:** if 2872 is done, add the new features to
 each crate's `[package.metadata.docs.rs]` list with its `API_CRATES`
-entry, so its test still holds them equal; if not, nothing to do (2842
+entry, so its test still holds them equal; if not, nothing to do (2872
 reads `API_CRATES`, which this ticket fills).
 
 **Out (do not do):**

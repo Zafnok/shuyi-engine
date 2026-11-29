@@ -19,7 +19,8 @@ completed:
   ([`tickets/open/1274-trim-idle-worktrees-and-seed-new-ones-with-the-engines-worktrees-module.md`](https://github.com/Zafnok/visions-of-shuyi/blob/main/tickets/open/1274-trim-idle-worktrees-and-seed-new-ones-with-the-engines-worktrees-module.md)),
   which would replace the game's own `cargo xtask clean-merged-targets`
   with `cargo shuyi trim-targets --merged`, run at the start of every
-  ticket. Nick held it until this ticket and 3457 are fixed.
+  ticket. Nick held it until this ticket, 3457 (done) and 3461 (done) are
+  fixed.
 - **The job in one sentence:** free the build folders of the worktrees
   whose work has landed, and never the one a session has just opened.
 - **No friction review:** a bug found while running the command.
@@ -34,10 +35,10 @@ completed:
   2026-11-28, `cargo shuyi trim-targets --merged --dry-run` run from the
   main checkout listed the worktree game#1274 was being worked in, its
   branch still at `origin/main` and its first build running: `merged:
-  would delete all of target/ (1.8 GB)`. Today only the idle check stands
-  in front of it, and with cargo 1.100 that check sees no build at all
-  (3457). Even with 3457 fixed, a worktree a session opened and left
-  waiting on a question for more than `--idle-days` loses its build.
+  would delete all of target/ (1.8 GB)`. Only the idle check stands in
+  front of it (it reads cargo 1.100's builds since 3457), and a worktree
+  a session opened and left waiting on a question for more than
+  `--idle-days` loses its build.
 - The game's command this replaces asked only `gh pr list --state merged
   --head <branch>`: a branch with no pull request is never merged.
 - **The generic shape:** "merged" means the branch's own work landed:
@@ -70,9 +71,8 @@ None.
 - No API change: `Options::merged` keeps its meaning and type.
 
 **Out (do not do):**
-- The build-dir layout (3457). **Either order with 3457:** each changes
-  other functions of `trim.rs` (this one `merged`, 3457 the profile and
-  build detection); the second to land merges with the first.
+- The build-dir layout: 3457 (done) changed the profile and build
+  detection of `trim.rs`; this one changes only `merged`.
 - Any change to the idle check or the lock check.
 
 ## Implementation steps

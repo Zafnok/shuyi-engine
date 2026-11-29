@@ -568,6 +568,7 @@ fn the_view_says_what_the_screen_shows() {
             text: "Restore every option to its default?".to_owned(),
             answers: Vec::new(),
             keys: Some(keys),
+            widget: crate::frame::hit::WidgetKey::default(),
         })
     );
     press(&mut s, &mut c, &[Action::Confirm]);

@@ -383,8 +383,10 @@ pub const GATES: &[Gate] = &[
     gate("clippy", "clippy", CODE).steps(&[
         "cargo clippy --workspace --all-targets --features shuyi-app/capture,hello-grid/capture --locked -- -D warnings",
     ]),
-    gate("docs", "docs", CODE)
-        .steps(&["RUSTDOCFLAGS=\"-D warnings\" cargo doc --workspace --no-deps --locked"]),
+    gate("docs", "docs", CODE).steps(&[
+        "RUSTDOCFLAGS=\"-D warnings\" cargo doc --workspace --no-deps --locked",
+        "cargo xtask check-doc-examples",
+    ]),
     gate("deny", "deny", CODE).steps(&["cargo deny check"]),
     // `cargo-machete` itself: started by cargo under `cargo xtask`, it
     // reads its subcommand's name as a folder to check.

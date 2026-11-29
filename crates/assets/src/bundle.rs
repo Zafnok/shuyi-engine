@@ -531,6 +531,27 @@ pub fn target_layer_name(layer: &str, target: &str) -> String {
 }
 
 /// An asset bundle, or pack: the layers a game reads its files from.
+///
+/// # Example
+///
+/// A mod's files laid over the game's: the first layer that has a path
+/// gives its file.
+///
+/// ```
+/// use shuyi_assets::bundle::{Bundle, Layer};
+///
+/// // Each table is sorted by path.
+/// static GAME: &[(&str, &[u8])] = &[
+///     ("en.ron", br#"{ "title.name": "Moon Garden" }"#),
+///     ("notes.txt", b"the game's notes"),
+/// ];
+/// static MOD: &[(&str, &[u8])] = &[("notes.txt", b"the mod's notes")];
+///
+/// let bundle = Bundle::new(vec![Layer::table("mod", MOD), Layer::table("files", GAME)]);
+/// assert_eq!(bundle.file("notes.txt").as_deref(), Some("the mod's notes"));
+/// assert_eq!(bundle.file("en.ron").as_deref(), Some(r#"{ "title.name": "Moon Garden" }"#));
+/// assert_eq!(bundle.file("gone.txt"), None);
+/// ```
 #[derive(Debug, Clone)]
 #[doc(alias = "AssetBundle")]
 #[doc(alias = "pck")]

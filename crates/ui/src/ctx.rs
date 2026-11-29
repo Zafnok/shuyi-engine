@@ -280,6 +280,42 @@ struct SessionState {
 
 /// The autoload, or singleton: resources shared by every screen, the
 /// engine's, and the game's in [`game`](Self::game).
+///
+/// # Example
+///
+/// A game's context made from its files, and what a screen reads from it:
+/// a line of text in the player's language, a colour of the palette, and
+/// the console it draws on.
+///
+/// ```
+/// use shuyi_assets::bundle::{Bundle, Layer};
+/// use shuyi_assets::keymap::UiAction;
+/// use shuyi_ui::frame::{ConsoleSpec, EngineColor};
+/// use shuyi_ui::{BasicData, Ctx};
+///
+/// # const EN: &[u8] = include_bytes!("../../../templates/shuyi-default/base/crates/game/files/en.ron");
+/// # const ATLAS_PNG: &[u8] = include_bytes!("../../../templates/shuyi-default/base/crates/game/files/font/atlas.png");
+/// # const ATLAS_RON: &[u8] = include_bytes!("../../../templates/shuyi-default/base/crates/game/files/font/atlas.ron");
+/// # const KEYMAP: &[u8] = include_bytes!("../../../templates/shuyi-default/base/crates/game/files/keymap.ron");
+/// # const PALETTE: &[u8] = include_bytes!("../../../templates/shuyi-default/base/crates/game/files/palette.ron");
+/// // The game's files, by path: its English, font, keys and palette.
+/// static TABLE: &[(&str, &[u8])] = &[
+///     ("en.ron", EN),
+///     ("font/atlas.png", ATLAS_PNG),
+///     ("font/atlas.ron", ATLAS_RON),
+///     ("keymap.ron", KEYMAP),
+///     ("palette.ron", PALETTE),
+/// ];
+/// let files = Bundle::new(vec![Layer::table("files", TABLE)]);
+/// // A game of the six moves, with no part of its own: `()`.
+/// let data = BasicData::<UiAction>::load(files, ConsoleSpec::text(48, 24), |_| Ok(())).unwrap();
+/// let ctx = Ctx::new(data).unwrap();
+///
+/// assert_eq!(ctx.text("title.subtitle"), "made with Shuyi Engine");
+/// let ink = ctx.palette.engine(EngineColor::Text);
+/// assert_ne!(ink, ctx.palette.engine(EngineColor::Panel));
+/// assert_eq!(ctx.console, ConsoleSpec::text(48, 24));
+/// ```
 #[derive(Debug)]
 #[doc(alias = "autoload")]
 #[doc(alias = "Singleton")]

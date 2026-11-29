@@ -17,6 +17,14 @@
 //!
 //! **The look is a skin**: [`TypingView`] and [`GridView`] say what a box
 //! shows, and [`glyph`] paints them.
+//!
+//! The pointer spells on the grid too ([`NameEntry::point`], beside the
+//! keys): hover moves the focus to a cell, a click uses it as Confirm
+//! does. [`glyph::paint_grid`] records the box and each cell as hit areas
+//! under the grid's key ([`NameEntry::keyed`]), a cell as
+//! [`grid_item`](crate::frame::grid_item)`(row, column)`; a game's own
+//! painter records the same. The typing box takes no pointer: it is
+//! typed.
 
 pub mod glyph;
 
@@ -26,7 +34,9 @@ use shuyi_assets::keymap::{ActionSet, UiAction};
 
 use crate::audio::MenuSound;
 use crate::ctx::{Ctx, GameData};
+use crate::frame::hit::{Hit, WidgetKey, grid_cell};
 use crate::input::fixed::{TextKey, text_key};
+use crate::input::pointer::PointerInput;
 use crate::screen::FrameInput;
 
 /// The text key of the name grid's cell that types a space.
@@ -222,6 +232,8 @@ pub struct NameEntry {
     /// The focused cell: row, column.
     at: (usize, usize),
     rules: NameRules,
+    /// The key its skin records its hit areas under.
+    widget: WidgetKey,
 }
 
 impl NameEntry {
@@ -236,7 +248,22 @@ impl NameEntry {
             name: name.to_owned(),
             at: (0, 0),
             rules,
+            widget: WidgetKey::default(),
         }
+    }
+
+    /// The same grid with the widget key `widget` (0 by default): its
+    /// skin records its box and its cells under it, so a screen tells the
+    /// pointer's hits on it from those on what is under it.
+    #[must_use]
+    pub fn keyed(mut self, widget: WidgetKey) -> Self {
+        self.widget = widget;
+        self
+    }
+
+    /// Its widget key ([`keyed`](Self::keyed)).
+    pub fn widget(&self) -> WidgetKey {
+        self.widget
     }
 
     /// The name spelled so far.
@@ -286,6 +313,42 @@ impl NameEntry {
         NameEvent::Open
     }
 
+    /// Takes this frame's pointer ([`FrameInput::pointer`]), beside the
+    /// actions ([`handle`](Self::handle)). On a frame the pointer moved
+    /// over a cell of this grid the focus goes there, with the move sound
+    /// when it moved (a pointer that stays still never takes the focus
+    /// back from the keys). A click on a cell moves the focus there and
+    /// does what Confirm does on it: a letter, a space, Delete or Done,
+    /// with their sounds. A cell is this grid's when its hit area has the
+    /// grid's key ([`keyed`](Self::keyed)).
+    pub fn point<G: GameData>(
+        &mut self,
+        pointer: Option<&PointerInput>,
+        ctx: &mut Ctx<G>,
+    ) -> NameEvent {
+        let Some(pointer) = pointer else {
+            return NameEvent::Open;
+        };
+        let rows = grid(self.rules);
+        let cell_at = |hit: Option<Hit>| {
+            let hit = hit.filter(|h| h.widget == self.widget)?;
+            let (row, col) = grid_cell(hit.item)?;
+            rows.get(row)?.get(col).map(|&cell| ((row, col), cell))
+        };
+        if let Some((at, cell)) = cell_at(pointer.clicked) {
+            self.at = at;
+            return self.confirm(cell, ctx);
+        }
+        if pointer.moved
+            && let Some((at, _)) = cell_at(pointer.over)
+            && at != self.at
+        {
+            self.at = at;
+            ctx.audio.menu(MenuSound::Move);
+        }
+        NameEvent::Open
+    }
+
     /// Confirm on `cell`. A character the rules refuse (past the most
     /// characters, a space at the start or after another) and Done on a
     /// blank name are refused.
@@ -321,6 +384,7 @@ impl NameEntry {
                 .map(|row| row.iter().map(|g| g.label(ctx)).collect())
                 .collect(),
             focus: self.at,
+            widget: self.widget,
         }
     }
 }
@@ -370,6 +434,9 @@ pub struct GridView {
     pub rows: Vec<Vec<String>>,
     /// The focused cell: row, column.
     pub focus: (usize, usize),
+    /// The key the skin records the grid's hit areas under (its box and
+    /// its cells): the grid's own ([`NameEntry::keyed`]).
+    pub widget: WidgetKey,
 }
 
 impl GridView {
@@ -386,9 +453,13 @@ impl GridView {
             spelled: spelled.into(),
             rows,
             focus,
+            widget: WidgetKey::default(),
         }
     }
 }
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod pointer_tests;

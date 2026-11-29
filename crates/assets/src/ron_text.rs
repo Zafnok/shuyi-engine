@@ -1,0 +1,811 @@
+//! A RON text read for where its pieces are, and edited where they are:
+//! a tool changes one value in a hand-written file, or adds an item to one
+//! of its lists, and the author's comments, layout and blank lines stay.
+//!
+//! [`parse`] reads a text into a tree of [`Node`]s: where each value,
+//! container, struct name, field name and item starts and ends. It skips
+//! spaces, `//` and nested `/* */` comments, strings, raw strings, byte
+//! strings and characters, and a `#![enable(…)]` line before the value.
+//! It never rewrites the text: the tree holds byte offsets into it.
+//!
+//! Two edits on it, keyed by a path of field names from the root
+//! (`&["levels"]`, `&["crops", "wheat"]`, `&[]` for the root itself):
+//!
+//! - [`append_to_list`] adds an item as the last of a list;
+//! - [`set_field`] replaces a struct field's value, or adds the field.
+//!
+//! **What is kept:** outside the edited span, the output equals the input
+//! byte for byte. An edit inserts its piece (and the comma the container
+//! needs before it), or replaces one value's span; nothing else moves.
+//!
+//! ```
+//! use shuyi_assets::ron_text::{append_to_list, set_field};
+//!
+//! let text = "(\n    // The levels, in order.\n    levels: [\n        \"meadow\", // the first\n        \"caves\"\n    ],\n    lives: 3,\n)\n";
+//! let text = append_to_list(text, &["levels"], "\"summit\"").unwrap();
+//! let text = set_field(&text, &[], "lives", "5").unwrap();
+//! assert_eq!(
+//!     text,
+//!     "(\n    // The levels, in order.\n    levels: [\n        \"meadow\", // the first\n        \"caves\",\n        \"summit\",\n    ],\n    lives: 5,\n)\n"
+//! );
+//! ```
+
+use core::fmt;
+use core::ops::Range;
+
+use crate::prelude::*;
+
+/// A container's brackets.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum Delim {
+    /// `( )`: a struct, a tuple or an enum's fields.
+    Paren,
+    /// `[ ]`: a list.
+    Bracket,
+    /// `{ }`: a map.
+    Brace,
+}
+
+impl Delim {
+    fn close(self) -> u8 {
+        match self {
+            Delim::Paren => b')',
+            Delim::Bracket => b']',
+            Delim::Brace => b'}',
+        }
+    }
+}
+
+/// Where a value is in its text. Built only by [`parse`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct Node {
+    start: usize,
+    end: usize,
+    container: Option<Container>,
+}
+
+impl Node {
+    /// The value's bytes in its text, from its first to past its last: a
+    /// struct's name, if it has one, to its closing bracket.
+    #[must_use]
+    pub fn span(&self) -> Range<usize> {
+        self.start..self.end
+    }
+
+    /// Its brackets and items, if it is in brackets.
+    #[must_use]
+    pub fn container(&self) -> Option<&Container> {
+        self.container.as_ref()
+    }
+
+    /// Its brackets, if it is in brackets.
+    #[must_use]
+    pub fn delim(&self) -> Option<Delim> {
+        self.container.as_ref().map(|c| c.delim)
+    }
+
+    /// The items of the container it is (a struct's fields, a list's items,
+    /// a map's entries); none for a value that isn't in brackets.
+    #[must_use]
+    pub fn items(&self) -> &[Item] {
+        self.container.as_ref().map_or(&[], |c| &c.items)
+    }
+
+    /// The value of field `name`, in a struct (`( )` with named fields).
+    #[must_use]
+    pub fn field(&self, name: &str) -> Option<&Node> {
+        if self.delim() != Some(Delim::Paren) {
+            return None;
+        }
+        self.items()
+            .iter()
+            .find(|item| item.field.as_deref() == Some(name))
+            .map(|item| &item.value)
+    }
+
+    /// The value at `path`, a field name per struct from this one down;
+    /// itself for `&[]`.
+    #[must_use]
+    pub fn at(&self, path: &[&str]) -> Option<&Node> {
+        path.iter().try_fold(self, |node, name| node.field(name))
+    }
+
+    /// Whether it is a struct: `( )` whose items all have a field name
+    /// (none counts).
+    fn is_struct(&self) -> bool {
+        self.delim() == Some(Delim::Paren) && self.items().iter().all(|i| i.field.is_some())
+    }
+}
+
+/// A value in brackets. Built only by [`parse`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct Container {
+    delim: Delim,
+    name: Option<(usize, usize)>,
+    open: usize,
+    close: usize,
+    items: Vec<Item>,
+    trailing_comma: bool,
+}
+
+impl Container {
+    /// Its brackets.
+    #[must_use]
+    pub fn delim(&self) -> Delim {
+        self.delim
+    }
+
+    /// Its struct's name's span (`Template` in `Template(…)`), if it has
+    /// one.
+    #[must_use]
+    pub fn name(&self) -> Option<Range<usize>> {
+        self.name.map(|(s, e)| s..e)
+    }
+
+    /// Where its opening bracket is.
+    #[must_use]
+    pub fn open(&self) -> usize {
+        self.open
+    }
+
+    /// Where its closing bracket is.
+    #[must_use]
+    pub fn close(&self) -> usize {
+        self.close
+    }
+
+    /// Its fields, items or entries, in order.
+    #[must_use]
+    pub fn items(&self) -> &[Item] {
+        &self.items
+    }
+
+    /// Whether a comma follows the last item.
+    #[must_use]
+    pub fn trailing_comma(&self) -> bool {
+        self.trailing_comma
+    }
+}
+
+/// One field, entry or item of a container. Built only by [`parse`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct Item {
+    lead: usize,
+    start: usize,
+    key: Option<(usize, usize)>,
+    /// A struct field's name.
+    field: Option<String>,
+    value: Node,
+}
+
+impl Item {
+    /// The item's bytes: from its key (a field's name, a map entry's key),
+    /// or its value when it has none, to its value's end. The comma after
+    /// it is not in it.
+    #[must_use]
+    pub fn span(&self) -> Range<usize> {
+        self.start..self.value.end
+    }
+
+    /// Its key's span: a field's name or a map entry's key.
+    #[must_use]
+    pub fn key(&self) -> Option<Range<usize>> {
+        self.key.map(|(s, e)| s..e)
+    }
+
+    /// Where the text before it starts: after the comma before it, or
+    /// after the opening bracket. The comments above it are between here
+    /// and [`span`](Self::span)'s start.
+    #[must_use]
+    pub fn lead(&self) -> usize {
+        self.lead
+    }
+
+    /// Its value.
+    #[must_use]
+    pub fn value(&self) -> &Node {
+        &self.value
+    }
+}
+
+/// A text that isn't RON: where, and what is wrong. Built only by
+/// [`parse`]. Shown as `expected `,` or `)` at 2:5`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct ParseError {
+    offset: usize,
+    line: usize,
+    column: usize,
+    message: String,
+}
+
+impl ParseError {
+    fn new(text: &str, offset: usize, message: String) -> Self {
+        let offset = offset.min(text.len());
+        let before = text.get(..offset).unwrap_or(text);
+        let line = before.matches('\n').count() + 1;
+        let column = before.len() - before.rfind('\n').map_or(0, |i| i + 1) + 1;
+        Self {
+            offset,
+            line,
+            column,
+            message,
+        }
+    }
+
+    /// The byte offset where the text stops being RON.
+    #[must_use]
+    pub fn offset(&self) -> usize {
+        self.offset
+    }
+
+    /// What is wrong, in plain words, without the place.
+    #[must_use]
+    pub fn message(&self) -> &str {
+        &self.message
+    }
+
+    /// Its 1-based line and column, in bytes.
+    #[must_use]
+    pub fn line_column(&self) -> (usize, usize) {
+        (self.line, self.column)
+    }
+}
+
+impl fmt::Display for ParseError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{} at {}:{}", self.message, self.line, self.column)
+    }
+}
+
+impl core::error::Error for ParseError {}
+
+/// Why an edit changed nothing.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum EditError {
+    /// The text isn't RON.
+    Parse(ParseError),
+    /// The item or value to put in isn't one RON value.
+    NotAValue(ParseError),
+    /// The path names no list.
+    NoList {
+        /// The path, its names joined by `.`.
+        path: String,
+    },
+    /// The path names no struct.
+    NoStruct {
+        /// The path, its names joined by `.`.
+        path: String,
+    },
+}
+
+impl fmt::Display for EditError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let shown = |path: &str| {
+            if path.is_empty() {
+                "the root".to_owned()
+            } else {
+                format!("`{path}`")
+            }
+        };
+        match self {
+            EditError::Parse(e) => write!(f, "not RON: {e}"),
+            EditError::NotAValue(e) => write!(f, "not one RON value: {e}"),
+            EditError::NoList { path } => write!(f, "no list at {}", shown(path)),
+            EditError::NoStruct { path } => write!(f, "no struct at {}", shown(path)),
+        }
+    }
+}
+
+impl core::error::Error for EditError {}
+
+/// The reader of a RON text.
+struct Parser<'a> {
+    text: &'a str,
+    bytes: &'a [u8],
+    at: usize,
+}
+
+impl<'a> Parser<'a> {
+    fn new(text: &'a str) -> Self {
+        Self {
+            text,
+            bytes: text.as_bytes(),
+            at: 0,
+        }
+    }
+
+    /// Past `n` more bytes. Every move forward goes through here.
+    fn advance(&mut self, n: usize) {
+        self.at += n;
+    }
+
+    fn peek(&self) -> Option<u8> {
+        self.bytes.get(self.at).copied()
+    }
+
+    fn peek_at(&self, ahead: usize) -> Option<u8> {
+        self.bytes.get(self.at + ahead).copied()
+    }
+
+    fn fail<T>(&self, message: &str) -> Result<T, ParseError> {
+        Err(ParseError::new(self.text, self.at, message.to_owned()))
+    }
+
+    /// The passes a loop over the text may take: one more than its bytes.
+    /// Each pass of every loop here moves forward, so none needs more, and
+    /// none can run on forever.
+    fn steps(&self) -> core::ops::RangeInclusive<usize> {
+        0..=self.bytes.len()
+    }
+
+    /// Past spaces and comments.
+    fn trivia(&mut self) -> Result<(), ParseError> {
+        for _ in self.steps() {
+            match (self.peek(), self.peek_at(1)) {
+                (Some(b), _) if b.is_ascii_whitespace() => self.advance(1),
+                (Some(b'/'), Some(b'/')) => {
+                    for _ in self.steps() {
+                        if self.peek().is_none_or(|b| b == b'\n') {
+                            break;
+                        }
+                        self.advance(1);
+                    }
+                }
+                (Some(b'/'), Some(b'*')) => self.block_comment()?,
+                _ => return Ok(()),
+            }
+        }
+        Ok(())
+    }
+
+    /// Past a `/* … */` comment, at its `/*`, and the comments nested in
+    /// it.
+    fn block_comment(&mut self) -> Result<(), ParseError> {
+        self.advance(2);
+        let mut depth = 1;
+        for _ in self.steps() {
+            match (self.peek(), self.peek_at(1)) {
+                (Some(b'*'), Some(b'/')) => {
+                    depth -= 1;
+                    self.advance(2);
+                    if depth == 0 {
+                        return Ok(());
+                    }
+                }
+                (Some(b'/'), Some(b'*')) => {
+                    depth += 1;
+                    self.advance(2);
+                }
+                _ => self.advance(1),
+            }
+        }
+        self.fail("a comment never closed")
+    }
+
+    /// Past a `"…"` string, at its opening quote.
+    fn string(&mut self) -> Result<(), ParseError> {
+        self.advance(1);
+        for _ in self.steps() {
+            match self.peek() {
+                Some(b'\\') => self.advance(2),
+                Some(b'"') => {
+                    self.advance(1);
+                    return Ok(());
+                }
+                _ => self.advance(1),
+            }
+        }
+        self.fail("a string never closed")
+    }
+
+    /// Past a raw string, `r#"…"#`, at its `r`.
+    fn raw_string(&mut self) -> Result<(), ParseError> {
+        self.advance(1);
+        let mut hashes = 0;
+        for _ in self.steps() {
+            if self.peek() != Some(b'#') {
+                break;
+            }
+            hashes += 1;
+            self.advance(1);
+        }
+        if self.peek() != Some(b'"') {
+            return self.fail("a raw string with no quote");
+        }
+        self.advance(1);
+        let end = format!("\"{}", "#".repeat(hashes));
+        match self.text[self.at..].find(&end) {
+            Some(found) => {
+                self.advance(found + end.len());
+                Ok(())
+            }
+            None => self.fail("a raw string never closed"),
+        }
+    }
+
+    /// Past a `'…'` character, at its opening quote.
+    fn char_literal(&mut self) -> Result<(), ParseError> {
+        self.advance(1);
+        if self.peek() == Some(b'\\') {
+            self.advance(2);
+        }
+        for _ in self.steps() {
+            if self.peek().is_none_or(|b| b == b'\'') {
+                break;
+            }
+            self.advance(1);
+        }
+        if self.peek().is_none() {
+            return self.fail("a character never closed");
+        }
+        self.advance(1);
+        Ok(())
+    }
+
+    /// Past a word or a number: a value that isn't in brackets or quotes.
+    fn atom(&mut self) {
+        for _ in self.steps() {
+            let Some(b) = self.peek() else {
+                break;
+            };
+            let comment = b == b'/' && matches!(self.peek_at(1), Some(b'/' | b'*'));
+            if b.is_ascii_whitespace() || b",:()[]{}\"'".contains(&b) || comment {
+                break;
+            }
+            self.advance(1);
+        }
+    }
+
+    /// A value.
+    fn value(&mut self) -> Result<Node, ParseError> {
+        self.trivia()?;
+        let start = self.at;
+        match (self.peek(), self.peek_at(1)) {
+            (None, _) => self.fail("the text ends where a value should be"),
+            (Some(b'('), _) => self.container(Delim::Paren, None, start),
+            (Some(b'['), _) => self.container(Delim::Bracket, None, start),
+            (Some(b'{'), _) => self.container(Delim::Brace, None, start),
+            (Some(b'"'), _) => {
+                self.string()?;
+                Ok(self.scalar(start))
+            }
+            (Some(b'\''), _) => {
+                self.char_literal()?;
+                Ok(self.scalar(start))
+            }
+            (Some(b'r'), Some(b'"' | b'#')) => {
+                self.raw_string()?;
+                Ok(self.scalar(start))
+            }
+            (Some(b'b'), Some(b'"')) => {
+                self.advance(1);
+                self.string()?;
+                Ok(self.scalar(start))
+            }
+            (Some(b), _) if b",:)]}".contains(&b) => {
+                self.fail(&format!("`{}` where a value should be", char::from(b)))
+            }
+            _ => {
+                self.atom();
+                let end = self.at;
+                self.trivia()?;
+                if self.peek() == Some(b'(') {
+                    self.container(Delim::Paren, Some((start, end)), start)
+                } else {
+                    self.at = end;
+                    Ok(self.scalar(start))
+                }
+            }
+        }
+    }
+
+    fn scalar(&self, start: usize) -> Node {
+        Node {
+            start,
+            end: self.at,
+            container: None,
+        }
+    }
+
+    /// A field's name and its `:`, if one is next: the name's end.
+    fn field_name(&mut self) -> Result<Option<usize>, ParseError> {
+        let start = self.at;
+        if !self
+            .peek()
+            .is_some_and(|b| b.is_ascii_alphabetic() || b == b'_')
+        {
+            return Ok(None);
+        }
+        for _ in self.steps() {
+            if !self
+                .peek()
+                .is_some_and(|b| b.is_ascii_alphanumeric() || b == b'_')
+            {
+                break;
+            }
+            self.advance(1);
+        }
+        let end = self.at;
+        self.trivia()?;
+        if self.peek() == Some(b':') {
+            self.advance(1);
+            Ok(Some(end))
+        } else {
+            self.at = start;
+            Ok(None)
+        }
+    }
+
+    /// A container, at its opening bracket.
+    fn container(
+        &mut self,
+        delim: Delim,
+        name: Option<(usize, usize)>,
+        start: usize,
+    ) -> Result<Node, ParseError> {
+        let open = self.at;
+        self.advance(1);
+        let close_byte = delim.close();
+        let mut items = Vec::new();
+        let mut trailing_comma = false;
+        let mut closed = false;
+        for _ in self.steps() {
+            let lead = self.at;
+            self.trivia()?;
+            match self.peek() {
+                None => return self.fail("a bracket never closed"),
+                Some(b) if b == close_byte => {
+                    closed = true;
+                    break;
+                }
+                Some(_) => {}
+            }
+            let item_start = self.at;
+            let key = match delim {
+                Delim::Brace => {
+                    let key = self.value()?;
+                    self.trivia()?;
+                    if self.peek() != Some(b':') {
+                        return self.fail("a map entry with no `:`");
+                    }
+                    self.advance(1);
+                    Some((key.start, key.end))
+                }
+                Delim::Paren => self.field_name()?.map(|end| (item_start, end)),
+                Delim::Bracket => None,
+            };
+            let field = match (delim, key) {
+                (Delim::Paren, Some((s, e))) => Some(self.text[s..e].to_owned()),
+                _ => None,
+            };
+            let value = self.value()?;
+            items.push(Item {
+                lead,
+                start: item_start,
+                key,
+                field,
+                value,
+            });
+            trailing_comma = false;
+            self.trivia()?;
+            match self.peek() {
+                Some(b',') => {
+                    self.advance(1);
+                    trailing_comma = true;
+                }
+                Some(b) if b == close_byte => {
+                    closed = true;
+                    break;
+                }
+                _ => {
+                    return self.fail(&format!("expected `,` or `{}`", char::from(close_byte)));
+                }
+            }
+        }
+        if !closed {
+            return self.fail("a bracket never closed");
+        }
+        let close = self.at;
+        self.advance(1);
+        Ok(Node {
+            start,
+            end: self.at,
+            container: Some(Container {
+                delim,
+                name,
+                open,
+                close,
+                items,
+                trailing_comma,
+            }),
+        })
+    }
+}
+
+/// The value a whole RON text holds, after any `#![enable(…)]`.
+///
+/// # Errors
+///
+/// Where the text stops being RON, and why.
+pub fn parse(text: &str) -> Result<Node, ParseError> {
+    let mut parser = Parser::new(text);
+    parser.trivia()?;
+    for _ in parser.steps() {
+        if !text[parser.at..].starts_with("#!") {
+            break;
+        }
+        match text[parser.at..].find(']') {
+            Some(end) => parser.advance(end + 1),
+            None => return parser.fail("an attribute never closed"),
+        }
+        parser.trivia()?;
+    }
+    let node = parser.value()?;
+    parser.trivia()?;
+    if parser.at < text.len() {
+        return parser.fail("more after the value");
+    }
+    Ok(node)
+}
+
+/// The spaces and tabs that start the line `at` is on.
+///
+/// # Panics
+///
+/// If `at` is past the text's end or not on a character's boundary.
+#[must_use]
+pub fn indent_at(text: &str, at: usize) -> String {
+    let line_start = text[..at].rfind('\n').map_or(0, |i| i + 1);
+    text[line_start..]
+        .chars()
+        .take_while(|c| *c == ' ' || *c == '\t')
+        .collect()
+}
+
+/// `piece` checked to be one RON value and nothing else, its spaces at
+/// either end trimmed.
+fn one_value(piece: &str) -> Result<&str, EditError> {
+    let piece = piece.trim();
+    let mut parser = Parser::new(piece);
+    let node = parser.value().map_err(EditError::NotAValue)?;
+    if node.start != 0 || node.end != piece.len() {
+        let at = if node.start == 0 { node.end } else { 0 };
+        let message = "more than one value".to_owned();
+        return Err(EditError::NotAValue(ParseError::new(piece, at, message)));
+    }
+    Ok(piece)
+}
+
+/// The line ending the text's first line ends with: `\r\n` or `\n`.
+fn line_ending(text: &str) -> &'static str {
+    match text.find('\n') {
+        Some(i) if i > 0 && text.as_bytes()[i - 1] == b'\r' => "\r\n",
+        _ => "\n",
+    }
+}
+
+/// `text` with `piece` added as the last item of `container`.
+///
+/// On one line, the piece goes after the last item, `, piece`. Across
+/// lines, it goes on a line of its own before the closing bracket's line,
+/// at the indentation of the last item (or of the container's line plus
+/// four spaces when it has none), with the comma the last item needs
+/// before it and a trailing comma after it.
+fn add_last(text: &str, container: &Container, piece: &str) -> String {
+    let mut edits: Vec<(usize, String)> = Vec::new();
+    let multiline = text[container.open..container.close].contains('\n');
+    if multiline {
+        let eol = line_ending(text);
+        let indent = match container.items.last() {
+            Some(last) => indent_at(text, last.start),
+            None => format!("{}    ", indent_at(text, container.open)),
+        };
+        if let Some(last) = container.items.last()
+            && !container.trailing_comma
+        {
+            edits.push((last.value.end, ",".to_owned()));
+        }
+        let line_start = text[..container.close].rfind('\n').map_or(0, |i| i + 1);
+        if text[line_start..container.close].trim().is_empty() {
+            edits.push((line_start, format!("{indent}{piece},{eol}")));
+        } else {
+            let close_indent = indent_at(text, container.open);
+            edits.push((
+                container.close,
+                format!("{eol}{indent}{piece},{eol}{close_indent}"),
+            ));
+        }
+    } else {
+        match container.items.last() {
+            Some(last) => edits.push((last.value.end, format!(", {piece}"))),
+            None => edits.push((container.open + 1, piece.to_owned())),
+        }
+    }
+    splice(text, edits)
+}
+
+/// `text` with each `(at, insert)` put in, in order of where.
+fn splice(text: &str, edits: Vec<(usize, String)>) -> String {
+    let mut out =
+        String::with_capacity(text.len() + edits.iter().map(|e| e.1.len()).sum::<usize>());
+    let mut from = 0;
+    for (at, insert) in edits {
+        out.push_str(&text[from..at]);
+        out.push_str(&insert);
+        from = at;
+    }
+    out.push_str(&text[from..]);
+    out
+}
+
+/// `item` added as the last item of the list at `path`.
+///
+/// On a one-line list (`[1, 2]`) it is added on that line (`[1, 2, 3]`);
+/// on a list across lines, on its own line before the closing bracket's
+/// line, at the indentation of the list's last item (of the list's line
+/// plus four spaces when it is empty), with the comma the list needs
+/// before it and a trailing comma after it. Comments between and after
+/// the items stay where they are. New lines end as the text's first line
+/// does. A multi-line `item` goes in as given: indent its later lines
+/// yourself.
+///
+/// # Errors
+///
+/// The text doesn't parse, `item` isn't one RON value, or `path` names no
+/// list.
+pub fn append_to_list(text: &str, path: &[&str], item: &str) -> Result<String, EditError> {
+    let root = parse(text).map_err(EditError::Parse)?;
+    let item = one_value(item)?;
+    let list = root
+        .at(path)
+        .and_then(Node::container)
+        .filter(|c| c.delim == Delim::Bracket)
+        .ok_or_else(|| EditError::NoList {
+            path: path.join("."),
+        })?;
+    Ok(add_last(text, list, item))
+}
+
+/// Field `name` of the struct at `path` (`&[]` for the root) set to
+/// `value`.
+///
+/// When the struct has the field, its value's span is replaced by `value`,
+/// whatever the spacing around it. When it hasn't, `name: value` is added
+/// after its last field: on that field's line in a one-line struct
+/// (`(a: 1, name: value)`, a trailing comma staying after the new field),
+/// or on a line of its own in a struct across lines, as
+/// [`append_to_list`] adds an item. A name inside a string or a comment is
+/// never matched: only the struct's own field names are.
+///
+/// # Errors
+///
+/// The text doesn't parse, `value` isn't one RON value, or `path` names
+/// no struct (a tuple `(1, 2)` isn't one).
+pub fn set_field(text: &str, path: &[&str], name: &str, value: &str) -> Result<String, EditError> {
+    let root = parse(text).map_err(EditError::Parse)?;
+    let value = one_value(value)?;
+    let (node, container) = root
+        .at(path)
+        .filter(|n| n.is_struct())
+        .and_then(|n| Some((n, n.container()?)))
+        .ok_or_else(|| EditError::NoStruct {
+            path: path.join("."),
+        })?;
+    if let Some(old) = node.field(name) {
+        let mut out = String::with_capacity(text.len() + value.len());
+        out.push_str(&text[..old.start]);
+        out.push_str(value);
+        out.push_str(&text[old.end..]);
+        return Ok(out);
+    }
+    Ok(add_last(text, container, &format!("{name}: {value}")))
+}
+
+#[cfg(test)]
+mod tests;

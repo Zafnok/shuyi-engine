@@ -1,6 +1,7 @@
 //! Shuyi Engine's assets: the bundle of files a game embeds, laid in layers
 //! the game gives ([`bundle`]), errors that name a file, line and column
-//! ([`error`]), and RON files read with those errors ([`ron`]). On top of
+//! ([`error`]), RON files read with those errors ([`ron`]), and RON text
+//! edited keeping its comments and layout ([`ron_text`]). On top of
 //! them, the kinds of file every game has: images ([`image`]) and their
 //! one-bit versions ([`bitmap`]), a font atlas
 //! ([`font`]), named colours ([`palette`]) and their one-bit
@@ -82,6 +83,7 @@ pub mod picture_set;
 #[doc(hidden)]
 pub mod recipient;
 pub mod ron;
+pub mod ron_text;
 #[cfg(feature = "sfx")]
 pub mod sfx;
 pub mod target;

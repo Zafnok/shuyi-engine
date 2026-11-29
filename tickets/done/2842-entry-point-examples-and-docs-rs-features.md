@@ -1,17 +1,17 @@
 ---
 id: "2842"
-title: Every entry-point type has a tested example, and docs.rs shows every public feature
+title: Every entry-point type has a tested example
 type: infra
 milestone: MVP
 model: sonnet-5 / gpt-6.1-terra
 effort: high
-status: todo
+status: done
 blocked_by: []
 nick_input: none
-completed:
+completed: 2026-11-28
 ---
 
-# 2842 — Every entry-point type has a tested example, and docs.rs shows every public feature
+# 2842 — Every entry-point type has a tested example
 
 ## Context
 
@@ -82,18 +82,8 @@ None.
   `Layer::table` so it needs no folder.
 - `cargo xtask check-doc-examples`: it fails when an item of the list has
   no Rust code fence in its own doc comment.
-- `[package.metadata.docs.rs]` in every published engine crate, with the
-  features of its `API_CRATES` entry, `rustdoc-args = ["--cfg",
-  "docsrs"]` and `targets = ["x86_64-unknown-linux-gnu"]`. A test holds
-  each manifest's list equal to its entry.
-- `#![cfg_attr(docsrs, feature(doc_cfg))]` in each crate root, so docs.rs
-  labels each item with the feature it needs. `cfg(docsrs)` joins the
-  `check-cfg` lists.
-- `cargo xtask docs-rs`, and a CI job `docs-rs` that runs it: each crate
-  documented as docs.rs would, offline, on the pinned nightly, with no
-  `[patch.crates-io]`.
-- `/api/` on the website built with the same feature lists (stable, so
-  no labels).
+- What docs.rs shows (the metadata, the labels, the `docs-rs` command
+  and job, `/api/`) went to 2872 at this ticket's **Split** point.
 - No public type is added. Only doc comments and manifests change in the
   engine crates.
 
@@ -113,17 +103,6 @@ None.
 - Publishing. 2005 publishes; docs.rs builds on publish.
 - Any change to the stable docs gate's own command, beyond adding the
   check to its steps.
-
-**Either order with 2005:** if 2005 is done, the metadata reaches
-docs.rs at the next release; after it, open each crate's docs.rs page,
-check that the build passed and that `Harness` shows a `harness` label,
-and write what you saw in the completion notes. If not, nothing to do:
-2005's first publish carries the metadata.
-
-**From 3520 (done):** its kit features (`bots` in shuyi-core; `grid`,
-`dialogue`, `cinematic` in shuyi-ui; `grid`, `dialogue` and `bots` in
-shuyi-platform; the four in `shuyi`) are in `API_CRATES`, so each
-`[package.metadata.docs.rs]` list takes them with the rest.
 
 **Estimated size:** about 1,400 lines (code 450, tests 400, docs 550).
 The docs are the examples themselves, about 25 lines each.
@@ -178,84 +157,101 @@ the examples and their check here.
    fence passes; `ignore`, `text` and no fence fail with the line; an
    entry whose item is gone fails; and the real list passes on the
    repository.
-6. **The metadata.** In each published crate's `Cargo.toml` (every
-   `API_CRATES` entry), add:
-   ```toml
-   [package.metadata.docs.rs]
-   features = [ …the entry's Features::Only list… ]
-   rustdoc-args = ["--cfg", "docsrs"]
-   targets = ["x86_64-unknown-linux-gnu"]
-   ```
-   Add a test in `crates/xtask/src/api.rs` that reads each manifest and
-   fails when its docs.rs list differs from its `API_CRATES` entry, or
-   when an entry has no table.
-7. **The labels.** Add `#![cfg_attr(docsrs, feature(doc_cfg))]` to each
-   crate root. Check on the pinned `NIGHTLY` (`api.rs:264`) that this
-   feature labels items by their `cfg` on its own (since 2025 it does;
-   the old `doc_auto_cfg` was folded into it). If that nightly still
-   needs `doc_auto_cfg`, use that. Add `'cfg(docsrs)'` to the
-   `unexpected_cfgs` `check-cfg` list in the root `Cargo.toml` and in
-   the four crates that repeat it (`alloc-count`, `app`, `playdate`,
-   `sound-out`; a grep finds any other).
-8. **The imitation.** Add `cargo xtask docs-rs` (`crates/xtask/src/docs_rs.rs`).
-   It copies the workspace's manifests and sources to a scratch folder
-   under `target/`, drops the root's `[patch.crates-io]`, runs `cargo
-   fetch` once, then for each crate runs, offline, `cargo
-   +<NIGHTLY> rustdoc -p <crate> --lib --features <its list>` with
-   `RUSTDOCFLAGS="--cfg docsrs -D warnings"`. `shuyi-playdate` builds
-   without `--cfg shuyi_playdate_sdk`, as the API gate does. A failure
-   names the crate and rustdoc's first error. Add the CI job `docs-rs`
-   in `.github/workflows/ci.yml`, like the `api` job: `rustup toolchain
-   install` of the same nightly, `scripts/setup-linux.sh`, then the
-   command; on the same path filter as `docs`. In `gates.rs`, add
-   `gate("docs.rs", …).ci_only("needs a nightly")`, as the `api` gate
-   is. If a system library docs.rs's build image lacks stops shuyi-app
-   or shuyi there, write what you found in the completion notes, and
-   leave that crate's docs.rs list as it is (default features still
-   fail the same way).
-9. **`/api/`.** Add `cargo xtask docs-rs --features-flag`, which prints
-   one `--features` value for the whole workspace (`shuyi-core/toy,…`).
-   `pages.yml:92` passes it to its `cargo doc`, so `/api/` shows what
-   docs.rs shows.
-10. **Docs.** The run-gates skill names the new check and the CI-only
-    `docs.rs` gate. The contributor docs (as the docs map,
-    `docs/README.md`, places a gate) say that a new public feature joins
-    its crate's `API_CRATES` entry, which also sets its docs.rs list, and
-    that a new entry point joins `tools/doc-entry-points.ron`.
+6–9. Split off to 2872 (the docs.rs metadata, the labels, the
+   `docs-rs` command and job, and `/api/`), as **Split** says.
+10. **Docs.** The run-gates skill names the new check. The contributor
+    docs (as the docs map, `docs/README.md`, places a gate) say that a
+    new entry point joins `tools/doc-entry-points.ron`.
 
 ## Acceptance criteria
 
-- [ ] Each of the twelve items in `tools/doc-entry-points.ron` has a Rust
+- [x] Each of the twelve items in `tools/doc-entry-points.ron` has a Rust
       code fence in its own doc comment, and `cargo xtask
       check-doc-examples` passes.
-- [ ] Taking the fence off `TurnRules`, or changing it to ```` ```ignore ````,
+- [x] Taking the fence off `TurnRules`, or changing it to ```` ```ignore ````,
       makes the check fail and name `crates/core/src/turn.rs` and the line.
-- [ ] The `shuyi` crate root shows a whole game, and one example drives it
+- [x] The `shuyi` crate root shows a whole game, and one example drives it
       through `Harness` in `cargo test -p shuyi`.
-- [ ] Every example that is not `no_run` runs in `cargo test --workspace`.
-- [ ] Each published crate's `Cargo.toml` has a `[package.metadata.docs.rs]`
-      whose features equal its `API_CRATES` entry, and a test fails when
-      one differs. No list holds `in-house-sound`.
-- [ ] CI's `docs-rs` job documents every crate of `API_CRATES` with no
-      `[patch.crates-io]`, offline, on the pinned nightly, with
-      `-D warnings`, and passes.
-- [ ] In the `docs-rs` job's output for shuyi-platform, `Harness` carries
-      a label naming the `harness` feature.
-- [ ] `/api/` shows `shuyi_platform::harness` and `shuyi::script`.
-- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
-- [ ] All gates in the `run-gates` skill pass.
+- [x] Every example that is not `no_run` runs in `cargo test --workspace`.
+- The docs.rs criteria (the metadata and its test, the `docs-rs` job, the
+  `harness` label, `/api/`) went to 2872 with their steps.
+- [x] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
 - Unit: `doc_examples.rs`: a Rust fence passes; `ignore`, `text`, no
   fence and a missing item each fail with the file and line; the real
-  list passes. `api.rs`: each manifest's docs.rs list equals its
-  `API_CRATES` entry.
+  list passes.
 - Doctests: every example of step 3 and step 4, run by `cargo test
   --workspace`.
-- Integration: CI's `docs-rs` job over every crate.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done,
-deviations, follow-up tickets created, notes for Nick.)*
+Done 2026-11-28.
+
+- `tools/doc-entry-points.ron` lists the twelve entry points, each with
+  its crate, its path and its file. `cargo xtask check-doc-examples`
+  (`crates/xtask/src/doc_examples.rs`) finds each declaration, reads the
+  `///` lines and `#[doc = "…"]` above it, across the attributes between
+  (a `#[diagnostic::on_unimplemented(…)]` over several lines too) and
+  plain comments, or the crate root's `//!` block, and fails
+  ```` ```ignore ````, ```` ```text ````, no fence, a declaration it
+  can't find and an item outside its entry's crate, each with the file
+  and the line (`crates/core/src/turn.rs:93` for `TurnRules`). It is a
+  step of the `docs` gate and of CI's `docs` job.
+- The examples: `TurnRules`, a counter played to its end and rebuilt from
+  its `History` to the same `state_hash`; `TickSim`, the counter stepped
+  with inputs into a `TickRecord` and replayed to the same hashes;
+  `ActionSet`, a game's four actions and `for_ui`; `Bundle`, a mod's
+  layer over the game's; `Screen`, a title that quits on cancel, updated
+  with and without the action; `Ctx`, made from a game's files and read;
+  `Frame`, a backend's present matching what it shows; `Harness`, a game
+  started, an action pressed, the quit read; `BasicGame`, the builder
+  calls and the context made from it; `run_game`, a game's `main`;
+  `prelude`, the one `use`; and the `shuyi` crate root, a whole game
+  (*A whole game*) and its test through the Harness (`shuyi`'s new
+  dev-dependency turns on `shuyi-platform/harness`). All run but the
+  three that open a window (`no_run`: the crate root's game, `prelude`
+  and `run_game`), and each crate's ran in `cargo test -p <crate> --doc`.
+- Their files are the blank template's five
+  (`templates/shuyi-default/base/crates/game/files/`) in a
+  `Layer::table`, embedded with `include_bytes!` in hidden lines: a
+  doctest resolves the path from its source file. Those paths are the
+  repository's, and docs.rs builds no doctest.
+
+Deviations:
+
+- **Split at the ticket's Split point.** With steps 6–9 done the work
+  measured 2,078 counted lines, so they went to 2872 with their
+  acceptance criteria, their either-order clauses and their handovers,
+  and the title lost "and docs.rs shows every public feature". This
+  session had them working (every crate documented as docs.rs will on
+  the pinned nightly, `Harness` labelled `harness`), and 2872 records
+  what that found: a copy of the whole workspace can't drop the patch,
+  `shuyi-app` can't resolve on docs.rs with `in-house-sound`'s
+  dependencies, three intra-doc links behind features are broken, and
+  that nightly's label says "crate features" for one. 2005 is now
+  blocked by 2872 too: Nick's decision of 2026-11-28 put the docs.rs
+  half in the MVP with the rest of this ticket.
+- Step 4 named `ScreenResult` as what a screen returns: `update` returns
+  a `Transition` (a `ScreenResult` is the value a screen pops with for
+  the one below), and its action comes from the frame's `FrameInput`,
+  given beside `Ctx`. The `Screen` example does that; `Ctx`'s reads its
+  text, a colour and the console.
+- The crate root's game is about 40 visible lines, not 20: a screen that
+  declares its actions and draws a line takes half of them.
+- The Harness examples press with `act`, an action handed to the game,
+  so no example names a key (AGENTS.md rule 8).
+
+Follow-ups: 2872
+
+No break: doc comments, one dev-dependency of `shuyi`, and xtask.
+
+Book: none, no public item changed: the examples are rustdoc, and the
+book's quick start already teaches the same game.
+
+Backends: none, `Frame` gained an example in its doc comment and nothing a
+backend implements changed.
+
+Nick input: none.

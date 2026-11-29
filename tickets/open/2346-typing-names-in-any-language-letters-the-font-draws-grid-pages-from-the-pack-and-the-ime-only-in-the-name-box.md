@@ -283,9 +283,12 @@ as `Rows` (wide glyphs are there: 2301, done).
   enum is `#[non_exhaustive]`), with `TextAt::path` naming the pack's
   `lang.ron`. Until then a cell the font lacks is left out at run time
   (In, 3).
-- The mouse and touch on the letter grid: 2409, 2405's follow-up for
-  the engine's other widgets. If 2409 is done first, the new pages'
-  cells and the Page cell take the pointer as the other cells do.
+- The mouse and touch on the letter grid: **from 2409 (done):**
+  `NameEntry::point` and `paint_grid`'s hits (each cell
+  `grid_item(row, col)` under the grid's key) take it, so the new
+  pages' cells and the Page cell take the pointer as the other cells
+  do; a click on Page turns the page as Confirm does, with a unit test
+  in the toy's debug language (two pages).
 
 ## Implementation steps
 

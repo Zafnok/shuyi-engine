@@ -77,13 +77,17 @@ and never removes, prunes or archives a worktree. In each worktree but
 this one, idle (no build in {days} days) and with no build running, it
 deletes the incremental cache of each profile folder of target/ (debug,
 release, a triple's, the web build's): cargo still finds the build
-fresh, and only the first edit there is slower.
+fresh, and only the first edit there is slower. A profile folder is read
+in either of cargo's layouts: build/<package>/<hash>/ (Rust 1.100 and
+later), or deps/ and .fingerprint/ (older); its last build is its newest
+fingerprint.
 
   --idle-days N    idle after N days without a build ({days})
   --dry-run        say what would be deleted, with each target/'s size,
                    and delete nothing
-  --stale-hashes   also delete the older hashes of a crate in deps/ that
-                   no build read in N days
+  --stale-hashes   also delete the older hashes of a crate that no build
+                   read in N days: in deps/, or its units' folders in
+                   build/<package>/
   --merged         also empty target/ of a worktree whose branch is
                    merged into origin/main, or whose pull request is (gh)
   --json           the answer as JSON",
@@ -101,7 +105,9 @@ Run in the warm checkout (the first line of `git worktree list
 --porcelain`), into a new worktree before its first build. It starts the
 new worktree's target/debug/ from this one's: the third-party crates'
 compiled output hard-linked, the rest copied, and the game's own crates
-left to build fresh with the new worktree's paths. What the new target/
+left to build fresh with the new worktree's paths. Only the layout this
+one was last built in is seeded: build/<package>/<hash>/ (Rust 1.100 and
+later), or deps/, build/ and .fingerprint/ (older). What the new target/
 already has is kept. It refuses while a cargo build runs in either
 worktree, and across volumes.
 
