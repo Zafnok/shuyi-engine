@@ -51,7 +51,8 @@ them without asking questions.
      determinism fixture). The fixture is a row in its crate's golden
      table (`shuyi_assets::golden`, ticket 2116: the `state_hash` of what
      it decodes, named `<kind>: <format id>`), which CI's `determinism`
-     job checks on wasm32 too.
+     job checks on wasm32 too. It joins the fuzz registry as
+     `docs/formats.md`'s *Fuzzing* says (ADR-0172).
    - A ticket that would add code to the minimal template (a new
      `blank` game) puts the part in the engine instead, where every game
      gets it: `cargo xtask template-lines --check` caps that code

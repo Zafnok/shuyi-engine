@@ -88,9 +88,9 @@ None (technical). Scheduling: see above.
   `.github/workflows/fuzz.yml` (`changes.yml`'s `assets` output counts
   `crates/net/`), and keep crash inputs in
   `crates/net/tests/fuzz-regressions/`, replayed by a stable test.
-  **Either order with 2020:** if 2020 isn't done, write a property test
-  over random bytes per message instead, and a ticket to add the target
-  once 2020 lands.
+  **From 2020 (done):** the job is a matrix over the targets (add
+  `net_messages` to its list and to the *Seed the corpus* step's cases),
+  and `docs/formats.md`'s *Fuzzing* says what each target runs.
 
 - Module duties (ADR-0009 §4): 2613 wrote the crate's metadata, README,
   catalog row and the `net` feature of the `shuyi` crate. Here: add
@@ -151,8 +151,7 @@ None (technical). Scheduling: see above.
 2. Write the lockstep session and its tests, with the soak if 2527 is
    done.
 3. Write commit-reveal, with tests including the forfeit.
-4. Write the messages' fuzz driver, target and kept inputs, or, if 2020
-   isn't done, the property test and the follow-up ticket.
+4. Write the messages' fuzz driver, target and kept inputs.
 5. Add the `net` debug channel (ADR-0085).
 6. Write lockstep's docs where the docs map (`docs/README.md`) puts
    them, beside 2854's online chapter. Lockstep between peers is for
@@ -166,9 +165,7 @@ None (technical). Scheduling: see above.
       `TurnRules`) over `MemoryNetwork` with scripted commands and ends
       with equal hashes.
 - [ ] Every file in `crates/net/tests/fuzz-regressions/` runs in `cargo
-      test`, and `fuzz.yml` has the `net_messages` leg; or 2020 isn't
-      done, the property test over random bytes passes, and the
-      follow-up ticket is in `tickets/open/`.
+      test`, and `fuzz.yml` has the `net_messages` leg.
 - [ ] The debug view has the `net` channel.
 - [ ] All gates in the `run-gates` skill pass.
 
@@ -177,7 +174,6 @@ None (technical). Scheduling: see above.
 - Property: lockstep under 2620's seeded faults (commands applied once
   and in order).
 - Integration: toy and `hello-grid` lockstep, desync, reconnect.
-- Fuzz: the kept inputs of the messages' driver, replayed on stable
-  (or, before 2020, the property test over random bytes).
+- Fuzz: the kept inputs of the messages' driver, replayed on stable.
 
 ## Completion notes

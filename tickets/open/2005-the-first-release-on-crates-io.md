@@ -361,9 +361,9 @@ The sign-off also:
 - **`SECURITY.md`** at the root, short: *Supported versions* (the latest
   0.x release only, no backports or LTS); how to report (the Security
   tab's "Report a vulnerability", never a public issue); and the
-  response time, best effort with no number. **Either order with 2020:**
-  if 2020 is done, it links `docs/formats.md`, *Untrusted files*; if not,
-  2020 adds the link. **Either order with 2849:** if 2849 is done,
+  response time, best effort with no number. **Either order with 3552:**
+  if 3552 is done, it links `docs/formats.md`, *Untrusted files*; if not,
+  3552 adds the link. **Either order with 2849:** if 2849 is done,
   `SECURITY.md` exists; change its *Supported versions* line from
   `main` to the latest 0.x release, and check the rest against this
   list; if not, write it as above. 1132, parked, grows this file if it
