@@ -189,8 +189,8 @@ here.
       `shuyi-*` folder in the system temp folder after it passes.
 - [ ] `cargo xtask check-modules` gives the same result on
       `docs/modules.ron`, and names an unknown key.
-- [ ] `grep -rnE "^pub struct Ran\b" crates` finds one definition,
-      `shuyi_cli::tools::Ran`.
+- [ ] `grep -rnE "^pub struct Ran\b" crates` finds two definitions,
+      `shuyi_cli::tools::Ran` and the public `contract::lint::Ran`.
 - [ ] A CRLF page's front matter is read by all four callers: the
       corpus gives its title, and the changelog strips it (tests).
 - [ ] A title or description holding a newline is written as TOML that

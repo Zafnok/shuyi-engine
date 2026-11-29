@@ -498,8 +498,9 @@ game's ticket for the move waits for.
 
 ## Acceptance criteria
 
-- [ ] `shuyi` and every `shuyi-*` crate are on crates.io at the first
-      version, with their README, licenses and docs.
+- [ ] `shuyi` and every `shuyi-*` crate this release publishes are on
+      crates.io at the first version, with their README, licenses and
+      docs (fourteen, without `shuyi-net`, while 2623 is open).
 - [ ] A tag publishes a release through CI.
 - [ ] The game's follow-up ticket exists.
 - [ ] `SECURITY.md` exists, private vulnerability reporting is on, and

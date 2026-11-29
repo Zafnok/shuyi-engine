@@ -105,8 +105,9 @@ None.
   in the job summary when it did.
 - **(c) `eval` runs when its inputs change.** A new `changes.yml` output,
   `eval`: a game's inputs (the paths `builds_a_game` reads), `evals/`,
-  `crates/xtask/src/eval.rs` and `crates/xtask/src/eval/`, and the
-  workflows. True on every event but a pull request, as `code` is. The
+  `crates/xtask/src/eval.rs` and `crates/xtask/src/eval/`, the modules
+  the eval calls (`script.rs`, `script/`, `skills.rs`, `skills/` in
+  `crates/xtask/src/`), and the workflows. True on every event but a pull request, as `code` is. The
   `eval` job and its gate in `gates.rs` read it.
 - **(d) The fast gates' block reaches the PR as printed.** `cargo xtask
   gates` writes its summary block to `target/gates/summary.md` too, and
@@ -207,6 +208,8 @@ feature), into a new ticket.
    (`GAME_FOLDERS`, `GAME_FILES`, and `crates/*` but not
    `crates/xtask/*`, as `builds_a_game` leaves xtask out), `evals/*`,
    `crates/xtask/src/eval.rs`, `crates/xtask/src/eval/*`,
+   `crates/xtask/src/script.rs`, `crates/xtask/src/script/*`,
+   `crates/xtask/src/skills.rs`, `crates/xtask/src/skills/*`,
    `.github/workflows/ci.yml` and `.github/workflows/changes.yml`: in
    the `case`, an arm for the eval runner's files sets `eval=true`, then
    an arm `crates/xtask/*` sets nothing, before the arm holding
@@ -269,7 +272,8 @@ feature), into a new ticket.
       `SONAR_HOST_URL`, then removed).
 - [ ] A pull request that changes only `site/`, `docs/` or
       `crates/xtask/src/tickets.rs` skips `eval`; one that changes
-      `templates/`, `evals/` or `crates/core/` runs it (classifier tests).
+      `templates/`, `evals/`, `crates/core/` or
+      `crates/xtask/src/script.rs` runs it (classifier tests).
 - [ ] `cargo xtask gates --fast` writes `target/gates/summary.md`, equal
       to the block it printed (a test of `run` or `summary`).
 - [ ] `cargo tree -p shuyi-cli -e normal` has no `addr2line`; with

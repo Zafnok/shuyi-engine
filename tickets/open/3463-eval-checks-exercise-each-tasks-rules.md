@@ -87,8 +87,10 @@ None.
   - O wins: X middle, O top-left, X top-middle, O middle-left, X
     bottom-right, O bottom-left: `/winner` `o`.
 - **snake.** The prompt adds that the snake moves 7.5 cells a second at
-  the start (a move every 8 steps at 60 steps a second) and that a
-  game's first food is on the cell right ahead of its head. Two new
+  the start (a move every 8 steps at 60 steps a second), that a game's
+  first food is on the cell right ahead of its head, and that the snake
+  grows by its new cell at the move after the one that eats (as
+  `examples/snake`'s `advance` and `eat` do). Two new
   `Scene` checks, since the second food is random and may be right
   ahead too: `Confirm`, then a `Wait` long enough for one move and
   short of a second: `/score` `1`, `/length` `3`, `/over` `false`; and

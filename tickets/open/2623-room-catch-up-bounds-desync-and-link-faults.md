@@ -96,7 +96,10 @@ None.
     falling `FAR_BEHIND` (the client counts what the room counts, its
     join's catch-up left out, so mixed resyncs can't reach the room's
     bound before the warning), so the game can tell its player. The doc
-    says the room will let it go at the next, and that a client whose
+    says the room will let it go at the next in the same round (the
+    room counts a resync in the round it is in when the resync arrives,
+    so one that reaches it after a new round starts counts there), and
+    that a client whose
     resyncs were all for falling behind is too slow for the room, not a
     different build.
 - **Network-side faults** (`faults.rs`, `memory.rs`), additive on the

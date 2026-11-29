@@ -198,7 +198,8 @@ worker's limits this ticket keeps.
 - Integration: the worker's memory and CPU limits on Linux (skipped
   elsewhere, saying so); the page's policy and what it holds; the keys a frame
   gives; every kind of game file asked for and refused.
-- Load: bounded concurrent sessions, with their resources recorded.
+- Load: bounded concurrent sessions, with their resources recorded,
+  unless the Split moved the load test to its new ticket.
 - Accessibility: the keyboard and screen-reader review of the fixture.
 
 ## Completion notes

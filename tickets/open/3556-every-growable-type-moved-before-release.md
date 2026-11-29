@@ -233,7 +233,10 @@ this ticket.
    per break, with `find` from the game's uses (search the game again
    at the pin the PR sees).
 7. **The `open` kind removed** from `exhaustive.rs`, its tests and the
-   file, once every list is empty.
+   file, once every list is empty. Only the head's file refuses an
+   `open` key: `check` still reads the base's with a reader that takes
+   its `open` lists, since the base (`main`) has them until this PR
+   merges.
 8. **Docs** (the `document` skill): the book's chapter on public types
    and `skills/`' text on building engine types, where they say a type
    is built by literal.
@@ -269,7 +272,9 @@ this ticket.
 - Unit: the constructor check on fixture listings: `Result<Self, E>`,
   `Option<Self>`, the own-path forms, a `private` type's function, and
   a `Result<Self, _>` without a pair (not reported).
-- Unit: `exhaustive.rs` refuses an `open` key.
+- Unit: if the Split was not used, `exhaustive.rs` refuses an `open` key
+  in the head's file and still reads a base's file that has one; if it
+  was, the last split ticket carries this test.
 - Unit: one test per moved type that a game builds, building it through
   its constructor (so the mutants of each constructor die).
 - Integration: the existing `crates/ui/tests/it/growing_types.rs` gains
