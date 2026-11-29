@@ -281,7 +281,7 @@ new file mode 100644
 +    pub fn scene(&self, view: (i32, i32)) -> MapScene<Piece> {
 +        let tiles = self.puzzle.tiles();
 +        let player = self.puzzle.player();
-+        let camera = Camera::centred_on(player, tiles.width(), tiles.height(), view);
++        let camera = Camera::centered_on(player, tiles.width(), tiles.height(), view);
 +        let mut scene = MapScene::new(camera.origin, view);
 +        scene.set_terrain(|pos| tiles.get(pos).copied());
 +        let targets = self.puzzle.targets();
@@ -695,7 +695,7 @@ diff --git 01-new/crates/game/src/title.rs 02-board/crates/game/src/title.rs
          let bg = c(EngineColor::Background);
 @@ -106,5 +93,4 @@ impl Screen<Data> for Title {
          let last = i32::from(buf.height()) - 1;
-         print_centred(buf, last, &view.help, c(EngineColor::TextDim), bg);
+         print_centered(buf, last, &view.help, c(EngineColor::TextDim), bg);
      }
 -    // ANCHOR_END: draw
  }

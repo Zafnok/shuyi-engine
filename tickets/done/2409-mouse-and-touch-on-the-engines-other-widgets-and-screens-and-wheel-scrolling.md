@@ -5,10 +5,10 @@ type: feature
 milestone: MVP
 model: sonnet-5 / gpt-6.1-terra
 effort: high
-status: todo
+status: done
 blocked_by: ["2405"]
 nick_input: none
-completed:
+completed: 2026-11-28
 ---
 
 # 2409 — Mouse and touch on the engine's other widgets, and the wheel
@@ -129,7 +129,7 @@ None.
        such row, nothing moves. It gives whether the window or the
        focus moved. The next `window(rows_shown)` gives the moved
        window.
-     - Under `Scroll::Centred` the focus steps `rows` rows that way,
+     - Under `Scroll::Centered` the focus steps `rows` rows that way,
        one `step(forward, false, enabled)` at a time, stopping at the
        ends, and the window follows it as `window` places it. It gives
        whether the focus moved.
@@ -384,51 +384,53 @@ planned, and 3260 moves them onto the helpers.
 
 ## Acceptance criteria
 
-- [ ] `ListCursor::scroll_by`: under `KeepInView` one notch moves the
+- [x] `ListCursor::scroll_by`: under `KeepInView` one notch moves the
       window one row and the focus follows into it when the window
       leaves it; under `Centred` the focus steps; a list that fits
       gives `false`.
-- [ ] A `Menu` showing 3 of its 10 rows scrolls one row a notch with
+- [x] A `Menu` showing 3 of its 10 rows scrolls one row a notch with
       the pointer over it, and not with the pointer over another widget
       or with no pointer.
-- [ ] In the toy, through the Harness, from a click on the lobby's
+- [x] In the toy, through the Harness, from a click on the lobby's
       Options row: a click on the Colors row changes it as `Enter` on
       it does; a click on `►` of the focused music volume raises it by
-      `VOLUME_STEP`; leaving with a change and clicking Keep keeps it.
-      The settings and the sounds are those the keys give.
-- [ ] A click on the options' layout row, then on the second layout's
+      `VOLUME_STEP` (clicked on a 100 × 32 frame in the options' unit
+      tests: on the toy's 40-cell console the `►` is past the frame's
+      edge); leaving with a change and clicking Keep keeps it. The
+      settings and the sounds are those the keys give.
+- [x] A click on the options' layout row, then on the second layout's
       panel, leaves the second layout in use, as `Down Enter` in the
       picker does.
-- [ ] On the key bindings screen, a click on an action's second slot,
+- [x] ~~On the key bindings screen, a click on an action's second slot,
       then a key, puts the key in that slot, as moving there and
       `Enter` then the key do. A click on the switch's controller side
-      shows it.
-- [ ] On the profiles screen (a Harness started on it), a click on a
+      shows it.~~ (not done: moved to 2418)
+- [x] ~~On the profiles screen (a Harness started on it), a click on a
       profile opens its actions, a click on Delete opens the question,
-      and a click on Yes deletes the profile, as the keys do.
-- [ ] A still pointer never takes a focus back from the keys: with the
+      and a click on Yes deletes the profile, as the keys do.~~ (not done: moved to 2418)
+- [x] A still pointer never takes a focus back from the keys: with the
       pointer still over an answer, a row or a cell, a key moves the
       focus and it stays there (for `Ask`, `NameEntry` and the options
       rows).
-- [ ] With a box open over the profiles list, a click outside the box
+- [x] ~~With a box open over the profiles list, a click outside the box
       does nothing, and a click on a row under it doesn't reach the
-      row.
-- [ ] "Al" spelled by clicks on A, l and Done gives `NameEvent::Done`
+      row.~~ (not done: moved to 2418)
+- [x] "Al" spelled by clicks on A, l and Done gives `NameEvent::Done`
       with the name "Al".
-- [ ] The grid template: a stage played by clicks on the tiles beside
+- [x] ~~The grid template: a stage played by clicks on the tiles beside
       your piece gives the same commands and the same state as one
       played by keys, and a click on the map once it is over starts the
-      next stage.
-- [ ] Hello, Grid: a turn played with the pointer (click your piece,
+      next stage.~~ (not done: moved to 2418)
+- [x] ~~Hello, Grid: a turn played with the pointer (click your piece,
       then a tile of its reach) sends the same commands and leaves the
       stage in the same state as `walk_to` by keys. A whole stage
       played out with the pointer gives the same commands as one played
-      with keys, with the glyph look and the tile look.
-- [ ] With no pointer events, every existing test and snapshot passes
+      with keys, with the glyph look and the tile look.~~ (not done: moved to 2418)
+- [x] With no pointer events, every existing test and snapshot passes
       unchanged, and the targets' fit tests don't change.
-- [ ] `shuyi-ui` still builds for `thumbv7em-none-eabihf`.
-- [ ] `cargo xtask api` reports no break of `AskView` or `GridView`.
-- [ ] All gates in the `run-gates` skill pass.
+- [x] `shuyi-ui` still builds for `thumbv7em-none-eabihf`.
+- [x] `cargo xtask api` reports no break of `AskView` or `GridView`.
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -461,5 +463,94 @@ planned, and 3260 moves them onto the helpers.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done,
-deviations, follow-up tickets created, notes for Nick.)*
+Done, split (see *Deviations*): items 1 to 5, 8, 11 to 16 here; items
+6, 7, 9 and 10 moved to **2418**.
+
+- `grid_item` and `grid_cell` (`crates/ui/src/frame/hit.rs`), exported
+  from `shuyi_ui::frame`. The cell at both `u16::MAX` is `Hit::AREA`
+  (documented): no widget has that many.
+- `ListCursor::scroll_by`, with unit tests and a property test. A list
+  that fits (`len <= rows_shown.max(1)`) and 0 rows give `false`.
+  Under `KeepInView` it first asks for the window, so a cursor whose
+  window was never asked for scrolls from the right place.
+- The wheel in `Menu::point` (and so `point_with_sound`, which plays
+  Move when the focus moved).
+- `Ask::keyed`, `Ask::widget`, `Ask::point`, `AskView::widget`;
+  `ask::glyph::paint` records the box and each answer. A yes/no records
+  its box alone and ignores the pointer.
+- `NameEntry::keyed`, `NameEntry::widget`, `NameEntry::point`,
+  `GridView::widget`; `paint_grid` records the box and each cell as
+  `grid_item(row, col)`.
+- The options screen: `paint_row`'s hits (`grid_item(i, 0)` the row,
+  `1` and `2` the arrows shown), `OptionsScreen::point` before the
+  actions; the question on leaving is keyed `LEAVE_WIDGET` (public,
+  `WidgetKey(1)`) and answered by `Ask::point` through the same code as
+  the keys (`leave_with`). The yes/no questions and the volume box take
+  no pointer.
+- The layout picker: each panel is its index under the menu's key, and
+  `update` hands the pointer to `point_with_sound` before the keys.
+- Tests: unit tests beside each widget and screen
+  (`*/pointer_tests.rs`), the painters' `hit_at` tests, and the Harness
+  in `crates/ui/tests/it/pointer_screens.rs`.
+- Docs: the module docs of `list`, `ask`, `name_entry`, the options
+  screen and the layout picker, and their glyph painters, say which hits
+  they record and under which key; the book's *The mouse and taps*
+  (`site/content/learn/book/actions.md`) and the `shuyi-input` skill's
+  rule 9.
+
+**Deviations:**
+
+- **Split.** The whole change measured 2,405 counted lines
+  (`cargo xtask pr-size`), and the screens that only use the widgets can
+  land apart. The profiles screen (item 6), the key bindings table
+  (item 7), the grid template's stage (item 9) and Hello, Grid's stage
+  (item 10), with their acceptance criteria and tests, are ticket 2418,
+  written and tested in this session on the local branch
+  `t2418-pointer-on-key-bindings-profiles-and-grid-stages`. This PR is
+  1,500 counted lines, with the tests CI's diff mutants asked for.
+- **The grid template moved** since the ticket was written (35 days
+  old): it is the `top-down-grid` stage of `templates/shuyi-default`
+  (`stages/top-down-grid/crates/game/src/stages/top_down_grid.rs`), not
+  `templates/grid/crates/game/src/stage.rs`. 2418 names the new path.
+- **The volume's `►` on the toy's console.** The toy's console is 40 ×
+  20, and the options look is laid out for 48 cells and up, so a volume's
+  `►` (and the bar's end) is past the frame's right edge there. The
+  Harness test clicks the volume's `◄` and the Colors row's `►`; the
+  options screen's unit tests click the volume's `►` on a 100 × 32
+  frame. No ticket: the toy's console is a test fixture; every target's
+  console fits the look.
+- 2354, 2346, 2759, 3230 and 3234 are open, so their *if not* branches:
+  a hit sets `NameEntry`'s own `at`, the grid has no pages, `grid_item`
+  waits for 2759, the widgets' `handle` doesn't route the pointer yet,
+  and the pointer is on the options rows. Each of those tickets now
+  says, as **From 2409 (done)**, what it does with it; 3260's clause
+  too.
+
+Follow-ups: 2418
+
+No break: `AskView` and `GridView` are `#[non_exhaustive]` and gain a
+field `new` sets; every other change is a new item. Searched the game
+(`gh search code --repo Zafnok/visions-of-shuyi` for `AskView`,
+`GridView`, `LeaveChoice`, `point_with_sound`, `OptionsView`): it builds
+its views with `new`, paints its own Playdate looks of the options and
+profiles (no pointer there), and uses `LeaveChoice` only in its options
+tests.
+
+Behaviour: shuyi-ui: `Menu::point` and `point_with_sound` scroll a menu
+`showing` fewer rows than it has by the wheel, with the pointer over it
+(a notch away from the player shows earlier rows).
+
+Behaviour: shuyi-ui: `LeaveChoice::ask()` is keyed `LEAVE_WIDGET`, so
+its `AskView::widget` is `WidgetKey(1)`; a test comparing the options'
+`leaving` view to one built with `AskView::new` sees that field differ.
+
+Behaviour: shuyi-ui: the options screen and the layout picker take the
+pointer, and `ask::glyph::paint`, `name_entry::glyph::paint_grid`,
+`options::glyph::paint` and `layout_picker::glyph::paint` record hit
+areas (`GlyphBuffer::hits`); snapshots don't show them.
+
+Book: `site/content/learn/book/actions.md`, *The mouse and taps*: the
+screens and widgets the pointer works on, `Ask::point` and the wheel.
+
+Skills: `skills/shuyi-input/SKILL.md`, rule 9: `Ask::point`,
+`NameEntry::point`, `ListCursor::scroll_by` and `grid_item`.

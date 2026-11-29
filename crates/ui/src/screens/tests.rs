@@ -57,11 +57,11 @@ fn text_is_centred_rounding_left() {
     let p = engine_palette();
     let (fg, bg) = (p.engine(EngineColor::Text), p.engine(EngineColor::Panel));
     let mut buf = GlyphBuffer::new(10, 2, Cell::new(' ', fg, bg));
-    assert_eq!(super::centre_x(&buf, 4), 3);
-    assert_eq!(super::centre_x(&buf, 3), 3);
-    assert_eq!(super::centre_x(&buf, 10), 0);
-    assert_eq!(super::centre_x(&buf, 12), -1);
-    super::print_centred(&mut buf, 1, "abcd", fg, bg);
+    assert_eq!(super::center_x(&buf, 4), 3);
+    assert_eq!(super::center_x(&buf, 3), 3);
+    assert_eq!(super::center_x(&buf, 10), 0);
+    assert_eq!(super::center_x(&buf, 12), -1);
+    super::print_centered(&mut buf, 1, "abcd", fg, bg);
     let row: alloc::string::String = (0..10).map(|x| buf.get(x, 1).unwrap().glyph).collect();
     assert_eq!(row, "   abcd   ");
 }
@@ -73,7 +73,7 @@ fn a_text_wider_than_the_buffer_starts_at_column_0_cut_with_an_ellipsis() {
     let p = engine_palette();
     let (fg, bg) = (p.engine(EngineColor::Text), p.engine(EngineColor::Panel));
     let mut buf = GlyphBuffer::new(10, 1, Cell::new(' ', fg, bg));
-    super::print_centred(&mut buf, 0, "abcdefghijklmn", fg, bg);
+    super::print_centered(&mut buf, 0, "abcdefghijklmn", fg, bg);
     let row: alloc::string::String = (0..10).map(|x| buf.get(x, 0).unwrap().glyph).collect();
     assert_eq!(row, "abcdefghi…");
 }
@@ -143,4 +143,49 @@ fn every_screen_declares_its_actions() {
     for (screen, declared) in screens {
         assert_eq!(screen.actions(), declared, "{}", screen.name());
     }
+}
+
+/// A buffer of 12 by 1 for the old names' tests, and its two colors.
+fn old_name_buffer() -> (
+    crate::frame::glyph_buffer::GlyphBuffer,
+    crate::frame::color::Rgb,
+    crate::frame::color::Rgb,
+) {
+    use crate::frame::color::{EngineColor, tests::engine_palette};
+    use crate::frame::glyph_buffer::{Cell, GlyphBuffer};
+    let p = engine_palette();
+    let (fg, bg) = (p.engine(EngineColor::Text), p.engine(EngineColor::Panel));
+    (GlyphBuffer::new(12, 1, Cell::new(' ', fg, bg)), fg, bg)
+}
+
+#[test]
+#[expect(deprecated)]
+fn centre_x_is_center_x() {
+    let (buf, _, _) = old_name_buffer();
+    for width in [0, 3, 4, 12, 13] {
+        assert_eq!(super::centre_x(&buf, width), super::center_x(&buf, width));
+    }
+}
+
+#[test]
+#[expect(deprecated)]
+fn print_centred_is_print_centered() {
+    let (mut old, fg, bg) = old_name_buffer();
+    let (mut new, _, _) = old_name_buffer();
+    super::print_centred(&mut old, 0, "abc", fg, bg);
+    super::print_centered(&mut new, 0, "abc", fg, bg);
+    assert_eq!(old, new);
+    assert_eq!(old.get(4, 0).unwrap().glyph, 'a');
+}
+
+#[test]
+#[expect(deprecated)]
+fn print_centred_styled_is_print_centered_styled() {
+    let (mut old, fg, bg) = old_name_buffer();
+    let (mut new, _, _) = old_name_buffer();
+    let text = crate::text::StyledText::from("abcd");
+    super::print_centred_styled(&mut old, 0, &text, |_| (fg, Some(bg)));
+    super::print_centered_styled(&mut new, 0, &text, |_| (fg, Some(bg)));
+    assert_eq!(old, new);
+    assert_eq!(old.get(4, 0).unwrap().glyph, 'a');
 }

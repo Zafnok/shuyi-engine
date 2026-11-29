@@ -15,7 +15,7 @@
 //!
 //! The drawing helpers skins share ([`draw`]): [`GlyphBuffer::panel`] (a
 //! box with a title in its border), [`GlyphBuffer::meter`] (a bar that
-//! shows how full something is), [`GlyphBuffer::print_centred`] and
+//! shows how full something is), [`GlyphBuffer::print_centered`] and
 //! [`GlyphBuffer::print_cut`] (a line centred in a rectangle, or cut to a
 //! width), next to [`GlyphBuffer::print`], [`GlyphBuffer::fill_rect`] and
 //! [`GlyphBuffer::draw_box`].
@@ -50,7 +50,7 @@ pub use glyph_buffer::{
     Backdrop, BoxStyle, Cell, GlyphBuffer, GlyphStyle, Item, Layer, Overlay, Paint, PxRect, Rect,
     Sprite,
 };
-pub use hit::{Hit, WidgetKey};
+pub use hit::{Hit, WidgetKey, grid_cell, grid_item};
 pub use key_cap::{KeyCapStyle, KeyCaps};
 pub use painted::{Painted, PaintedId, PaintedKind, PaintedSprite, PaintedTable};
 

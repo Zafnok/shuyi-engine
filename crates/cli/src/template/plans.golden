@@ -33,7 +33,7 @@ f23feaa7846d2643 crates/game/src/app_info.rs
 e4a4cf13178deddf crates/game/src/lib.rs
 c2a32153feca5b36 crates/game/src/main.rs
 052d1cd0d321414b crates/game/src/stages.rs
-9304644ad3e2cd18 crates/game/src/title.rs
+2027d30bedb92123 crates/game/src/title.rs
 3158b6560715dcc7 crates/game/tests/it/main.rs
 2c9f60d4bc882b74 files-src/ter-u16n.bdf
 a75efbaa67fe12de rust-toolchain.toml
@@ -74,9 +74,9 @@ f23feaa7846d2643 crates/game/src/app_info.rs
 e4a4cf13178deddf crates/game/src/lib.rs
 c2a32153feca5b36 crates/game/src/main.rs
 5c08f04598f61a03 crates/game/src/stages/top_down_grid/tools.rs
-e7adbe5e4464c4f0 crates/game/src/stages/top_down_grid.rs
+1add6676e436aa73 crates/game/src/stages/top_down_grid.rs
 990e9c3f7a8a2ef1 crates/game/src/stages.rs
-9304644ad3e2cd18 crates/game/src/title.rs
+2027d30bedb92123 crates/game/src/title.rs
 3158b6560715dcc7 crates/game/tests/it/main.rs
 5345aaa7d287c113 crates/game/tests/reload.rs
 bc6ded9f5d6d8126 crates/game/tests/stage.rs
@@ -123,7 +123,7 @@ f23feaa7846d2643 crates/game/src/app_info.rs
 e4a4cf13178deddf crates/game/src/lib.rs
 c2a32153feca5b36 crates/game/src/main.rs
 052d1cd0d321414b crates/game/src/stages.rs
-9304644ad3e2cd18 crates/game/src/title.rs
+2027d30bedb92123 crates/game/src/title.rs
 3158b6560715dcc7 crates/game/tests/it/main.rs
 2c9f60d4bc882b74 files-src/ter-u16n.bdf
 cbf29ce484222325 private.rev

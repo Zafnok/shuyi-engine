@@ -61,6 +61,9 @@ None.
   `trails` to the matrix beside snake, with its own `packed` feature and
   `disclosure` part; if not, nothing to do here (2788 then adds trails
   beside snake).
+- **Either order with 3605:** if 3605 is done (`examples/delve`), add
+  `delve` to the matrix beside snake the same way; if not, nothing to do
+  here (3605 then adds delve beside snake).
 
 **Out (do not do):**
 - The Playdate export, which never runs in CI (3010; 3353 builds snake's).

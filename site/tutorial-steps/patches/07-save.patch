@@ -176,7 +176,7 @@ diff --git 06-levels/crates/game/src/levels.rs 07-save/crates/game/src/levels.rs
          let bg = c(EngineColor::Background);
 @@ -123,7 +129,6 @@ impl Screen<Data> for LevelMenu {
          let last = i32::from(buf.height()) - 1;
-         print_centred(buf, last, &help, c(EngineColor::TextDim), bg);
+         print_centered(buf, last, &help, c(EngineColor::TextDim), bg);
      }
 -    // ANCHOR_END: draw
  

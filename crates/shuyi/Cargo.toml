@@ -58,3 +58,5 @@ shuyi-app = { workspace = true, optional = true }
 [dev-dependencies]
 # The toy game, to install every module on.
 shuyi-ui = { path = "../ui", features = ["toy"] }
+# The Harness the crate root's example drives its game with (ticket 2842).
+shuyi-platform = { path = "../platform", features = ["harness"] }

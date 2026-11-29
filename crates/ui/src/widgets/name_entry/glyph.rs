@@ -3,10 +3,16 @@
 //! name so far with a cursor. Everything about the look lives here;
 //! nothing here decides what a box shows. Another look is another
 //! `paint_*` of the same views.
+//!
+//! The grid records the pointer's hit areas under the view's key
+//! ([`GridView::widget`]): its box as [`Hit::AREA`], then each cell (its
+//! label and the space either side) as [`grid_item`]`(row, column)`. The
+//! typing box records none.
 
 use super::{GridView, TypingView};
 use crate::frame::color::{EngineColor, Palette};
 use crate::frame::glyph_buffer::{BoxStyle, Cell, GlyphBuffer, Rect};
+use crate::frame::hit::{Hit, grid_item};
 use crate::prelude::*;
 
 /// Height of the typing box: the border, the name, the hint and a blank
@@ -50,12 +56,14 @@ pub fn grid_height(grid: &GridView) -> i32 {
 
 /// The name grid's box from `rect`'s top left, `rect.w` wide and as tall
 /// as [`grid_height`]: the name so far with a cursor, then the grid, the
-/// focused cell as a lit bar.
+/// focused cell as a lit bar. Records its hit areas (the module's docs
+/// say which).
 pub fn paint_grid(palette: &Palette, buf: &mut GlyphBuffer, rect: Rect, grid: &GridView) {
     let c = |e| palette.engine(e);
     let bg = c(EngineColor::Panel);
     let rect = Rect::new(rect.x, rect.y, rect.w, grid_height(grid));
     paint_box(palette, buf, rect, &grid.title);
+    buf.hit_cells(rect, grid.widget, Hit::AREA);
     let shown = format!("{}_", grid.spelled);
     let x = centred_in(buf, rect, &shown);
     buf.print(x, rect.y + 2, &shown, c(EngineColor::Text), bg);
@@ -72,6 +80,7 @@ pub fn paint_grid(palette: &Palette, buf: &mut GlyphBuffer, rect: Rect, grid: &G
                 (c(EngineColor::Text), bg)
             };
             buf.print(x, y, &format!(" {label} "), fg, cell_bg);
+            buf.hit_cells(Rect::new(x, y, *w, 1), grid.widget, grid_item(r, col));
             x += w;
         }
     }

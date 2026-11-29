@@ -157,11 +157,10 @@ None.
    one-bit snapshot of one widget painted through the contract; if
    not, nothing to do (2371 adds `look` to `PaintCtx`, its clause says
    so).
-6. **Either order with 2409:** if 2409 is done, `Ask`'s and
-   `NameEntry`'s `handle` pass `input.pointer` to `Ask::point` and
-   `NameEntry::point`, and their `key` returns the key `keyed` sets,
-   with a test each; if not, they read the action only, and 2409 routes
-   their pointer through the contract (its clause says so).
+6. **From 2409 (done):** `Ask`'s and `NameEntry`'s `handle` pass
+   `input.pointer` to `Ask::point` and `NameEntry::point`, and their
+   `key` returns the key `keyed` sets (`Ask::widget`,
+   `NameEntry::widget`), with a test each.
 7. **Either order with 2322 (parked):** if 2322 is done, add `fn
    describe(&self, ctx: &Ctx<G>) -> Option<AccessNode>` to `Widget`,
    defaulted to `None`, and move 2322's per-widget describe code for

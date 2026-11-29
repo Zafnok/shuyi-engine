@@ -17,6 +17,7 @@ mod parses;
 mod perf;
 mod plasma;
 mod pointer;
+mod pointer_screens;
 mod resume;
 mod scene_camera;
 mod screens;

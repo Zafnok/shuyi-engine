@@ -56,6 +56,12 @@ test reads.
   MCP server with every test passing. `tests/it/docs.rs` (about lines
   82–118) already checks contract.md's table and the README's row.
 
+**Either order with 2873:** if 2873 is done, *The operations* is an
+index of one-line rows with a `### ` section per op under
+`## Each operation`: settle `schema` in that shape, and keep 2873's
+30-word cap passing; if not, nothing to do (2873 keeps what this
+ticket settles for `schema`).
+
 ## Nick input
 
 None.

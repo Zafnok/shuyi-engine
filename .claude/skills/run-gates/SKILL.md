@@ -100,7 +100,9 @@ warning, not a failed gate. `--fast` and `--list` skip it.
 A new worktree's first build can start from a warm one: `cargo xtask
 seed-target --into <worktree>`, run in the warm worktree (the
 `work-ticket` skill's §2 has the commands; ticket 2078). It fills only
-`target/debug/`'s `deps`, `build` and `.fingerprint`: third-party output
+`target/debug/`, in the cargo layout the warm worktree was last built in
+(the pinned Rust's `build/<package>/<hash>/`, or an older cargo's `deps`,
+`build` and `.fingerprint`, ticket 3461): third-party output
 hard-linked, the files cargo rewrites in place copied with their times,
 and no fingerprint of a workspace crate, so each of those builds fresh
 with its own worktree's paths. Never share a `target/` between worktrees
@@ -144,7 +146,8 @@ deleting `shuyi-trim/stamp` there makes the next run start it again.
 `--dry-run` to see each worktree's `target/` size and what it would
 delete, `--idle-days N`, `--merged` to empty all of `target/` of an
 idle worktree whose branch or PR is merged, and `--stale-hashes` to
-delete, in those profile folders' `deps/`, the older hashes of a crate
+delete, in those profile folders (`deps/`, or a unit's folder in
+`build/<package>/`), the older hashes of a crate
 not read in the N days before the worktree's last build (ticket 2092,
 [ADR-0123](../../../docs/adr/0123-stale-hashes-in-deps-read-by-last-access-against-the-last-build.md);
 skipped, and said, where Windows doesn't update last access). Git Bash's
@@ -205,6 +208,7 @@ cargo fmt --all --check
 cargo clippy --workspace --all-targets --features shuyi-app/capture,hello-grid/capture --locked -- -D warnings   # pedantic: the workspace's lints
 cargo test --workspace --locked --no-fail-fast   # without --no-fail-fast cargo stops at the first failing test binary
 RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --locked
+cargo xtask check-doc-examples   # each entry point of tools/doc-entry-points.ron has a Rust code fence in its own doc comment (ticket 2842)
 cargo deny check
 cargo machete
 ```

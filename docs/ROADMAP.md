@@ -191,7 +191,8 @@ These tickets, in order:
 | 2348 (done) | Messages that choose their words: ICU's plural, ordinal and select, and CLDR's plural rules |
 | 3218 (done) | Typed label arguments: screen text and tips choose their words by a number, a value, the device and the target |
 | 2405 (done) | Mouse and touch for menus and grid maps |
-| 2409 | Mouse and touch on the engine's other widgets and screens, and wheel scrolling (after 2405) |
+| 2409 (done) | Mouse and touch on the engine's other widgets and screens, and wheel scrolling (after 2405) |
+| 2418 | Mouse and touch on the key bindings table, the profiles screen and the grid stages (after 2409) |
 | 2133 (done) | The bots' data made alike: the settings refuse unknown fields |
 | 2136 (done) | The motions written by hand moved onto `shuyi_core::ease` |
 | 2239 (done) | Translated dialogue lines get the text box's page check |
@@ -916,7 +917,7 @@ The parked ones are under *Parked* below.
 | 2378 (done) | Cue rules, part two: file lengths, copy caps, priority and a voice limit (after 2345) |
 | 3419 (done) | `run`'s answer lists the plays the cue rules dropped (after 2345) |
 | 2380 | The profiles screen asks the system keyboard for a name (after 2346) |
-| 2409 | Mouse and touch on the engine's other widgets and screens, and wheel scrolling (after 2405) |
+| 2409 (done) | Mouse and touch on the engine's other widgets and screens, and wheel scrolling (after 2405) |
 | 2552 | `shuyi module new`: an outside module's crate, metadata, README and skill (after 2526) |
 | 2811 | Animated previews on the website's Examples cards (after 2514 and 2801) |
 | 3059 | A one-language build: `shuyi bake --lang` and `shuyi export --lang` (game#1049) |
@@ -1013,6 +1014,42 @@ parked below.
 | 2618 | Hosting the trails server on Oracle Cloud Always Free (Nick does the account steps) |
 | 2619 | Watching the server: an outside uptime and certificate check that tells Nick |
 | 2854–2856 | The book's chapter on online play, the skill pack, and hosting your server for free |
+
+### A shared online world: the delve example
+
+On 2026-11-28 Nick chose the example after trails
+([`decisions.md`](decisions.md)): *delve*, a first-person dungeon world
+drawn in pictures, one shared world for dozens of players, sign-in
+through GitHub or Discord, free-text chat with mute and block, on an
+always-free host. It starts when trails is built fully. It unparks the
+crawler and party-RPG pieces it needs (2741–2752) and the message log
+(2766); the 3D skin (2753), the single-player crawler example (2754),
+its bots (2755) and the rest of networking stay parked. The order:
+
+| Ticket | What |
+| ------ | ---- |
+| 2741–2752, 2766 | The labyrinth, the view, the 2D skins, the automap, the party, items, making characters, battles, the battle screen, abilities, encounters and drops, shops and services; the message log (unparked) |
+| 2797 | Party battles with several players: choosing together, a time to choose, joining and leaving (after 2748) |
+| 3272 | A line of free text and the chat panel (after 2766) |
+| 3356 | Opening a web address in the player's browser |
+| 2631 | A shared world in `shuyi-net`, and its ADR (after trails: 2790, 2791) |
+| 2632 | World views: patches and `WorldClient` |
+| 2633 | Accounts signed in through a provider, sans-IO |
+| 2634 | `shuyi-server` signs players in through GitHub and Discord (after 2616) |
+| 2635 | Chat: near, party, world and whisper, mute and block |
+| 2636 | `shuyi-server` hosts a shared world, with the operator's command |
+| 2637 | A shared world kept on disk |
+| 2638 | `shuyi-server` admits players from the countries a game allows (delve: the United States only) |
+| 3601 | delve: the world, story, loop and look (Nick signs off the pitch and the loop) |
+| 3603 | delve's world rules: places, characters, parties, views, the loop |
+| 3602 | delve's pictures |
+| 3604 | delve's world rules: battles, items, death, the town |
+| 3605 | delve's screens, offline |
+| 3606 | `delve-server` and its Linux builds |
+| 3607 | delve online: sign-in, chat, mute and block, deleting an account, the privacy page |
+| 3608 | The delve server measured at sixty players |
+| 3609 | Hosting delve for free (Nick registers the OAuth apps) |
+| 2870–2871 | The skill pack and the book's chapter on shared worlds |
 
 ### Public demo defenses
 
@@ -1264,7 +1301,7 @@ of game, a genre's habits go in its template, and each genre gets a demo
 ([`decisions.md`](decisions.md), ADR-0033 §17). They wait until after
 Visions of Shuyi launches. The order inside each, when unparked:
 
-- **Dungeon crawlers** (ADR-0033): `shuyi-crawl` (2741), then the view
+- **Dungeon crawlers** (ADR-0033; 2741–2752 were unparked for delve on 2026-11-28, above): `shuyi-crawl` (2741), then the view
   (2742), then the 2D skins (2743, after 2336 and 2109) and the automap
   (2744). `shuyi-rpg` (2745), then items (2746), making characters
   (2747) and battles (2748), then the battle screen (2749), abilities
@@ -1337,7 +1374,7 @@ the A/B (2562) after 2572 and 2525 (*The end goal*, above).
 | 2369–2370 | A light cycle for day and night, and ambiences for weather (particles across the view, an overlay and a looped sound, with a fade) | the game asks (2026-10-22); 2370 with particles (2103) |
 | 2910 | Research: voice chat and proximity voice, ending with a question to Nick | with networking |
 | 2911 | Research: ray- and path-traced light and sound, an opt-in module behind a `ray_tracing` capability, for PCs and current consoles | Nick asks (2026-10-22: "would be for diff comp targets like PC, new gen consoles") |
-| 2741–2755 | Dungeon crawlers, two modules (ADR-0033): `shuyi-crawl` (a labyrinth of cells and walls, moving as turn rules, the view as plain data, lines, pictures and 3D skins, the automap and travel, an explorer bot) and `shuyi-rpg` (a party of one or more, sheets as data, items, making characters and the roster, front-view battles, abilities, encounters and drops, shops and services), and a demo with an opening, a town and two floors | Nick asks, after the game launches (2026-10-22: "if we can have tickets to add support for this type of game too"); 2753 also waits for 3D |
+| 2753–2755 | Dungeon crawlers (ADR-0033), the rest: 2741–2752 were unparked for delve on 2026-11-28 (above). Two modules: `shuyi-crawl` (a labyrinth of cells and walls, moving as turn rules, the view as plain data, lines, pictures and 3D skins, the automap and travel, an explorer bot) and `shuyi-rpg` (a party of one or more, sheets as data, items, making characters and the roster, front-view battles, abilities, encounters and drops, shops and services), and a demo with an opening, a town and two floors | Nick asks, after the game launches (2026-10-22: "if we can have tickets to add support for this type of game too"); 2753 also waits for 3D |
 | 2756–2764 | Action RPGs (ADR-0034): `shuyi-action` (hits and hurts, skills with cooldowns, spawners and aggro, moving to a pointed place, the HUD), loot rolled from affix tables and an inventory grid in `shuyi-rpg`, waypoints, and a demo | the same, after the real-time work (2026-10-22: "I also want support for roguelikes, and Diablo-likes") |
-| 2765–2768 | Roguelike gaps: turn order by speed, a message log, progress kept between runs, and the genre's habits in its template | the same; 2765 and 2766 sooner if the game asks |
+| 2765, 2767–2768 | Roguelike gaps: turn order by speed, progress kept between runs, and the genre's habits in its template (the message log, 2766, was unparked for delve on 2026-11-28) | the same; 2765 and 2766 sooner if the game asks |
 | 2134, 2373, 2376, 2379, 2381, 2382, 2549–2551, 2769–2772, 3057, 3058, 3061, 3112 | Follow-ups of parked work that the backlog audit wrote (2027): states over bone clips, rigid bodies in the debug view, a console that grows by whole cells, cue pitch, a side on sound captions, GPU frame times, soaks of tick and command sims, a relay or referee in `shuyi peers`, an online template part, an isometric RTS, command records in `shuyi replay`, a hex template part, MIDI on the Playdate, a screen reader on the web, DS music, and 3D views between steps | the parked tickets each one follows are unparked |
