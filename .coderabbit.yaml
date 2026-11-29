@@ -19,6 +19,9 @@ reviews:
   # A summary asked for by a placeholder in the body goes to the
   # walkthrough comment, not the body.
   high_level_summary_in_walkthrough: true
+  # The title is the ticket's (`[NNNN] …`): no word in one asks the bot
+  # to rewrite it.
+  auto_title_placeholder: "coderabbit-title-placeholder-never-used"
   poem: false
   in_progress_fortune: false
   sequence_diagrams: false

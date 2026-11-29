@@ -36,10 +36,18 @@ it find enough real problems to be worth the extra agent turns).
   those followed by a fix commit on the branch; those answered as wrong;
   those that became a ticket. List the fixes worth naming (a real bug,
   a wrong ticket claim).
+- Count the sessions its reviews woke: each CodeRabbit review (its
+  summary, `pulls/<n>/reviews`) followed by a reply or a commit from a
+  session. Several comments of one review answered together count once.
+  The replies carry the line `Addressed by [Claude Code]`, which is the
+  evidence; name the reviews and replies in the notes.
 - Recommend keep, tune (which settings in `.coderabbit.yaml`, and why)
   or remove, and ask Nick.
 - Carry out his answer: tune the file, or delete it with the rules
   ADR-0174 added (a new ADR superseding it), and record the decision.
+  On removal, first ask Nick to uninstall the GitHub App and wait for
+  him to confirm it: without the file, the app reviews at its defaults,
+  which edit PR bodies and reply in threads.
 
 **Out (do not do):**
 - No change to CI's gates.
@@ -47,13 +55,15 @@ it find enough real problems to be worth the extra agent turns).
 
 ## Implementation steps
 
-1. List the PRs: `gh pr list --state merged --search "merged:>=<3584's merge date>" --limit 1000 --json number,title`.
+1. List the PRs: `gh pr list --state merged --search "merged:>=<3584's mergedAt, as 2026-11-29T18:04:00Z>" --limit 1000 --json number,title,mergedAt`.
+   Take the timestamp from `gh pr view 714 --json mergedAt` (3584's PR),
+   not the day: a PR merged earlier that day is not in the trial.
    If it returns 1,000, the list was cut: split the date range and list
    each part.
 2. For each, read CodeRabbit's review comments, every page
    (`gh api --paginate repos/Zafnok/shuyi-engine/pulls/<n>/comments --jq '.[] | select(.user.login=="coderabbitai[bot]")'`)
    and the replies and commits after them.
-3. Tabulate the counts above, as a table in the completion notes.
+3. Tabulate the counts above, sessions included, as a table in the completion notes.
 4. Recommend, ask Nick (`ask-nick`), carry out his answer.
 
 ## Acceptance criteria
