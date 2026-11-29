@@ -1,5 +1,5 @@
 ---
-id: "3467"
+id: "3499"
 title: "shuyi check-leaks: no workflow job with the private files caches target/ or uploads an artifact not allowed"
 type: feature
 milestone: After MVP
@@ -11,7 +11,7 @@ nick_input: none
 completed:
 ---
 
-# 3467 — check-leaks' workflow half
+# 3499 — check-leaks' workflow half
 
 ## Context
 
@@ -42,7 +42,7 @@ completed:
   "false"`, which still saves `target/` and leans on rust-cache's
   cleaning, which misses folders such as `target/playdate/` and
   `target/doc/` (game ticket 0171).
-- **The work is written:** the branch `t3467-check-leaks-workflow-half`
+- **The work is written:** the branch `t3499-check-leaks-workflow-half`
   (local to the session that split 3443, commit `00725810`) holds
   3443's code before the split, both halves, with this half's tests.
   Start from 3443's merged `main` and bring this half back from it, or

@@ -88,7 +88,7 @@ None.
   - `unsearched` (path prefixes, default `["tickets/"]`);
   - these four only. **From the split:** `uploads` (the allowed
     `(workflow, job, artifact)` triples) and `action` (the private files'
-    action) are 3467's, with the workflow half.
+    action) are 3499's, with the workflow half.
 - The tracked files come from `git ls-files`. The private lines are read
   through the engine's own `.dlg` and `.map` readers from every file
   under the checkout's `folders` (`private_assets.folders`), which the
@@ -139,7 +139,7 @@ allow list) into a new ticket.
 - [x] The workflow job's criterion (a `Swatinem/rust-cache` step without
       `cache-targets: false` fails; with it, or with `save-if: false`,
       passes; `save-if` an expression or `true` fails; an allowed upload
-      passes) moved to 3467 with the workflow half, at the **Split:**.
+      passes) moved to 3499 with the workflow half, at the **Split:**.
 - [x] A project without `private_assets` says the check has nothing to
       do and passes.
 - [x] The book's chapter is updated (2802), or the completion notes
@@ -177,10 +177,10 @@ of the binary on a temporary git repository with a private checkout
 
 - **Split at the Split: point.** With both halves the PR was 1,427
   counted lines. The workflow half (its reader, its allow list, and the
-  settings `uploads` and `action`) is ticket 3467; this PR is 877 lines.
+  settings `uploads` and `action`) is ticket 3499; this PR is 877 lines.
   The written workflow half, with its tests and the template's allowed
-  upload, is kept on the local branch `t3467-check-leaks-workflow-half`
-  (commit `00725810`) for 3467 to start from. Its acceptance criterion
+  upload, is kept on the local branch `t3499-check-leaks-workflow-half`
+  (commit `00725810`) for 3499 to start from. Its acceptance criterion
   moved with it.
 - **The sources are every script and map under the checkout's folders**
   (`private_assets.folders`), not the private checkout laid over the
@@ -195,11 +195,11 @@ of the binary on a temporary git repository with a private checkout
   (`grid_map::header_lines`), not `grid_map::parse`, which needs the
   game's terrains and feature type.
 
-Follow-ups: 3467
+Follow-ups: 3499
 
 Game: game#1400 (the game's PR moving the pin past this ticket deletes
 `crates/xtask/src/leaks.rs` and `content_layer.rs`, keeps
-`workflow_guard.rs` until 3467, and runs `cargo shuyi check-leaks`; its
+`workflow_guard.rs` until 3499, and runs `cargo shuyi check-leaks`; its
 `shuyi.ron` needs no `leaks` part for the defaults it has today).
 
 No break: `PrivateAssets` is `#[non_exhaustive]`, and its new field
