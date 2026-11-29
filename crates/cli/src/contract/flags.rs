@@ -4,7 +4,8 @@
 //! an op's usage names is a field of its input (its name with `-` read as
 //! `_`, or as [`RENAMED`] says), or it is the CLI's alone, listed in
 //! [`CLI_ONLY`] with why. The test in this module checks that for every op
-//! in [`Op::ALL`]; `docs/contract.md` points here.
+//! in [`Op::ALL`]; `docs/contract.md` points here. Another names each
+//! flag in its op's section of `docs/contract.md` (`## Each operation`).
 //!
 //! An op's flags are the ones its usage text names ([`usage`]): the parsers
 //! are loops of match arms beside flags that come from the game (its start
