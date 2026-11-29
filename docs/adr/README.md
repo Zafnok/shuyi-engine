@@ -183,5 +183,6 @@ one's status to `Superseded by ADR-NNNN`. Use the `write-adr` skill.
 | [0169](0169-the-change-feed-a-pull-on-the-site.md) | The change feed: a pull on the site, an entry per build of first-parent commits, the live site its store | Accepted; extends ADR-0038 §6 and ADR-0108 |
 | [0170](0170-identifiers-spelled-the-us-way.md) | Identifiers spelled the US way, the UK names kept one release as deprecated aliases, and a spelling check in `api-text` | Accepted |
 | [0172](0172-fuzzing-in-ci-every-registered-format-the-pack-and-the-script-sandbox.md) | Fuzzing in CI: every registered format, the pack and the script sandbox, kept inputs replayed on stable | Accepted; extends ADR-0007 §5 |
+| [0174](0174-coderabbit-reviews-every-pr-as-advice.md) | CodeRabbit reviews every PR, quietly, and its comments are advice: no summary in the body, no replies of its own, no gate | Accepted |
 
 Template: [`0000-template.md`](0000-template.md).
