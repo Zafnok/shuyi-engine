@@ -27,7 +27,7 @@ Defold's labels take an outline and a shadow colour.
 What Shuyi has today:
 
 - Text is cells only: `GlyphBuffer::print`, and the helpers in
-  `crates/ui/src/frame/draw.rs` (`print_centred`, `print_cut`), count one
+  `crates/ui/src/frame/draw.rs` (`print_centered`, `print_cut`), count one
   cell per `char`.
 - The frame's items are `Item::Rect` and `Item::Sprite`
   (`crates/ui/src/frame/glyph_buffer.rs:305`), and the snapshot lists

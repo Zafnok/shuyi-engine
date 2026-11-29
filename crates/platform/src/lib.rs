@@ -120,6 +120,9 @@ pub mod prelude {
     pub use shuyi_ui::frame::glyph_buffer::{BoxStyle, Cell, GlyphBuffer, Rect};
     pub use shuyi_ui::frame::{ConsoleSpec, EngineColor, Rgb};
     pub use shuyi_ui::module::{Hook, Install, Module};
+    // The old name, deprecated one release (ADR-0170).
+    pub use shuyi_ui::screens::print_centered;
+    #[expect(deprecated)]
     pub use shuyi_ui::screens::print_centred;
     pub use shuyi_ui::settings::Background;
     pub use shuyi_ui::{
@@ -155,6 +158,9 @@ pub mod prelude {
         pub use shuyi_assets::lang::{English, Lang, LangCode, SourceLang, SourceText, text_width};
         pub use shuyi_assets::message::Message;
         pub use shuyi_ui::frame::onebit::Font;
+        // The old name, deprecated one release (ADR-0170).
+        pub use shuyi_ui::screens::print_centered_styled;
+        #[expect(deprecated)]
         pub use shuyi_ui::screens::print_centred_styled;
         pub use shuyi_ui::text::{StyledText, TextRole, check_key_placeholders};
     }

@@ -1,6 +1,6 @@
 //! Drawing helpers on [`GlyphBuffer`] that skins repeat: a [`panel`] with
 //! a title set into its top border, a [`meter`] bar that shows how full
-//! something is, a line [`print_centred`] in a rectangle and a line
+//! something is, a line [`print_centered`] in a rectangle and a line
 //! [`print_cut`] to a width (with [`cut`], the text it prints). A panel
 //! may wear a picture frame ([`PanelFrame`]) and a plate behind its title
 //! ([`TitlePlate`]).
@@ -10,7 +10,7 @@
 //!
 //! [`panel`]: GlyphBuffer::panel
 //! [`meter`]: GlyphBuffer::meter
-//! [`print_centred`]: GlyphBuffer::print_centred
+//! [`print_centered`]: GlyphBuffer::print_centered
 //! [`print_cut`]: GlyphBuffer::print_cut
 
 use crate::prelude::*;
@@ -22,7 +22,7 @@ use crate::frame::color::Rgb;
 use crate::frame::glyph_buffer::{
     BoxStyle, Cell, GlyphBuffer, Layer, Rect, Sprite, cells_to_px, subtract,
 };
-use crate::frame::slice::{CentreFill, NineSlice, nine_slice_sprites};
+use crate::frame::slice::{CenterFill, NineSlice, nine_slice_sprites};
 
 /// Cells of a panel's top border left of its title: the corner and one
 /// line.
@@ -323,7 +323,7 @@ impl GlyphBuffer {
             Some(cut) if on_screen => cut,
             _ => widened,
         };
-        let slice = frame.slice.with_centre(CentreFill::Empty);
+        let slice = frame.slice.with_center(CenterFill::Empty);
         for sprite in nine_slice_sprites(&slice, dest, self.pixel_bounds(), Layer::Under) {
             let parts = match inside.filter(|r| !r.is_empty()) {
                 Some(hole) => subtract(sprite.clip, hole),
@@ -396,11 +396,11 @@ impl GlyphBuffer {
     /// use shuyi_ui::frame::{Cell, GlyphBuffer, Rect, Rgb};
     /// let (white, black) = (Rgb::new(255, 255, 255), Rgb::new(0, 0, 0));
     /// let mut buf = GlyphBuffer::new(9, 1, Cell::new('.', white, black));
-    /// buf.print_centred(buf.bounds(), "Paused", white);
+    /// buf.print_centered(buf.bounds(), "Paused", white);
     /// let row: String = (0..9).map(|x| buf.get(x, 0).unwrap().glyph).collect();
     /// assert_eq!(row, ".Paused..");
     /// ```
-    pub fn print_centred(&mut self, rect: Rect, text: &str, fg: Rgb) -> u16 {
+    pub fn print_centered(&mut self, rect: Rect, text: &str, fg: Rgb) -> u16 {
         if rect.is_empty() {
             return 0;
         }
@@ -409,6 +409,12 @@ impl GlyphBuffer {
         let x = rect.x.saturating_add((rect.w - len) / 2);
         let y = rect.y.saturating_add((rect.h - 1) / 2);
         self.print_fg(x, y, &shown, fg)
+    }
+
+    /// The old name of [`print_centered`](Self::print_centered) (ADR-0170).
+    #[deprecated(note = "renamed `print_centered` (ADR-0170: identifiers are spelled the US way)")]
+    pub fn print_centred(&mut self, rect: Rect, text: &str, fg: Rgb) -> u16 {
+        self.print_centered(rect, text, fg)
     }
 
     /// Prints `text` in `fg` from `(x, y)` in at most `width` cells,
