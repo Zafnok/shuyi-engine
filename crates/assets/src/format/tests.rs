@@ -967,6 +967,68 @@ fn the_decode_watch_hears_each_decode_before_and_after() {
     );
 }
 
+/// What [`Formats::load_all`] gives for a word `w` and a number `n` with
+/// these texts: both, or every error's text.
+fn word_and_number(
+    word: &'static [u8],
+    number: &'static [u8],
+) -> Result<(String, u32), Vec<String>> {
+    let mut formats = words();
+    assert_eq!(formats.register(Digits), Ok(()));
+    let files = BTreeMap::from([
+        ("w.low".to_owned(), word.to_vec()),
+        ("n.up".to_owned(), number.to_vec()),
+    ]);
+    let layer = Layer::owned("base".to_owned(), files).unwrap_or_else(|e| panic!("{e}"));
+    let bundle = Bundle::new(vec![layer]);
+    formats
+        .load_all::<(Word, Number)>(&bundle, ["w", "n"])
+        .map(|(Word(word), Number(number))| (word, number))
+        .map_err(|errors| errors.iter().map(ToString::to_string).collect())
+}
+
+#[test]
+fn files_of_several_kinds_load_together_or_give_every_files_errors() {
+    assert_eq!(word_and_number(b"hi", b"7"), Ok(("lower:hi".to_owned(), 7)));
+    // One bad: its errors alone.
+    assert_eq!(
+        word_and_number(b"hi", b"x"),
+        Err(vec!["base/n.up: not a number".to_owned()])
+    );
+    assert_eq!(
+        word_and_number(b"no-lower", b"7"),
+        Err(vec!["base/w.low: lower can't read it".to_owned()])
+    );
+    // Both bad: both files' errors, in the order of the ids.
+    assert_eq!(
+        word_and_number(b"no-lower", b"x"),
+        Err(vec![
+            "base/w.low: lower can't read it".to_owned(),
+            "base/n.up: not a number".to_owned(),
+        ])
+    );
+}
+
+#[test]
+fn three_or_four_files_load_together_each_missing_one_named() {
+    let (formats, bundle) = (words(), bundle());
+    let three =
+        formats.load_all::<(Word, Word, Word)>(&bundle, ["words/a", "words/c", "words/deep/f"]);
+    let three = three.map(|(Word(a), Word(c), Word(f))| [a, c, f]);
+    assert_eq!(
+        three,
+        Ok(["lower:hi", "upper:UP plain", "either:deep"].map(str::to_owned))
+    );
+    let four = formats
+        .load_all::<(Word, Word, Word, Word)>(&bundle, ["words/y", "words/a", "words/c", "words/z"])
+        .map(|_| ())
+        .map_err(|errors| errors.iter().map(|e| e.file.clone()).collect::<Vec<_>>());
+    assert_eq!(
+        four,
+        Err(vec!["base/words/y".to_owned(), "base/words/z".to_owned()])
+    );
+}
+
 #[test]
 fn a_registry_is_send_and_sync() {
     fn shared<T: Send + Sync>() {}

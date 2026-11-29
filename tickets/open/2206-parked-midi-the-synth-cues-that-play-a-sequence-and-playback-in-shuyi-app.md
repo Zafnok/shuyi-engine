@@ -1,11 +1,12 @@
 ---
 id: "2206"
-title: "Parked: MIDI: the synth, cues that play a sequence with a bank, playback in shuyi-app, and a wizard part with an example"
+title: "MIDI: the synth, cues that play a sequence with a bank, playback in shuyi-app, and a wizard part with an example"
 type: feature
 milestone: "Engine: MIDI music"
+tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: blocked
+status: todo
 blocked_by: ["2205", "2342", "2344"]
 nick_input: sign-off
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 2206 — MIDI: the synth and playback
 
-> **Parked** (Nick, 2026-10-17, asked whether MIDI should be parked because the game doesn't need it, chose "Parked"): after the engine reaches parity with the game (the MVP in `docs/ROADMAP.md`) and after 2205. Nobody starts it until Nick unparks it. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): MIDI moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 

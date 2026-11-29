@@ -169,8 +169,21 @@ His answers go in `docs/decisions.md` and `evals/bench/bench.ron`.
   `pull_request` trigger, results committed by a job with no secrets.
 - **Pages:** the latest `<date>.md` as a page, linked from the site's
   page of 2562's A/B. Numbers and the judge's one-line notes only.
+  **Every row is published, losses included,** with the run's versions
+  (Nick, 2026-11-28: "absolutely publish every row. We don't want to hide
+  anything. If we are missing in a category, our next release(s) should
+  focus hard there."). A row Shuyi loses names the ticket that answers it,
+  or the round's notes file one with the `write-ticket` skill.
 - **`evals/README.md`:** what the benchmark is, how it differs from the
   eval (2524) and the A/B (2562), and how to start a round.
+
+- `minutes_to_engine`: the wall minutes from the prompt to the first command of the arm's
+  engine that succeeded. That is a `shuyi` command with exit 0 for Shuyi, a `cargo run` that
+  builds a Bevy project, `godot --version`, or for `none` the first build of what was picked.
+  It is read from the stream by a rule in `bench.rs`, tested on a made-up stream, so install
+  friction is a number of its own, beside the total.
+
+- **Either order with 3498** (shuyi new --template script; written 2026-11-28): 3498 builds beside this ticket and its scope says what it takes from here. If 3498 is done, build on what it added where the two touch the same code, and don't make a second copy of it; if not, nothing to do (3498 does its part when it lands).
 
 **Out (do not do):**
 - Follow-up prompts and the time to the full design across turns: 3433.
@@ -181,6 +194,10 @@ His answers go in `docs/decisions.md` and `evals/bench/bench.ron`.
 - Publishing transcripts or committing the arms' games.
 - Any engine change the runs find: a ticket each (step 7).
 - Running any of it on Nick's machine (`AGENTS.md`, 2525's line).
+
+- The long-horizon brief and its columns: 3717. The north star
+  (`docs/ROADMAP.md`) reads this ticket's one-shot rubric score as one of
+  its targets; nothing here changes for it.
 
 **Estimated size:** about 1,400 lines (code 700, tests 450, docs and
 data 250).
@@ -214,6 +231,10 @@ blind benchmark has stay in `bench.rs`.
    arm didn't (a missing doc, a failed install, a wrong first command),
    write a ticket (`write-ticket`) with what the stream showed.
 
+**Either order with 3487:** if 3487 is done, each friction point also gets an entry in
+`docs/agent-mistakes.ron`, citing the round's results file; if not, nothing to do (3487
+seeds from what exists).
+
 ## Acceptance criteria
 
 - [ ] Nick's answers are in `docs/decisions.md` and `bench.ron`, and the
@@ -231,8 +252,11 @@ blind benchmark has stay in `bench.rs`.
 - [ ] One round ran in CI within the budget, and
       `evals/bench/results/<date>.json` and `.md` are committed with a
       row for every run of every arm.
-- [ ] The page is on Pages, linked from the A/B's page.
+- [ ] The page is on Pages, linked from the A/B's page, and holds every
+      row of the round, the ones Shuyi loses included.
 - [ ] No brief names or draws from an existing game.
+- [ ] `minutes_to_engine` is in every row of `results/<date>.json`, and a made-up stream whose
+  first successful `shuyi` command is at minute 7 gives 7.
 - [ ] The book's chapter is updated (2802), or the completion notes have
       a `Book:` line saying why not.
 - [ ] The skill pack (`skills/`) is updated for a changed schema,

@@ -1,11 +1,12 @@
 ---
 id: "2549"
-title: "Parked: A soak of tick sims: random inputs into a TickSim, a reload at every step against a copy never reloaded, and a failure shrunk to a short TickRecord"
+title: "A soak of tick sims: random inputs into a TickSim, a reload at every step against a copy never reloaded, and a failure shrunk to a short TickRecord"
 type: feature
 milestone: "Engine: real time"
+tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: blocked
+status: todo
 blocked_by: ["2137", "2527"]
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 2549 — A soak of tick sims: random inputs, reloaded at every step
 
-> **Parked** (Nick, 2026-10-14: "document the parked (i.e. after MVP/parity) tickets for networking, styles for later"; 2026-10-20: "unless these real-time work tickets overlap with visions of shuyi they should be parked until visions of shuyi is complete"): a follow-up of the tick simulation, which was parked when this was written. 2137 (1119's tick part, unparked with the demo chain on 2026-10-30, `docs/decisions.md`) gives what this soaks, but this ticket wasn't unparked with it: it stays parked until Nick says it comes too, and it starts after 2137 and 2527. Nobody starts it until Nick unparks it. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): real-time verification moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 

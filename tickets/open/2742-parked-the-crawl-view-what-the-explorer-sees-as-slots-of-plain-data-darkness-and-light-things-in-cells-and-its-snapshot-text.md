@@ -3,6 +3,7 @@ id: "2742"
 title: "The crawl view: what the explorer sees as slots of plain data, darkness and light, things in cells, and its snapshot text"
 type: feature
 milestone: "Engine: dungeon crawlers"
+tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: high
 status: todo
@@ -13,7 +14,7 @@ completed:
 
 # 2742 — The crawl view: what the explorer sees, as plain data
 
-> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`: "our next example game I want is a MUD type game, but first person and with graphics"): delve (3601–3609) needs it, after trails.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`: "our next example game I want is a MUD type game, but first person and with graphics"): delve (3601–3609) needs it, after trails. It is tier 2 (`docs/decisions.md`, 2026-11-28, *the tiers*).
 
 ## Context
 

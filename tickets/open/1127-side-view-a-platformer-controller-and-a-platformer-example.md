@@ -1,11 +1,12 @@
 ---
 id: "1127"
-title: "Parked: Side view: a platformer controller, one-way platforms, parallax backgrounds, and a platformer example"
+title: "Side view: a platformer controller, one-way platforms, parallax backgrounds, and a platformer example"
 type: feature
 milestone: "Engine: more styles"
+tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: xhigh
-status: blocked
+status: todo
 blocked_by: ["1120", "1122", "1123", "1124", "2115", "2232", "2338", "2360", "2362"]
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 1127 — Side view: platformer controller and example
 
-> **Parked** (Nick, 2026-10-14: "document the parked (i.e. after MVP/parity) tickets for networking, styles for later"; 2026-10-20: "unless these real-time work tickets overlap with visions of shuyi they should be parked until visions of shuyi is complete"): after Visions of Shuyi launches, not only after the MVP (`docs/decisions.md`, 2026-10-20). Unparked early only if the game needs it: its ticket 0060 says the army walks around freely (then 1119–1125 become game work), or it asks for a piece of this through its `engine-change` skill, which is then split out and unparked alone. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): real-time core moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 

@@ -1,11 +1,12 @@
 ---
 id: "2795"
-title: "Parked: A top-down racer example: cars that steer and drift in fixed point, a track as a curve with checkpoints and laps, bot drivers on a racing line, and a ghost of the best lap"
+title: "A top-down racer example: cars that steer and drift in fixed point, a track as a curve with checkpoints and laps, bot drivers on a racing line, and a ghost of the best lap"
 type: feature
 milestone: "Engine: examples"
+tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: blocked
+status: todo
 blocked_by: ["1119", "1122", "2335", "2122", "2124", "2158"]
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 2795 — A top-down racer example
 
-> **Parked** (Nick, 2026-10-20: real-time work waits "until visions of shuyi is complete since it's the first game I want to be launched with the engine", and a gallery of small games is one of the three kinds of game he added that wait for the launch): this builds on the real-time work (1119, 1122, 2122, 2124, 2158), and Visions of Shuyi, a turn game, needs no racer. Nobody starts it until Nick unparks it. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): genre packs moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 

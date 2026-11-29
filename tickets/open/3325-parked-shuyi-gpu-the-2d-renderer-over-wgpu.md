@@ -1,11 +1,12 @@
 ---
 id: "3325"
-title: "Parked: shuyi-gpu, the 2D renderer over wgpu: textures, batched quads in one shader, blends, clips, targets and read-back, tested headless"
+title: "shuyi-gpu, the 2D renderer over wgpu: textures, batched quads in one shader, blends, clips, targets and read-back, tested headless"
 type: feature
 milestone: "Engine: in-house platform"
+tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: blocked
+status: todo
 blocked_by: ["3079"]
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 3325 — shuyi-gpu, the 2D renderer over wgpu
 
-> **Parked** (Nick, 2026-11-22, `docs/decisions.md`): written by research 3034, whose research alone he unparked. The build waits for the MVP with the rest of the in-house platform layer (2026-10-19), and for 3079 (quad-snd removed), so it never closes the way back on sound (ADR-0068).
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): visual effects moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 

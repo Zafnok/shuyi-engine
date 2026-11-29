@@ -1,11 +1,12 @@
 ---
 id: "2106"
-title: "Parked: Paths for free movement: a navigation mesh built from a tile collision map, routes over it, and a path a mover follows"
+title: "Paths for free movement: a navigation mesh built from a tile collision map, routes over it, and a path a mover follows"
 type: feature
 milestone: "Engine: real time"
+tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: blocked
+status: todo
 blocked_by: ["1122"]
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 2106 — Paths for free movement: a navigation mesh
 
-> **Parked** (Nick, 2026-10-14: "document the parked (i.e. after MVP/parity) tickets for networking, styles for later"): a follow-up of the parked collision kit (1122), so it starts after 1122 is unparked and done. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): real-time core moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 

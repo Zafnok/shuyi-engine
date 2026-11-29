@@ -1,0 +1,104 @@
+---
+id: "3710"
+title: "A game has a design brief, a validation contract tied to engine checks, a question queue and a control level in shuyi.ron"
+type: feature
+milestone: "Engine: studio"
+tier: 2
+model: opus-5.5 / gpt-6.1-sol
+effort: high
+status: todo
+blocked_by: ["3709"]
+nick_input: none
+completed:
+---
+
+# 3710 — Design, acceptance, questions and the control level
+
+## Context
+
+Nick's answers of 2026-11-28 (`docs/decisions.md`, *the north star*)
+shape this ticket, and where its text below says otherwise they win:
+
+- **The studio is for games, not for the engine.** It is for every game
+  made with Shuyi, and Nick tries it first on Visions of Shuyi's work.
+  The engine's own ticket tools (3564–3573) are separate repository
+  work.
+- **Harnesses first, at tier 2.** It rides on the agent tools people
+  already use (Claude Code, Codex, Cursor), through skills, MCP, and
+  plugins and mods that change the harness's own UI and behaviour
+  (3721). A Shuyi app of our own, Shuyi Studio (a working name), is the
+  tier 3 north star (3718).
+- **Four control levels:** `engineer`, `designer`, `director` (approves
+  the vision at milestones, not each feel choice) and `one-shot`.
+- **The floor**, at every level: money, accounts, publishing, licenses,
+  and anything that leaves the machine (an upload, a push, a message).
+- **Rule 1 holds per worker:** each worker works one ticket or item, one
+  branch, one PR; one chat may conduct several at once, up to the
+  user's agent count.
+- **No token budget to ask about:** the runs use Nick's subscription.
+
+Kiro and Spec Kit keep intent in files; Factory writes a validation
+contract before any feature. For a game, acceptance can be the engine's
+own checks: scene checks, playtest bands, perf budgets, target fit. What
+can't be checked is a `Human` check, owned by the user. The control
+level is one setting named by role: Replit's numbered Low-to-Max dial
+left users unsure what it changed, and Replit has since removed it (the
+study's control report, from Replit's changelog and forum).
+
+## Nick input
+
+None. Nick chose four levels on 2026-11-28 (`docs/decisions.md`, *the
+north star*): `engineer`, `designer`, `director` and `one-shot`.
+
+## Scope
+
+**In:**
+- `design/brief.ron` (pitch, audience, pillars with ids, out of scope).
+- `design/accept.ron`: `(id, says, check)`, `check` one of `Scene`,
+  `Playtest(bot, band)`, `Perf(target, budget)`, `Target`, `Replay`,
+  `Human(clip, by)`.
+- `design/questions/Q-NNNN.ron`: class, options with costs, the
+  recommendation, the predicted answer, the assumption in force, what
+  waits on it.
+- `design/assumptions/A-NNNN.ron`: what the agent assumed without asking,
+  its class, the items built on it, and how much would change if the user
+  disagreed (`small`, `some`, `large`); the one-shot end list and the
+  designer's milestone list are read from here.
+- `direction:` in `shuyi.ron`: `control` (the levels Nick chose),
+  `overrides` per area, `batch`, `default_after`, `floor`.
+- `shuyi new` asks the control level first. **Either order with 3437:**
+  if 3437 is done, ask it by elicitation with the other questions; if
+  not, ask it in `--questions --json`, and 3437 asks it with the rest.
+- `shuyi check` validates all five.
+
+**Out (do not do):**
+- Routing and asking: 3712. The done veto: 3714.
+
+**Estimated size:** about 1,450 lines (code 670, tests 560, docs 220).
+
+**Split:** past 1,000 lines, split off `questions/` and `assumptions/`
+into a new ticket.
+
+## Implementation steps
+
+1. The four formats, their schemas and golden rows.
+2. `shuyi new`'s question and `shuyi.ron`'s field.
+3. `shuyi check`; skills; book.
+
+## Acceptance criteria
+
+- [ ] An `accept.ron` entry with an unknown check kind fails, naming it.
+- [ ] A question with no recommendation fails.
+- [ ] An assumption naming an item that doesn't exist fails.
+- [ ] `shuyi new --questions --json` lists the control level first.
+- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
+- [ ] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).
+- [ ] All gates in the `run-gates` skill pass.
+
+## Tests required
+
+- Unit: each format's errors; golden rows.
+- Integration: `shuyi new` with each level, then `shuyi check`.
+
+## Completion notes

@@ -23,7 +23,8 @@ and names the engine change that takes each of the others.
   glue. Over `blank`, without 2787's part, about 510. Today an author
   writes about 898 over `blank`.
 - **Box-pushing** (the tutorial's last step, over `blank`): 971 today,
-  about **920** once 3255, 3273, 3274 and 2298 land, less what 3465 takes
+  about **926** once 3255, 3273 and 3274 land (2298, done, took none:
+  its `level.rs` reads one kind at a time), less what 3465 takes
   of its tools. **Tic-tac-toe** (over the grid template): no target; none
   of the groups is in its own lines (see *The other references*).
 
@@ -232,9 +233,10 @@ and `mod app_info` 3) is **about 898**.
   `levels.rs` 101, `action.rs` 60, `level.rs` 57, `lib.rs` 39, the rest
   131). The groups that apply: 3273 (its terrain names, looks and
   `Terrains`, 21 lines, about 5 left: −16), 3274 (`Pieces`, 29 lines, its
-  looks' `match` of 6 left: −23), 3255 (two screens' `as_any`, −6) and
-  2298 (`formats` and `read`, 11 lines, about 5 left: −6). **971 − 51 =
-  about 920.** 3465 takes some of its `impl GameTools` (71 lines) too, but
+  looks' `match` of 6 left: −23) and 3255 (two screens' `as_any`, −6).
+  2298, done, took none of `formats` and `read`: `read` loads one level
+  and `read_all` one kind, so its `load_all` doesn't fit. **971 − 45 =
+  about 926.** 3465 takes some of its `impl GameTools` (71 lines) too, but
   a turn game with a bot and `playtest` keeps more of its tools than a
   tick game: not counted until 3465 says how much.
 - **Tic-tac-toe** (`evals/references/tic-tac-toe`, over the grid

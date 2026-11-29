@@ -138,6 +138,8 @@ None.
   is refused at hello as today; `shuyi attach` and the build share the
   types, so they move together.
 
+- **Either order with 3468** (The session's frame_png crops, caps its size, says unchanged for an identical frame, and lists what is where; written 2026-11-28 from the analysis of other engines): 3468 builds beside this ticket and its scope says what it takes from here. If 3468 is done, build on what it added where the two touch the same code, and don't make a second copy of it; if not, nothing to do (3468 does its part when it lands).
+
 **Out (do not do):**
 - The editor's live view clicking and dragging (2507, parked: it uses
   these requests when it is built).

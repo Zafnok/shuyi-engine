@@ -1,11 +1,12 @@
 ---
 id: "2160"
-title: "Parked: Mesh attachments and deform keys in 2D rigs: vertices weighted to bones, and per-vertex offsets keyed in clips, drawn as textured triangles"
+title: "Mesh attachments and deform keys in 2D rigs: vertices weighted to bones, and per-vertex offsets keyed in clips, drawn as textured triangles"
 type: feature
 milestone: "Engine: animation"
+tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: blocked
+status: todo
 blocked_by: ["2105", "3262"]
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 2160 — Mesh attachments and deform keys in 2D rigs
 
-> **Parked** (Nick, 2026-10-14: "document the parked (i.e. after MVP/parity) tickets for networking, styles for later"): a follow-up of the parked skeletal module (2105), and a follow-up of parked work is parked, so it starts after 2105 is unparked and done. Nobody starts it until Nick unparks it. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): animation moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 

@@ -1,11 +1,12 @@
 ---
 id: "2232"
-title: "Parked: Map objects as the game's own types: Tiled and LDtk objects read into a game's enum, checked in shuyi check, and the game's types written to Tiled and checked against LDtk"
+title: "Map objects as the game's own types: Tiled and LDtk objects read into a game's enum, checked in shuyi check, and the game's types written to Tiled and checked against LDtk"
 type: feature
 milestone: "Engine: real time"
+tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: blocked
+status: todo
 blocked_by: ["1119", "1124"]
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 2232 — Map objects as the game's own types
 
-> **Parked** (Nick, 2026-10-20: "unless these real-time work tickets overlap with visions of shuyi they should be parked until visions of shuyi is complete"): this builds on 1124, which is real-time work, so it waits until Visions of Shuyi launches, unless the game needs it first. The game's ticket 0060 (the army walks around freely) unparks 1119–1125; if the game then draws maps in Tiled or LDtk and places things on them, this comes with 1124. Nobody starts it until Nick unparks it. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): real-time core moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 

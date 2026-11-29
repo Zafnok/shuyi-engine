@@ -1,11 +1,12 @@
 ---
 id: "2328"
-title: "Parked: 2D lights: ambient light, point lights from the scene, and normal maps beside sprites, on the wgpu renderer"
+title: "2D lights: ambient light, point lights from the scene, and normal maps beside sprites, on the wgpu renderer"
 type: feature
 milestone: "Engine: 2D effects"
+tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: blocked
+status: todo
 blocked_by: ["1120", "2229", "2326"]
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 2328 — 2D lights and normal maps
 
-> **Parked** (Nick, 2026-10-19, chose "Park until MVP" for the in-house platform layer, `docs/decisions.md`): a follow-up of the parked screen effects (2326) and world layers (1120), so it starts after both are unparked and done. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): visual effects moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 
