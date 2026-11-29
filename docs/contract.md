@@ -35,6 +35,7 @@ answers JSON ([The answer](#the-answer)).
 | `sfx` | A sound effect from a preset or a file ([more](#sfx)). | nothing |
 | `explain` | Every problem code, or one code's page ([more](#explain)). | nothing |
 | `docs` | Searches the engine's docs ([more](#docs)). | nothing |
+| `changes` | What changed in the engine since the game's pin, from the change feed ([more](#changes)). | a `Cargo.lock`, or `--from`; the network, or `--feed` |
 | `attach` | Plays and reads a debug build running in its window ([more](#attach)). | a running build |
 | `schema` | The contract's JSON schemas ([more](#schema)). | nothing |
 
@@ -904,6 +905,57 @@ an `excerpt`, and the rows of the "how do I" table the query asks
 Refuses:
 
 - `SH0001`: an empty query, or one of common words alone.
+
+### `changes`
+
+```text
+shuyi changes [--from <sha | X.Y.Z>] [--to <sha | X.Y.Z>] [--feed <file | URL>]
+```
+
+What changed in the engine since the game's pin, from the
+[change feed](change-feed.md)
+([ADR-0171](adr/0171-a-game-reads-the-change-feed-with-curl-from-its-pin.md)),
+in `shuyi` itself: no game program is needed.
+
+Flags:
+
+- `--from <sha | X.Y.Z>` (`from`): the engine the game has. Without it,
+  the engine's pin in the `Cargo.lock` of the first folder from here up
+  that has one: a sha (`git+` sources) or a release (`registry+`,
+  `sparse+`). A sha, or a prefix of 7 hex digits at least, is found in
+  every entry's `commits`; a version `X.Y.Z` is the commit tagged
+  `vX.Y.Z`.
+- `--to <sha | X.Y.Z>` (`to`): the engine to move to, found the same way;
+  without it, the feed's newest commit.
+- `--feed <file | URL>` (`feed`): the feed, a file from here or a URL;
+  without it, `https://zafnok.github.io/shuyi-engine/changes/changes.json`,
+  fetched with `curl -fsSL --max-time 30`.
+
+Answers: `from` (the pin's full sha), `to`, `quiet` (the entries of the
+range with nothing a game sees, counted and not listed) and `entries`,
+oldest first: each entry after the one holding the pin up to the one
+holding `to`, and the pin's own when the pin isn't its last commit
+(`partial: true`). Each has its `from`, `to`, `version`, `prs` (of its
+commits in the range), `api`, `breaking`, `behaviour` and `migrations`,
+each migration with `found`: every place one of its `find` strings occurs
+in the game's `*.rs` and `Cargo.toml` files (`file` from the root,
+`/`-separated, 1-based `line` and `column` in characters, and the line's
+`text`; `target/`, folders starting with `.` and a folder with its own
+`[workspace]` are skipped). A sha in no entry, with the feed's first entry
+at `from: null`, is taken as older than the feed: every entry, with a
+limit. Ok when no listed entry has a `breaking` or `behaviour` line, an
+API line or a call site; a limit says the API's lines carry no call
+sites. The text is Markdown: a first line `the engine: <from> to <to>, N
+entries (M quiet)`, then each entry.
+
+Refuses:
+
+- `SH0001`: a pin the lock can't give (a path checkout, engine crates at
+  two pins, no lock), each naming `--from`; a `--from` or `--to` of
+  neither shape, or one the feed has no commit for (a sha older than the
+  feed excepted); a `--to` older than the pin.
+- `SH3004`: a feed that can't be fetched (naming the URL) or read; one
+  whose `schema` isn't 1 says to update the engine's tools.
 
 ### `attach`
 

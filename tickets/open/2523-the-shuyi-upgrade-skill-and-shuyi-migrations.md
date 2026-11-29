@@ -106,6 +106,20 @@ block's `find` strings. That op is this skill's plan, so this ticket no
 longer writes an op, a JSON list or an embedded copy: it keeps the
 check that every `Breaking:` line has its block, and the skill.
 
+**From 3456 (done):** `shuyi changes [--from] [--to] [--feed] [--json]`
+(`crates/cli/src/contract/changes.rs`, ADR-0171; its fields in
+`docs/contract.md`) answers `from` (the old pin's full sha), `to`,
+`quiet` (entries counted, not listed) and `entries`, oldest first, each
+with `partial` when the range starts or ends inside it, `prs` of its
+commits in the range, `api`, `breaking`, `behaviour` and `migrations`,
+each migration with `found` (`file`, `line`, `column`, `text`). It exits
+0 when nothing is new (`ok`), 1 when there is, 2 when the lock can't
+give the pin (a path checkout, two pins, no lock: give `--from`) and 1
+with `SH3004` when the feed can't be fetched or read. API lines carry no
+call sites (a limit says so); a pin in no entry is taken as older than
+the feed, with a limit. A new game's weekly workflow that keeps an
+`engine-changes` issue with the text answer is ticket 3722's.
+
 Until a release carries a `migration` block, the plan has none and the
 check's tests use fake tickets. That is fine: both are ready when the
 first break ships.
@@ -152,7 +166,7 @@ asked in 2005's sign-off.
   format (frontmatter, when to use it and when not, the steps, the ops
   it names):
   - **Use it** to move a game to a newer engine release or revision,
-    and when the game's `engine-changes` issue (3456's workflow) asks
+    and when the game's `engine-changes` issue (3722's workflow) asks
     for it. **Not** for an engine change the game is making itself (the
     game's own process for that), and not for packs (bake again,
     ADR-0023 §5).

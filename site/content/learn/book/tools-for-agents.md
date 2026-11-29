@@ -52,8 +52,8 @@ stops.
 {% end %}
 
 The operations are `new`, `check`, `lint`, `modules`, `add`, `run`,
-`scene`, `replay`, `playtest`, `autobalance`, `import`, `bake`, `doctor`, `sfx`, `explain`, `docs`
-and `attach`. Each is also a function of `shuyi_cli::contract`, which a game's own tests call:
+`scene`, `replay`, `playtest`, `autobalance`, `import`, `bake`, `doctor`, `sfx`, `explain`, `docs`,
+`changes` and `attach`. Each is also a function of `shuyi_cli::contract`, which a game's own tests call:
 
 {{ snippet(file="src/tools.rs", anchor="contract") }}
 
@@ -80,6 +80,14 @@ sound` answers the section that says how first, and `cargo shuyi docs add_sprite
 that name. Each hit names its file, its section and this page's Markdown copy on the site. It finds
 the words the pages use, so a name you know beats a sentence (`Sprite`, not "a picture that moves"),
 and a short table of tasks in other words ("save the game") points at the page for each.
+
+`cargo shuyi changes` says what changed in the engine since your game's pin, the engine's commit in
+`Cargo.lock`. It reads the engine's change feed on its website, the one operation that uses the
+network, and answers each change past the pin, oldest first: the API's signatures before and after,
+each `Breaking:` and `Behaviour:` line, and each migration's code before and after, with every place
+your code holds what it renames, by file, line and column. Run it before moving the pin: its answer is
+the plan, and the compiler finds the rest once the pin moves. `--feed <file>` reads a feed saved
+before, with no network.
 
 A game gives the tools what they need of it in its tool program
 ([chapter 1](@/learn/book/quick-start.md#what-it-is-made-of)). On the short path that is `BasicTools`:
