@@ -261,6 +261,11 @@ Done on 2026-11-28.
   `cargo install` path too, so it has the line and is checked.
 - **3551** was `status: blocked` with its blocker (game#1426) done,
   which failed the ticket lint on every PR: set to `todo`.
+- **shuyi-assets' docs.rs list** lacked the `fuzz` feature that 2020
+  (#685) added to its `API_CRATES` entry, as 2872's list merged beside
+  it: `main`'s `test` job failed on every PR (`api::tests::each_crates_
+  docs_rs_list_is_its_entry`). Added to `crates/assets/Cargo.toml`'s
+  `[package.metadata.docs.rs]`, the list that follows the entry.
 
 **The Out's follow-ups:** 3581, a game pinned to a released engine runs
 the prebuilt `shuyi` as its MCP server. The package managers (Homebrew,
