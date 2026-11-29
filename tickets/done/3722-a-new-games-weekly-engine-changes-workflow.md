@@ -219,7 +219,9 @@ golden 20, docs 40).
   §6, and 2523's two mentions of this ticket rewritten as what holds.
 - Deviations from the draft, from review on the PR: the feed is fetched
   once (`curl` to a file, both runs read it with `--feed`), and the text
-  run must exit 1, or the run fails and leaves the issue as it was; a
+  run must exit 1 with an answer on stdout and no problem code on stderr
+  (a feed it cannot read also exits 1), or the run fails and leaves the
+  issue as it was; a
   `concurrency` group keeps two runs from each creating an issue.
 
 Book: `site/content/learn/book/tools-for-agents.md` says a new game runs it weekly and keeps the issue.

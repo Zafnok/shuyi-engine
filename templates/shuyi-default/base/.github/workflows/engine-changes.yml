@@ -63,12 +63,13 @@ jobs:
           current=$(jq -r '.ok' "$RUNNER_TEMP/changes.json")
           echo "current=$current" >> "$GITHUB_OUTPUT"
           if [ "$current" != true ]; then
-            # Something new exits 1; anything else is a failure.
+            # Something new exits 1 with the answer on stdout; an error
+            # (also 1 when the feed can't be read) has its code on stderr.
             status=0
-            cargo shuyi changes --feed "$feed" > "$RUNNER_TEMP/text.md" || status=$?
-            if [ "$status" != 1 ]; then
-              cat "$RUNNER_TEMP/text.md"
-              echo "::error::cargo shuyi changes exited $status, not 1"
+            cargo shuyi changes --feed "$feed" > "$RUNNER_TEMP/text.md" 2> "$RUNNER_TEMP/text.err" || status=$?
+            if [ "$status" != 1 ] || [ ! -s "$RUNNER_TEMP/text.md" ] || grep -q 'error\[SH' "$RUNNER_TEMP/text.err"; then
+              cat "$RUNNER_TEMP/text.md" "$RUNNER_TEMP/text.err"
+              echo "::error::cargo shuyi changes didn't answer (exit $status)"
               exit 1
             fi
             {
