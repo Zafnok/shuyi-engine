@@ -46,6 +46,12 @@ name: Changes
 # `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`), or the other engines'
 # words the job holds to their doc aliases (`site/data/engine-terms.toml`,
 # ticket 3413). Always 'true' on other events.
+#
+# `assets` is narrower (ticket 2020, the fuzz jobs): a pull request that
+# changes what the fuzz targets build or check: the crates they fuzz
+# (`crates/assets/**`, `crates/core/**`), the fuzz crate (`fuzz/**`),
+# `Cargo.lock`, `deny.toml`, or the fuzz workflow and this one.
+# Always 'true' on other events.
 
 on:
   workflow_call:
@@ -59,6 +65,9 @@ on:
       sound:
         description: "'true' unless the event is a pull request or a push that changes nothing the sound parity gates cover"
         value: ${{ jobs.detect.outputs.sound }}
+      assets:
+        description: "'true' unless the event is a pull request that changes nothing the fuzz targets build or check"
+        value: ${{ jobs.detect.outputs.assets }}
 
 permissions:
   contents: read
@@ -71,6 +80,7 @@ jobs:
       code: ${{ steps.classify.outputs.code }}
       crates: ${{ steps.classify.outputs.crates }}
       sound: ${{ steps.classify.outputs.sound }}
+      assets: ${{ steps.classify.outputs.assets }}
     steps:
       # On pull_request, HEAD is the PR merge commit; HEAD^1 is the base tip.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -95,15 +105,20 @@ jobs:
             echo "code=true" >> "$GITHUB_OUTPUT"
             echo "crates=true" >> "$GITHUB_OUTPUT"
             echo "sound=true" >> "$GITHUB_OUTPUT"
+            echo "assets=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           code=false
           crates=false
           sound=false
+          assets=false
           while IFS= read -r path; do
             [ -z "$path" ] && continue
             case "$path" in
               crates/*|Cargo.toml|Cargo.lock|rust-toolchain.toml|site/data/engine-terms.toml) crates=true ;;
+            esac
+            case "$path" in
+              crates/assets/*|crates/core/*|fuzz/*|Cargo.lock|deny.toml|.github/workflows/fuzz.yml|.github/workflows/changes.yml) assets=true ;;
             esac
             case "$path" in
               crates/app/src/audio*|crates/app/src/backend.rs|crates/app/src/lib.rs|crates/app/examples/sound_probe.rs|crates/app/Cargo.toml|crates/platform/src/audio*|crates/assets/src/audio*|crates/ui/src/audio*|crates/cli/web/*|crates/xtask/src/sound_parity*|crates/sound/*|crates/sound-out/*|tools/sound-parity/*|tools/web-check/*|.github/workflows/ci.yml|.github/workflows/changes.yml|Cargo.toml|Cargo.lock|rust-toolchain.toml|scripts/setup-linux.sh) sound=true ;;
@@ -118,8 +133,11 @@ jobs:
           if [ "$EVENT_NAME" != "pull_request" ]; then
             code=true
             crates=true
+            assets=true
           fi
           echo "code=$code crates=$crates sound=$sound"
+          echo "assets=$assets"
           echo "code=$code" >> "$GITHUB_OUTPUT"
           echo "crates=$crates" >> "$GITHUB_OUTPUT"
           echo "sound=$sound" >> "$GITHUB_OUTPUT"
+          echo "assets=$assets" >> "$GITHUB_OUTPUT"

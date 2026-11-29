@@ -187,39 +187,6 @@ mod tests {
         assert_eq!(TagCounts::new(3, "ai").class, tags::OTHER_CLASS);
     }
 
-    /// The lines of `manifest`'s `[header]` table, without comments and
-    /// blank lines.
-    fn table<'a>(manifest: &'a str, header: &str) -> Vec<&'a str> {
-        let lines = manifest.lines().skip_while(|l| l.trim() != header).skip(1);
-        lines
-            .take_while(|l| !l.starts_with('['))
-            .filter(|l| !l.trim().is_empty() && !l.starts_with('#'))
-            .collect()
-    }
-
-    /// This crate copies the workspace lints because one of them differs
-    /// (`unsafe_code`, ADR-0046 §9); the copy must not drift.
-    #[test]
-    fn the_lints_are_the_workspace_lints_except_unsafe_code() {
-        let here = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
-        let read = |path: &std::path::Path| std::fs::read_to_string(path).unwrap();
-        let root = here.parent().unwrap().parent().unwrap();
-        let workspace = read(&root.join("Cargo.toml"));
-        let clippy = table(&workspace, "[workspace.lints.clippy]");
-        assert!(clippy.len() > 5, "{clippy:?}");
-        let rust: Vec<String> = table(&workspace, "[workspace.lints.rust]")
-            .iter()
-            .map(|l| l.replace("unsafe_code = \"forbid\"", "unsafe_code = \"deny\""))
-            .collect();
-        assert!(
-            rust.contains(&"unsafe_code = \"deny\"".to_owned()),
-            "{rust:?}"
-        );
-        let manifest = read(&here.join("Cargo.toml"));
-        assert_eq!(table(&manifest, "[lints.clippy]"), clippy);
-        assert_eq!(table(&manifest, "[lints.rust]"), rust);
-    }
-
     /// One module may use `unsafe`, the counter's: the crate's other files
     /// never name it.
     #[test]

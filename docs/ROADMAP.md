@@ -192,7 +192,7 @@ These tickets, in order:
 | 3218 (done) | Typed label arguments: screen text and tips choose their words by a number, a value, the device and the target |
 | 2405 (done) | Mouse and touch for menus and grid maps |
 | 2409 (done) | Mouse and touch on the engine's other widgets and screens, and wheel scrolling (after 2405) |
-| 2418 | Mouse and touch on the key bindings table, the profiles screen and the grid stages (after 2409) |
+| 2418 (done) | Mouse and touch on the key bindings table, the profiles screen and the grid stages (after 2409) |
 | 2133 (done) | The bots' data made alike: the settings refuse unknown fields |
 | 2136 (done) | The motions written by hand moved onto `shuyi_core::ease` |
 | 2239 (done) | Translated dialogue lines get the text box's page check |
@@ -637,7 +637,8 @@ is done.
 | Ticket | What |
 | ------ | ---- |
 | 2116 | Determinism fixtures, the same on x64, ARM64 and wasm32 in CI |
-| 2020 | Fuzzing in CI over every registered format and the pack, and a threat model |
+| 2020 (done) | Fuzzing in CI over every registered format: the harness, the formats target and kept inputs replayed on stable |
+| 3552 | Fuzzing the pack and the script sandbox, a weekly run that keeps the corpus, and a threat model (after 2020) |
 | 2518 | Session records at the platform boundary, played back exactly on the headless backend |
 | 2575 | The Harness starts a game from its real `Start`, records it, and plays a session record to any frame |
 | 2519 | Session records from real builds, played back by `shuyi run`, `scene` and MCP |

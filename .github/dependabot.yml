@@ -18,11 +18,12 @@ updates:
       rust-toolchain:
         group-by: dependency-name
 
-  # The workspace (`crates/*`, `examples/*`). The template's manifests hold
-  # `{{...}}` placeholders; `cargo xtask check-pins` keeps their
+  # The workspace (`crates/*`, `examples/*`), and the fuzz crate, outside it
+  # with a `Cargo.lock` of its own (ticket 2020). The template's manifests
+  # hold `{{...}}` placeholders; `cargo xtask check-pins` keeps their
   # requirements equal to the root's.
   - package-ecosystem: cargo
-    directory: "/"
+    directories: ["/", "/fuzz"]
     schedule:
       interval: weekly
     cooldown:

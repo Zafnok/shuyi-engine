@@ -82,6 +82,12 @@ corners = []
 # paints a look (ticket 2284); and here alone for rules or tools that roll
 # without painting.
 parts = []
+# `fuzz`: the fuzz driver (ticket 2020, ADR-0172), `fuzz::formats`, over a
+# registry of every format, the engine's and those of a game's types, with
+# every feature that registers one. The fuzz crate
+# (`fuzz/`, outside the workspace) calls them, and `tests/it/fuzz.rs`
+# replays the kept inputs through them on stable. No game turns it on.
+fuzz = ["std", "png", "sample-actions", "jpeg", "webp", "qoi", "jpeg-xl", "flac", "mp3", "sfx", "parts"]
 
 [dependencies]
 # The grid a `.map` file is read into (`grid_map`); character ids and the
@@ -125,8 +131,9 @@ nanomp3 = { version = "0.2", optional = true, default-features = false, features
 proptest.workspace = true
 # The pinned binary form of every engine kind (`pack`'s tests).
 insta.workspace = true
-# Its own tests read PNGs too (`bitmap::convert::png_pixels`), and check
-# its golden tables (`golden`), whatever features the test run turns on.
-shuyi-assets = { path = ".", features = ["png", "golden", "parse-count", "jpeg", "webp", "qoi", "jpeg-xl", "flac", "mp3", "sfx", "corners", "parts"] }
+# Its own tests read PNGs too (`bitmap::convert::png_pixels`), check
+# its golden tables (`golden`) and replay the kept fuzz inputs (`fuzz`),
+# whatever features the test run turns on.
+shuyi-assets = { path = ".", features = ["png", "golden", "parse-count", "jpeg", "webp", "qoi", "jpeg-xl", "flac", "mp3", "sfx", "corners", "parts", "fuzz"] }
 # The heap counter `tests/lang_load.rs` reads (ticket 2266).
 shuyi-alloc-count = { path = "../alloc-count", features = ["global"] }

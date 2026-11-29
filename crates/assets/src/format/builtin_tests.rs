@@ -2,8 +2,6 @@
 //! magic bytes and limit; each reads what the parser it wraps reads, with
 //! the files it names from the bundle; and no bytes make one panic (§5),
 //! from random bytes to its own fixtures with a few characters changed.
-use std::sync::OnceLock;
-
 use proptest::prelude::*;
 use serde::{Deserialize, Serialize};
 
@@ -302,7 +300,7 @@ pub(crate) const CREDITS: &str = r#"(credits: [
     (id: "font", group: Fonts, title: "A Font", author: "Ann",
      source: "https://example.org/font", license: "OFL-1.1"),
 ])"#;
-const BAD_CREDITS: &str = r#"(credits: [
+pub(crate) const BAD_CREDITS: &str = r#"(credits: [
     (id: "song", group: Music, title: "Song", author: "Ann",
      source: "https://example.org/song", license: "CC0-1.0"),
     (id: "art", group: Art, title: "Art", author: "Bob",
@@ -342,24 +340,9 @@ mentor: Still here.
 ";
 pub(crate) const MAP: &str = "(name: \"Field\", legend: {'.': \"plain\", '~': \"water\"}, look: (tiles: \"indoor\"))\n---\n.~\n~.\n";
 pub(crate) const FILM: &str = "(id: \"title\", length: Seconds(10.0), shots: [(at: 0.0, shot: Logo), (at: 6.0, shot: Card('A'))])";
-pub(crate) const ENGLISH_UI: &str = r#"{"a.one": "One", "a.two": "Two {count}"}"#;
+pub(crate) use crate::fuzz::{ENGLISH_UI, PACK_UI};
 pub(crate) const PACK_INFO: &str = r#"(name: "Test", made_by: Machine)"#;
-pub(crate) const PACK_UI: &str = r#"[(key: "a.one", source: "One", text: "Un")]"#;
 pub(crate) const TABLE: &str = "(rows: [1, 2])";
-
-/// The files the fuzzed files name: an atlas's picture, a manifest's
-/// sound, a pack's English and screen text.
-pub(crate) fn fixtures() -> &'static Bundle {
-    static FIXTURES: OnceLock<&Bundle> = OnceLock::new();
-    FIXTURES.get_or_init(|| {
-        bundle(vec![
-            ("fonts/atlas.png", png_header(128, 16)),
-            ("audio/sfx/tick.wav", wav(1, audio::SAMPLE_RATE, 1)),
-            ("lang/en/ui.ron", ENGLISH_UI.into()),
-            ("lang/xx/ui.ron", PACK_UI.into()),
-        ])
-    })
-}
 
 #[test]
 fn every_built_in_has_its_id_extensions_and_limit() {
@@ -1424,11 +1407,11 @@ fn one_bit((flags, styles, size, source, exact, body): OneBitParts) -> Vec<u8> {
     bytes
 }
 
-/// Decodes `bytes` at `path` with `format`, alone and beside
-/// [`fixtures`]: neither may panic.
+/// Decodes `bytes` at `path` with `format`, alone and beside the fuzz
+/// drivers' fixtures ([`crate::fuzz::fixtures`]): neither may panic.
 fn decodes<F: Format>(format: &F, path: &str, bytes: &[u8]) {
     let _ = alone(format, path, bytes);
-    let cx = DecodeCx::in_bundle(fixtures());
+    let cx = DecodeCx::in_bundle(crate::fuzz::fixtures());
     let _ = format.decode(&AssetPath::new(path), bytes, &cx);
 }
 

@@ -1408,4 +1408,4 @@ mod one_bit_tests;
 #[cfg(test)]
 mod source_tests;
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

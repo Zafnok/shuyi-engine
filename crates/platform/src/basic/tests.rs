@@ -18,25 +18,7 @@ use crate::harness::{FRAME_DT, Harness};
 use crate::headless::{HeadlessPlatform, Presented};
 use crate::platform::Millis;
 
-const EN: &[u8] =
-    include_bytes!("../../../../templates/shuyi-default/base/crates/game/files/en.ron");
-const KEYMAP: &[u8] =
-    include_bytes!("../../../../templates/shuyi-default/base/crates/game/files/keymap.ron");
-const PALETTE: &[u8] =
-    include_bytes!("../../../../templates/shuyi-default/base/crates/game/files/palette.ron");
-const ATLAS_RON: &[u8] =
-    include_bytes!("../../../../templates/shuyi-default/base/crates/game/files/font/atlas.ron");
-const ATLAS_PNG: &[u8] =
-    include_bytes!("../../../../templates/shuyi-default/base/crates/game/files/font/atlas.png");
-
-/// The blank template's files.
-static GOOD: &[(&str, &[u8])] = &[
-    ("en.ron", EN),
-    ("font/atlas.png", ATLAS_PNG),
-    ("font/atlas.ron", ATLAS_RON),
-    ("keymap.ron", KEYMAP),
-    ("palette.ron", PALETTE),
-];
+include!("../../../ui/src/basic/template_files.rs");
 
 /// Its files, with the dialogue preview's words in its language file.
 static WITH_PREVIEW: &[(&str, &[u8])] = &[

@@ -3,7 +3,7 @@
 //! `import`, `bake`, `export`, `doctor`, `explain`, `docs`, `attach`, each with `--json`; [`contract`]),
 //! the exporters `export` runs ([`export`]), the contract as
 //! an MCP server with a session (`mcp`, `mcp install`; [`mcp`]), and `frame-png`, `font-atlas`, `app-info`,
-//! `glyph-tiles`, `check-keys`, `check-text`, `check-skills`, `lang-status`,
+//! `glyph-tiles`, `check-keys`, `check-text`, `check-leaks`, `check-skills`, `lang-status`,
 //! `web`, `private-assets` and, with the `corners` feature, `corners`,
 //! each a module of library functions with a
 //! thin wrapper here; `repos`, which puts the game on GitHub with its
@@ -42,6 +42,7 @@ pub mod basic;
 mod bench;
 pub mod catalog;
 pub mod check_keys;
+pub mod check_leaks;
 pub mod check_text;
 pub mod codec;
 pub mod contract;
@@ -125,6 +126,7 @@ pub const COMMANDS: &[&str] = &[
     "mcp-host",
     "check-keys",
     "check-text",
+    "check-leaks",
     "check-skills",
     "lang-status",
     "font-atlas",
@@ -210,6 +212,8 @@ commands:
   check-keys                         fail on keys hard-coded in game code or text
   check-text                         count screen text still written as literals,
                                      and fail on a screen that reads a data name itself
+  check-leaks                        with private files: fail on a tracked file quoting a
+                                     line of their scripts or a row of their maps
   check-skills [<dir>] [--tickets <dir>]
                                      check a skill pack (skills/ or .claude/skills/): each
                                      skill's frontmatter, the commands and files it names,
@@ -434,6 +438,7 @@ pub fn run(project: &Project, args: &[String], game: Option<&dyn GameTools>) -> 
     let outcome = match name.as_str() {
         "check-keys" => check_keys(project, args),
         "check-text" => check_text(project, args),
+        "check-leaks" => Ok(check_leaks(project, args)),
         "lang-status" => match game {
             Some(game) => Ok(lang_status(project, args, game)),
             None => Ok(game::run_in_game_program(project, name, args)),
@@ -540,6 +545,30 @@ fn check_text(project: &Project, args: &[String]) -> Outcome {
             }
         },
     )
+}
+
+/// `check-leaks`: 0 when no tracked file quotes the private files, or when
+/// the project has none; 1 when one does or the files can't be read; 2 for
+/// wrong arguments.
+fn check_leaks(project: &Project, args: &[String]) -> u8 {
+    if !args.is_empty() {
+        eprintln!("usage: {} check-leaks", project.config.command());
+        return 2;
+    }
+    let Some(private) = &project.config.private_assets else {
+        println!(
+            "check-leaks: nothing to do: {} has no `private_assets`, so the game has no              private files",
+            project::FILE
+        );
+        return 0;
+    };
+    match check_leaks::run(&project.root, private) {
+        Ok(passed) => u8::from(!passed),
+        Err(e) => {
+            eprintln!("check-leaks: {e}");
+            1
+        }
+    }
 }
 
 /// `check-skills [<dir>] [--tickets <dir>]`, from the folder `cwd`: every

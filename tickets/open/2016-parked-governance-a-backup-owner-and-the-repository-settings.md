@@ -153,8 +153,8 @@ so check them and go on.
      approvals" at 0 (nobody else reviews; the gates are the review);
    - turn on "Require status checks to pass", pick "Add checks", and
      add each of `ci-result` and `mutants (diff)`, picking the one from
-     GitHub Actions. Turn on "Require branches to be up to date before
-     merging" too (*Scope*, *From 2026*);
+     GitHub Actions. Leave "Require branches to be up to date before
+     merging" off (*Scope*, *From 2026*);
    - under "Bypass list", remove every entry, your own account included.
      In an emergency you can still edit the ruleset yourself;
    - pick "Save changes".
@@ -251,8 +251,9 @@ Then tell the session "done". It checks the result, read-only, with
     1. **`main` is protected:** `repos/{repo}/rules/branches/main` (the
        rules in force on `main`) holds `deletion`, `non_fast_forward`,
        `pull_request`, and `required_status_checks` whose contexts
-       include every name in `REQUIRED_CHECKS` and whose
-       `strict_required_status_checks_policy` is true (*From 2026*);
+       include every name in `REQUIRED_CHECKS` (its
+       `strict_required_status_checks_policy` is not checked: Nick
+       leaves it off, *From 2026*);
     2. **nobody bypasses it:** each ruleset behind those rules (its
        `ruleset_id`, read at `repos/{repo}/rulesets/{id}`) has an empty
        `bypass_actors`;
@@ -302,14 +303,11 @@ Then tell the session "done". It checks the result, read-only, with
   required check; the zizmor job is under `ci-result`).
 - **From 2026 (done):** #83 and #84, each green on its own base,
   merged 23 seconds apart and broke `clippy` on `main`. Required checks
-  alone don't stop that, and 2026 left the setting to this ticket. So
-  the ruleset also requires an up-to-date branch (*Nick input*, setup
-  step 1; check 1): a pull request runs its checks again on today's
-  `main` before it merges. A merge queue would wait less, but needs an
-  organization (Out). `docs/continuity.md`'s settings section says
-  why, and the `bump-rust` skill's step 7 says the ruleset now requires
-  it, in place of "main's ruleset doesn't require an up-to-date
-  branch".
+  alone don't stop that, and 2026 left the setting to this ticket. Nick
+  declined an up-to-date branch rule, and a merge queue with it
+  (decision of 2026-11-28: it slows concurrent development), so the
+  ruleset doesn't require one; 3580 catches a red `main` after the
+  merge instead.
 
 **Out (do not do):**
 - changing any setting, ruleset, secret, collaborator or account, from
@@ -398,8 +396,8 @@ Then tell the session "done". It checks the result, read-only, with
     missing check;
   - a `required_status_checks` rule with `ci-result` but not
     `mutants (diff)` still fails check 1;
-  - a `required_status_checks` rule with both checks but
-    `strict_required_status_checks_policy` false fails check 1;
+  - a `required_status_checks` rule with both checks and
+    `strict_required_status_checks_policy` false passes check 1;
   - a ruleset with a bypass actor fails check 2 and names its
     `bypass_mode` (`always` or `pull_request`);
   - `{"enabled":false}` fails check 3 and `{"enabled":true}` passes;

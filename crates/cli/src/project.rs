@@ -768,8 +768,7 @@ impl Edition {
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields, default)]
 // Read from `shuyi.ron`, or built with `default()` and its fields assigned:
-// it grows (3443 gives it the leak check's rules), so `#[non_exhaustive]`
-// (ADR-0039 kinds 4 and 5).
+// it grows, so `#[non_exhaustive]` (ADR-0039 kinds 4 and 5).
 #[non_exhaustive]
 pub struct PrivateAssets {
     /// The repository.
@@ -791,6 +790,42 @@ pub struct PrivateAssets {
     /// What a refused clone or fetch says about who may read the
     /// repository.
     pub no_access: String,
+    /// `check-leaks`: how a quote of the private files is found.
+    pub leaks: Leaks,
+}
+
+/// `check-leaks`' rules ([`crate::check_leaks`]): no tracked file quotes a
+/// line of the private scripts or a row of the private maps. Every field
+/// has a default.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields, default)]
+// Read from `shuyi.ron`, or built with `default()` and its fields assigned:
+// it may grow (ADR-0039 kinds 4 and 5).
+#[non_exhaustive]
+pub struct Leaks {
+    /// How many words in a row of a line make a quote: fewer find common
+    /// phrases ("at the end of the") everywhere. 7 by default.
+    pub phrase: usize,
+    /// The fewest words of a line shorter than `phrase` that is looked for
+    /// whole, as written. 4 by default.
+    pub short: usize,
+    /// The fewest characters of a map row that is looked for (with three
+    /// kinds of tile or more). 12 by default.
+    pub row: usize,
+    /// The tracked files not searched, by path prefix: `["tickets/"]` by
+    /// default. A `README.md` is searched wherever it is.
+    pub unsearched: Vec<String>,
+}
+
+impl Default for Leaks {
+    fn default() -> Self {
+        Self {
+            phrase: 7,
+            short: 4,
+            row: 12,
+            unsearched: vec!["tickets/".to_owned()],
+        }
+    }
 }
 
 /// The files of the private checkout that need a credit before `--pin`

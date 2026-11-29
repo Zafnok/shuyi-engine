@@ -60,4 +60,5 @@ repository (`game#NNNN`).
 
 *(Filled in by the session that completes the ticket: what was done,
 deviations, notes for Nick, and always a `Follow-ups:` line naming the
-tickets it leaves or saying `Follow-ups: none`.)*
+tickets it leaves or saying `Follow-ups: none`. A `bug` adds a `Guard:`
+line: what now fails if the problem comes back, or `Guard: none, <why>`.)*

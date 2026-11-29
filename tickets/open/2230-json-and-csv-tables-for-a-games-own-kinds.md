@@ -159,10 +159,11 @@ None.
   description says the file is a header row then one row per line),
   each when both the `schema` feature and its own are on. If not, 2515
   does it.
-- **Either order with 2020:** if 2020 is done, register `Json<Table>`
-  and a `Csv<T, R>` of a small kind and row type of `fuzz.rs`'s own in
-  `fuzz::registry()`, and add `json` and `csv` to the `fuzz` feature's
-  list in `crates/assets/Cargo.toml`. If not, 2020 does it.
+- **From 2020 (done):** register `Json<Table>` and a `Csv<T, R>` of a
+  small kind and row type of `fuzz.rs`'s own in `fuzz::registry()`
+  (`register_games` in `crates/assets/src/fuzz.rs`, and their rows in
+  its test's `GAMES`), and add `json` and `csv` to the `fuzz` feature's
+  list in `crates/assets/Cargo.toml`.
 - **From 2116 (done):** give each format a row in
   `crates/assets/tests/golden/formats.ron` (`<kind>: json` and
   `<kind>: csv`, the `state_hash` of what it decodes from a small
