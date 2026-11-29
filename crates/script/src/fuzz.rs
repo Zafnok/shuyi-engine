@@ -73,14 +73,15 @@ pub(crate) fn once(source: &str) -> Ran {
 /// `input` as a script's text (skipped when it isn't UTF-8): compiled
 /// under [`NAME`], run on a small view, and its `main` called when it has
 /// one, twice, on two runtimes. Every outcome is a value or a
-/// [`ScriptError`].
+/// [`ScriptError`]. Returns whether it compiled (never, when it isn't
+/// UTF-8).
 ///
 /// # Panics
 ///
 /// When the runtime panics, or the two goes differ.
-pub fn script(input: &[u8]) {
+pub fn script(input: &[u8]) -> bool {
     let Ok(source) = core::str::from_utf8(input) else {
-        return;
+        return false;
     };
     let first = once(source);
     let second = once(source);
@@ -88,6 +89,7 @@ pub fn script(input: &[u8]) {
         first == second,
         "the same script gave two results: first {first:?}, then {second:?}"
     );
+    first.compiled.is_ok()
 }
 
 #[cfg(test)]
@@ -131,18 +133,18 @@ mod tests {
             (deep, Limit::ExpressionDepth),
         ];
         for (source, limit) in cases {
-            script(source.as_bytes());
+            let _ = script(source.as_bytes());
             assert_eq!(stopped_at(&once(&source)), Some(limit), "{source}");
         }
     }
 
     #[test]
     fn text_that_doesnt_compile_or_isnt_utf8_is_no_panic() {
-        script(b"let = ;");
+        assert!(!script(b"let = ;"));
         let ran = once("let = ;");
         assert!(ran.compiled.is_err() && ran.run.is_none() && ran.main.is_none());
-        script(&[b'1', 0xff, 0xfe]);
-        script(b"");
+        assert!(!script(&[b'1', 0xff, 0xfe]));
+        assert!(script(b""));
         // `print`, `eval` and `import` don't compile.
         for source in ["print(1)", "eval(\"1\")", "import \"a\" as a;"] {
             assert!(once(source).compiled.is_err(), "{source}");
@@ -167,8 +169,7 @@ mod tests {
             include_str!("../tests/scripts/door.rhai"),
         ];
         for source in scripts {
-            script(source.as_bytes());
-            assert!(once(source).compiled.is_ok());
+            assert!(script(source.as_bytes()));
         }
     }
 }

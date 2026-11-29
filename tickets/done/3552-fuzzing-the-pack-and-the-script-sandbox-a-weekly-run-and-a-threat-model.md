@@ -222,6 +222,12 @@ at `873b44ff`:
   run on the PR fuzzed its 60 seconds clean, then AddressSanitizer's own
   check at exit reported the engine's deliberate leaks (66 bytes) as a
   crash, which libFuzzer's `-detect_leaks=0` doesn't cover.
+- For the mutants job: `fuzz::pack` returns how many files it walked and
+  `fuzz::script` whether the text compiled (the targets drop both, as
+  `formats`' does); `planned` drops its `body > 0` guard, which no input
+  reaches (the index always holds the stamp); and tests cover a change
+  that undoes itself and wraps round the body, and `resum` on a bare
+  header and on fewer bytes.
 - *Untrusted files* leaves out `a37e4176`'s sentence on the in-house
   sound crates: `main`'s give-up check (ADR-0068) refuses a doc naming
   them outside its footprint, and giving up would have to cut it.

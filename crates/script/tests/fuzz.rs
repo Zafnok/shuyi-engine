@@ -20,7 +20,10 @@ fn fuzz_script_takes_every_kept_input() {
         .iter()
         .filter(|path| {
             let bytes = fs::read(path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
-            panic::catch_unwind(|| shuyi_script::fuzz::script(&bytes)).is_err()
+            panic::catch_unwind(|| {
+                shuyi_script::fuzz::script(&bytes);
+            })
+            .is_err()
         })
         .map(|path| path.display().to_string())
         .collect();

@@ -298,24 +298,23 @@ pub(crate) fn planned(input: &[u8]) -> (Vec<u8>, Vec<u8>) {
     let info = PackInfo::new(STAMP, None, ContentHash(0));
     let written = pack::write(&info, &files);
     let mut changed = written.clone();
-    let body = changed.len().saturating_sub(pack::HEADER);
+    // Never empty: the index holds the stamp at least.
+    let body = changed.len() - pack::HEADER;
     let rest: Vec<u8> = bytes.collect();
-    if body > 0 {
-        let (edits, _) = rest.as_chunks::<3>();
-        for &[low, high, mask] in edits {
-            let offset = usize::from(u16::from_le_bytes([low, high]));
-            changed[pack::HEADER + offset % body] ^= mask;
-        }
+    let (edits, _) = rest.as_chunks::<3>();
+    for &[low, high, mask] in edits {
+        let offset = usize::from(u16::from_le_bytes([low, high]));
+        changed[pack::HEADER + offset % body] ^= mask;
     }
     pack::resum(&mut changed);
     (written, changed)
 }
 
 /// Opens `bytes` as a pack, and walks each of its files alone at its own
-/// path, twice.
-fn opened(registry: &Formats, bytes: &[u8]) {
+/// path, twice. Returns how many files it walked.
+fn opened(registry: &Formats, bytes: &[u8]) -> usize {
     let Ok(opened) = Pack::open(bytes, STAMP) else {
-        return;
+        return 0;
     };
     for file in opened.files() {
         let at = |_: &'static str, _: &'static [&'static str]| Some(file.path.clone());
@@ -323,6 +322,7 @@ fn opened(registry: &Formats, bytes: &[u8]) {
         let second = registry.walk(&file.bytes, &DecodeCx::new(), &at);
         same(&format!("pack file {}", file.path), &first, &second);
     }
+    opened.files().len()
 }
 
 /// `input` as a pack (its header, version, checksum and index: read whole
@@ -332,24 +332,24 @@ fn opened(registry: &Formats, bytes: &[u8]) {
 /// goes through every format of [`registry`], alone at its own path, twice.
 ///
 /// It never lays a pack in a bundle ([`Pack::into_layer`] leaks on
-/// purpose).
+/// purpose). Returns how many files it walked: those of `input`, then
+/// those of the plan.
 ///
 /// # Panics
 ///
 /// When reading the pack or one of its files panics, or a file's two walks
 /// differ.
-pub fn pack(input: &[u8]) {
-    pack_in(registry(), input);
+pub fn pack(input: &[u8]) -> usize {
+    pack_in(registry(), input)
 }
 
 /// [`pack`] over `registry`.
-pub(crate) fn pack_in(registry: &Formats, input: &[u8]) {
+pub(crate) fn pack_in(registry: &Formats, input: &[u8]) -> usize {
     let _ = pack::info(input);
     let _ = Index::read(input, STAMP);
     let _ = Raw::read(input);
-    opened(registry, input);
     let (_, changed) = planned(input);
-    opened(registry, &changed);
+    opened(registry, input) + opened(registry, &changed)
 }
 
 #[cfg(test)]

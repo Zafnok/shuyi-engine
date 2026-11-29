@@ -553,6 +553,20 @@ pub(super) fn resummed(bytes: &[u8], change: impl FnOnce(&mut Vec<u8>)) -> Vec<u
     bytes
 }
 
+#[test]
+fn resum_mends_a_bare_header_and_leaves_shorter_bytes_alone() {
+    let info = PackInfo::new("a", None, ContentHash(0));
+    let mut header = write(&info, &BTreeMap::new())[..HEADER].to_vec();
+    header[SUM_AT.start] ^= 1;
+    resum(&mut header);
+    assert_eq!(header[SUM_AT], header_sum(&header).to_le_bytes());
+    let mut short = header[..HEADER - 1].to_vec();
+    short[0] ^= 1;
+    let before = short.clone();
+    resum(&mut short);
+    assert_eq!(short, before);
+}
+
 /// The pack of `listing` and `data`, with a right header.
 pub(super) fn assembled(listing: &Listing, data: &[u8]) -> Vec<u8> {
     let index = postcard::to_allocvec(listing).unwrap();

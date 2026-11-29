@@ -2,4 +2,6 @@
 //! written, changed and opened: `shuyi_assets::fuzz::pack` (ticket 3552).
 #![no_main]
 
-libfuzzer_sys::fuzz_target!(|data: &[u8]| shuyi_assets::fuzz::pack(data));
+libfuzzer_sys::fuzz_target!(|data: &[u8]| {
+    shuyi_assets::fuzz::pack(data);
+});

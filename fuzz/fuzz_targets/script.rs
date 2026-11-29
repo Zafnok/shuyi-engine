@@ -3,4 +3,6 @@
 //! (ticket 3552).
 #![no_main]
 
-libfuzzer_sys::fuzz_target!(|data: &[u8]| shuyi_script::fuzz::script(data));
+libfuzzer_sys::fuzz_target!(|data: &[u8]| {
+    shuyi_script::fuzz::script(data);
+});

@@ -405,8 +405,32 @@ fn each_file_of_a_pack_that_opens_goes_through_the_walk_twice() {
 
 #[test]
 fn the_pack_driver_takes_nothing_at_all_and_a_bare_magic() {
-    pack(b"");
-    pack(&pack::MAGIC);
+    assert_eq!(pack(b""), 0);
+    let _ = pack(&pack::MAGIC);
+}
+
+#[test]
+fn the_pack_driver_counts_the_files_of_the_input_and_of_its_plan() {
+    // As a plan: two raw files, `a` and `b`.
+    let plan = [2, 0, 1, b'a', 0, 1, b'b'];
+    assert_eq!(pack(&plan), 2);
+    // Written, it opens as a pack of two, then as a plan of its own.
+    let (written, _) = planned(&plan);
+    assert!(pack(&written) >= 2);
+}
+
+#[test]
+fn a_change_twice_at_one_byte_with_one_mask_undoes_itself() {
+    let plan = [1, 0, 2, b'x', b'y'];
+    let (written, changed) = planned(&[&plan[..], &[0, 0, 0b1010, 0, 0, 0b1010]].concat());
+    assert_eq!(written, changed);
+    let (written, changed) = planned(&[&plan[..], &[0, 0, 0b1010]].concat());
+    assert_ne!(written, changed);
+    // An offset of the body's length wraps round to its first byte.
+    let body = written.len() - pack::HEADER;
+    let [low, high] = u16::try_from(body).unwrap_or(0).to_le_bytes();
+    let (written, changed) = planned(&[&plan[..], &[0, 0, 0b1010, low, high, 0b1010]].concat());
+    assert_eq!(written, changed);
 }
 
 #[test]
