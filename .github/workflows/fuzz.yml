@@ -63,8 +63,11 @@ jobs:
       # cause: a PNG's pixels at `image::MAX_SIDE`, 4096 × 4096 × 4 bytes.
       # The engine leaks a few names on purpose (an atlas's, a baked
       # atlas's): memory is bounded by `-rss_limit_mb`, and LeakSanitizer
-      # is off so those aren't counted as crashes.
+      # is off so those aren't counted as crashes: libFuzzer's during the
+      # runs, and AddressSanitizer's own at the process's exit, which
+      # failed the `pack` target's first run on 66 leaked bytes.
       LIBFUZZER_LIMITS: -timeout=10 -rss_limit_mb=2048 -malloc_limit_mb=512 -detect_leaks=0
+      ASAN_OPTIONS: detect_leaks=0
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

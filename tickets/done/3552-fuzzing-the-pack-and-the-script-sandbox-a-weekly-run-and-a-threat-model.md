@@ -218,6 +218,10 @@ at `873b44ff`:
   too:** 2872 and 2020 crossed, and `main` fails
   `each_crates_docs_rs_list_is_its_entry` for it; this PR's `xtask`
   tests can't pass without the one line.
+- The fuzz job also sets `ASAN_OPTIONS=detect_leaks=0`. `pack`'s first
+  run on the PR fuzzed its 60 seconds clean, then AddressSanitizer's own
+  check at exit reported the engine's deliberate leaks (66 bytes) as a
+  crash, which libFuzzer's `-detect_leaks=0` doesn't cover.
 - *Untrusted files* is a `##` section before `## Fuzzing`, as this
   ticket says, not `a37e4176`'s `###` *Fuzzing* under it.
 - The `workflow_dispatch` run can only start once `fuzz.yml` with the
