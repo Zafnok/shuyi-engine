@@ -188,7 +188,7 @@ pub struct Pan {
 impl Pan {
     /// The picture's pixel in the middle of the screen `progress` (0 to 1)
     /// through the shot.
-    pub fn centre(&self, progress: f32) -> (f32, f32) {
+    pub fn center(&self, progress: f32) -> (f32, f32) {
         // Infinity counts as 0, as `ease_in_out` has it; `ease_f32` would
         // take positive infinity as 1.
         let progress = if progress.is_finite() { progress } else { 0.0 };
@@ -198,6 +198,12 @@ impl Pan {
             from.0 + (to.0 - from.0) * eased,
             from.1 + (to.1 - from.1) * eased,
         )
+    }
+
+    /// The old name of [`center`](Self::center) (ADR-0170).
+    #[deprecated(note = "renamed `center` (ADR-0170: identifiers are spelled the US way)")]
+    pub fn centre(&self, progress: f32) -> (f32, f32) {
+        self.center(progress)
     }
 
     /// The picture's pixel at the top-left of a screen of `screen`'s cells
@@ -212,7 +218,7 @@ impl Pan {
     ) -> (f32, f32) {
         let px = |cells: i32, cell: u16| u32::try_from(cells).unwrap_or(0) * u32::from(cell);
         let clip = (px(screen.w, console.cell_w), px(screen.h, console.cell_h));
-        cinema::view(picture_px, clip, self.centre(progress), self.zoom)
+        cinema::view(picture_px, clip, self.center(progress), self.zoom)
     }
 
     /// What the pan shows `progress` through the shot on a screen of

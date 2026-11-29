@@ -51,8 +51,13 @@ the `arcade` template its task then names; if not, over `blank`, and
 2787's PR sets snake's row to its count over `arcade` (the check names
 the number).
 
-**Either order with 2921:** if 2921 is done, copy its targets into the
-comments above the rows; if not, nothing to do (2921 writes them).
+**From 2921 (done):** copy its targets
+(`docs/research/2921-where-snakes-lines-go.md`, *The target*) into the
+comments above the rows. They are counted by `template_lines::count`,
+code only: snake about 410 code lines over the `arcade` base with every
+change the research names in place (about 510 over `blank` without the
+arcade part; about 898 today); box-pushing about 920 of its 971;
+tic-tac-toe none (no group of the research is in its own lines).
 
 ## Nick input
 

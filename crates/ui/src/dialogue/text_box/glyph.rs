@@ -23,9 +23,17 @@ const LOG_HINT_GAP: i32 = 3;
 pub enum NarrationAlign {
     /// Across the middle of the box; a lone line in the middle row too.
     #[default]
-    Centred,
+    Centered,
     /// From [`BoxPlace::text_x`] like speech; a lone line on the first row.
     Left,
+}
+
+impl NarrationAlign {
+    /// The old name of [`Centered`](Self::Centered) (ADR-0170): a
+    /// constant, so a `match` on it still compiles.
+    #[deprecated(note = "renamed `Centered` (ADR-0170: identifiers are spelled the US way)")]
+    #[expect(non_upper_case_globals, reason = "the old variant's name")]
+    pub const Centred: Self = Self::Centered;
 }
 
 /// Where a text box goes on the console. Build it with [`BoxPlace::new`]:
@@ -40,7 +48,7 @@ pub enum NarrationAlign {
 ///     frame: Rect::new(0, 18, 48, 6),
 ///     text_x: 2,
 ///     text_y: 19,
-///     narration: NarrationAlign::Centred,
+///     narration: NarrationAlign::Centered,
 /// };
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -52,13 +60,13 @@ pub struct BoxPlace {
     pub text_x: i32,
     /// The row of the text's first line.
     pub text_y: i32,
-    /// Where narration sits: [`NarrationAlign::Centred`] or from `text_x`.
+    /// Where narration sits: [`NarrationAlign::Centered`] or from `text_x`.
     pub narration: NarrationAlign,
 }
 
 impl BoxPlace {
     /// A box at `frame` whose text starts at column `text_x` on row
-    /// `text_y`, with narration [`Centred`](NarrationAlign::Centred)
+    /// `text_y`, with narration [`Centred`](NarrationAlign::Centered)
     /// ([`with_narration`](Self::with_narration) changes it).
     #[must_use]
     pub const fn new(frame: Rect, text_x: i32, text_y: i32) -> Self {
@@ -66,7 +74,7 @@ impl BoxPlace {
             frame,
             text_x,
             text_y,
-            narration: NarrationAlign::Centred,
+            narration: NarrationAlign::Centered,
         }
     }
 
@@ -167,7 +175,7 @@ fn paint_lines(
     } else {
         c(EngineColor::Text)
     };
-    let centred = narration && place.narration == NarrationAlign::Centred;
+    let centred = narration && place.narration == NarrationAlign::Centered;
     let top = text_y + i32::from(centred && text.lines.len() == 1 && alone);
     for ((y, line), visible) in (top..).zip(&text.lines).zip(text.revealed()) {
         let x = if centred {

@@ -5,10 +5,10 @@ type: research
 milestone: After MVP
 model: opus-5.5 / gpt-6.1-sol
 effort: medium
-status: todo
+status: done
 blocked_by: []
 nick_input: none
-completed:
+completed: 2026-11-28
 ---
 
 # 2921 — Research: where Snake's lines go
@@ -110,18 +110,18 @@ None.
 
 ## Acceptance criteria
 
-- [ ] The research doc's table covers every item in `src/`,
+- [x] The research doc's table covers every item in `src/`,
       `build.rs` and `examples/tools.rs`, and its line total equals
       `template_lines::count` over the same files.
-- [ ] Each non-**game** group names an open ticket or a follow-up
+- [x] Each non-**game** group names an open ticket or a follow-up
       ticket written in this PR.
-- [ ] The target for snake is a number with its arithmetic, and the
+- [x] The target for snake is a number with its arithmetic, and the
       other two references have one each or a line saying why not.
-- [ ] `docs/README.md` links the research doc (`check-docs`).
-- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
-- [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
-- [ ] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).
-- [ ] All gates in the `run-gates` skill pass.
+- [x] `docs/README.md` links the research doc (`check-docs`).
+- [x] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [x] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
+- [x] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -130,6 +130,38 @@ None.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done,
-deviations, notes for Nick, and always a `Follow-ups:` line naming the
-tickets it leaves or saying `Follow-ups: none`.)*
+`docs/research/2921-where-snakes-lines-go.md`: every top-level item of
+`examples/snake`'s Rust outside tests (63 rows), its code lines by a copy
+of `template_lines::count` (the appendix's script, which fails unless each
+file's sum is the counter's), its label, what takes it, and what is left.
+
+- **937 code lines**, not about 1,300: the review's and the ticket's
+  figures counted comments and blank lines. 313 are snake's own (game),
+  223 real-time grid, 240 every game, 161 tools.
+- **Target:** 410 code lines over the `arcade` base with 2787, 3255 and
+  the seven new tickets; about 510 over `blank` without 2787; about 898
+  today. Box-pushing about 920 of its 971; tic-tac-toe none, and why.
+- Data files: 171 lines in 9 files, named in one line.
+
+Deviations:
+
+- 2787 isn't done, so the rows are counted over `blank` and the rows its
+  part will take are marked `2787` in the table; 2787's clause on 2921
+  became a **From 2921** line naming them, and it gained clauses with
+  3273 and 3274.
+- 3464 isn't done: nothing written in `tools/eval-lines.ron` (it doesn't
+  exist yet). 3464's clause on 2921 became a **From 2921** line with the
+  targets to copy.
+- Rows the `blank` template already gives (its `lib.rs` shape, `main`,
+  `build.rs`, `examples/tools.rs`) are marked **base** (2511, done)
+  rather than an open ticket: nothing is left to plan for them.
+- `docs/README.md` already covers the doc: the map links the folder
+  `research/`, which `check-docs` accepts for every file in it.
+- **Left** is an estimate per row, read from the code; the sums are exact.
+- 2558 gained a clause with 3465, and 2351 one with 3275.
+
+Book: none, a research page and tickets; no public API changes.
+Skills: none, no schema, template, format or problem code changes.
+Guides: none, no new direction, module or move.
+
+Follow-ups: 2162, 2298, 3273, 3274, 3275, 3465, 3466

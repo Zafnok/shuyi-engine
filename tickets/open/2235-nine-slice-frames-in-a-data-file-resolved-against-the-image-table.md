@@ -17,7 +17,7 @@ completed:
 
 2338 draws a picture in nine slices and frames the engine's panels
 with it. Its `shuyi_assets::nine_slice` module holds the plain types
-(`NineSlice`, `EdgeFill`, `CentreFill`), and `GameData::nine_slice`
+(`NineSlice`, `EdgeFill`, `CenterFill`), and `GameData::nine_slice`
 gives the frame for a name (`"panel"`, `"focus"`, or a game's own).
 Until this ticket a game builds those `NineSlice`s in code: it looks
 its picture up in the `ImageTable` and writes the borders as numbers
@@ -67,7 +67,7 @@ None.
     `AssetKind` whose `NAME` is `"nine-slice frames"`;
   - `NineSliceDef { image: String, rect: Option<ImageRect>, left: u32,
     top: u32, right: u32, bottom: u32, edges: EdgeFill, centre:
-    CentreFill, zoom: u8 }`: the image's full bundle path (as
+    CenterFill, zoom: u8 }`: the image's full bundle path (as
     `ImageTable::id` takes it, extension and all), the part of it the
     frame uses (the whole image when `None`), the borders in image
     pixels, how the edges and the centre fill, and how many console
@@ -77,7 +77,7 @@ None.
     (`#[serde(deny_unknown_fields)]`), so `center` for `centre` is
     caught;
   - both derive `Debug, Clone, PartialEq, Eq, Serialize, Deserialize`,
-    so the kind is `Bakeable`. `EdgeFill` and `CentreFill` gain
+    so the kind is `Bakeable`. `EdgeFill` and `CenterFill` gain
     `Serialize` and `Deserialize`, and so does `ImageRect` if it
     doesn't have them yet. Each of these only adds.
 - **Its format, `NineSliceRon`** (id `nine-slices`, extension `ron`,

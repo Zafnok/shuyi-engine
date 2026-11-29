@@ -181,5 +181,6 @@ one's status to `Superseded by ADR-NNNN`. Use the `write-adr` skill.
 | [0167](0167-the-trim-after-fast-gates-once-a-day-in-the-background.md) | The trim after `--fast` gates, once a day in the background | Accepted; amends ADR-0121 §4 and ADR-0166 §4 |
 | [0168](0168-the-book-projects-steps-made-from-the-first-and-a-patch-each.md) | The book's project's steps: the first written by hand, each later one made from a patch, the folders checked in and checked | Accepted; amends ADR-0117 and ADR-0126 |
 | [0169](0169-the-change-feed-a-pull-on-the-site.md) | The change feed: a pull on the site, an entry per build of first-parent commits, the live site its store | Accepted; extends ADR-0038 §6 and ADR-0108 |
+| [0170](0170-identifiers-spelled-the-us-way.md) | Identifiers spelled the US way, the UK names kept one release as deprecated aliases, and a spelling check in `api-text` | Accepted |
 
 Template: [`0000-template.md`](0000-template.md).

@@ -398,3 +398,155 @@ fn site_crates_pairs_each_crate_of_api_toml_with_its_check() {
     assert_eq!(entry.name, "shuyi-ui");
     assert!(ui.text.contains("frame"));
 }
+
+/// An index of a crate `spelled` with a module `screens` that holds the
+/// functions `print_centred` (deprecated when `deprecated`) and
+/// `print_centered`, the enum `Rule` with the variant `SharedColour`, and the
+/// struct `Rim` with the field `colour`; `print_centred` is re-exported at
+/// the root as `old_centre`.
+fn spelled(deprecated: bool) -> Index {
+    let item = |name: &str, inner: serde_json::Value| {
+        serde_json::json!({
+            "name": name,
+            "docs": null,
+            "attrs": [],
+            "deprecation": null,
+            "inner": inner,
+        })
+    };
+    let mut old = item("print_centred", serde_json::json!({ "function": {} }));
+    if deprecated {
+        old["deprecation"] =
+            serde_json::json!({ "since": null, "note": "renamed `print_centered`" });
+    }
+    let json = serde_json::json!({
+        "root": 0,
+        "index": {
+            "0": item("spelled", serde_json::json!({ "module": { "items": [1, 6] } })),
+            "1": item("screens", serde_json::json!({ "module": { "items": [2, 3, 4, 7] } })),
+            "2": old,
+            "3": item("print_centered", serde_json::json!({ "function": {} })),
+            "4": item("Rule", serde_json::json!({ "enum": { "variants": [5], "impls": [] } })),
+            "5": item("SharedColour", serde_json::json!({ "variant": {} })),
+            "6": {
+                "name": null,
+                "inner": { "use": { "id": 2, "name": "old_centre", "is_glob": false } },
+            },
+            "7": item("Rim", serde_json::json!({ "struct": {
+                "kind": { "plain": { "fields": [8] } },
+                "impls": [],
+            } })),
+            "8": item("colour", serde_json::json!({ "struct_field": {} })),
+        },
+    });
+    Index::read(&json.to_string()).unwrap()
+}
+
+#[test]
+fn the_uk_spellings_are_the_tickets_with_their_us_ones() {
+    let uk: Vec<&str> = UK_SPELLINGS.iter().map(|(uk, _)| *uk).collect();
+    assert_eq!(
+        uk,
+        [
+            "centre",
+            "centred",
+            "colour",
+            "behaviour",
+            "normalise",
+            "initialise",
+            "favour",
+            "licence"
+        ]
+    );
+    for (uk, us) in UK_SPELLINGS {
+        assert_eq!(us_name(uk), us);
+        assert_eq!(uk_spelling(uk), Some((uk, us)));
+    }
+    assert!(!uk.contains(&"grey"));
+}
+
+#[test]
+fn a_uk_spelling_is_found_in_any_case_the_longest_first() {
+    assert_eq!(uk_spelling("print_centred"), Some(("centred", "centered")));
+    assert_eq!(uk_spelling("centre_x"), Some(("centre", "center")));
+    assert_eq!(uk_spelling("SharedColour"), Some(("colour", "color")));
+    assert_eq!(uk_spelling("GIF_COLOURS"), Some(("colour", "color")));
+    assert_eq!(uk_spelling("print_centered"), None);
+    assert_eq!(uk_spelling("grey"), None);
+    assert_eq!(uk_spelling(""), None);
+}
+
+#[test]
+fn the_us_name_keeps_each_words_case() {
+    assert_eq!(us_name("print_centred_styled"), "print_centered_styled");
+    assert_eq!(us_name("centre_x"), "center_x");
+    assert_eq!(us_name("Centred"), "Centered");
+    assert_eq!(us_name("SharedColour"), "SharedColor");
+    assert_eq!(us_name("GIF_COLOURS"), "GIF_COLORS");
+    assert_eq!(us_name("CentreFill"), "CenterFill");
+    assert_eq!(us_name("favourite_behaviour"), "favorite_behavior");
+    assert_eq!(us_name("print_centered"), "print_centered");
+}
+
+#[test]
+fn the_spelling_check_names_each_public_uk_name_not_deprecated() {
+    let errors = spellings(&[spelled(false)]);
+    let named: Vec<&str> = errors
+        .iter()
+        .map(|e| e.split('`').nth(1).unwrap())
+        .collect();
+    assert_eq!(
+        named,
+        [
+            "spelled::old_centre",
+            "spelled::screens::print_centred",
+            "spelled::screens::Rule::SharedColour",
+            "spelled::screens::Rim::colour",
+        ],
+        "{errors:#?}"
+    );
+    assert!(
+        errors[1].contains("holds the UK spelling `centred`"),
+        "{}",
+        errors[1]
+    );
+    assert!(
+        errors[1].contains("name it `print_centered`"),
+        "{}",
+        errors[1]
+    );
+    assert!(errors[1].contains("`#[deprecated]` alias"), "{}", errors[1]);
+    assert!(errors[2].contains("name it `SharedColor`"), "{}", errors[2]);
+    assert!(errors[3].contains("name it `color`"), "{}", errors[3]);
+    assert!(errors[3].contains("a field has no alias"), "{}", errors[3]);
+    assert!(
+        !errors[3].contains("`#[deprecated]` alias"),
+        "{}",
+        errors[3]
+    );
+}
+
+#[test]
+fn the_spelling_check_passes_a_deprecated_uk_name() {
+    let errors = spellings(&[spelled(true)]);
+    let named: Vec<&str> = errors
+        .iter()
+        .map(|e| e.split('`').nth(1).unwrap())
+        .collect();
+    // The deprecated function at both its paths is passed; the variant and
+    // the field are not deprecated.
+    assert_eq!(
+        named,
+        [
+            "spelled::screens::Rule::SharedColour",
+            "spelled::screens::Rim::colour",
+        ],
+        "{errors:#?}"
+    );
+}
+
+#[test]
+fn the_spelling_check_passes_the_fixture_crate() {
+    // `Align::Centered` is the US spelling, and `reset` isn't spelled.
+    assert_eq!(spellings(&[index()]), Vec::<String>::new());
+}

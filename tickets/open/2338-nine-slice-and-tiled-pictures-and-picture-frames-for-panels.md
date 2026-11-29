@@ -96,7 +96,7 @@ the glyphs. A short ADR records that as an extension of §5.
 **From 3249 (done):** 3249 built this ticket's first part for the game
 (game#1380): `shuyi_assets::nine_slice` (`NineSlice` with its borders in
 a `Borders` value, `NineSlice::new(picture, borders)` and `with_edges`,
-`with_centre`, `with_zoom`, as ADR-0151 asks), `frame::slice`'s
+`with_center`, `with_zoom`, as ADR-0151 asks), `frame::slice`'s
 `nine_slice_sprites` and `GlyphBuffer::nine_slice` by the rule below,
 and the panel's frame: `PanelLook::frame` is an `Option<PanelFrame>` (a
 `NineSlice` and an `outset` in console pixels past the panel, for
@@ -124,17 +124,17 @@ None.
 - **`shuyi_assets::nine_slice`** (`crates/assets/src/nine_slice.rs`,
   `pub mod` in `lib.rs`), `no_std`, plain types beside
   `image::Picture`, so 2235's format can read into them:
-  - `EdgeFill { Stretch, Tile }` and `CentreFill { Stretch, Tile,
+  - `EdgeFill { Stretch, Tile }` and `CenterFill { Stretch, Tile,
     Empty }`;
   - `NineSlice { picture: Picture, left: u32, top: u32, right: u32,
-    bottom: u32, edges: EdgeFill, centre: CentreFill, zoom: u8 }`: the
+    bottom: u32, edges: EdgeFill, center: CenterFill, zoom: u8 }`: the
     picture (an `ImageId` and an `ImageRect`), its borders in image
     pixels, and how many console pixels one image pixel is;
   - all three derive `Debug, Clone, Copy, PartialEq, Eq, Hash`, so
     `PanelLook` stays `Copy` and `Eq`.
 - **`shuyi_ui::frame::slice`** (`crates/ui/src/frame/slice.rs`),
   `no_std`, integers only; `frame` re-exports `NineSlice`, `EdgeFill`
-  and `CentreFill`:
+  and `CenterFill`:
   - `tiled_sprites(picture: Picture, area: PxRect, origin: (i32, i32),
     zoom: u8, layer: Layer) -> Vec<Sprite>` (named apart from the grid
     kit's `tile_sprite`): one sprite per tile that touches `area`. A
@@ -250,7 +250,7 @@ None.
     not, nothing to do (3235 adds it).
 - With no frame, every screen draws as today, and every existing
   snapshot is unchanged.
-- **Public types (ADR-0039):** `NineSlice`, `EdgeFill` and `CentreFill`
+- **Public types (ADR-0039):** `NineSlice`, `EdgeFill` and `CenterFill`
   follow it. **From 2082 (done):** `PanelLook` is already under it
   (kind 2: `new`, `with_border`, `with_title`), so its new field is
   additive, with a `with_<field>` of its own.

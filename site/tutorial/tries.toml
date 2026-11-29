@@ -38,8 +38,8 @@ find = "Rect::new(x, 8, width, 3),"
 replace = "Rect::new(x, 2, width, 3),"
 [[title-higher.edits]]
 file = "crates/game/src/title.rs"
-find = "print_centred(buf, 9, &view.title,"
-replace = "print_centred(buf, 3, &view.title,"
+find = "print_centered(buf, 9, &view.title,"
+replace = "print_centered(buf, 3, &view.title,"
 
 [title-single]
 step = "01-new"
