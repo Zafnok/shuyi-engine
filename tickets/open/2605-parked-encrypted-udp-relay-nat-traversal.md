@@ -1,11 +1,12 @@
 ---
 id: "2605"
-title: "Parked: Native games have an encrypted UDP internet path through the relay, with NAT traversal and the WebSocket as fallback"
+title: "Native games have an encrypted UDP internet path through the relay, with NAT traversal and the WebSocket as fallback"
 type: feature
-milestone: "Parked: networking"
+milestone: "Engine: networking"
+tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: xhigh
-status: blocked
+status: todo
 blocked_by: ["1141", "1143", "3525"]
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 2605 — An encrypted UDP internet path with NAT traversal
 
-> **Parked** (Nick, 2026-10-14: "document the parked (i.e. after MVP/parity) tickets for networking, styles for later"), like 1140–1150. It may start when Nick unparks networking, or when his answer to decision ticket 3525 puts real-time online play into 1.0. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): online play moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 

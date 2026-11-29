@@ -110,7 +110,7 @@ All in `shuyi_core` (`shuyi::core` from the game crate):
 
 | Item | What it is |
 | ---- | ---------- |
-| `Pos`, `Dir` | a tile (`Pos::new(x, y)`, `step(dir)`, `Pos::manhattan`), and the four steps, `Dir::ALL` in a fixed order |
+| `Pos`, `Dir` | a tile (`Pos::new(x, y)`, `step(dir)`, `Pos::manhattan`), and the four steps, `Dir::ALL` in a fixed order, `dir.opposite()` the way back |
 | `Grid<T>` | a rectangle of tiles: `get`, `get_mut`, `in_bounds`, `positions`, `neighbors4` |
 | `TerrainId` | a terrain, a number the game names (`TERRAIN_NAMES` in the template) |
 | `TileSet` | a set of tiles of one grid |
@@ -194,7 +194,7 @@ What it shows is plain data, and a skin paints it:
 
 - `MapScene<U>` (`shuyi::ui::grid`): the visible tiles' terrain
   (`set_terrain`) and the units on them (`push_unit`), each a `MapUnit`
-  of the game's (`id`, `pos`, `text`). `Camera::centred_on` picks the
+  of the game's (`id`, `pos`, `text`). `Camera::centered_on` picks the
   visible part.
 - `GlyphSkin` paints a scene, two glyph cells a tile, through `Looks`
   (the palette, the game's `Terrains`, the map's lights). The game's

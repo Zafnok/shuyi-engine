@@ -2685,6 +2685,230 @@ Online Safety Act or the EU's Digital Services Act, Nick answered:
   it.
 - **Trails is unchanged.** It has no chat, so it needs no country check.
 
+## 2026-11-28: parity with the other engines, the tiers, and the north star
+
+Source: Nick, in a session of this repository that compared Shuyi with
+the other agentic game engines (ticket 2924; the field is in
+[`research/2924-agentic-engines.md`](research/2924-agentic-engines.md)):
+
+> "analyze other agentic game engines like wanaka and
+> https://github.com/jsvd/arcane and ensure we are ahead of the pack in
+> all areas. when uncertain if it fits in my philosophy you can ask me
+> ahead of time."
+
+and, while the research ran:
+
+> "do not assume our engine is superior in any way, don't be a glaze
+> bot. We want to be fully fledged, the first choice, no trade offs."
+
+**Rule:** a comparison never assumes Shuyi is ahead. A feature another
+engine has and Shuyi lacks, or does worse, is a gap and gets a ticket;
+"ours is better" needs evidence from the code.
+
+### The tiers
+
+Asked what happens to the work parked until Visions of Shuyi launches,
+Nick:
+
+> "visions of shuyi has most of the features it needed already so we can
+> unpark some now but ensure their milestones are reflected
+> appropriately. anything visions of shuyi affecting is tier 0, anything
+> mvp affecting is tier 1, anything to get us up to parity with the other
+> engines is tier 2."
+
+and, for the rest:
+
+> "north star tier 3, with near term in tier 2. 3D and genre packs tier
+> 2. Consoles tier 3"
+
+**Rules:**
+
+- **Four tiers** (`tickets/README.md`, *Tiers*): 0 affects Visions of
+  Shuyi; 1 the MVP; 2 parity with the other engines, 3D and the genre
+  packs included; 3 past parity: the north star's app and the consoles.
+  A ticket's `tier:` says which; 3563 gives every open ticket one and
+  makes the lint require it.
+- **Unparked to tier 2**, by the groups he picked ("Real-time core,
+  Visual effects, Grids and generation, Real-time verification", then
+  "Online play, Accessibility + MIDI + split screen", then 3D and the
+  genre packs): 181 tickets, listed in 2924's completion notes. Among
+  them: real time (1119–1125, 1127, 1128, cameras, collision, clips,
+  Tiled and LDtk), animation (skeletal, state machines, procedural),
+  particles and the wgpu renderer's effects (3325 still waits for 3079),
+  hex, isometric, field of view, noise and level generators, the tick
+  soak, online play (lockstep, relay, LAN, sessions, referee, rollback,
+  peers), accessibility, MIDI, split screen, all of 3D, and the genre
+  packs (real-time strategy, visual novels, mysteries, crawlers, RPG,
+  action RPGs, roguelikes, fighting, idle, racer, tower defense, the
+  small examples). The crawler pieces delve had unparked the same day
+  (2741–2752, 2766) are tier 2 as well, and 2753–2755, which delve's
+  entry above kept parked, are unparked by this answer.
+- **Still parked:** the editor (2506–2508; 3526 decides its path),
+  phones (2407, 3015), the consoles and old handhelds (tier 3), the
+  in-house platform's winit chain, store services, Steam networking,
+  accounts and chat, and the rest no group named.
+
+### Generative models: compare first
+
+Asked whether Shuyi should help an agent use AI models for art, music
+and voices, Nick: "make a ticket to compare options". **Rule:** 2922
+compares them; nothing generative is built before he decides it.
+
+### The install and the session's cost join the MVP
+
+Asked whether prebuilt binaries and a one-command install join the MVP,
+Nick picked "MVP, unsigned + checksums". On the MCP session's cost (every
+`step` answering everything since `start`, a tool list of about 325 KB):
+
+> "some of this is covered in https://github.com/Zafnok/shuyi-engine/pull/690
+> and I am working 2873 right now. Likely yes we should work this before
+> mvp"
+
+**Rules:** 3562 (binaries, unsigned, with `SHA256SUMS`), 3467 (the
+session answers only what is new) and 3471 (the tool list's size and
+access markers) are MVP tickets, and 2005 waits for them.
+
+### No service of ours, and no telemetry
+
+On hosting games, a gallery or game servers:
+
+> "we won't offer this functionality. We don't plan on monetization for
+> the engine so we don't want to offer an at cost service."
+
+Asked whether `shuyi publish` to the developer's own itch.io or GitHub
+Pages is still fine: "Yes, own accounts only". On learning from
+strangers' sessions:
+
+> "I don't want any way of automatic data collection or telemetry sent
+> without consent. T3code got in trouble for this recently. There should
+> be no mechanism not even opt in to automatically hand us telemetry."
+
+Asked about a command that writes a local report:
+
+> "yes, local file, and the agent is expressly never allowed to run it.
+> Only a human should be able to execute it."
+
+On vision-model or LLM playtesters that cost money per run:
+
+> "again we will not provide a charity, the game engine already takes 0
+> royalties or subscription fees or buy in, we don't want to run at
+> cost."
+
+**Rules:**
+
+- **Shuyi runs no service and pays for nothing on a user's behalf:** no
+  hosting, gallery, game servers or paid model runs for users.
+  `shuyi publish` (3357) uploads only to the developer's own accounts,
+  off until the developer picks a place.
+- **No telemetry of any kind, not even opt-in.** Nothing in the engine,
+  its tools or its templates sends data anywhere on its own.
+- **`shuyi feedback` (3497) writes a local file, and only a person runs
+  it:** it refuses without a terminal, under an agent's environment, and
+  without a typed word; the skills tell agents never to run it.
+
+### The benchmark publishes every row
+
+> "absolutely publish every row. We don't want to hide anything. If we
+> are missing in a category, our next release(s) should focus hard
+> there."
+
+**Rule:** 3432 publishes every row, losses included; a lost category is
+what the next releases focus on.
+
+### Rules: Rust and Rhai, and a Rhai template measured
+
+Asked whether the short path should offer Rhai rules that reload live,
+Nick picked "Rhai template, measured" (3498). Asked about a rules-as-data
+layer like Vitric's: "No".
+
+### 3D
+
+Asked whether Shuyi is 2D first: "3D is tier 2 parity". The 3D tickets
+(3101–3123, 2320) are unparked.
+
+## 2026-11-28: the north star, a studio for games in one pane
+
+Source: Nick, in the same session:
+
+> "beyond what the comparison finds, or in addition to it or amendment to
+> it, I want to also raise the bar with regards to parallelization /
+> compaction / one session agentic game development. It may be a huge
+> breakthrough to deliver something similar to Claude projects / Cursor
+> but for games. One chat pane, never need to start a new session per
+> ticket or manually care about context windows, auto compact,
+> orchestrate multiple tickets in a DAG, even when tickets are wrong
+> about blockers / concurrency (i.e. 2 tickets that mention sprites
+> almost certainly conflict somehow, recognize this and don't run
+> concurrently), raise issues as directed by user (if they want full
+> technical control or only game design control or they want to one shot
+> the game)
+>
+> this would be an amazing vision for us to shoot against for a major
+> overhaul, much after MVP. a north star of sorts."
+
+Asked whether Shuyi builds its own app or rides on the harnesses:
+
+> "harnesses first, shuyi app later (shuyi studio sounds ok but we can
+> workshop other names).
+>
+> but ideally if we're going harnesses first, then that's tier 2 work,
+> and not really north star. north star tier 3 is the studio.
+>
+> and harnesses should then include i.e. plugins / mods that
+> fundamentally shift the UI of the harness and behavior not just skills
+> and mcps."
+
+Asked whether it is for the engine's tickets or for games:
+
+> "the studio is for games NOT the engine. So I will test it by using it
+> on Visions of Shuyi work. It will be for every game made with the
+> Shuyi Engine."
+
+Asked whether its small near-term pieces may start before the MVP:
+
+> "the ones that fix major issues go in with mvp. The cheap ones go in
+> with tier 2. and the north star hard work goes tier 3."
+
+Asked whether one chat may conduct several tickets at once: "Yes, per
+worker". Asked about the long-horizon eval's spend:
+
+> "I have claude ultra plan, what are we doing asking about model
+> tokens, I am not on api pricing and have a high subscription cap."
+
+Asked how many control levels: "Four". The floor: "Money + anything
+leaving the machine". How a non-coder gets the toolchain:
+
+> "if the release download doesn't violate license terms or cost money
+> then we can do that but otherwise why does it matter they will be fine
+> just asking Claude "build me DOOM using Shuyi Engine" and im sure your
+> auto perms will work fine to one shot"
+
+**Rules:**
+
+- **The studio is for games,** every game made with Shuyi, tried first
+  on Visions of Shuyi's work. The engine's own ticket tools are separate
+  repository work.
+- **Harnesses first, at tier 2:** the studio rides on Claude Code, Codex
+  and Cursor through skills, MCP, and plugins and mods that change the
+  harness's own UI and behaviour (3721). Its tickets are 2923 and
+  3701–3721 but 3718, open at tier 2.
+- **The north star, tier 3, is Shuyi Studio** (a working name), an app
+  of our own; its research, 3718, stays parked.
+- **The engine-repository pieces that fix major problems join the MVP:**
+  reserved ids (3564), the ADR index's union (3565), and footprints and
+  the conflict check (3567, 3568), which holds the sprite case. The
+  cheap ones are tier 2 (3566, 3569–3573).
+- **Four control levels:** `engineer`, `designer`, `director` and
+  `one-shot`. **The floor** at every level: money, accounts, publishing,
+  licenses, and anything that leaves the machine.
+- **Rule 1 holds per worker:** each worker works one ticket or item, one
+  branch, one PR; one chat may conduct several, up to the user's agent
+  count. 3708 updates `AGENTS.md` when the conductor lands.
+- **No token budget questions:** the evals run on Nick's subscription.
+- **The toolchain:** a bundled download only if every bundled tool's
+  license passes ADR-0002 §8 and it costs nothing; otherwise the agent
+  installs the official toolchain (3562's `shuyi setup`, 3718).
+
 ## 2026-11-28: games show a "Made with Shuyi Engine" card unless they turn it off
 
 Source: Nick, in a Claude Code session on 2026-11-28:

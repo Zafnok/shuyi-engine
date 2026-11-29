@@ -1,11 +1,12 @@
 ---
 id: "2550"
-title: "Parked: A relay or a referee inside a peers run: shuyi peers --via relay or referee, in the same headless process, with each player's view checked"
+title: "A relay or a referee inside a peers run: shuyi peers --via relay or referee, in the same headless process, with each player's view checked"
 type: feature
 milestone: "Engine: networking"
+tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: blocked
+status: todo
 blocked_by: ["2529", "1141", "1146", "2616"]
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 2550 — A relay or a referee inside a peers run
 
-> **Parked** (Nick, 2026-10-14: "document the parked (i.e. after MVP/parity) tickets for networking, styles for later"; on 2026-10-20 he kept parked the gaps the game doesn't need, 2529 among them): a follow-up of the parked peers run (2529), the parked relay (1141) and the parked referee (1146), and a follow-up of parked work is parked. The game doesn't ask for it, so it waits until after the MVP (`docs/ROADMAP.md`) and until all three are unparked and done. Nobody starts it until Nick unparks it. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): online play moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 

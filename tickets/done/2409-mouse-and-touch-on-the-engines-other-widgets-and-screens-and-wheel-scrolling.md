@@ -129,7 +129,7 @@ None.
        such row, nothing moves. It gives whether the window or the
        focus moved. The next `window(rows_shown)` gives the moved
        window.
-     - Under `Scroll::Centred` the focus steps `rows` rows that way,
+     - Under `Scroll::Centered` the focus steps `rows` rows that way,
        one `step(forward, false, enabled)` at a time, stopping at the
        ends, and the window follows it as `window` places it. It gives
        whether the focus moved.

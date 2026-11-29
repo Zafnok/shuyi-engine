@@ -47,6 +47,10 @@ The code is `shuyi_assets::format` (`crates/assets/src/format.rs`).
   `load_under` and `load_each`. A value a game keeps for the whole run
   (a font's bits) keeps the borrowed bytes as they are, and leaks only
   owned ones.
+- **A few files of different kinds** come together with
+  `formats.load_all::<(A, B)>(&bundle, [a, b])` (two to four kinds, each
+  found as `load` finds it): all of them, or every file's errors, in the
+  order of the ids (`format::Kinds`, ticket 2298).
 - **A folder's assets** come all or nothing over a tree with
   `formats.load_under::<K>(&bundle, dir)`, or file by file in one folder
   with `formats.load_each::<K>(&bundle, dir)`, each with its asset or its
@@ -728,7 +732,8 @@ person); a game opts in for its crowds, and may show both on one screen.
   on it, a slip of the brush that would show grey in the game, naming
   the image and the pixel.
 - **The file.** `slots` in draw order (first undermost), `keys`,
-  `colours` (keys coloured together: one roll picks a row), `parts` (each
+  `colours` (keys coloured together: one roll picks a row; `colors` is
+  read too, ADR-0170), `parts` (each
   with its `slot`, `image`, `at` and the slots under it that it
   `hides`), and `kinds`, each a list per slot (`None` for nothing, a part
   twice to roll it more often) and optionally a group's own rows. A kind

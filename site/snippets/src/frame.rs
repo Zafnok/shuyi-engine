@@ -84,9 +84,9 @@ pub fn paint_garden(view: &GardenView, ctx: &Ctx<Data>, buf: &mut GlyphBuffer) {
         c(EngineColor::Focus),
         bg,
     );
-    print_centred(buf, 14, &view.seeds, c(EngineColor::Text), bg);
+    print_centered(buf, 14, &view.seeds, c(EngineColor::Text), bg);
     let last = i32::from(buf.height()) - 1;
-    print_centred(buf, last, &view.help, c(EngineColor::TextDim), bg);
+    print_centered(buf, last, &view.help, c(EngineColor::TextDim), bg);
 }
 // ANCHOR_END: skin
 

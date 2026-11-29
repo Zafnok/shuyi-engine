@@ -1,11 +1,12 @@
 ---
 id: "2123"
-title: "Parked: Game speed as a ratio for tick games, hit-stop as simulation state, and the view and UI on real time"
+title: "Game speed as a ratio for tick games, hit-stop as simulation state, and the view and UI on real time"
 type: feature
 milestone: "Engine: real time"
+tier: 2
 model: sonnet-5 / gpt-6.1-terra
 effort: high
-status: blocked
+status: todo
 blocked_by: ["1119"]
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 2123 — Game speed and hit-stop for tick games
 
-> **Parked** (Nick, 2026-10-20: "unless these real-time work tickets overlap with visions of shuyi they should be parked until visions of shuyi is complete"): this is real-time work, so it waits until Visions of Shuyi launches (`docs/decisions.md`, 2026-10-20), unless the game needs it first: its ticket 0060 says the army walks around freely, which unparks 1119, and the game asks through its `engine-change` skill for fast-forward, slow motion or hit-stop on that free-moving stage. Then this comes right after 1119. Nobody starts it until Nick unparks it. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): real-time core moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 

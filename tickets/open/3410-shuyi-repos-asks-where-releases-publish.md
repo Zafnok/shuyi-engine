@@ -55,6 +55,17 @@ None: the default (nowhere) and the options are decided.
   *Releasing*, the `shuyi-new-game` skill, the book's chapter on making a
   game.
 
+- **GitHub Pages, for the web build.** One more place, **no** by default: the
+  game's web build at `https://<owner>.github.io/<repo>/`. A yes sets the
+  repository variable `PUBLISH_ON_PAGES` to `true` and turns Pages on with
+  the source "GitHub Actions" (`gh api -X POST repos/<owner>/<repo>/pages -f
+  build_type=workflow`; a repository that has it already is left alone). In a
+  private repository the question says Pages needs a paid GitHub plan there
+  and asks again whether to set it, since the job fails plainly without one.
+  **Either order with 3357:** if 3357 is done, its `pages.yml` reads
+  `PUBLISH_ON_PAGES`; if not, set nothing for Pages here (3357 adds the
+  place to this question when it lands).
+
 **Out (do not do):**
 - The stores' jobs (3321, 3322, 3323).
 - Making a store's account or key: the developer's, by hand.
@@ -77,6 +88,7 @@ secret) into a new ticket; the variables stay here.
 - [ ] With no answer, `shuyi repos` sets no place: a tag's release stays
       a draft.
 - [ ] Each yes sets its variable, and re-running changes nothing unasked.
+- [ ] With no answer, `PUBLISH_ON_PAGES` is not set and Pages is not turned on.
 - [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
 - [ ] All gates in the `run-gates` skill pass.
 

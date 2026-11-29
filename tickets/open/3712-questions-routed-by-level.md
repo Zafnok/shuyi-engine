@@ -1,0 +1,108 @@
+---
+id: "3712"
+title: "Questions are routed by the user's level and the decision's class, asked at most three at a time, and taken as provisional decisions that reopen only the work built on them"
+type: feature
+milestone: "Engine: studio"
+tier: 2
+model: opus-5.5 / gpt-6.1-sol
+effort: high
+status: todo
+blocked_by: ["3710"]
+nick_input: none
+completed:
+---
+
+# 3712 — Routing questions by level
+
+## Context
+
+Nick's answers of 2026-11-28 (`docs/decisions.md`, *the north star*)
+shape this ticket, and where its text below says otherwise they win:
+
+- **The studio is for games, not for the engine.** It is for every game
+  made with Shuyi, and Nick tries it first on Visions of Shuyi's work.
+  The engine's own ticket tools (3564–3573) are separate repository
+  work.
+- **Harnesses first, at tier 2.** It rides on the agent tools people
+  already use (Claude Code, Codex, Cursor), through skills, MCP, and
+  plugins and mods that change the harness's own UI and behaviour
+  (3721). A Shuyi app of our own, Shuyi Studio (a working name), is the
+  tier 3 north star (3718).
+- **Four control levels:** `engineer`, `designer`, `director` (approves
+  the vision at milestones, not each feel choice) and `one-shot`.
+- **The floor**, at every level: money, accounts, publishing, licenses,
+  and anything that leaves the machine (an upload, a push, a message).
+- **Rule 1 holds per worker:** each worker works one ticket or item, one
+  branch, one PR; one chat may conduct several at once, up to the
+  user's agent count.
+- **No token budget to ask about:** the runs use Nick's subscription.
+
+Every product the study found splits control by permission (read, plan,
+act). None splits it by who decides what. Shuyi's `ask-nick` (at most
+three, options with costs, a recommendation, "or describe your own")
+works for one user, Nick, and is hard-coded to him; it is untested on
+anyone else. This generalises it.
+
+## Nick input
+
+None. Nick chose the four levels and the floor on 2026-11-28
+(`docs/decisions.md`, *the north star*).
+
+## Scope
+
+**In:**
+- In `shuyi-work`, pure: `route(level, overrides, class, divergence) ->
+  AskBlocking | AskBatched | AssumeAndTell | DecideSilently`, a golden
+  table over every combination. The floor is `AskBlocking` at every
+  level. Classes: floor, vision, feel, look and sound, player-visible
+  technical, internal technical.
+- An item's class computed from its resources (`rules` → feel; palette
+  or sprite → look; a save format or target → player-visible technical;
+  an internal crate → internal technical).
+- `shuyi work ask|answer|assume`: a question file, a provisional decision
+  with `provisional: true`, `assumes:` written on dependent items; an
+  answer that differs files rework items for exactly those, and the
+  scheduler runs them.
+- Batches of at most three, in `ask-nick`'s shape, worded per level
+  (player words at designer; nothing but the floor at one-shot).
+- `shuyi work level <level> [--area <area>]`: the user changes the level
+  or an override at any time by saying so in chat; it writes `shuyi.ron`'s
+  `direction:` and applies from the next question. Questions already
+  queued are re-routed, never dropped.
+- The engine's `ask-nick` skill reads its profile from the same table.
+
+**Out (do not do):**
+- Clips in questions: 3713. Taste: 3715.
+
+**Estimated size:** about 1,300 lines (code 550, tests 550, docs 200).
+
+**Split:** past 1,000 lines, split off the rework filing into a new
+ticket.
+
+## Implementation steps
+
+1. `route` and its golden table.
+2. Class from resources.
+3. The commands and the reopen.
+4. Skills (`shuyi-conduct`, `ask-nick`), book.
+
+## Acceptance criteria
+
+- [ ] The golden table covers every level × class, and the floor is
+      blocking in every row.
+- [ ] At designer, an internal-technical question is never asked.
+- [ ] A differing answer files rework for the two items that assumed it
+      and none other.
+- [ ] Switching from designer to engineer re-routes a queued
+      internal-technical question to `AskBatched`; switching back drops
+      it to `DecideSilently` and logs the decision.
+- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
+- [ ] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).
+- [ ] All gates in the `run-gates` skill pass.
+
+## Tests required
+
+- Snapshot: the routing table. Unit: class from resources; reopen.
+
+## Completion notes

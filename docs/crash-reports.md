@@ -74,7 +74,7 @@ and the logs folder: once the game has started again, the crashed run's log is
 ## Reading a report
 
 `shuyi crash` reads a report, in `shuyi` itself, with no game and no project
-([contract.md](contract.md#the-operations)):
+([contract.md](contract.md#crash)):
 
 ```text
 cargo shuyi crash crash-1700000000123.ron --json

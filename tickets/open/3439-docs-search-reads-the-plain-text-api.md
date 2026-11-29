@@ -60,14 +60,26 @@ None.
 - **The answer** names an `Api` hit's URL in rustdoc's HTML on the site
   (`api/<crate>/…`), or none when the path doesn't map to a page.
 
+- **One module's API, whole.**
+  - `shuyi docs --api <path>` (for example `shuyi::prelude` or `shuyi::prelude::grid`) prints
+    the tracked listing's items under that path, each with its signature and first doc
+    sentence, in the listing's order.
+  - This is what Arcane's per-module `types/*.d.ts` give an agent: a module's whole surface in
+    one read, with no source checkout.
+  - An unknown path is `SH0001`, with the three nearest paths.
+  - The MCP `docs` tool takes an `api` field that does the same.
+  - A line in the template's `AGENTS.md` tools table names it.
+
 **Out (do not do):**
 
 - Changing the ranking (ADR-0154) beyond what a new kind needs.
 - Rustdoc's own search, the aliases and the site's files: 3413 (done).
 
-**Estimated size:** about 900 lines (code 350, tests 300, docs 250),
-counted from the steps and doubled; the tracked copy is left out of the
-count as generated.
+**Estimated size:** about 1,100 lines (code 450, tests 380, docs 270),
+counted from the steps and doubled, with `--api` (added 2026-11-28); the
+tracked copy is left out of the count as generated.
+
+**Split:** past 1,000 lines, split off `--api` into a new ticket.
 
 ## Implementation steps
 
@@ -82,6 +94,8 @@ count as generated.
 5. Docs (the `document` skill): the book's *Tools for agents* says
    `docs` finds API items and their aliases.
 
+N. Add `--api` to `docs`'s flags (`crates/cli/src/contract/docs.rs`) over the embedded `crates/cli/api/` copy, with a near-path suggestion, and its row in `templates/shuyi-default/base/AGENTS.md`.
+
 ## Acceptance criteria
 
 - [ ] `shuyi docs --query draw_sprite` answers
@@ -89,6 +103,9 @@ count as generated.
       first three hits, as an `Api` hit.
 - [ ] `cargo xtask api-text --check` fails, naming the crate, when
       `crates/cli/api/` is out of date, and passes on this branch.
+- [ ] `cargo shuyi docs --api shuyi::prelude` prints every item of the prelude with its
+  signature (a test holds one item's line), and an unknown path is `SH0001` naming near
+  paths.
 - [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
 - [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
 - [ ] All gates in the `run-gates` skill pass.

@@ -350,6 +350,14 @@ game's tools. Follow ADR-0039 for every new public type: `SoakInput` as an
 input with a `Default`, `Check` and `Verdict` as enums that may grow,
 and `Checks`, `Failure` and `Shrunk`.
 
+**Either order with 2142:** if 2142 is done, the `shuyi-test` skill's
+soak section says a game holding `Stats` or a `Container` passes
+`Stats::invariants` and `Container::invariants` inside its invariants
+function. If not, nothing to do (2142 adds the test of both when it
+lands).
+
+- **Either order with 3479** (`shuyi monkey`; written 2026-11-28 from the analysis of other engines): 3479 builds beside this ticket and its scope says what it takes from here. If 3479 is done, build on what it added where the two touch the same code, and don't make a second copy of it; if not, nothing to do (3479 does its part when it lands).
+
 **Out (do not do):**
 - tick sims: 2137 has an Out line for the same check over a
   `TickSim`, which 2549 (parked) does;

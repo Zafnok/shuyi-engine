@@ -1,11 +1,12 @@
 ---
 id: "3109"
-title: "Parked: Examples: a top-down 3D yard, and the town-and-battle example drawn in HD-2D with unchanged rules; the top-down-3d and hd-2d templates and their guides"
+title: "Examples: a top-down 3D yard, and the town-and-battle example drawn in HD-2D with unchanged rules; the top-down-3d and hd-2d templates and their guides"
 type: feature
-milestone: "Parked: 3D"
+milestone: "Engine: 3D"
+tier: 2
 model: sonnet-5 / gpt-6.1-terra
 effort: high
-status: blocked
+status: todo
 blocked_by: ["3106", "3107", "1125", "1129", "2004"]
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 3109 — Examples and templates: top-down 3D and HD-2D
 
-> **Parked** (Nick, 2026-10-17: "I want to expand on this and add true 3D support (all kinds, first person, third, top down with 3D models), and HD-2D"): after the engine reaches parity with the game (the MVP in `docs/ROADMAP.md`) and after the 2D work already planned (`docs/decisions.md`, 2026-10-17). Nobody starts it until Nick unparks it. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): 3D moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 

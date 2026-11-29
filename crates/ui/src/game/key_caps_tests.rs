@@ -7,7 +7,7 @@ use crate::frame::color::{KEY_BG, Palette};
 use crate::frame::key_cap::KeyCapStyle;
 use crate::platform_facts::ScreenColor;
 use crate::screen::Transition;
-use crate::screens::print_centred_styled;
+use crate::screens::print_centered_styled;
 use crate::text::StyledText;
 use crate::toy::{Action, Toy};
 
@@ -44,7 +44,7 @@ impl Screen<Toy> for Help {
         help.push_key("f").push_plain(" select");
         let text = ctx.palette.engine(EngineColor::Text);
         let panel = ctx.palette.engine(EngineColor::Panel);
-        print_centred_styled(buf, 0, &help, ctx.palette.text_colors_on(text, panel));
+        print_centered_styled(buf, 0, &help, ctx.palette.text_colors_on(text, panel));
     }
 }
 
@@ -67,7 +67,7 @@ impl Screen<Toy> for CursorHelp {
             .push_plain(" select");
         let text = ctx.palette.engine(EngineColor::Text);
         let panel = ctx.palette.engine(EngineColor::Panel);
-        print_centred_styled(buf, 0, &help, ctx.palette.text_colors_on(text, panel));
+        print_centered_styled(buf, 0, &help, ctx.palette.text_colors_on(text, panel));
     }
 }
 

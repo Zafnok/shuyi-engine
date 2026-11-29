@@ -55,6 +55,9 @@ use crate::import_settings::{
     self, CheckSection, ImportSettings, SETTINGS_EXTENSION, is_settings_file, settings_chain,
 };
 
+mod several;
+pub use several::Kinds;
+
 /// A kind of asset: the plain type a [`Format`] reads into. The engine's
 /// kinds are its own types (`ImageInfo`, `PaletteDef`, `DialogueFile`…);
 /// a game makes one of each of its data tables.
@@ -1104,7 +1107,9 @@ impl Formats {
     }
 
     /// The asset of kind `K` with id `id` in `bundle` ([`Formats::find`]),
-    /// decoded with the registry's [`limits`](Self::limits).
+    /// decoded with the registry's [`limits`](Self::limits). Several files
+    /// of different kinds, with every file's errors at once:
+    /// [`Formats::load_all`].
     pub fn load<K: AssetKind>(&self, bundle: &Bundle, id: &str) -> Result<K, Vec<ContentError>> {
         let path = self.find::<K>(bundle, id).map_err(|e| vec![e])?;
         self.read(bundle, &path)

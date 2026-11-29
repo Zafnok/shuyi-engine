@@ -96,7 +96,7 @@ pub fn paint<'a>(
         layers.push((image, part.at));
     }
     let mut colour: [Option<[u8; 3]>; 256] = [None; 256];
-    for (&key, &rgb) in &look.colours {
+    for (&key, &rgb) in &look.colors {
         colour[usize::from(key)] = Some(rgb);
     }
     let width = usize::from(width);
