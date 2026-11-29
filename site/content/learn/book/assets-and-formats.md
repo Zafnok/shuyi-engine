@@ -407,6 +407,16 @@ names the pictures it dithered and draws each beside its source, so you see whic
 are worth drawing by hand. The formats page says [what each dither
 does](https://github.com/Zafnok/shuyi-engine/blob/main/docs/formats.md#the-onebit-section).
 
+## A tool that edits a file
+
+A tool of your game (a level editor, a price tuner) that writes a RON file back keeps
+the designer's comments with `shuyi::assets::ron_text`. `append_to_list(text, &["levels"],
+"\"summit\"")` adds an item at the end of the `levels` list, and `set_field(text,
+&["crops", "wheat"], "price", "4")` sets one field, or adds it when it is missing. Each
+gives the new text, and every byte outside what it changed is the file's own: its
+comments, its blank lines and its layout. The formats page says [what each edit
+does](https://github.com/Zafnok/shuyi-engine/blob/main/docs/formats.md#editing-a-ron-file-keeping-its-comments).
+
 ## Check yourself
 
 {% check() %}

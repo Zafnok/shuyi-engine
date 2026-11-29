@@ -75,10 +75,10 @@ impl Screen<Data> for Title {
         let bg = c(EngineColor::Background);
         buf.fill_rect(buf.bounds(), Cell::new(' ', bg, bg));
         let view = Self::view(ctx);
-        print_centred(buf, 9, &view.title, c(EngineColor::Highlight), bg);
-        print_centred(buf, 11, &view.subtitle, c(EngineColor::TextDim), bg);
+        print_centered(buf, 9, &view.title, c(EngineColor::Highlight), bg);
+        print_centered(buf, 11, &view.subtitle, c(EngineColor::TextDim), bg);
         let last = i32::from(buf.height()) - 1;
-        print_centred(buf, last, &view.help, c(EngineColor::TextDim), bg);
+        print_centered(buf, last, &view.help, c(EngineColor::TextDim), bg);
     }
 }
 // ANCHOR_END: title
@@ -195,9 +195,9 @@ impl Screen<Data> for Leave {
         buf.fill_rect(area, Cell::new(' ', panel, panel));
         buf.draw_box(area, BoxStyle::Single, c(EngineColor::Border), panel);
         let question = ctx.text("leave.question");
-        print_centred(buf, 10, question, c(EngineColor::Text), panel);
+        print_centered(buf, 10, question, c(EngineColor::Text), panel);
         let help = ctx.text_with("leave.help", &[]);
-        print_centred(buf, 12, &help, c(EngineColor::TextDim), panel);
+        print_centered(buf, 12, &help, c(EngineColor::TextDim), panel);
     }
 }
 // ANCHOR_END: leave

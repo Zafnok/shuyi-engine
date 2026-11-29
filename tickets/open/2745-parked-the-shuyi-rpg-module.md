@@ -1,11 +1,11 @@
 ---
 id: "2745"
-title: "Parked: The shuyi-rpg module: a party of one or more, rows, a fixed member, and members' numbers as data (stats, pools, conditions and levels)"
+title: "The shuyi-rpg module: a party of one or more, rows, a fixed member, and members' numbers as data (stats, pools, conditions and levels)"
 type: feature
 milestone: "Engine: dungeon crawlers"
 model: opus-5.5 / gpt-6.1-sol
 effort: xhigh
-status: blocked
+status: todo
 blocked_by: ["2003", "2116", "2142"]
 nick_input: none
 completed:
@@ -13,7 +13,7 @@ completed:
 
 # 2745 — The shuyi-rpg module: a party of any size, numbers as data
 
-> **Parked** (Nick, 2026-10-22: "if we can have tickets to add support for this type of game too"): like the other kinds of game, this waits until after Visions of Shuyi launches. Nobody starts it until Nick unparks it. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`: "our next example game I want is a MUD type game, but first person and with graphics"): delve (3601–3609) needs it, after trails.
 
 ## Context
 
@@ -121,6 +121,10 @@ None.
   abilities (2750), encounters and drops (2751), the hub (2752);
 - any stat, pool or condition named by the engine, and any formula;
 - drawing a party panel (2749).
+
+**Estimated size:** about 1,600 lines (code 750, tests 650, docs 200).
+
+**Split:** past 1,000 lines, split off the party commands (`PartyCommand`) and `party.ron` into a new ticket that 2746, 2748 and 3603 then also wait for; until then a party is built in code.
 
 ## Implementation steps
 

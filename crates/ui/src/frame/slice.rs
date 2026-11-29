@@ -9,7 +9,10 @@ use crate::prelude::*;
 
 use shuyi_assets::image::ImageRect;
 
-pub use shuyi_assets::nine_slice::{Borders, CentreFill, EdgeFill, NineSlice};
+pub use shuyi_assets::nine_slice::{Borders, CenterFill, EdgeFill, NineSlice};
+// The old name, deprecated one release (ADR-0170).
+#[expect(deprecated)]
+pub use shuyi_assets::nine_slice::CentreFill;
 
 use crate::frame::glyph_buffer::{GlyphBuffer, Layer, PxRect, Rect, Sprite};
 
@@ -116,7 +119,7 @@ fn fill(
 ///   border times `z`: one stretched sprite ([`EdgeFill::Stretch`]) or
 ///   copies from the corner's inner side ([`EdgeFill::Tile`]);
 /// - the middle fills what is left: stretched, tiled from its top-left,
-///   or not at all ([`CentreFill::Empty`]);
+///   or not at all ([`CenterFill::Empty`]);
 /// - a part whose picture is 0 wide or tall is not drawn.
 ///
 /// ```
@@ -163,9 +166,9 @@ pub fn nine_slice_sprites(
             let tile = match usize::from(i == 1) + usize::from(j == 1) {
                 0 => None,
                 1 => matches!(slice.edges, EdgeFill::Tile).then_some(tile),
-                _ => match slice.centre {
-                    CentreFill::Stretch => None,
-                    CentreFill::Tile => Some(tile),
+                _ => match slice.center {
+                    CenterFill::Stretch => None,
+                    CenterFill::Tile => Some(tile),
                     _ => continue,
                 },
             };

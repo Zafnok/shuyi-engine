@@ -58,7 +58,7 @@ None.
     view `(i32, i32)`, the map `(u16, u16)` and a margin
     (`Camera::MARGIN` by default) private. `#[non_exhaustive]`
     (ADR-0039) with `Viewport::new(at, map, view)` (camera
-    `centred_on(at)`) and `with_margin`.
+    `centered_on(at)`) and `with_margin`.
   - `step(dir) -> bool` (`Cursor::step`, then `follow` if it moved);
     `jump(pos)` (`Cursor::jump`, then follow); `follow(pos)` (the
     camera alone); `followed(pos) -> Camera` (where `follow` would put
@@ -83,7 +83,7 @@ None.
   built with `Field::new` or `Field::glyphs`). Hello, Grid uses `tile_at`, `arrived` and
   `UiAction::dir`; its camera stays centred on its hero (its own look).
 - `skills/shuyi-stage-grid/SKILL.md`: a line on `Viewport`, `cycle` and
-  the walk helpers beside its `Camera::centred_on` line; `check-skills`
+  the walk helpers beside its `Camera::centered_on` line; `check-skills`
   passes.
 - **What changes for the game:** the API grows; no break, no
   `Breaking:` line. The game's PR that moves the pin follows (game#1217).

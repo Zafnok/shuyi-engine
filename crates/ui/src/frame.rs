@@ -15,7 +15,7 @@
 //!
 //! The drawing helpers skins share ([`draw`]): [`GlyphBuffer::panel`] (a
 //! box with a title in its border), [`GlyphBuffer::meter`] (a bar that
-//! shows how full something is), [`GlyphBuffer::print_centred`] and
+//! shows how full something is), [`GlyphBuffer::print_centered`] and
 //! [`GlyphBuffer::print_cut`] (a line centred in a rectangle, or cut to a
 //! width), next to [`GlyphBuffer::print`], [`GlyphBuffer::fill_rect`] and
 //! [`GlyphBuffer::draw_box`].

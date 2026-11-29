@@ -44,6 +44,71 @@ pub const BASIC_CONSOLE: ConsoleSpec = ConsoleSpec::text(48, 24);
 
 /// A game on the short path: its data is a [`BasicData`] of actions `A`
 /// and its own part `T`, read from one layer of files.
+///
+/// # Example
+///
+/// A game described once: who it is, its files, its first screen and every
+/// screen it can show. Its binary runs it (`shuyi_app::run_game`); its
+/// tools and its tests read the same description.
+///
+/// ```
+/// use shuyi_platform::prelude::*;
+///
+/// type Data = BasicData<UiAction>;
+///
+/// /// A line of the game's text, until the player cancels.
+/// struct Hello;
+///
+/// impl Screen<Data> for Hello {
+///     fn name(&self) -> &'static str {
+///         "hello"
+///     }
+///     fn actions(&self) -> Option<Vec<UiAction>> {
+///         Some(vec![UiAction::Cancel])
+///     }
+///     fn update(&mut self, _: &mut Ctx<Data>, input: &FrameInput<UiAction>) -> Transition<Data> {
+///         if input.actions.contains(&UiAction::Cancel) {
+///             Transition::Quit
+///         } else {
+///             Transition::None
+///         }
+///     }
+///     fn draw(&self, ctx: &Ctx<Data>, buf: &mut GlyphBuffer) {
+///         let ink = ctx.palette.engine(EngineColor::Text);
+///         let paper = ctx.palette.engine(EngineColor::Panel);
+///         buf.print(1, 1, ctx.text("title.subtitle"), ink, paper);
+///     }
+/// }
+///
+/// # const EN: &[u8] = include_bytes!("../../../templates/shuyi-default/base/crates/game/files/en.ron");
+/// # const ATLAS_PNG: &[u8] = include_bytes!("../../../templates/shuyi-default/base/crates/game/files/font/atlas.png");
+/// # const ATLAS_RON: &[u8] = include_bytes!("../../../templates/shuyi-default/base/crates/game/files/font/atlas.ron");
+/// # const KEYMAP: &[u8] = include_bytes!("../../../templates/shuyi-default/base/crates/game/files/keymap.ron");
+/// # const PALETTE: &[u8] = include_bytes!("../../../templates/shuyi-default/base/crates/game/files/palette.ron");
+/// // The game's files, by path: its English, font, keys and palette.
+/// static FILES: &[(&str, &[u8])] = &[
+///     ("en.ron", EN),
+///     ("font/atlas.png", ATLAS_PNG),
+///     ("font/atlas.ron", ATLAS_RON),
+///     ("keymap.ron", KEYMAP),
+///     ("palette.ron", PALETTE),
+/// ];
+///
+/// /// Who the game is: its name, its id and its version.
+/// const APP: AppInfo = AppInfo::new("Hello", "com.example.hello", "0.1.0");
+///
+/// fn game() -> BasicGame<UiAction> {
+///     BasicGame::new(APP, Layer::table("files", FILES), |_| Box::new(Hello))
+///         .screens(|_| vec![Box::new(Hello)])
+///         .console(ConsoleSpec::text(40, 20))
+/// }
+///
+/// assert_eq!(game().name(), "Hello");
+/// // Its files read, and its context made from them.
+/// let ctx = game().ctx().unwrap();
+/// assert_eq!(ctx.text("title.subtitle"), "made with Shuyi Engine");
+/// assert_eq!(ctx.console, ConsoleSpec::text(40, 20));
+/// ```
 pub struct BasicGame<A: ActionSet, T: Debug + 'static = ()> {
     app: AppInfo,
     files: Layer,

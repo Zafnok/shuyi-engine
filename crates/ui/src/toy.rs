@@ -935,7 +935,7 @@ pub const TALK_BOX: BoxPlace = BoxPlace {
     frame: Rect::new(0, 13, 40, 7),
     text_x: 2,
     text_y: 15,
-    narration: NarrationAlign::Centred,
+    narration: NarrationAlign::Centered,
 };
 
 /// A scene of the toy's, read in the engine's text box: Confirm reveals the

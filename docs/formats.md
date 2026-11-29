@@ -728,7 +728,8 @@ person); a game opts in for its crowds, and may show both on one screen.
   on it, a slip of the brush that would show grey in the game, naming
   the image and the pixel.
 - **The file.** `slots` in draw order (first undermost), `keys`,
-  `colours` (keys coloured together: one roll picks a row), `parts` (each
+  `colours` (keys coloured together: one roll picks a row; `colors` is
+  read too, ADR-0170), `parts` (each
   with its `slot`, `image`, `at` and the slots under it that it
   `hides`), and `kinds`, each a list per slot (`None` for nothing, a part
   twice to roll it more often) and optionally a group's own rows. A kind
@@ -1188,6 +1189,37 @@ stay what its font file says, so a font picture is saved at its own size.
 A module that reads the atlas's description again (its `atlas.ron`) changes
 which characters print wide: after files change, the App hands the frame the
 widths of the look's atlas (`Game::set_widths`), and draws it again if they moved.
+
+## Editing a RON file keeping its comments
+
+A tool that writes a hand-written RON file back changes only what it means
+to: `shuyi_assets::ron_text` (`no_std` with `alloc`, ticket 2244). Its
+`parse` reads a text into a tree of spans, where each value, container,
+struct name, field name and item starts and ends, and never rewrites it.
+`Node::at(&["crops", "wheat"])` walks it by field names, and
+`Node::field`, `Node::items`, `Item::span` and `Item::key` read it.
+
+Two edits, keyed by a path of field names from the root (`&[]` for the
+root):
+
+- `append_to_list(text, path, item)` adds `item` as the list's last
+  item. On a one-line list it goes on that line (`[1, 2]` gives
+  `[1, 2, 3]`); on a list across lines, on its own line before the
+  closing bracket's line, at the indentation of the last item (of the
+  list's line plus four spaces when it is empty), with the comma the
+  last item needs and a trailing comma.
+- `set_field(text, path, name, value)` replaces the value of field
+  `name` in the struct at `path`, whatever its spacing; a name inside a
+  string or a comment never matches. A missing field is added after the
+  last one, as `append_to_list` adds an item: `(a: 1)` gives
+  `(a: 1, name: value)`.
+
+Outside the edited span, the output equals the input byte for byte.
+New lines end as the text's first line does (`\r\n` or `\n`). The item
+or value is checked to be one RON value first. An `EditError` says the
+text isn't RON, the piece isn't one value, or the path names no list or
+no struct; nothing changes then. `shuyi new`'s composer (`ron_merge`)
+reads the same tree.
 
 ## Optimized formats
 
