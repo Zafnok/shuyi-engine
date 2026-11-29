@@ -820,11 +820,7 @@ pub(crate) fn played(link: &mut Connection, input: &AttachInput) -> Result<Seen,
         Line::Frame { frame, .. } => frame,
         other => return Err(unexpected("its frame", &other)),
     };
-    let since = input.log_since;
-    let log = match link.answer(&Request::Log { since }, ANSWER)? {
-        Line::Log(log) => log,
-        other => return Err(unexpected("its log", &other)),
-    };
+    let log = log_since(link, input.log_since)?;
     Ok(Seen {
         played,
         status,
@@ -833,6 +829,14 @@ pub(crate) fn played(link: &mut Connection, input: &AttachInput) -> Result<Seen,
         screenshot: None,
         perf: None,
     })
+}
+
+/// The build's log lines numbered `since` or more, over `link`.
+pub(crate) fn log_since(link: &mut Connection, since: u64) -> Result<LogAnswer, Failed> {
+    match link.answer(&Request::Log { since }, ANSWER)? {
+        Line::Log(log) => Ok(log),
+        other => Err(unexpected("its log", &other)),
+    }
 }
 
 /// Says hello with `token`: the build's game, or why it won't talk.

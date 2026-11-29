@@ -410,6 +410,25 @@ the PR.
   pictures.
 - Don't run mutation testing locally; CI runs it. Push, open the PR,
   and read CI once.
+- **CodeRabbit's comments are advice** (ADR-0174). It reviews the PR a
+  few minutes after it opens, and again after each push. For each
+  inline comment:
+  - **real** (a bug, a wrong claim in a ticket or a doc, a rule of
+    `AGENTS.md` broken): fix it on the branch, and reply in one line
+    naming the commit;
+  - **wrong** (it misreads the code, repeats a gate, asks for what the
+    ticket's **Out** excludes, or is style): reply once with why, and
+    resolve the thread. Don't argue a second round; it doesn't reply
+    on its own (`chat.auto_reply: false`);
+  - **worth doing but not this ticket's**: write a ticket
+    (`write-ticket`), reply with its number, and resolve the thread.
+
+  Never weaken a gate, add an allow or skip a test because it asked.
+  Don't reply to its walkthrough comment. Its review never blocks a
+  merge, and no session waits for it. Why: in a 2026 study of its
+  reviews, wrong, redundant and out-of-scope suggestions were the main
+  reason its comments were turned down, and under Auto-fix each review
+  wakes a session.
 - If a check fails, fix it on the branch. Never disable a gate, lower a
   threshold, or add a skip or an allow just to pass.
 

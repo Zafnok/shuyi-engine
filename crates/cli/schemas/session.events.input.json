@@ -1,7 +1,31 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "NoInput",
-  "description": "A session tool's input that takes nothing.",
+  "title": "EventsInput",
+  "description": "What the session's `events` answers.",
   "type": "object",
-  "additionalProperties": false
+  "properties": {
+    "answer": {
+      "description": "`new`: only the events and sounds since the last answer that\ncarried them; `all` (the default): every one since the start.",
+      "$ref": "#/$defs/Answering",
+      "default": "all"
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "Answering": {
+      "description": "What a session answer holds: everything since the start, or only what\nis new since the last answer that carried it.",
+      "oneOf": [
+        {
+          "description": "Everything since the start, as the answers always held.",
+          "type": "string",
+          "const": "all"
+        },
+        {
+          "description": "Only what is new: the events, sounds and log lines since the last\nanswer that carried them; the scene and the frame marked unchanged\nwhen they are the last ones carried; no modules.",
+          "type": "string",
+          "const": "new"
+        }
+      ]
+    }
+  }
 }
