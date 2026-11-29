@@ -48,6 +48,16 @@ What there is:
 - 3245 lets a game on the short path set its own `Background`; this
   part's game sets `Background::KEEP_RUNNING.paused()` with it.
 
+**Either order with 2921:** if 2921 is done, check this part against
+its research's **real-time grid** rows, and say in the completion notes
+which rows the part takes; if not, nothing to do (2921 marks the rows
+this part will take).
+
+**Either order with 3464:** if 3464 is done, set snake's row in
+`tools/eval-lines.ron` to its count over the `arcade` base, as
+`cargo xtask eval-lines --check` names it; if not, nothing to do (3464
+counts over whichever template `evals/tasks/snake.ron` names).
+
 ## Nick input
 
 None.
