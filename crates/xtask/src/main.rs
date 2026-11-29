@@ -4,6 +4,7 @@
 //! - `cargo xtask check-links`
 //! - `cargo xtask check-docs`
 //! - `cargo xtask check-paths`
+//! - `cargo xtask check-doc-examples`
 //! - `cargo xtask check-merges [--base <rev>] [--head <rev>]`
 //! - `cargo xtask mend-merges`
 //! - `cargo xtask check-book`
@@ -58,6 +59,7 @@ mod compile_times;
 mod compress;
 mod contract;
 mod devcontainers;
+mod doc_examples;
 mod docs;
 mod docs_rules;
 mod eval;
@@ -115,6 +117,10 @@ usage:
   cargo xtask check-paths
       Check that no tracked path is over 150 characters: Cargo's git checkout
       on Windows adds about 80, and libgit2 stops at 260 (ticket 2071).
+  cargo xtask check-doc-examples
+      Check that each item of tools/doc-entry-points.ron, a type, function
+      or module a game starts from, has a Rust code fence in its own doc
+      comment (ticket 2842).
   cargo xtask check-merges [--base <rev>] [--head <rev>]
       Check that no merge commit in <base>..<head> (origin/main..HEAD) changes
       more than resolving its two parents needs (`git show --remerge-diff`):
@@ -419,6 +425,9 @@ fn main() -> ExitCode {
             report("check-docs", &errors, &[])
         }
         Some("check-paths") if args.len() == 1 => report("check-paths", &paths::run(&root), &[]),
+        Some("check-doc-examples") if args.len() == 1 => {
+            report("check-doc-examples", &doc_examples::run(&root), &[])
+        }
         Some("check-merges") => check_merges(&root, &args[1..]),
         Some("mend-merges") => mend_merges(&root),
         Some("check-book") if args.len() == 1 => report("check-book", &book::run(&root), &[]),
