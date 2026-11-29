@@ -113,7 +113,7 @@ pub fn parse_ron_seed<'de, S: DeserializeSeed<'de>>(
 
 /// RON's pretty form with its lines ended by `\n` on every system: the one
 /// config every RON writer of the engine starts from, and of a game
-/// should (ticket 3575). `ron`'s own `PrettyConfig::new()` ends lines
+/// should. `ron`'s own `PrettyConfig::new()` ends lines
 /// with the system's line end, so a file written on Windows would have
 /// CRLF; clippy refuses it everywhere but here (`clippy.toml`).
 ///
