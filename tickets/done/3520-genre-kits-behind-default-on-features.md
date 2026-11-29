@@ -357,8 +357,12 @@ test still holds them equal.
   for the whole run. Ticket 3574 fixes both. With `std`, `cargo test -p
   shuyi-ui --no-default-features --features std,toy` passes and runs 262
   unit tests of `grid` and `dialogue`.
-- No `[package.metadata.docs.rs]` list: 2842 is not done, so nothing to
-  do here; 2842's clause now says the features are in `API_CRATES`.
+- The docs.rs lists: 2842 landed without them, and 2872 (done while
+  this PR was open) added `[package.metadata.docs.rs]` to each crate,
+  held to `API_CRATES`. The kit features join the four crates' lists
+  (shuyi-core, shuyi-ui, shuyi-platform, shuyi), and `cargo xtask
+  docs-rs` of those four passes, labelling `grid` and `bots` pages with
+  their feature.
 - The listing adds 3 items, which the acceptance line said it wouldn't:
   the moved helpers at their new paths (`shuyi_ui::ease::millis`,
   `ease::ease_in_out`, `frame::glyph_buffer::pixel_size`), which the
