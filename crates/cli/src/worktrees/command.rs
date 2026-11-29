@@ -105,7 +105,9 @@ Run in the warm checkout (the first line of `git worktree list
 --porcelain`), into a new worktree before its first build. It starts the
 new worktree's target/debug/ from this one's: the third-party crates'
 compiled output hard-linked, the rest copied, and the game's own crates
-left to build fresh with the new worktree's paths. What the new target/
+left to build fresh with the new worktree's paths. Only the layout this
+one was last built in is seeded: build/<package>/<hash>/ (Rust 1.100 and
+later), or deps/, build/ and .fingerprint/ (older). What the new target/
 already has is kept. It refuses while a cargo build runs in either
 worktree, and across volumes.
 

@@ -388,7 +388,8 @@ usage:
       target/ from this one's target/debug (ticket 2078). Third-party output
       is hard-linked, what cargo rewrites is copied, what <worktree> already
       built is kept, and the workspace's crates are left to build fresh with
-      their own paths. Refuses while a build runs in either, and across
+      their own paths. Only the cargo layout this one was last built in is
+      seeded (ticket 3461). Refuses while a build runs in either, and across
       volumes.
   cargo xtask sound-parity corpus --out <dir> [--oracle]
       Write the sound gates' test signals into <dir>/corpus, each checked
