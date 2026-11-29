@@ -148,14 +148,26 @@ text = \"hands a mix to the system: CPAL on Windows, a Web Audio worklet in the 
     // which is what the semver check's own choice comes to without it.
     ApiCrate {
         name: "shuyi-app",
-        features: Features::Only(&["link", "capture", "sound-probe", "system-languages"]),
+        features: Features::Only(&[
+            "link",
+            "capture",
+            "sound-probe",
+            "system-languages",
+            "dialogue",
+        ]),
     },
 "##,
             // Ticket 2091: the kept feature does nothing and builds anywhere, so
             // the semver check chooses it and holds its name.
             with: r##"    ApiCrate {
         name: "shuyi-app",
-        features: Features::Only(&["link", "capture", "in-house-sound", "system-languages"]),
+        features: Features::Only(&[
+            "link",
+            "capture",
+            "in-house-sound",
+            "system-languages",
+            "dialogue",
+        ]),
     },
 "##,
         ),
@@ -163,12 +175,24 @@ text = \"hands a mix to the system: CPAL on Windows, a Web Audio worklet in the 
             file: "crates/xtask/src/api/tests.rs",
             find: r##"    (
         "shuyi-app",
-        &["link", "capture", "sound-probe", "system-languages"],
+        &[
+            "link",
+            "capture",
+            "sound-probe",
+            "system-languages",
+            "dialogue",
+        ],
     ),
 "##,
             with: r##"    (
         "shuyi-app",
-        &["link", "capture", "in-house-sound", "system-languages"],
+        &[
+            "link",
+            "capture",
+            "in-house-sound",
+            "system-languages",
+            "dialogue",
+        ],
     ),
 "##,
         ),
@@ -192,12 +216,12 @@ text = \"hands a mix to the system: CPAL on Windows, a Web Audio worklet in the 
 # Not `in-house-sound`, which the API gate leaves out too: its
 # dependencies need the root's patch (ADR-0075).
 [package.metadata.docs.rs]
-features = ["link", "capture", "sound-probe", "system-languages"]
+features = ["link", "capture", "sound-probe", "system-languages", "dialogue"]
 "##,
             // The API check's list after giving up. The xtask and CI allow this line.
             with: r##"# list to (ticket 2872). `--cfg docsrs` labels each item with them.
 [package.metadata.docs.rs]
-features = ["link", "capture", "in-house-sound", "system-languages"]
+features = ["link", "capture", "in-house-sound", "system-languages", "dialogue"]
 "##,
         ),
         Replace(
