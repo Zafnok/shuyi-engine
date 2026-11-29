@@ -80,9 +80,16 @@ the null and headless audio, not by a check after merge.
   game is away (`App`'s `Clock::restart` only drops the frame's step). So a
   copy held over a focus loss longer than its length would leave the count
   while it still waits to finish, and a new play of the same cue could start
-  beside it past its `max_copies`. While the audio is held, the copies' ends
-  move on by the time held, as a held track's clock does (`held_at`), on the
-  backends that pause; on quad-snd, where nothing waits, they stay.
+  beside it past its `max_copies`. Two stores count copies, and both must
+  hold: the player's `copies`, and the cue rules' own `Cues::sounding`
+  (`crates/platform/src/audio/cues.rs`), which `Cues::apply` expires
+  (`sounding.retain(|copy| copy.ends > clock)`) before `make_room` counts it
+  against `max_copies`. While the audio is held, the ends in both move on by
+  the same time held, as a held track's clock does (`held_at`), before
+  either expires anything, on the backends that pause; on quad-snd, where
+  nothing waits, they stay. How `App` learns whether its backend pauses (a
+  fact the `Audio` reports, beside what `Player` keeps as `provided.mutes`)
+  is the session's to choose.
 - **The docs that say otherwise:** `Audio::suspend`
   (`crates/platform/src/audio.rs`) and `Player::suspend`
   (`crates/platform/src/audio/player.rs`) say "sound cues played once
@@ -107,7 +114,9 @@ the null and headless audio, not by a check after merge.
 
 1. In `App`, keep who holds the audio (a small private type: the system's
    suspend, the focus) and call `suspend` / `resume` on its changes; drop
-   the volume-0 `play` from the paused arm when paused and muted.
+   the volume-0 `play` from the paused arm when paused and muted. On a
+   resume, move the ends of `Player::copies` and of `Cues::sounding` on by
+   the time held, where the backend paused.
 2. Tests in `crates/platform` with a recording audio device: focus lost
    then regained calls `suspend` once and `resume` once; a system suspend
    inside a focus loss, and a focus loss inside a system suspend, resume
