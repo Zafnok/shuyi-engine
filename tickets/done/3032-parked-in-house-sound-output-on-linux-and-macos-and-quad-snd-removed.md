@@ -203,17 +203,21 @@ it came back, in every run. The one cell that failed in those runs was quad-snd'
   strongly, which the SDK makes 14.2's; every other audio import is older than the
   program's `minos` (11.0 Apple silicon, 10.12 Intel). CI expects 14.2, so a change is
   seen. Not raised silently: 3349 makes the import weak or absent, or asks Nick.
-- **Either order with 3071 and 3320:** neither is done, so nothing here; each got a
+- **Either order with 3071:** it isn't done, so nothing here; it got a
   **From 3032 (done)** note with what it needs.
+- **From 3320 (done)**, which landed after this branch's calibration: see *What
+  3320 asks of Linux and macOS* below.
 - **The ticket was 35 days old.** Its steps held: 3031 had built what it named, and
   the files it named are where it said. Its `Estimated size:` was added (900 lines).
 - `sound-probe` builds print more of the output's state (`Output::device`, `ahead`,
   `calls`, `glitches`, `rebuilt_because`), which found each problem above.
 
-**Follow-up tickets:** 3351 (Linux without `libasound`), 3348 (macOS capture), 3349
-(macOS before 14.2), 3350 (`PULSE_LATENCY_MSEC`). 3084 waits on all four.
+Follow-ups: 3348, 3349, 3350, 3351
 
-Size: 1,198 counted lines, past the 1,000 planned: the CI evidence needed each fix
+3351 is Linux without `libasound`, 3348 macOS capture, 3349 macOS before 14.2, 3350
+`PULSE_LATENCY_MSEC`. 3084 waits on all four.
+
+Size: 1,270 counted lines, past the 1,000 planned: the CI evidence needed each fix
 above. A split would put macOS's job and `mac-floor.sh` (about 150 lines) apart.
 
 Game: game#1241 turns `in-house-sound` on, and now names `quad-alsa-sys`'s patch
