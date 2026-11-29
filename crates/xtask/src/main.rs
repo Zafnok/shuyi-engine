@@ -279,8 +279,9 @@ usage:
       default 3) and not locked (no cargo running), delete the `incremental`
       folder of each profile folder of target/, target/gates/games,
       target/tutorial and target/skill-examples*. With --merged, all of
-      target/ of a worktree whose branch is merged into origin/main or whose
-      PR is merged (`gh`). With --stale-hashes (ticket 2092), also the older
+      target/ of a worktree whose branch has commits of its own merged into
+      origin/main or whose PR is merged (`gh`), never a fresh branch's
+      (ticket 3458). With --stale-hashes (ticket 2092), also the older
       hashes of a crate in those profile folders (in deps/, or its units'
       folders build/<package>/<hash>/) that no build read in the N days
       before the worktree's last build, keeping the newest-read one;

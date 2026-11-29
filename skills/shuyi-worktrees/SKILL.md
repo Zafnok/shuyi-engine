@@ -98,9 +98,11 @@ git repository, so a game not in git yet is refused (`SH1010`).
    - `--stale-hashes` also deletes the older builds of a crate that no
      build read in those days: its files in `deps/`, or its units'
      folders in `build/<package>/`;
-   - `--merged` empties all of `target/` of a worktree whose branch is
-     merged into `origin/main` (or whose pull request is merged, when
-     `gh` is installed). The worktree itself stays.
+   - `--merged` empties all of `target/` of a worktree on a branch with
+     commits of its own merged into `origin/main` (or whose pull request
+     is merged, when `gh` is installed). A branch made from `origin/main`
+     with no commit yet is never merged, so a session's fresh worktree
+     keeps its build. The worktree itself stays.
 
 ## Where it looks
 

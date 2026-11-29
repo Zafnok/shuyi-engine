@@ -145,7 +145,7 @@ deleting `shuyi-trim/stamp` there makes the next run start it again.
 `SHUYI_NO_TRIM=1` turns both off; `--list` never trims. Run it alone with
 `--dry-run` to see each worktree's `target/` size and what it would
 delete, `--idle-days N`, `--merged` to empty all of `target/` of an
-idle worktree whose branch or PR is merged, and `--stale-hashes` to
+idle worktree whose branch (with commits of its own) or PR is merged, and `--stale-hashes` to
 delete, in those profile folders (`deps/`, or a unit's folder in
 `build/<package>/`), the older hashes of a crate
 not read in the N days before the worktree's last build (ticket 2092,

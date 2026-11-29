@@ -88,8 +88,9 @@ fingerprint.
   --stale-hashes   also delete the older hashes of a crate that no build
                    read in N days: in deps/, or its units' folders in
                    build/<package>/
-  --merged         also empty target/ of a worktree whose branch is
-                   merged into origin/main, or whose pull request is (gh)
+  --merged         also empty target/ of a worktree whose branch has
+                   commits of its own merged into origin/main, or whose
+                   pull request is merged (gh); never a fresh branch's
   --json           the answer as JSON",
         trim_usage(command),
         days = trim::DEFAULT_IDLE_DAYS
