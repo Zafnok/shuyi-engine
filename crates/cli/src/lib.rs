@@ -148,6 +148,7 @@ pub const COMMANDS: &[&str] = &[
     "preview-worker",
     "trim-targets",
     "seed-target",
+    "setup",
 ];
 
 /// The usage text's part on the tool contract's operations.
@@ -223,6 +224,8 @@ usage: {command} <command>
 
 {CONTRACT}
 commands:
+  setup [--yes]                      list what doctor finds missing, each with the command
+                                     that installs it; --yes runs them in order
   check-keys                         fail on keys hard-coded in game code or text
   check-text                         count screen text still written as literals,
                                      and fail on a screen that reads a data name itself
@@ -281,7 +284,7 @@ commands:
   bench-play <file> --out <file>     the game's side of `bench`: one scenario, its frames
 
 `{command} --version` says which version this is. It runs on the project in
-the first folder from here up that holds a {file} (new, doctor, sfx, explain, docs, changes, attach, crash, schema, check-skills, mcp, reveal verify
+the first folder from here up that holds a {file} (new, doctor, setup, sfx, explain, docs, changes, attach, crash, schema, check-skills, mcp, reveal verify
 and reveal open need none). An error has a problem
 code: `{command} explain <code>` says what it means. The exit code is 0
 when it passed, 1 when not, 2 for a wrong command, and 3 for a setup to fix

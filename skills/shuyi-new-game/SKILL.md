@@ -35,9 +35,10 @@ game one part at a time.
 
 ## Steps
 
-1. **Get the engine's tools.** Install the prebuilt `shuyi`, then check
-   what a game builds with. No clone of the engine is needed. On Linux
-   or macOS:
+1. **Get the engine's tools.** Install the prebuilt `shuyi`, then let
+   it install what a game builds with: Rust through rustup, and the C
+   linker (MSYS2's on Windows; on Linux the system's libraries too,
+   through `sudo`). No clone of the engine is needed. On Linux or macOS:
 
    ```bash
    curl -fsSL https://shuyi.dev/install.sh | sh
@@ -53,16 +54,17 @@ game one part at a time.
    run that line first, or the next command isn't found. Then:
 
    ```bash
-   shuyi doctor
+   shuyi setup --yes
    ```
 
-   `doctor` says what is missing and how to install it: Rust through
-   rustup, the C linker (on Windows with the GNU toolchain, MSYS2's),
-   and on Linux, or in a cloud agent's bare container, the system's
-   libraries. Before the engine's first release the script installs
-   nothing: it says so and prints the `cargo install --git` line that
-   builds `shuyi` from source. Install Rust ([rustup](https://rustup.rs))
-   and a C linker first, run that line, and then `shuyi doctor`. On
+   `shuyi setup` without `--yes` lists each missing piece with its
+   command and changes nothing; `shuyi doctor` checks again. On a Mac,
+   Apple's Command Line Tools need a person to click Install. Open a new
+   terminal after it, so that its `PATH` has what it installed. Before
+   the engine's first release the script installs nothing: it says so
+   and prints the `cargo install --git` line that builds `shuyi` from
+   source. Install Rust ([rustup](https://rustup.rs)) and a C linker
+   first, run that line, and then `shuyi setup --yes` for the rest. On
    Linux and macOS rustup says which linker. On Windows the linker
    follows Rust's toolchain: with the MSVC one, rustup's default, Visual
    Studio's C++ build tools and the Windows SDK, as rustup's installer

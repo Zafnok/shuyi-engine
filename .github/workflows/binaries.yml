@@ -14,14 +14,16 @@ name: Binaries
 #   `v<version>-pre.<commit>`; a draft makes no tag and nobody sees it but
 #   the repository's writers.
 # - A pull request that changes this file, the install scripts or the
-#   tool's manifest: everything but the Release, so the archives and the
+#   tool's crate: everything but the Release, so the archives and the
 #   scripts are tried before they merge.
 #
 # Then each install script runs on a fresh runner of each OS against this
 # run's own files (a draft's files need a token to download), and refuses a
 # corrupted copy. On a tag, it also runs against the published Release, and
-# `cargo binstall --dry-run` finds its archive. No cache: a release builds
-# from nothing.
+# `cargo binstall --dry-run` finds its archive. Last, `shuyi setup --yes`
+# on a Linux runner with its Rust taken away installs Rust and what the
+# host needs, and `shuyi doctor` passes. No cache: a release builds from
+# nothing.
 
 on:
   push:
@@ -39,6 +41,7 @@ on:
       - site/static/install.sh
       - site/static/install.ps1
       - crates/cli/Cargo.toml
+      - crates/cli/src/contract/doctor/**
 
 permissions: {}
 
@@ -399,3 +402,52 @@ jobs:
         run: |
           cargo binstall --dry-run --no-confirm --disable-strategies compile \
             --manifest-path crates/cli/Cargo.toml shuyi-cli
+
+  # `shuyi setup` on a Linux runner with its Rust taken away, in an empty
+  # folder, as a stranger's agent starts: without --yes it changes nothing
+  # and lists Rust; with --yes it installs Rust (and what the host needs
+  # then), and doctor passes.
+  setup:
+    name: setup (no Rust)
+    needs: [plan, sums]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-files
+          path: ${{ runner.temp }}/release
+      - name: Take Rust away
+        run: |
+          rm -rf "$HOME/.cargo" "$HOME/.rustup"
+          if command -v rustc; then
+            echo "::error::rustc is still there"
+            exit 1
+          fi
+      - name: Install shuyi, then set up
+        run: |
+          set -euo pipefail
+          SHUYI_INSTALL_FROM="$RUNNER_TEMP/release" sh site/static/install.sh --version "$VERSION"
+          export PATH="$HOME/.local/bin:$PATH"
+          mkdir "$RUNNER_TEMP/empty"
+          cd "$RUNNER_TEMP/empty"
+          status=0
+          shuyi setup > listed.txt || status=$?
+          cat listed.txt
+          if [ "$status" -ne 3 ] || ! grep -q "rust, cargo, rustup" listed.txt; then
+            echo "::error::setup without --yes did not list Rust (exit $status)"
+            exit 1
+          fi
+          if [ -e "$HOME/.cargo" ]; then
+            echo "::error::setup without --yes changed something"
+            exit 1
+          fi
+          shuyi setup --yes
+          export PATH="$HOME/.cargo/bin:$PATH"
+          shuyi doctor
