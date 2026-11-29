@@ -79,10 +79,12 @@ Missing mandatory automated evidence still blocks removal.
   `quad-alsa-sys` and `tools/sound-parity/quad-alsa-sys-held` go with quad-snd, as
   nothing needs them then ([ADR-0142](../../docs/adr/0142-in-house-sound-on-linux-and-macos-quad-snds-alsa-bindings-are-alsa-syss.md)). CPAL's real `alsa-sys` stays: it
   links `libasound.so.2`, which Linux packages still need.
-- **3351 waits for this, if Nick's answer is yes:** a Linux game that starts silent
-  without `libasound.so.2` needs a build without quad-snd, whose ALSA bindings link
-  the library whatever the in-house backend does. This ticket needs nothing from
-  3351; once it is done, 3351 can load ALSA at run time.
+- **The run-time ALSA load waits for this, if Nick's answer to 3351 is yes:** a
+  Linux game that starts silent without `libasound.so.2` needs a build without
+  quad-snd, whose ALSA bindings link the library whatever the in-house backend does.
+  3351 is only the decision: it files that load as a ticket of its own, blocked by
+  this one. This ticket waits for 3351 only through 3084, and needs nothing else of
+  it.
 - **From 2872 (done):** `shuyi-app`'s entry of `LEFT_OUT` in
   `crates/xtask/src/docs_rs.rs` (the docs.rs imitation empties
   `in-house-sound` there, as CPAL and quad-snd can't share a build

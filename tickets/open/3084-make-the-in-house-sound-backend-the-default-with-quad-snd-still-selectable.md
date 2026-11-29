@@ -27,6 +27,12 @@ written before the mixer's public items freeze at the first release. That
 seam is additive (`Params` and `Config` are `#[non_exhaustive]`, and a new
 `Backend` method has a default body), so this switch does not wait for it.
 
+**From 3032 (done):** this switch waits for 3351, Nick's decision on whether a Linux
+game must start without ALSA's library, and only for the decision: neither backend
+starts without it today, so the switch takes nothing away. A "yes" files the run-time
+load as a ticket of its own after 3079, which waits for this one, so nothing here
+waits on it.
+
 ## Nick input
 
 None.
