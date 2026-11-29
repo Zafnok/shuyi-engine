@@ -84,8 +84,8 @@ None.
   (`use shuyi::ui::tick::ActionIds`; the prelude has no path for it).
   `ActionSet` dropped from snake's `use` line: only `id` read
   `UiAction::ALL`.
-- `cargo xtask template-lines examples/snake`: code 922, down 16 (two
-  8-line functions, a `use` line taken and one added).
+- `cargo xtask template-lines examples/snake`: code 937 to 922, down 15:
+  the two 8-line functions, less the `use` line `ActionIds` adds.
 
 Deviations:
 - `examples/snake/src/rules/tests.rs` changed one line: its `ids` helper
