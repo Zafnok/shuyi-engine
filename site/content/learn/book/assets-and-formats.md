@@ -115,6 +115,11 @@ error, made by hand, and `Ok(plan)` is the good answer.
 part when the game starts. A check the format can't make (a percent over 100) comes
 after loading, and names the file as the bundle shows it.
 
+A game with a few files of its own, each of another kind, reads them together:
+`formats.load_all::<(Board, Tuning)>(bundle, ["board.map", "tuning.ron"])?` gives
+`(board, tuning)` when both read, and otherwise every error of both files at once, not
+only the first file's. It takes two to four kinds.
+
 `cargo shuyi check` loads every file the game reads and gives every error at once, each
 with its file, line and problem code. `cargo shuyi import <file>` reads one file as
 every kind whose formats know it, and says what it read.

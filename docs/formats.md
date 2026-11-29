@@ -47,6 +47,10 @@ The code is `shuyi_assets::format` (`crates/assets/src/format.rs`).
   `load_under` and `load_each`. A value a game keeps for the whole run
   (a font's bits) keeps the borrowed bytes as they are, and leaks only
   owned ones.
+- **A few files of different kinds** come together with
+  `formats.load_all::<(A, B)>(&bundle, [a, b])` (two to four kinds, each
+  found as `load` finds it): all of them, or every file's errors, in the
+  order of the ids (`format::Kinds`, ticket 2298).
 - **A folder's assets** come all or nothing over a tree with
   `formats.load_under::<K>(&bundle, dir)`, or file by file in one folder
   with `formats.load_each::<K>(&bundle, dir)`, each with its asset or its
