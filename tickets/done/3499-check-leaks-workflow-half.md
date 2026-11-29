@@ -183,6 +183,11 @@ without them). The code was brought back from the local branch
   ported (`the_games_rust_cache_cases`,
   `every_upload_of_a_job_with_the_private_files_fails_unless_allowed`).
 
+- **`shuyi-assets`'s docs.rs list names `fuzz`** (`crates/assets/Cargo.toml`).
+  `main` failed xtask's docs.rs tests after 2020 (#685) and 2872 (#702)
+  merged side by side. This PR's CI needed the fix, and open PRs 709 and
+  710 carry the same line, so all three merge without conflict.
+
 **Checked against the game's workflows** (the 17 files of its
 `.github/workflows/` on 2026-11-29, with `action:
 "./.github/actions/private-assets"` and the four `ALLOWED_UPLOADS` of its
