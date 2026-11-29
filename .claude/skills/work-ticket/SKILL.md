@@ -241,7 +241,7 @@ the PR.
 
      ```text
      Guard: `the_engines_debug_features_are_its_crates_features` reads every engine crate's Cargo.toml
-     Guard: none, the fix is a repository setting Nick decides (2060)
+     Guard: none, a merge race can't be stopped before the merge (decision of 2026-11-28); 3567 reports it
      ```
 
      Without one the lint fails (ticket 3561). A test of the one case

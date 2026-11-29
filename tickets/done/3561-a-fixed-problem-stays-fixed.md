@@ -24,7 +24,7 @@ has now:
 
 | Problem | Fixed, then back | Why it came back | Guard now |
 | --- | --- | --- | --- |
-| Two PRs green alone break `main` merged together | 2026 → 2072 → 2276 → 3550 | the fix was a step of `bump-rust`; nothing requires an up-to-date branch | none: a repository setting, 2060 |
+| Two PRs green alone break `main` merged together | 2026 → 2072 → 2276 → 3550 | the fix was a step of `bump-rust`; nothing requires an up-to-date branch | none before the merge (Nick declined the setting, 2026-11-28); 3567 after it |
 | The MCP server's move aside (Windows file lock) | 2545 → 2561 → 2564 → 2574 → 2599 → 3420 | each fix met one new symptom; cargo's private layout hard-coded, a missing twin fell back silently | layout unit tests on made-up trees; 3564 |
 | Cargo's new build-dir layout broke its other readers | 2076, 2078 → 3457, 3461 | the same layout change; the bump checks lints only | as above; 3564 |
 | Sound-gate limits set from too few runs | 2210, 3031 → 2042 → 2044 → 2046 → open 2068 | the three-run rule in prose; limits re-set one cell at a time | 2064's flaky ledger and `calibrate.yml`; no check |
@@ -70,13 +70,15 @@ None.
 - `AGENTS.md` rule 14, `tickets/TEMPLATE.md`, `tickets/README.md`.
 - Tickets for the open guards: 3562 (RON line ends), 3563 (the system
   clock), 3564 (cargo's layout on a real build), 3565 (runs of spaces in
-  messages), 3566 (tests that time the machine). 3502 gets a line on
-  2822 and 2836.
+  messages), 3566 (tests that time the machine), 3567 (a red `main`
+  opens an issue). 3502 gets a line on 2822 and 2836.
+- Nick's answer on an up-to-date branch rule, in `docs/decisions.md`,
+  and parked 2016 no longer plans it.
 
 **Out (do not do):**
 - The guards themselves: each is its own ticket above.
-- Requiring an up-to-date branch or a merge queue: a repository setting
-  Nick decides in 2060.
+- Requiring an up-to-date branch or a merge queue: Nick declined both
+  (decision of 2026-11-28).
 - The `Guard:` line on tickets already done: the lint reads only the
   ticket a PR moves.
 
@@ -117,11 +119,14 @@ record of what came back and why.
 - `AGENTS.md`'s new rule is 14, after the toggle rule, because open
   tickets cite rules 12 and 13 by number.
 - The strongest recurrence, merges that break `main` (four times), has
-  no guard a ticket can add: it is the ruleset's "require branches to be
-  up to date" or a merge queue, which 2060 asks Nick.
+  no guard before the merge: asked whether the ruleset should require an
+  up-to-date branch, Nick answered "no, this slows down concurrent
+  development" (`docs/decisions.md`, 2026-11-28). 3567 catches it after
+  the merge instead, and parked 2016's setup step and check no longer
+  ask for the setting.
 
 Book: none, no public API changed; the change is the tickets' process.
 Skills: none, the shipped skill pack is for games and says nothing of
 the engine's tickets.
 
-Follow-ups: 3562, 3563, 3564, 3565, 3566
+Follow-ups: 3562, 3563, 3564, 3565, 3566, 3567
