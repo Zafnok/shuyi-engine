@@ -3,7 +3,8 @@
 # against scripts/install-redirect-servers.py: HTTPS, then plain HTTP,
 # then HTTPS again, with the test's own certificate trusted through
 # CURL_CA_BUNDLE. An unrestricted curl must reach the plain HTTP server
-# (the control); the script must fail, and nothing may reach it.
+# (the control); the script must fail, and nothing may reach it: with
+# SHA256SUMS sent on, and with SHA256SUMS fine and the archive sent on.
 #
 # Usage: bash scripts/install-redirect-test.sh <install.sh> <version>
 # Needs python3, openssl and curl; binaries.yml runs it on Linux.
@@ -31,13 +32,21 @@ if ! grep -qx /control contacted 2> /dev/null; then
   exit 1
 fi
 rm contacted
-if CURL_CA_BUNDLE="$d/cert.pem" SHUYI_INSTALL_FROM=https://localhost:18443 sh "$script" --version "$version" 2> err.txt; then
-  echo "::error::install.sh followed a redirect to plain HTTP"
-  exit 1
-fi
-cat err.txt
-if [ -e contacted ]; then
-  echo "::error::install.sh reached the plain HTTP address: $(cat contacted)"
-  exit 1
-fi
-echo "refused, and the plain HTTP address was never contacted"
+# What each case's failure names: the first file it may not fetch.
+for case in "https://localhost:18443 SHA256SUMS" "https://localhost:18443/sums-here shuyi-"; do
+  set -- $case
+  if CURL_CA_BUNDLE="$d/cert.pem" SHUYI_INSTALL_FROM="$1" sh "$script" --version "$version" 2> err.txt; then
+    echo "::error::install.sh followed a redirect to plain HTTP from $1"
+    exit 1
+  fi
+  cat err.txt
+  if ! grep -q "no $2" err.txt; then
+    echo "::error::install.sh from $1 failed, but not on $2"
+    exit 1
+  fi
+  if [ -e contacted ]; then
+    echo "::error::install.sh reached the plain HTTP address from $1: $(cat contacted)"
+    exit 1
+  fi
+done
+echo "refused, for SHA256SUMS and for the archive, and the plain HTTP address was never contacted"

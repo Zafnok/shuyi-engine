@@ -1,8 +1,9 @@
 # Holds site/static/install.ps1 to HTTPS through redirects (ticket 3562),
 # against scripts/install-redirect-servers.py: HTTPS, then plain HTTP, then
 # HTTPS again. Under Windows PowerShell 5.1 and PowerShell 7 alike, the
-# script must fail and nothing may reach the plain HTTP server; a blind
-# 5.1 download (Invoke-WebRequest) is the control, which goes through it.
+# script must fail and nothing may reach the plain HTTP server, with
+# SHA256SUMS sent on, and with SHA256SUMS fine and the archive sent on; a
+# blind 5.1 download (Invoke-WebRequest) is the control, which goes through.
 #
 # Usage: pwsh -File scripts/install-redirect-test.ps1 <install.ps1> <version>
 # Needs python and Git for Windows' openssl, and an administrator: the
@@ -40,17 +41,28 @@ try {
         Write-Host '::warning::control: a blind 5.1 download did not reach plain HTTP; the test still holds the script'
     }
 
-    $env:SHUYI_INSTALL_FROM = 'https://localhost:18443'
-    foreach ($shell in 'powershell', 'pwsh') {
-        $said = & $shell -NoProfile -ExecutionPolicy Bypass -File $Script -Version $Version 2>&1 | Out-String
-        $code = $LASTEXITCODE
-        Write-Host "--- $shell (exit $code)"
-        Write-Host $said
-        if ($code -eq 0) { $failures += "$shell installed through a redirect to plain HTTP" }
-        elseif ($said -notmatch 'not over HTTPS') { $failures += "$shell failed, but not on the redirect to plain HTTP" }
-        if (Test-Path contacted) {
-            $failures += "$shell reached the plain HTTP address: $((Get-Content contacted) -join ', ')"
-            Remove-Item contacted
+    # Each source, and the file whose redirect must be refused.
+    $cases = @(
+        @{ From = 'https://localhost:18443'; File = 'SHA256SUMS' },
+        @{ From = 'https://localhost:18443/sums-here'; File = 'shuyi-' }
+    )
+    foreach ($case in $cases) {
+        $env:SHUYI_INSTALL_FROM = $case.From
+        foreach ($shell in 'powershell', 'pwsh') {
+            $said = & $shell -NoProfile -ExecutionPolicy Bypass -File $Script -Version $Version 2>&1 | Out-String
+            $code = $LASTEXITCODE
+            $what = "$shell from $($case.From)"
+            Write-Host "--- $what (exit $code)"
+            Write-Host $said
+            if ($code -eq 0) { $failures += "$what installed through a redirect to plain HTTP" }
+            # A child's error may be wrapped at its window's width: joined.
+            elseif (($said -replace '\r?\n', '') -notmatch "/$([regex]::Escape($case.File))\S* was sent on to http://.*not over HTTPS") {
+                $failures += "$what failed, but not on $($case.File)'s redirect to plain HTTP"
+            }
+            if (Test-Path contacted) {
+                $failures += "$what reached the plain HTTP address: $((Get-Content contacted) -join ', ')"
+                Remove-Item contacted
+            }
         }
     }
 } finally {
@@ -60,4 +72,4 @@ try {
     Pop-Location
 }
 if ($failures) { throw ($failures -join "`n") }
-Write-Host 'refused under 5.1 and 7, and the plain HTTP address was never contacted'
+Write-Host 'refused under 5.1 and 7, for SHA256SUMS and for the archive, and the plain HTTP address was never contacted'

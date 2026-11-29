@@ -6,7 +6,9 @@ appends each path it gets to the file `contacted` in the working folder
 and sends it back to HTTPS under /final/, where the HTTPS server answers
 with a body: HTTPS, then plain HTTP, then HTTPS again. A client that
 follows redirects blindly ends on HTTPS with a file; one that refuses a
-hop to plain HTTP never reaches the HTTP server.
+hop to plain HTTP never reaches the HTTP server. Under /sums-here/, the
+HTTPS server answers SHA256SUMS itself, so that only the archive's
+request is sent on: the case where the first download is fine.
 
 Usage: python3 install-redirect-servers.py <cert.pem> <key.pem>
 """
@@ -31,7 +33,11 @@ class Plain(http.server.BaseHTTPRequestHandler):
 
 class Tls(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
-        if self.path.startswith("/final/"):
+        if self.path.startswith("/sums-here/") and self.path.endswith("/SHA256SUMS"):
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(b"0000  shuyi-archive\n")
+        elif self.path.startswith("/final/"):
             self.send_response(200)
             self.end_headers()
             self.wfile.write(b"came back to HTTPS through plain HTTP\n")

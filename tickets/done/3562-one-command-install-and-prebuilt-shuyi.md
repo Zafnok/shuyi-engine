@@ -287,7 +287,7 @@ a self-hosted manifest with its own upkeep.
 
 Follow-ups: 3581, 3582
 
-Size: 1,577 counted lines, the review's security fixes to the install scripts (HTTPS through every redirect, the staged Windows replacement) and the CI tests that hold them, which can't land after the scripts they fix without shipping the scripts unfixed
+Size: 1,604 counted lines, the review's security fixes to the install scripts (HTTPS through every redirect, the staged Windows replacement) and the CI tests that hold them, which can't land after the scripts they fix without shipping the scripts unfixed
 
 **Handoffs:** 2005 gets a **From 3562** note (take `binaries.yml`'s tag
 trigger out when `release.yml` calls it) and 3582 in its `blocked_by`;
