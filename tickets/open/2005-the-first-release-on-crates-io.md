@@ -317,10 +317,18 @@ The sign-off also:
   adds `shuyi-contract` first. The count is the list's on the day, never
   a number written here. **`shuyi-net` publishes only if 2623 is
   done** (`docs/decisions.md`, 2026-11-28: its rooms bound what a peer can
-  make them send). If 2623 is still open, the release sets
-  `publish = false` in `crates/net/Cargo.toml`, gates the `shuyi` facade's
-  `net` feature off the published facade, and publishes the rest. The
-  session says which in the sign-off;
+  make them send). If 2623 is still open, one commit before the
+  tag takes `shuyi-net` off the list in the way 3510's check allows. An
+  engine crate can't set its own `publish`, and an engine crate can't
+  depend on a member that isn't published
+  (`crates/xtask/src/publish.rs`, checks 1 and 5). So the commit does
+  three things. `is_engine` stops naming `shuyi-net`, which then takes
+  `publish = false` as any other member does. The `shuyi` facade's
+  manifest drops its `net` feature and the optional `shuyi-net`
+  dependency, so the published facade names no crate that isn't on
+  crates.io (how its source then handles `net` is the session's call). And
+  `cargo xtask check-publish` passes on that commit. The session says
+  which way the release went in the sign-off;
   `shuyi-embed`, `shuyi-embed-macros`, `shuyi-script`, `shuyi-sound`
   and `shuyi-sound-out` among them) in dependency order; every other
   member is `publish = false` (3510). A run that stops part way follows
@@ -517,7 +525,8 @@ game's ticket for the move waits for.
 
 - `cargo package` (with verification) and `cargo publish --dry-run
   --workspace` of the crates this release publishes together (3510's
-  list, less `shuyi-net` while 2623 is open), in CI; 3510's step runs
+  list, less `shuyi-net` while 2623 is open: then the facade's packaged
+  manifest names no `shuyi-net` either), in CI; 3510's step runs
   `--no-verify` until the templates, targets and skills move into the
   packages here.
 - Integration (2003's operations): `shuyi modules` and `shuyi add` on

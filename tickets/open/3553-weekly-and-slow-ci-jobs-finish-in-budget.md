@@ -167,7 +167,13 @@ feature), into a new ticket.
    and put the table (shards, mutants, slowest shard, total) in the
    completion notes.
 2. **`mutants.yml`'s weekly jobs.** `weekly-baseline`: `timeout-minutes:
-   30`. `weekly`: the matrix from step 1's count, `--sharding
+   30`. Today it only lists the mutants (`--baseline=run --list`, which
+   runs no test), and the shards skip the baseline, so nothing checks the
+   unmutated tree. A new `weekly-unmutated` job runs the suite once
+   unmutated, beside the shards (not before them, so the shards don't
+   wait): `cargo nextest run --workspace --exclude shuyi-app --profile
+   mutants`, as the PR's `baseline` job does, with `timeout-minutes:
+   60`. `weekly`: the matrix from step 1's count, `--sharding
    round-robin`, `--test-tool=nextest` with `NEXTEST_PROFILE: mutants`
    (as `weekly-adapters` does, and like it the job installs
    `cargo-nextest` beside `cargo-mutants`), an explicit `--timeout` (start at the
@@ -176,7 +182,10 @@ feature), into a new ticket.
    `weekly-adapters`: `timeout-minutes: 30`. If step 1 shows a shard
    losing its runner again, log `df -h` and `free -m` before and after
    the run in that shard and say what was found in the notes.
-3. **`weekly-result`.** A job that `needs: [weekly, weekly-adapters]`,
+3. **`weekly-result`.** A job that `needs: [weekly, weekly-adapters,
+   weekly-unmutated]`. If `weekly-unmutated` failed, it fails too and
+   leaves the open issue as it is: a mutant "caught" by a broken suite
+   says nothing. It runs under
    `if: ${{ !cancelled() && (github.event_name == 'schedule' ||
    github.event_name == 'workflow_dispatch') }}` (so a pull request's
    skipped weekly jobs never report), `permissions: issues: write` (only it),
@@ -212,7 +221,8 @@ feature), into a new ticket.
    `crates/xtask/src/eval.rs`, `crates/xtask/src/eval/*`,
    `crates/xtask/src/script.rs`, `crates/xtask/src/script/*`,
    `crates/xtask/src/skills.rs`, `crates/xtask/src/skills/*`,
-   `crates/xtask/src/main.rs`,
+   `crates/xtask/src/main.rs`, `scripts/setup-linux.sh` (the eval
+   container runs it),
    `.github/workflows/ci.yml` and `.github/workflows/changes.yml`: in
    the `case`, an arm for the eval runner's files sets `eval=true`, then
    an arm `crates/xtask/*` sets nothing, before the arm holding
@@ -266,6 +276,8 @@ feature), into a new ticket.
 - [ ] `weekly-result` opens a `mutants` issue for a fixture with a
       missed mutant, comments on an open one, and closes it for a run
       with none (the function's tests; one real run in the notes).
+- [ ] When `weekly-unmutated` fails, `weekly-result` fails and leaves
+      the open `mutants` issue unchanged (the function's tests).
 - [ ] A coverage run with a truncated `.profraw` in
       `target/llvm-cov-target/` passes with a warning naming the file
       (shown on the branch by a step that truncates one, then removed);
@@ -277,7 +289,8 @@ feature), into a new ticket.
       `crates/xtask/src/tickets.rs` skips `eval`; one that changes
       `templates/`, `evals/`, `crates/core/` or
       `crates/xtask/src/script.rs` runs it, and so does one that
-      changes only `crates/xtask/src/main.rs` (classifier tests).
+      changes only `crates/xtask/src/main.rs`, and one that changes only
+      `scripts/setup-linux.sh` (classifier tests).
 - [ ] `cargo xtask gates --fast` writes `target/gates/summary.md`, equal
       to the block it printed (a test of `run` or `summary`).
 - [ ] `cargo tree -p shuyi-cli -e normal` has no `addr2line`; with
