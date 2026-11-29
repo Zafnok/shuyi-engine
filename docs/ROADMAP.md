@@ -236,8 +236,8 @@ He set four tiers for the work (`tickets/README.md`, *Tiers*; a ticket's
 
 He unparked 181 tickets to tier 2 (*Parked*, below, says what still
 waits), and the comparison wrote 79 more, listed in 2924's completion
-notes. Three join the MVP: the one-command install (3562), and the MCP
-session's cost (3467, 3471).
+notes. Three join the MVP: the one-command install (3562, with `shuyi
+setup` split off as 3582), and the MCP session's cost (3467, 3471).
 
 ### The north star: a studio for games in one pane
 

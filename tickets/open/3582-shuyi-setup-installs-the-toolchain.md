@@ -1,0 +1,132 @@
+---
+id: "3582"
+title: "shuyi setup [--yes] installs what doctor finds missing (Rust, the linker, the system's libraries), and the install line ends with it"
+type: infra
+milestone: MVP
+tier: 1
+model: opus-5.5 / gpt-6.1-sol
+effort: high
+status: todo
+blocked_by: ["3562"]
+nick_input: none
+completed:
+---
+
+# 3582 — `shuyi setup` installs the toolchain
+
+## Context
+
+3562 put a prebuilt `shuyi` one line away (`site/static/install.sh` and
+`install.ps1`, the archives of `.github/workflows/binaries.yml`). It
+split `shuyi setup` off at its own **Split** line, since the PR was at
+2,171 counted lines with it and 1,059 without. Until this ticket, the
+install line ends with `shuyi doctor`, which says how to install each
+missing piece in prose, and the agent works out the commands from it.
+The blind race (3432) counts those minutes (`minutes_to_engine`).
+
+**From 3562 (done):** the code is written and tested, on the branch
+`t3582-shuyi-setup` (pushed with 3562's PR). Its last commit restores
+it on top of 3562's branch, so after 3562 merges:
+
+```bash
+git fetch origin
+git switch -c t3582-shuyi-setup origin/t3582-shuyi-setup
+git rebase --onto origin/main t3562-one-command-install
+```
+
+replays only that commit. What it holds:
+
+- `crates/cli/src/contract/doctor/install.rs`: each failed check that
+  isn't optional gets an `install` field on `doctor`'s `Check`, the one
+  command that installs it. Rust: rustup's installer with `-y` and the
+  working folder's `rust-toolchain.toml` channel (else `stable`); on
+  Windows `--default-host x86_64-pc-windows-gnu`. The web target:
+  `rustup target add`. Windows: MSYS2 through `winget`, then its
+  `pacman` (`-Sy --noconfirm --needed`), and `windres`/`objcopy` add
+  `C:\msys64\mingw64\bin` to the user's `PATH`. Linux: the game's
+  `scripts/setup-linux.sh` when the working folder has it, else one
+  `apt-get`/`dnf`/`pacman` line for every missing row (`linux::install_all`),
+  through `sudo` unless root. macOS: a new `xcode-tools` check
+  (`xcode-select -p`), whose command a person runs.
+- `crates/cli/src/contract/doctor/setup.rs`: `shuyi setup [--yes]`, in
+  `COMMANDS`, routed before the project is found. Without `--yes` it
+  lists the steps (one per command) and exits 3 when something is
+  missing; with `--yes` it takes the checks again before each step (the
+  host is unknown until Rust is there), runs the first command not run
+  yet in `sh -c` or PowerShell, puts rustup's or MSYS2's folder first on
+  the next checks' `PATH`, and checks the step's names again.
+- The schema's `install` field (`doctor.output.json`, no break: the
+  contract stays at 62, a new fingerprint line), `docs/contract.md`'s
+  `doctor` section, and a `setup (no Rust)` job in `binaries.yml`.
+- The docs as they were with `shuyi setup --yes` as the install line's
+  last line (`crates/xtask/src/install_lines.rs`'s third line, the five
+  pages, the scripts' last lines).
+
+**The Windows linker:** MSYS2's, not Visual Studio's Build Tools. A new
+game's `.cargo/config.toml` already names MSYS2's GCC, `doctor` checks
+it, and the Build Tools' installer asks for an administrator, which an
+agent can't click. The ticket asked to time both on a GitHub runner
+first, but `windows-latest` has both installed already, so a fresh
+install can't be timed there.
+
+## Nick input
+
+None. The binaries are unsigned with `SHA256SUMS` (Nick, 2026-11-28,
+`docs/decisions.md`, *the analysis of other engines*); this is the rest
+of that MVP ticket.
+
+## Scope
+
+**In:**
+- Rebase the branch, run its tests, and land it as above.
+- The install line's last line is `shuyi setup --yes`: `NEXT` in
+  `install_lines.rs` and the five pages it checks (the quick start,
+  Before you start, `site/llms-header.md`, the README,
+  `skills/shuyi-new-game/SKILL.md`), and both scripts' last lines.
+- The book's quick start says what setup installs on each system.
+- `docs/releasing.md`: the `setup (no Rust)` job.
+
+**Out (do not do):**
+- Installing Visual Studio's Build Tools.
+- A `--json` answer: `setup` is a command, not a contract operation.
+
+**Estimated size:** about 1,150 lines (code 600, tests 300, docs 250),
+as the branch measures.
+
+**Split:** past 1,200 lines, split off the macOS `xcode-tools` check
+into a new ticket.
+
+## Implementation steps
+
+1. Rebase the branch onto `main` and settle its conflicts.
+2. `cargo test -p shuyi-cli --lib doctor` and `cargo test --bin xtask
+   install_lines`; the schemas' tests (`crates/cli/tests/it/schemas.rs`).
+3. Push, and read `binaries.yml`'s run on the PR: `setup (no Rust)`
+   installs Rust on a runner with its Rust removed, and `doctor` passes.
+4. Docs, then `run-gates`.
+
+## Acceptance criteria
+
+- [ ] `shuyi setup` without `--yes` changes nothing and lists each
+      missing piece with its command.
+- [ ] On a Linux runner with no Rust, `shuyi setup --yes` installs it
+      and `doctor` then passes its Rust check (`binaries.yml`'s
+      `setup (no Rust)` job, on this PR).
+- [ ] `cargo xtask check-install` holds `shuyi setup --yes` as the
+      install line's last line on every page.
+- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
+- [ ] All gates in the `run-gates` skill pass.
+
+## Tests required
+
+- Unit: the host-to-OS mapping (`install::host_os`); each missing
+  check's command; the plan's steps, one per command; `--yes` on a fake
+  machine whose commands bring their programs (Rust first, then what its
+  host needs); a step that fixes nothing runs once; the macOS step is
+  left for a person.
+- Integration (CI): `binaries.yml`'s `setup (no Rust)` job.
+
+## Completion notes
+
+*(Filled in by the session that completes the ticket.)*
