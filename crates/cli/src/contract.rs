@@ -25,6 +25,7 @@
 //! | `doctor` | the toolchain: what is missing and how to install it | [`doctor`] |
 //! | `sfx <preset \| file>` | a sound effect from a preset or a `.sfx.ron` file: its text, length and peak; with `--out` its text written, with `--wav` the sound | [`sfx`] |
 //! | `explain [<code>]` | every problem code, or one code's page | [`explain`] |
+//! | `changes [--from <rev>] [--to <rev>] [--feed <file \| URL>]` | what changed in the engine since the game's pin (its `Cargo.lock`'s, or `--from`), from the engine's change feed: each entry's API lines, `Breaking:` and `Behaviour:` lines and migrations, with the call sites of each migration in the game's code | [`changes`] |
 //! | `docs <query>` | the engine's docs searched: Learn pages, skills, examples and problem codes, best first, and the "how do I" rows the query asks | [`docs`] |
 //! | `attach <host:port>` | a running debug build over the live link: steps played as a player's input, then its screens, frame, log and window's picture | [`attach`] |
 //!
@@ -46,6 +47,7 @@ pub mod add;
 pub mod attach;
 pub mod autobalance;
 pub mod bake;
+pub mod changes;
 pub mod check;
 pub mod cli;
 pub mod codes;
@@ -143,9 +145,11 @@ pub enum Op {
     Sfx,
     /// The engine's docs searched.
     Docs,
-    /// A crash report read. Last, so the variants before it keep their
-    /// places.
+    /// A crash report read.
     Crash,
+    /// What changed in the engine since the game's pin. Last, so the
+    /// variants before it keep their places.
+    Changes,
 }
 
 impl Op {
@@ -170,6 +174,7 @@ impl Op {
         Op::Sfx,
         Op::Explain,
         Op::Docs,
+        Op::Changes,
         Op::Attach,
     ];
 
@@ -207,6 +212,7 @@ impl Op {
             Op::Sfx => "sfx",
             Op::Explain => "explain",
             Op::Docs => "docs",
+            Op::Changes => "changes",
             Op::Attach => "attach",
             Op::Export => "export",
             Op::Start => "start",
@@ -495,6 +501,7 @@ pub fn op_schemas(op: Op, session: bool) -> [SchemaFile; 2] {
         (Op::Sfx, _) => pair::<sfx::SfxInput, sfx::SfxOutput>(op, name),
         (Op::Explain, _) => pair::<explain::ExplainInput, explain::ExplainOutput>(op, name),
         (Op::Docs, _) => pair::<docs::DocsInput, docs::DocsOutput>(op, name),
+        (Op::Changes, _) => pair::<changes::ChangesInput, changes::ChangesOutput>(op, name),
         (Op::Attach, _) => pair::<attach::AttachInput, attach::AttachOutput>(op, name),
         (Op::Export, _) => pair::<export::ExportInput, export::ExportResult>(op, name),
         (Op::Start, _) => pair::<StartInput, StartOutput>(op, name),
