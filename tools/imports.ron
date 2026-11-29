@@ -221,8 +221,8 @@
         ),
         (
             path: "shuyi::ui::tick",
-            in: ["examples/snake/src/screens.rs", "site/snippets/src/rules.rs"],
-            why: "the tick driver, which a tick game's one screen of play runs its steps through",
+            in: ["examples/snake/src/screens.rs", "examples/snake/src/rules.rs", "site/snippets/src/rules.rs"],
+            why: "the tick driver, which a tick game's one screen of play runs its steps through, and `ActionIds`, the id a step's input gives an action, which its rules read",
         ),
         (
             path: "shuyi::ui::frame_cap",
