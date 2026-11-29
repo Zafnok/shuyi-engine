@@ -62,15 +62,20 @@ fn cells(cells: usize) -> i32 {
 /// single line, the title in [`Highlight`](EngineColor::Highlight), the
 /// lines in [`Text`](EngineColor::Text) and the help in
 /// [`TextDim`](EngineColor::TextDim), each centered; the menu's own box
-/// centered under them. A box wider or taller than `buf` is cut at its
-/// edges.
+/// centered under them. A box wider than `buf` is cut at its edges; one
+/// taller shows the first lines that fit, so the menu and the help line
+/// stay on the console.
 fn paint<G: GameData>(ctx: &Ctx<G>, dialog: &Dialog<'_>, buf: &mut GlyphBuffer) {
     let c = |e| ctx.palette.engine(e);
     let bg = c(EngineColor::Panel);
     let widths = buf.widths().clone();
     let (menu_w, menu_h) = menu::size(ctx, dialog.menu);
-    let widest = dialog
-        .lines
+    // The rows the lines may take: the console's, less the border, the
+    // title, the blank under it, the menu and the help.
+    let room = i32::from(buf.height()) - 2 - 1 - 1 - menu_h - 1;
+    let fit = usize::try_from(room).unwrap_or(0);
+    let shown = &dialog.lines[..dialog.lines.len().min(fit)];
+    let widest = shown
         .iter()
         .map(|l| text_width(l, &widths))
         .chain([
@@ -81,7 +86,7 @@ fn paint<G: GameData>(ctx: &Ctx<G>, dialog: &Dialog<'_>, buf: &mut GlyphBuffer) 
         .chain([menu_w])
         .max()
         .unwrap_or(0);
-    let lines = cells(dialog.lines.len());
+    let lines = cells(shown.len());
     // The title, a blank and the lines if there are any, the menu, the help.
     let gap = i32::from(lines > 0);
     let inner = 1 + gap + lines + menu_h + 1;
@@ -93,7 +98,7 @@ fn paint<G: GameData>(ctx: &Ctx<G>, dialog: &Dialog<'_>, buf: &mut GlyphBuffer) 
     buf.draw_box(area, BoxStyle::Single, c(EngineColor::Border), bg);
     let top = y + 1;
     print_centered(buf, top, dialog.title, c(EngineColor::Highlight), bg);
-    for (row, line) in (top + 1 + gap..).zip(dialog.lines) {
+    for (row, line) in (top + 1 + gap..).zip(shown) {
         print_centered(buf, row, line, c(EngineColor::Text), bg);
     }
     let menu_y = top + 1 + gap + lines;

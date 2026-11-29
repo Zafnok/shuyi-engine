@@ -417,7 +417,7 @@ impl<G: GameData> Start<G> {
     /// ([`SystemEvent::FocusLost`]) while the screen named `screen` is on
     /// top (a game's stage) opens the engine's pause menu over it
     /// ([`PauseMenu`]), before the game's hook hears the event. Over any
-    /// other screen, nothing opens.
+    /// other screen, the pause menu itself included, nothing opens.
     ///
     /// [`PauseMenu`]: shuyi_ui::screens::run::PauseMenu
     #[must_use]
@@ -1244,7 +1244,9 @@ impl<G: GameData> App<G> {
                 let over = self.pause_over;
                 if let Some(game) = self.game_mut() {
                     game.forget_held_input();
-                    if over.is_some() && game.top_screen() == over {
+                    // Never over the pause menu itself, if a game names it.
+                    let top = game.top_screen();
+                    if over.is_some() && top == over && top != Some(PauseMenu::NAME) {
                         game.push(Box::new(PauseMenu::new()));
                     }
                 }

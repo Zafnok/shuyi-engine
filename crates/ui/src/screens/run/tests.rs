@@ -153,6 +153,40 @@ fn snapshot(screen: &dyn Screen<Toy>, c: &ToyCtx) -> String {
     buf.to_snapshot(&c.palette)
 }
 
+/// Ticket 3275's review: more lines than the console has rows for show
+/// the first that fit, and the menu and the help line stay on it.
+#[test]
+fn lines_past_the_consoles_rows_leave_the_menu_and_the_help_on_it() {
+    let c = ctx();
+    let mut over = died();
+    for n in 2..=16 {
+        over = over.with_line(Label::Text(format!("line {n}")));
+    }
+    let black = c.palette.engine(EngineColor::Background);
+    let mut buf = GlyphBuffer::with_spec(ConsoleSpec::text(50, 15), Cell::new(' ', black, black));
+    Screen::<Toy>::draw(&over, &c, &mut buf);
+    let rows: Vec<String> = (0..15)
+        .map(|y| {
+            (0..50)
+                .filter_map(|x| buf.get(x, y).map(|c| c.glyph))
+                .collect()
+        })
+        .collect();
+    let has = |text: &str| rows.iter().any(|row| row.contains(text));
+    for text in [
+        "Game over",
+        "Score 7",
+        "line 5",
+        "Play again",
+        "Back to the title",
+        "f choose",
+    ] {
+        assert!(has(text), "{text}: {rows:#?}");
+    }
+    assert!(!has("line 7"), "{rows:#?}");
+    assert!(rows[0].contains('┌') && rows[14].contains('┘'), "{rows:#?}");
+}
+
 #[test]
 fn the_views_as_plain_data() {
     let c = ctx();

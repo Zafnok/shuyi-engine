@@ -176,4 +176,11 @@ fn a_lost_focus_over_another_screen_opens_nothing() {
     let mut h = stage().with_pause_on_focus_lost("title");
     h.system(SystemEvent::FocusLost);
     assert_eq!(h.screens(), ["stage"]);
+    // Named itself, the pause menu never opens over a pause menu.
+    let mut h = stage().with_pause_on_focus_lost("pause");
+    h.act(Action::Cancel);
+    h.system(SystemEvent::FocusLost);
+    h.system(SystemEvent::FocusGained)
+        .system(SystemEvent::FocusLost);
+    assert_eq!(h.screens(), ["stage", "pause"]);
 }
