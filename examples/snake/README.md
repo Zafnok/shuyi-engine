@@ -7,11 +7,12 @@ moves one tile each time its timer fires, 7.5 tiles a second at first; the
 arrow keys turn it, two quick presses both count, and a turn back into its
 neck is ignored. It grows by one when it eats the food and scores a point,
 and every five points it moves a step sooner. A wall or its own body ends
-the run. A title, the board, a pause menu (Cancel) and a screen that says
-how the run ended (Confirm plays again).
+the run. A title, the board, and over it the engine's pause menu (Cancel)
+and end of a run (`shuyi::ui::screens::run`), which says how the run ended
+(Confirm plays again).
 
 Without focus the game pauses (`BasicGame::background`), and a run that
-loses it waits in the pause menu (`BasicGame::on_system`, on
+loses it waits in the pause menu (`BasicGame::pause_on_focus_lost`, on
 `SystemEvent::FocusLost`), as it does back from a suspend: the snake never
 moves while the player is elsewhere.
 
@@ -44,7 +45,7 @@ food, painted by the grid kit's glyph skin.
 | Path | What |
 | ---- | ---- |
 | `src/rules.rs`, `src/rules/tests.rs` | The rules, pure (no I/O, no clock, no float): the board, the snake, its turns, the food from the seeded RNG kept in the state, and the run's numbers (`Tuning`) |
-| `src/screens.rs` | The title, the board and its line of score and length, the pause menu, the end of a run; the board's scene and its look |
+| `src/screens.rs` | The title, the board and its line of score and length, what the end of a run says; the board's scene and its look |
 | `src/lib.rs` | The game on the short path: its files, its own part (the board and the numbers) and its 50 × 15 console |
 | `src/tools.rs`, `examples/tools.rs` | Its tools (`frame-png`, `lang-status`, and the tool contract's `check`, `run`, `scene`, `replay`), its look on a one-bit screen, and the tool program `shuyi` runs them in |
 | `src/main.rs` | The binary (the default `window` feature) |

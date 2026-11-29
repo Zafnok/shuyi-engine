@@ -185,9 +185,11 @@ Paused, the game isn't updated and shows its last frame until the player comes b
 the time away makes no steps. Muted, its music keeps its place in silence. `Background`
 is in `shuyi::ui::settings`, and in the prelude. A game on the short path, whose settings
 are `()`, says it on its `BasicGame`:
-`.background(Background::KEEP_RUNNING.paused())`. To do more when the window loses focus,
-such as opening its pause menu, it gives its `BasicGame` a hook for the system's events,
-`.on_system(hook)`, which hears `SystemEvent::FocusLost`.
+`.background(Background::KEEP_RUNNING.paused())`. To open the engine's pause menu when
+the window loses focus during a run, it names its stage:
+`.pause_on_focus_lost("stage")` (`Start::pause_on_focus_lost` off the short path). Over
+any other screen nothing opens. To do more, it gives its `BasicGame` a hook for the
+system's events, `.on_system(hook)`, which hears `SystemEvent::FocusLost`.
 
 ## Files the player keeps
 

@@ -98,11 +98,14 @@ None.
   it parsing. **Either order with 2383:** if 2383 is done, its talk
   screen's `talk.next` is one of the keys the engine's code names: give
   it its English here with the others. If not, nothing to do (2383 adds
-  it here once this is done, by its own clause). **Either order with
-  3275:** if 3275 is done, its overlays' keys (`pause.*`, `over.help`)
-  are among the keys the engine's code names: move their English here
-  from the `blank` template's `files/en.ron`. If not, nothing to do (3275
-  puts them here, by its own clause).
+  it here once this is done, by its own clause). **From 3275 (done):**
+  its overlays' keys (`pause.title`, `pause.resume`, `pause.quit`,
+  `pause.help`, `over.again`, `over.title`, `over.help`, the constants
+  of `shuyi_ui::screens::run`) are among the keys the engine's code
+  names: move their English here from the template's
+  `base/crates/game/files/en.ron` (and from `examples/snake/files/en.ron`
+  and `crates/ui/src/toy/en.ron`, where the game's own English is the
+  same).
 - **Beneath the game's English, in `shuyi_assets::lang`:**
   - `merged_english(engine: &BTreeMap<String, String>, game:
     BTreeMap<String, String>) -> BTreeMap<String, String>`: every key

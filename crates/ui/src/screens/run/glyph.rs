@@ -1,0 +1,104 @@
+//! The glyph look of the pause menu and the end of a run: a box in the
+//! middle of the console, cleared to the panel's color over whatever is
+//! below, with the title at its top, the lines under it, the menu
+//! ([`menu::glyph::paint`](crate::widgets::menu::glyph::paint), which
+//! records the rows' hit areas for the pointer) and the help line at its
+//! bottom. Everything about the look lives here; nothing here decides what
+//! the screens show. Another look is another `paint` of the same view.
+
+use super::view::{PauseMenuView, RunOverView};
+use crate::ctx::{Ctx, GameData};
+use crate::frame::color::EngineColor;
+use crate::frame::glyph_buffer::{BoxStyle, Cell, GlyphBuffer, Rect};
+use crate::prelude::*;
+use crate::screens::{center_x, print_centered, print_centered_styled};
+use crate::text::StyledText;
+use crate::widgets::MenuView;
+use crate::widgets::menu::glyph as menu;
+use shuyi_assets::lang::text_width;
+
+/// Cells between the box's border and the widest of what it holds, on
+/// each side, the border included.
+const MARGIN: i32 = 2;
+
+/// What a box holds, top to bottom: a title, lines of text (a blank one
+/// after the title when there are any), the menu and the help line.
+struct Dialog<'a> {
+    title: &'a str,
+    lines: &'a [String],
+    menu: &'a MenuView,
+    help: &'a StyledText,
+}
+
+/// Paints the pause menu's `view` over `buf`.
+pub fn paint_pause<G: GameData>(ctx: &Ctx<G>, view: &PauseMenuView, buf: &mut GlyphBuffer) {
+    let dialog = Dialog {
+        title: &view.title,
+        lines: &[],
+        menu: &view.menu,
+        help: &view.help,
+    };
+    paint(ctx, &dialog, buf);
+}
+
+/// Paints the end of a run's `view` over `buf`.
+pub fn paint_over<G: GameData>(ctx: &Ctx<G>, view: &RunOverView, buf: &mut GlyphBuffer) {
+    let dialog = Dialog {
+        title: &view.title,
+        lines: &view.lines,
+        menu: &view.menu,
+        help: &view.help,
+    };
+    paint(ctx, &dialog, buf);
+}
+
+/// Cells `cells` takes, as an `i32`.
+fn cells(cells: usize) -> i32 {
+    i32::try_from(cells).unwrap_or(i32::MAX)
+}
+
+/// Paints `dialog` in a box in the middle of `buf`: a
+/// [`Panel`](EngineColor::Panel) box with a [`Border`](EngineColor::Border)
+/// single line, the title in [`Highlight`](EngineColor::Highlight), the
+/// lines in [`Text`](EngineColor::Text) and the help in
+/// [`TextDim`](EngineColor::TextDim), each centered; the menu's own box
+/// centered under them. A box wider or taller than `buf` is cut at its
+/// edges.
+fn paint<G: GameData>(ctx: &Ctx<G>, dialog: &Dialog<'_>, buf: &mut GlyphBuffer) {
+    let c = |e| ctx.palette.engine(e);
+    let bg = c(EngineColor::Panel);
+    let widths = buf.widths().clone();
+    let (menu_w, menu_h) = menu::size(ctx, dialog.menu);
+    let widest = dialog
+        .lines
+        .iter()
+        .map(|l| text_width(l, &widths))
+        .chain([
+            text_width(dialog.title, &widths),
+            dialog.help.width(&widths),
+        ])
+        .map(cells)
+        .chain([menu_w])
+        .max()
+        .unwrap_or(0);
+    let lines = cells(dialog.lines.len());
+    // The title, a blank and the lines if there are any, the menu, the help.
+    let gap = i32::from(lines > 0);
+    let inner = 1 + gap + lines + menu_h + 1;
+    let (width, height) = (widest + 2 * MARGIN, inner + 2);
+    let x = (i32::from(buf.width()) - width) / 2;
+    let y = (i32::from(buf.height()) - height) / 2;
+    let area = Rect::new(x, y, width, height);
+    buf.fill_rect(area, Cell::new(' ', c(EngineColor::Text), bg));
+    buf.draw_box(area, BoxStyle::Single, c(EngineColor::Border), bg);
+    let top = y + 1;
+    print_centered(buf, top, dialog.title, c(EngineColor::Highlight), bg);
+    for (row, line) in (top + 1 + gap..).zip(dialog.lines) {
+        print_centered(buf, row, line, c(EngineColor::Text), bg);
+    }
+    let menu_y = top + 1 + gap + lines;
+    let menu_x = center_x(buf, usize::try_from(menu_w).unwrap_or(0));
+    menu::paint(ctx, dialog.menu, buf, menu_x, menu_y);
+    let dim = ctx.palette.text_colors_on(c(EngineColor::TextDim), bg);
+    print_centered_styled(buf, menu_y + menu_h, dialog.help, dim);
+}

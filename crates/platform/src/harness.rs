@@ -376,6 +376,15 @@ impl<G: GameData> Harness<G> {
         self
     }
 
+    /// Opens the engine's pause menu over the screen named `screen` when
+    /// the window loses focus with it on top ([`system`](Self::system)),
+    /// as [`Start::pause_on_focus_lost`] does on a device.
+    #[must_use]
+    pub fn with_pause_on_focus_lost(mut self, screen: &'static str) -> Self {
+        self.app.set_pause_on_focus_lost(screen);
+        self
+    }
+
     /// Makes `policy` what the game does without focus, in place of its
     /// settings' [`GameSettings::BACKGROUND`], as [`Start::background`]
     /// does on a device.
