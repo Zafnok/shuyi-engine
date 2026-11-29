@@ -156,16 +156,20 @@ case ":$PATH:" in
   *)
     # The files a new terminal of the user's shell reads: zsh's (macOS's
     # default); for bash, .bashrc (a terminal that isn't a login shell)
-    # and the login shell's .bash_profile, or .profile where there is no
-    # .bash_profile (making one would hide .profile); else .profile.
+    # and the login shell's file, the first of .bash_profile, .bash_login
+    # and .profile that is there, as bash reads them (making a new one
+    # would hide .profile); else .profile.
     case "${SHELL:-}" in
       */zsh) files="~/.zshrc" ;;
       */bash)
-        if [ -e "$HOME/.bash_profile" ]; then
-          files="~/.bashrc ~/.bash_profile"
-        else
-          files="~/.bashrc ~/.profile"
-        fi
+        login="~/.profile"
+        for candidate in .bash_profile .bash_login; do
+          if [ -r "$HOME/$candidate" ]; then
+            login="~/$candidate"
+            break
+          fi
+        done
+        files="~/.bashrc $login"
         ;;
       *) files="~/.profile" ;;
     esac
