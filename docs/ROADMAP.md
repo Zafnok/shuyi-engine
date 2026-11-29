@@ -229,7 +229,7 @@ These tickets, in order:
 | 2035 | cargo xtask golden --breaks: a changed or removed golden value fails CI's determinism job without a Breaking: line naming its table |
 | 3529 | Nick decides the project's legal stance: the EU Cyber Resilience Act, agent-written code, the starter code's license, the community files now, a trademark and the DCO |
 | 2847 | Agent-written code has a provenance policy, and a PR that adds license text outside a notice file fails |
-| 2842 | Every entry-point type has a tested example, and docs.rs shows every public feature |
+| 2842 (done) | Every entry-point type has a tested example, and docs.rs shows every public feature |
 | 2843 | The README is a front door, and the site has how-to pages and search |
 | 2786 | A cookbook of about 25 small tested examples, one task each, and shuyi-audio and shuyi-save skills in the pack |
 | 3551 | A release can't be tagged until Visions of Shuyi, pinned to that exact commit, has reported green and this repository's own CI passed on it: cargo xtask game-green reads both |
