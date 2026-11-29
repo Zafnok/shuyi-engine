@@ -327,7 +327,7 @@ fn opened(registry: &Formats, bytes: &[u8]) {
 
 /// `input` as a pack (its header, version, checksum and index: read whole
 /// with [`Pack::open`], and as [`pack::info`], [`Index::read`] and
-/// [`Raw::read`] read it), then as a plan for one ([`planned`]: written,
+/// [`Raw::read`] read it), then as a plan for one (`planned`: written,
 /// changed and opened), the stamp [`STAMP`]. Each file of a pack that opens
 /// goes through every format of [`registry`], alone at its own path, twice.
 ///

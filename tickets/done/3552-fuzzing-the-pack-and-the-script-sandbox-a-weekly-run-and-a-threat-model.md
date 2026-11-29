@@ -222,6 +222,9 @@ at `873b44ff`:
   run on the PR fuzzed its 60 seconds clean, then AddressSanitizer's own
   check at exit reported the engine's deliberate leaks (66 bytes) as a
   crash, which libFuzzer's `-detect_leaks=0` doesn't cover.
+- *Untrusted files* leaves out `a37e4176`'s sentence on the in-house
+  sound crates: `main`'s give-up check (ADR-0068) refuses a doc naming
+  them outside its footprint, and giving up would have to cut it.
 - *Untrusted files* is a `##` section before `## Fuzzing`, as this
   ticket says, not `a37e4176`'s `###` *Fuzzing* under it.
 - The `workflow_dispatch` run can only start once `fuzz.yml` with the

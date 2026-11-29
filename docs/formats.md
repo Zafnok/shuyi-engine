@@ -153,10 +153,7 @@ panic, a stack overflow or a hang.
   `crates/app/src/lib.rs`; `image` 0.24 with `png` 0.17), and sound bytes
   to quad-snd (`crates/app/src/audio.rs`; `audrey` with `lewton` and
   `hound`). For music, `crates/app/src/audio/native_music.rs` catches a
-  panic in quad-snd's `Sound::load`. `shuyi-sound` has the shared source
-  and decoder adapters, with property tests over damaged files and
-  `sound-parity`'s `decoder-refuses` cells; no game path uses them yet.
-  Ticket 3079 alone removes the reference backend;
+  panic in quad-snd's `Sound::load`;
 - the files `shuyi-ui` and `shuyi-core` read from storage:
   `Profiles::from_ron` (`crates/ui/src/profiles.rs`), the key bindings
   (`crates/ui/src/input/bindings.rs`) and `SaveHeader`
