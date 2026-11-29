@@ -305,7 +305,7 @@ agents* and the `shuyi-new-game` skill name it; 2523's ticket has a
   the answer and the feed name the field alike. `cargo xtask api-text
   --check` passes.
 
-Size: 1,985 counted lines, the op, its wiring into every list of ops and
+Size: 2,040 counted lines, the op, its wiring into every list of ops and
 the MCP server, and its tests can't land apart (a half-wired op fails the
 contract's and the MCP server's list tests); the template's workflow, the
 ticket's Split, is 3467.
