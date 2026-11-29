@@ -40,3 +40,6 @@ and its workflows' artifacts, are anyone's.
   for a public one. A release's dry run builds without uploading, and
   warns and builds on the public files without the key.
 - `cargo shuyi run --watch` watches `private/files/` too.
+- `cargo shuyi check-leaks`, which CI runs, fails on a tracked file that
+  quotes a line of the private scripts or a row of the private maps. It
+  names places only, never the text. Run it with the other gates.
