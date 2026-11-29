@@ -288,7 +288,11 @@ fn now_ms() -> u64 {
     }
     #[cfg(target_arch = "wasm32")]
     {
-        shuyi_platform::Millis::from_secs_f64(macroquad::miniquad::date::now()).0
+        // A stamp of the wall time, not a frame clock: the system's time is
+        // the one meant here.
+        #[allow(clippy::disallowed_methods)]
+        let now = macroquad::miniquad::date::now();
+        shuyi_platform::Millis::from_secs_f64(now).0
     }
 }
 
