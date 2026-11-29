@@ -1585,13 +1585,59 @@ A **session** keeps one game running headless between calls:
 | Tool | Input | Does |
 | ---- | ----- | ---- |
 | `start` | `project`, `start` (the game's start options), or `session` (`file`, `any_stamp`) in their place | builds the game's tool program and starts its game; the answer lists the options it offers. From a [session record](#session-records), the game is on the frame it stopped on, and `reset` plays the record again. A game already running is stopped |
-| `step` | `script`, `frames` | plays the script, then idle frames; answers as `run` does, for everything since the start. A script naming an action the game can't press is refused (`SH0001`), and the game keeps running |
-| `scene` | `path` (a JSON Pointer), `shape` (false) | the scene on screen now, and the log, as `scene` answers; `path` answers one value of its data instead, and `shape` its data's JSON Schema ([The scene's data](#the-scenes-data)) |
-| `frame_png` | `scale` (1 to 8), `every` (seconds), `count` (1 to 64), `columns` | a picture of the frame now, as an image, with its size. With `every` and `count`, frames over time: one sheet of `count` frames, the first now and then one every `every` seconds (whole frames, `every` × (`count` − 1) at most 2 000), `columns` in a row, each under its time since the first (`+50ms`); `cells` gives each one's `millis`, `frame` and `top_screen`. The session runs `every` idle frames between two and stays after the last |
-| `events` | nothing | what happened since the start, the sounds, and the sounds the game added and hasn't removed (`sounds_added`, as `run`'s) |
+| `step` | `script`, `frames`, `answer` (`all`), `expect` | plays the script, then idle frames; answers as `run` does, for everything since the start, or with `answer: "new"` only what is new ([What is new](#what-is-new-since-the-last-answer)). A script naming an action the game can't press is refused (`SH0001`), and the game keeps running |
+| `scene` | `path` (a JSON Pointer), `shape` (false), `answer` (`all`) | the scene on screen now, and the log, as `scene` answers; `path` answers one value of its data instead, and `shape` its data's JSON Schema ([The scene's data](#the-scenes-data)) |
+| `frame_png` | `scale` (1 to 8), `every` (seconds), `count` (1 to 64), `columns`, `expect` | a picture of the frame now, as an image, with its size. With `every` and `count`, frames over time: one sheet of `count` frames, the first now and then one every `every` seconds (whole frames, `every` × (`count` − 1) at most 2 000), `columns` in a row, each under its time since the first (`+50ms`); `cells` gives each one's `millis`, `frame` and `top_screen`. The session runs `every` idle frames between two and stays after the last |
+| `events` | `answer` (`all`) | what happened since the start, the sounds, and the sounds the game added and hasn't removed (`sounds_added`, as `run`'s) |
 | `perf` | `since` (0), `max` (120, 1 to 600), `snapshot` (false), `diff_from` | the frames' records numbered `since` or more, at most `max`: `records`, `next` (the `since` of the next read), `dropped`, and the `summary` of the records answered; with `snapshot`, a heap snapshot taken now, `snapshot`; with `diff_from`, a kept snapshot's frame, the `diff` from it; and `kept`, the frames of the snapshots the session keeps ([Perf traces](#perf-traces)) |
 | `reset` | nothing | the game started again as `start` started it |
 | `stop` | nothing | the game stopped |
+
+#### What is new since the last answer
+
+Every session answer but `stop`'s has `run` and `new_problems` in its
+`result` (ticket 3467):
+
+- **`run`** rises by one at each `start` and `reset` (the server counts,
+  over the link too). With `frames`, it is the revision of what the
+  answer read.
+- **`new_problems`** counts the log's `warn` and `error` lines since the
+  last answer that carried the log (`step` and `scene`, whatever their
+  `answer`), and `limits` names the first when it is over 0: an agent
+  hears of a problem without reading the log.
+
+**`answer: "new"`** on `step`, `scene` and `events` (`"all"` by default,
+the answers as before) answers only what is new since the last answer
+that carried it. Each kind has its own cursor: the events (the frames'
+ones and the game's own apart), the sounds, the dropped plays and the
+log's lines answered. Every answer that carries a kind moves its cursor,
+an `all` one too; `start` and `reset` set them back, so the first `new`
+answer after one carries everything.
+
+- `events`, `sounds`, `dropped` and `log` hold the ones after the
+  cursor, and `since` says the frames at the last answer that carried
+  them (for `step`, the earlier of the events' and the log's).
+- The scene, beside the last one an answer carried (`step`'s or
+  `scene`'s): left out with `scene_unchanged: true` when its screen,
+  kind, text and data are the same; otherwise the whole `scene` (`null`
+  when none is open). `scene` with `path` or `shape` answers what it
+  did. (The changes alone, as an RFC 6902 patch, are ticket 3723.)
+- `step`'s `frame` is empty with `frame_unchanged: true` when it is the
+  last `step` answer's, and its `modules` are empty (an `all` answer
+  lists them).
+
+Over the link, `answer: "new"` changes only the log: the link carries
+no scene or events.
+
+**`expect: { run, frame }`** (either, or both) on `step` and
+`frame_png` is refused with `SH0009` when the session's `run` or frames
+differ, naming both, and nothing plays: a plan made from one answer
+never plays on a game that a `reset`, a second `start` or another call
+moved. The server checks `run`, the game's tool program the frame. The
+server the client talks to counts the runs, of a session that another
+workspace's server runs too, and sends that server the call without
+`expect.run`. Over the link only `run` is checked: the build runs on in
+its window, its frame moving between any two calls.
 
 **A session over the link.** `start` with `link` (`{ "address":
 "127.0.0.1:7357", "token": "…" }`, from the build's log line) attaches

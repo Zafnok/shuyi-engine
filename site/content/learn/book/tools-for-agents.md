@@ -161,6 +161,15 @@ look, and press another, as you would:
 Call `start` again after changing the game's code. With `link`, `start` attaches the session to a debug
 build running in its window instead, and `frame_png` then gives the real window's picture.
 
+An agent pays for every word it reads, so it steps with `answer: "new"`: each answer then holds
+only what happened since the last one: the events, sounds and log lines after it, and the scene and
+the frame only when they changed (`scene_unchanged` and `frame_unchanged` say when they didn't).
+Every answer says `run`, which goes up at each `start` and `reset`, and `frames`; a `step` with
+`expect: { "run": 2, "frame": 14 }` from the answer the agent planned on plays nothing if the game
+has moved since, and answers `SH0009`. And every answer counts `new_problems`, the warnings and
+errors the log gained since the last answer that read it, naming the first in its limits, so a
+problem is heard of without reading the log.
+
 The server tells the agent to call `docs` before it guesses a name.
 
 Before it makes a game, an agent asks its person what the game is. `cargo shuyi new <dir> --questions

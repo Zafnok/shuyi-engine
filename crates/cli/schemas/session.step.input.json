@@ -4,6 +4,23 @@
   "description": "What `step` plays.",
   "type": "object",
   "properties": {
+    "answer": {
+      "description": "`new`: only what is new since the last answer (`StepOutput`); `all`\n(the default): everything since the start, as `run` answers.",
+      "$ref": "#/$defs/Answering",
+      "default": "all"
+    },
+    "expect": {
+      "description": "Play only if the session is still on this run and frame.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Expect"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
     "frames": {
       "description": "Frames to run after the script with no input.",
       "type": "integer",
@@ -21,6 +38,48 @@
   },
   "additionalProperties": false,
   "$defs": {
+    "Answering": {
+      "description": "What a session answer holds: everything since the start, or only what\nis new since the last answer that carried it.",
+      "oneOf": [
+        {
+          "description": "Everything since the start, as the answers always held.",
+          "type": "string",
+          "const": "all"
+        },
+        {
+          "description": "Only what is new: the events, sounds and log lines since the last\nanswer that carried them; the scene and the frame marked unchanged\nwhen they are the last ones carried; no modules.",
+          "type": "string",
+          "const": "new"
+        }
+      ]
+    },
+    "Expect": {
+      "description": "What a session's call expects the session to be on, from the last\nanswer read: refused, with nothing played, when it moved since.",
+      "type": "object",
+      "properties": {
+        "frame": {
+          "description": "The frames run, as an answer gave them.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "default": null,
+          "minimum": 0
+        },
+        "run": {
+          "description": "The session's `run`, as an answer gave it: a `start` or a `reset`\nsince moved it on.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "default": null,
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
     "Script": {
       "description": "Steps played in order.",
       "type": "object",

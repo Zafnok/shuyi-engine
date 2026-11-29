@@ -33,6 +33,18 @@
       "format": "float",
       "default": null
     },
+    "expect": {
+      "description": "Paint only if the session is still on this run and frame.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Expect"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
     "scale": {
       "description": "Pixels per console pixel, 1 to 8; the game's choice if none.",
       "type": [
@@ -44,5 +56,34 @@
       "minimum": 0
     }
   },
-  "additionalProperties": false
+  "additionalProperties": false,
+  "$defs": {
+    "Expect": {
+      "description": "What a session's call expects the session to be on, from the last\nanswer read: refused, with nothing played, when it moved since.",
+      "type": "object",
+      "properties": {
+        "frame": {
+          "description": "The frames run, as an answer gave them.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "default": null,
+          "minimum": 0
+        },
+        "run": {
+          "description": "The session's `run`, as an answer gave it: a `start` or a `reset`\nsince moved it on.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "default": null,
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    }
+  }
 }
