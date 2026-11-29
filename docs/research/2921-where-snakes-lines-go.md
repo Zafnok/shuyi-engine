@@ -23,7 +23,8 @@ and names the engine change that takes each of the others.
   glue. Over `blank`, without 2787's part, about 510. Today an author
   writes about 898 over `blank`.
 - **Box-pushing** (the tutorial's last step, over `blank`): 971 today,
-  about **926** once 3255, 3273 and 3274 land (2298, done, took none:
+  about **926** once 3255 and 3274 land (3273, done, took it to 960;
+  2298, done, took none:
   its `level.rs` reads one kind at a time), less what 3465 takes
   of its tools. **Tic-tac-toe** (over the grid template): no target; none
   of the groups is in its own lines (see *The other references*).

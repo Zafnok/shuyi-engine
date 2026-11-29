@@ -146,4 +146,4 @@ Skills: `skills/shuyi-stage-grid/SKILL.md` names `TerrainNames` and `TerrainLook
 
 Guides: none, no direction, module or move is added.
 
-Follow-ups: none
+Follow-ups: 2875 (two findings of CodeRabbit's review of #724, in tutorial code this PR didn't change)
