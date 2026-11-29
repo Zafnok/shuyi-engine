@@ -100,6 +100,15 @@ window. Always include these seven:
   2026-11-25 had to be asked for, and found second homes missed after
   tickets 2203, 2225, 2234, 3424 and 3425.
 
+- recurrences: each bug the window fixed, searched in `tickets/done`
+  and `git log` for an earlier fix of the same problem or its class.
+  It reports each that came back, why the first fix didn't hold, and
+  whether the new fix's `Guard:` line names a check over the whole
+  class or only the new instance. A guard that covers one instance of
+  a class with more becomes a proposed ticket. Why: the survey of
+  2026-11-28 (ticket 3561) found about twenty problems fixed more than
+  once, and no retro had looked for them.
+
 Add 4–6 themes from the clusters you saw in the titles. Past ones:
 text and i18n, assets and packs, the book and its playground, new-game
 repositories and releases, sound and the platform backend, and the

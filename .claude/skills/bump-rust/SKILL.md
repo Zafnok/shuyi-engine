@@ -70,6 +70,17 @@ every `rust-version` follow it, and `cargo xtask check-toolchain`
    this run checks that the GNU link still works. The no-std build and the
    web build are part of it. A session that can't run on the GNU host says
    so in the PR, and the PR waits for that run.
+   Then check the code that reads cargo's own folders, which no
+   release note covers, against a real build of the new pin. That code
+   is `crates/cli/src/mcp/aside.rs` (the twin moved aside) and
+   `crates/cli/src/worktrees/` (`layout.rs`, `seed.rs`, `trim/`). Build a
+   game, `start` its MCP session, and then build again while the
+   session is running: the build must relink with no "Access is
+   denied" and no warning from `move_aside` that a twin is missing. Run
+   `cargo xtask trim-targets --dry-run` and check that it names this
+   worktree as built. Until ticket 3564 makes this a test, this run is
+   the check. Why: Rust 1.100 moved cargo to the build-dir layout and
+   broke all three readers without a test failing (3420, 3457, 3461).
 5. **Tell the game, for a new minor.** The PR body says: "The game needs
    Rust X.Y at its next pin bump." Write the game ticket that moves the
    game's `rust-toolchain.toml` (and its `rust-version`) in that pin bump,

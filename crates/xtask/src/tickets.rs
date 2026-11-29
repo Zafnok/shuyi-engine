@@ -23,7 +23,8 @@
 //! and fails when its body names a `game#NNNN` and no `Game:` line says which
 //! game PR or ticket adopts it. It also fails when its completion notes
 //! have no `Follow-ups:` line naming the tickets it leaves, or saying
-//! `Follow-ups: none` (ticket 3549).
+//! `Follow-ups: none` (ticket 3549), and, for a `bug`, when no `Guard:`
+//! line names what fails if the problem comes back (ticket 3561, `guard`).
 //!
 //! An open `feature` or `infra` ticket of effort `high` or above has an
 //! estimate of its size, and past 1,000 lines a split point; the PR's done
@@ -36,6 +37,7 @@ use std::process::Command;
 
 use serde_norway::Value;
 
+mod guard;
 mod pr;
 mod size;
 pub use pr::{Pr, PrKind};
@@ -96,7 +98,7 @@ struct TicketFields {
     status: Option<String>,
     completed: Option<String>,
     /// `type` and `effort`: whether an open ticket needs an estimate
-    /// (ticket 2053).
+    /// (ticket 2053), and whether a done one needs a `Guard:` line (3561).
     kind: Option<String>,
     effort: Option<String>,
     blocked_by: Option<Vec<String>>,
@@ -225,6 +227,7 @@ pub fn run(repo_root: &Path, pr: Option<Pr>, base: Option<&str>, game: &GameSour
                     report.warnings.extend(check_prose_follow_ups(done, &known));
                     report.errors.extend(check_follow_ups_line(done, &known));
                     report.errors.extend(check_game_adopter(done));
+                    report.errors.extend(guard::check_guard_line(done));
                     if let Err(e) = size_line(&done.fields.body) {
                         report.errors.push(format!("{}: {e}", done.display_path));
                     }
