@@ -6,7 +6,7 @@
 [blank] base
 83704d78ca4c46ba .cargo/config.toml
 6fb8a5f8aaaea98a .devcontainer/devcontainer.json
-ccb09fcd68a93cb9 .github/workflows/ci.yml
+4df4c1b2eee70c80 .github/workflows/ci.yml
 0b7759cf3680c5d7 .github/workflows/export.yml
 2d0a7246dc0e7b2c .github/workflows/release.yml
 7798fc67608aa8a1 .gitignore
@@ -45,7 +45,7 @@ c3c371288a292ea9 shuyi.ron
 [grid] base, stage-top-down-grid
 83704d78ca4c46ba .cargo/config.toml
 6fb8a5f8aaaea98a .devcontainer/devcontainer.json
-ccb09fcd68a93cb9 .github/workflows/ci.yml
+4df4c1b2eee70c80 .github/workflows/ci.yml
 0b7759cf3680c5d7 .github/workflows/export.yml
 76f61b855c33dfa7 .github/workflows/playtest.yml
 2d0a7246dc0e7b2c .github/workflows/release.yml
@@ -96,11 +96,11 @@ bc1bd62c158563b5 scripts/setup-linux.sh
 83704d78ca4c46ba .cargo/config.toml
 6fb8a5f8aaaea98a .devcontainer/devcontainer.json
 f40f9293286d0c58 .github/actions/private-files/action.yml
-ccb09fcd68a93cb9 .github/workflows/ci.yml
+4df4c1b2eee70c80 .github/workflows/ci.yml
 0b7759cf3680c5d7 .github/workflows/export.yml
 2d0a7246dc0e7b2c .github/workflows/release.yml
 49ee40e211c25cec .gitignore
-2b015039e88abbe9 AGENTS.md
+7df7138de8b52e9f AGENTS.md
 affd7179f0813dc2 CLAUDE.md
 1741fe660ef71f1d Cargo.toml
 484e9ac9d524680f README.md

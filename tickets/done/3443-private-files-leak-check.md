@@ -1,14 +1,14 @@
 ---
 id: "3443"
-title: "shuyi check-leaks: no public file quotes a private script line or map row, and no job with the private files caches target/ or uploads them"
+title: "shuyi check-leaks: no public file quotes a private script line or map row"
 type: feature
 milestone: After MVP
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: todo
+status: done
 blocked_by: []
 nick_input: none
-completed:
+completed: 2026-11-28
 ---
 
 # 3443 — A leak check for a game's private files
@@ -86,10 +86,13 @@ None.
   - `short` (4);
   - `row` (12);
   - `unsearched` (path prefixes, default `["tickets/"]`);
-  - `uploads` (the allowed `(workflow, job, artifact)` triples).
+  - these four only. **From the split:** `uploads` (the allowed
+    `(workflow, job, artifact)` triples) and `action` (the private files'
+    action) are 3467's, with the workflow half.
 - The tracked files come from `git ls-files`. The private lines are read
-  through the engine's own `.dlg` and `.map` readers from the layers
-  the project already names.
+  through the engine's own `.dlg` and `.map` readers from every file
+  under the checkout's `folders` (`private_assets.folders`), which the
+  project already names; a public file is never a source.
 - The template's `ci.yml` (private-files part) runs it.
 - The `shuyi-private-files` skill's §6 names the check.
 - **The API is additive.** It adds a new command and a new optional
@@ -126,25 +129,24 @@ allow list) into a new ticket.
 
 ## Acceptance criteria
 
-- [ ] A fixture project whose public `README.md` holds 7 words of a
+- [x] A fixture project whose public `README.md` holds 7 words of a
       private `.dlg` line fails, naming the README's line and the
       source's file:line, and its output contains none of the words.
-- [ ] A line wrapped over two lines of a snapshot is still found. A
+- [x] A line wrapped over two lines of a snapshot is still found. A
       common 6-word phrase is not.
-- [ ] A `.map` row of 12 characters and three tile kinds is found. A
+- [x] A `.map` row of 12 characters and three tile kinds is found. A
       row of one repeated tile is not.
-- [ ] A workflow job with the private files' action and a
-      `Swatinem/rust-cache` step without `cache-targets: false` fails.
-      The same job with it passes, with `save-if: false` instead passes,
-      with `save-if` set to an expression or `true` fails, and an allowed
-      upload passes.
-- [ ] A project without `private_assets` says the check has nothing to
+- [x] The workflow job's criterion (a `Swatinem/rust-cache` step without
+      `cache-targets: false` fails; with it, or with `save-if: false`,
+      passes; `save-if` an expression or `true` fails; an allowed upload
+      passes) moved to 3467 with the workflow half, at the **Split:**.
+- [x] A project without `private_assets` says the check has nothing to
       do and passes.
-- [ ] The book's chapter is updated (2802), or the completion notes
+- [x] The book's chapter is updated (2802), or the completion notes
       have a `Book:` line saying why not.
-- [ ] The skill pack (`skills/`) is updated (`shuyi-private-files` §6),
+- [x] The skill pack (`skills/`) is updated (`shuyi-private-files` §6),
       or the completion notes have a `Skills:` line saying why not.
-- [ ] All gates in the `run-gates` skill pass.
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -155,5 +157,63 @@ allow list) into a new ticket.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done,
-deviations, follow-up tickets created, notes for Nick.)*
+**Done.** `shuyi check-leaks` (`crates/cli/src/check_leaks.rs`), wired
+in `crates/cli/src/lib.rs` beside `check-keys` and `check-text`, with its
+usage line. On a project without `private_assets` it says there is
+nothing to do and passes. Otherwise it reads every `.dlg` and `.map` file
+under the private checkout's folders and searches every tracked file
+(`git ls-files`, less `tickets/` and the checkout, a `README.md` always)
+for a run of `phrase` words of a line, a whole short line of `short`
+words or more as written, and a map row of `row` characters with three
+kinds of tile. It names each quote as `<file>:<line> quotes
+<source>:<line>`, never the text. Its rules are `private_assets.leaks`
+(`Leaks`, `#[non_exhaustive]`, every field defaulted). The template's
+`ci.yml` runs it in a game with private files. The game's cases are
+ported (`crates/cli/src/check_leaks/tests.rs`), with an integration test
+of the binary on a temporary git repository with a private checkout
+(`crates/cli/tests/it/leaks.rs`).
+
+**Deviations:**
+
+- **Split at the Split: point.** With both halves the PR was 1,427
+  counted lines. The workflow half (its reader, its allow list, and the
+  settings `uploads` and `action`) is ticket 3467; this PR is 877 lines.
+  The written workflow half, with its tests and the template's allowed
+  upload, is kept on the local branch `t3467-check-leaks-workflow-half`
+  (commit `00725810`) for 3467 to start from. Its acceptance criterion
+  moved with it.
+- **The sources are every script and map under the checkout's folders**
+  (`private_assets.folders`), not the private checkout laid over the
+  public files: a public file is never a source (a public placeholder
+  the checkout doesn't replace isn't private, and would quote itself),
+  and a private file no build reads (a draft in `docs/`) still is. The
+  game's own check read the public layer too.
+- **The engine's readers:** scripts go through `parse_dlg`, with a
+  directive type that takes any game's `@name`, so a game's own
+  directives don't stop it; their lines are found by the steps' places
+  (`Lines`). Maps are read by their format's separator
+  (`grid_map::header_lines`), not `grid_map::parse`, which needs the
+  game's terrains and feature type.
+
+Follow-ups: 3467
+
+Game: game#1400 (the game's PR moving the pin past this ticket deletes
+`crates/xtask/src/leaks.rs` and `content_layer.rs`, keeps
+`workflow_guard.rs` until 3467, and runs `cargo shuyi check-leaks`; its
+`shuyi.ron` needs no `leaks` part for the defaults it has today).
+
+No break: `PrivateAssets` is `#[non_exhaustive]`, and its new field
+`leaks` has a default. Searched: `gh search code --repo
+Zafnok/visions-of-shuyi 'PrivateAssets'` (no hit: the game builds none),
+and the game's `shuyi.ron` has no `leaks` key.
+
+Behaviour: shuyi-cli: a game made from the template with private files
+runs `cargo shuyi check-leaks` in its CI (`ci.yml`'s gates job), which
+fails on a tracked file quoting a line of its private scripts or a row
+of its private maps.
+
+Book: the quick start's private-files paragraph names the check.
+
+Skills: `shuyi-private-files` §6 names the check, its rules and its
+settings, and `save-if: false` beside `cache-targets: false`;
+`shuyi-gates` says a game with private files runs it.

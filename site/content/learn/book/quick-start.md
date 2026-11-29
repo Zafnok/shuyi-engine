@@ -144,6 +144,9 @@ file in place of the public one at its path. Without access, the game still buil
 and runs on its public files. The game's `AGENTS.md` says the rest, and its
 `shuyi-private-files` skill the steps of a change to them: a pull request in the
 private repository first, then one in the game's moving the commit it builds with.
+`cargo shuyi check-leaks`, which the game's CI runs, fails on a public file that
+quotes a line of the private scripts or a row of the private maps, naming the
+places but never the text.
 
 On Linux, run the setup script the game came with before its first build. It
 installs the C linker, `pkg-config`, the system libraries the window and sound
