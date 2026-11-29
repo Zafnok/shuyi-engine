@@ -127,8 +127,18 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          # The commit plan checked out and named, for every job.
-          ref: ${{ needs.plan.outputs.sha }}
+          # As plan checks out: never a job's output (CodeQL's cache
+          # poisoning query), then held to the commit plan read.
+          ref: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || '' }}
+      - name: The commit plan read
+        shell: bash
+        env:
+          PLANNED: ${{ needs.plan.outputs.sha }}
+        run: |
+          if [ "$(git rev-parse HEAD)" != "$PLANNED" ]; then
+            echo "::error::checked out $(git rev-parse HEAD), but plan read $PLANNED: did the tag move?"
+            exit 1
+          fi
       - name: Set up Rust
         run: |
           rustup show
@@ -238,8 +248,18 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          # The commit plan checked out and named, for every job.
-          ref: ${{ needs.plan.outputs.sha }}
+          # As plan checks out: never a job's output (CodeQL's cache
+          # poisoning query), then held to the commit plan read.
+          ref: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || '' }}
+      - name: The commit plan read
+        shell: bash
+        env:
+          PLANNED: ${{ needs.plan.outputs.sha }}
+        run: |
+          if [ "$(git rev-parse HEAD)" != "$PLANNED" ]; then
+            echo "::error::checked out $(git rev-parse HEAD), but plan read $PLANNED: did the tag move?"
+            exit 1
+          fi
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: release-files

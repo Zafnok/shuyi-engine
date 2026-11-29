@@ -215,39 +215,59 @@ pub fn workflow(text: &str) -> Vec<String> {
     errors
 }
 
-/// The `ref` `plan`'s checkout takes: the caller's tag as a tag, since a
+/// The `ref` every checkout takes: the caller's tag as a tag, since a
 /// branch of the same name is taken first otherwise, else the run's own.
-pub const PLAN_REF: &str = "${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || '' }}";
+/// Never a job's output: one choosing the code a job runs is what CodeQL's
+/// cache poisoning query refuses.
+pub const CHECKOUT_REF: &str = "${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || '' }}";
 
-/// The `ref` every other job's checkout takes: the commit `plan` read.
-pub const LATER_REF: &str = "${{ needs.plan.outputs.sha }}";
+/// What a job after `plan` compares its checkout's commit with, so that
+/// every job builds and tests the one commit (a tag moved since fails).
+pub const PLANNED: &str = "${{ needs.plan.outputs.sha }}";
 
-/// The errors of the job `name`'s checkouts: `plan`'s at [`PLAN_REF`], any
-/// other's at [`LATER_REF`], so every job builds and tests one commit.
+/// The errors of the job `name`'s checkouts: each at [`CHECKOUT_REF`],
+/// and in a job other than `plan`, a step that holds it to [`PLANNED`].
 fn checkouts(name: &str, job: &serde_norway::Value) -> Vec<String> {
-    let want = if name == "plan" { PLAN_REF } else { LATER_REF };
-    job.get("steps")
+    let steps: Vec<&serde_norway::Value> = job
+        .get("steps")
         .and_then(serde_norway::Value::as_sequence)
         .into_iter()
         .flatten()
+        .collect();
+    let checkouts: Vec<&&serde_norway::Value> = steps
+        .iter()
         .filter(|step| {
             step.get("uses")
                 .and_then(serde_norway::Value::as_str)
                 .is_some_and(|uses| uses.starts_with("actions/checkout@"))
         })
+        .collect();
+    let mut errors: Vec<String> = checkouts
+        .iter()
         .filter_map(|step| {
             let found = step
                 .get("with")
                 .and_then(|with| with.get("ref"))
                 .and_then(serde_norway::Value::as_str);
-            (found != Some(want)).then(|| {
+            (found != Some(CHECKOUT_REF)).then(|| {
                 format!(
-                    "{WORKFLOW}: the job `{name}` checks out `{}`, not `{want}`",
+                    "{WORKFLOW}: the job `{name}` checks out `{}`, not `{CHECKOUT_REF}`",
                     found.unwrap_or("its default ref")
                 )
             })
         })
-        .collect()
+        .collect();
+    let held = steps.iter().any(|step| {
+        step.get("env")
+            .and_then(serde_norway::Value::as_mapping)
+            .is_some_and(|env| env.values().any(|v| v.as_str() == Some(PLANNED)))
+    });
+    if name != "plan" && !checkouts.is_empty() && !held {
+        errors.push(format!(
+            "{WORKFLOW}: the job `{name}` checks out without comparing its commit with `{PLANNED}`"
+        ));
+    }
+    errors
 }
 
 #[cfg(test)]
@@ -359,32 +379,57 @@ mod tests {
     }
 
     #[test]
-    fn every_job_checks_out_the_commit_plan_read_from_the_tag() {
-        let checkout = |reference: &str| {
+    fn every_job_checks_out_the_tag_and_holds_it_to_plans_commit() {
+        let job = |name: &str, reference: &str, held: bool| {
+            let hold = if held {
+                format!("      - run: test\n        env:\n          PLANNED: \"{PLANNED}\"\n")
+            } else {
+                String::new()
+            };
             format!(
-                "    steps:\n      - uses: actions/checkout@abc\n        with:\n          \
-                 ref: \"{reference}\"\n"
+                "  {name}:\n    permissions:\n      contents: read\n    steps:\n      \
+                 - uses: actions/checkout@abc\n        with:\n          ref: \"{reference}\"\n{hold}"
             )
         };
         let with = |plan: &str, build: &str| {
             format!(
                 "on:\n  push:\n    tags: [\"v*\"]\n  workflow_call:\n  workflow_dispatch:\n\
-                 permissions: {{}}\njobs:\n  plan:\n    permissions:\n      contents: read\n{}\
-                 \x20 build:\n    permissions:\n      contents: read\n{}\
-                 \x20 release:\n    permissions:\n      contents: write\n",
-                checkout(plan),
-                checkout(build)
+                 permissions: {{}}\njobs:\n{plan}{build}\
+                 \x20 release:\n    permissions:\n      contents: write\n"
             )
         };
-        assert_eq!(workflow(&with(PLAN_REF, LATER_REF)), Vec::<String>::new());
+        let good = with(
+            &job("plan", CHECKOUT_REF, false),
+            &job("build", CHECKOUT_REF, true),
+        );
+        assert_eq!(workflow(&good), Vec::<String>::new());
         // The bare tag: a branch of the same name would be checked out.
+        let bare = with(
+            &job("plan", "${{ inputs.tag }}", false),
+            &job("build", CHECKOUT_REF, true),
+        );
         assert_eq!(
-            workflow(&with("${{ inputs.tag }}", LATER_REF)),
+            workflow(&bare),
             [format!(
-                "{WORKFLOW}: the job `plan` checks out `${{{{ inputs.tag }}}}`, not `{PLAN_REF}`"
+                "{WORKFLOW}: the job `plan` checks out `${{{{ inputs.tag }}}}`, not `{CHECKOUT_REF}`"
             )]
         );
-        // A later job at the tag again, not at plan's commit.
-        assert_eq!(workflow(&with(PLAN_REF, PLAN_REF)).len(), 1);
+        // A job's output choosing the code: refused.
+        let output = with(
+            &job("plan", CHECKOUT_REF, false),
+            &job("build", PLANNED, true),
+        );
+        assert_eq!(workflow(&output).len(), 1, "{:?}", workflow(&output));
+        // A later job that never compares its commit with plan's.
+        let loose = with(
+            &job("plan", CHECKOUT_REF, false),
+            &job("build", CHECKOUT_REF, false),
+        );
+        assert_eq!(
+            workflow(&loose),
+            [format!(
+                "{WORKFLOW}: the job `build` checks out without comparing its commit with `{PLANNED}`"
+            )]
+        );
     }
 }
