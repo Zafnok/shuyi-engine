@@ -54,6 +54,7 @@ jobs:
     outputs:
       tag: ${{ steps.plan.outputs.tag }}
       version: ${{ steps.plan.outputs.version }}
+      program: ${{ steps.plan.outputs.program }}
       draft: ${{ steps.plan.outputs.draft }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -69,6 +70,9 @@ jobs:
           set -euo pipefail
           # The workspace's version, from the root Cargo.toml.
           version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n 1)
+          # What `shuyi --version` says: the crate's version, whatever the
+          # archives are named.
+          program="$version"
           if [ "$EVENT" = workflow_dispatch ] || [ "$EVENT" = pull_request ]; then
             version="$version-pre.$(git rev-parse --short=8 HEAD)"
             tag="v$version"
@@ -84,6 +88,7 @@ jobs:
           {
             echo "tag=$tag"
             echo "version=$version"
+            echo "program=$program"
             echo "draft=$draft"
           } >> "$GITHUB_OUTPUT"
           echo "Release: $tag (draft: $draft)" >> "$GITHUB_STEP_SUMMARY"
@@ -218,6 +223,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     env:
       VERSION: ${{ needs.plan.outputs.version }}
+      PROGRAM: ${{ needs.plan.outputs.program }}
       DRAFT: ${{ needs.plan.outputs.draft }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -227,6 +233,16 @@ jobs:
         with:
           name: release-files
           path: ${{ runner.temp }}/release
+      # The script installs into ~/.cargo/bin, or ~/.local/bin where there
+      # is none (macOS's runner): both on PATH, as it tells a person to.
+      - name: Put the install folders on PATH
+        shell: bash
+        run: |
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          if [ "$RUNNER_OS" = Windows ]; then
+            echo "$LOCALAPPDATA\\shuyi\\bin" >> "$GITHUB_PATH"
+          fi
       - name: A corrupted copy, whose sum differs
         shell: bash
         run: |
@@ -239,12 +255,12 @@ jobs:
         run: |
           set -eu
           SHUYI_INSTALL_FROM="$RUNNER_TEMP/release" sh site/static/install.sh --version "$VERSION"
-          shuyi --version | grep -F "$VERSION"
+          shuyi --version | grep -xF "shuyi $PROGRAM"
       - name: The POSIX script refuses the corrupted copy
         if: runner.os != 'Windows'
         run: |
           set -u
-          rm -f "$HOME/.cargo/bin/shuyi"
+          rm -f "$HOME/.cargo/bin/shuyi" "$HOME/.local/bin/shuyi"
           if SHUYI_INSTALL_FROM="$RUNNER_TEMP/corrupted" sh site/static/install.sh --version "$VERSION" 2> err.txt; then
             echo "::error::install.sh installed a corrupted archive"
             exit 1
@@ -254,7 +270,7 @@ jobs:
             echo "::error::install.sh failed, but not on the archive's SHA-256"
             exit 1
           fi
-          if [ -e "$HOME/.cargo/bin/shuyi" ]; then
+          if [ -e "$HOME/.cargo/bin/shuyi" ] || [ -e "$HOME/.local/bin/shuyi" ]; then
             echo "::error::install.sh left a shuyi from the corrupted archive"
             exit 1
           fi
@@ -263,7 +279,7 @@ jobs:
         run: |
           set -eu
           sh site/static/install.sh --version "$VERSION"
-          shuyi --version | grep -F "$VERSION"
+          shuyi --version | grep -xF "shuyi $PROGRAM"
       - name: The PowerShell script installs this run's shuyi
         if: runner.os == 'Windows'
         shell: pwsh
@@ -271,7 +287,7 @@ jobs:
           $env:SHUYI_INSTALL_FROM = "$env:RUNNER_TEMP\release"
           ./site/static/install.ps1 -Version $env:VERSION
           $said = shuyi --version
-          if ($said -notmatch [regex]::Escape($env:VERSION)) { throw "shuyi --version said: $said" }
+          if ($said -ne "shuyi $env:PROGRAM") { throw "shuyi --version said: $said" }
       - name: The PowerShell script refuses the corrupted copy
         if: runner.os == 'Windows'
         shell: pwsh
@@ -288,7 +304,7 @@ jobs:
         run: |
           ./site/static/install.ps1 -Version $env:VERSION
           $said = shuyi --version
-          if ($said -notmatch [regex]::Escape($env:VERSION)) { throw "shuyi --version said: $said" }
+          if ($said -ne "shuyi $env:PROGRAM") { throw "shuyi --version said: $said" }
       # binstall reads `[package.metadata.binstall]` from crates/cli's
       # manifest and must find the published archive, never compile.
       - uses: taiki-e/install-action@75a7c0f87bd666af3cdb75c5b9e9d03ab6044e6f # v2.90.6
