@@ -155,8 +155,12 @@ exact page and checks the result read-only with `gh api`:
   - "made with Shuyi Engine" and "for Shuyi Engine" are welcome;
   - a fork, a product, a course or a tutorial may not present itself as
     official or endorsed;
-  - there is no logo yet, so there are no logo terms (no `*logo*` file
-    exists under `site/`);
+  - **Either order with 2874:** if 2874 is done, the logo's terms: the
+    logo in `brand/` may be shown unchanged to say a game or a tool is
+    made with or for Shuyi Engine; it may not be altered, used as
+    another product's logo, or used to suggest the project endorses
+    something. If not, write that there is no logo yet, so there are no
+    logo terms, and 2874 adds them here when it draws the logo;
   - the rule for crate and module names.
   - **Either order with 2526:** if 2526 is done, state its naming rule
     from `docs/decisions.md` and link the README's "Naming your crate"
