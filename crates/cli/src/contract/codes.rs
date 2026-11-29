@@ -47,6 +47,9 @@ pub const REPO_NAME: Code = Code("SH0006");
 pub const NOT_A_WORKTREE: Code = Code("SH0007");
 /// `same-worktree`: `seed-target --into` names the worktree it runs in.
 pub const SAME_WORKTREE: Code = Code("SH0008");
+/// `session-moved`: an MCP session call `expect`ed a run and frame the
+/// session has moved on from.
+pub const SESSION_MOVED: Code = Code("SH0009");
 /// `no-project`: no `shuyi.ron` here or above.
 pub const NO_PROJECT: Code = Code("SH1001");
 /// `project-file`: `shuyi.ron` doesn't read, or lacks what the command
@@ -302,6 +305,15 @@ pub static TABLE: &[Entry] = &[
         "The worktree to seed is the one the command runs in",
         "run `seed-target` in the warm checkout (the first line of `git worktree list \
          --porcelain`), with --into the new worktree"
+    ),
+    row!(
+        SESSION_MOVED,
+        "session-moved",
+        Usage,
+        "SH0009",
+        "The session moved since the answer the call expects",
+        "read the session again (`scene`, or a `step` of no frames), then call again with \
+         that answer's `run` and `frames` as `expect`, or with no `expect`"
     ),
     row!(
         NO_PROJECT,

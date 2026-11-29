@@ -52,8 +52,8 @@ first failure. A gate is never weakened to pass it: fix the code.
    ```
 
    A game with private files (`shuyi.ron`'s `private_assets`) runs
-   `cargo shuyi check-leaks` too: no public file quotes them
-   (`shuyi-private-files`, §6).
+   `cargo shuyi check-leaks` too: no public file quotes them, and no
+   job with them keeps a build of them (`shuyi-private-files`, §6).
 
    `check` loads every file of the game through every validator: each
    error with its file, line and code. `check --target all` checks that

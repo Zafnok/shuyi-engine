@@ -52,8 +52,8 @@ stops.
 {% end %}
 
 The operations are `new`, `check`, `lint`, `modules`, `add`, `run`,
-`scene`, `replay`, `playtest`, `autobalance`, `import`, `bake`, `doctor`, `sfx`, `explain`, `docs`
-and `attach`. Each is also a function of `shuyi_cli::contract`, which a game's own tests call:
+`scene`, `replay`, `playtest`, `autobalance`, `import`, `bake`, `doctor`, `sfx`, `explain`, `docs`,
+`changes` and `attach`. Each is also a function of `shuyi_cli::contract`, which a game's own tests call:
 
 {{ snippet(file="src/tools.rs", anchor="contract") }}
 
@@ -80,6 +80,14 @@ sound` answers the section that says how first, and `cargo shuyi docs add_sprite
 that name. Each hit names its file, its section and this page's Markdown copy on the site. It finds
 the words the pages use, so a name you know beats a sentence (`Sprite`, not "a picture that moves"),
 and a short table of tasks in other words ("save the game") points at the page for each.
+
+`cargo shuyi changes` says what changed in the engine since your game's pin, the engine's commit in
+`Cargo.lock`. It reads the engine's change feed on its website, the one operation that uses the
+network, and answers each change past the pin, oldest first: the API's signatures before and after,
+each `Breaking:` and `Behaviour:` line, and each migration's code before and after, with every place
+your code holds what it renames, by file, line and column. Run it before moving the pin: its answer is
+the plan, and the compiler finds the rest once the pin moves. `--feed <file>` reads a feed saved
+before, with no network.
 
 A game gives the tools what they need of it in its tool program
 ([chapter 1](@/learn/book/quick-start.md#what-it-is-made-of)). On the short path that is `BasicTools`:
@@ -152,6 +160,15 @@ look, and press another, as you would:
 
 Call `start` again after changing the game's code. With `link`, `start` attaches the session to a debug
 build running in its window instead, and `frame_png` then gives the real window's picture.
+
+An agent pays for every word it reads, so it steps with `answer: "new"`: each answer then holds
+only what happened since the last one: the events, sounds and log lines after it, and the scene and
+the frame only when they changed (`scene_unchanged` and `frame_unchanged` say when they didn't).
+Every answer says `run`, which goes up at each `start` and `reset`, and `frames`; a `step` with
+`expect: { "run": 2, "frame": 14 }` from the answer the agent planned on plays nothing if the game
+has moved since, and answers `SH0009`. And every answer counts `new_problems`, the warnings and
+errors the log gained since the last answer that read it, naming the first in its limits, so a
+problem is heard of without reading the log.
 
 The server tells the agent to call `docs` before it guesses a name.
 

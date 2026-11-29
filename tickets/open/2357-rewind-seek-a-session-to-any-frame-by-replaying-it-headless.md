@@ -393,7 +393,7 @@ A frame number here counts `App::frame` calls from 1, as 2518's
   only if `cargo xtask contract` finds a break). Say so in the PR; the
   game's PR that moves the pin follows.
 
-- **Either order with 3467** (The MCP session answers only what is new since the last answer; written 2026-11-28 from the analysis of other engines): 3467 builds beside this ticket and its scope says what it takes from here. If 3467 is done, build on what it added where the two touch the same code, and don't make a second copy of it; if not, nothing to do (3467 does its part when it lands).
+- **From 3467 (done):** the session's answers carry `run` and take `answer: "new"` and `expect`. Build on it, with no second copy: `seek` (and its `try`, `mark`) take `expect` (`crates/cli/src/mcp/news.rs`'s `moved`; the server checks `expect.run`, `Server::moved` in `crates/cli/src/mcp/server.rs`), a `seek` rises the server's `run` as a `reset` does, and it sets the host's cursors (`Live::carried`, a `Carried` in `news.rs`) back to a fresh `Carried::default()`, so the next `"new"` answer carries the whole scene.
 - **Either order with 3469** (A step waits until a condition, checks what must be true, and watches values change frame by frame; game events get their frames; a dry run checks it all first; written 2026-11-28 from the analysis of other engines): 3469 builds beside this ticket and its scope says what it takes from here. If 3469 is done, build on what it added where the two touch the same code, and don't make a second copy of it; if not, nothing to do (3469 does its part when it lands).
 
 **Out (do not do):**

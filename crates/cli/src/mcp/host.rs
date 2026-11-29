@@ -15,10 +15,12 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use shuyi_ui::perf::HeapSnapshot;
 
+use super::news::{self, Carried};
 use super::server::{Launch, Link};
 use super::{
-    EventsOutput, FramePngCell, FramePngInput, FramePngOutput, KEPT_SNAPSHOTS, NoInput, PerfInput,
-    PerfOutput, SceneInput, StartInput, StartOption, StartOutput, StepInput, StopOutput, base64,
+    Answering, EventsInput, EventsOutput, FramePngCell, FramePngInput, FramePngOutput,
+    KEPT_SNAPSHOTS, NoInput, PerfInput, PerfOutput, SceneInput, SessionSceneOutput, StartInput,
+    StartOption, StartOutput, StepInput, StepOutput, StopOutput, base64,
 };
 use crate::codec::encode_png;
 use crate::contract::attach::Failed;
@@ -28,8 +30,8 @@ use crate::contract::perf::{self, PerfRead};
 use crate::contract::run::{self, RunInput};
 use crate::contract::session::{Session, SessionInput, SessionPlayed, from_record, measured_start};
 use crate::contract::{
-    Answer, Op, add, attach, autobalance, bake, check, crash, docs, doctor, explain, export,
-    import, lint, modules, new, playtest, replay, sfx,
+    Answer, Op, add, attach, autobalance, bake, changes, check, crash, docs, doctor, explain,
+    export, import, lint, modules, new, playtest, replay, sfx,
 };
 use crate::frame_png::{Capture, Image, MAX_SCALE, Shot, every_frames, sheet};
 use crate::game::{GameArg, GameTools, check_start, code_of};
@@ -161,6 +163,7 @@ pub fn one_off(
         Op::Sfx => answered(op, input, |i| sfx::sfx(&i, cwd)),
         Op::Explain => answered(op, input, |i| explain::explain(&i)),
         Op::Docs => answered(op, input, |i| docs::docs(&i)),
+        Op::Changes => answered(op, input, |i| changes::changes(&i, cwd)),
         Op::Attach => answered(op, input, |i| attach::attach(&i, cwd)),
         Op::Crash => answered(op, input, |i| crash::crash(&i, cwd)),
         Op::Check => {
@@ -240,12 +243,14 @@ pub fn one_off(
 }
 
 /// The session's game: the options or the session record it started with,
-/// the game, and the heap snapshots `perf` took of it, by frame.
+/// the game, the heap snapshots `perf` took of it, by frame, and what the
+/// answers carried since it started.
 struct Live {
     start: Vec<GameArg>,
     session: Option<SessionInput>,
     game: Box<dyn Session>,
     snapshots: Vec<HeapSnapshot>,
+    carried: Carried,
 }
 
 /// The game's side of the server: the game's tools on its project, and
@@ -281,31 +286,23 @@ impl<'a> Host<'a> {
                 }
                 (Ok(_), None) => Reply::of(no_session(op)),
             },
-            Op::Step => self.with_game(op, |game| {
-                answered(op, input, |i: StepInput| step(game, &i))
+            Op::Step => self.with_live(op, |live| {
+                answered(op, input, |i: StepInput| step(live, &i))
             }),
-            Op::Scene => self.with_game(op, |game| {
-                answered(op, input, |i: SceneInput| {
-                    run::scene_answer(op, game, i.ask(), None, false)
+            Op::Scene => self.with_live(op, |live| {
+                answered(op, input, |i: SceneInput| scene(live, &i))
+            }),
+            Op::Events => self.with_live(op, |live| {
+                answered(op, input, |i: EventsInput| events(live, &i))
+            }),
+            Op::Perf => self.with_live(op, |live| {
+                answered(op, input, |i: PerfInput| {
+                    let problems = live.carried.problems(&*live.game);
+                    news::rung(perf_read(live, &i), problems, |o, n| o.new_problems = n)
                 })
             }),
-            Op::Events => self.with_game(op, |game| {
-                answered(op, input, |NoInput {}| {
-                    let output = EventsOutput {
-                        frames: game.frame_count(),
-                        events: game.events(),
-                        sounds: game.sounds(),
-                        sounds_added: game.sounds_added(),
-                    };
-                    Answer::new(op, true, output, Vec::new())
-                })
-            }),
-            Op::Perf => match self.live.as_mut() {
-                Some(live) => Reply::of(answered(op, input, |i: PerfInput| perf_read(live, &i))),
-                None => Reply::of(no_session(op)),
-            },
             Op::FramePng => match self.live.as_mut() {
-                Some(live) => frame_png(&mut *live.game, input),
+                Some(live) => frame_png(live, input),
                 None => Reply::of(no_session(op)),
             },
             Op::Stop => match (read::<NoInput>(input), self.live.take()) {
@@ -333,9 +330,9 @@ impl<'a> Host<'a> {
 
     /// The reply of `f` on the session's game, or the answer of `op` that
     /// there is none.
-    fn with_game(&mut self, op: Op, f: impl FnOnce(&mut dyn Session) -> Value) -> Reply {
+    fn with_live(&mut self, op: Op, f: impl FnOnce(&mut Live) -> Value) -> Reply {
         match self.live.as_mut() {
-            Some(live) => Reply::of(f(&mut *live.game)),
+            Some(live) => Reply::of(f(live)),
             None => Reply::of(no_session(op)),
         }
     }
@@ -374,6 +371,8 @@ impl<'a> Host<'a> {
         };
         // So `perf` always has records.
         game.set_perf(true);
+        let carried = Carried::default();
+        let (new_problems, problem) = carried.problems(&*game);
         let screens = game.screens();
         let output = StartOutput {
             project: self.project.root.display().to_string(),
@@ -392,16 +391,20 @@ impl<'a> Host<'a> {
                 .as_ref()
                 .zip(played.as_ref())
                 .map(|(input, played)| SessionPlayed::of(&input.file, played)),
+            run: None,
+            new_problems,
         };
         self.live = Some(Live {
             start,
             session,
             game,
             snapshots: Vec::new(),
+            carried,
         });
-        let (differs, limits) = played.map_or((false, Vec::new()), |played| {
+        let (differs, mut limits) = played.map_or((false, Vec::new()), |played| {
             (played.first_difference.is_some(), played.limits)
         });
+        limits.extend(problem);
         Answer::new(op, !differs, output, limits)
     }
 }
@@ -415,8 +418,11 @@ pub fn no_session(op: Op) -> Value {
     )
 }
 
-/// `step`: `input` played on `game`, answered as `run` answers.
-fn step(game: &mut dyn Session, input: &StepInput) -> Answer<run::RunOutput> {
+/// `step`: `input` played on the session's game, answered as `run`
+/// answers, or with `answer: "new"` only what is new; refused, with
+/// nothing played, if the session moved from what it `expect`s.
+fn step(live: &mut Live, input: &StepInput) -> Answer<StepOutput> {
+    let game = &mut *live.game;
     let checked = RunInput {
         script: input.script.clone(),
         frames: input.frames,
@@ -426,10 +432,78 @@ fn step(game: &mut dyn Session, input: &StepInput) -> Answer<run::RunOutput> {
     if let Err(e) = checked.and_then(|()| run::check_actions(game, &input.script)) {
         return Answer::failed(Op::Step, codes::WRONG_ARGUMENTS, e);
     }
+    if let Err((code, e)) = news::moved(input.expect.as_ref(), game.frame_count()) {
+        return Answer::failed(Op::Step, code, e);
+    }
     game.play(&input.script);
     game.idle(input.frames);
-    let (output, limits) = run::run_output(game);
+    let (output, mut limits) = run::run_output(game);
+    let mut output = StepOutput::from(output);
+    let (carried, answering) = (&mut live.carried, input.answer);
+    let (new_problems, problem) = carried.problems(game);
+    let events_at = carried.take_events(
+        output.frames,
+        &mut output.events,
+        &mut output.sounds,
+        Some(&mut output.dropped),
+        answering,
+    );
+    let log_at = carried.take_log(game, &mut output.log, answering);
+    let scene = carried.take_scene(std::mem::take(&mut output.scene).into_scene(), answering);
+    (output.scene, output.scene_unchanged) = (scene.scene, scene.unchanged);
+    let frame = std::mem::take(&mut output.frame);
+    (output.frame, output.frame_unchanged) = carried.take_frame(frame, answering);
+    output.new_problems = new_problems;
+    if answering == Answering::New {
+        output.modules = Vec::new();
+        output.since = Some(events_at.min(log_at));
+    }
+    limits.extend(problem);
     Answer::new(Op::Step, true, output, limits)
+}
+
+/// The session's `scene`, as one-off `scene` answers it, or with `answer:
+/// "new"` the scene left out when it is the last one carried, and the
+/// log's new lines.
+fn scene(live: &mut Live, input: &SceneInput) -> Answer<SessionSceneOutput> {
+    let game = &*live.game;
+    let answer = run::scene_answer(Op::Scene, game, input.ask(), None, false);
+    let mut answer = news::mapped(answer, SessionSceneOutput::from);
+    let Some(output) = answer.result.as_mut() else {
+        return answer;
+    };
+    let (carried, answering) = (&mut live.carried, input.answer);
+    let problems = carried.problems(game);
+    let log_at = carried.take_log(game, &mut output.log, answering);
+    if input.path.is_none() && !input.shape {
+        let scene = carried.take_scene(std::mem::take(&mut output.scene).into_scene(), answering);
+        (output.scene, output.scene_unchanged) = (scene.scene, scene.unchanged);
+    }
+    if answering == Answering::New {
+        output.since = Some(log_at);
+    }
+    news::rung(answer, problems, |o, n| o.new_problems = n)
+}
+
+/// The session's `events`: every event and sound since the start, or
+/// with `answer: "new"` those since the last answer that carried them.
+fn events(live: &mut Live, input: &EventsInput) -> Answer<EventsOutput> {
+    let game = &*live.game;
+    let (mut events, mut sounds) = (game.events(), game.sounds());
+    let frames = game.frame_count();
+    let carried = &mut live.carried;
+    let (new_problems, problem) = carried.problems(game);
+    let since = carried.take_events(frames, &mut events, &mut sounds, None, input.answer);
+    let output = EventsOutput {
+        frames,
+        run: None,
+        events,
+        sounds,
+        sounds_added: game.sounds_added(),
+        since: (input.answer == Answering::New).then_some(since),
+        new_problems,
+    };
+    Answer::new(Op::Events, true, output, problem.into_iter().collect())
 }
 
 /// The frames of `snapshots`, as `perf` lists them.
@@ -545,20 +619,28 @@ pub(crate) fn perf_answer(
         snapshot,
         diff,
         kept: frames(kept),
+        run: None,
+        new_problems: 0,
     };
     Ok(Answer::new(Op::Perf, true, output, limits))
 }
 
-/// `frame_png`: `game`'s frame painted as `input` says; with `count`
-/// above 1, that many frames, `every` idle frames apart, as one sheet.
-fn frame_png(game: &mut dyn Session, input: Value) -> Reply {
+/// `frame_png`: the session's frame painted as `input` says; with
+/// `count` above 1, that many frames, `every` idle frames apart, as one
+/// sheet.
+fn frame_png(live: &mut Live, input: Value) -> Reply {
     let op = Op::FramePng;
-    match frame_png_of(game, input) {
-        Ok((output, png)) => Reply {
-            answer: Some(to_json(&Answer::new(op, true, output, Vec::new()))),
-            png: Some(base64(&png)),
-            error: None,
-        },
+    match frame_png_of(&mut *live.game, input) {
+        Ok((mut output, png)) => {
+            let (new_problems, problem) = live.carried.problems(&*live.game);
+            output.new_problems = new_problems;
+            let answer = Answer::new(op, true, output, problem.into_iter().collect());
+            Reply {
+                answer: Some(to_json(&answer)),
+                png: Some(base64(&png)),
+                error: None,
+            }
+        }
         Err((code, e)) => Reply::of(failed(op, code, e)),
     }
 }
@@ -569,6 +651,7 @@ fn frame_png_of(game: &mut dyn Session, input: Value) -> Result<(FramePngOutput,
     if let Some(scale) = input.scale.filter(|s| !(1..=MAX_SCALE).contains(s)) {
         return Err(wrong(format!("scale: 1 to {MAX_SCALE}, not {scale}")));
     }
+    news::moved(input.expect.as_ref(), game.frame_count())?;
     let top = |game: &dyn Session| game.screens().last().cloned().unwrap_or_default();
     let paint = |game: &dyn Session| game.picture(input.scale).map_err(|e| (code_of(&e), e));
     let encode = |image: &Image| {
@@ -579,10 +662,12 @@ fn frame_png_of(game: &mut dyn Session, input: Value) -> Result<(FramePngOutput,
         let image = paint(game)?;
         let output = FramePngOutput {
             frames: game.frame_count(),
+            run: None,
             top_screen: top(game),
             width: image.width,
             height: image.height,
             cells: Vec::new(),
+            new_problems: 0,
         };
         return Ok((output, encode(&image)?));
     };
@@ -601,10 +686,12 @@ fn frame_png_of(game: &mut dyn Session, input: Value) -> Result<(FramePngOutput,
     let sheet = sheet::build(&shots, capture.every, input.columns).map_err(wrong)?;
     let output = FramePngOutput {
         frames: game.frame_count(),
+        run: None,
         top_screen: top(game),
         width: sheet.width,
         height: sheet.height,
         cells,
+        new_problems: 0,
     };
     Ok((output, encode(&sheet)?))
 }

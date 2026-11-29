@@ -25,6 +25,7 @@
 //! | `doctor` | the toolchain: what is missing and how to install it | [`doctor`] |
 //! | `sfx <preset \| file>` | a sound effect from a preset or a `.sfx.ron` file: its text, length and peak; with `--out` its text written, with `--wav` the sound | [`sfx`] |
 //! | `explain [<code>]` | every problem code, or one code's page | [`explain`] |
+//! | `changes [--from <rev>] [--to <rev>] [--feed <file \| URL>]` | what changed in the engine since the game's pin (its `Cargo.lock`'s, or `--from`), from the engine's change feed: each entry's API lines, `Breaking:` and `Behaviour:` lines and migrations, with the call sites of each migration in the game's code | [`changes`] |
 //! | `docs <query>` | the engine's docs searched: Learn pages, skills, examples and problem codes, best first, and the "how do I" rows the query asks | [`docs`] |
 //! | `attach <host:port>` | a running debug build over the live link: steps played as a player's input, then its screens, frame, log and window's picture | [`attach`] |
 //!
@@ -46,6 +47,7 @@ pub mod add;
 pub mod attach;
 pub mod autobalance;
 pub mod bake;
+pub mod changes;
 pub mod check;
 pub mod cli;
 pub mod codes;
@@ -143,9 +145,11 @@ pub enum Op {
     Sfx,
     /// The engine's docs searched.
     Docs,
-    /// A crash report read. Last, so the variants before it keep their
-    /// places.
+    /// A crash report read.
     Crash,
+    /// What changed in the engine since the game's pin. Last, so the
+    /// variants before it keep their places.
+    Changes,
 }
 
 impl Op {
@@ -170,6 +174,7 @@ impl Op {
         Op::Sfx,
         Op::Explain,
         Op::Docs,
+        Op::Changes,
         Op::Attach,
     ];
 
@@ -207,6 +212,7 @@ impl Op {
             Op::Sfx => "sfx",
             Op::Explain => "explain",
             Op::Docs => "docs",
+            Op::Changes => "changes",
             Op::Attach => "attach",
             Op::Export => "export",
             Op::Start => "start",
@@ -463,8 +469,8 @@ fn names_its_op(mut answer: Schema, op: Op) -> Schema {
 /// tool does (named `session.<op>`; [`Op::SESSION`]).
 pub fn op_schemas(op: Op, session: bool) -> [SchemaFile; 2] {
     use crate::mcp::{
-        EventsOutput, FramePngInput, FramePngOutput, NoInput, PerfInput, PerfOutput, SceneInput,
-        StartInput, StartOutput, StepInput, StopOutput,
+        EventsInput, EventsOutput, FramePngInput, FramePngOutput, NoInput, PerfInput, PerfOutput,
+        SceneInput, SessionSceneOutput, StartInput, StartOutput, StepInput, StepOutput, StopOutput,
     };
     let name = if session {
         format!("session.{}", op.name())
@@ -480,7 +486,7 @@ pub fn op_schemas(op: Op, session: bool) -> [SchemaFile; 2] {
         (Op::Add, _) => pair::<add::AddInput, add::AddOutput>(op, name),
         (Op::Run, _) => pair::<run::RunInput, run::RunOutput>(op, name),
         (Op::Scene, false) => pair::<run::RunInput, run::SceneOutput>(op, name),
-        (Op::Scene, true) => pair::<SceneInput, run::SceneOutput>(op, name),
+        (Op::Scene, true) => pair::<SceneInput, SessionSceneOutput>(op, name),
         (Op::Replay, _) => pair::<replay::ReplayInput, replay::ReplayOutput>(op, name),
         (Op::Crash, _) => pair::<crash::CrashInput, crash::CrashOutput>(op, name),
         (Op::Playtest, _) => {
@@ -495,12 +501,13 @@ pub fn op_schemas(op: Op, session: bool) -> [SchemaFile; 2] {
         (Op::Sfx, _) => pair::<sfx::SfxInput, sfx::SfxOutput>(op, name),
         (Op::Explain, _) => pair::<explain::ExplainInput, explain::ExplainOutput>(op, name),
         (Op::Docs, _) => pair::<docs::DocsInput, docs::DocsOutput>(op, name),
+        (Op::Changes, _) => pair::<changes::ChangesInput, changes::ChangesOutput>(op, name),
         (Op::Attach, _) => pair::<attach::AttachInput, attach::AttachOutput>(op, name),
         (Op::Export, _) => pair::<export::ExportInput, export::ExportResult>(op, name),
         (Op::Start, _) => pair::<StartInput, StartOutput>(op, name),
-        (Op::Step, _) => pair::<StepInput, run::RunOutput>(op, name),
+        (Op::Step, _) => pair::<StepInput, StepOutput>(op, name),
         (Op::FramePng, _) => pair::<FramePngInput, FramePngOutput>(op, name),
-        (Op::Events, _) => pair::<NoInput, EventsOutput>(op, name),
+        (Op::Events, _) => pair::<EventsInput, EventsOutput>(op, name),
         (Op::Perf, _) => pair::<PerfInput, PerfOutput>(op, name),
         (Op::Reset, _) => pair::<NoInput, StartOutput>(op, name),
         (Op::Stop, _) => pair::<NoInput, StopOutput>(op, name),

@@ -1,10 +1,12 @@
 //! `check-leaks`' rules: the cases of the game's own check (game ticket
-//! 0157), on a made-up story.
+//! 0157) and of its workflow guard (game tickets 0171 and 0198), on a
+//! made-up story.
 
 use std::fs;
 use std::path::PathBuf;
 
 use super::*;
+use crate::project::AllowedUpload;
 
 /// A script of the made-up story the tests look for.
 const SCRIPT: &str = "\
@@ -248,5 +250,363 @@ fn the_sources_are_every_script_and_map_under_the_checkouts_folders() {
     // Without the checkout there is nothing to look for.
     fs::remove_dir_all(root.join("private")).unwrap();
     assert!(Sources::read(&root, &private()).unwrap().is_empty());
+    fs::remove_dir_all(&root).unwrap();
+}
+
+const HEAD: &str = "name: Made up\non:\n  push:\njobs:\n";
+
+/// A job with the private files and `steps` after them.
+fn job(name: &str, steps: &str) -> String {
+    format!(
+        "  {name}:\n    runs-on: ubuntu-latest\n    steps:\n      \
+         - uses: actions/checkout@abc # v1\n      \
+         - name: The private files\n        \
+         if: hashFiles('.github/actions/private-files/action.yml') != ''\n        \
+         uses: ./.github/actions/private-files\n{steps}"
+    )
+}
+
+/// A job with the private files and one rust-cache step `with` it.
+fn cached(with: &str) -> String {
+    let with = if with.is_empty() {
+        String::new()
+    } else {
+        format!("        with:\n          {with}\n")
+    };
+    format!(
+        "{HEAD}{}",
+        job(
+            "build",
+            &format!("      - uses: Swatinem/rust-cache@abc # v2\n{with}")
+        )
+    )
+}
+
+fn check(file: &str, text: &str, rules: &Leaks) -> Vec<String> {
+    check_workflow(file, text, rules).unwrap()
+}
+
+#[test]
+fn a_rust_cache_passes_only_with_cache_targets_or_save_if_false() {
+    let rules = Leaks::default();
+    let fails = |with: &str| check("ci.yml", &cached(with), &rules);
+    let problems = fails("");
+    assert_eq!(
+        problems,
+        ["\
+.github/workflows/ci.yml: job `build`: step 3 (Swatinem/rust-cache) caches target/: rust-cache \
+needs `cache-targets: false`, or `save-if: false` to only restore what a job without the \
+private files saved"]
+    );
+    for passes in [
+        "cache-targets: false",
+        "cache-targets: \"false\"",
+        "save-if: false",
+        "save-if: 'false'",
+        // The template's guard, false wherever the action is.
+        "cache-targets: ${{ hashFiles('.github/actions/private-files/action.yml') == '' }}",
+    ] {
+        assert_eq!(fails(passes), Vec::<String>::new(), "{passes}");
+    }
+    for still_fails in [
+        "cache-targets: true",
+        "save-if: true",
+        "save-if: ${{ github.ref == 'refs/heads/main' }}",
+        "cache-targets: ${{ hashFiles('.github/actions/private-files/action.yml') != '' }}",
+    ] {
+        assert_eq!(fails(still_fails).len(), 1, "{still_fails}");
+    }
+    // The two crates' switches leave `target/` saved, and its cleaning
+    // misses folders such as `target/doc/` (game ticket 0171).
+    let pair = "cache-workspace-crates: \"false\"\n          cache-all-crates: \"false\"";
+    assert_eq!(fails(pair).len(), 1);
+}
+
+#[test]
+fn a_job_without_the_private_files_and_a_step_that_never_runs_pass() {
+    let rules = Leaks::default();
+    let public = format!(
+        "{HEAD}  public:\n    runs-on: ubuntu-latest\n    steps:\n      \
+         - uses: Swatinem/rust-cache@abc # v2\n      \
+         - uses: actions/upload-artifact@abc\n        with:\n          \
+         path: target/release/x\n"
+    );
+    assert_eq!(check("ci.yml", &public, &rules), Vec::<String>::new());
+    let guarded = format!(
+        "{HEAD}{}",
+        job(
+            "build",
+            "      - uses: actions/upload-artifact@abc\n        \
+             if: ${{ hashFiles('.github/actions/private-files/action.yml') == '' && true }}\n        \
+             with:\n          path: target/release/x\n"
+        )
+    );
+    assert_eq!(check("ci.yml", &guarded, &rules), Vec::<String>::new());
+    // With `||`, it may run.
+    let either = guarded.replace("&& true", "|| true");
+    assert_eq!(check("ci.yml", &either, &rules).len(), 1);
+}
+
+#[test]
+fn caching_target_or_an_upload_fails_but_an_allowed_upload_passes() {
+    let text = format!(
+        "{HEAD}{}",
+        job(
+            "package",
+            "      - uses: actions/cache@abc\n        with:\n          \
+             path: |\n            ~/.cargo/registry\n            target\n          \
+             key: k\n      \
+             - uses: actions/cache/restore@abc\n        with:\n          \
+             path: target\n          key: k\n      \
+             - uses: actions/cache@abc\n        with:\n          \
+             path: ~/.cargo/registry\n          key: k\n      \
+             - name: The package\n        uses: actions/upload-artifact@abc\n        with:\n          \
+             name: package-linux\n          path: dist/export/linux/*.zip\n"
+        )
+    );
+    let rules = Leaks::default();
+    let problems = check("export.yml", &text, &rules);
+    assert_eq!(problems.len(), 2, "{problems:#?}");
+    assert!(
+        problems[0].starts_with(".github/workflows/export.yml: job `package`: step 3 (actions/cache) caches a `target` folder"),
+        "{}",
+        problems[0]
+    );
+    assert!(
+        problems[1].starts_with(
+            ".github/workflows/export.yml: job `package`: step 6 (The package) uploads an artifact"
+        ),
+        "{}",
+        problems[1]
+    );
+    let allow = |workflow: &str, job: &str, artifact: &str| Leaks {
+        uploads: vec![AllowedUpload {
+            workflow: workflow.to_owned(),
+            job: job.to_owned(),
+            artifact: artifact.to_owned(),
+        }],
+        ..Leaks::default()
+    };
+    // Allowed by its name or one of its paths, only where it is.
+    for allowed in [
+        allow("export.yml", "package", "package-linux"),
+        allow("export.yml", "package", "dist/export/linux/*.zip"),
+    ] {
+        assert_eq!(check("export.yml", &text, &allowed).len(), 1);
+    }
+    for elsewhere in [
+        allow("ci.yml", "package", "package-linux"),
+        allow("export.yml", "build", "package-linux"),
+        allow("export.yml", "package", "package-web"),
+    ] {
+        assert_eq!(check("export.yml", &text, &elsewhere).len(), 2);
+    }
+}
+
+#[test]
+fn the_private_files_action_is_the_rules() {
+    let text = cached("").replace(
+        "./.github/actions/private-files",
+        "./.github/actions/private-assets",
+    );
+    assert_eq!(
+        check("ci.yml", &text, &Leaks::default()),
+        Vec::<String>::new()
+    );
+    let theirs = Leaks {
+        action: "./.github/actions/private-assets/".to_owned(),
+        ..Leaks::default()
+    };
+    assert_eq!(check("ci.yml", &text, &theirs).len(), 1);
+    // Their guard names their action.
+    let guarded = text.replace(
+        "      - uses: Swatinem/rust-cache@abc # v2\n",
+        "      - uses: Swatinem/rust-cache@abc # v2\n        with:\n          \
+         cache-targets: ${{ hashFiles('.github/actions/private-assets/action.yml') == '' }}\n",
+    );
+    assert_eq!(check("ci.yml", &guarded, &theirs), Vec::<String>::new());
+}
+
+#[test]
+fn a_workflow_that_isnt_yaml_is_an_error() {
+    let error = check_workflow("ci.yml", "jobs: [", &Leaks::default()).unwrap_err();
+    assert!(error.starts_with(".github/workflows/ci.yml: "), "{error}");
+}
+
+/// The template's workflows, as a game with private files has them: every
+/// file of its parts' `.github/workflows/`.
+fn template_workflows() -> Vec<(String, String)> {
+    let template = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../templates/shuyi-default");
+    let mut out = Vec::new();
+    for part in ["base", "private-files", "stages/top-down-grid"] {
+        let dir = template.join(part).join(WORKFLOWS);
+        let Ok(entries) = fs::read_dir(&dir) else {
+            continue;
+        };
+        for entry in entries {
+            let path = entry.unwrap().path();
+            let name = path.file_name().unwrap().to_string_lossy().into_owned();
+            out.push((name, fs::read_to_string(&path).unwrap()));
+        }
+    }
+    assert!(out.iter().any(|(name, _)| name == "ci.yml"), "{out:?}");
+    out
+}
+
+/// The `leaks` part of the template's private files' `shuyi.ron`.
+fn template_rules() -> Leaks {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../templates/shuyi-default/private-files/shuyi.ron");
+    let text = fs::read_to_string(path)
+        .unwrap()
+        .replace("{{private_url}}", "https://github.com/someone/private")
+        .replace("{{name}}", "Game");
+    let config = crate::project::Config::parse(&text).unwrap();
+    config.private_assets.unwrap().leaks
+}
+
+#[test]
+fn the_templates_workflows_pass_with_its_rules() {
+    let rules = template_rules();
+    for (file, text) in template_workflows() {
+        assert_eq!(check(&file, &text, &rules), Vec::<String>::new(), "{file}");
+    }
+    // Without its allowed uploads, its export's two uploads fail: the check
+    // reads the template's jobs.
+    let bare = Leaks::default();
+    let export = template_workflows()
+        .into_iter()
+        .find(|(file, _)| file == "export.yml")
+        .unwrap();
+    assert_eq!(check(&export.0, &export.1, &bare).len(), 2);
+}
+
+/// The cases of the game's workflow guard (`crates/xtask/src/workflow_guard.rs`,
+/// game tickets 0171 and 0198), with the game's action.
+#[test]
+fn the_games_rust_cache_cases() {
+    let rules = Leaks {
+        action: "./.github/actions/private-assets".to_owned(),
+        ..Leaks::default()
+    };
+    let theirs = |name: &str, steps: &str| {
+        job(name, steps).replace(
+            ".github/actions/private-files",
+            ".github/actions/private-assets",
+        )
+    };
+    // Each keeps `target/` and saves it, on main at least.
+    let saves = [
+        "shared-key: deps-test\n          save-if: ${{ github.ref == 'refs/heads/main' }}\n",
+        "shared-key: deps-test\n          save-if: true\n",
+        "shared-key: deps-test\n",
+        "cache-workspace-crates: \"false\"\n          cache-all-crates: \"false\"\n",
+        "cache-targets: true\n          save-if: \"true\"\n",
+    ];
+    for with in saves {
+        let step =
+            format!("      - uses: Swatinem/rust-cache@abc # v2\n        with:\n          {with}");
+        let text = format!("{HEAD}{}", theirs("test", &step));
+        let problems = check("ci.yml", &text, &rules);
+        assert_eq!(problems.len(), 1, "{with}: {problems:#?}");
+        assert!(problems[0].contains("`save-if: false`"), "{}", problems[0]);
+        // The same step in a job without the private files saves freely:
+        // the game's `deps-cache`.
+        let public = format!("{HEAD}  deps-cache:\n    runs-on: ubuntu-latest\n    steps:\n{step}");
+        assert_eq!(
+            check("ci.yml", &public, &rules),
+            Vec::<String>::new(),
+            "{with}"
+        );
+    }
+    // Its `test` and `bench` jobs: restore only, or no target at all, with a
+    // comment among the inputs.
+    let text = format!(
+        "{HEAD}{}{}",
+        theirs(
+            "test",
+            "      - uses: Swatinem/rust-cache@abc # v2\n        with:\n          \
+             shared-key: deps-test\n          save-if: false\n"
+        ),
+        theirs(
+            "bench",
+            "      - uses: Swatinem/rust-cache@abc # v2\n        with:\n          \
+             # a comment\n          cache-targets: false\n"
+        ),
+    );
+    assert_eq!(check("ci.yml", &text, &rules), Vec::<String>::new());
+}
+
+#[test]
+fn every_upload_of_a_job_with_the_private_files_fails_unless_allowed() {
+    // The game's guard read only uploads under `target/` and `dist/`: any
+    // upload of such a job may hold a build, so each is named here.
+    let text = format!(
+        "{HEAD}{}",
+        job(
+            "build",
+            "      - uses: actions/upload-artifact@abc\n        with:\n          \
+             name: x\n          path: target/release/x\n      \
+             - uses: actions/upload-artifact@abc\n        with:\n          \
+             path: |\n            reports/\n            dist/export/web\n      \
+             - uses: actions/upload-pages-artifact@abc\n        with:\n          \
+             path: dist/export/web\n      \
+             - uses: Actions/Cache@abc\n        with:\n          \
+             path: |\n            ~/.cargo/registry\n            target\n          \
+             key: k\n"
+        )
+    );
+    let problems = check("ci.yml", &text, &Leaks::default());
+    assert_eq!(problems.len(), 4, "{problems:#?}");
+    assert!(problems[0].contains("step 3 (actions/upload-artifact) uploads"));
+    assert!(problems[1].contains("step 4 (actions/upload-artifact) uploads"));
+    assert!(problems[2].contains("step 5 (actions/upload-pages-artifact) uploads"));
+    // An action's name is read without its case, as GitHub reads it.
+    assert!(problems[3].contains("step 6 (Actions/Cache) caches a `target` folder"));
+    // A page allowed by one of its paths.
+    let pages = Leaks {
+        uploads: vec![AllowedUpload {
+            workflow: "ci.yml".to_owned(),
+            job: "build".to_owned(),
+            artifact: "dist/export/web".to_owned(),
+        }],
+        ..Leaks::default()
+    };
+    let left = check("ci.yml", &text, &pages);
+    assert_eq!(left.len(), 2, "{left:#?}");
+    assert!(left[0].contains("step 3"), "{}", left[0]);
+    assert!(left[1].contains("step 6"), "{}", left[1]);
+}
+
+#[test]
+fn the_workflows_folder_is_read_whole() {
+    // No folder: nothing read.
+    let root = folder("no-workflows", &[("README.md", "")]);
+    assert_eq!(
+        workflows(&root, &Leaks::default()).unwrap(),
+        Workflows::default()
+    );
+    fs::remove_dir_all(&root).unwrap();
+    let (fails, passes) = (cached(""), cached("save-if: false"));
+    let root = folder(
+        "workflows",
+        &[
+            (".github/workflows/a.yml", &fails),
+            (".github/workflows/b.yaml", &passes),
+            (".github/workflows/notes.md", "jobs: ["),
+        ],
+    );
+    let dir = root.join(WORKFLOWS);
+    let read = workflows(&root, &Leaks::default()).unwrap();
+    assert_eq!((read.files, read.jobs), (2, 2));
+    let problems = read.problems;
+    assert_eq!(problems.len(), 1, "{problems:#?}");
+    assert!(
+        problems[0].starts_with(".github/workflows/a.yml: "),
+        "{}",
+        problems[0]
+    );
+    fs::write(dir.join("c.yml"), "jobs: [").unwrap();
+    assert!(workflows(&root, &Leaks::default()).is_err());
     fs::remove_dir_all(&root).unwrap();
 }

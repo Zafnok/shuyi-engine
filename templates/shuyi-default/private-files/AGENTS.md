@@ -41,5 +41,7 @@ and its workflows' artifacts, are anyone's.
   warns and builds on the public files without the key.
 - `cargo shuyi run --watch` watches `private/files/` too.
 - `cargo shuyi check-leaks`, which CI runs, fails on a tracked file that
-  quotes a line of the private scripts or a row of the private maps. It
+  quotes a line of the private scripts or a row of the private maps, and
+  on a job with the private files that caches `target/` or uploads an
+  artifact `shuyi.ron`'s `private_assets.leaks.uploads` doesn't allow. It
   names places only, never the text. Run it with the other gates.

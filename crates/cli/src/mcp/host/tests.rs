@@ -594,3 +594,161 @@ fn start_refuses_an_option_the_game_doesnt_offer() {
     );
     assert_eq!(lobby["ok"], true, "{lobby}");
 }
+
+/// `answer`'s result without `new_problems`, the field every session
+/// answer gained.
+fn without_new_problems(answer: &Value) -> Value {
+    let mut result = answer["result"].clone();
+    let removed = result
+        .as_object_mut()
+        .and_then(|r| r.remove("new_problems"));
+    assert_eq!(removed, Some(json!(0)), "{answer}");
+    result
+}
+
+#[test]
+fn without_answer_the_session_answers_as_it_did() {
+    let game = Fake::default();
+    let mut host = Host::new(&game, project(PathBuf::from(".")));
+    ask(&mut host, Op::Start, json!({}));
+    let mut session = game.session(&[]).unwrap();
+    for _ in 0..2 {
+        let stepped = ask(&mut host, Op::Step, json!({ "frames": 3 }));
+        session.idle(3);
+        let today = serde_json::to_value(run::run_output(&*session).0).unwrap();
+        assert_eq!(without_new_problems(&stepped), today);
+    }
+    let scene = ask(&mut host, Op::Scene, json!({}));
+    let today = serde_json::to_value(run::scene_output(&*session).0).unwrap();
+    assert_eq!(without_new_problems(&scene), today);
+    let events = ask(&mut host, Op::Events, json!({}));
+    let mut events = without_new_problems(&events);
+    let today = json!({ "frames": 6, "events": session.events(), "sounds": session.sounds() });
+    assert_eq!(events.as_object_mut().map(|e| e.len()), Some(3), "{events}");
+    assert_eq!(events, today);
+}
+
+#[test]
+fn a_step_with_answer_new_carries_only_what_is_new() {
+    let game = Fake::default();
+    let mut host = Host::new(&game, project(PathBuf::from(".")));
+    ask(&mut host, Op::Start, json!({}));
+    let new = json!({ "frames": 2, "answer": "new" });
+    // The first after the start carries all there is.
+    let first = ask(&mut host, Op::Step, new.clone());
+    let result = &first["result"];
+    assert_eq!(result["scene"]["kind"], "grid map", "{first}");
+    assert!(result["frame"].is_string(), "{first}");
+    assert_eq!(result["events"].as_array().map(Vec::len), Some(1));
+    assert_eq!(result["sounds"].as_array().map(Vec::len), Some(2));
+    assert_eq!(result["dropped"].as_array().map(Vec::len), Some(1));
+    assert_eq!(result["since"], 0);
+    assert_eq!(result["modules"], json!([]), "{first}");
+    // The next: nothing new.
+    let second = ask(&mut host, Op::Step, new.clone());
+    let result = second["result"].as_object().unwrap();
+    assert_eq!(result["frames"], 4);
+    assert_eq!(result["since"], 2);
+    assert_eq!(
+        (&result["events"], &result["sounds"]),
+        (&json!([]), &json!([]))
+    );
+    for gone in ["scene", "dropped"] {
+        assert!(!result.contains_key(gone), "{gone}: {second}");
+    }
+    assert_eq!(
+        (&result["frame"], &result["modules"]),
+        (&json!(""), &json!([]))
+    );
+    assert_eq!(
+        (&result["scene_unchanged"], &result["frame_unchanged"]),
+        (&json!(true), &json!(true))
+    );
+    // `events` and `scene` with `new` follow the same cursors.
+    let events = ask(&mut host, Op::Events, json!({ "answer": "new" }));
+    assert_eq!(events["result"]["events"], json!([]), "{events}");
+    assert_eq!(events["result"]["since"], 4, "{events}");
+    let scene = ask(&mut host, Op::Scene, json!({ "answer": "new" }));
+    assert_eq!(scene["result"]["scene_unchanged"], true, "{scene}");
+    assert!(scene["result"].get("scene").is_none(), "{scene}");
+    // An `all` answer carries everything, and moves the cursors too.
+    let all = ask(&mut host, Op::Step, json!({}));
+    assert_eq!(all["result"]["scene"]["kind"], "grid map");
+    assert_eq!(all["result"]["events"].as_array().map(Vec::len), Some(1));
+
+    // A reset starts the cursors again: the first `new` carries all.
+    ask(&mut host, Op::Reset, json!({}));
+    let again = ask(&mut host, Op::Step, new);
+    assert_eq!(again["result"]["scene"]["kind"], "grid map", "{again}");
+    assert_eq!(again["result"]["events"].as_array().map(Vec::len), Some(1));
+    assert_eq!(again["result"]["since"], 0);
+}
+
+#[test]
+fn a_call_that_expects_another_frame_plays_nothing_and_moves_no_cursor() {
+    let game = Fake::default();
+    let mut host = Host::new(&game, project(PathBuf::from(".")));
+    ask(&mut host, Op::Start, json!({}));
+    ask(&mut host, Op::Step, json!({ "frames": 5, "answer": "new" }));
+    for (op, input) in [
+        (Op::Step, json!({ "frames": 1, "expect": { "frame": 4 } })),
+        (
+            Op::FramePng,
+            json!({ "count": 2, "every": 0.1, "expect": { "frame": 6 } }),
+        ),
+    ] {
+        let refused = ask(&mut host, op, input);
+        assert_eq!(refused["code"], "SH0009", "{refused}");
+        assert!(
+            refused["error"]
+                .as_str()
+                .is_some_and(|e| e.contains("frame 5 (expected")),
+            "{refused}"
+        );
+    }
+    let next = ask(
+        &mut host,
+        Op::Step,
+        json!({ "frames": 1, "answer": "new", "expect": { "frame": 5 } }),
+    );
+    assert_eq!(next["result"]["frames"], 6, "{next}");
+    assert_eq!(next["result"]["since"], 5, "{next}");
+    let painted = ask(&mut host, Op::FramePng, json!({ "expect": { "frame": 6 } }));
+    assert_eq!(painted["ok"], true, "{painted}");
+}
+
+#[test]
+fn every_session_answer_rings_for_the_logs_new_warnings() {
+    let mut session = FakeSession::on("stage", "map");
+    session.log = vec![crate::contract::session::LogEntry {
+        frame: 0,
+        level: "warn".to_owned(),
+        category: "assets".to_owned(),
+        text: "no sound `click`".to_owned(),
+    }];
+    let game = Fake {
+        session: Ok(session),
+        ..Fake::default()
+    };
+    let mut host = Host::new(&game, project(PathBuf::from(".")));
+    let started = ask(&mut host, Op::Start, json!({}));
+    let rang = |answer: &Value| answer["result"]["new_problems"].clone();
+    assert_eq!(rang(&started), 1, "{started}");
+    let limits = started["limits"].to_string();
+    assert!(
+        limits.contains("on frame 0: warn assets: no sound `click`"),
+        "{limits}"
+    );
+    // Answers that carry no log ring on.
+    for op in [Op::Events, Op::FramePng, Op::Perf] {
+        assert_eq!(rang(&ask(&mut host, op, json!({}))), 1, "{op:?}");
+    }
+    let stepped = ask(&mut host, Op::Step, json!({}));
+    assert_eq!(rang(&stepped), 1, "{stepped}");
+    let next = ask(&mut host, Op::Scene, json!({}));
+    assert_eq!(rang(&next), 0, "{next}");
+    assert!(
+        !next["limits"].to_string().contains("new warning"),
+        "{next}"
+    );
+}

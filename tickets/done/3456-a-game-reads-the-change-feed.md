@@ -5,10 +5,10 @@ type: feature
 milestone: After MVP
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: todo
+status: done
 blocked_by: ["3455"]
 nick_input: none
-completed:
+completed: 2026-11-28
 ---
 
 # 3456 — A game reads the change feed
@@ -203,7 +203,7 @@ templates' `AGENTS.md` line into a new ticket blocked by this one.
 
 ## Acceptance criteria
 
-- [ ] Over a scratch game (made under `std::env::temp_dir()`, as
+- [x] Over a scratch game (made under `std::env::temp_dir()`, as
       `crates/cli/src/contract/import/tests.rs` makes one) whose
       `Cargo.lock` pins the engine by git at the middle commit of a fake
       feed's second entry, `changes --feed <file>` answers the second
@@ -212,26 +212,28 @@ templates' `AGENTS.md` line into a new ticket blocked by this one.
       `src/lib.rs` is a call site with the right line and column, and
       matches under `target/`, `.git/` and a nested `[workspace]` are
       not.
-- [ ] The same game pinned by release `0.2.0` starts after the commit
+- [x] The same game pinned by release `0.2.0` starts after the commit
       tagged `v0.2.0`; pinned by path, it fails naming `--from`;
       `--from` a sha older than the feed answers every entry and the
       limit.
-- [ ] A feed with `schema: 2` fails with the message to update; a fetch
+- [x] A feed with `schema: 2` fails with the message to update; a fetch
       that fails is an error naming the URL, through the fake `Fetch`.
-- [ ] `ok` is true for a pin at the newest commit, and false when a
+- [x] `ok` is true for a pin at the newest commit, and false when a
       listed entry has only a `Behaviour:` line.
-- [ ] 3455's snapshot feed deserializes into the op's types (a test).
-- [ ] `shuyi mcp` lists a `changes` tool, and a call with `feed`
+- [x] 3455's snapshot feed deserializes into the op's types (a test).
+- [x] `shuyi mcp` lists a `changes` tool, and a call with `feed`
       answers as the CLI does (an MCP test).
-- [ ] The schemas have their line in `versions.json`, and
+- [x] The schemas have their line in `versions.json`, and
       `contract::VERSION` didn't rise (`cargo xtask contract` passes).
-- [ ] A game made by CI's `templates` job has
-      `.github/workflows/engine-changes.yml`, and `cargo shuyi changes
-      --feed <a fixture>` runs green in it.
-- [ ] The ADR is written and listed in `docs/adr/README.md`.
-- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
-- [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
-- [ ] All gates in the `run-gates` skill pass.
+- [x] ~~A game made by CI's `templates` job has
+      `.github/workflows/engine-changes.yml`~~ (not done: split to 3722,
+      at the ticket's Split: point), and `cargo shuyi changes --feed <a
+      fixture>` runs green in it (CI's step "changes over a fixture feed").
+- [x] The ADR is written and listed in `docs/adr/README.md`.
+- [x] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [x] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
+- [x] All gates in the `run-gates` skill pass (locally `gates --fast`, and
+      `shuyi-cli`'s clippy and tests; CI runs the rest).
 
 ## Tests required
 
@@ -245,5 +247,81 @@ templates' `AGENTS.md` line into a new ticket blocked by this one.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done,
-deviations, follow-up tickets created, notes for Nick.)*
+**What was done.** `shuyi changes [--from] [--to] [--feed] [--json]`
+(`crates/cli/src/contract/changes.rs`, with `changes/lock.rs`, the
+`Cargo.lock` reader, and `changes/walk.rs`, the call sites), `Op::Changes`
+in every list (`Op::ALL`, `Op::name`, `op_schemas`, the module docs'
+table, `without_project`, the usage and the lists of ops needing no
+project, `flags.rs`, README.md's crate row, `docs/contract.md`'s table),
+the MCP tool (`mcp::host::one_off` and its description, which says to call
+it before moving the pin and that its answer is the plan), the schemas
+(`changes.input.json`, `changes.output.json`) and their fingerprint in
+`versions.json` at version 62 (`cargo xtask contract`: no break). The
+feed's types are a mirror of 3455's, read leniently (an unknown field is
+skipped), and a test reads 3455's snapshot feed into them and writes it
+back equal, field for field. `crates/cli/src/contract/changes/fixture.json`
+is the fake feed of the tests; CI's `templates` job runs `cargo shuyi
+changes --feed <it> --from <its newest>` in a fresh game (green), and
+checks that without `--from` the path-pinned game fails naming it.
+ADR-0171; `docs/change-feed.md` points at the op; the book's *Tools for
+agents* and the `shuyi-new-game` skill name it; 2523's ticket has a
+**From 3456 (done):** note with what the op answers.
+
+**Deviations:**
+- **Split at the ticket's Split: point.** The op, its wiring and tests
+  came to about 1,950 counted lines, so the template's workflow
+  (`engine-changes.yml`), the templates' `AGENTS.md` row and line, and
+  the workflow's check in CI's `templates` job are ticket 3722, blocked by
+  this one. Its Context holds the workflow as written and checked here
+  (`zizmor --offline` found nothing at any severity; `actionlint`
+  passed, without `shellcheck` on this machine). ADR-0171 §6 records the
+  decision and says 3722 builds it.
+- **ADR-0171, not the next number at the start:** `cargo xtask next-id
+  adr` gave 0171, an open PR holding 0170.
+- **`ChangesOutput` has no `limits`:** the contract's `Answer` already
+  carries `limits`, and the op's are there (older than the feed; the API
+  lines carry no call sites), as every op's are.
+- **`Entry` has `from` and `to`, not a `range` string:** a client reads
+  two fields rather than splitting one.
+- **`prs` are those of the entry's commits inside the range** (past the
+  pin, up to `to`), not every commit's; the text lists them.
+- **`partial` also marks an entry the range ends inside** (`--to` at a
+  commit that isn't its entry's last), since its lists may hold changes
+  past `to` too.
+- **Problem codes:** no new code. A pin the lock can't give (a path
+  checkout, two pins, no lock, a release in no entry) and a `--from` or
+  `--to` the feed can't place are `SH0001` (wrong arguments: give
+  `--from`); a feed that can't be fetched or read, or of another schema,
+  is `SH3004` (a file the op reads can't be).
+- **Entries are listed oldest first**, the order to apply them in; the
+  feed is newest first.
+- **With no `Cargo.lock` and `--from` given,** the call sites are searched
+  from the working folder.
+- A prefix two commits share is an error (`names 2 commits`), not the
+  first match.
+- **`Entry::behavior`, spelled the US way** (ADR-0170, which landed on
+  `main` while this PR was open): its JSON key stays the feed's,
+  `behaviour` (`#[serde(rename = "behaviour", alias = "behavior")]`), so
+  the answer and the feed name the field alike. `cargo xtask api-text
+  --check` passes.
+
+Size: 2,040 counted lines, the op, its wiring into every list of ops and
+the MCP server, and its tests can't land apart (a half-wired op fails the
+contract's and the MCP server's list tests); the template's workflow, the
+ticket's Split, is 3722.
+
+Follow-ups: 3722
+
+No break: `Op` is `#[non_exhaustive]` (2086), and the new types are
+additions (`#[non_exhaustive]`, but `Curl`, a unit struct listed `plain`
+in `tools/exhaustive.ron`).
+
+Behaviour: shuyi-cli: `shuyi schema --out` writes 58 schema files, two more (`changes.input.json` and `changes.output.json`), and `shuyi mcp` lists a `changes` tool
+
+Searched the game for what lists the ops or the schemas (`gh search
+code --repo Zafnok/visions-of-shuyi 'Op::ALL'`, `'schema --out'`,
+`'engine-changes'`): only `docs/engine/pins.md`'s notes of earlier pins,
+which say the game keeps no list of operations, no contract number and
+no schema. Nothing in the game must change.
+
+Nick input: none.
