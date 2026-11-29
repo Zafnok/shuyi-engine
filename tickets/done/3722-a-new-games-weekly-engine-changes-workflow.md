@@ -205,7 +205,7 @@ golden 20, docs 40).
 ## Completion notes
 
 - `templates/shuyi-default/base/.github/workflows/engine-changes.yml` is
-  3456's draft unchanged: its actions' pins (`actions/checkout` v7.0.1,
+  3456's draft, with the two changes below: its actions' pins (`actions/checkout` v7.0.1,
   `Swatinem/rust-cache` v2.9.3) and set-up (`rustup show`,
   `scripts/setup-linux.sh`) are still the template's `ci.yml`'s. Locally
   `actionlint` passed it (no `shellcheck` on this machine; CI's
@@ -217,7 +217,10 @@ golden 20, docs 40).
   the fresh game has the file in "changes over a fixture feed".
 - Docs: `docs/change-feed.md`, the book's *Tools for agents*, ADR-0171
   §6, and 2523's two mentions of this ticket rewritten as what holds.
-- Deviations: none.
+- Deviations from the draft, from review on the PR: the feed is fetched
+  once (`curl` to a file, both runs read it with `--feed`), and the text
+  run must exit 1, or the run fails and leaves the issue as it was; a
+  `concurrency` group keeps two runs from each creating an issue.
 
 Book: `site/content/learn/book/tools-for-agents.md` says a new game runs it weekly and keeps the issue.
 Skills: none, `shuyi-new-game` already says to run `cargo shuyi changes` before moving the pin, and the game's `AGENTS.md` names the workflow; 2523's `shuyi-upgrade` skill reads the issue.

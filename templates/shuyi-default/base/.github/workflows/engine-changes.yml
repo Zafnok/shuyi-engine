@@ -22,6 +22,12 @@ permissions:
   contents: read
   issues: write
 
+# One run at a time: two runs that both find no open issue would each
+# create one.
+concurrency:
+  group: engine-changes
+  cancel-in-progress: false
+
 env:
   CARGO_TERM_COLOR: always
 
@@ -37,13 +43,18 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - name: Set up Linux
         run: bash scripts/setup-linux.sh
+      # The feed is fetched once, so both answers read the same one.
       # `--json` says whether it ran and whether the pin is current; the
       # text is the issue's body. An error (no network, a feed this game's
       # tools can't read) fails the run and leaves the issue as it was.
       - name: What changed since the pin
         id: changes
+        env:
+          FEED_URL: https://zafnok.github.io/shuyi-engine/changes/changes.json
         run: |
-          cargo shuyi changes --json > "$RUNNER_TEMP/changes.json" || true
+          feed="$RUNNER_TEMP/feed.json"
+          curl -fsSL --retry 3 -o "$feed" "$FEED_URL"
+          cargo shuyi changes --feed "$feed" --json > "$RUNNER_TEMP/changes.json" || true
           if ! jq -e '.error == null' "$RUNNER_TEMP/changes.json" > /dev/null; then
             cat "$RUNNER_TEMP/changes.json"
             echo "::error::cargo shuyi changes didn't run"
@@ -52,11 +63,19 @@ jobs:
           current=$(jq -r '.ok' "$RUNNER_TEMP/changes.json")
           echo "current=$current" >> "$GITHUB_OUTPUT"
           if [ "$current" != true ]; then
+            # Something new exits 1; anything else is a failure.
+            status=0
+            cargo shuyi changes --feed "$feed" > "$RUNNER_TEMP/text.md" || status=$?
+            if [ "$status" != 1 ]; then
+              cat "$RUNNER_TEMP/text.md"
+              echo "::error::cargo shuyi changes exited $status, not 1"
+              exit 1
+            fi
             {
               echo "What changed in the engine since this game's pin, from \`cargo shuyi changes\`"
               echo "(\`.github/workflows/engine-changes.yml\`, edited each week)."
               echo
-              cargo shuyi changes || true
+              cat "$RUNNER_TEMP/text.md"
             } > "$RUNNER_TEMP/body.md"
             # An issue's body holds at most 65 536 characters.
             if [ "$(wc -c < "$RUNNER_TEMP/body.md")" -gt 60000 ]; then
