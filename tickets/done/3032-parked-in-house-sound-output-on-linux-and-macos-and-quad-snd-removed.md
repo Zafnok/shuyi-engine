@@ -212,6 +212,17 @@ it came back, in every run. The one cell that failed in those runs was quad-snd'
 - `sound-probe` builds print more of the output's state (`Output::device`, `ahead`,
   `calls`, `glitches`, `rebuilt_because`), which found each problem above.
 
+**What it is written from.** The output (`system.rs`, `system/rules.rs`) is our own
+code against CPAL 0.18.2's public API, as its docs.rs documentation gives it, as
+3031's `windows.rs` was (its notes: no source read). No file of another project is
+copied in: the ten files the branch adds are `system/rules.rs`, `mac-floor.sh`, the
+held crate's two files, an ADR and five tickets, and the held crate's code is one line,
+`pub use alsa_sys::*;` (ADR-0142 turned down copying `quad-alsa-sys`'s nine thousand
+generated lines). CPAL (Apache-2.0), `alsa` (Apache-2.0 or MIT), `alsa-sys` (MIT),
+`coreaudio-rs` (MIT or Apache-2.0) and the `objc2` Core Audio crates (Zlib, Apache-2.0
+or MIT) come in as unmodified dependencies under their own licenses, which CI's `deny`
+job checks against ADR-0002 §8. A virtual audio driver for macOS capture was turned down for its GPL-3.0.
+
 Follow-ups: 3348, 3349, 3350, 3351
 
 3351 is Linux without `libasound`, 3348 macOS capture, 3349 macOS before 14.2, 3350
@@ -265,4 +276,15 @@ pause, headphones in and out, suspend in Game Mode, and a busy battle:
 
 > steam deck works across all tests
 
-**The Mac:** *(pending: Nick's M1 Mac, built there from the same game branch.)*
+**Nick's sign-off on the Mac** (2026-11-29), on his M1 MacBook Pro (Apple silicon),
+with the game built there from the same branch (`cargo run --release -p trpg-app
+--features private-assets`), after the same checks:
+
+> other than that bug it works across both systems.
+
+"That bug" is the music running on while the window has no focus: the engine's
+volume-0 mute of ADR-0077, the same on both backends and not this ticket's, filed as
+3358. Nick's Mac first failed to link: its `xcode-select` pointed at an Xcode.app that
+couldn't load its own libraries, and pointing it at the Command Line Tools fixed it;
+nothing of the game's or the engine's. **Hardware not at hand:** no Intel Mac, so
+Intel is tested only in CI (`sound-macos` on `macos-15-intel`), as the ticket allows.
