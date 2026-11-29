@@ -77,6 +77,49 @@ fn the_tools_that_run_the_game_or_read_its_files_take_a_project() {
 }
 
 #[test]
+fn the_changes_tool_is_listed_and_answers_as_the_cli_does() {
+    use crate::contract::changes::{self, ChangesInput};
+    let changes_tool = tools().into_iter().find(|t| t["name"] == "changes");
+    let description = changes_tool.unwrap()["description"].clone();
+    assert!(
+        description
+            .as_str()
+            .unwrap()
+            .contains("Call it before moving the game's engine pin: its answer is the plan."),
+        "{description}"
+    );
+    let dir = std::env::temp_dir().join(format!("shuyi-mcp-changes-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let feed = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("src/contract/changes/fixture.json")
+        .to_string_lossy()
+        .into_owned();
+    let from = "b2".repeat(20);
+    let call = json!({
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": { "name": "changes", "arguments": { "feed": feed, "from": from } },
+    });
+    let game = crate::contract::fake::Fake::default();
+    let mut server = server::Server::new(dir.clone(), Box::new(host::InProcess::new(&game)));
+    let mut output = Vec::new();
+    let line = std::io::Cursor::new(format!("{call}\n").into_bytes());
+    serve(&mut server, line, &mut output).unwrap();
+    let reply: Value = serde_json::from_slice(&output).unwrap();
+    let input = ChangesInput {
+        feed: Some(feed),
+        from: Some(from),
+        ..ChangesInput::default()
+    };
+    let cli = serde_json::to_value(changes::changes(&input, &dir)).unwrap();
+    assert_eq!(reply["result"]["structuredContent"], cli, "{reply}");
+    assert_eq!(cli["result"]["entries"].as_array().unwrap().len(), 2);
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
 fn base64_is_the_standard_alphabet_with_padding() {
     for (bytes, text) in [
         (&b""[..], ""),
