@@ -1,5 +1,5 @@
 ---
-id: "3552"
+id: "3560"
 title: Every file a crate builds in counts as code, in CI's path filter and in the local gates, and each local gate runs its CI job's steps
 type: infra
 milestone: MVP
@@ -11,7 +11,7 @@ nick_input: none
 completed:
 ---
 
-# 3552 — Every file a crate builds in counts as code, in CI's path filter and in the local gates, and each local gate runs its CI job's steps
+# 3560 — Every file a crate builds in counts as code, in CI's path filter and in the local gates, and each local gate runs its CI job's steps
 
 ## Context
 

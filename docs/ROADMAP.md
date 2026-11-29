@@ -97,7 +97,7 @@ checks its own commit's CI instead (3551). The same day a retro of PRs
 #489–#680 added five tickets: the growable types still exhaustive and
 the constructors the check can't read (3556), the level solver's
 dedupe and the template's check (2161), the files CI's path filter
-misses (3552), the list of what is left, written from the tickets
+misses (3560), the list of what is left, written from the tickets
 (2099, moved up from phase 3), and decision 3529, which 2847 waits for
 ([`decisions.md`](decisions.md)).
 
@@ -234,7 +234,7 @@ These tickets, in order:
 | 3551 | A release can't be tagged until Visions of Shuyi, pinned to that exact commit, has reported green and this repository's own CI passed on it: cargo xtask game-green reads both |
 | 3556 | Before the first release, every growable type is under ADR-0039: the exhaustive list's `open` types are moved or argued, and the constructor check reads `Result<Self>`, `Option<Self>` and private-field types |
 | 2161 | The level solver dedupes on a key the game gives, and the template's check warns instead of failing when a search hits its limit |
-| 3552 | Every file a crate builds in counts as code, in CI's path filter and in the local gates, and each local gate runs its CI job's steps |
+| 3560 | Every file a crate builds in counts as code, in CI's path filter and in the local gates, and each local gate runs its CI job's steps |
 | 2099 | The ticket lint fails an open MVP ticket the first release doesn't wait for, and the roadmap lists what is left before the release |
 | 2005 | The first release on crates.io, and the game on versions |
 
