@@ -36,7 +36,10 @@ pub(super) fn check_guard_line(ticket: &Ticket) -> Option<String> {
         let why = rest[NO_GUARD.len()..].trim_start_matches([',', ':', ';', '—', '-', '.', ' ']);
         !why.trim().is_empty()
     };
-    (!notes_lines(&ticket.fields.body, GUARD).into_iter().any(names)).then(|| {
+    (!notes_lines(&ticket.fields.body, GUARD)
+        .into_iter()
+        .any(names))
+    .then(|| {
         format!(
             "{}: a fixed bug's completion notes name no guard; write `{GUARD} <the test, \
              check or lint that fails if it comes back>` or `{GUARD} {NO_GUARD}, <why>` \
@@ -55,7 +58,9 @@ mod tests {
     fn done(kind: &str, notes: &str) -> Ticket {
         let mut t = ticket("3561", Folder::Done, "done", &[]);
         t.fields.kind = Some(kind.to_string());
-        t.fields.body = format!("# 3561 — X\n\n## Context\n\nGuard: in the context.\n\n## Completion notes\n\n{notes}");
+        t.fields.body = format!(
+            "# 3561 — X\n\n## Context\n\nGuard: in the context.\n\n## Completion notes\n\n{notes}"
+        );
         t
     }
 
@@ -82,7 +87,12 @@ mod tests {
 
     #[test]
     fn an_empty_guard_or_a_bare_none_fails() {
-        for notes in ["Guard:\n", "Guard: none\n", "Guard: none.\n", "Guard: none, \n"] {
+        for notes in [
+            "Guard:\n",
+            "Guard: none\n",
+            "Guard: none.\n",
+            "Guard: none, \n",
+        ] {
             assert!(check_guard_line(&done("bug", notes)).is_some(), "{notes}");
         }
     }
