@@ -67,12 +67,13 @@ the agents need a rule for those.
    session never waits for its review.
 4. **Ticket 3585 judges the trial after three weeks.** It counts the
    comments that led to a fix, the comments turned down, and the
-   sessions they woke. Then it keeps, tunes or removes the bot.
+   agent turns its reviews woke. Then it keeps, tunes or removes the bot.
 
 ## Consequences
 
 - Every PR gets a second reading of its logic, at no cost.
-- Each comment can wake a session under Auto-fix. The `chill` profile
+- Each review wakes the PR's session once under Auto-fix, with all
+  of that review's comments (seen on #714). The `chill` profile
   and the filters keep the count down, and 3585 measures it.
 - A wrong comment costs one reply. A gate is never weakened for one.
 - Two files must agree when the generated paths change: the path

@@ -19,7 +19,7 @@ completed:
 Ticket 3584 set CodeRabbit to review every PR as a trial
 ([ADR-0174](../../docs/adr/0174-coderabbit-reviews-every-pr-as-advice.md),
 [`docs/decisions.md`](../../docs/decisions.md), *2026-11-29*). Its
-comments are advice, and under Auto-fix each one wakes a session, so it
+comments are advice, and under Auto-fix each review wakes a session, so it
 earns its place only if enough of them find something real. Start this
 ticket on or after 2026-12-20, three weeks after 3584 merged.
 
@@ -40,8 +40,9 @@ it find enough real problems to be worth the extra agent turns).
   PR has one session, and Auto-fix wakes it once per CodeRabbit review
   (its summary, `pulls/<n>/reviews`), so a turn is a review followed by
   a reply or a commit from that session. Several comments of one review
-  answered together are one turn. Also give the PRs that had a turn at
-  all.
+  answered together are one turn: one Auto-fix event, as on #714. If
+  a review is seen waking more than one turn, count each, and say so.
+  Also give the PRs that had a turn at all.
   The replies carry the line `Addressed by [Claude Code]`, which is the
   evidence; name the reviews and replies in the notes.
 - Recommend keep, tune (which settings in `.coderabbit.yaml`, and why)

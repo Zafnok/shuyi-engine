@@ -427,7 +427,7 @@ the PR.
   Don't reply to its walkthrough comment. Its review never blocks a
   merge, and no session waits for it. Why: in a 2026 study of its
   reviews, wrong, redundant and out-of-scope suggestions were the main
-  reason its comments were turned down, and under Auto-fix each comment
+  reason its comments were turned down, and under Auto-fix each review
   wakes a session.
 - If a check fails, fix it on the branch. Never disable a gate, lower a
   threshold, or add a skip or an allow just to pass.
