@@ -220,17 +220,7 @@ pub fn run(repo_root: &Path, pr: Option<Pr>, base: Option<&str>, game: &GameSour
                         .iter()
                         .find(|t| t.folder == Folder::Done && t.fields.id.as_deref() == Some(id))
                 {
-                    let known = tickets
-                        .iter()
-                        .filter_map(|t| t.fields.id.as_deref())
-                        .collect();
-                    report.warnings.extend(check_prose_follow_ups(done, &known));
-                    report.errors.extend(check_follow_ups_line(done, &known));
-                    report.errors.extend(check_game_adopter(done));
-                    report.errors.extend(guard::check_guard_line(done));
-                    if let Err(e) = size_line(&done.fields.body) {
-                        report.errors.push(format!("{}: {e}", done.display_path));
-                    }
+                    check_prs_done_ticket(done, &tickets, &mut report);
                 }
                 let changed = match &kind {
                     PrKind::TicketsOnly(_) | PrKind::Post => changed_files(repo_root, base),
@@ -1133,6 +1123,23 @@ fn names_a_ticket(text: &str, known: &HashSet<&str>) -> bool {
             text.get(at + GAME_PREFIX.len()..at + GAME_PREFIX.len() + 4)
                 .is_some_and(is_four_digits)
         })
+}
+
+/// The checks of the ticket a PR moves to `done/`: its follow-ups (2059,
+/// 3549), its game adopter (2059), a bug's guard (3561) and its size
+/// (2053).
+fn check_prs_done_ticket(done: &Ticket, tickets: &[Ticket], report: &mut Report) {
+    let known = tickets
+        .iter()
+        .filter_map(|t| t.fields.id.as_deref())
+        .collect();
+    report.warnings.extend(check_prose_follow_ups(done, &known));
+    report.errors.extend(check_follow_ups_line(done, &known));
+    report.errors.extend(check_game_adopter(done));
+    report.errors.extend(guard::check_guard_line(done));
+    if let Err(e) = size_line(&done.fields.body) {
+        report.errors.push(format!("{}: {e}", done.display_path));
+    }
 }
 
 /// A warning for each line or bullet of a done ticket's completion notes

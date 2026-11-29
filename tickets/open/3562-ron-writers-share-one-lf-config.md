@@ -15,7 +15,7 @@ completed:
 
 ## Context
 
-`ron::ser::PrettyConfig::new()` and `::default()` end lines with the
+`PrettyConfig::new()` (of `ron`) and `::default()` end lines with the
 OS's line end, so a file written on Windows has CRLF. Each writer was
 pinned to `\n` by hand: `storage/bundle.rs`, `font_atlas.rs`, then
 2518's `to_ron`, then 2279's `sfx::to_text` after `shuyi sfx --out`
@@ -39,8 +39,8 @@ None.
   `.new_line("\n")` (in `shuyi-assets`, which the others may use, or
   one in each crate the layers allow: `tools/layers.ron` decides).
 - Every writer in the workspace takes it, the four above included.
-- `clippy.toml`'s `disallowed-methods` lists `ron::ser::PrettyConfig::new`
-  and `ron::ser::PrettyConfig::default`, with a reason that names this
+- `clippy.toml`'s `disallowed-methods` lists `PrettyConfig::new`
+  and `PrettyConfig::default` (their full paths under `ron`), with a reason that names this
   ticket. The one function that builds the config is the one place that
   allows it, with a comment.
 
