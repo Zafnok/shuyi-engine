@@ -62,9 +62,19 @@ the null and headless audio, not by a check after merge.
   early or hold twice. One count of who holds the audio (the system, the
   focus), resumed only when neither does; `Audio::suspend` already ignores a
   second call, and `resume` one while not suspended.
-- Sound cues played once still finish (as `suspend` says), and looped
-  sounds started before the focus loss are held with the rest, where today
-  they stay audible (ADR-0077's *Consequences*).
+- **A sound played once waits with the rest.** On the in-house backend
+  `suspend` stops the whole output (`Backend::hold_output` →
+  `Output::suspend`, `crates/app/src/audio/in_house.rs`), so a cue played
+  once that is sounding when the focus goes stops where it is and finishes
+  once the focus is back, which the game's rule asks for ("everything
+  continues where it stopped"). On quad-snd it plays out at volume 0, as
+  today. Looped sounds started before the focus loss are held with the rest,
+  where today they stay audible (ADR-0077's *Consequences*).
+- **The docs that say otherwise:** `Audio::suspend`
+  (`crates/platform/src/audio.rs`) and `Player::suspend`
+  (`crates/platform/src/audio/player.rs`) say "sound cues played once
+  finish", which no longer holds where the backend stops its output: say
+  what each kind of backend does.
 - An ADR amending ADR-0077's *mute* rule (the `write-adr` skill): paused and
   muted holds the audio where the backend can, so the music waits; muted
   alone stays volume 0.
@@ -101,6 +111,10 @@ the null and headless audio, not by a check after merge.
       where it was (a test reads its position before and after).
 - [ ] Suspend and focus in either order resume once, at the end (tests).
 - [ ] Muted but not paused still plays at volume 0 (a test).
+- [ ] On the in-house backend, a cue played once that is sounding at the
+      focus loss finishes after the focus is back, not during (a test).
+- [ ] `Audio::suspend`'s and `Player::suspend`'s docs say what happens to a
+      sound played once on each kind of backend.
 - [ ] With quad-snd, the behaviour is today's (its `suspend` mutes).
 - [ ] An ADR amends ADR-0077's *mute* rule.
 - [ ] All gates in the `run-gates` skill pass.
