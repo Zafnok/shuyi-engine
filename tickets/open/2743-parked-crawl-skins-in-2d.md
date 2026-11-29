@@ -1,11 +1,11 @@
 ---
 id: "2743"
-title: "Parked: Crawl skins in 2D: a wireframe of lines, pictures per slot from a crawlskin file, a check for missing pieces, and steps and turns that move"
+title: "Crawl skins in 2D: a wireframe of lines, pictures per slot from a crawlskin file, a check for missing pieces, and steps and turns that move"
 type: feature
 milestone: "Engine: dungeon crawlers"
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: blocked
+status: todo
 blocked_by: ["2742", "2336", "2109"]
 nick_input: none
 completed:
@@ -13,7 +13,7 @@ completed:
 
 # 2743 — Crawl skins in 2D: lines and pictures
 
-> **Parked** (Nick, 2026-10-22: "if we can have tickets to add support for this type of game too"): like the other kinds of game, this waits until after Visions of Shuyi launches. Nobody starts it until Nick unparks it. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`: "our next example game I want is a MUD type game, but first person and with graphics"): delve (3601–3609) needs it, after trails.
 
 ## Context
 
@@ -110,6 +110,10 @@ None.
 - the battle screen (2749);
 - a raycasting skin (ADR-0033, *Alternatives*);
 - art beyond a test skin made from shapes (2754 makes the example's).
+
+**Estimated size:** about 1,400 lines (code 700, tests 450, data and docs 250).
+
+**Split:** past 1,000 lines, split off `LinesSkin` (the wireframe of lines) into a new ticket that 2754 then also waits for; delve needs only `PictureSkin` (3605).
 
 ## Implementation steps
 

@@ -41,7 +41,7 @@ cell, with nothing joined or reordered:
   `glyph: char` and is `Copy`, `Eq` and `Hash`. `GlyphBuffer::print`
   (line 631) puts one character in each cell, left to right.
 - `shuyi_assets::lang::text_width` (`crates/assets/src/lang.rs`, lines
-  53 to 58) is `text.chars().count()`. `print_centred` and `print_cut`
+  53 to 58) is `text.chars().count()`. `print_centered` and `print_cut`
   (`crates/ui/src/frame/draw.rs`) count the same way.
 - `shuyi_assets::text::word_wrap` (`crates/assets/src/text.rs`),
   re-exported as `shuyi_ui::widgets::word_wrap`, breaks at spaces only

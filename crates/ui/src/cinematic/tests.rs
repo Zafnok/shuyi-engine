@@ -214,11 +214,11 @@ fn a_pan_eases_from_its_start_to_its_end() {
         to: (200.0, 20.0),
         zoom: 2,
     };
-    assert!(near(pan.centre(0.0), (100.0, 40.0)));
-    assert!(near(pan.centre(0.5), (150.0, 30.0)));
-    assert!(near(pan.centre(0.25), (115.625, 36.875)));
-    assert!(near(pan.centre(1.0), (200.0, 20.0)));
-    assert!(near(pan.centre(f32::NAN), (100.0, 40.0)));
+    assert!(near(pan.center(0.0), (100.0, 40.0)));
+    assert!(near(pan.center(0.5), (150.0, 30.0)));
+    assert!(near(pan.center(0.25), (115.625, 36.875)));
+    assert!(near(pan.center(1.0), (200.0, 20.0)));
+    assert!(near(pan.center(f32::NAN), (100.0, 40.0)));
     // A screen of 10 × 4 cells of 8 × 16 pixels at 2× shows 40 × 32 of
     // the picture's pixels, around the centre.
     let console = ConsoleSpec::text(10, 4);
@@ -264,14 +264,14 @@ fn a_pan_stays_near_the_curve_it_replaced_and_starts_at_from_for_no_number() {
     let bound = |from: f32, to: f32| (to - from).abs() * 3.0 / 65_536.0 + 1e-4;
     for k in 0..=1000_u16 {
         let p = f32::from(k) / 1000.0;
-        let (now, before) = (pan.centre(p), centre_before(&pan, p));
+        let (now, before) = (pan.center(p), centre_before(&pan, p));
         assert!((now.0 - before.0).abs() <= bound(100.0, 1300.0), "{p}");
         assert!((now.1 - before.1).abs() <= bound(40.0, -500.0), "{p}");
     }
-    assert_eq!(pan.centre(0.0), pan.from);
-    assert_eq!(pan.centre(1.0), pan.to);
+    assert_eq!(pan.center(0.0), pan.from);
+    assert_eq!(pan.center(1.0), pan.to);
     for p in [f32::NAN, f32::INFINITY, f32::NEG_INFINITY] {
-        assert_eq!(pan.centre(p), pan.from, "{p}");
+        assert_eq!(pan.center(p), pan.from, "{p}");
     }
 }
 
@@ -310,4 +310,18 @@ fn a_pans_frame_is_its_origin_and_zoom_and_paints_its_picture_behind_holes() {
     }
     let found = buf.items();
     assert!(found.is_empty(), "{found:?}");
+}
+
+#[test]
+#[expect(deprecated)]
+fn a_pans_centre_is_its_center() {
+    let pan = Pan {
+        from: (100.0, 40.0),
+        to: (200.0, 20.0),
+        zoom: 2,
+    };
+    for progress in [0.0, 0.25, 0.5, 1.0, f32::NAN] {
+        assert_eq!(pan.centre(progress), pan.center(progress));
+    }
+    assert!(near(pan.centre(0.5), (150.0, 30.0)));
 }

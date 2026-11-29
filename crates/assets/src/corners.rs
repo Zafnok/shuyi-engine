@@ -134,9 +134,10 @@ pub enum RimSide {
 #[serde(deny_unknown_fields)]
 #[non_exhaustive]
 pub struct Rim {
-    /// Its colour, written `#RRGGBB` in a recipe.
-    #[serde(deserialize_with = "hex")]
-    pub colour: [u8; 3],
+    /// Its colour, written `#RRGGBB` in a recipe, under `colour` (or
+    /// `color`).
+    #[serde(rename = "colour", alias = "color", deserialize_with = "hex")]
+    pub color: [u8; 3],
     /// How many pixels wide it is, measured in the field: one pixel is
     /// `2 / (w + h)` of it, a pixel across a straight edge on a square
     /// tile. 1 in [`new`](Self::new); 0 draws none.
@@ -148,9 +149,9 @@ pub struct Rim {
 impl Rim {
     /// A rim of `colour` on `side`, one pixel wide.
     #[must_use]
-    pub const fn new(colour: [u8; 3], side: RimSide) -> Self {
+    pub const fn new(color: [u8; 3], side: RimSide) -> Self {
         Self {
-            colour,
+            color,
             width: 1,
             side,
         }
@@ -354,7 +355,7 @@ fn pixel(tile: &Image, at: (u32, u32), over: i64, rim: Option<Rim>) -> [u8; 4] {
     let near = |rim: &Rim| over.abs() * (w + h) < i64::from(rim.width) * 16 * w * h;
     let edged = rim.filter(|rim| near(rim) && (rim.side == RimSide::Inside) == (over > 0));
     if let Some(rim) = edged {
-        let [red, green, blue] = rim.colour;
+        let [red, green, blue] = rim.color;
         return [red, green, blue, 255];
     }
     if over <= 0 {

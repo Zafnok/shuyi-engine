@@ -18,7 +18,9 @@
 //! guess) and the crates: a path that names no public item, an alias the
 //! data gives an item that it lacks, a `doc(alias)` the data lacks, and a
 //! "none yet" row whose ticket is done ([`shape`], which the tests hold the
-//! data to as well). CI's `api` job runs it, as it has the nightly.
+//! data to as well). It also fails on a public item whose name holds a UK
+//! spelling of [`UK_SPELLINGS`] and isn't `#[deprecated]` ([`spellings`],
+//! ticket 3442, ADR-0170). CI's `api` job runs it, as it has the nightly.
 
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::fmt::Write as _;
@@ -323,6 +325,92 @@ pub fn check(
     errors
 }
 
+/// The UK spellings no public item's name holds, each with its US one
+/// (ADR-0170): identifiers are spelled as `Color` and Rust's own crates
+/// are. `grey` is a US spelling too, and isn't here.
+pub const UK_SPELLINGS: [(&str, &str); 8] = [
+    ("centre", "center"),
+    ("centred", "centered"),
+    ("colour", "color"),
+    ("behaviour", "behavior"),
+    ("normalise", "normalize"),
+    ("initialise", "initialize"),
+    ("favour", "favor"),
+    ("licence", "license"),
+];
+
+/// The longest UK spelling of [`UK_SPELLINGS`] that `name` holds, in any
+/// case, with its US one.
+pub fn uk_spelling(name: &str) -> Option<(&'static str, &'static str)> {
+    let lower = name.to_ascii_lowercase();
+    UK_SPELLINGS
+        .iter()
+        .filter(|(uk, _)| lower.contains(uk))
+        .max_by_key(|(uk, _)| uk.len())
+        .copied()
+}
+
+/// `name` with each UK spelling of [`UK_SPELLINGS`] in it spelled the US
+/// way, in its own case: `print_centred` → `print_centered`, `SharedColour`
+/// → `SharedColor`, `GIF_COLOURS` → `GIF_COLORS`.
+pub fn us_name(name: &str) -> String {
+    let mut out = name.to_owned();
+    let mut pairs = UK_SPELLINGS.to_vec();
+    pairs.sort_by_key(|(uk, _)| std::cmp::Reverse(uk.len()));
+    for (uk, us) in pairs {
+        let capital = |word: &str| {
+            let mut chars = word.chars();
+            chars.next().map_or_else(String::new, |first| {
+                first.to_ascii_uppercase().to_string() + chars.as_str()
+            })
+        };
+        for (from, to) in [
+            (uk.to_owned(), us.to_owned()),
+            (capital(uk), capital(us)),
+            (uk.to_ascii_uppercase(), us.to_ascii_uppercase()),
+        ] {
+            out = out.replace(&from, &to);
+        }
+    }
+    out
+}
+
+/// What the spelling check finds in `indexes`: each public item, not
+/// `#[deprecated]`, at a path whose last name holds a UK spelling, a line
+/// for each such name.
+pub fn spellings(indexes: &[Index]) -> Vec<String> {
+    let mut errors = Vec::new();
+    for index in indexes {
+        for item in index.items() {
+            if item.deprecated.is_some() {
+                continue;
+            }
+            let mut seen = BTreeSet::new();
+            for path in &item.paths {
+                let name = path.rsplit("::").next().unwrap_or_default();
+                let Some((uk, _)) = uk_spelling(name) else {
+                    continue;
+                };
+                if !seen.insert(name) {
+                    continue;
+                }
+                let keep = if item.kind == "struct_field" {
+                    "a field has no alias: write its `Breaking:` line, and keep a file's key \
+                     with a serde `rename`, the US one its `alias`"
+                        .to_owned()
+                } else {
+                    format!("keep `{name}` one release as a `#[deprecated]` alias")
+                };
+                errors.push(format!(
+                    "`{path}` holds the UK spelling `{uk}`: name it `{}`, and {keep} (ADR-0170)",
+                    us_name(name)
+                ));
+            }
+        }
+    }
+    errors
+}
+
 /// The words a listing line has between `pub ` and an item's path.
 const LISTING_WORDS: [&str; 15] = [
     "const ",
@@ -604,7 +692,8 @@ pub fn run(root: &Path, options: &Options, runner: &dyn Runner) -> Result<(), Ve
             let terms = read_terms(&terms_text).map_err(one)?;
             let open = ticket_ids(&root.join("tickets/open")).map_err(one)?;
             let done = ticket_ids(&root.join("tickets/done")).map_err(one)?;
-            let errors = check(&terms, &indexes, &open, &done);
+            let mut errors = check(&terms, &indexes, &open, &done);
+            errors.extend(spellings(&indexes));
             if errors.is_empty() {
                 Ok(())
             } else {

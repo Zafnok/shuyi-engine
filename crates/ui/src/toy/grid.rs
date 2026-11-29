@@ -491,7 +491,7 @@ impl Field {
         ];
         let cursor = Cursor::new(pieces[0].pos);
         let view = skin.view_tiles(AREA);
-        let camera = Camera::centred_on(cursor.pos, FIELD.0, FIELD.1, view);
+        let camera = Camera::centered_on(cursor.pos, FIELD.0, FIELD.1, view);
         Self {
             skin,
             painter,

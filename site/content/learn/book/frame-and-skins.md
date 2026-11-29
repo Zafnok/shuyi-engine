@@ -63,7 +63,7 @@ cells of 8 × 16 pixels on the short path, `BASIC_CONSOLE`, and a game sets its 
 (sprites, tiles, a backdrop), each with a layer that says what it covers.
 
 A glyph skin paints cells: `fill_rect`, `draw_box`, `print` (which returns how many
-cells it used), `set`, and the prelude's `print_centred`. Colors come from the palette
+cells it used), `set`, and the prelude's `print_centered`. Colors come from the palette
 by name, never as numbers: `ctx.palette.engine(EngineColor::Text)` for the engine's own
 roles, and `ctx.palette.lookup(name)` for one of the game's, from `files/palette.ron`:
 

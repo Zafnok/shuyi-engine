@@ -45,6 +45,10 @@ None.
 
 ## Scope
 
+**Either order with 3465:** if 3465 is done, add `importers` beside its
+builder methods on `BasicTools` (scene, events, seed, replay, one-bit);
+if not, nothing to do (3465 keeps this builder method beside its own).
+
 **In:**
 - **`BasicTools::importers(self, add: fn(Importers) -> Importers) ->
   Self`** (`crates/cli/src/basic.rs`), a builder like `BasicGame`'s:

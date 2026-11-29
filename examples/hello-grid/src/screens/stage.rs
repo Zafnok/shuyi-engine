@@ -154,7 +154,7 @@ impl StageScreen {
     /// What the map shows, in a view of `view` tiles.
     pub fn scene(&self, view: (i32, i32)) -> MapScene<Piece> {
         let map = self.stage.map();
-        let camera = Camera::centred_on(self.stage.hero(), map.width(), map.height(), view);
+        let camera = Camera::centered_on(self.stage.hero(), map.width(), map.height(), view);
         let mut scene = MapScene::new(camera.origin, view);
         scene.set_terrain(|pos| map.get(pos).copied());
         if let Some((reach, path)) = &self.selected {

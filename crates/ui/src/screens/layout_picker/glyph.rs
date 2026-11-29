@@ -18,7 +18,7 @@ use crate::frame::draw::PanelLook;
 use crate::frame::glyph_buffer::{BoxStyle, Cell, GlyphBuffer, Rect};
 use crate::frame::hit::WidgetKey;
 use crate::prelude::*;
-use crate::screens::{print_centred, print_centred_styled};
+use crate::screens::{print_centered, print_centered_styled};
 
 /// Row of the title.
 const TITLE_ROW: i32 = 1;
@@ -99,7 +99,7 @@ pub fn paint<G: GameData>(ctx: &Ctx<G>, view: &LayoutPickerView, buf: &mut Glyph
     let c = |e| ctx.palette.engine(e);
     let black = c(EngineColor::Background);
     buf.fill_rect(buf.bounds(), Cell::new(' ', c(EngineColor::Text), black));
-    print_centred(
+    print_centered(
         buf,
         TITLE_ROW,
         &view.title,
@@ -119,7 +119,7 @@ pub fn paint<G: GameData>(ctx: &Ctx<G>, view: &LayoutPickerView, buf: &mut Glyph
     }
     let bottom = i32::from(buf.height()) - 1;
     let colors = ctx.palette.text_colors_on(c(EngineColor::TextDim), black);
-    print_centred_styled(buf, bottom, &view.help, colors);
+    print_centered_styled(buf, bottom, &view.help, colors);
 }
 
 /// Paints `layout`'s panel with its top-left corner at `(x, y)`: a double

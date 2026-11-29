@@ -338,7 +338,7 @@ fn roles_of_one_colour_must_share_their_patterns() {
     palette.colors.insert("team.ally".into(), [255, 0, 0]);
     let problems = check(&palette, &map(MAP));
     assert_eq!(problems.len(), 1, "{problems:?}");
-    assert_eq!(problems[0].rule, Rule::SharedColour);
+    assert_eq!(problems[0].rule, Rule::SharedColor);
     assert_eq!(problems[0].roles, ["team.ally", "team.enemy"]);
     assert!(problems[0].message.contains("both #ff0000 in the palette"));
     // The same patterns are fine, the background said or not.
@@ -409,7 +409,7 @@ fn roles_of_one_colour_must_share_edge_and_invert_too() {
         read.distinct.clear();
         let problems = check(&palette, &read);
         assert_eq!(problems.len(), 1, "{extra}: {problems:?}");
-        assert_eq!(problems[0].rule, Rule::SharedColour);
+        assert_eq!(problems[0].rule, Rule::SharedColor);
     }
 }
 
@@ -466,4 +466,16 @@ fn dots_are_one_pixel_in_eight_rows_staggered() {
         }
     }
     assert!(!inverted.looks_like(Pattern::new(Base::Dots)));
+}
+
+#[test]
+#[expect(deprecated)]
+fn shared_colour_is_shared_color_and_matches_as_one() {
+    assert_eq!(Rule::SharedColour, Rule::SharedColor);
+    let named = |rule: Rule| match rule {
+        Rule::SharedColour => "shared",
+        Rule::Missing | Rule::Unknown | Rule::Distinct | Rule::Text => "other",
+    };
+    assert_eq!(named(Rule::SharedColor), "shared");
+    assert_eq!(named(Rule::Text), "other");
 }

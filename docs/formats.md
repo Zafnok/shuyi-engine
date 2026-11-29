@@ -728,7 +728,8 @@ person); a game opts in for its crowds, and may show both on one screen.
   on it, a slip of the brush that would show grey in the game, naming
   the image and the pixel.
 - **The file.** `slots` in draw order (first undermost), `keys`,
-  `colours` (keys coloured together: one roll picks a row), `parts` (each
+  `colours` (keys coloured together: one roll picks a row; `colors` is
+  read too, ADR-0170), `parts` (each
   with its `slot`, `image`, `at` and the slots under it that it
   `hides`), and `kinds`, each a list per slot (`None` for nothing, a part
   twice to roll it more often) and optionally a group's own rows. A kind

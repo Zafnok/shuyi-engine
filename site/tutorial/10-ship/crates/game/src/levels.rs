@@ -122,7 +122,7 @@ impl Screen<Data> for LevelMenu {
         let c = |e| ctx.palette.engine(e);
         let bg = c(EngineColor::Background);
         buf.fill_rect(buf.bounds(), Cell::new(' ', bg, bg));
-        print_centred(
+        print_centered(
             buf,
             3,
             ctx.text("levels.title"),
@@ -135,7 +135,7 @@ impl Screen<Data> for LevelMenu {
         glyph::paint(ctx, &view, buf, x, 6);
         let help = ctx.text_with("levels.help", &[]);
         let last = i32::from(buf.height()) - 1;
-        print_centred(buf, last, &help, c(EngineColor::TextDim), bg);
+        print_centered(buf, last, &help, c(EngineColor::TextDim), bg);
     }
 
     fn as_any(&self) -> Option<&dyn Any> {
