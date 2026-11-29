@@ -15,7 +15,7 @@ diff --git 08-polish/crates/game/files/audio.ron 09-test/crates/game/files/audio
 diff --git 08-polish/crates/game/src/board.rs 09-test/crates/game/src/board.rs
 --- 08-polish/crates/game/src/board.rs
 +++ 09-test/crates/game/src/board.rs
-@@ -264,12 +264,10 @@ impl Screen<Data> for Board {
+@@ -252,12 +252,10 @@ impl Screen<Data> for Board {
      fn update(&mut self, ctx: &mut Ctx<Data>, input: &FrameInput<Action>) -> Transition<Data> {
          for &action in &input.actions {
              match action {
@@ -28,7 +28,7 @@ diff --git 08-polish/crates/game/src/board.rs 09-test/crates/game/src/board.rs
                  Action::Undo => self.undo(),
                  // ANCHOR: won
                  Action::Confirm if self.puzzle.outcome().is_some() => {
-@@ -292,11 +290,9 @@ impl Screen<Data> for Board {
+@@ -280,11 +278,9 @@ impl Screen<Data> for Board {
          buf.fill_rect(buf.bounds(), Cell::new(' ', bg, bg));
          let view = self.view(ctx);
          buf.print(1, 0, &view.name, c(EngineColor::Highlight), bg);
@@ -39,7 +39,7 @@ diff --git 08-polish/crates/game/src/board.rs 09-test/crates/game/src/board.rs
 -        // ANCHOR_END: draw_moves
          let last = i32::from(buf.height()) - 1;
          buf.print(1, last, &view.help, c(EngineColor::TextDim), bg);
-         let looks = Looks::new(palette, &Terrain, &ctx.game.own.lights);
+         let looks = Looks::new(palette, &TERRAINS, &ctx.game.own.lights);
 diff --git 08-polish/crates/game/src/levels.rs 09-test/crates/game/src/levels.rs
 --- 08-polish/crates/game/src/levels.rs
 +++ 09-test/crates/game/src/levels.rs
@@ -191,7 +191,7 @@ new file mode 100644
 +use shuyi_cli::{BasicTools, GameArg, GameLang, GameOption, GameTools, PlaytestPlan};
 +
 +use crate::action::Action;
-+use crate::board::{Board, Terrain};
++use crate::board::{Board, TERRAINS};
 +use crate::rules::{Command, Puzzle};
 +use crate::stages::Own;
 +use crate::{Data, made};
@@ -270,7 +270,7 @@ new file mode 100644
 +        .screen::<Board>()
 +        .ok_or_else(|| format!("no level is open (the top screen is `{}`)", h.top_screen()))?;
 +    let map = board.scene(Board::view_tiles());
-+    let mut scene = Scene::new("board", "grid map", map.to_text(&Terrain));
++    let mut scene = Scene::new("board", "grid map", map.to_text(&TERRAINS));
 +    scene.data = json!({
 +        "level": board.level,
 +        "moves": board.history.len(),

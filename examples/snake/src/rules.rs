@@ -13,7 +13,8 @@
 use serde::{Deserialize, Serialize};
 use shuyi::assets::format::AssetKind;
 use shuyi::core::prelude::{
-    ActionId, Dir, Every, Grid, Pos, RandomSource, SimRng, TerrainId, TickInput, TickSim,
+    ActionId, Dir, Every, Grid, Pos, RandomSource, SimRng, TerrainId, TerrainNames, TickInput,
+    TickSim,
 };
 use shuyi::prelude::UiAction;
 use shuyi::prelude::grid::{GridMap, MapFeature, MapFormat, grid_map};
@@ -25,18 +26,12 @@ pub const FLOOR: TerrainId = TerrainId(0);
 pub const WALL: TerrainId = TerrainId(1);
 
 /// Each terrain's id in a `.map` legend, by [`TerrainId`].
-pub const TERRAIN_NAMES: [&str; 2] = ["floor", "wall"];
+pub const TERRAIN_NAMES: TerrainNames = TerrainNames::new(&["floor", "wall"]);
 
 /// The widest board: a glyph tile is two cells across, on a console of 50.
 pub const MAX_WIDTH: u16 = 25;
 /// The tallest board: the console's 15 rows, less the score line.
 pub const MAX_HEIGHT: u16 = 14;
-
-/// The terrain a legend's id names.
-pub fn terrain_named(name: &str) -> Option<TerrainId> {
-    let index = TERRAIN_NAMES.iter().position(|&n| n == name)?;
-    u16::try_from(index).ok().map(TerrainId)
-}
 
 /// What a `.map` tile may hold besides its terrain.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

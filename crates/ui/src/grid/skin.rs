@@ -78,7 +78,7 @@
 use alloc::rc::Rc;
 
 use shuyi_assets::lighting::Lighting;
-use shuyi_core::{Pos, TerrainId};
+use shuyi_core::{Pos, TerrainId, TerrainNames};
 
 use super::layout::{CELL_PX, Grid};
 use super::scene::{MapScene, RangeName};
@@ -123,6 +123,76 @@ pub trait Terrains {
 
     /// How the glyph skin draws terrain `id`, if the game has it.
     fn glyphs(&self, id: TerrainId) -> Option<TerrainGlyphs<'_>>;
+}
+
+/// A game's terrains as two tables: their [names](TerrainNames), which its
+/// rules keep for a `.map` legend, and how the glyph skin draws each, by
+/// [`TerrainId`]. Its [`Terrains`] reads both, so a game writes no
+/// `impl Terrains` of its own. Built in a `const` with
+/// [`TerrainLooks::new`] (ADR-0039).
+///
+/// ```
+/// use shuyi_core::{TerrainId, TerrainNames};
+/// use shuyi_ui::grid::{TerrainGlyphs, TerrainLooks, Terrains};
+///
+/// const NAMES: TerrainNames = TerrainNames::new(&["floor", "wall"]);
+/// const TERRAINS: TerrainLooks = TerrainLooks::new(
+///     NAMES,
+///     &[
+///         TerrainGlyphs::new(['·', ' '], "floor_fg", "floor_bg"),
+///         TerrainGlyphs::new(['▓', '▓'], "wall_fg", "wall_bg"),
+///     ],
+/// );
+///
+/// assert_eq!(TERRAINS.name(TerrainId(1)), Some("wall"));
+/// assert_eq!(TERRAINS.glyphs(TerrainId(1)).map(|g| g.fg), Some("wall_fg"));
+/// assert!(TERRAINS.glyphs(TerrainId(2)).is_none());
+/// ```
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct TerrainLooks {
+    names: TerrainNames,
+    looks: &'static [TerrainGlyphs<'static>],
+}
+
+impl TerrainLooks {
+    /// The terrains of `names`, each drawn as `looks` says at its
+    /// [`TerrainId`].
+    ///
+    /// # Panics
+    ///
+    /// When `looks` has not one look for each name: in a `const`, that
+    /// doesn't compile.
+    #[must_use]
+    pub const fn new(names: TerrainNames, looks: &'static [TerrainGlyphs<'static>]) -> Self {
+        assert!(
+            names.names().len() == looks.len(),
+            "a terrain's looks: one for each of its names"
+        );
+        Self { names, looks }
+    }
+
+    /// The terrains' names.
+    #[must_use]
+    pub const fn names(&self) -> TerrainNames {
+        self.names
+    }
+
+    /// Every terrain's look, by [`TerrainId`].
+    #[must_use]
+    pub const fn looks(&self) -> &'static [TerrainGlyphs<'static>] {
+        self.looks
+    }
+}
+
+impl Terrains for TerrainLooks {
+    fn name(&self, id: TerrainId) -> Option<&str> {
+        self.names.name(id)
+    }
+
+    fn glyphs(&self, id: TerrainId) -> Option<TerrainGlyphs<'_>> {
+        self.looks.get(usize::from(id.0)).copied()
+    }
 }
 
 /// The palette's names of the colors a grid skin paints the path, the

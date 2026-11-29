@@ -55,9 +55,10 @@ ban, `FORMAT` and `Board`, the four turns, `GLYPHS`, a `Piece` with its
 `MapUnit`, `scene`, the stage and its `Screen` frame (98 of snake's lines
 by the research's count).
 
-**Either order with 3273:** if 3273 is done, the part's terrains use its
-`TerrainNames` and `TerrainLooks`; if not, nothing to do (3273 moves the
-part onto them).
+**From 3273 (done):** the part's terrains use `TerrainNames` (its rules'
+`TERRAIN_NAMES`, `shuyi_core`) and `TerrainLooks` (its stage's `TERRAINS`,
+`shuyi::prelude::grid`), as the grid part does: no `terrain_named` and no
+`impl Terrains`.
 
 **Either order with 3274:** if 3274 is done, the part's units are painted
 by its glyph-look painter; if not, nothing to do (3274 moves the part onto

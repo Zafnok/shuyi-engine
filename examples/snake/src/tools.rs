@@ -22,7 +22,7 @@ use shuyi_cli::prelude::{
 };
 
 use crate::rules::{Outcome, Snake};
-use crate::screens::{self, Stage, Terrain};
+use crate::screens::{self, Stage, TERRAINS};
 use crate::{Data, Own};
 
 /// The look of the game on a one-bit screen, beside `palette.ron`.
@@ -97,7 +97,7 @@ pub fn scene(h: &Harness<Data>) -> Result<Scene, String> {
         .screen::<Stage>()
         .ok_or_else(|| format!("no run is open (the top screen is `{}`)", h.top_screen()))?;
     let map = screens::scene(&stage.snake);
-    Scene::new("stage", "grid map", map.to_text(&Terrain)).with_data(&StageData::of(stage))
+    Scene::new("stage", "grid map", map.to_text(&TERRAINS)).with_data(&StageData::of(stage))
 }
 
 /// What happened in the rules of the run in `h`.

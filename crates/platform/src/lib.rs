@@ -147,8 +147,8 @@ pub mod prelude {
         pub use shuyi_ui::grid::debug::{GRID, layout_gizmos};
         pub use shuyi_ui::grid::{
             Camera, Cursor, CursorStyle, CursorView, GlyphSkin, Grid, GridSkin, Looks, MapColors,
-            MapScene, MapUnit, RangeName, SpriteSkin, TerrainGlyphs, Terrains, UnitPainter,
-            WalkSpeeds, glyph, steer, walk,
+            MapScene, MapUnit, RangeName, SpriteSkin, TerrainGlyphs, TerrainLooks, Terrains,
+            UnitPainter, WalkSpeeds, glyph, steer, walk,
         };
     }
 

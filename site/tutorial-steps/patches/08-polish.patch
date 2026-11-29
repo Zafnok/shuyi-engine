@@ -219,7 +219,7 @@ diff --git 07-save/crates/game/src/board.rs 08-polish/crates/game/src/board.rs
  
  // ANCHOR: skin
  /// The cells a level is shown in: all but the top and bottom rows.
-@@ -131,6 +140,8 @@ impl UnitPainter<Piece> for Pieces<'_> {
+@@ -119,6 +128,8 @@ impl UnitPainter<Piece> for Pieces<'_> {
  pub struct BoardView {
      /// The level's name.
      pub name: String,
@@ -228,7 +228,7 @@ diff --git 07-save/crates/game/src/board.rs 08-polish/crates/game/src/board.rs
      /// The help line.
      pub help: String,
  }
-@@ -197,15 +208,26 @@ impl Board {
+@@ -185,15 +196,26 @@ impl Board {
          // ANCHOR_END: won_view
          BoardView {
              name: self.name.clone(),
@@ -259,7 +259,7 @@ diff --git 07-save/crates/game/src/board.rs 08-polish/crates/game/src/board.rs
          }
      }
      // ANCHOR_END: send
-@@ -239,13 +261,15 @@ impl Screen<Data> for Board {
+@@ -227,13 +249,15 @@ impl Screen<Data> for Board {
      }
  
      // ANCHOR: update
@@ -280,7 +280,7 @@ diff --git 07-save/crates/game/src/board.rs 08-polish/crates/game/src/board.rs
                  Action::Undo => self.undo(),
                  // ANCHOR: won
                  Action::Confirm if self.puzzle.outcome().is_some() => {
-@@ -268,6 +292,11 @@ impl Screen<Data> for Board {
+@@ -256,6 +280,11 @@ impl Screen<Data> for Board {
          buf.fill_rect(buf.bounds(), Cell::new(' ', bg, bg));
          let view = self.view(ctx);
          buf.print(1, 0, &view.name, c(EngineColor::Highlight), bg);
@@ -291,7 +291,7 @@ diff --git 07-save/crates/game/src/board.rs 08-polish/crates/game/src/board.rs
 +        // ANCHOR_END: draw_moves
          let last = i32::from(buf.height()) - 1;
          buf.print(1, last, &view.help, c(EngineColor::TextDim), bg);
-         let looks = Looks::new(palette, &Terrain, &ctx.game.own.lights);
+         let looks = Looks::new(palette, &TERRAINS, &ctx.game.own.lights);
 diff --git 07-save/crates/game/src/levels.rs 08-polish/crates/game/src/levels.rs
 --- 07-save/crates/game/src/levels.rs
 +++ 08-polish/crates/game/src/levels.rs
