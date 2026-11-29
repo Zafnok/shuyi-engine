@@ -362,7 +362,9 @@ test still holds them equal.
   held to `API_CRATES`. The kit features join the four crates' lists
   (shuyi-core, shuyi-ui, shuyi-platform, shuyi), and `cargo xtask
   docs-rs` of those four passes, labelling `grid` and `bots` pages with
-  their feature.
+  their feature. `shuyi-assets`' list gains `fuzz` too: 2020 put it in
+  `API_CRATES` as 2872 wrote the lists, and `main` failed
+  `each_crates_docs_rs_list_is_its_entry` at `873b44ff`.
 - The listing adds 3 items, which the acceptance line said it wouldn't:
   the moved helpers at their new paths (`shuyi_ui::ease::millis`,
   `ease::ease_in_out`, `frame::glyph_buffer::pixel_size`), which the
