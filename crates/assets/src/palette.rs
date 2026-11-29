@@ -45,8 +45,6 @@ impl TextFormat for PaletteRon {
         source: &str,
         _cx: &DecodeCx<'_>,
     ) -> Result<PaletteDef, Vec<ContentError>> {
-        // Planted for ticket 2020's harness check; reverted in the next commit.
-        assert!(!source.starts_with("FUZZME"), "planted panic");
         let required: Vec<&str> = self.required.iter().map(String::as_str).collect();
         PaletteDef::from_source(file.shown(), source, &required)
     }
