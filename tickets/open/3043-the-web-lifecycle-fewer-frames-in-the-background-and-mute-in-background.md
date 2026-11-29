@@ -198,7 +198,11 @@ Visions of Shuyi.
     `GameSettings::BACKGROUND.audio == BackgroundAudio::Mute`, so
     `Settings::restored()` and Restore defaults return to it. `App`
     mutes while unfocused when it is true, in place of reading the
-    game's policy directly (3093);
+    game's policy directly (3093). **Either order with 3358:** if 3358
+    is done, a game paused and muted while unfocused holds its audio
+    with `Audio::suspend` rather than volume-0 frames, so the player's
+    field decides that too, and 3358's tests keep holding; if not,
+    nothing to do (3358 checks this row when it lands);
   - `OptionRow::mute_in_background()`, a toggle row with the text key
     `options.row.mute_in_background` ("Mute in background"), through
     `preview_settings` like `OptionRow::fullscreen()`;
