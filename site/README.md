@@ -476,7 +476,7 @@ and the feature cards' text:
 | Part | Made at each build from | Follows the tickets |
 | ---- | ----------------------- | ------------------- |
 | The Changelog and the release posts | `tickets/done/` and the merges | yes |
-| The API docs at `/api/` | `cargo doc` | yes |
+| The API docs at `/api/` | `cargo doc`, with every crate's docs.rs features (`cargo xtask docs-rs --features-flag`, ticket 2872), so an item behind a feature off by default is there too | yes |
 | The problem codes' pages | `crates/cli/errors/` | yes |
 | The Examples | each example's web build | yes |
 | The feature cards' statuses | the `tickets` each card names (`cargo xtask site-data`, ticket 2815) | yes: **Ready** when all are in `tickets/done/`, **In progress** when some are, **Planned** when none is |

@@ -206,7 +206,10 @@ error: could not document `shuyi-ui`
     assert!(!first.contains("reference"), "{first}");
     // Nothing called an error: what it printed last.
     assert_eq!(first_error("a\nb\n"), "a\nb");
-    let long: String = (0..30).map(|n| format!("line {n}\n")).collect();
+    let long = (0..30)
+        .map(|n| format!("line {n}"))
+        .collect::<Vec<_>>()
+        .join("\n");
     assert!(first_error(&long).starts_with("line 10\n"));
 }
 

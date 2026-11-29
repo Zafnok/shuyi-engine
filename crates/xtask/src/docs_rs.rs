@@ -21,7 +21,7 @@
 //! workspace (`shuyi-core/std,…`), every crate's docs.rs list, which the
 //! website's `/api/` is built with (`pages.yml`).
 //!
-//! The lists themselves are `API_CRATES`'s ([`crate::api`]): a test holds
+//! The lists themselves are `API_CRATES`'s ([`mod@crate::api`]): a test holds
 //! each manifest's to its crate's entry.
 
 use std::collections::BTreeMap;
