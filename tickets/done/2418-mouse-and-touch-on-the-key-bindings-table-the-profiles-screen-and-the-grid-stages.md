@@ -235,7 +235,7 @@ the last) and what a click returns. Tests for each are in
 bindings painter's tests, from hits made by hand where no painter
 records one.
 
-Size: 1,228 counted lines (code 446, tests 761), measured after those
+Size: 1,232 counted lines (code 446, tests 761), measured after those
 tests. Not split at the ticket's Split point (the two grid stages):
 the code was 446 lines and the PR 972 before CI's mutants asked for the
 tests, all of them on the two screens, which would stay here.
