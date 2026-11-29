@@ -168,28 +168,54 @@ its workflows' artifacts are anyone's. So:
   any other cache waits on the same guard. A pull request's run may
   restore its base branch's caches.
 
-`cargo shuyi check-leaks` checks that no tracked file quotes them, and
-the game's CI runs it:
+`cargo shuyi check-leaks` checks the files and the workflows, and the
+game's CI runs it:
 
 ```bash
 cargo shuyi check-leaks
 ```
 
-It reads every line of the private scripts (`.dlg`: a caption, a speech,
-a narration, a reply) and every row of the private maps (`.map`) under
-the checkout's folders, and fails on a tracked file holding 7 words in a
-row of a line (case, punctuation and line breaks aside, so a line wrapped
-in a snapshot's text box is found), a whole short line of 4 words or more
-as written, or a map row of 12 characters with three kinds of tile. A
-`{token}` splits a line into parts looked for apart. `tickets/` isn't
-searched, but a `README.md` is wherever it is.
+- **Quotes.** It reads every line of the private scripts (`.dlg`: a
+  caption, a speech, a narration, a reply) and every row of the private
+  maps (`.map`) in the checkout, and fails on a tracked file holding 7
+  words in a row of a line (case, punctuation and line breaks aside, so a
+  line wrapped in a snapshot's text box is found), a whole short line of
+  4 words or more as written, or a map row of 12 characters with three
+  kinds of tile. A `{token}` splits a line into parts looked for apart.
+  `tickets/` isn't searched, but a `README.md` is wherever it is.
+- **Workflows.** It fails a job of `.github/workflows/` that uses the
+  private files' action and caches `target/` (a `rust-cache` without
+  `cache-targets: false` or `save-if: false`, or another cache of a
+  `target` folder with `actions/cache` or `actions/cache/save`; a
+  restore saves nothing) or uploads an artifact (`upload-artifact`,
+  `upload-pages-artifact`) that `uploads` below doesn't allow. An
+  expression in `save-if` fails, since it may be true; the template's
+  guard `${{ hashFiles('.github/actions/private-files/action.yml') == ''
+  }}` counts as false, and a step whose `if:` holds it with `&&` (never
+  `||`) never runs. Each problem names the workflow, the job and the
+  step's number and name.
 
 It names places only (`README.md:3 quotes private/files/dialogue/gate.dlg:3`),
 never the text, because CI's logs are public. Fix a quote by reading the
 line from the private files, or by testing made-up ones; never copy it.
-`shuyi.ron`'s `private_assets.leaks` holds its rules, each with a
-default: `phrase` (7), `short` (4), `row` (12) and `unsearched`
-(`["tickets/"]`).
+`shuyi.ron`'s `private_assets.leaks` holds its rules, each with a default:
+`phrase` (7), `short` (4), `row` (12), `unsearched` (`["tickets/"]`),
+`action` (`./.github/actions/private-files`), and `uploads`, the
+artifacts a job with the private files may upload, a release's package,
+which publishes them inside the program anyway:
+
+```ron
+leaks: (
+    uploads: [
+        (workflow: "export.yml", job: "export", artifact: "package-${{ inputs.target }}"),
+    ],
+),
+```
+
+An `artifact` is the upload's `name:` or one of its `path:` lines, as the
+workflow writes it. Allow only a release's package, or a report that
+holds no build of them (a test's results, a benchmark's numbers): a
+public repository's artifacts are anyone's.
 
 A failing test's log may quote a line of a private file. That is the
 price of testing the real files: keep it to what the failure needs.

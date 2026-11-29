@@ -217,7 +217,8 @@ commands:
   check-text                         count screen text still written as literals,
                                      and fail on a screen that reads a data name itself
   check-leaks                        with private files: fail on a tracked file quoting a
-                                     line of their scripts or a row of their maps
+                                     private script line or map row, or a workflow job
+                                     with them that caches target/ or uploads an artifact
   check-skills [<dir>] [--tickets <dir>]
                                      check a skill pack (skills/ or .claude/skills/): each
                                      skill's frontmatter, the commands and files it names,
@@ -545,9 +546,9 @@ fn check_text(project: &Project, args: &[String]) -> Outcome {
     )
 }
 
-/// `check-leaks`: 0 when no tracked file quotes the private files, or when
-/// the project has none; 1 when one does or the files can't be read; 2 for
-/// wrong arguments.
+/// `check-leaks`: 0 when no tracked file quotes the private files and no
+/// job with them keeps a build of them, or when the project has none; 1
+/// when one does or the files can't be read; 2 for wrong arguments.
 fn check_leaks(project: &Project, args: &[String]) -> u8 {
     if !args.is_empty() {
         eprintln!("usage: {} check-leaks", project.config.command());

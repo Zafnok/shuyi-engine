@@ -69,9 +69,13 @@ None.
 - **Either order with 3468:** if 3468 is done, each thing with a
   `rect` is a box (`thing`) and a `crop_to: {"thing": …}`; if not,
   nothing to do (3468 adds it).
-- **Either order with 3467:** if 3467 is done, `scene_patch` covers
-  `things` and `relations` as any other part of the scene; if not,
-  nothing to do.
+- **From 3467 (done):** with `answer: "new"`, a scene is answered
+  `scene_unchanged` when its screen, kind, text and data are the last
+  one's (`Carried::take_scene` in `crates/cli/src/mcp/news.rs`).
+  This ticket adds `things` and `relations` to the scene beside `data`,
+  so it adds them to that comparison too, and the scene isn't answered
+  unchanged when only they moved. Its patch is
+  3723's, whose scope says what it does for them.
 - Docs: `docs/contract.md` (*The scene's data*: things and relations),
   the `shuyi-stage-grid` and `shuyi-screen` skills (name your things),
   the book's *Tools for agents*.

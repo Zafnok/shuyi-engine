@@ -2945,3 +2945,21 @@ merge queue is planned. Parked 2016 no longer turns the setting on. A
 PR that breaks `main` next to another is caught after the merge
 instead: ticket 3580 makes a red `main` open an issue that the next
 session fixes before its own ticket.
+
+## 2026-11-29: CodeRabbit on the engine, as a trial
+
+Asked whether to try CodeRabbit, an AI reviewer free for public
+repositories, Nick installed its GitHub App on this repository and said:
+
+> "installed, lets get it set up."
+
+**Rules:**
+
+- **It reviews every PR of this repository** except Dependabot's and the
+  News posts, as `.coderabbit.yaml` says (ticket 3584, ADR-0174). It is
+  free; nothing is paid for it.
+- **It is a trial.** Ticket 3585 judges it after three weeks, on how
+  many of its comments led to a fix, and says whether to keep, tune or
+  remove it. Uninstalling the app ends it.
+- **It is advice, never a gate,** and it doesn't cover the game
+  repository.

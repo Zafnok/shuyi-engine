@@ -118,6 +118,22 @@
           "format": "uint32",
           "minimum": 0
         },
+        "new_problems": {
+          "description": "The warnings and errors in the log since the last answer that\ncarried it: the limits name the first.",
+          "type": "integer",
+          "format": "uint32",
+          "default": 0,
+          "minimum": 0
+        },
+        "run": {
+          "description": "The session's run: it rises by one at each `start` and `reset`.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        },
         "top_screen": {
           "description": "The top screen's name.",
           "type": "string"

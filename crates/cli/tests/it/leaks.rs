@@ -25,6 +25,17 @@ const SCRIPT: &str = "\
 @end
 ";
 
+/// A job with the private files that saves its `target/` in a cache.
+const CACHED: &str = "\
+on: push
+jobs:
+  gates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: ./.github/actions/private-files
+      - uses: Swatinem/rust-cache@abc # v2
+";
+
 /// `shuyi <args>` run in `dir`.
 fn shuyi(dir: &Path, args: &[&str]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_shuyi"))
@@ -109,8 +120,42 @@ fn a_readme_quoting_a_private_line_fails_by_place_only() {
 }
 
 #[test]
+fn a_job_with_the_private_files_caching_target_fails() {
+    let dir = repository(
+        "leaks-workflow",
+        &[("shuyi.ron", PROJECT), (".github/workflows/ci.yml", CACHED)],
+    );
+    let output = shuyi(&dir, &["check-leaks"]);
+    let (out, err) = said(&output);
+    assert_eq!(output.status.code(), Some(1), "{out}{err}");
+    assert!(out.contains("no private script or map in private"), "{out}");
+    assert!(
+        err.contains(
+            "\n  .github/workflows/ci.yml: job `gates`: step 2 (Swatinem/rust-cache) caches target/"
+        ),
+        "{err}"
+    );
+    let restore_only = format!("{CACHED}        with:\n          save-if: false\n");
+    fs::write(dir.join(".github/workflows/ci.yml"), restore_only).unwrap();
+    let output = shuyi(&dir, &["check-leaks"]);
+    let (out, err) = said(&output);
+    assert_eq!(output.status.code(), Some(0), "{out}{err}");
+    assert!(
+        out.contains(
+            "check-leaks: 1 workflow(s), 1 job(s) with the private files \
+             (./.github/actions/private-files): none caches"
+        ),
+        "{out}"
+    );
+    fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
 fn without_private_assets_there_is_nothing_to_do() {
-    let dir = repository("leaks-none", &[("shuyi.ron", "()")]);
+    let dir = repository(
+        "leaks-none",
+        &[("shuyi.ron", "()"), (".github/workflows/ci.yml", CACHED)],
+    );
     let output = shuyi(&dir, &["check-leaks"]);
     let (out, err) = said(&output);
     assert_eq!(output.status.code(), Some(0), "{out}{err}");

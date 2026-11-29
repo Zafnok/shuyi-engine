@@ -73,8 +73,9 @@ jobs:
       - name: No key, no screen text in the code, and the rules kept pure
         run: cargo shuyi lint
       # A game with private files: no tracked file quotes a line of their
-      # scripts or a row of their maps. It names places only, never the
-      # text: this log is public.
+      # scripts or a row of their maps, and no job that checks them out
+      # caches target/ or uploads an artifact `shuyi.ron` doesn't allow.
+      # It names places only, never the text: this log is public.
       - name: No public file quotes the private files
         if: hashFiles('.github/actions/private-files/action.yml') != ''
         run: cargo shuyi check-leaks

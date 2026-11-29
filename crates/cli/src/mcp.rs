@@ -16,8 +16,8 @@
 //! | Tool | Does | Answers as |
 //! | ---- | ---- | ---------- |
 //! | `start` | builds the game's tool program and starts its game as its options say | [`StartOutput`] |
-//! | `step` | plays a script, then runs idle frames | `run`'s answer |
-//! | `scene` | the scene on screen now; with `path` one value of its data, with `shape` its shape | `scene`'s answer |
+//! | `step` | plays a script, then runs idle frames; with `answer: "new"`, only what is new since the last answer | [`StepOutput`] |
+//! | `scene` | the scene on screen now; with `path` one value of its data, with `shape` its shape | [`SessionSceneOutput`] |
 //! | `frame_png` | a picture of the frame now, or with `every` and `count` a sheet of frames over time, as an image | [`FramePngOutput`] and the PNG |
 //! | `events` | what happened since the start | [`EventsOutput`] |
 //! | `perf` | the frames' records since a number, and their summary; a heap snapshot and a diff between two | [`PerfOutput`] |
@@ -49,6 +49,7 @@ pub mod child;
 pub mod forward;
 pub mod host;
 pub mod install;
+mod news;
 pub mod server;
 mod tasks;
 
@@ -63,7 +64,10 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
 use crate::contract::perf::PerfSummary;
-use crate::contract::session::{AddedSound, Event, SessionInput, SessionPlayed, Sound};
+use crate::contract::run::{RunOutput, SceneOutput};
+use crate::contract::session::{
+    AddedSound, Dropped, Event, LogEntry, ModuleEntry, Scene, SessionInput, SessionPlayed, Sound,
+};
 use crate::contract::{Op, VERSION, op_schemas};
 use crate::frame_png::Script;
 use crate::game::{GameArg, GameOption};
@@ -74,6 +78,37 @@ use shuyi_ui::perf::{FrameRecord, HeapDiff, HeapSnapshot, PERF_FRAMES};
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct NoInput {}
+
+/// What a session answer holds: everything since the start, or only what
+/// is new since the last answer that carried it.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+// An input's choice: a later answer may add one (ADR-0039).
+#[non_exhaustive]
+pub enum Answering {
+    /// Everything since the start, as the answers always held.
+    #[default]
+    All,
+    /// Only what is new: the events, sounds and log lines since the last
+    /// answer that carried them; the scene and the frame marked unchanged
+    /// when they are the last ones carried; no modules.
+    New,
+}
+
+/// What a session's call expects the session to be on, from the last
+/// answer read: refused, with nothing played, when it moved since.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields, default)]
+// An input: built with `default()` and its fields assigned, it may grow
+// (ADR-0039).
+#[non_exhaustive]
+pub struct Expect {
+    /// The session's `run`, as an answer gave it: a `start` or a `reset`
+    /// since moved it on.
+    pub run: Option<u32>,
+    /// The frames run, as an answer gave them.
+    pub frame: Option<u32>,
+}
 
 /// What the session's `scene` answers beyond the scene: one value of its
 /// data, or its data's shape, either in place of the scene.
@@ -88,6 +123,22 @@ pub struct SceneInput {
     pub path: Option<String>,
     /// Answer the JSON Schema of the scene's data, as the game derived it.
     pub shape: bool,
+    /// `new`: the scene left out when it is the last one an answer
+    /// carried, and only the log's new lines; `all` (the default): the
+    /// whole scene and the log.
+    pub answer: Answering,
+}
+
+/// What the session's `events` answers.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields, default)]
+// An input: built with `default()` and its fields assigned, it may grow
+// (ADR-0039).
+#[non_exhaustive]
+pub struct EventsInput {
+    /// `new`: only the events and sounds since the last answer that
+    /// carried them; `all` (the default): every one since the start.
+    pub answer: Answering,
 }
 
 impl SceneInput {
@@ -183,21 +234,251 @@ pub struct StartOutput {
     pub screens: Vec<String>,
     /// How far the session record played, if it started from one.
     pub session: Option<SessionPlayed>,
+    /// The session's run: it rises by one at each `start` and `reset`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub run: Option<u32>,
+    /// The warnings and errors in the log since the last answer that
+    /// carried it: the limits name the first.
+    #[serde(default)]
+    pub new_problems: u32,
 }
 
 /// What `step` plays.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields, default)]
+// An input: built with `default()` and its fields assigned, it may grow
+// (ADR-0039).
+#[non_exhaustive]
 pub struct StepInput {
     /// The steps to play, as `run`'s script.
     pub script: Script,
     /// Frames to run after the script with no input.
     pub frames: u32,
+    /// `new`: only what is new since the last answer (`StepOutput`); `all`
+    /// (the default): everything since the start, as `run` answers.
+    pub answer: Answering,
+    /// Play only if the session is still on this run and frame.
+    pub expect: Option<Expect>,
+}
+
+/// What `step` saw: `run`'s answer, everything since the start; with
+/// `answer: "new"`, only what is new since the last answer that carried
+/// it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+// An answer, read field by field: it may grow (ADR-0039).
+#[non_exhaustive]
+pub struct StepOutput {
+    /// The frames run in all.
+    pub frames: u32,
+    /// The session's run: it rises by one at each `start` and `reset`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub run: Option<u32>,
+    /// The top screen's name; empty once every screen has closed.
+    pub top_screen: String,
+    /// The open screens, bottom first.
+    pub screens: Vec<String>,
+    /// The frame the game asked to quit in, if it did.
+    pub quit: Option<u32>,
+    /// The scene on screen, null if no stage is open. With `answer:
+    /// "new"`, left out when it is unchanged (`scene_unchanged`).
+    #[serde(default, skip_serializing_if = "ShownScene::is_left_out")]
+    #[schemars(with = "Option<Scene>")]
+    pub scene: ShownScene,
+    /// With `answer: "new"`, true when the scene is the last one an
+    /// answer carried.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub scene_unchanged: bool,
+    /// The last frame drawn, in the snapshot text format; with `answer:
+    /// "new"`, empty when it is the last answer's (`frame_unchanged`).
+    pub frame: String,
+    /// With `answer: "new"`, true when the frame is the last answer's.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub frame_unchanged: bool,
+    /// What happened, in frame order, then the game's own events; with
+    /// `answer: "new"`, those since the last answer that carried them.
+    pub events: Vec<Event>,
+    /// The sound cues asked for, in order (with `answer: "new"`, the new
+    /// ones).
+    pub sounds: Vec<Sound>,
+    /// The plays the cue rules dropped, in order (with `answer: "new"`,
+    /// the new ones); left out when none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub dropped: Vec<Dropped>,
+    /// The sounds the game added at run time and hasn't removed, in cue
+    /// order; left out when none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub sounds_added: Vec<AddedSound>,
+    /// The game's log, oldest first: its last lines (with `answer: "new"`,
+    /// those since the last answer that carried it).
+    pub log: Vec<LogEntry>,
+    /// The modules installed in the game, in install order, with the
+    /// hooks the game calls on each; empty with `answer: "new"` (they
+    /// don't change in a session: an `all` answer lists them).
+    pub modules: Vec<ModuleEntry>,
+    /// Null: a session's `step` measures no times (`perf` reads them).
+    pub perf: Option<PerfSummary>,
+    /// Null: a session's `step` plays no record (`start` does).
+    pub session: Option<SessionPlayed>,
+    /// With `answer: "new"`, the frames run at the last answer that
+    /// carried the events and the log (the earlier, if two did).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub since: Option<u32>,
+    /// The warnings and errors in the log since the last answer that
+    /// carried it: the limits name the first.
+    #[serde(default)]
+    pub new_problems: u32,
+}
+
+impl From<RunOutput> for StepOutput {
+    /// `run`'s answer, as a session's `step` answers all of it.
+    fn from(output: RunOutput) -> Self {
+        Self {
+            frames: output.frames,
+            run: None,
+            top_screen: output.top_screen,
+            screens: output.screens,
+            quit: output.quit,
+            scene: ShownScene::of(output.scene),
+            scene_unchanged: false,
+            frame: output.frame,
+            frame_unchanged: false,
+            events: output.events,
+            sounds: output.sounds,
+            dropped: output.dropped,
+            sounds_added: output.sounds_added,
+            log: output.log,
+            modules: output.modules,
+            perf: output.perf,
+            session: output.session,
+            since: None,
+            new_problems: 0,
+        }
+    }
+}
+
+/// What the session's `scene` saw: one-off `scene`'s answer; with
+/// `answer: "new"`, the scene left out when it is the last one carried,
+/// and only the log's new lines.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+// An answer, read field by field: it may grow (ADR-0039).
+#[non_exhaustive]
+pub struct SessionSceneOutput {
+    /// The frames run in all.
+    pub frames: u32,
+    /// The session's run: it rises by one at each `start` and `reset`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub run: Option<u32>,
+    /// The top screen's name.
+    pub top_screen: String,
+    /// The scene, null if no stage is open, or with `path` or `shape`,
+    /// which answer what was asked instead. With `answer: "new"`, left out
+    /// when unchanged (`scene_unchanged`).
+    #[serde(default, skip_serializing_if = "ShownScene::is_left_out")]
+    #[schemars(with = "Option<Scene>")]
+    pub scene: ShownScene,
+    /// With `answer: "new"`, true when the scene is the last one an
+    /// answer carried.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub scene_unchanged: bool,
+    /// The game's log, oldest first: its last lines (with `answer: "new"`,
+    /// those since the last answer that carried it).
+    pub log: Vec<LogEntry>,
+    /// Null: a session's `scene` plays no record (`start` does).
+    pub session: Option<SessionPlayed>,
+    /// With `path`, the value at that pointer in the scene's data.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub value: Option<Value>,
+    /// With `shape`, the JSON Schema of the scene's data in serialize mode,
+    /// if the game gave one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shape: Option<Value>,
+    /// With `answer: "new"`, the frames run at the last answer that
+    /// carried the log.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub since: Option<u32>,
+    /// The warnings and errors in the log since the last answer that
+    /// carried it: the limits name the first.
+    #[serde(default)]
+    pub new_problems: u32,
+}
+
+impl From<SceneOutput> for SessionSceneOutput {
+    /// One-off `scene`'s answer, as a session's `scene` answers all of it.
+    fn from(output: SceneOutput) -> Self {
+        Self {
+            frames: output.frames,
+            run: None,
+            top_screen: output.top_screen,
+            scene: ShownScene::of(output.scene),
+            scene_unchanged: false,
+            log: output.log,
+            session: output.session,
+            value: output.value,
+            shape: output.shape,
+            since: None,
+            new_problems: 0,
+        }
+    }
+}
+
+/// The scene as a session answer shows it: left out, null (no stage is
+/// open) or whole.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub enum ShownScene {
+    /// Left out: none carried yet, or with `answer: "new"` unchanged.
+    #[default]
+    LeftOut,
+    /// No stage is open: `null`.
+    None,
+    /// The whole scene.
+    Whole(Scene),
+}
+
+impl ShownScene {
+    /// `scene` shown: whole, or null if there is none.
+    pub fn of(scene: Option<Scene>) -> Self {
+        scene.map_or(Self::None, Self::Whole)
+    }
+
+    /// Whether it is left out of the answer.
+    pub fn is_left_out(&self) -> bool {
+        *self == Self::LeftOut
+    }
+
+    /// The scene, if it is shown whole.
+    pub fn into_scene(self) -> Option<Scene> {
+        match self {
+            Self::Whole(scene) => Some(scene),
+            Self::LeftOut | Self::None => None,
+        }
+    }
+}
+
+impl Serialize for ShownScene {
+    /// The scene, or null.
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        match self {
+            Self::Whole(scene) => serializer.serialize_some(scene),
+            Self::LeftOut | Self::None => serializer.serialize_none(),
+        }
+    }
+}
+
+impl<'de> Deserialize<'de> for ShownScene {
+    /// A scene, or null: shown, as it is given.
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        Option::<Scene>::deserialize(deserializer).map(Self::of)
+    }
 }
 
 /// How `frame_png` paints the frame, or frames over time.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields, default)]
+// An input: built with `default()` and its fields assigned, it may grow
+// (ADR-0039).
+#[non_exhaustive]
 pub struct FramePngInput {
     /// Pixels per console pixel, 1 to 8; the game's choice if none.
     pub scale: Option<u32>,
@@ -211,14 +492,21 @@ pub struct FramePngInput {
     /// The sheet's cells in a row, 1 to `count`; as square as it can be
     /// if none.
     pub columns: Option<u32>,
+    /// Paint only if the session is still on this run and frame.
+    pub expect: Option<Expect>,
 }
 
 /// What `frame_png` painted (the picture itself is the tool's image).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
+// An answer, read field by field: it may grow (ADR-0039).
+#[non_exhaustive]
 pub struct FramePngOutput {
     /// The frames run in all.
     pub frames: u32,
+    /// The session's run: it rises by one at each `start` and `reset`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub run: Option<u32>,
     /// The top screen's name.
     pub top_screen: String,
     /// The picture's width in pixels.
@@ -229,6 +517,10 @@ pub struct FramePngOutput {
     /// picture.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub cells: Vec<FramePngCell>,
+    /// The warnings and errors in the log since the last answer that
+    /// carried it: the limits name the first.
+    #[serde(default)]
+    pub new_problems: u32,
 }
 
 /// A cell of `frame_png`'s sheet.
@@ -247,18 +539,33 @@ pub struct FramePngCell {
 /// What `events` saw.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
+// An answer, read field by field: it may grow (ADR-0039).
+#[non_exhaustive]
 pub struct EventsOutput {
     /// The frames run in all.
     pub frames: u32,
+    /// The session's run: it rises by one at each `start` and `reset`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub run: Option<u32>,
     /// What happened since the start, in frame order, then the game's own
-    /// events.
+    /// events; with `answer: "new"`, those since the last answer that
+    /// carried them.
     pub events: Vec<Event>,
-    /// The sound cues asked for since the start, in order.
+    /// The sound cues asked for since the start, in order (with `answer:
+    /// "new"`, the new ones).
     pub sounds: Vec<Sound>,
     /// The sounds the game added at run time and hasn't removed, in cue
     /// order; left out when none.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub sounds_added: Vec<AddedSound>,
+    /// With `answer: "new"`, the frames run at the last answer that
+    /// carried the events.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub since: Option<u32>,
+    /// The warnings and errors in the log since the last answer that
+    /// carried it: the limits name the first.
+    #[serde(default)]
+    pub new_problems: u32,
 }
 
 /// How many records `perf` answers when its input doesn't say.
@@ -333,6 +640,13 @@ pub struct PerfOutput {
     /// The frames of the snapshots the session keeps, oldest first: the
     /// `diff_from` it takes.
     pub kept: Vec<u32>,
+    /// The session's run: it rises by one at each `start` and `reset`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub run: Option<u32>,
+    /// The warnings and errors in the log since the last answer that
+    /// carried it: the limits name the first.
+    #[serde(default)]
+    pub new_problems: u32,
 }
 
 /// What `stop` stopped.
@@ -487,7 +801,9 @@ fn description(op: Op, session: bool) -> &'static str {
         (Op::Scene, true) => {
             "The scene on screen in the session now (a stage's map and state), and the log. Not \
              ok when no stage is open. `path` (a JSON Pointer, `/hero/x`) answers one value of \
-             its data instead, and `shape` its data's JSON Schema."
+             its data instead, and `shape` its data's JSON Schema. With `answer: \"new\"`, the \
+             scene left out when it is the last one an answer carried (`scene_unchanged`), and \
+             the log's new lines."
         }
         (Op::Replay, _) => REPLAY,
         (Op::Crash, _) => CRASH,
@@ -531,12 +847,18 @@ fn description(op: Op, session: bool) -> &'static str {
         (Op::Start, _) => START,
         (Op::Step, _) => {
             "Play on in the session: a script of keys, pad buttons and waits, then `frames` idle \
-             frames. Answers as `run` does, for everything since the start."
+             frames. Answers as `run` does, for everything since the start; with `answer: \
+             \"new\"`, only what is new since the last answer: the events, sounds and log lines \
+             after it, the scene and the frame marked `scene_unchanged` and `frame_unchanged` \
+             when they are the last ones. `expect` (`run` and `frame`, from an answer) refuses the \
+             step, playing nothing, if the session moved since. Every answer has `run` and \
+             `new_problems`, the log's new warnings and errors."
         }
         (Op::FramePng, _) => FRAME_PNG,
         (Op::Events, _) => {
             "What happened in the session since the start: screens opened and closed, music, \
-             voices, the quit, the game's own events, and the sounds."
+             voices, the quit, the game's own events, and the sounds; with `answer: \"new\"`, \
+             those since the last answer that carried them."
         }
         (Op::Perf, _) => {
             "The session's frames' records (times in microseconds, the game's spans) numbered \

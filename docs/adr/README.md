@@ -184,5 +184,6 @@ one's status to `Superseded by ADR-NNNN`. Use the `write-adr` skill.
 | [0170](0170-identifiers-spelled-the-us-way.md) | Identifiers spelled the US way, the UK names kept one release as deprecated aliases, and a spelling check in `api-text` | Accepted |
 | [0171](0171-a-game-reads-the-change-feed-with-curl-from-its-pin.md) | A game reads the change feed itself: `changes`, the first op on the network, through `curl`, from the game's pin | Accepted; extends ADR-0169 and ADR-0022 |
 | [0172](0172-fuzzing-in-ci-every-registered-format-the-pack-and-the-script-sandbox.md) | Fuzzing in CI: every registered format, the pack and the script sandbox, kept inputs replayed on stable | Accepted; extends ADR-0007 §5 |
+| [0174](0174-coderabbit-reviews-every-pr-as-advice.md) | CodeRabbit reviews every PR, quietly, and its comments are advice: no summary in the body, no replies of its own, no gate | Accepted |
 
 Template: [`0000-template.md`](0000-template.md).

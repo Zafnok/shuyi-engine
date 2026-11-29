@@ -101,7 +101,10 @@ that changes more than resolving its parents needs (ticket 2065).
    CodeQL; a zizmor finding wrong here goes in `.github/zizmor.yml` with
    why. A Sonar finding is argued with in
    `tools/sonar-triage/policy.jsonc`, never with `// NOSONAR` or
-   `#[allow]` (the `sonar-triage` skill).
+   `#[allow]` (the `sonar-triage` skill). CodeRabbit reviews each PR
+   (`.coderabbit.yaml`, [ADR-0174](docs/adr/0174-coderabbit-reviews-every-pr-as-advice.md));
+   its comments are advice, answered as the `work-ticket` skill's §6
+   says, and never a reason to weaken a gate.
 7. **Licenses.** The engine is MIT OR Apache-2.0. Ship only
    dependencies and assets under the permissive licenses in ADR-0002 §8:
    no GPL, LGPL, MPL or copyleft, nothing non-commercial, nothing that
