@@ -162,7 +162,7 @@ impl Board {
     pub fn scene(&self, view: (i32, i32)) -> MapScene<Piece> {
         let tiles = self.puzzle.tiles();
         let player = self.puzzle.player();
-        let camera = Camera::centred_on(player, tiles.width(), tiles.height(), view);
+        let camera = Camera::centered_on(player, tiles.width(), tiles.height(), view);
         let mut scene = MapScene::new(camera.origin, view);
         scene.set_terrain(|pos| tiles.get(pos).copied());
         let targets = self.puzzle.targets();

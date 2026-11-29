@@ -5,10 +5,10 @@ type: bug
 milestone: MVP
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: todo
+status: done
 blocked_by: ["3457"]
 nick_input: none
-completed:
+completed: 2026-11-28
 ---
 
 # 3461 — seed-target seeds the build-dir layout cargo 1.100 builds in
@@ -82,14 +82,14 @@ None.
 
 ## Acceptance criteria
 
-- [ ] A worktree seeded from a build-dir donor compiles no third-party
+- [x] A worktree seeded from a build-dir donor compiles no third-party
       crate the donor built, on its first build of the same units
       (`cargo build -v` shows `Fresh` for them).
-- [ ] An old-layout donor is still seeded as before.
-- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
-- [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
-- [ ] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).
-- [ ] All gates in the `run-gates` skill pass.
+- [x] An old-layout donor is still seeded as before.
+- [x] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [x] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
+- [x] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -99,5 +99,53 @@ None.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done,
-deviations, follow-up tickets created, notes for Nick.)*
+- **Done:** the code written in 3457's session (see Context), on the
+  branch `t3461-seed-target-build-dir-layout`, with `main` merged in
+  after 3457 landed (#681). The merge's conflicts were 3457's own
+  commits, squashed on `main`: `layout.rs` and the skill took this
+  branch's side, and `layout/tests.rs` took `main`'s test with this
+  branch's `built_in_build_dir` checks folded in.
+- **Step 2:** `cargo test -p shuyi-cli --lib worktrees`: 55 passed.
+- **Step 3, checked by hand** on `ddd13606` (the merge of `main` at
+  `049b8cf6`): a new worktree at `origin/main`, seeded from the main
+  checkout with this branch's `shuyi seed-target`, `linked 209 files
+  (237 MiB), copied 790 files (0 MiB), rewrote the root in 18 build
+  outputs`, in 8 s. `cargo build -v -p xtask -p shuyi-cli --bin xtask
+  --bin shuyi` there: 83 units `Fresh`, 11 compiled, 10 of them the
+  workspace's crates and one `once_cell`, whose unit
+  (`build/once_cell/1d31788c42cd4f05`) the donor had never built (it
+  holds only `f42e96658eb5afd4`, which stayed Fresh). The scratch
+  worktree was removed after.
+- **An old-layout donor** is checked by the unit test
+  `a_donor_last_built_by_an_older_cargo_seeds_the_old_layout_only` and
+  the old layout's tests, unchanged: no checkout here builds with an
+  older cargo.
+- **Deviation: the summary's wording.** `Report`'s line said `left out
+  N fingerprints of path packages`, wrong in the build-dir layout, where
+  whole units are left out; it now says `left out N units of path
+  packages`, true of both.
+- **3458's clause** now says 3461 is done.
+- Behaviour: shuyi-cli: `seed-target` (and `cargo xtask seed-target`)
+  seeds only the layout the donor was last built in: from a donor built
+  by cargo 1.100 and later, the units of `build/<package>/<hash>/`
+  instead of the old layout's `deps/`, `build/` and `.fingerprint/`, so
+  the counts it prints are of that layout (on the main checkout, 237 MiB
+  linked instead of 19 GB).
+- Behaviour: shuyi-cli: in the build-dir layout, `rebuilt` (`--json`)
+  names a path package's units `<package>/<hash>`, and the summary line
+  says `left out N units of path packages (they rebuild)` instead of
+  `N fingerprints of path packages`.
+- No break: `seed::UNIT_FOLDERS` is new and additive (ADR-0039);
+  `FOLDERS`, `LINKED` and `Report` keep their types.
+- Guides: none, `docs/guides/` names no module of `worktrees`.
+- Book: none, the book names `seed-target` only as a command
+  (`quick-start.md`), and the one public item added is a constant of
+  the CLI's library no game calls.
+- Skills: `skills/shuyi-worktrees/SKILL.md` updated ("Where it looks"),
+  and the `run-gates` skill's seed paragraph.
+- Game: game#1274 adopts it, once 3458 lands too; the game names
+  `seed-target` only as a command (`gh search code --repo
+  Zafnok/visions-of-shuyi 'seed-target'`: its skill copy, `docs/engine/
+  pins.md` and game#1274) and no game code reads its summary line
+  (`'fingerprints of path packages'`: no hit).
+- Follow-ups: none

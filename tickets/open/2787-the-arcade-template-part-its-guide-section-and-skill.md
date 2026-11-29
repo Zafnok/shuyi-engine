@@ -48,6 +48,26 @@ What there is:
 - 3245 lets a game on the short path set its own `Background`; this
   part's game sets `Background::KEEP_RUNNING.paused()` with it.
 
+**From 2921 (done):** check this part against the **real-time grid** rows
+of `docs/research/2921-where-snakes-lines-go.md` marked `2787`, and say in
+the completion notes which rows the part takes: the rules crate's float
+ban, `FORMAT` and `Board`, the four turns, `GLYPHS`, a `Piece` with its
+`MapUnit`, `scene`, the stage and its `Screen` frame (98 of snake's lines
+by the research's count).
+
+**Either order with 3273:** if 3273 is done, the part's terrains use its
+`TerrainNames` and `TerrainLooks`; if not, nothing to do (3273 moves the
+part onto them).
+
+**Either order with 3274:** if 3274 is done, the part's units are painted
+by its glyph-look painter; if not, nothing to do (3274 moves the part onto
+it).
+
+**Either order with 3464:** if 3464 is done, set snake's row in
+`tools/eval-lines.ron` to its count over the `arcade` base, as
+`cargo xtask eval-lines --check` names it; if not, nothing to do (3464
+counts over whichever template `evals/tasks/snake.ron` names).
+
 ## Nick input
 
 None.

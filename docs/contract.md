@@ -95,7 +95,8 @@ worktrees of the game's git repository, each with `--json` (an answer
   `kept`, `freed` in bytes, `skipped`, `stale`), `dry_run`, `notes` and
   `summary` ([ADR-0121](adr/0121-a-worktrees-build-output-kept-compressed-and-trimmed.md)).
 - `seed-target --into <worktree>`, run in the warm checkout, starts the
-  new worktree's `target/debug/` from this one's (ticket 2078): `result`
+  new worktree's `target/debug/` from this one's (ticket 2078), in the
+  layout this one was last built in (ticket 3461): `result`
   names the `donor` and `into`, and counts what was `linked`, `copied`,
   `rewritten` and `kept`, with the units left to rebuild (`rebuilt`).
   It refuses a folder that is no worktree of the repository (`SH0007`),

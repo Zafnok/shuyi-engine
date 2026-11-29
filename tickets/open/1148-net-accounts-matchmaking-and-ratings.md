@@ -43,6 +43,13 @@ queue is the other path: it picks who plays whom by rating, then hands
 the match to a room server, either 2615's `Director` in 2616's server
 (a real-time tick game) or 1146's referee (a turn game).
 
+**Accounts come from 2633 and 2634** (Nick's decision of 2026-11-28,
+`docs/decisions.md`): delve's sign-in through GitHub and Discord builds
+`shuyi_net::account` (`AccountId`, `Accounts`, sessions, bans, deleting)
+and the OAuth routes on `shuyi-server`. When this ticket is unparked, it
+builds its queue and ratings on those accounts instead of its own, and
+adds a provider (Steam, 1144 and 3037) to 2633's `Provider`.
+
 ## Nick input
 
 **Setup**, before anything runs publicly. Nothing here is turned on in

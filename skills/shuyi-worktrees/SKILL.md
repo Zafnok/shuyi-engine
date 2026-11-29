@@ -112,12 +112,14 @@ is a target folder of its own (it holds cargo's `.rustc_info.json`) is
 another build's, and left alone. The seed covers the host's
 `target/debug/` only, the folder the tests and the tools build in.
 
-The trim reads either of cargo's layouts of a profile folder. The pinned
-Rust (1.100 and later) builds in the build-dir layout: one folder per
-unit, `build/<package>/<hash>/`, with its `fingerprint/` and its
-compiled output in `out/`. An older cargo built in the old one: `deps/`
-and `.fingerprint/`. A worktree's last build is its newest fingerprint
-of either.
+Both read either of cargo's layouts of a profile folder. The pinned Rust
+(1.100 and later) builds in the build-dir layout: one folder per unit,
+`build/<package>/<hash>/`, with its `fingerprint/` and its compiled
+output in `out/`. An older cargo built in the old one: `deps/` and
+`.fingerprint/`. A worktree's last build is its newest fingerprint of
+either. The seed copies only the layout the warm checkout was last
+built in, so the old files an older cargo left there stay out of the
+new worktree.
 
 ## When it fails
 

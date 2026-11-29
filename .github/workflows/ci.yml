@@ -95,6 +95,9 @@ jobs:
       - name: Set up Linux
         run: bash scripts/setup-linux.sh
       - run: cargo doc --workspace --no-deps --locked
+      # Each entry point of tools/doc-entry-points.ron has an example in its
+      # doc comment (ticket 2842).
+      - run: cargo xtask check-doc-examples
 
   # The examples built for the web, as Pages publishes them (pages.yml);
   # natively, `test` builds and plays them.

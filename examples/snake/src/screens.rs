@@ -12,7 +12,7 @@ use shuyi::prelude::grid::{
     GlyphSkin, Grid, GridSkin, Lighting, Looks, MapColors, MapScene, MapUnit, TerrainGlyphs,
     Terrains, UnitPainter, WalkSpeeds, glyph,
 };
-use shuyi::prelude::text::print_centred_styled;
+use shuyi::prelude::text::print_centered_styled;
 use shuyi::prelude::*;
 use shuyi::ui::frame::Palette;
 use shuyi::ui::tick::TickDriver;
@@ -75,16 +75,16 @@ impl Screen<Data> for Title {
             c(EngineColor::Border),
             bg,
         );
-        print_centred(buf, 4, title, c(EngineColor::Highlight), bg);
+        print_centered(buf, 4, title, c(EngineColor::Highlight), bg);
         let subtitle = ctx.text("title.subtitle");
-        print_centred(buf, 7, subtitle, c(EngineColor::TextDim), bg);
+        print_centered(buf, 7, subtitle, c(EngineColor::TextDim), bg);
         let colors = ctx.palette.text_colors_on(c(EngineColor::Text), bg);
-        print_centred_styled(buf, 10, &ctx.text_styled("title.play", &[]), colors);
+        print_centered_styled(buf, 10, &ctx.text_styled("title.play", &[]), colors);
         let dim = || ctx.palette.text_colors_on(c(EngineColor::TextDim), bg);
-        print_centred_styled(buf, 12, &ctx.text_styled("title.steer", &[]), dim());
+        print_centered_styled(buf, 12, &ctx.text_styled("title.steer", &[]), dim());
         if ctx.platform.can_quit() {
             let last = i32::from(buf.height()) - 1;
-            print_centred_styled(buf, last, &ctx.text_styled("title.help", &[]), dim());
+            print_centered_styled(buf, last, &ctx.text_styled("title.help", &[]), dim());
         }
     }
 }
@@ -420,7 +420,7 @@ impl Screen<Data> for Pause {
         let c = |e| ctx.palette.engine(e);
         let bg = c(EngineColor::Panel);
         let top = dialog(ctx, buf, 5);
-        print_centred(
+        print_centered(
             buf,
             top,
             ctx.text("pause.title"),
@@ -433,10 +433,10 @@ impl Screen<Data> for Pause {
             } else {
                 (c(EngineColor::Text), bg)
             };
-            print_centred(buf, row, ctx.text(key), fg, back);
+            print_centered(buf, row, ctx.text(key), fg, back);
         }
         let dim = ctx.palette.text_colors_on(c(EngineColor::TextDim), bg);
-        print_centred_styled(buf, top + 4, &ctx.text_styled("pause.help", &[]), dim);
+        print_centered_styled(buf, top + 4, &ctx.text_styled("pause.help", &[]), dim);
     }
 
     fn as_any(&self) -> Option<&dyn Any> {
@@ -500,12 +500,12 @@ impl Screen<Data> for Over {
             Outcome::Died { .. } => "over.died",
             Outcome::Filled => "over.filled",
         };
-        print_centred(buf, top, ctx.text(title), c(EngineColor::Highlight), bg);
+        print_centered(buf, top, ctx.text(title), c(EngineColor::Highlight), bg);
         let (score, length) = (self.score, self.length);
         let line = ctx.text_with("over.score", &[("score", &score), ("length", &length)]);
-        print_centred(buf, top + 2, &line, c(EngineColor::Text), bg);
+        print_centered(buf, top + 2, &line, c(EngineColor::Text), bg);
         let dim = ctx.palette.text_colors_on(c(EngineColor::TextDim), bg);
-        print_centred_styled(buf, top + 4, &ctx.text_styled("over.help", &[]), dim);
+        print_centered_styled(buf, top + 4, &ctx.text_styled("over.help", &[]), dim);
     }
 
     fn as_any(&self) -> Option<&dyn Any> {

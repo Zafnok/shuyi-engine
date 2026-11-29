@@ -21,7 +21,7 @@ use crate::frame::color::EngineColor;
 use crate::frame::glyph_buffer::{BoxStyle, Cell, GlyphBuffer, Rect};
 use crate::frame::hit::{Hit, WidgetKey};
 use crate::prelude::*;
-use crate::screens::{print_centred, print_centred_styled};
+use crate::screens::{print_centered, print_centered_styled};
 use crate::widgets::ask;
 use crate::widgets::name_entry::glyph::{TYPING_HEIGHT, grid_height, paint_grid, paint_typing};
 
@@ -85,7 +85,7 @@ pub fn paint<G: GameData>(ctx: &Ctx<G>, view: &ProfilesView, buf: &mut GlyphBuff
     if let Some(message) = &view.message {
         // One blank row under the panel.
         let y = panel.y + panel.h + 1;
-        print_centred(buf, y, message, c(EngineColor::Highlight), black);
+        print_centered(buf, y, message, c(EngineColor::Highlight), black);
     }
     if let Some(actions) = &view.actions {
         paint_actions(ctx, buf, actions);
@@ -106,7 +106,7 @@ pub fn paint<G: GameData>(ctx: &Ctx<G>, view: &ProfilesView, buf: &mut GlyphBuff
     }
     let bottom = i32::from(buf.height()) - 1;
     let colors = ctx.palette.text_colors_on(dim, black);
-    print_centred_styled(buf, bottom, &view.help, colors);
+    print_centered_styled(buf, bottom, &view.help, colors);
 }
 
 /// Paints `row` on console row `y` of the panel at column `x`: the focused

@@ -129,7 +129,7 @@ None.
   lists it under "Not yet" with the ticket that builds it. Its ticket
   adds the recipe.
 - Doc examples on the entry-point types and the `shuyi` crate root's
-  game: 2842.
+  game: 2842 (done).
 - Publishing the recipes as how-to pages on the website, and site
   search: 2843's job.
 - **From 3412 (done):** add a row to `site/data/how-do-i.toml` for
@@ -181,7 +181,7 @@ new ticket and step 7 (the two skills) into another.
    `env!("CARGO_MANIFEST_DIR")`. Write it first, so each recipe is
    checked as it lands.
 3. **Screens and text** (each in `examples/<task>.rs`, with its row):
-   `hello_screen` (a screen that prints a line, `print_centred`),
+   `hello_screen` (a screen that prints a line, `print_centered`),
    `text_from_files` (player text by key from `en.ron`),
    `menu` (a list picked with `UiAction`), `pause_overlay` (a screen
    pushed over another with `Transition::Push`, popped with a value,

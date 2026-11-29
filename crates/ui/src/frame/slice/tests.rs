@@ -88,7 +88,7 @@ fn tiled_edges_repeat_from_the_corner_and_cut_the_last() {
     let got = parts(
         &slice()
             .with_edges(EdgeFill::Tile)
-            .with_centre(CentreFill::Empty),
+            .with_center(CenterFill::Empty),
         Rect::new(0, 0, 19, 10),
     );
     let r = Rect::new;
@@ -116,7 +116,7 @@ fn tiles_are_their_part_times_the_zoom_and_keep_to_their_grid() {
     let tiled = slice()
         .with_zoom(2)
         .with_edges(EdgeFill::Tile)
-        .with_centre(CentreFill::Tile);
+        .with_center(CenterFill::Tile);
     // Seen from (100, 100) on: the tiles before it are skipped, the rest
     // laid from the middle's corner (6, 4) in steps of 10 by 12.
     let within = Rect::new(100, 100, 30, 30);
@@ -137,7 +137,7 @@ fn tiles_are_their_part_times_the_zoom_and_keep_to_their_grid() {
 
 #[test]
 fn a_tiled_middle_makes_only_the_tiles_within_shows() {
-    let tiled = slice().with_centre(CentreFill::Tile);
+    let tiled = slice().with_center(CenterFill::Tile);
     let within = Rect::new(100, 100, 7, 5);
     let got = nine_slice_sprites(
         &tiled,
@@ -219,7 +219,7 @@ proptest! {
     fn the_parts_tile_the_rectangle(w in 1i32..80, h in 1i32..60, zoom in 0u8..4, tile in any::<bool>()) {
         let mut s = slice().with_zoom(zoom);
         if tile {
-            s = s.with_edges(EdgeFill::Tile).with_centre(CentreFill::Tile);
+            s = s.with_edges(EdgeFill::Tile).with_center(CenterFill::Tile);
         }
         let dest = Rect::new(3, -2, w, h);
         let got = parts(&s, dest);

@@ -48,9 +48,9 @@ What Shuyi has (checked 2026-11-23):
   `TxtImg`. 2218 writes `Encode` for five RON formats and leaves `.dlg`
   and `.map` out because "their files hold comments and layout a writer
   would lose; a ticket of their own if wanted". This is that ticket.
-- 2244 (open) moves the comment-keeping RON span parser out of
+- 2244 (done) moved the comment-keeping RON span parser out of
   `shuyi new` into `shuyi_assets::ron_text`, with `set_field` and
-  `append_to_list`. Its Out leaves "editing a map entry by key". A
+  `append_to_list`. Its Out left "editing a map entry by key". A
   map's `legend` and `features` are RON maps keyed by a character and
   by `(x, y)`, so this ticket adds those edits to `ron_text`.
 - The engine's skill pack, `skills/shuyi-balance-bots/references/autobalance.md`,
@@ -78,8 +78,9 @@ None.
   A key matches when its text equals `key` with the white space outside
   strings and character literals removed, so `(1, 8)` matches `(1,8)`.
   `set_entry` replaces a value's span, or adds `key: value` after the
-  last entry on that entry's line (the comma rules of 2244's
-  `set_field`). `remove_entry` takes out the entry and the comma after
+  last entry as 2244's `set_field` adds a field (its private
+  `add_last`): on that entry's line in a one-line map, on a line of its
+  own in a map across lines, with the same comma rules. `remove_entry` takes out the entry and the comma after
   it, and nothing else. A path with no map is an `EditError`.
 - **Either order with 3417:** if 3417 is done, `ron_text::set_entry`
   and `remove_entry` are already there (3417 wrote them with this

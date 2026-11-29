@@ -31,9 +31,9 @@ What Shuyi has (checked 2026-11-23):
   `session::at_pointer` (`crates/cli/src/contract/session.rs` line 103)
   behind `scene --path`, and its miss answers `SH0005` (`NO_VALUE`).
   2507's inspector and 2221's scenes use the same paths.
-- **2244 (open) uses other paths.** Its `shuyi_assets::ron_text` keys
+- **2244 (done) uses other paths.** Its `shuyi_assets::ron_text` keys
   edits by "a path of field names from the root". It has only
-  `set_field` and `append_to_list`. Its Out leaves "removing an item or
+  `set_field` and `append_to_list`. Its Out left "removing an item or
   a field, or editing a map entry by key". So a list item can't be
   named by index, and nothing can be removed.
 - **2273 (open)** adds `ron_text::set_entry` and `remove_entry` on a RON
@@ -130,7 +130,9 @@ None.
   pointer doesn't parse; it names nothing (with the deepest node it
   reached and that node's field names, keys or length, like
   `at_pointer`'s message); an edit's kind doesn't fit the node (an index
-  into a struct); the value doesn't parse; the edit at index N failed.
+  into a struct); the edit at index N failed. The value that isn't one
+  RON value is 2244's `EditError::NotAValue` already, and 2244's edits
+  already end new lines as the text's first line does.
 - **One contract operation, `patch`** (`crates/cli/src/contract/patch.rs`,
   `Op::Patch`, name `patch`): `shuyi patch <file> --ops <json or
   @file.json> [--base <hash>] [--dry-run] [--print] [--json]`.

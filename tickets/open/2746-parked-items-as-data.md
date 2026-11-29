@@ -1,11 +1,11 @@
 ---
 id: "2746"
-title: "Parked: Items as data: kinds, slots, stacks, requirements, unknown names and identifying, cursed equipment, and inventories per member or shared"
+title: "Items as data: kinds, slots, stacks, requirements, unknown names and identifying, cursed equipment, and inventories per member or shared"
 type: feature
 milestone: "Engine: dungeon crawlers"
 model: sonnet-5 / gpt-6.1-terra
 effort: high
-status: blocked
+status: todo
 blocked_by: ["2745", "2142"]
 nick_input: none
 completed:
@@ -13,7 +13,7 @@ completed:
 
 # 2746 — Items as data
 
-> **Parked** (Nick, 2026-10-22: "if we can have tickets to add support for this type of game too"): like the other kinds of game, this waits until after Visions of Shuyi launches. Nobody starts it until Nick unparks it. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`: "our next example game I want is a MUD type game, but first person and with graphics"): delve (3601–3609) needs it, after trails.
 
 ## Context
 
@@ -102,6 +102,10 @@ None.
   rolled modifiers (2758), an inventory grid of shapes (2759);
 - what an item does when used or worn: the game's formulas read
   `Equipment` (2748's `PartyMath`).
+
+**Estimated size:** about 1,200 lines (code 550, tests 500, docs 150).
+
+**Split:** past 1,000 lines, split off unknown names, identifying and cursed equipment into a new ticket that 2752 then also waits for.
 
 ## Implementation steps
 

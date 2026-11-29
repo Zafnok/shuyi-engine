@@ -30,7 +30,7 @@ pub enum EdgeFill {
 /// Kind 6 of ADR-0039: more ways may come, so a `match` on it has a `_` arm.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 #[non_exhaustive]
-pub enum CentreFill {
+pub enum CenterFill {
     /// One copy, stretched both ways.
     #[default]
     Stretch,
@@ -39,6 +39,10 @@ pub enum CentreFill {
     /// Not drawn: what is under it shows.
     Empty,
 }
+
+/// The old name of [`CenterFill`] (ADR-0170).
+#[deprecated(note = "renamed `CenterFill` (ADR-0170: identifiers are spelled the US way)")]
+pub type CentreFill = CenterFill;
 
 /// How far a nine-slice's corners reach into its picture, in the
 /// picture's pixels: the left corners are `left` wide, the top ones `top`
@@ -101,7 +105,7 @@ pub struct NineSlice {
     /// How its edges fill.
     pub edges: EdgeFill,
     /// How its middle fills.
-    pub centre: CentreFill,
+    pub center: CenterFill,
     /// Console pixels per picture pixel.
     pub zoom: u8,
 }
@@ -114,7 +118,7 @@ impl NineSlice {
             picture,
             borders,
             edges: EdgeFill::Stretch,
-            centre: CentreFill::Stretch,
+            center: CenterFill::Stretch,
             zoom: 1,
         }
     }
@@ -127,8 +131,15 @@ impl NineSlice {
 
     /// This slice with its middle filled as `centre`.
     #[must_use]
-    pub const fn with_centre(self, centre: CentreFill) -> Self {
-        Self { centre, ..self }
+    pub const fn with_center(self, center: CenterFill) -> Self {
+        Self { center, ..self }
+    }
+
+    /// The old name of [`with_center`](Self::with_center) (ADR-0170).
+    #[deprecated(note = "renamed `with_center` (ADR-0170: identifiers are spelled the US way)")]
+    #[must_use]
+    pub const fn with_centre(self, centre: CenterFill) -> Self {
+        self.with_center(centre)
     }
 
     /// This slice drawn at `zoom` console pixels per picture pixel.
@@ -187,9 +198,36 @@ mod tests {
         assert_eq!(slice.with_zoom(0).scale(), 1);
         assert_eq!(slice.with_zoom(3).scale(), 3);
         assert_eq!(
-            slice.with_centre(CentreFill::Empty).centre,
-            CentreFill::Empty
+            slice.with_center(CenterFill::Empty).center,
+            CenterFill::Empty
         );
         assert_eq!(slice.with_edges(EdgeFill::Tile).edges, EdgeFill::Tile);
+    }
+
+    #[test]
+    #[expect(deprecated)]
+    fn the_old_names_of_the_middle_are_the_new_ones() {
+        let table =
+            crate::image::ImageTable::new([("f.png", crate::image::ImageInfo::new(9, 9))].into());
+        let picture = Picture {
+            image: table.id("f.png").unwrap(),
+            rect: crate::image::ImageRect {
+                x: 0,
+                y: 0,
+                w: 9,
+                h: 9,
+            },
+        };
+        let slice = NineSlice::new(picture, Borders::uniform(3));
+        for fill in [CentreFill::Stretch, CentreFill::Tile, CentreFill::Empty] {
+            assert_eq!(slice.with_centre(fill), slice.with_center(fill));
+        }
+        assert_eq!(slice.with_centre(CentreFill::Tile).center, CenterFill::Tile);
+        let named = |fill: CentreFill| match fill {
+            CentreFill::Empty => "empty",
+            _ => "drawn",
+        };
+        assert_eq!(named(CenterFill::Empty), "empty");
+        assert_eq!(named(CenterFill::Tile), "drawn");
     }
 }

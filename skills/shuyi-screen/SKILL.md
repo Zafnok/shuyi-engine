@@ -143,7 +143,7 @@ with the player's own key for it.
 
 The skin paints the view into the `GlyphBuffer`, a console of glyph
 cells: `fill_rect`, `draw_box`, `print` (it returns how many cells it
-used), `set`, and the prelude's `print_centred`. Colours come from the
+used), `set`, and the prelude's `print_centered`. Colours come from the
 palette by role, never as numbers: `ctx.palette.engine(EngineColor::Text)`
 (`Background`, `Panel`, `Border`, `Text`, `TextDim`, `Highlight`,
 `Focus`, `Warning`, `Accent`, `Bright`), or `ctx.palette.lookup(name)`
