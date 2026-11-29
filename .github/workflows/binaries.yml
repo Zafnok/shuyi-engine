@@ -55,13 +55,15 @@ jobs:
       tag: ${{ steps.plan.outputs.tag }}
       version: ${{ steps.plan.outputs.version }}
       program: ${{ steps.plan.outputs.program }}
+      sha: ${{ steps.plan.outputs.sha }}
       draft: ${{ steps.plan.outputs.draft }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          # The caller's tag, if any, else this run's own ref.
-          ref: ${{ inputs.tag }}
+          # The caller's tag as a tag (a branch of the same name would be
+          # taken first otherwise), if any, else this run's own ref.
+          ref: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || '' }}
       - name: Name the release
         id: plan
         env:
@@ -94,6 +96,7 @@ jobs:
             echo "version=$version"
             echo "program=$program"
             echo "draft=$draft"
+            echo "sha=$(git rev-parse HEAD)"
           } >> "$GITHUB_OUTPUT"
           echo "Release: $tag (draft: $draft)" >> "$GITHUB_STEP_SUMMARY"
 
@@ -124,8 +127,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          # The caller's tag, if any, else this run's own ref.
-          ref: ${{ inputs.tag }}
+          # The commit plan checked out and named, for every job.
+          ref: ${{ needs.plan.outputs.sha }}
       - name: Set up Rust
         run: |
           rustup show
@@ -197,7 +200,7 @@ jobs:
       DRAFT: ${{ needs.plan.outputs.draft }}
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
-      SHA: ${{ github.sha }}
+      SHA: ${{ needs.plan.outputs.sha }}
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -235,8 +238,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          # The caller's tag, if any, else this run's own ref.
-          ref: ${{ inputs.tag }}
+          # The commit plan checked out and named, for every job.
+          ref: ${{ needs.plan.outputs.sha }}
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: release-files

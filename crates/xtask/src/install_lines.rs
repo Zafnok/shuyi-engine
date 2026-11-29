@@ -206,14 +206,48 @@ pub fn workflow(text: &str) -> Vec<String> {
         ));
     }
     for (name, job) in &jobs {
+        let name = name.as_str().unwrap_or_default();
         if job.get("permissions").is_none() {
-            errors.push(format!(
-                "{WORKFLOW}: the job `{}` names no permissions",
-                name.as_str().unwrap_or_default()
-            ));
+            errors.push(format!("{WORKFLOW}: the job `{name}` names no permissions"));
         }
+        errors.extend(checkouts(name, job));
     }
     errors
+}
+
+/// The `ref` `plan`'s checkout takes: the caller's tag as a tag, since a
+/// branch of the same name is taken first otherwise, else the run's own.
+pub const PLAN_REF: &str = "${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || '' }}";
+
+/// The `ref` every other job's checkout takes: the commit `plan` read.
+pub const LATER_REF: &str = "${{ needs.plan.outputs.sha }}";
+
+/// The errors of the job `name`'s checkouts: `plan`'s at [`PLAN_REF`], any
+/// other's at [`LATER_REF`], so every job builds and tests one commit.
+fn checkouts(name: &str, job: &serde_norway::Value) -> Vec<String> {
+    let want = if name == "plan" { PLAN_REF } else { LATER_REF };
+    job.get("steps")
+        .and_then(serde_norway::Value::as_sequence)
+        .into_iter()
+        .flatten()
+        .filter(|step| {
+            step.get("uses")
+                .and_then(serde_norway::Value::as_str)
+                .is_some_and(|uses| uses.starts_with("actions/checkout@"))
+        })
+        .filter_map(|step| {
+            let found = step
+                .get("with")
+                .and_then(|with| with.get("ref"))
+                .and_then(serde_norway::Value::as_str);
+            (found != Some(want)).then(|| {
+                format!(
+                    "{WORKFLOW}: the job `{name}` checks out `{}`, not `{want}`",
+                    found.unwrap_or("its default ref")
+                )
+            })
+        })
+        .collect()
 }
 
 #[cfg(test)]
@@ -322,5 +356,35 @@ mod tests {
             workflow(&untagged),
             [format!("{WORKFLOW}: `push` is not on the tags `v*`")]
         );
+    }
+
+    #[test]
+    fn every_job_checks_out_the_commit_plan_read_from_the_tag() {
+        let checkout = |reference: &str| {
+            format!(
+                "    steps:\n      - uses: actions/checkout@abc\n        with:\n          \
+                 ref: \"{reference}\"\n"
+            )
+        };
+        let with = |plan: &str, build: &str| {
+            format!(
+                "on:\n  push:\n    tags: [\"v*\"]\n  workflow_call:\n  workflow_dispatch:\n\
+                 permissions: {{}}\njobs:\n  plan:\n    permissions:\n      contents: read\n{}\
+                 \x20 build:\n    permissions:\n      contents: read\n{}\
+                 \x20 release:\n    permissions:\n      contents: write\n",
+                checkout(plan),
+                checkout(build)
+            )
+        };
+        assert_eq!(workflow(&with(PLAN_REF, LATER_REF)), Vec::<String>::new());
+        // The bare tag: a branch of the same name would be checked out.
+        assert_eq!(
+            workflow(&with("${{ inputs.tag }}", LATER_REF)),
+            [format!(
+                "{WORKFLOW}: the job `plan` checks out `${{{{ inputs.tag }}}}`, not `{PLAN_REF}`"
+            )]
+        );
+        // A later job at the tag again, not at plan's commit.
+        assert_eq!(workflow(&with(PLAN_REF, PLAN_REF)).len(), 1);
     }
 }
