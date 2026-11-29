@@ -47,9 +47,11 @@ it find enough real problems to be worth the extra agent turns).
 
 ## Implementation steps
 
-1. List the PRs: `gh pr list --state merged --search "merged:>=<3584's merge date>" --limit 200 --json number,title`.
-2. For each, read CodeRabbit's review comments
-   (`gh api repos/Zafnok/shuyi-engine/pulls/<n>/comments --jq '.[] | select(.user.login=="coderabbitai[bot]")'`)
+1. List the PRs: `gh pr list --state merged --search "merged:>=<3584's merge date>" --limit 1000 --json number,title`.
+   If it returns 1,000, the list was cut: split the date range and list
+   each part.
+2. For each, read CodeRabbit's review comments, every page
+   (`gh api --paginate repos/Zafnok/shuyi-engine/pulls/<n>/comments --jq '.[] | select(.user.login=="coderabbitai[bot]")'`)
    and the replies and commits after them.
 3. Tabulate the counts above, as a table in the completion notes.
 4. Recommend, ask Nick (`ask-nick`), carry out his answer.

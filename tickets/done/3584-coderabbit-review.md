@@ -129,7 +129,11 @@ can't hold are in the PR's body.
   not only `auto_planning`. With planning on, the weekly issues would
   still get a plan on request.
 - Acceptance "CodeRabbit reviews this PR and edits neither its title nor
-  its body" is checked on the PR itself, after it opens.
+  its body" was checked on #714 after its review (6101923038): it
+  reviewed on its own, with no manual trigger despite 0 stars, and the
+  title and body were as opened. `high_level_summary_in_walkthrough` is
+  on too (its own review's point), so a summary placeholder in a body
+  sends the summary to the walkthrough instead.
 - For Nick: the panel's settings that the file can't hold are in the
   PR's body.
 

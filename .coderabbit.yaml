@@ -16,6 +16,9 @@ reviews:
   # The PR's body is its squash message, with the lines the changelog and
   # the game's watcher read (work-ticket §6): the bot never edits it.
   high_level_summary: false
+  # A summary asked for by a placeholder in the body goes to the
+  # walkthrough comment, not the body.
+  high_level_summary_in_walkthrough: true
   poem: false
   in_progress_fortune: false
   sequence_diagrams: false
