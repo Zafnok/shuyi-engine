@@ -1,5 +1,5 @@
 //! What the session's answers have carried since `start`, so an answer
-//! with `answer: "new"` carries only what is new (ticket 3467): a cursor
+//! with `answer: "new"` carries only what is new: a cursor
 //! for each kind (the events, sounds, dropped plays and log lines already
 //! answered), the last scene and the last frame an answer carried, and the
 //! log's new warnings and errors, which every answer counts.

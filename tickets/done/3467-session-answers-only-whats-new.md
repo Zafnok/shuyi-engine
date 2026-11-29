@@ -275,7 +275,7 @@ after: |
   let mut input = StepInput::default();
   input.script = script;
   input.frames = 10;
-find: ["StepInput {", "FramePngInput {"]
+find: ["StepInput {"]
 ```
 
 Behaviour: shuyi-cli: every MCP session answer but `stop`'s has `run` and `new_problems` in its `result`, and its `limits` gain a line naming the first new warning or error of the log when there is one
