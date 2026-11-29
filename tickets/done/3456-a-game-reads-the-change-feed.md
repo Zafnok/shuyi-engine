@@ -226,7 +226,7 @@ templates' `AGENTS.md` line into a new ticket blocked by this one.
 - [x] The schemas have their line in `versions.json`, and
       `contract::VERSION` didn't rise (`cargo xtask contract` passes).
 - [x] ~~A game made by CI's `templates` job has
-      `.github/workflows/engine-changes.yml`~~ (not done: split to 3467,
+      `.github/workflows/engine-changes.yml`~~ (not done: split to 3722,
       at the ticket's Split: point), and `cargo shuyi changes --feed <a
       fixture>` runs green in it (CI's step "changes over a fixture feed").
 - [x] The ADR is written and listed in `docs/adr/README.md`.
@@ -271,11 +271,11 @@ agents* and the `shuyi-new-game` skill name it; 2523's ticket has a
 - **Split at the ticket's Split: point.** The op, its wiring and tests
   came to about 1,950 counted lines, so the template's workflow
   (`engine-changes.yml`), the templates' `AGENTS.md` row and line, and
-  the workflow's check in CI's `templates` job are ticket 3467, blocked by
+  the workflow's check in CI's `templates` job are ticket 3722, blocked by
   this one. Its Context holds the workflow as written and checked here
   (`zizmor --offline` found nothing at any severity; `actionlint`
   passed, without `shellcheck` on this machine). ADR-0171 §6 records the
-  decision and says 3467 builds it.
+  decision and says 3722 builds it.
 - **ADR-0171, not the next number at the start:** `cargo xtask next-id
   adr` gave 0171, an open PR holding 0170.
 - **`ChangesOutput` has no `limits`:** the contract's `Answer` already
@@ -308,9 +308,9 @@ agents* and the `shuyi-new-game` skill name it; 2523's ticket has a
 Size: 2,040 counted lines, the op, its wiring into every list of ops and
 the MCP server, and its tests can't land apart (a half-wired op fails the
 contract's and the MCP server's list tests); the template's workflow, the
-ticket's Split, is 3467.
+ticket's Split, is 3722.
 
-Follow-ups: 3467
+Follow-ups: 3722
 
 No break: `Op` is `#[non_exhaustive]` (2086), and the new types are
 additions (`#[non_exhaustive]`, but `Curl`, a unit struct listed `plain`

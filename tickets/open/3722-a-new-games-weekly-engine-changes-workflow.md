@@ -1,5 +1,5 @@
 ---
-id: "3467"
+id: "3722"
 title: "A new game hears what changed in the engine each week: the template's engine-changes workflow keeps one issue with shuyi changes' answer"
 type: feature
 milestone: After MVP
@@ -11,7 +11,7 @@ nick_input: none
 completed:
 ---
 
-# 3467 — A new game's weekly engine-changes workflow
+# 3722 — A new game's weekly engine-changes workflow
 
 ## Context
 
@@ -165,7 +165,7 @@ None.
 - **The docs:** `docs/change-feed.md`'s *Finding a game's pin* and the
   book's *Tools for agents* (`site/content/learn/book/tools-for-agents.md`,
   the paragraph on `cargo shuyi changes`) say a new game runs it weekly
-  and keeps the issue; ADR-0171 §6 drops "(ticket 3467 builds it)".
+  and keeps the issue; ADR-0171 §6 drops "(ticket 3722 builds it)".
 
 **Out (do not do):**
 - The op itself: 3456.
