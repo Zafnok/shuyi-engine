@@ -70,7 +70,13 @@ None.
 - `sound_probe.rs`'s 35 calls read a `seconds()` of its own: an
   `Instant` natively, the page's `Date.now()` on the web under an allow
   naming 3068. An example can't reach the crate-private `pacing`, and
-  making it public for an example would add to the API.
+  making it public for an example would add to the API. A step's
+  `"wall"` is the one stamp that stays on the system's time
+  (`wall_seconds()`: `SystemTime` natively, `Date.now()` on the web
+  under an allow), since `capture.py` sets it against the recording's
+  `time.time()` to find the output latency. The first push gave it the
+  monotonic clock, and the sound gate's Windows latency came out about
+  1.8e12 ms.
 - **Deviation:** two more readers were allowed than the ticket's one:
   `now_ms` in `crash.rs` and `unix_ms` in `sessions/web.rs`, the web
   build's wall-time stamps (a crash's time, a saved session's), which

@@ -105,9 +105,11 @@ None.
   `pacing::seconds()`'s web branch, and `seconds()` in
   `crates/app/examples/sound_probe.rs` (an example can't reach the
   crate-private `pacing`). Both move to `performance.now()` and drop
-  their allow. The two wall-time stamps keep theirs: `now_ms` in
-  `crates/app/src/crash.rs` and `unix_ms` in
-  `crates/app/src/sessions/web.rs` want the system's time.
+  their allow. The three wall-time stamps keep theirs: `now_ms` in
+  `crates/app/src/crash.rs`, `unix_ms` in
+  `crates/app/src/sessions/web.rs`, and the probe's `wall_seconds()`
+  (a step's `"wall"`, which `capture.py` sets against `time.time()`)
+  want the system's time.
 - **Either order with 3346:** if 3346 is done, `clock.js` gets a row in
   `crates/app/WORKAROUNDS.md`'s plugin table (`cargo xtask check-pins`
   fails without one), and it passes strings and bytes at a pointer and
@@ -151,8 +153,9 @@ them into a row.
 
 ## Acceptance criteria
 
-- [ ] `grep -rn "date::now" crates/app` finds only the two wall-time
-      stamps (`crash.rs`'s `now_ms`, `sessions/web.rs`'s `unix_ms`), and
+- [ ] `grep -rn "date::now" crates/app` finds only the three wall-time
+      stamps (`crash.rs`'s `now_ms`, `sessions/web.rs`'s `unix_ms`, the
+      probe's `wall_seconds()`), and
       the wasm32 clippy gate passes with no other
       `clippy::disallowed_methods` allow.
 - [ ] `clock.js` provides exactly the `shuyi_clock_*` functions

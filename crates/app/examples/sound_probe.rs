@@ -234,6 +234,23 @@ fn seconds() -> f64 {
     }
 }
 
+/// Seconds since 1970 on the system's clock: a step's `wall`, which
+/// `capture.py` sets against the recording's own wall clock to find the
+/// output latency. A stamp of the wall time, not a frame clock.
+fn wall_seconds() -> f64 {
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let since = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH);
+        since.map_or(0.0, |d| d.as_secs_f64())
+    }
+    #[cfg(target_arch = "wasm32")]
+    {
+        // The system's time is the one meant here.
+        #[allow(clippy::disallowed_methods)]
+        macroquad::miniquad::date::now()
+    }
+}
+
 async fn play_scenario(plan: &Plan, scenario: &Scenario) -> Result<(), String> {
     let mut backend = SoundProbeBackend::default();
     let mut player = player(plan, &mut backend).await?;
@@ -271,8 +288,9 @@ async fn play_scenario(plan: &Plan, scenario: &Scenario) -> Result<(), String> {
         player.play(&mut backend, &requests, &music, now);
         for at in due {
             let (cue, secs) = player.music_playing(now).unwrap_or(("", 0.0));
+            let wall = wall_seconds();
             say(&format!(
-                r#"{{"event":"step","at":{at},"wall":{now:.4},"cue":"{cue}","secs":{secs:.4}}}"#
+                r#"{{"event":"step","at":{at},"wall":{wall:.4},"cue":"{cue}","secs":{secs:.4}}}"#
             ));
         }
         for warning in player.take_warnings() {
@@ -444,7 +462,7 @@ async fn perf(plan: &Plan, burn: u32) -> Result<(), String> {
     player.play(&mut backend, &requests, &music, seconds());
     say(&format!(
         r#"{{"event":"step","at":0,"wall":{:.4},"cue":"","secs":0}}"#,
-        seconds()
+        wall_seconds()
     ));
     let settle = seconds() + 0.5;
     while seconds() < settle {
