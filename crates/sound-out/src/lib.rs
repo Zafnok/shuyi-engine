@@ -13,6 +13,8 @@
 //! [`handover`] moves what can't cross as plain data to a thread that may neither
 //! allocate nor free. Everything that isn't safe code is in `sys`.
 
+#![cfg_attr(docsrs, feature(doc_cfg))]
+
 mod convert_impl;
 #[cfg(not(target_arch = "wasm32"))]
 mod null;

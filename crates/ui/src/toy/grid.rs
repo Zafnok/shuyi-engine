@@ -99,7 +99,7 @@ pub const MAP_PALETTE: [(&str, [u8; 3]); 15] = [
 /// The pieces' color, the palette's `piece`.
 const PIECE_RGB: [u8; 3] = [240, 240, 255];
 
-/// [`PIECE_RGB`]: what the toy's painters paint its pieces in.
+/// The palette's `piece`: what the toy's painters paint its pieces in.
 pub const PIECE: Rgb = Rgb::new(PIECE_RGB[0], PIECE_RGB[1], PIECE_RGB[2]);
 
 /// The range of tiles a selected piece can move to.

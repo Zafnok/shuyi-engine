@@ -141,6 +141,7 @@
 //! h.act(UiAction::Cancel);
 //! assert!(h.quit_requested());
 //! ```
+#![cfg_attr(docsrs, feature(doc_cfg))]
 #![cfg_attr(not(feature = "std"), no_std)]
 
 extern crate alloc;

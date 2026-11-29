@@ -21,6 +21,7 @@
 //! - `cargo xtask book-pad [--out <dir>] [--no-build]`
 //! - `cargo xtask contract [--base <rev>]`
 //! - `cargo xtask api [--base <rev>] [--pr-branch <branch>] [--pr-title <title>] [--summary <file>] [--verdict <file>]`
+//! - `cargo xtask docs-rs [<crate>...] | --features-flag`
 //! - `cargo xtask api-text (--out <dir> [--plain <dir>] | --plain <dir> | --check)`
 //! - `cargo xtask skill-examples [<skill>...] [--shard <i>/<n>]`
 //! - `cargo xtask eval-grade <task.ron> <project> [--base <dir>] [--out <file>]`
@@ -61,6 +62,7 @@ mod contract;
 mod devcontainers;
 mod doc_examples;
 mod docs;
+mod docs_rs;
 mod docs_rules;
 mod eval;
 mod exercises;
@@ -214,6 +216,16 @@ usage:
       (origin/main), and check that contract::VERSION rose by one for a
       break and stayed for anything else (ADR-0150): the api job's rule,
       without its tools.
+  cargo xtask docs-rs [<crate>...]
+      Document each crate of API_CRATES (or those named) as docs.rs will
+      (ticket 2872): in a copy of the workspace without the root's
+      [patch.crates-io], each crate the root of its own build, offline, on
+      the api check's nightly, with its [package.metadata.docs.rs] features,
+      `--cfg docsrs` and `-D warnings`; and check that shuyi-platform's
+      `Harness` carries the `harness` feature's label. CI's `docs-rs` job.
+  cargo xtask docs-rs --features-flag
+      Print one `--features` value for the workspace, every crate's docs.rs
+      list (`shuyi-core/std,...`), which pages.yml builds /api/ with.
   cargo xtask api-text (--out <dir> [--plain <dir>] | --plain <dir> | --check)
       Write <dir>/<crate>.txt for each crate of site/data/api.toml: its
       public items, a line each (cargo-public-api's), with the first doc
@@ -460,6 +472,7 @@ fn main() -> ExitCode {
         Some("book-pad") => book_pad(&root, &args[1..]),
         Some("api") => api(&root, &args[1..]),
         Some("api-text") => api_text(&root, &args[1..]),
+        Some("docs-rs") => docs_rs(&root, &args[1..]),
         Some("contract") => contract_check(&root, &args[1..]),
         Some("skill-examples") => skill_examples(&root, &args[1..]),
         Some("eval-grade") => ExitCode::from(eval::grade::command(
@@ -697,6 +710,26 @@ fn api(root: &Path, args: &[String]) -> ExitCode {
         options.verdict.as_deref(),
     ));
     report("api", &errors, &outcome.warnings)
+}
+
+/// `docs-rs [<crate>...] | --features-flag` (ticket 2872).
+fn docs_rs(root: &Path, args: &[String]) -> ExitCode {
+    let Some(options) = docs_rs::Options::parse(args) else {
+        eprintln!("{USAGE}");
+        return ExitCode::FAILURE;
+    };
+    if options.features_flag {
+        return match docs_rs::workspace_features(root) {
+            Ok(flag) if writeln!(std::io::stdout().lock(), "{flag}").is_ok() => ExitCode::SUCCESS,
+            Ok(_) => ExitCode::FAILURE,
+            Err(error) => report("docs-rs", &[error], &[]),
+        };
+    }
+    report(
+        "docs-rs",
+        &docs_rs::run(root, &options.crates, &api::System),
+        &[],
+    )
 }
 
 fn api_text(root: &Path, args: &[String]) -> ExitCode {
