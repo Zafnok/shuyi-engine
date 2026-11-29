@@ -1,11 +1,12 @@
 ---
 id: "2529"
-title: "Parked: Several peers in one headless run: shuyi peers with network faults, a desync report, and MCP tools per peer"
+title: "Several peers in one headless run: shuyi peers with network faults, a desync report, and MCP tools per peer"
 type: feature
 milestone: "Engine: networking"
+tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: blocked
+status: todo
 blocked_by: ["1140", "1133"]
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 2529 — Several peers in one headless run
 
-> **Parked** (Nick, 2026-10-14: "document the parked (i.e. after MVP/parity) tickets for networking, styles for later"; on 2026-10-20 he kept parked the gaps the game doesn't need): the game doesn't ask for it, so this waits until after the MVP (`docs/ROADMAP.md`) and for 1140, the networking work it builds on. If the game's ticket 0053 picks an online mode, it is unparked with 1140. Nobody starts it until Nick unparks it. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): online play moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 

@@ -78,6 +78,8 @@ None.
   (`DialoguePlayer::take_music`). If not, nothing to do (2383 does it
   once this is done, by its own clause).
 
+- **Either order with 3802 (tunes):** if 3802 is done, `run_game`'s music folder reads each file through `audio::playable_music` (3802), so a `.tune.ron` cue plays as its rendered WAV. The test bundle also gets a `.tune.ron` cue, and its clock runs. If 3802 is not done, nothing to do: 3802 adds the call to the music folder this ticket gives `basic_config`.
+
 **Out (do not do):**
 - MIDI, sequences and tracks (2205, 2206, parked) and a beat clock
   (2365, parked);

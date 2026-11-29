@@ -64,6 +64,8 @@ None.
   version field if it lacks one, so a part from another engine version
   is refused.
 
+- **Either order with 3481** (`shuyi playtest --against`; written 2026-11-28 from the analysis of other engines): 3481 builds beside this ticket and its scope says what it takes from here. If 3481 is done, build on what it added where the two touch the same code, and don't make a second copy of it; if not, nothing to do (3481 does its part when it lands).
+
 **Out (do not do):**
 - Splitting a run into jobs: the game's workflow does that.
 - Merging different stages into one report.

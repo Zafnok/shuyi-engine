@@ -238,6 +238,8 @@ None.
   form, in its PR that moves the pin; one that doesn't keeps the
   defaults. Say so in the PR.
 
+- **Either order with 3277** (Floating text for every game; written 2026-11-28): 3277 builds beside this ticket and its scope says what it takes from here. If 3277 is done, build on what it added where the two touch the same code, and don't make a second copy of it; if not, nothing to do (3277 does its part when it lands).
+
 **Out (do not do):**
 - a world-layer camera's shake (1120), and shaking the world but
   not the UI;

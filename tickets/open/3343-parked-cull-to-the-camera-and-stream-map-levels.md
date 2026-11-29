@@ -1,11 +1,12 @@
 ---
 id: "3343"
-title: "Parked: Skins skip world items outside the camera, and a map's levels load and drop as the camera moves"
+title: "Skins skip world items outside the camera, and a map's levels load and drop as the camera moves"
 type: feature
-milestone: "Parked: real time"
+milestone: "Engine: real time"
+tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: blocked
+status: todo
 blocked_by: ["3525", "1120", "1124"]
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 3343 — Cull world items to the camera, and stream a map's levels
 
-> **Parked** (the blind-spot audit, 2026-11-23): it may start when Nick unparks it in decision ticket 3525 (what 1.0 is for, among them "world space" and "map import"). Until then nobody starts it. It also needs 1120 and 1124, both parked as real-time work (Nick, 2026-10-20). Whoever unparks it sets `status: todo`, drops `Parked:` from the title, and sets the milestone 3525's answer gives.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): real-time core moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 

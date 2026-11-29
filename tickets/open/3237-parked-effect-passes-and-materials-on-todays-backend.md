@@ -1,11 +1,12 @@
 ---
 id: "3237"
-title: "Parked: Screen effect passes and a palette-swap material are assets that draw on today's backend, with CPU references in the raster"
+title: "Screen effect passes and a palette-swap material are assets that draw on today's backend, with CPU references in the raster"
 type: feature
 milestone: "Engine: 2D effects"
+tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: blocked
+status: todo
 blocked_by: ["3525", "2337", "2340"]
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 3237 — Screen effect passes and a palette-swap material on today's backend
 
-> **Parked** (written 2026-11-23 from the engine blind-spot audit): it may start only when Nick unparks it, through decision ticket 3525 (its question on game shaders and screen effects before the renderer rewrite). If he answers that they wait for the rewrite, this ticket is closed as not needed and 2326 and 2327 stay the plan. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): visual effects moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 

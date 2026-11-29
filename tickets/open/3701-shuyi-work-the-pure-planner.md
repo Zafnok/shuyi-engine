@@ -1,0 +1,119 @@
+---
+id: "3701"
+title: "shuyi-work, a pure crate that holds the work graph, its resources and edges, scores pairs in fixed point and plans waves with a reason for each item held"
+type: feature
+milestone: "Engine: studio"
+tier: 2
+model: opus-5.5 / gpt-6.1-sol
+effort: high
+status: todo
+blocked_by: ["2923", "3568", "3569"]
+nick_input: none
+completed:
+---
+
+# 3701 — shuyi-work, the pure planner
+
+## Context
+
+Nick's answers of 2026-11-28 (`docs/decisions.md`, *the north star*)
+shape this ticket, and where its text below says otherwise they win:
+
+- **The studio is for games, not for the engine.** It is for every game
+  made with Shuyi, and Nick tries it first on Visions of Shuyi's work.
+  The engine's own ticket tools (3564–3573) are separate repository
+  work.
+- **Harnesses first, at tier 2.** It rides on the agent tools people
+  already use (Claude Code, Codex, Cursor), through skills, MCP, and
+  plugins and mods that change the harness's own UI and behaviour
+  (3721). A Shuyi app of our own, Shuyi Studio (a working name), is the
+  tier 3 north star (3718).
+- **Four control levels:** `engineer`, `designer`, `director` (approves
+  the vision at milestones, not each feel choice) and `one-shot`.
+- **The floor**, at every level: money, accounts, publishing, licenses,
+  and anything that leaves the machine (an upload, a push, a message).
+- **Rule 1 holds per worker:** each worker works one ticket or item, one
+  branch, one PR; one chat may conduct several at once, up to the
+  user's agent count.
+- **No token budget to ask about:** the runs use Nick's subscription.
+
+3568 and 3569 put the conflict score and the wave pick in `xtask`,
+for the engine's tickets only, as pure functions; this crate takes them
+over unchanged and adds the rest. A game needs the same logic, and the
+north star's rule is that the scheduler is a program, not a prompt: a
+model cannot hold a 40-node graph with claims across a compaction; a
+tested function can. 2923's ADR fixes its types. ADR-0002's core
+rules apply: no I/O, no clock, no floats, the same plan byte for byte
+from the same inputs, which also keeps a chat's prompt cache warm.
+
+## Nick input
+
+None.
+
+## Scope
+
+**In:**
+- A new crate `crates/work` (`shuyi-work`), pure, with its line in
+  `tools/layers.ron` (no device crates, no floats, `serde` only).
+- Types, each `#[non_exhaustive]` with a constructor (ADR-0039,
+  ADR-0151): `Item { id, blocked_by, resources, words, rank, assumes }`,
+  `Resource { id, mode: Exclusive | Append | Ordinary(Permille) }`,
+  `Edge { from, to, kind: Hard | InferredExclusive | Soft | Discovered,
+  why }`, `Running { item, claimed }`, `Params { cap, hold_at,
+  speculate_from }`, `Plan { run, speculative, held: Vec<Held { item,
+  why }> }`.
+- `plan(items, running, params) -> Plan`: ready = hard edges met and no
+  open floor question; sort by (rank, critical-path length descending,
+  id); take while under the cap, no exclusive clash and pair score under
+  `hold_at`; between `speculate_from` and `hold_at` with slots left,
+  speculative. Every held item has a `why` in the form 2923 fixes.
+- `pair(a, b, weights) -> Verdict`, 3568's score moved here.
+- `check(items) -> Vec<Problem>`: cycles, unknown ids, dangling resources.
+- Golden tables: `crates/work/tests/golden/plans.ron`, a graph and
+  running set in, the plan and its whys out, checked on wasm32 too by the
+  determinism job (2116's pattern).
+
+**Out (do not do):**
+- Moving `xtask`'s commands onto it: 3702.
+- I/O, git, claims storage: 3703.
+- Routing questions: 3712.
+
+**Estimated size:** about 1,400 lines (code 650, tests 600, docs 150).
+
+**Split:** past 1,000 lines, split off speculation and the critical path
+into a new ticket; this PR keeps ready, the cap, exclusive clashes, the
+score and the whys.
+
+## Implementation steps
+
+1. The crate, its `Cargo.toml`, its `tools/layers.ron` line.
+2. Types and constructors; `tools/exhaustive.ron` only if one stays
+   exhaustive.
+3. `check`, `pair`, `plan`.
+4. The golden table and its test; the determinism job's row.
+5. Rustdoc on every public item; `docs/README.md` row.
+
+## Acceptance criteria
+
+- [ ] `cargo xtask check-layers` passes with the new crate as pure.
+- [ ] The golden table holds at least 12 cases: an exclusive clash, a
+      shared high-lift word, a soft hold, a speculative pick, the cap, a
+      cycle, a floor question, rank order, and critical-path order among
+      them.
+- [ ] 3568's and 3569's unit cases pass against `pair` and `plan`
+      unchanged.
+- [ ] The same inputs in a shuffled order give the same plan.
+- [ ] Every held item has a `why`.
+- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
+- [ ] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).
+- [ ] All gates in the `run-gates` skill pass.
+
+## Tests required
+
+- Unit: each function's edge cases.
+- Property: `plan` never runs two items sharing an exclusive resource,
+  never exceeds the cap, and is invariant under input order.
+- Snapshot: the golden table, on x64 and wasm32.
+
+## Completion notes

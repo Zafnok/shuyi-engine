@@ -1,11 +1,12 @@
 ---
 id: "2770"
-title: "Parked: Command records in shuyi replay: replay::commands re-runs a CommandRecord with a hash per step"
+title: "Command records in shuyi replay: replay::commands re-runs a CommandRecord with a hash per step"
 type: feature
 milestone: "Engine: real-time strategy"
+tier: 2
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
-status: blocked
+status: todo
 blocked_by: ["2706", "2111"]
 nick_input: none
 completed:
@@ -13,13 +14,7 @@ completed:
 
 # 2770 — Command records in shuyi replay
 
-> **Parked** (Nick, 2026-10-18, for its parent 2706: "make tickets
-> parked for after visions of shuyi launches for all of these"): a
-> follow-up of the parked command sims (2706), and a follow-up of
-> parked work is parked. So it starts after Visions of Shuyi launches,
-> which is later than the MVP in `docs/ROADMAP.md`, and after 2706 is
-> unparked and done. Nobody starts it until Nick unparks it. Whoever
-> unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): genre packs moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 

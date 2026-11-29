@@ -1,11 +1,12 @@
 ---
 id: "2120"
-title: "Parked: Field of view and line of sight on the grid: symmetric shadowcasting, line checks, and remembered tiles"
+title: "Field of view and line of sight on the grid: symmetric shadowcasting, line checks, and remembered tiles"
 type: feature
 milestone: "Engine: roguelikes"
+tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: medium
-status: blocked
+status: todo
 blocked_by: []
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 2120 — Field of view and line of sight on the grid
 
-> **Parked** (Nick, 2026-10-20, choosing roguelikes as a kind of game the engine serves; Visions of Shuyi is "the first game I want to be launched with the engine"): like real-time strategy, visual novels and detective games, this waits until after Visions of Shuyi launches. Nobody starts it until Nick unparks it. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): grids and generation moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 

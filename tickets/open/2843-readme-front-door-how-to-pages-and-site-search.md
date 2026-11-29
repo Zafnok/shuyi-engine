@@ -97,6 +97,31 @@ say whether a stranger would know what the engine is and how to start.
   with Zola's built-in index, a search box in the menu and a link to
   the API docs' own search.
 
+- **The agent's first screen.**
+  - Under the three commands, the README gets a block headed *For a coding agent*, of at most
+    ten lines.
+  - It is the same text as a new last paragraph of `site/llms-header.md`, which becomes the
+    top of `llms.txt`.
+  - It holds, in order:
+    1. the one install line;
+    2. `shuyi new <folder> --template blank` (one screen), or `--template grid` (a turn-based
+       grid game);
+    3. read the new game's `AGENTS.md` and `.claude/skills/shuyi-new-game/SKILL.md` before
+       writing code;
+    4. `cargo shuyi docs <words>` before guessing a type's or a function's name;
+    5. `cargo shuyi check`, `cargo test` and `cargo shuyi run --act Confirm --frames 30` to see
+       it work.
+  - It ends with one sentence: "A request of one line is built as asked, with no questions;
+    write what you assumed in `design.ron`."
+
+  Why: Defold's agent manual and Roblox's `.md` pages give an arriving agent its steps. The
+  blind race (3432) gives the agent nothing else.
+
+  **Either order with 3562:** if 3562 is done, the install line is its one-command
+  install; if not, it is the quick start's `cargo install --locked --git …` line, and 3562
+  changes both. **Either order with 3488:** if 3488 is done, keep the `design.ron`
+  sentence; if not, drop it, and 3488 adds it.
+
 **Out (do not do):**
 - The `shuyi` crate root's whole-game example, the entry-point doc
   examples and docs.rs metadata are 2842's. The README may reuse the
@@ -205,6 +230,8 @@ ticket.
    rows in *What is where*). `skills/README.md`: one line saying each
    skill is also a page of the site.
 
+N. `cargo xtask check-readme` also fails when the README's *For a coding agent* block differs from `site/llms-header.md`'s last paragraph.
+
 ## Acceptance criteria
 
 - [ ] The README's first screen has the pitch, Hello, Grid's picture, a
@@ -229,6 +256,8 @@ ticket.
       `site/README.md`, and `check-build.sh` fails past it.
 - [ ] `elasticlunr.min.js` has its row in `THIRD_PARTY_ASSETS.md` and its
       license text committed.
+- [ ] The README's *For a coding agent* block and `site/llms-header.md`'s last paragraph are
+  the same text, and `cargo xtask check-readme` fails a test copy where they differ.
 - [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
 - [ ] All gates in the `run-gates` skill pass.
 

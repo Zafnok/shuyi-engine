@@ -212,6 +212,132 @@ These tickets, in order:
 
 ## Phase 3: after the MVP
 
+### Parity with the other engines, and the tiers (Nick, 2026-11-28)
+
+A comparison with the agentic game engines (Arcane, Wanaka, Vitric,
+ForgeAX, VibeGame and others) and the agent tools of the mainstream ones
+([`research/2924-agentic-engines.md`](research/2924-agentic-engines.md))
+found Shuyi behind the field in many places: no physics, cameras, lights,
+particles or 3D; no generated art, music or voices; no one-command
+install; MCP answers that resend everything; no goal search or property
+tests for real-time games; no link to share a game by. Nick's rule: assume
+nothing about Shuyi being ahead, and ticket every gap
+([`decisions.md`](decisions.md)).
+
+He set four tiers for the work (`tickets/README.md`, *Tiers*; a ticket's
+`tier:` line):
+
+| Tier | What |
+| ---- | ---- |
+| 0 | Affects Visions of Shuyi |
+| 1 | The MVP |
+| 2 | Parity with the other engines, 3D and the genre packs included |
+| 3 | Past parity: Shuyi Studio (below) and the consoles |
+
+He unparked 181 tickets to tier 2 (*Parked*, below, says what still
+waits), and the comparison wrote 79 more, listed in 2924's completion
+notes. Three join the MVP: the one-command install (3562), and the MCP
+session's cost (3467, 3471).
+
+### The north star: a studio for games in one pane
+
+Nick, 2026-11-28 ([`decisions.md`](decisions.md)): something "similar to
+Claude projects / Cursor but for games. One chat pane, never need to
+start a new session per ticket or manually care about context windows,
+auto compact, orchestrate multiple tickets in a DAG, even when tickets
+are wrong about blockers / concurrency". It is for every game made with
+Shuyi, not for the engine's own tickets, and Nick tries it first on
+Visions of Shuyi's work.
+
+**What it is.** A person makes a whole game in one chat, in the pane they
+already use. They never start a new session per task and never manage a
+context window. Behind the chat, the game keeps its state as files: the
+work items, the design, the decisions and the open questions. A
+deterministic program, `shuyi work`, says what may run now and why.
+Fresh workers do one item each, in their own worktree, and each item
+lands through a queue that tests it. The chat holds nothing that is not
+also on disk, so losing it loses nothing.
+
+**Two stages.**
+
+1. **Harnesses first, tier 2.** The studio rides on Claude Code, Codex
+   and Cursor: skills, MCP, and plugins and mods that change the
+   harness's own UI and behaviour (3721), not skills and MCP alone.
+   Tickets 2923 (the architecture) and 3701–3721.
+2. **Shuyi Studio, tier 3:** an app of our own (a working name), with
+   the game as the main surface. Its research, 3718, is parked.
+
+**Four control levels.** The user picks one, and may override it per
+area ("I own the save format").
+
+| Level | What they are asked |
+| ----- | ------------------- |
+| `engineer` | the plan, the trade-offs, and every edge the scheduler adds or doubts |
+| `director` | the vision, at milestones, not each feel choice |
+| `designer` | how the game plays, looks and sounds, in player words, with clips of one seed played two ways; never code |
+| `one-shot` | nothing after the brief, then a list of what was assumed |
+
+Questions never stop work unless every answer leads to large, different
+work: the agent takes its recommendation, marks what it built on it, and
+goes on; a different answer reopens only that work. **The floor**, at
+every level: money, accounts, publishing, licenses, and anything that
+leaves the machine.
+
+**The work graph.** `blocked_by` stays a hard edge, and `shuyi work`
+doubts it: a blocker that shares nothing with what it blocks is
+reported, and the blocked item may run stacked on its blocker's branch
+(3720). It adds the edges items miss: two items that write the same
+registry, image atlas, rules or golden set never run together, and
+neither do two that share a word with a high measured conflict rate, so
+two items that mention sprites are held apart even when neither names a
+file. Unsure, it runs them one after the other and says why in one line.
+
+**No manual context care.** Shuyi builds no compactor; it makes
+compaction harmless. `shuyi work status` (3705) rebuilds the chat's
+working memory in one small call. Standing decisions carry a digest, and
+a call that changes state without the current one is refused, so a
+constraint a compaction dropped becomes a refusal before it becomes a
+change. Each worker starts from a context pack with a byte budget
+(3706); an item too big for its pack is split.
+
+**The engine's own tickets** get the cheap half of this now, as
+repository work, not the studio: reserved ids (3564), the ADR index's
+union (3565), footprints and a conflict check that holds the sprite case
+(3567, 3568), in the MVP; a cycle check, a parallel ready list, doubts,
+a weekly conflict report, claims and a progress note (3566, 3569–3573),
+tier 2.
+
+**What Shuyi lacks today: all of it,** and some trade-offs nothing here
+removes: a code change means a Rust rebuild (the Rhai template, 3498, is
+measured against it); there is no editor (3526 decides its path); the
+harnesses will likely ship generic task graphs first, so Shuyi's part is
+what needs game knowledge (the asset graph, deterministic checks and
+replays, design-level questions, clips); parallel workers bound their
+own speed-up; no check verifies fun; and the conflict evidence comes from
+one repository.
+
+**How we know we got there.** Read from the weekly conflict report
+(3571), the long-horizon eval (3716, 3717) and the blind benchmark
+(3432, 3433):
+
+| Measure | Target |
+| ------- | ------ |
+| Renumber commits (tickets, ADRs) | 0 a week |
+| Concurrent pairs that conflict textually | under 3% |
+| Real conflicts held apart before work starts, on the history backtest | 90%, holding back at most 25% of pairs |
+| Pairs that share a high-lift word ("sprite") run together | 0 |
+| Landed items that need a redo because of another item | under 2% |
+| Wall-clock time for the long brief at three workers, against one | at most 0.5 |
+| Standing decisions broken after a forced compaction | 0 |
+| Chats the user opens for a 30-item game | 1 |
+| Times the user compacts, clears or opens a chat to save context | 0 |
+| Questions outside the user's level | 0 |
+| Follow-up prompts and minutes to the full design, Shuyi arm | the lowest of all arms on every brief |
+| The blind judge's one-shot score | the highest of all arms |
+
+Until the long-horizon eval runs, every line here is a plan, not a
+result.
+
 ### Guardrails from the retro of the last 60 PRs
 
 A retro of engine PRs #254–#313 and game PRs #513–#580 (2026-11-08)
@@ -1068,6 +1194,18 @@ every post in his own words. Nobody is pitched or contacted.
 | 2868 | Parked: enter 7DRL 2027 with a small original roguelike (if Nick says yes in 2859) |
 
 ## Parked
+
+**On 2026-11-28 Nick unparked 181 of these to tier 2**, parity with the
+other engines ([`decisions.md`](decisions.md), *the tiers*): the
+real-time core, animation, visual effects (3325 still waits for 3079),
+grids and generation, the tick soak, online play, accessibility, MIDI,
+split screen, all of 3D and the genre packs. The orders below still say
+in what order they go. What stays parked: the editor (2506–2508), phones
+(2407, 3015), the consoles and old handhelds (tier 3), the in-house
+platform's winit chain, store services, Steam networking, accounts and
+chat, the community and governance files, and Shuyi Studio's research
+(3718, tier 3). The 2026-10-20 rule that real time waits for Visions of
+Shuyi's launch no longer holds for the unparked tickets.
 
 Nick, 2026-10-14: "document the parked (i.e. after MVP/parity) tickets
 for networking, styles for later". Each one's title starts with

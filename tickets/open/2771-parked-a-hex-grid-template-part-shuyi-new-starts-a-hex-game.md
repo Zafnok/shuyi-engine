@@ -1,11 +1,12 @@
 ---
 id: "2771"
-title: "Parked: A hex-grid template part: shuyi new starts a hex game from Hello, Hex's stage"
+title: "A hex-grid template part: shuyi new starts a hex game from Hello, Hex's stage"
 type: feature
 milestone: "Engine: hex grids"
+tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: medium
-status: blocked
+status: todo
 blocked_by: ["2740", "2501"]
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 2771 — A hex-grid template part
 
-> **Parked** (Nick, 2026-10-20, choosing hex grids as a kind of game the engine serves; Visions of Shuyi is "the first game I want to be launched with the engine"): a follow-up of parked work is parked. This is 2740's template part, so like 2740 it waits until after Visions of Shuyi launches. Nobody starts it until Nick unparks it. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): grids and generation moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 
