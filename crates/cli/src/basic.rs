@@ -5,8 +5,8 @@
 //! controls `check --target` checks, and the bake of its files that `bake`
 //! and a release export write (`BasicGame::bake`).
 //!
-//! A game with a stage adds what it has, each a function of its own types
-//! (ticket 3465): the stage's scene ([`BasicTools::with_scene`]) and events
+//! A game with a stage adds what it has, each a function of its own types:
+//! the stage's scene ([`BasicTools::with_scene`]) and events
 //! ([`BasicTools::with_events`]), a `--seed` ([`BasicTools::with_seed`]), the replay
 //! of a tick record ([`BasicTools::with_replay`]) and its look on a one-bit
 //! screen ([`BasicTools::with_one_bit`]). A game with bots or importers writes
