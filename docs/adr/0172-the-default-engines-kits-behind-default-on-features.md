@@ -1,4 +1,4 @@
-# ADR-0170: The default engine's kits: parts of a default crate that some games don't use sit behind a default-on feature, forwarded by `shuyi`
+# ADR-0172: The default engine's kits: parts of a default crate that some games don't use sit behind a default-on feature, forwarded by `shuyi`
 
 - **Status:** Accepted
 - **Date:** 2026-11-28

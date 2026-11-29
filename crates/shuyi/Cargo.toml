@@ -19,7 +19,7 @@ workspace = true
 # the default engine's, no modules: a game on a device with neither, such as
 # the Playdate, turns the default features off (ADR-0062). So are the
 # default engine's kits, `grid`, `dialogue`, `cinematic` and `bots`, on by
-# default (ADR-0170).
+# default (ADR-0172).
 [features]
 default = ["std", "app", "system-languages", "grid", "dialogue", "cinematic", "bots"]
 std = ["shuyi-core/std", "shuyi-assets/std", "shuyi-ui/std", "shuyi-platform/std"]
@@ -30,7 +30,7 @@ app = ["std", "dep:shuyi-app"]
 # turns it off with `default-features = false` and `features = ["std",
 # "app"]`, and then starts in its source language until the player picks.
 system-languages = ["app", "shuyi-app?/system-languages"]
-# The default engine's kits (ADR-0170), parts of the default crates that
+# The default engine's kits (ADR-0172), parts of the default crates that
 # some kinds of game don't use, each on by default and each without `std`.
 # A game that turns the default features off names the kits it uses; a build
 # without one compiles less, and nothing else changes.

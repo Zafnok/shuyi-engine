@@ -36,7 +36,7 @@ raster = []
 # reads the set and rolls the look. No dependency and no `std`. A game that
 # makes its people's pictures from parts turns it on.
 parts = ["shuyi-assets/parts"]
-# The default engine's kits (ADR-0170), each on by default and each
+# The default engine's kits (ADR-0172), each on by default and each
 # without `std`: a game that doesn't use one turns the default features off
 # and names the others. Its build compiles less; nothing else changes.
 # `grid`: the tactics kit's grid map (`grid`): its scene, skins, camera,

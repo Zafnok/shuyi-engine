@@ -11,7 +11,7 @@
 //! version every [`save`] names, and what text and stories need below the
 //! assets: character ids and the `{token}` splitter.
 //!
-//! **The `bots` feature**, on by default (ADR-0170): the bots and the
+//! **The `bots` feature**, on by default (ADR-0172): the bots and the
 //! threat areas. A game whose rules need no bot turns it off, and its
 //! build compiles neither module.
 //!

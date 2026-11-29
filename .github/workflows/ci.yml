@@ -1057,7 +1057,7 @@ jobs:
       - run: rustup target add thumbv7em-none-eabihf
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - run: cargo build -p shuyi-core -p shuyi-ui -p shuyi-platform -p shuyi-alloc-count --no-default-features --target thumbv7em-none-eabihf --locked
-      # The default engine's kits, each `no_std` too (ADR-0170): the build
+      # The default engine's kits, each `no_std` too (ADR-0172): the build
       # above has none of them.
       - run: cargo build -p shuyi-core --no-default-features --features bots --target thumbv7em-none-eabihf --locked
       - run: cargo build -p shuyi-ui --no-default-features --features grid,dialogue,cinematic --target thumbv7em-none-eabihf --locked
@@ -1279,7 +1279,7 @@ jobs:
         run: bash scripts/setup-linux.sh
       - run: cargo xtask check-modules
       # The default engine without its kits, and `shuyi-ui` with each kit
-      # off in turn (ADR-0170); the workflow's `-D warnings` denies an
+      # off in turn (ADR-0172); the workflow's `-D warnings` denies an
       # import left unused.
       - name: The default crates without their kits
         run: |

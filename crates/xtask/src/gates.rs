@@ -397,7 +397,7 @@ pub const GATES: &[Gate] = &[
     // not `RUSTFLAGS`: the flags are part of every unit's hash, so they
     // built each dependency again; the setting is not (ticket 2079). The
     // first build has none of the default engine's kits; the kits' own
-    // lines build them, so each stays `no_std` (ADR-0170). The host test
+    // lines build them, so each stays `no_std` (ADR-0172). The host test
     // has every kit: each crate's dev-dependency on itself names them.
     gate("no-std", "no-std", CODE).steps(&[
         "cargo build -p shuyi-core -p shuyi-ui -p shuyi-platform -p shuyi-alloc-count --no-default-features --target thumbv7em-none-eabihf --locked",
@@ -413,7 +413,7 @@ pub const GATES: &[Gate] = &[
         "CARGO_BUILD_WARNINGS=deny cargo test -p shuyi-core -p shuyi-ui -p shuyi-platform -p shuyi-sound --no-default-features --locked --no-fail-fast",
     ]),
     // The default engine without its kits, and `shuyi-ui` with each kit off
-    // in turn (ADR-0170): a part of one that another part names fails here.
+    // in turn (ADR-0172): a part of one that another part names fails here.
     gate("modules", "modules", CODE).steps(&[
         "cargo xtask check-modules",
         "CARGO_BUILD_WARNINGS=deny cargo check -p shuyi-ui --no-default-features --features std --locked",
@@ -1243,7 +1243,7 @@ mod tests {
         assert!(seen > 0, "no step builds in target/gates/games");
     }
 
-    /// The default engine's kits (ADR-0170): the modules gate checks the
+    /// The default engine's kits (ADR-0172): the modules gate checks the
     /// default crates without them, warnings denied, and `shuyi-ui` with each
     /// kit off in turn; the no-std gate builds them for a target with no
     /// `std`.

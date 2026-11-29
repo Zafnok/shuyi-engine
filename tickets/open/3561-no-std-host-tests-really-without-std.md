@@ -66,7 +66,7 @@ None.
 **Out (do not do):**
 - Changing which features each crate's dev-dependency on itself names,
   beyond `link` above: they keep the kits' and the toy's tests running
-  (ADR-0170).
+  (ADR-0172).
 - Warnings from `crate::float` imports that a test build doesn't use
   (the test harness links `std`, whose float methods win): fix one only
   if the run's `CARGO_BUILD_WARNINGS=deny` fails on it.

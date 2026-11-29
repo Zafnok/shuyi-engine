@@ -19,7 +19,7 @@ use: the grid map (`grid`, in `shuyi-ui`), dialogue (`dialogue`, in
 (`bots`, in `shuyi-core`). They are no modules: each is a cargo feature
 of its crate and of `shuyi`, **on** by default, with no crate and no
 row here
-([ADR-0170](adr/0170-the-default-engines-kits-behind-default-on-features.md)).
+([ADR-0172](adr/0172-the-default-engines-kits-behind-default-on-features.md)).
 A game that keeps `shuyi`'s defaults has them all. One that turns the
 defaults off names the kits it uses, `features = ["std", "app",
 "grid"]` say, and its build compiles none of the others. A new such
