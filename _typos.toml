@@ -25,6 +25,8 @@ seh = "seh"
 # Shepperd's method: a quaternion from a rotation matrix, named after
 # Stanley W. Shepperd (ticket 3112).
 shepperd = "shepperd"
+# Serde's serializer modules, as in `ron::ser::PrettyConfig` (ticket 3575).
+ser = "ser"
 # The `flate2` crate, which `shuyi export`'s archives deflate with.
 flate = "flate"
 # `lune-caf`, the crate name `shuyi new` makes of "Lune Café", the

@@ -111,6 +111,50 @@ pub fn parse_ron_seed<'de, S: DeserializeSeed<'de>>(
         .map_err(|e| error(file, &e))
 }
 
+/// RON's pretty form with its lines ended by `\n` on every system: the
+/// config the engine's RON writers start from, and add their own settings
+/// to, for [`to_string_pretty`]. `ron`'s own `PrettyConfig::new()` ends
+/// lines with the system's line end, CRLF on Windows; clippy refuses it
+/// everywhere but here (`clippy.toml`). It names `ron`'s type, so it is
+/// not part of the API: semver doesn't cover it (ADR-0119).
+#[doc(hidden)]
+#[must_use]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the one place that builds it, LF-pinned (ticket 3575)"
+)]
+pub fn pretty_config() -> ::ron::ser::PrettyConfig {
+    ::ron::ser::PrettyConfig::new().new_line("\n")
+}
+
+/// `value` in RON's pretty form as `config` lays it out, its lines ended by
+/// `\n` on every system, whatever `config` says: the one way the engine
+/// writes pretty RON. `ron`'s own pretty writers end lines as their config
+/// says, CRLF on Windows for a default one; clippy refuses them everywhere
+/// but here (`clippy.toml`). It names `ron`'s types, so it is not part of
+/// the API: semver doesn't cover it (ADR-0119).
+///
+/// ```
+/// let config = shuyi_assets::ron::pretty_config().struct_names(true);
+/// let text = shuyi_assets::ron::to_string_pretty(&(1, 2), config).unwrap_or_default();
+/// assert!(!text.contains('\r'));
+/// ```
+///
+/// # Errors
+///
+/// A value RON can't write, as `ron` says.
+#[doc(hidden)]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the one pretty writer, LF-pinned (ticket 3575)"
+)]
+pub fn to_string_pretty<T: ?Sized + serde::Serialize>(
+    value: &T,
+    config: ::ron::ser::PrettyConfig,
+) -> ::ron::Result<String> {
+    ::ron::ser::to_string_pretty(value, config.new_line("\n"))
+}
+
 /// `e` as an error of `file`.
 pub(crate) fn error(file: &str, e: &::ron::error::SpannedError) -> ContentError {
     // `span.end` is the offending token; `span.start` can be the
@@ -160,6 +204,28 @@ mod tests {
             .err()
             .unwrap_or_else(|| ContentError::new("", "expected an error"));
         assert_eq!(err.line, Some(2));
+    }
+
+    #[test]
+    fn the_pretty_config_ends_lines_with_lf_on_every_system() {
+        let mut m = BTreeMap::new();
+        m.insert("a", vec![1, 2]);
+        m.insert("b", vec![3]);
+        let text = to_string_pretty(&m, pretty_config()).unwrap_or_default();
+        assert!(text.contains('\n'), "laid out over lines: {text:?}");
+        assert!(!text.contains('\r'), "no CR: {text:?}");
+    }
+
+    #[test]
+    fn the_pretty_writer_ends_lines_with_lf_whatever_its_config_says() {
+        let m = BTreeMap::from([("a", vec![1, 2])]);
+        let crlf = pretty_config().new_line("\r\n");
+        let text = to_string_pretty(&m, crlf).unwrap_or_default();
+        assert!(text.contains('\n') && !text.contains('\r'), "{text:?}");
+        // The default a writer might pass, CRLF on Windows.
+        let default = ::ron::ser::PrettyConfig::default();
+        let text = to_string_pretty(&m, default).unwrap_or_default();
+        assert!(text.contains('\n') && !text.contains('\r'), "{text:?}");
     }
 
     #[test]

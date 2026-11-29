@@ -338,12 +338,11 @@ pub fn from_source(file: &str, source: &str) -> Result<SfxDef, Vec<ContentError>
 /// when they are their default. Its lines end in `\n` on every platform,
 /// so a file written on Windows has the bytes of one written on Linux.
 pub fn to_text(def: &SfxDef) -> String {
-    let config = ::ron::ser::PrettyConfig::new()
-        .new_line("\n")
+    let config = crate::ron::pretty_config()
         .depth_limit(1)
         .extensions(::ron::extensions::Extensions::IMPLICIT_SOME);
     // Numbers, enums and options always serialise.
-    let text = ::ron::ser::to_string_pretty(def, config).unwrap_or_default();
+    let text = crate::ron::to_string_pretty(def, config).unwrap_or_default();
     // [`from_source`] reads with `implicit_some` on: the line that turns
     // it on is not needed.
     let text = text

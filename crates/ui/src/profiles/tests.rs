@@ -35,7 +35,10 @@ fn the_list_round_trips() {
     let third = p.add("Odo").unwrap();
     p.set_current(third).unwrap();
     p.remove(ProfileId(2)).unwrap();
-    assert_eq!(Profiles::from_ron(&p.to_ron()), Ok(p));
+    let text = p.to_ron();
+    // Its lines end in `\n` on every system (ticket 3575).
+    assert!(text.contains('\n') && !text.contains('\r'), "{text:?}");
+    assert_eq!(Profiles::from_ron(&text), Ok(p));
 }
 
 #[test]

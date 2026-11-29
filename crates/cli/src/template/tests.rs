@@ -380,7 +380,11 @@ fn when_holds_and_says_why_in_words() {
 fn answers_read_from_a_file_and_from_set_flags() {
     let file = Answers::parse("a.ron", "{ \"look\": [\"a\", \"b\"] }").unwrap();
     assert_eq!(file, answers(&[("look", &["a", "b"])]));
-    assert_eq!(Answers::parse("a.ron", &file.to_ron()).unwrap(), file);
+    let text = file.to_ron();
+    // `answers.ron` is committed: its lines end in `\n` on every system
+    // (ticket 3575).
+    assert!(text.contains('\n') && !text.contains('\r'), "{text:?}");
+    assert_eq!(Answers::parse("a.ron", &text).unwrap(), file);
     assert!(
         Answers::parse("a.ron", "[1]")
             .unwrap_err()

@@ -105,7 +105,10 @@ fix the code. Never write it again blindly.
 
 ## When CI fails and this machine passes
 
-Most often an operating system's difference (paths, line endings), the
+Most often an operating system's difference (paths, line endings: `ron`'s
+own pretty config ends lines with CRLF on Windows, so a RON file the game
+writes should set `.new_line("\n")` on it; a writer the game had before
+may not), the
 Windows toolchain (on Windows with the GNU toolchain the game links with
 MSYS2's `gcc`: `cargo shuyi doctor` checks it), or a tool's version. Run
 the exact command from the failing job's log.
