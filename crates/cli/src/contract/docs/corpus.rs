@@ -183,7 +183,7 @@ struct Terms {
     term: Vec<Term>,
 }
 
-/// The `install_line` shortcode (ticket 3562): the install script's
+/// The `install_line` shortcode: the install script's
 /// one-liner on the engine's site, as a code block, `shell="sh"` or
 /// `shell="powershell"`.
 fn install_line(args: &str) -> Result<String, String> {
