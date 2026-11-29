@@ -144,7 +144,7 @@ The sign-off also:
   exist already (the 0.0.0 placeholders, below), so no token is made
   for this release: Nick adds this repository's `release.yml` and the
   `release` environment as the trusted publisher on the settings page
-  of each crate he holds that this release publishes (fifteen, or fourteen without `shuyi-net`, below) on crates.io, and turns on the setting that refuses API
+  of each crate he holds that this release publishes (3510's publish list on the day, less `shuyi-net` while 2623 is open, below) on crates.io, and turns on the setting that refuses API
   tokens for the crate if crates.io offers it. The session writes the
   clicks here, checked against crates.io on the day, before it asks.
   The setup also has one click on GitHub, which Nick may do at any
@@ -312,12 +312,14 @@ The sign-off also:
 - A release workflow (`.github/workflows/release.yml`): on a tag
   `vX.Y.Z`, a check that the tag is `v` and the workspace's `version`,
   the gates, then `cargo publish --workspace`, which publishes the
-  engine crates of 3510's `cargo xtask check-publish --order` (fifteen with
-  `shuyi-net`, which 2613 added. **`shuyi-net` publishes only if 2623 is
+  engine crates of 3510's `cargo xtask check-publish --order` (fifteen on
+  2026-11-28, `shuyi-net` among them, which 2613 added; one more if 3517
+  adds `shuyi-contract` first. The count is the list's on the day, never
+  a number written here. **`shuyi-net` publishes only if 2623 is
   done** (`docs/decisions.md`, 2026-11-28: its rooms bound what a peer can
   make them send). If 2623 is still open, the release sets
   `publish = false` in `crates/net/Cargo.toml`, gates the `shuyi` facade's
-  `net` feature off the published facade, and publishes fourteen. The
+  `net` feature off the published facade, and publishes the rest. The
   session says which in the sign-off;
   `shuyi-embed`, `shuyi-embed-macros`, `shuyi-script`, `shuyi-sound`
   and `shuyi-sound-out` among them) in dependency order; every other
@@ -500,7 +502,8 @@ game's ticket for the move waits for.
 
 - [ ] `shuyi` and every `shuyi-*` crate this release publishes are on
       crates.io at the first version, with their README, licenses and
-      docs (fourteen, without `shuyi-net`, while 2623 is open).
+      docs: 3510's publish list on the day, less `shuyi-net` while 2623 is
+      open.
 - [ ] A tag publishes a release through CI.
 - [ ] The game's follow-up ticket exists.
 - [ ] `SECURITY.md` exists, private vulnerability reporting is on, and
@@ -513,8 +516,8 @@ game's ticket for the move waits for.
 ## Tests required
 
 - `cargo package` (with verification) and `cargo publish --dry-run
-  --workspace` of the crates this release publishes together (fifteen,
-  or fourteen without `shuyi-net`), in CI; 3510's step runs
+  --workspace` of the crates this release publishes together (3510's
+  list, less `shuyi-net` while 2623 is open), in CI; 3510's step runs
   `--no-verify` until the templates, targets and skills move into the
   packages here.
 - Integration (2003's operations): `shuyi modules` and `shuyi add` on

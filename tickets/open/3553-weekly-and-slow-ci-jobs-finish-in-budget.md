@@ -107,7 +107,8 @@ None.
   `eval`: a game's inputs (the paths `builds_a_game` reads), `evals/`,
   `crates/xtask/src/eval.rs` and `crates/xtask/src/eval/`, the modules
   the eval calls (`script.rs`, `script/`, `skills.rs`, `skills/` in
-  `crates/xtask/src/`), and the workflows. True on every event but a pull request, as `code` is. The
+  `crates/xtask/src/`), `crates/xtask/src/main.rs`, which dispatches
+  `eval-reference`, and the workflows. True on every event but a pull request, as `code` is. The
   `eval` job and its gate in `gates.rs` read it.
 - **(d) The fast gates' block reaches the PR as printed.** `cargo xtask
   gates` writes its summary block to `target/gates/summary.md` too, and
@@ -168,7 +169,8 @@ feature), into a new ticket.
 2. **`mutants.yml`'s weekly jobs.** `weekly-baseline`: `timeout-minutes:
    30`. `weekly`: the matrix from step 1's count, `--sharding
    round-robin`, `--test-tool=nextest` with `NEXTEST_PROFILE: mutants`
-   (as `weekly-adapters` does), an explicit `--timeout` (start at the
+   (as `weekly-adapters` does, and like it the job installs
+   `cargo-nextest` beside `cargo-mutants`), an explicit `--timeout` (start at the
    diff shards' 720; lower it to three times the slowest test binary's
    time step 1 measured, if that is less), and `timeout-minutes: 120`.
    `weekly-adapters`: `timeout-minutes: 30`. If step 1 shows a shard
@@ -210,6 +212,7 @@ feature), into a new ticket.
    `crates/xtask/src/eval.rs`, `crates/xtask/src/eval/*`,
    `crates/xtask/src/script.rs`, `crates/xtask/src/script/*`,
    `crates/xtask/src/skills.rs`, `crates/xtask/src/skills/*`,
+   `crates/xtask/src/main.rs`,
    `.github/workflows/ci.yml` and `.github/workflows/changes.yml`: in
    the `case`, an arm for the eval runner's files sets `eval=true`, then
    an arm `crates/xtask/*` sets nothing, before the arm holding
@@ -273,7 +276,8 @@ feature), into a new ticket.
 - [ ] A pull request that changes only `site/`, `docs/` or
       `crates/xtask/src/tickets.rs` skips `eval`; one that changes
       `templates/`, `evals/`, `crates/core/` or
-      `crates/xtask/src/script.rs` runs it (classifier tests).
+      `crates/xtask/src/script.rs` runs it, and so does one that
+      changes only `crates/xtask/src/main.rs` (classifier tests).
 - [ ] `cargo xtask gates --fast` writes `target/gates/summary.md`, equal
       to the block it printed (a test of `run` or `summary`).
 - [ ] `cargo tree -p shuyi-cli -e normal` has no `addr2line`; with
