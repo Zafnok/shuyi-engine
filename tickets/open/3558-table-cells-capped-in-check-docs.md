@@ -17,7 +17,7 @@ completed:
 
 The outside review of 2026-11-28 (2873's *Context*) found the docs
 "too dense for agents", with contract.md packing whole specs into table
-cells. 2873 fixes contract.md's operations table. Nothing stops the
+cells. 2873 fixed contract.md's operations table. Nothing stops the
 next long cell, there or anywhere else. A table row is one line: an
 agent reading one row reads all of it, and one too long to scan belongs
 in a list or a section.
@@ -66,7 +66,8 @@ None.
 - `docs/README.md`'s row for `check-docs` says it also caps cells.
 
 **Out (do not do):**
-- contract.md's operations table (2873, done first).
+- contract.md's operations table (2873, done: its own test caps each
+  `Does` cell at 30 words).
 - A cap on anything but table cells: paragraphs, headings, list items.
 - Changing a fact while moving it.
 
