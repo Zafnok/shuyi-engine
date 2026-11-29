@@ -38,6 +38,7 @@ unless the person who asked for the game wants one.
 | Kind | Files |
 | ---- | ----- |
 | a picture | `.png` (its size for the image table; the platform draws its pixels) |
+| a language's own picture | a copy at the same path in the language's folder, `lang/<tag>/files/<path>` (`lang/ja/files/title/end.png`), for a picture with words in it; a screen draws `ctx.localized("lang", path, …)` each frame |
 | a palette | the palette file, `files/palette.ron`: colours by name |
 | a font atlas | `files/font/atlas.ron` and its `.png`, made from BDF fonts by `cargo shuyi font-atlas`, with every character the game's text uses that the font has; `--wide <font.bdf>` adds Japanese or Chinese ones, two cells wide, from a font twice as wide, and `--wide <set>=<font.bdf>` a named set a pack's `lang.ron` draws from (`wide_font`), one a language; `cargo shuyi check` names one the atlas lacks |
 | a grid map | the `.map` text format: a RON header, a `---` line, one character a tile (a stage's own format, registered by its tools) |
@@ -47,7 +48,48 @@ unless the person who asked for the game wants one.
 
 A tileset for a grid map's sprite skin is a PNG of tiles that the game's
 skin cuts by rectangle; `cargo shuyi glyph-tiles` draws one from the
-font and the palette, when `shuyi.ron` has a `glyph_tiles` entry.
+font and the palette, when `shuyi.ron` has a `glyph_tiles` entry. Its
+ground (a tile per terrain, the corner and tile layers over them, the
+pictures a map places on its tiles by name, `props: { "lamp": (at: (4,
+0), size: (16, 32)) }`, other looks by name) is a `terrain-tiles` RON file beside it: the game
+registers `tileset::TerrainTilesRon` with the looks its maps name and
+the tile sizes it allows, and makes the skin's tiles with
+`TerrainTilesDef::resolve`, which reports every picture outside the PNG
+and every terrain name the game lacks. The `tileset` module's docs have
+a file.
+
+A corner layer's 15 pictures need not be drawn: with `shuyi-cli`'s
+`corners` feature on in the game's tools, a `<name>.corners.ron` recipe
+makes them from the terrain's one tile, rounded and seamless, with an
+optional wobble and rim (`make: Generated(…)`), or turns 5 drawn square
+pieces into the other 10 (`make: Rotated(image, size, pieces: [...])`,
+the pieces of mixes 8, 12, 9, 14 and 15 in that order). `cargo shuyi corners <recipe>` writes the PNG
+sheet (8 × 2 pictures, mix `m` at column `m % 8`, row `m / 8`); the
+`terrain-tiles` file's corner layer names it as its own `image:
+"tiles/water-corners.png"`, its cells counted in the sheet, rather than
+pasting it into the tileset's PNG. A test keeps it equal to its recipe with `shuyi_cli::corners::check`. The
+`corners` module's docs (`shuyi_assets::corners::recipe`) have a recipe.
+
+Named pictures for one id (a person's faces, a card's front and back)
+are a picture set: a `picture-set` RON file per id, named as its `id`,
+whose image paths are relative to its folder, `( id: "ana", pictures: {
+"happy": "ana/smile.png" } )`. The game registers
+`picture_set::PictureSetRon` with the names every set must have and the
+largest a picture may be (`PictureRules`), and makes the set it draws
+from with `PictureSetDef::resolve`, which reports every picture not in
+the image table or too big, at its line.
+
+Pictures for people nobody drew one by one (a town's villagers, a
+monster's colour variants) can be made from parts instead: with
+`shuyi-ui`'s `parts` feature on (it turns on `shuyi-assets`'), a `parts` RON file names the slots in
+draw order, the key greys (`200: "skin"`), the colours each group of
+keys may take, the parts (8 × 8 or up to 256 × 256, cut from PNG pictures) and
+the kinds that roll them. Draw the parts in exactly the key greys:
+`PartSet::check_pixels` reports a grey within 4 of a key but not on it.
+The rules keep a seed and a kind; the skin rolls the look (a part per
+slot, a colour per key) with `PartSet::appearance` and paints it into a
+`Painted` picture of the set's size with `frame::parts::paint`. The
+`parts` module's docs (`shuyi_assets::parts`) have a file.
 
 ## Steps
 

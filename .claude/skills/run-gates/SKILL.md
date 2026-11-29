@@ -1,6 +1,6 @@
 ---
 name: run-gates
-description: Run the local quality gates before pushing, with `cargo xtask gates` (fmt, clippy pedantic, tests, docs, cargo-deny, machete, the examples' web build, the crates' layers, the modules, the no-std build, the golden tables on wasm32, the skill pack's worked examples and a game's compile times; the ticket lint, typos, links, the docs map, the pinned Rust and the website). Mutation testing runs in CI only. Use before every commit you intend to push, and whenever CI fails and you need to reproduce it.
+description: Run the quality gates before pushing — locally `cargo xtask gates --fast` (fmt, typos, the ticket lint, the engine lint) plus `cargo clippy` and `cargo test` of the crates the diff touches; the full `cargo xtask gates` (clippy pedantic, tests, docs, cargo-deny, machete, the web build, the layers, the no-std build, the golden tables on wasm32, the skill examples, compile times and messages, links, the docs map, the pinned Rust, the website) is CI's, run locally one gate at a time only to reproduce a CI failure. Mutation testing runs in CI only. Use before every push, and whenever CI fails and you need to reproduce it.
 ---
 
 # Run the local gates
@@ -11,9 +11,40 @@ Verify shared skill discovery before the other gates:
 pwsh -File scripts/sync-agent-skills.ps1 -Check
 ```
 
-These mirror CI. Run them fast to slow, and stop at the first failure.
+## Before a push: the fast gates and the crates you touched
 
-## Start with `cargo xtask gates`
+On Nick's machine a full `cargo xtask gates` takes about two hours for one
+change; CI runs the same gates as parallel jobs on every PR. So before a
+push, run only (ticket 3544,
+[ADR-0166](../../../docs/adr/0166-fast-gates-locally-the-full-gates-in-ci.md)):
+
+```bash
+cargo xtask gates --fast                                   # fmt, typos, the ticket lint, the engine lint
+cargo clippy -p <crate> --all-targets --locked -- -D warnings   # each crate the diff touches
+cargo test -p <crate> --locked
+```
+
+A crate the diff touches is one with a changed file under its folder;
+add `-p` once per crate. A diff of Markdown, tickets or skills alone
+needs `--fast` only. Paste the summary block `--fast` prints into the
+PR's body (the `work-ticket` skill, §6): it says the gates CI alone runs.
+A passing `--fast` also starts the trim of the idle worktrees in the
+background, once a day (below, ticket 3545); the push doesn't wait for it.
+
+The full `cargo xtask gates` is CI's. Run a slow gate locally, alone,
+with its section's command below, only:
+
+- to reproduce a CI failure on that gate, and then only that gate;
+- where a section below says a change needs it before the push: the
+  wasm32 golden run for number code, hashing, a decoder or the pack, the
+  API check for a change you think breaks, and the game at the next pin
+  for a `Breaking:` line;
+- for a Rust bump (the `bump-rust` skill): the full run, on the GNU
+  host, as CI's Windows leg builds with MSVC.
+
+Never weaken a gate to pass it, here or in CI.
+
+## `cargo xtask gates`
 
 ```bash
 cargo xtask gates            # the gates the diff from origin/main needs, fast to slow
@@ -22,7 +53,8 @@ cargo xtask gates --fast     # the seconds-long ones: what the pre-push hook run
 cargo xtask gates --base <rev>
 ```
 
-It decides from the diff (committed, and anything uncommitted) which
+The full run mirrors CI: gates fast to slow, stopping at the first
+failure. It decides from the diff (committed, and anything uncommitted) which
 gates apply, with CI's own rules: it reads the classifier in
 `.github/workflows/changes.yml`, and each gate follows its `ci.yml` job's
 filter. A few gates add a narrower local rule, said in their sections
@@ -43,7 +75,14 @@ tutorial's steps, the wasm32 golden run, the API check).
 
 The pre-push hook, `scripts/git-hooks/pre-push`, runs `cargo xtask gates
 --fast` (fmt, typos, the ticket lint, the engine lint when Rust changed)
-and refuses the push when one fails. Set it up once per clone:
+and `cargo xtask check-merges` over what each ref pushes, and refuses the
+push when one fails. The post-commit hook, `scripts/git-hooks/post-commit`,
+runs `cargo xtask mend-merges` after each merge commit: a merge that
+changes more than resolving its parents is split into the merge alone and
+a commit of its own changes, with the same files, among commits no remote
+has yet (ticket 3532). If the pre-push hook refuses a merge anyway, run
+`cargo xtask mend-merges` and push again; never force-push. Set them up
+once per clone:
 
 ```bash
 git config core.hooksPath scripts/git-hooks
@@ -61,7 +100,9 @@ warning, not a failed gate. `--fast` and `--list` skip it.
 A new worktree's first build can start from a warm one: `cargo xtask
 seed-target --into <worktree>`, run in the warm worktree (the
 `work-ticket` skill's §2 has the commands; ticket 2078). It fills only
-`target/debug/`'s `deps`, `build` and `.fingerprint`: third-party output
+`target/debug/`, in the cargo layout the warm worktree was last built in
+(the pinned Rust's `build/<package>/<hash>/`, or an older cargo's `deps`,
+`build` and `.fingerprint`, ticket 3461): third-party output
 hard-linked, the files cargo rewrites in place copied with their times,
 and no fingerprint of a workspace crate, so each of those builds fresh
 with its own worktree's paths. Never share a `target/` between worktrees
@@ -92,12 +133,21 @@ any) with no build in 3 days and no cargo running, it deletes the
 `incremental/` of each profile folder of `target/`, `target/gates/games`,
 `target/tutorial` and `target/skill-examples*`. The next build there is
 still Fresh; only its first edit is slower. It never removes a worktree,
-never touches this one, and never fails the gates. `SHUYI_NO_TRIM=1`
-turns it off; `--fast` and `--list` skip it. Run it alone with
+never touches this one, and never fails the gates. A passing `--fast`
+run (the pre-push hook's) starts the same trim too, at most once a day
+and in the background, never waited for: over about a hundred worktrees
+it takes most of a minute (ticket 3545,
+[ADR-0167](../../../docs/adr/0167-the-trim-after-fast-gates-once-a-day-in-the-background.md)).
+Its line says it started, or that it ran in the last day; starting it
+costs about a second, once a day. Its output is in `shuyi-trim/last.log`
+under the repository's common `.git` folder;
+deleting `shuyi-trim/stamp` there makes the next run start it again.
+`SHUYI_NO_TRIM=1` turns both off; `--list` never trims. Run it alone with
 `--dry-run` to see each worktree's `target/` size and what it would
 delete, `--idle-days N`, `--merged` to empty all of `target/` of an
-idle worktree whose branch or PR is merged, and `--stale-hashes` to
-delete, in those profile folders' `deps/`, the older hashes of a crate
+idle worktree whose branch (with commits of its own) or PR is merged, and `--stale-hashes` to
+delete, in those profile folders (`deps/`, or a unit's folder in
+`build/<package>/`), the older hashes of a crate
 not read in the N days before the worktree's last build (ticket 2092,
 [ADR-0123](../../../docs/adr/0123-stale-hashes-in-deps-read-by-last-access-against-the-last-build.md);
 skipped, and said, where Windows doesn't update last access). Git Bash's
@@ -158,6 +208,7 @@ cargo fmt --all --check
 cargo clippy --workspace --all-targets --features shuyi-app/capture,hello-grid/capture --locked -- -D warnings   # pedantic: the workspace's lints
 cargo test --workspace --locked --no-fail-fast   # without --no-fail-fast cargo stops at the first failing test binary
 RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --locked
+cargo xtask check-doc-examples   # each entry point of tools/doc-entry-points.ron has a Rust code fence in its own doc comment (ticket 2842)
 cargo deny check
 cargo machete
 ```
@@ -173,14 +224,14 @@ The web build of the examples, from each example's folder (CI's `wasm`
 job; the page goes to its `dist/web/`):
 
 ```bash
-cd examples/hello-grid && cargo shuyi web --release
+for dir in examples/*/; do (cd "$dir" && cargo shuyi web --release); done
 ```
 
 Each example that lists `targets` in its `shuyi.ron` fits them (ADR-0008
 §1; CI's `wasm` job), from its folder:
 
 ```bash
-cd examples/hello-grid && cargo shuyi check --target all
+for dir in examples/*/; do (cd "$dir" && cargo shuyi check --target all); done
 ```
 
 The script runtime builds for the web (CI's `wasm` job, ticket 2101):
@@ -205,6 +256,30 @@ on Windows the MSVC linker fails when both link at once.
 
 ```bash
 cargo xtask check-targets
+```
+
+A crate that copies the workspace's lints instead of inheriting them
+(`[lints]` without `workspace = true`, because Cargo can't override one
+inherited lint) holds every `[workspace.lints]` entry at its level
+(CI's `layers` job and `--fast`, ticket 3261). Only the entries the
+allowlist in `crates/xtask/src/lint_copy.rs` names for that crate differ:
+`unsafe_code` in the backends and `shuyi-alloc-count`. A new lint in the
+workspace is added to each copy.
+
+```bash
+cargo xtask lint-copy
+```
+
+The publish list (CI's `layers` job, ADR-0152): every engine crate is
+published at the workspace's version, every other member says
+`publish = false`, and an engine crate's dependencies on the others come
+from `[workspace.dependencies]`, pinned with `=` (dev-dependencies stay
+path-only). CI also checks each name is held on crates.io (`--index`,
+which needs the network) and packages the fourteen together
+(`cargo package --no-verify --exclude-lockfile`; see ADR-0152 §3).
+
+```bash
+cargo xtask check-publish
 ```
 
 The modules (CI's `modules` job, ADR-0009): no default crate depends on
@@ -235,6 +310,7 @@ proc macros are linked, for the host, by MSYS2's `gcc` as usual.
 ```bash
 cargo build -p shuyi-core -p shuyi-ui -p shuyi-platform -p shuyi-alloc-count --no-default-features --target thumbv7em-none-eabihf --locked
 cargo build -p shuyi-assets --no-default-features --target thumbv7em-none-eabihf --locked
+cargo build -p shuyi-assets --no-default-features --features sfx --target thumbv7em-none-eabihf --locked
 cargo build -p shuyi-ui --no-default-features --features raster --target thumbv7em-none-eabihf --locked
 cargo build -p shuyi-platform --no-default-features --features capture --target thumbv7em-none-eabihf --locked
 RUSTFLAGS="--cfg shuyi_playdate_sdk" cargo build -p shuyi-playdate --target thumbv7em-none-eabihf --locked
@@ -348,7 +424,8 @@ Their tests have `golden` in their names. They run:
 - natively in the `test` job, on x64 (Windows, Linux) and ARM64 (macOS);
 - on wasm32 under wasmtime in the `determinism` job, with every unit and
   integration test of `shuyi-core`, `shuyi-assets`, `shuyi-ui`,
-  `shuyi-platform` and `shuyi-sound`, and Hello, Grid's `golden` test.
+  `shuyi-platform` and `shuyi-sound`, and Hello, Grid's and Snake's
+  `golden` tests.
 
 A table's test that fails prints the rows that moved and the new table.
 Bless it, which runs the golden tests, writes each table they print and
@@ -377,8 +454,9 @@ repository root):
 
 ```bash
 export CARGO_TARGET_WASM32_WASIP1_RUNNER="wasmtime run --dir=$PWD::$PWD --env=CI=true --env=INSTA_UPDATE=no --env=INSTA_WORKSPACE_ROOT=$PWD"
-cargo test --target wasm32-wasip1 --locked --no-fail-fast --lib --tests -p shuyi-core -p shuyi-assets -p shuyi-ui -p shuyi-platform -p shuyi-sound -p shuyi-script -- --nocapture
+cargo test --target wasm32-wasip1 --locked --no-fail-fast --lib --tests -p shuyi-core -p shuyi-assets -p shuyi-ui -p shuyi-platform -p shuyi-sound -p shuyi-script -p shuyi-net -- --nocapture
 cargo test --target wasm32-wasip1 --locked --no-fail-fast -p hello-grid --no-default-features --test golden -- --nocapture
+cargo test --target wasm32-wasip1 --locked --no-fail-fast -p snake --no-default-features --test golden -- --nocapture
 ```
 
 On Windows only `-- golden` passes in the first: the snapshot tests open
@@ -425,17 +503,46 @@ holds, and that `shuyi lint` finds what breaks the game's code (both on the
 Each step in `site/tutorial/` is a whole game with its own `Cargo.lock`
 and a path dependency on the engine's crates. CI builds and tests each
 with `--locked`, then fails if the job changed a file of the step
-(ticket 2062). So **a change to the engine's dependencies** (a crate
-added, removed or moved, an engine crate's version) refreshes the ten
-locks in the same PR, without moving anything else in them. The local
-`tutorial locks` gate (ticket 2073) finds a stale lock in seconds: it runs
-`cargo metadata --locked` in each step when the diff touches a `Cargo.toml`
-or `Cargo.lock` under `crates/`, the root's, or `site/tutorial/`, and fails
-naming the step. Building and testing the steps stays CI's.
+(ticket 2062).
+
+**Steps 02 to 10 are made, not written** (ticket 2858, ADR-0168):
+`01-new` is written by hand, each later step is the one before it plus
+its patch, `site/tutorial-steps/patches/<step>.patch`, and each step's
+`Cargo.lock` is its group's, in `site/tutorial-steps/locks/`. The
+`tutorial steps` gate (`--fast`, and CI's `tickets` job) fails on a folder
+that isn't what they make, naming the file. To change a step:
+
+- **a change every step shares** (how a game starts, the template's
+  files): make it in `site/tutorial/01-new/`, then
+  `cargo xtask tutorial-steps --write`; it reaches each later step that
+  has the lines;
+- **a change to one step**: edit its folder, then
+  `cargo xtask tutorial-steps --record NN` (its number); that writes its
+  patch and the next step's, so the next step stays as it was. To carry
+  the edit on, edit the later folders too and record each;
+- when an edit changes lines a later patch reads, `--write` makes the
+  steps before it and stops there, naming the patch: make the edit in that
+  step's folder too (and in each later one that should have it), then
+  `--record` its number, and `--write` again.
+
+```bash
+cargo xtask tutorial-steps --record 05   # after editing site/tutorial/05-undo/
+cargo xtask tutorial-steps --check
+```
+
+**A change to the engine's dependencies** (a crate added, removed or
+moved, an engine crate's version) refreshes the locks in the same PR,
+without moving anything else in them, and keeps them with `--locks`. The
+local `tutorial locks` gate (ticket 2073) finds a stale lock in seconds:
+it runs `cargo metadata --locked` in each step when the diff touches a
+`Cargo.toml` or `Cargo.lock` under `crates/`, the root's,
+`site/tutorial/` or `site/tutorial-steps/`, and fails naming the step.
+Building and testing the steps stays CI's.
 
 ```bash
 for step in site/tutorial/*/; do (cd "$step" && cargo metadata --format-version 1 > /dev/null); done
-git status --short site/tutorial
+cargo xtask tutorial-steps --locks
+git status --short site/tutorial site/tutorial-steps
 ```
 
 To run one step as CI does, from its folder:
@@ -483,6 +590,22 @@ cargo xtask compile-times   # --json for JSON; the games are made in target/comp
 A slow rebuild is never fixed by raising the budget: find what grew
 (`cargo build --timings` in `target/compile-times/timed`) first.
 
+## What the compiler tells a game (CI's `compile-messages` job)
+
+The traits a game implements carry `#[diagnostic::on_unimplemented]`, so
+a missing impl says what to write and where to read (ticket 2510). Each
+fixture in `crates/xtask/compile-messages/` misses one impl, and its
+`//~ <text>` lines at the top are text its errors must hold. The command
+checks them all as one package in `target/compile-messages/`, and fails
+a fixture that compiles or whose errors lack a text:
+
+```bash
+cargo xtask compile-messages   # one `cargo check` of the engine and the 18 fixtures
+```
+
+A changed attribute's text changes its fixture's `//~` lines in the same
+PR. A new trait a game implements gets the attribute and a fixture.
+
 ## The repository's own checks (CI's `tickets` job)
 
 They run on every PR, docs-only ones too:
@@ -490,13 +613,16 @@ They run on every PR, docs-only ones too:
 ```bash
 cargo xtask ticket-lint --pr-branch "$(git branch --show-current)" --pr-title "[NNNN] <title>"   # the title the PR will have, as CI does; without them on main
 cargo xtask changelog > /dev/null   # every done ticket's Breaking: block parses (ticket 2804)
-cargo xtask check-links   # relative links in every *.md resolve (no network)
+cargo xtask check-links   # relative links in every *.md, and the docs/ paths Rust comments name under crates/ and examples/, resolve (no network); no crate's rustdoc but xtask's names a ticket, a game ADR or Nick (docs/README.md rule 4)
+cargo xtask template-lines --check   # a new `blank` game's code within tools/line-budget.ron's cap, and less than 10 under it (ticket 2512); prints each template's and example's code, tests, data and setup
 cargo xtask check-pins    # actions pinned by SHA, one SHA each, templates' workflows in dependabot.yml, templates' requirements = the root's
 cargo xtask check-toolchain   # one pinned Rust: the templates' channels, rust-version, Dependabot (the bump-rust skill)
 cargo xtask check-devcontainers   # the book's dev container builds every step of site/tutorial/ and keeps the root's image and setup (ticket 2837); the steps resolve one set of features, native and web (`cargo tree`, ticket 2839)
 cargo xtask check-docs    # every *.md has a row in the docs map, docs/README.md; no two ADRs share a number
 cargo xtask check-paths   # no tracked path over 150 characters: a game's Windows checkout by Cargo adds about 80 (ticket 2071)
 cargo xtask check-merges  # no merge commit in origin/main..HEAD changes a file or line beyond resolving its parents (ticket 2065); CI: --base HEAD^1 --head HEAD^2
+cargo xtask docs-rules    # each rule of tools/docs-rules.ron whose paths changed has a home changed or its mark's line in the ticket's notes (`Skills: none, <why>`, ticket 3534); locally it warns; CI: --base HEAD^1 --pr-branch --pr-title fails
+cargo xtask mend-merges   # splits each such merge no remote has yet into the merge and a commit of its own changes, same files (ticket 3532); the post-commit hook runs it
 typos                     # install with `cargo install --locked typos-cli`; words to allow go in _typos.toml
 ```
 
@@ -545,6 +671,8 @@ parts a code job or a crate's test reads stay code: `site/tutorial/`,
 bash site/errors.sh          # the problem codes' pages, which the book links
 cargo xtask site-data --site site
 bash site/copy-playground.sh
+bash site/copy-previews.sh   # each example's preview.png, for the Examples cards
+bash site/copy-shots.sh      # each example's shots/, the book's pictures
 (cd site && zola check --skip-external-links)
 cargo xtask check-book
 bash site/check-build.sh    # builds twice, with two base URLs, and checks both
@@ -595,7 +723,10 @@ the same in both tools, but where an entry says why it leaves one out.
 and the arms of `main!` are not. A feature added to an engine crate goes
 in its entry, or in the test's `LEFT_OUT` with the reason in the entry:
 a test fails on one in neither. A side whose manifest lacks the feature
-yet builds without it. That file's docs say the same.
+yet builds without it. That file's docs say the same. A feature added to
+an entry goes in its crate's `[package.metadata.docs.rs]` list too: docs.rs
+shows what this check judges, and a test fails on a list that differs
+(ticket 2872, the next section).
 
 A proc-macro crate (`shuyi-embed-macros`) is in `UNCHECKED` there, with
 its reason: `cargo-semver-checks` reads library targets only, and fails
@@ -614,6 +745,40 @@ It runs from a worktree under `.claude/worktrees/` on Windows, too
 build script's path there reached 260 characters from a long worktree's
 name, and Windows starts no program at such a path ("could not execute
 process … (never executed)"), even with long paths on.
+
+## The docs as docs.rs builds them (CI's `docs-rs` job, CI only)
+
+Not a local gate: it needs the api check's nightly (`NIGHTLY` in
+`crates/xtask/src/api.rs`). docs.rs builds each crate as the root of its
+own build, offline, on a nightly, with the features of its manifest's
+`[package.metadata.docs.rs]`, which are its `API_CRATES` entry's, and
+`--cfg docsrs`, which with `#![cfg_attr(docsrs, feature(doc_cfg))]` in its
+root labels each item with the features it needs. The `docs` gate builds
+only the default features, so a broken intra-doc link behind a feature
+shows here alone (ticket 2872). To reproduce a failure, from the
+repository root:
+
+```bash
+rustup toolchain install nightly-2026-08-16 --profile minimal   # once
+cargo xtask docs-rs shuyi-ui   # one crate; without a name, every crate of API_CRATES
+```
+
+It copies the workspace's files to `target/docs-rs/tree`, drops the
+root's `[patch.crates-io]`, makes each crate's copy the root of a
+workspace of its own with the repository's `Cargo.lock` beside it, then
+runs `cargo fetch` and `cargo +<nightly> rustdoc --lib --offline --locked`
+with `RUSTDOCFLAGS="--cfg docsrs -D warnings"` and no `RUSTFLAGS`, all in
+`target/docs-rs/target`. A failure names the crate and rustdoc's first
+error. After `shuyi-platform` it checks that `Harness`'s page carries the
+`harness` feature's label. A feature of `LEFT_OUT` in
+`crates/xtask/src/docs_rs.rs` is emptied in its crate's copy, with the
+optional dependencies only it names, for the reason written there.
+
+On Windows it documents for the host, not docs.rs's
+`x86_64-unknown-linux-gnu`: the links are the same, and CI's runner is
+that target. The website's `/api/` is built with the same lists, on
+stable and so without the labels: `cargo xtask docs-rs --features-flag`
+prints them as one `--features` value (`pages.yml`).
 
 ## The game at the next pin
 

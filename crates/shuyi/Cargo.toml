@@ -8,6 +8,14 @@ publish.workspace = true
 license.workspace = true
 repository.workspace = true
 
+# What docs.rs documents: the features the API gate checks, its entry
+# in `API_CRATES` (crates/xtask/src/api.rs), which a test holds this
+# list to (ticket 2872). `--cfg docsrs` labels each item with them.
+[package.metadata.docs.rs]
+features = ["std", "app", "schema", "script", "net", "system-languages"]
+rustdoc-args = ["--cfg", "docsrs"]
+targets = ["x86_64-unknown-linux-gnu"]
+
 [lints]
 workspace = true
 
@@ -19,9 +27,15 @@ workspace = true
 # the default engine's, no modules: a game on a device with neither, such as
 # the Playdate, turns the default features off (ADR-0062).
 [features]
-default = ["std", "app"]
+default = ["std", "app", "system-languages"]
 std = ["shuyi-core/std", "shuyi-assets/std", "shuyi-ui/std", "shuyi-platform/std"]
 app = ["std", "dep:shuyi-app"]
+# `system-languages`: the macroquad backend reads the system's preferred
+# languages on a desktop (`sys-locale`, ticket 2349), so a new player starts
+# in the system's language when the game has it. On by default; a game
+# turns it off with `default-features = false` and `features = ["std",
+# "app"]`, and then starts in its source language until the player picks.
+system-languages = ["app", "shuyi-app?/system-languages"]
 # `schema`: the engine's types describe their shapes with `schemars`
 # (ADR-0084 §2), for a game's tools: a game's `tools` feature turns it on,
 # and a shipped game builds no schema.
@@ -29,21 +43,28 @@ schema = ["shuyi-core/schema", "shuyi-ui/schema", "shuyi-platform/schema"]
 # `shuyi-script` (ADR-0093): rules from scripts, a library the rules call,
 # so no `Module`. It needs `std`.
 script = ["std", "dep:shuyi-script"]
+# `shuyi-net` (ADR-0155): the transport a game's online play talks
+# through, and an in-memory network for its tests; a library, so no
+# `Module`. It needs `std`.
+net = ["std", "dep:shuyi-net"]
 
 [dependencies]
-shuyi-core = { path = "../core", default-features = false }
-shuyi-assets = { path = "../assets", default-features = false }
-shuyi-ui = { path = "../ui", default-features = false }
-shuyi-platform = { path = "../platform", default-features = false }
-shuyi-script = { path = "../script", optional = true }
+shuyi-core = { workspace = true }
+shuyi-assets = { workspace = true }
+shuyi-ui = { workspace = true }
+shuyi-platform = { workspace = true }
+shuyi-script = { workspace = true, optional = true }
+shuyi-net = { workspace = true, optional = true }
 
 # The macroquad backend, on every target with a window. WASI has none, and
 # macroquad's web callbacks there are imports nothing provides: a game's
 # library tests build for it without the backend (CI's `determinism` job,
 # ticket 2116).
 [target.'cfg(not(target_os = "wasi"))'.dependencies]
-shuyi-app = { path = "../app", optional = true }
+shuyi-app = { workspace = true, optional = true }
 
 [dev-dependencies]
 # The toy game, to install every module on.
 shuyi-ui = { path = "../ui", features = ["toy"] }
+# The Harness the crate root's example drives its game with (ticket 2842).
+shuyi-platform = { path = "../platform", features = ["harness"] }

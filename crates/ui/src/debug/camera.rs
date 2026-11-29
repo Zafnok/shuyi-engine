@@ -1,6 +1,6 @@
-//! The scene camera (the game's ticket 0228, moved here in 1154): a
+//! The scene camera: a
 //! picture (a whole map, [`MapPicture`](crate::grid::MapPicture)) as a
-//! backdrop (game ADR-0048) behind a window of the console, panned by the pixel
+//! backdrop behind a window of the console, panned by the pixel
 //! and zoomed in whole steps, with a caption and a text box over it. For
 //! checking by eye that a renderer keeps the scene sharp and seamless.
 //!
@@ -83,7 +83,7 @@ pub struct SceneCameraScreen {
 
 impl SceneCameraScreen {
     /// Name reported by [`Screen::name`].
-    pub const NAME: &'static str = "scene_camera";
+    pub const NAME: &str = "scene_camera";
 
     /// The camera at 1× over the middle of `picture`, with `layout` on a
     /// console of `console`'s cells; `missing` is what it says without a
@@ -122,8 +122,14 @@ impl SceneCameraScreen {
     }
 
     /// The scene pixel in the middle of the window.
-    pub fn centre(&self) -> (f32, f32) {
+    pub fn center(&self) -> (f32, f32) {
         self.centre
+    }
+
+    /// The old name of [`center`](Self::center) (ADR-0170).
+    #[deprecated(note = "renamed `center` (ADR-0170: identifiers are spelled the US way)")]
+    pub fn centre(&self) -> (f32, f32) {
+        self.center()
     }
 
     /// Console pixels per scene pixel: 1 to [`MAX_ZOOM`].

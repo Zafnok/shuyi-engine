@@ -350,12 +350,13 @@ None.
     (`png_header`);
   - `text-font`'s reference outputs for the fixture TTF at `--px 8`,
     committed in `crates/cli/src/text_font/`.
-- **Either order with 2020:** if 2020 is done, put the fixture pages'
-  PNG headers in `fuzz::fixtures()`'s static table, where 2020 moved
-  `builtin_tests.rs`'s `fixtures()`; add `Packed<ProportionalFont>` to
-  `fuzz::registry()`; and add `proportional-font` and `bmfont` to
-  `fuzz::formats`' walk inside `fixtures()`, each at its fixture's path
-  (2020's skills' lines). If not, nothing to do: 2020 adds them.
+- **From 2020 (done):** put the fixture pages' PNG headers in
+  `fuzz::fixtures()`'s static table (`FIXTURES` in
+  `crates/assets/src/fuzz.rs`, which replaced `builtin_tests.rs`'s
+  `fixtures()`); add `ProportionalFont` to that file's `baked!` list (the
+  fuzz module's test fails until it is, once `every_kind()` bakes it);
+  and add `proportional-font` and `bmfont` to its `IN_FIXTURES`, each at
+  its fixture's path (`docs/formats.md`, *Fuzzing*).
 
 **Out (do not do):**
 
@@ -373,7 +374,7 @@ None.
   follow-up if a Playdate game asks; `BmFont`'s sniff tells them apart);
 - kerning from a TTF, hinting, SDF and MSDF;
 - a fuzz target of its own: 2020's harness walks every registered
-  format, and the clause with 2020 above says who adds these two; this
+  format, and the clause from 2020 above adds these two; this
   ticket adds the property tests every built-in format has;
 - shipping any font: a game picks and licenses its own.
 

@@ -1,11 +1,12 @@
 ---
 id: "2326"
-title: "Parked: Screen effects as skin data: a chain of passes over the painted frame (CRT, bloom, palette remap, vignette) on the wgpu renderer, with reference pictures in frame-png"
+title: "Screen effects as skin data: a chain of passes over the painted frame (CRT, bloom, palette remap, vignette) on the wgpu renderer, with reference pictures in frame-png"
 type: feature
 milestone: "Engine: 2D effects"
+tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: xhigh
-status: blocked
+status: todo
 blocked_by: ["3034", "2018", "2340", "3325"]
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 2326 — Screen effects as skin data
 
-> **Parked** (Nick, 2026-10-19, chose "Park until MVP" for the in-house platform layer, `docs/decisions.md`): it needs the 2D renderer over wgpu that 3034's research plans, and that is parked. Nobody starts it until Nick unparks it. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): visual effects moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 
@@ -101,6 +102,14 @@ None.
   them;
 - a whole-frame flash and shake, and transition looks, on every painter
   (2340, 2339).
+
+**Either order with 3237:** if 3237 is done, it has landed this
+ticket's backend-neutral half: the `EffectChain` asset,
+`GlyphBuffer.effects`, the raster CPU references,
+`Settings::screen_effects` and the toy game's CRT chain. Keep only the
+WGSL passes, the ping-pong targets, `Crt` at window size, the 2331
+clause and lavapipe CI, against 3237's references. If not, build all of
+it as planned.
 
 ## Implementation steps
 

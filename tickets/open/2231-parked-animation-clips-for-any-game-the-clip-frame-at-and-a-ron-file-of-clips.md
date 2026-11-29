@@ -1,11 +1,12 @@
 ---
 id: "2231"
-title: "Parked: Animation clips for any game: AnimationClip, frame_at and a RON file of clips, split out of 1123"
+title: "Animation clips for any game: AnimationClip, frame_at and a RON file of clips, split out of 1123"
 type: feature
 milestone: "Engine: real time"
+tier: 2
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
-status: blocked
+status: todo
 blocked_by: []
 nick_input: none
 completed:
@@ -13,9 +14,11 @@ completed:
 
 # 2231 — Animation clips for any game
 
-> **Parked** (Nick, 2026-10-20: "unless these real-time work tickets overlap with visions of shuyi they should be parked until visions of shuyi is complete"): this is real-time work, so it waits until Visions of Shuyi launches, unless the game needs it first (a game ticket asks, through the game's `engine-change` skill, for animated terrain tiles or for unit idle and walk frames as data, which unparks this ticket and 2359 together; or the game's ticket 0060 says the army walks around freely, which unparks 1119–1125 and this with them). Nobody starts it until Nick unparks it. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): real-time core moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
+
+> **From the game's sweep (game#1397, 2026-11-27):** a game now loops frames by time twice (Visions of Shuyi's `content/src/tileset/frames.rs` and `trees.rs`, about 35 lines of "frame at t ms" with a cycle and a phase). That is this ticket's `frame_at`. The game's tickets name 2359, which is blocked by this one.
 
 Found by the 2026-10-20 comparison with Bevy 0.20, Godot 4.7, Unity 6
 and Unreal 5.8, and the 2D engines GameMaker, Defold and Construct 3.
@@ -269,6 +272,14 @@ None.
   function, naming neither `Arena` (1119) nor `shuyi-ecs`'s `World`
   (2904's ADR). A game keeps each thing's clip and start time in
   whichever store it uses.
+
+**A game asks** (the redundancy sweep of 2026-11-28): game#1333 (hit bursts) and game#1334 plan
+a sheet flipbook: frame sizes, frame times and an anchor read from the
+`.json` beside a sheet, and the frame at a time from the start. That is
+this ticket's `AnimationClip` and `frame_at`. The game's sweep game#1397
+notes the game already writes it twice (`content/src/tileset/frames.rs`
+and `trees.rs`). The strike-kind table stays the game's. Unparking is
+Nick's call.
 
 ## Implementation steps
 

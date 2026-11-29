@@ -131,10 +131,12 @@ None.
 - **Either order with 2371:** if 2371 is done, each new widget's painter
   takes a `WidgetLook` and has a one-bit snapshot; if not, 2371 gives
   them their one-bit look with the other widgets.
-- **Either order with 2409:** if 2409 is done, its pointer handling of
-  the options rows moves into `Toggle`, `Choice` and `Slider`, with its
-  tests unchanged; if not, 2409 puts the pointer on these widgets
-  instead of on the rows.
+- **From 2409 (done):** the options screen's pointer handling of its
+  rows (`OptionsScreen::point`: a row clicked does what Confirm does,
+  its `◄` and `►` what Left and Right do, hits `grid_item(i, 0..=2)`)
+  moves into `Toggle`, `Choice` and `Slider`, with its tests
+  (`screens/options/pointer_tests.rs`, `tests/it/pointer_screens.rs`)
+  unchanged.
 
 **Out (do not do):**
 - The widget contract itself: 3230.

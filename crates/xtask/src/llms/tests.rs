@@ -319,6 +319,46 @@ fn a_snippet_is_the_same_text_as_its_anchored_lines() {
 }
 
 #[test]
+fn engine_terms_is_appendix_as_table_drawn_from_its_data() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let snippets = root.join(SNIPPETS);
+    let (text, errors) = expand(
+        "from-another-engine.md",
+        "Before\n\n{{ engine_terms() }}\n\nAfter\n",
+        1,
+        &snippets,
+    );
+    assert!(errors.is_empty(), "{errors:?}");
+    insta::assert_snapshot!("twin-engine-terms", text);
+    // The docs search reads the page with the same table (ticket 3413).
+    let page =
+        shuyi_cli::contract::docs::corpus::learn_page("book/from-another-engine.md").unwrap();
+    assert!(page.unknown.is_empty(), "{:?}", page.unknown);
+    let table = text
+        .strip_prefix("Before\n\n")
+        .and_then(|t| t.strip_suffix("\n\nAfter\n"))
+        .unwrap();
+    assert!(page.text.contains(table), "{}", page.text);
+    let (_, errors) = expand("a.md", "{{ engine_terms(x=1) }}", 3, &snippets);
+    assert_eq!(errors.len(), 1, "{errors:?}");
+    assert!(
+        errors[0].starts_with("a.md:3: engine_terms: it takes no argument"),
+        "{errors:?}"
+    );
+    let elsewhere = std::env::temp_dir().join(format!("llms-terms-{}", std::process::id()));
+    let (_, errors) = expand(
+        "a.md",
+        "{{ engine_terms() }}",
+        1,
+        &elsewhere.join("snippets"),
+    );
+    assert!(
+        errors[0].contains("engine_terms: site/data/engine-terms.toml"),
+        "{errors:?}"
+    );
+}
+
+#[test]
 fn a_snippet_of_a_step_reads_the_tutorial_and_no_anchor_is_the_whole_file() {
     let root = std::env::temp_dir().join(format!("llms-step-{}", std::process::id()));
     let step = root.join("tutorial/01-new");
@@ -624,7 +664,7 @@ fn the_api_links_name_each_shuyi_crate_by_rustdoc_s_folder() {
     let fixture = Fixture::new("api");
     let outcome = fixture.passes();
     assert!(
-        has(&outcome.notes, "the API links weren't checked"),
+        has(&outcome.notes, "the links into api/ weren't checked"),
         "{:?}",
         outcome.notes
     );
@@ -634,16 +674,34 @@ fn the_api_links_name_each_shuyi_crate_by_rustdoc_s_folder() {
             llms.contains(&format!("({BASE}api/{lib}/index.html)")),
             "{lib}: {llms}"
         );
+        // Its items as text, beside its HTML (ticket 3413).
+        assert!(
+            llms.contains(&format!("[its items as text]({BASE}api/{lib}.txt)")),
+            "{lib}: {llms}"
+        );
     }
     assert!(!llms.contains("helper"), "{llms}");
 
-    // With the API docs built, a missing crate is a broken link.
+    // With the API docs built, a missing crate is a broken link, and so is
+    // a missing text file.
     put(&fixture.public, "api/shuyi/index.html", "");
     put(&fixture.public, "api/shuyi_core/index.html", "");
+    put(&fixture.public, "api/shuyi.txt", "");
+    put(&fixture.public, "api/shuyi_core.txt", "");
+    put(&fixture.public, "api/shuyi_window.txt", "");
     let outcome = fixture.run();
     assert_eq!(outcome.errors.len(), 1, "{:?}", outcome.errors);
     assert!(
         has(&outcome.errors, "api/shuyi_window/index.html names no file"),
+        "{:?}",
+        outcome.errors
+    );
+    fs::remove_file(fixture.public.join("api/shuyi_core.txt")).unwrap();
+    put(&fixture.public, "api/shuyi_window/index.html", "");
+    let outcome = fixture.run();
+    assert_eq!(outcome.errors.len(), 1, "{:?}", outcome.errors);
+    assert!(
+        has(&outcome.errors, "api/shuyi_core.txt names no file"),
         "{:?}",
         outcome.errors
     );
@@ -788,7 +846,7 @@ fn a_broken_llms_txt_link_fails_on_its_line() {
          - [not here](https://github.com/{REPO}/blob/{COMMIT}/docs/gone.md)\n\
          - [elsewhere](https://example.com/gone)\n"
     );
-    let errors = check_links(&llms, &facts, &fixture.root, &fixture.public, false);
+    let errors = check_links(&llms, &facts, &fixture.root, &fixture.public, &["api/"]);
     assert_eq!(errors.len(), 2, "{errors:?}");
     assert!(
         errors[0].starts_with(&format!(
@@ -801,7 +859,7 @@ fn a_broken_llms_txt_link_fails_on_its_line() {
             && errors[1].contains("names docs/gone.md, which isn't in the checkout"),
         "{errors:?}"
     );
-    let errors = check_links(&llms, &facts, &fixture.root, &fixture.public, true);
+    let errors = check_links(&llms, &facts, &fixture.root, &fixture.public, &[]);
     assert!(has(&errors, "llms.txt:5: "), "{errors:?}");
 }
 
@@ -918,6 +976,98 @@ fn a_try_s_missing_picture_unknown_name_or_argument_fails() {
     assert!(argument.contains("no argument `color`"), "{argument}");
     fs::remove_dir_all(&root).unwrap();
 }
+// -- the examples' shots (ticket 2813) --
+
+/// A site with the shots `shots` copied into its `static/shots/`.
+fn shots_site(name: &str, shots: &[&str]) -> PathBuf {
+    let root = std::env::temp_dir().join(format!("llms-shots-{name}-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&root);
+    fs::create_dir_all(&root).unwrap();
+    for shot in shots {
+        put(&root, &format!("static/shots/{shot}"), "png");
+    }
+    root
+}
+
+#[test]
+fn a_shot_is_its_image_and_its_caption_in_italics() {
+    let root = shots_site("both", &["hello-grid/menu.png"]);
+    let snippets = root.join("snippets");
+    let plain = shot(
+        r#"example="hello-grid", name="menu", alt="The stage, and a question over it""#,
+        &snippets,
+    );
+    assert_eq!(
+        plain.unwrap(),
+        "![The stage, and a question over it](/shots/hello-grid/menu.png)"
+    );
+    let captioned = shot(
+        r#"example="hello-grid", name="menu", alt="A menu", caption="Two screens on the stack""#,
+        &snippets,
+    );
+    assert_eq!(
+        captioned.unwrap(),
+        "![A menu](/shots/hello-grid/menu.png)\n\n*Two screens on the stack*"
+    );
+    fs::remove_dir_all(&root).unwrap();
+}
+
+#[test]
+fn a_shot_s_missing_file_alt_or_unknown_argument_fails() {
+    let root = shots_site("missing", &["hello-grid/menu.png"]);
+    let snippets = root.join("snippets");
+    let file = shot(r#"example="hello-grid", name="stage", alt="A""#, &snippets).unwrap_err();
+    assert!(
+        file.starts_with("shot: site/static/shots/hello-grid/stage.png isn't there"),
+        "{file}"
+    );
+    assert!(file.contains("frame-png --shot stage"), "{file}");
+    let alt = shot(r#"example="hello-grid", name="menu""#, &snippets).unwrap_err();
+    assert_eq!(alt, "shot: `hello-grid/menu` has no `alt`");
+    let empty = shot(r#"example="hello-grid", name="menu", alt="""#, &snippets).unwrap_err();
+    assert_eq!(empty, alt);
+    let argument = shot(
+        r#"example="hello-grid", name="menu", alt="A", size="2""#,
+        &snippets,
+    );
+    assert!(argument.unwrap_err().contains("no argument `size`"));
+    fs::remove_dir_all(&root).unwrap();
+}
+
+/// A page of the fixture with a shot: its twin has the image at the site's
+/// address, and a shot the site lacks fails with the page and its line.
+#[test]
+fn the_fixture_s_twin_of_a_page_with_a_shot() {
+    let fixture = Fixture::new("shot");
+    let page = "site/content/learn/book/later.md";
+    let text = fs::read_to_string(fixture.root.join(page)).unwrap();
+    let call = "{{ shot(example=\"hello-grid\", name=\"stage\", alt=\"The stage\", \
+                caption=\"Your piece and the foe\") }}";
+    put(&fixture.root, page, &format!("{text}\n{call}\n"));
+    let line = text.lines().count() + 2;
+    let errors = fixture.run().errors;
+    assert!(
+        has(
+            &errors,
+            &format!("later.md:{line}: shot: site/static/shots/hello-grid/stage.png isn't there")
+        ),
+        "{errors:#?}"
+    );
+    put(
+        &fixture.root,
+        "site/static/shots/hello-grid/stage.png",
+        "png",
+    );
+    fixture.passes();
+    let twin = fixture.read("learn/book/later/index.md");
+    assert!(
+        twin.contains(&format!(
+            "![The stage]({BASE}shots/hello-grid/stage.png)\n\n*Your piece and the foe*"
+        )),
+        "{twin}"
+    );
+}
+
 // -- the book's projects, and the pages for newcomers (ADR-0090 §3, §5) --
 
 /// The fixture with a project of the book, `book/box-pusher/`, its landing
@@ -1210,4 +1360,103 @@ fn a_mark_that_doesn_t_close_fails_the_twin() {
         "{:?}",
         outcome.errors
     );
+}
+
+// -- the docs search's chunker against the twins (ticket 3412) --
+
+/// The `##` and `###` headings of `text` outside fenced code, and its
+/// fenced blocks but `diff`'s (a try's edits, which the search leaves
+/// out), each with its language line; a blockquote's lines read without
+/// their `>`.
+fn headings_and_code(text: &str) -> (Vec<String>, Vec<String>) {
+    let (mut headings, mut blocks) = (Vec::new(), Vec::new());
+    let mut open: Option<(String, Vec<String>)> = None;
+    for line in text.lines() {
+        let line = line
+            .strip_prefix("> ")
+            .or_else(|| line.strip_prefix('>'))
+            .unwrap_or(line);
+        let fence = line.trim_start().starts_with("```");
+        match open.take() {
+            Some((language, lines)) if fence => {
+                if language != "diff" {
+                    blocks.push(lines.join("\n"));
+                }
+            }
+            Some((language, mut lines)) => {
+                lines.push(line.to_owned());
+                open = Some((language, lines));
+            }
+            None if fence => {
+                let language = line.trim_start().trim_start_matches('`').trim().to_owned();
+                open = Some((language, Vec::new()));
+            }
+            None => {
+                if let Some(heading) = line
+                    .strip_prefix("### ")
+                    .or_else(|| line.strip_prefix("## "))
+                {
+                    headings.push(heading.trim().to_owned());
+                }
+            }
+        }
+    }
+    (headings, blocks)
+}
+
+#[test]
+fn the_docs_search_reads_each_learn_page_as_its_twin_does() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let (pages, errors) = read_pages(&root);
+    assert!(errors.is_empty(), "{errors:?}");
+    // The pages the site's build generates, which the search leaves out
+    // (`crates/cli/build.rs`), are there only once the site was built.
+    let generated = ["learn/book/guides/", "learn/errors/"];
+    let pages: Vec<Page> = pages
+        .into_iter()
+        .filter(|page| !generated.iter().any(|g| page.source.starts_with(g)))
+        .collect();
+    let twins: BTreeMap<String, String> = pages
+        .iter()
+        .map(|page| (page.source.clone(), page.url.clone()))
+        .collect();
+    let site = Site {
+        base: "https://docs.invalid/",
+        twins: &twins,
+    };
+    let searched: BTreeMap<String, shuyi_cli::contract::docs::corpus::Page> =
+        shuyi_cli::contract::docs::corpus::learn_pages()
+            .into_iter()
+            .map(|page| (format!("{LEARN}{}", page.path), page))
+            .collect();
+    assert_eq!(
+        searched.keys().collect::<Vec<_>>(),
+        twins.keys().collect::<Vec<_>>(),
+        "the docs search embeds other Learn pages than the twins read"
+    );
+    let mut blocks = 0;
+    for page in &pages {
+        let (twin, _) = twin(page, &site, &root.join(SNIPPETS), &[]);
+        let (twin_headings, code) = headings_and_code(&twin);
+        let found = &searched[&page.source];
+        let headings: Vec<String> = shuyi_cli::contract::docs::corpus::headings(&found.text)
+            .into_iter()
+            .map(str::to_owned)
+            .collect();
+        assert_eq!(
+            headings, twin_headings,
+            "{}: the docs search cuts it at other headings than its twin has",
+            page.source
+        );
+        for block in code {
+            blocks += 1;
+            assert!(
+                found.text.contains(&block),
+                "{}: the docs search's text lacks code its twin shows:\n{block}",
+                page.source
+            );
+        }
+    }
+    // The book shows its code in some 200 snippets.
+    assert!(blocks > 200, "{blocks} blocks");
 }

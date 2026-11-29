@@ -12,7 +12,7 @@ use crate::bundle::Layer;
 struct Word(String);
 
 impl AssetKind for Word {
-    const NAME: &'static str = "word";
+    const NAME: &str = "word";
 }
 
 /// A second kind, whose format claims an extension a word format claims.
@@ -20,7 +20,7 @@ impl AssetKind for Word {
 struct Number(u32);
 
 impl AssetKind for Number {
-    const NAME: &'static str = "number";
+    const NAME: &str = "number";
 }
 
 /// A word format: it claims `extensions`, sniffs files that start with
@@ -533,6 +533,86 @@ fn an_asset_is_loaded_by_id_from_the_bundle_with_the_limits_of_the_registry() {
     );
 }
 
+/// What [`Formats::load_versions`] gives for `words/a` with a `mod` layer of
+/// `over` laid over a `base` one of `under`: each copy's shown name and word,
+/// or the errors' text.
+fn versions(
+    formats: &Formats,
+    over: &'static [(&'static str, &'static [u8])],
+    under: &'static [(&'static str, &'static [u8])],
+    id: &str,
+) -> Result<Vec<(String, String)>, Vec<String>> {
+    let bundle = Bundle::new(vec![Layer::table("mod", over), Layer::table("base", under)]);
+    formats
+        .load_versions::<Word>(&bundle, id)
+        .map(|copies| {
+            copies
+                .into_iter()
+                .map(|(copy, Word(word))| (copy.shown, word))
+                .collect()
+        })
+        .map_err(|errors| errors.iter().map(ToString::to_string).collect())
+}
+
+#[test]
+fn every_layers_copy_of_an_asset_is_decoded_in_the_order_layers_are_read() {
+    static MOD: &[(&str, &[u8])] = &[("words/a.low", b"mod")];
+    static BASE: &[(&str, &[u8])] = &[("words/a.low", b"base"), ("words/b.low", b"b")];
+    static BROKEN_MOD: &[(&str, &[u8])] = &[("words/a.low", b"no-lower")];
+    static BROKEN_BASE: &[(&str, &[u8])] = &[("words/a.low", b"base no-lower")];
+    let mut formats = words();
+    let shown = |pairs: &[(&str, &str)]| -> Result<Vec<(String, String)>, Vec<String>> {
+        Ok(pairs
+            .iter()
+            .map(|(shown, word)| ((*shown).to_owned(), (*word).to_owned()))
+            .collect())
+    };
+    // Found without its extension, as `load` finds it.
+    assert_eq!(
+        versions(&formats, MOD, BASE, "words/a"),
+        shown(&[
+            ("mod/words/a.low", "lower:mod"),
+            ("base/words/a.low", "lower:base")
+        ])
+    );
+    // A path only one layer has gives its one copy.
+    assert_eq!(
+        versions(&formats, MOD, BASE, "words/b.low"),
+        shown(&[("base/words/b.low", "lower:b")])
+    );
+    // A broken copy in the upper layer is named as that layer's file.
+    assert_eq!(
+        versions(&formats, BROKEN_MOD, BASE, "words/a"),
+        Err(vec!["mod/words/a.low: lower can't read it".to_owned()])
+    );
+    // Every broken copy is reported.
+    assert_eq!(
+        versions(&formats, BROKEN_MOD, BROKEN_BASE, "words/a"),
+        Err(vec![
+            "mod/words/a.low: lower can't read it".to_owned(),
+            "base/words/a.low: lower can't read it".to_owned(),
+        ])
+    );
+    // A missing id is `find`'s error.
+    assert_eq!(
+        versions(&formats, MOD, BASE, "words/z"),
+        Err(vec![
+            "mod/words/z: file not found in asset bundle, nor words/z.up nor words/z.alt nor \
+             words/z.low"
+                .to_owned()
+        ])
+    );
+    // Each copy is held to the registry's limits.
+    formats.limits = Limits { max_bytes: 3 };
+    assert_eq!(
+        versions(&formats, MOD, BASE, "words/a"),
+        Err(vec![
+            "base/words/a.low: the file is 4 bytes; the \"lower\" word format reads at most 3"
+                .to_owned()
+        ])
+    );
+}
+
 /// Files two of which no word format reads.
 static BROKEN: &[(&str, &[u8])] = &[
     ("a.low", b"no-lower"),
@@ -658,8 +738,8 @@ fn the_standard_formats_are_the_engines_that_need_nothing_of_a_game() {
     use crate::palette::PaletteDef;
     use crate::target::TargetProfile;
 
-    // With the features of ticket 2203's formats, which the crate's own
-    // tests turn on.
+    // With the features of ticket 2203's formats and the sound effects'
+    // (2225), which the crate's own tests turn on.
     let formats = Formats::standard();
     let images = ["png", "one-bit", "jpeg", "webp", "qoi", "jpeg-xl"];
     assert_eq!(formats.ids::<ImageInfo>(), images);
@@ -673,8 +753,15 @@ fn the_standard_formats_are_the_engines_that_need_nothing_of_a_game() {
         formats.ids::<crate::bitmap::OneBitPicture>(),
         ["one-bit", "dithered"]
     );
-    assert_eq!(formats.ids::<Sound>(), ["wav", "ogg-vorbis", "flac", "mp3"]);
-    assert_eq!(formats.extensions::<Sound>(), ["wav", "ogg", "flac", "mp3"]);
+    assert_eq!(
+        formats.ids::<Sound>(),
+        ["wav", "ogg-vorbis", "flac", "mp3", "sfx"]
+    );
+    assert_eq!(
+        formats.extensions::<Sound>(),
+        ["wav", "ogg", "flac", "mp3", "ron"]
+    );
+    assert_eq!(formats.ids::<crate::sfx::SfxDef>(), ["sfx"]);
     assert_eq!(formats.ids::<MusicTrack>(), ["ogg-vorbis", "flac", "mp3"]);
     assert_eq!(formats.ids::<AudioManifest>(), ["audio-manifest"]);
     assert_eq!(formats.ids::<CreditsFile>(), ["credits"]);
@@ -685,10 +772,11 @@ fn the_standard_formats_are_the_engines_that_need_nothing_of_a_game() {
     assert_eq!(formats.ids::<Names>(), ["names"]);
     assert_eq!(formats.ids::<DialogueFile>(), ["dlg"]);
     assert_eq!(formats.ids::<TargetProfile>(), ["target-ron"]);
+    assert_eq!(formats.ids::<crate::atlas::Atlas>(), ["atlas"]);
     assert_eq!(formats.limits, Limits::NONE);
     // Every kind: nothing else.
     let kinds = format!("{formats:?}").matches("\", [\"").count();
-    assert_eq!(kinds, 14);
+    assert_eq!(kinds, 16);
     // And the engine's one section of import settings.
     assert_eq!(formats.import_settings_sections(), ["onebit"]);
     // Registered again, the first is refused.
@@ -879,6 +967,68 @@ fn the_decode_watch_hears_each_decode_before_and_after() {
     );
 }
 
+/// What [`Formats::load_all`] gives for a word `w` and a number `n` with
+/// these texts: both, or every error's text.
+fn word_and_number(
+    word: &'static [u8],
+    number: &'static [u8],
+) -> Result<(String, u32), Vec<String>> {
+    let mut formats = words();
+    assert_eq!(formats.register(Digits), Ok(()));
+    let files = BTreeMap::from([
+        ("w.low".to_owned(), word.to_vec()),
+        ("n.up".to_owned(), number.to_vec()),
+    ]);
+    let layer = Layer::owned("base".to_owned(), files).unwrap_or_else(|e| panic!("{e}"));
+    let bundle = Bundle::new(vec![layer]);
+    formats
+        .load_all::<(Word, Number)>(&bundle, ["w", "n"])
+        .map(|(Word(word), Number(number))| (word, number))
+        .map_err(|errors| errors.iter().map(ToString::to_string).collect())
+}
+
+#[test]
+fn files_of_several_kinds_load_together_or_give_every_files_errors() {
+    assert_eq!(word_and_number(b"hi", b"7"), Ok(("lower:hi".to_owned(), 7)));
+    // One bad: its errors alone.
+    assert_eq!(
+        word_and_number(b"hi", b"x"),
+        Err(vec!["base/n.up: not a number".to_owned()])
+    );
+    assert_eq!(
+        word_and_number(b"no-lower", b"7"),
+        Err(vec!["base/w.low: lower can't read it".to_owned()])
+    );
+    // Both bad: both files' errors, in the order of the ids.
+    assert_eq!(
+        word_and_number(b"no-lower", b"x"),
+        Err(vec![
+            "base/w.low: lower can't read it".to_owned(),
+            "base/n.up: not a number".to_owned(),
+        ])
+    );
+}
+
+#[test]
+fn three_or_four_files_load_together_each_missing_one_named() {
+    let (formats, bundle) = (words(), bundle());
+    let three =
+        formats.load_all::<(Word, Word, Word)>(&bundle, ["words/a", "words/c", "words/deep/f"]);
+    let three = three.map(|(Word(a), Word(c), Word(f))| [a, c, f]);
+    assert_eq!(
+        three,
+        Ok(["lower:hi", "upper:UP plain", "either:deep"].map(str::to_owned))
+    );
+    let four = formats
+        .load_all::<(Word, Word, Word, Word)>(&bundle, ["words/y", "words/a", "words/c", "words/z"])
+        .map(|_| ())
+        .map_err(|errors| errors.iter().map(|e| e.file.clone()).collect::<Vec<_>>());
+    assert_eq!(
+        four,
+        Err(vec!["base/words/y".to_owned(), "base/words/z".to_owned()])
+    );
+}
+
 #[test]
 fn a_registry_is_send_and_sync() {
     fn shared<T: Send + Sync>() {}
@@ -894,7 +1044,7 @@ struct Mirror {
 }
 
 impl ImportSettings for Mirror {
-    const SECTION: &'static str = "mirror";
+    const SECTION: &str = "mirror";
 }
 
 /// A section with a field that has no default.
@@ -905,7 +1055,7 @@ struct Strict {
 }
 
 impl ImportSettings for Strict {
-    const SECTION: &'static str = "strict";
+    const SECTION: &str = "strict";
 }
 
 /// A section that reads fields it doesn't have.
@@ -914,7 +1064,7 @@ impl ImportSettings for Strict {
 struct Loose {}
 
 impl ImportSettings for Loose {
-    const SECTION: &'static str = "loose";
+    const SECTION: &str = "loose";
 }
 
 /// The same name as [`Mirror`].
@@ -923,7 +1073,7 @@ impl ImportSettings for Loose {
 struct OtherMirror {}
 
 impl ImportSettings for OtherMirror {
-    const SECTION: &'static str = "mirror";
+    const SECTION: &str = "mirror";
 }
 
 #[test]
@@ -1088,4 +1238,136 @@ fn the_walkers_over_a_folder_skip_settings_files() {
     };
     assert!(only_the_png(ImageTable::load(images, &[])));
     assert!(only_the_png(ImageTable::load_with(images, &formats, &[])));
+}
+
+/// A text format that keeps every default of [`TextFormat`]: `.ron`, at
+/// most [`TEXT_MAX_BYTES`], read as the word in it.
+struct Spelled;
+
+impl TextFormat for Spelled {
+    type Asset = Word;
+
+    fn id(&self) -> &'static str {
+        "spelled"
+    }
+
+    fn read(
+        &self,
+        _file: &AssetPath,
+        text: &str,
+        _cx: &DecodeCx<'_>,
+    ) -> Result<Word, Vec<ContentError>> {
+        Ok(Word(text.trim().to_owned()))
+    }
+}
+
+#[test]
+fn a_text_format_is_a_format_that_reads_utf8_ron_up_to_the_text_limit() {
+    assert_eq!(Format::id(&Spelled), "spelled");
+    assert_eq!(Format::extensions(&Spelled), ["ron"]);
+    assert_eq!(Format::max_bytes(&Spelled), TEXT_MAX_BYTES);
+    assert!(!Spelled.sniff(b"word"));
+    let file = AssetPath::new("words/a.ron").shown_as("base/words/a.ron");
+    let cx = DecodeCx::new();
+    assert_eq!(
+        Spelled.decode(&file, b" word\n", &cx),
+        Ok(Word("word".into()))
+    );
+    // Bytes that aren't UTF-8 never reach `read`.
+    let not_text = Spelled.decode(&file, b"w\xffrd", &cx).unwrap_err();
+    assert_eq!(not_text.len(), 1);
+    assert_eq!(not_text[0].file, "base/words/a.ron");
+    assert_eq!(not_text[0].message, "file is not valid UTF-8");
+    assert_eq!(not_text[0].code, Some(codes::NOT_TEXT));
+    // A file past the limit is refused before it is read.
+    let big = vec![b'a'; TEXT_MAX_BYTES + 1];
+    let too_big = decode_with(&Spelled, &file, &big, &cx).unwrap_err();
+    assert_eq!(too_big[0].code, Some(codes::TOO_BIG));
+    let at_limit = decode_with(&Spelled, &file, &big[1..], &cx);
+    assert_eq!(at_limit.map(|word| word.0.len()), Ok(TEXT_MAX_BYTES));
+    // Through the registry, found by its extension.
+    let mut formats = Formats::new();
+    assert_eq!(formats.register(Spelled), Ok(()));
+    assert_eq!(
+        formats.decode::<Word>(&file, b"word", &cx),
+        Ok(Word("word".into()))
+    );
+}
+
+/// A made-up sound format: `TONE` then the length in milliseconds, if
+/// any, as one byte.
+struct Tone;
+
+impl Format for Tone {
+    type Asset = crate::audio::Sound;
+
+    fn id(&self) -> &'static str {
+        "tone"
+    }
+
+    fn extensions(&self) -> &'static [&'static str] {
+        &["tone"]
+    }
+
+    fn sniff(&self, bytes: &[u8]) -> bool {
+        bytes.starts_with(b"TONE")
+    }
+
+    fn max_bytes(&self) -> usize {
+        5
+    }
+
+    fn decode(
+        &self,
+        file: &AssetPath,
+        bytes: &[u8],
+        _cx: &DecodeCx<'_>,
+    ) -> Result<crate::audio::Sound, Vec<ContentError>> {
+        let Some(rest) = bytes.strip_prefix(b"TONE") else {
+            return Err(vec![ContentError::new(file.shown(), "not a tone")]);
+        };
+        let length = rest.first().map(|&ms| u32::from(ms));
+        Ok(crate::audio::Sound::mono(crate::audio::SAMPLE_RATE).with_length_ms(length))
+    }
+}
+
+impl crate::audio::TrackSound for Tone {
+    const NO_LENGTH: &str = "a tone with no length";
+}
+
+#[test]
+fn a_track_is_its_sound_format_with_a_length() {
+    use crate::audio::{MusicTrack, SAMPLE_RATE, Track};
+    let track = Track(Tone);
+    assert_eq!(track.id(), "tone");
+    assert_eq!(track.extensions(), ["tone"]);
+    assert_eq!(track.max_bytes(), 5);
+    assert!(track.sniff(b"TONE"));
+    assert!(!track.sniff(b"WAVE"));
+    let file = AssetPath::new("music/a.tone");
+    let cx = DecodeCx::new();
+    assert_eq!(
+        track.decode(&file, b"TONE\x07", &cx),
+        Ok(MusicTrack {
+            channels: 1,
+            sample_rate: SAMPLE_RATE,
+            length_ms: 7,
+        })
+    );
+    let refused = |bytes: &[u8]| {
+        track.decode(&file, bytes, &cx).map_err(|errors| {
+            errors
+                .into_iter()
+                .map(|e| e.to_string())
+                .collect::<Vec<_>>()
+        })
+    };
+    assert_eq!(
+        refused(b"TONE"),
+        Err(vec!["music/a.tone: a tone with no length".to_owned()])
+    );
+    assert_eq!(
+        refused(b"WAVE"),
+        Err(vec!["music/a.tone: not a tone".to_owned()])
+    );
 }

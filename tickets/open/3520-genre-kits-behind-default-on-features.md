@@ -2,7 +2,7 @@
 id: "3520"
 title: The grid kit, dialogue, cinematics and bots sit behind default-on features
 type: infra
-milestone: After MVP
+milestone: MVP
 model: opus-5.5 / gpt-6.1-sol
 effort: high
 status: todo
@@ -88,9 +88,7 @@ lists each crate with the features in `API_CRATES`
 (`crates/xtask/src/api.rs:110`). A new feature missing from that list
 would make every gated item look removed.
 
-The milestone is After MVP, as the audit's tickets are. Nick decides in
-3528 which of them join the MVP; if this one does, it becomes a
-blocker of 2005 there.
+The milestone is MVP: Nick put it in the MVP on 2026-11-28 (`docs/decisions.md`, 2026-11-28, *the first release's guards*), and 2005 waits for it.
 
 ## Nick input
 
@@ -131,16 +129,17 @@ None.
   `tickets/README.md` says. The game's PR that moves the pin follows
   this one.
 
-**Either order with 3413:** if 3413 is done, put its domain preludes
-behind the features too (`shuyi::prelude::grid` behind `grid`, and
-every other prelude item from a kit behind that kit's feature); if
-not, nothing to do (3413 gates its preludes by the features this
-ticket adds).
+**From 3438 (done):** put its domain preludes behind the features too
+(`shuyi::prelude::grid` behind `grid`, and every other prelude item
+from a kit behind that kit's feature: the bots in `shuyi_core::prelude`
+and `shuyi::prelude::test`). The preludes are in `shuyi_core::prelude`
+(`crates/core/src/lib.rs`) and `shuyi_platform::prelude`'s `grid`,
+`text`, `audio` and `test` modules (`crates/platform/src/lib.rs`),
+ADR-0161.
 
-**Either order with 2842:** if 2842 is done, add the new features to
-each crate's `[package.metadata.docs.rs]` list with its `API_CRATES`
-entry, so its test still holds them equal; if not, nothing to do (2842
-reads `API_CRATES`, which this ticket fills).
+**From 2872 (done):** add the new features to each crate's
+`[package.metadata.docs.rs]` list with its `API_CRATES` entry, so its
+test still holds them equal.
 
 **Out (do not do):**
 - Moving a kit into a crate of its own. The grid kit and dialogue use

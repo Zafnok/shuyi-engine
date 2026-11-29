@@ -1,5 +1,5 @@
-//! What is on the visible part of a grid map, as plain data (game
-//! game ADR-0038): terrain (flashing where it just changed, or marked with what
+//! What is on the visible part of a grid map, as plain data:
+//! terrain (flashing where it just changed, or marked with what
 //! it would turn into), ranges, units, the cursor, the path and those that
 //! threaten a tile. No colors, glyphs, cells or pixels: a
 //! [`GridSkin`](super::GridSkin) turns a scene into those. The units are
@@ -42,8 +42,10 @@ pub struct MapScene<U> {
     /// [`terrain_near`](Self::terrain_near).
     pub rim: Vec<Option<TerrainId>>,
     /// How the map looks, as far as its file says: which set of pictures
-    /// a skin that has pictures paints its terrain with, and which light
-    /// it shades them by (the light's name: the skin says how it looks).
+    /// a skin that has pictures paints its terrain with, which light it
+    /// shades them by (the light's name: the skin says how it looks), and
+    /// the pictures placed by hand on its tiles (by name, in map
+    /// coordinates, whether in the view or not). The glyph skin ignores it.
     pub look: MapLook,
     /// The units on visible tiles, in the game's order.
     pub units: Vec<U>,
@@ -60,14 +62,14 @@ pub struct MapScene<U> {
     pub clock_ms: u64,
     /// Where and when the ranges were opened (a unit selected), for a
     /// skin whose ranges spread out from there
-    /// ([`RangeShow`](super::ranges::RangeShow), ticket 3224); `None` =
+    /// ([`RangeShow`](super::ranges::RangeShow)); `None` =
     /// they show at once.
     pub ranges_shown: Option<RangesShown>,
 }
 
 /// Where and when a scene's ranges were opened: a skin whose ranges spread
 /// shows them ring by ring from `from`, starting at `at_ms` of the scene's
-/// clock (ticket 3224).
+/// clock.
 ///
 /// Kind 3 of ADR-0039: build it with [`RangesShown::new`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -310,6 +312,12 @@ pub struct ThreatView {
 
 /// What a scene needs of a game's view of a unit: which unit it is, the
 /// tile it is shown on, and its line in the scene's text.
+#[diagnostic::on_unimplemented(
+    message = "`{Self}` is not a unit on a map: it doesn't implement `MapUnit`",
+    label = "write `impl MapUnit for {Self}`",
+    note = "a map unit names its `Id` and writes `id` (which unit), `pos` (its tile) and `text` (its line in the scene)",
+    note = "the book's chapter: https://zafnok.github.io/shuyi-engine/learn/book/frame-and-skins/"
+)]
 pub trait MapUnit {
     /// What tells units apart.
     type Id: Copy + PartialEq;

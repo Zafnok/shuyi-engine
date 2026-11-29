@@ -1,10 +1,11 @@
 //! Shuyi Engine's tools, `shuyi`: the tool contract's operations (`new`,
-//! `check`, `lint`, `modules`, `add`, `run`, `scene`, `replay`, `playtest`, `autobalance`,
-//! `import`, `bake`, `export`, `doctor`, `explain`, `attach`, each with `--json`; [`contract`]),
+//! `check`, `lint`, `modules`, `add`, `run`, `scene`, `replay`, `crash`, `playtest`, `autobalance`,
+//! `import`, `bake`, `export`, `doctor`, `explain`, `docs`, `attach`, each with `--json`; [`contract`]),
 //! the exporters `export` runs ([`export`]), the contract as
 //! an MCP server with a session (`mcp`, `mcp install`; [`mcp`]), and `frame-png`, `font-atlas`, `app-info`,
-//! `glyph-tiles`, `check-keys`, `check-text`, `check-skills`, `lang-status`,
-//! `web` and `private-assets`, each a module of library functions with a
+//! `glyph-tiles`, `check-keys`, `check-text`, `check-leaks`, `check-skills`, `lang-status`,
+//! `web`, `private-assets` and, with the `corners` feature, `corners`,
+//! each a module of library functions with a
 //! thin wrapper here; `repos`, which puts the game on GitHub with its
 //! private files' repository, keys and secrets (its `--help`; not part
 //! of the library's API: it acts on the developer's GitHub account); `reveal`,
@@ -26,13 +27,14 @@
 //!
 //! They run on a project: the folder holding a `shuyi.ron`
 //! ([`project`]), which says what each command scans and builds; `new`,
-//! `doctor`, `explain`, `attach`, `schema` and `check-skills` need none. The commands that run the game itself
+//! `doctor`, `explain`, `docs`, `attach`, `crash`, `schema` and `check-skills` need none. The commands that run the game itself
 //! get what they need from it ([`GameTools`]) in a program of its own that
 //! calls [`main_with`], and `shuyi` runs that program (`shuyi.ron`'s
 //! `game`) for them. A game on the short path gives [`BasicTools`]
 //! ([`basic`]).
 //!
 //! A CLI tool prints to stdout by design, so `print_stdout` is allowed here.
+#![cfg_attr(docsrs, feature(doc_cfg))]
 #![allow(clippy::print_stdout)]
 
 pub mod app_info;
@@ -40,9 +42,12 @@ pub mod basic;
 mod bench;
 pub mod catalog;
 pub mod check_keys;
+pub mod check_leaks;
 pub mod check_text;
 pub mod codec;
 pub mod contract;
+#[cfg(feature = "corners")]
+pub mod corners;
 pub mod export;
 pub mod font_atlas;
 pub mod frame_png;
@@ -57,6 +62,7 @@ pub mod private_assets;
 pub mod project;
 mod repos;
 mod reveal;
+pub mod rust_lines;
 mod sha256;
 pub mod skills;
 pub mod template;
@@ -83,6 +89,33 @@ pub use serde_json;
 /// the raster in `shuyi-ui`).
 pub use shuyi_ui::frame::raster::test_card;
 
+/// What a game's tool program and its tests name (ADR-0161), with `use
+/// shuyi_cli::prelude::*;`: the game's tools ([`GameTools`], [`BasicTools`]
+/// and their plans), [`main_with`], the project, and the contract's
+/// operations a game's tests call, with their inputs and outputs (`check`,
+/// `run` and `scene`, `replay`, `playtest`, `autobalance`, `import`,
+/// `bake`, the session's types and the targets' profiles), and
+/// `frame-png`'s scripts, shots and pictures.
+pub mod prelude {
+    pub use crate::codec::{decode_png, encode_png};
+    pub use crate::contract::Answer;
+    pub use crate::contract::autobalance::{AutobalanceInput, AutobalanceOutput, autobalance};
+    pub use crate::contract::bake::{BakeInput, bake};
+    pub use crate::contract::check::{CheckInput, check, targets};
+    pub use crate::contract::import::{ImportInput, Importers, import};
+    pub use crate::contract::playtest::{PlaytestInput, PlaytestOutput, Summary, playtest};
+    pub use crate::contract::replay::{Record, ReplayInput, ReplayRun, replay, ticks, turns};
+    pub use crate::contract::run::{RunInput, keys, run, run_at, scene, scene_at};
+    pub use crate::contract::session::{Event, Headless, Scene, Session, SessionInput};
+    pub use crate::contract::target::{Level, TargetCheck, engine_profiles, one_bit};
+    pub use crate::frame_png::{Capture, Image, Painter, Script, Shot, Step, sheet};
+    pub use crate::project::Config;
+    pub use crate::{
+        AutobalancePlan, BasicTools, GameArg, GameAudio, GameBake, GameLang, GameOption, GameTools,
+        OneBitSkin, PlaytestPlan, Project, Tunable, main_with, serde_json,
+    };
+}
+
 /// The commands of `shuyi` that aren't operations of the contract
 /// ([`Op::ALL`]), as [`usage`] lists them: with the contract's operations
 /// and the MCP session's tools, the commands a skill may name
@@ -93,11 +126,13 @@ pub const COMMANDS: &[&str] = &[
     "mcp-host",
     "check-keys",
     "check-text",
+    "check-leaks",
     "check-skills",
     "lang-status",
     "font-atlas",
     "app-info",
     "glyph-tiles",
+    "corners",
     "frame-png",
     "web",
     "private-assets",
@@ -111,12 +146,8 @@ pub const COMMANDS: &[&str] = &[
     "seed-target",
 ];
 
-/// The usage text, with `command` as the tool's name.
-pub fn usage(command: &str) -> String {
-    format!(
-        "\
-usage: {command} <command>
-
+/// The usage text's part on the tool contract's operations.
+const CONTRACT: &str = "\
 the tool contract (each also with --json; a wrong argument prints its usage):
   new <dir> [--template NAME]        make a new game from the engine's template: grid, blank;
                                      --answers FILE, --set QUESTION=ANSWER pick its parts
@@ -134,6 +165,12 @@ the tool contract (each also with --json; a wrong argument prints its usage):
   replay <record> [<other>] [--any-stamp]
                                      a state hash per step; where two runs part; a
                                      record made by another build: refused, or run
+  replay --crash <report> [--any-stamp]
+                                     a crash report's record of play, run once: ok while
+                                     it plays to its end, and where it panics if it does
+  crash <report> [--symbols <file>]  read a crash report: the panic, the versions, the
+                                     frames (named from its build's debug file with
+                                     --symbols) and the log (no project needed)
   playtest [--stage ID] [--entrant NAME] [--tries N]
                                      each named bot's tries, on every core, against the
                                      game's bands (or none), and what they were the last
@@ -149,7 +186,12 @@ the tool contract (each also with --json; a wrong argument prints its usage):
                                      it, with NOTICES.txt, export-report.json and
                                      exposure-report.json
   doctor                             check the toolchain and say how to fix it
+  sfx <preset | file.sfx.ron> [--seed N] [--out <file.sfx.ron>] [--wav <file.wav>]
+                                     a sound effect from a preset or a file: its text,
+                                     length and peak; --out writes it, --wav renders it
   explain [<code>]                   every problem code (SH2003), or one code's page
+  docs <words…> [--limit N] [--kind K]
+                                     search the engine's docs, skills, examples and codes
   attach <host:port> --token <t> [steps] [--screenshot <file.png>]
                                      a running debug build over the live link: play steps
                                      as a player, then its screens, frame, log and picture
@@ -157,11 +199,21 @@ the tool contract (each also with --json; a wrong argument prints its usage):
   mcp                                serve the contract over MCP (stdio), with a session
   mcp --ready                        build the server and the game's tool program, then exit
   mcp install [--dry-run] [--yes]    register the server with the agents found here
+";
 
+/// The usage text, with `command` as the tool's name.
+pub fn usage(command: &str) -> String {
+    format!(
+        "\
+usage: {command} <command>
+
+{CONTRACT}
 commands:
   check-keys                         fail on keys hard-coded in game code or text
   check-text                         count screen text still written as literals,
                                      and fail on a screen that reads a data name itself
+  check-leaks                        with private files: fail on a tracked file quoting a
+                                     line of their scripts or a row of their maps
   check-skills [<dir>] [--tickets <dir>]
                                      check a skill pack (skills/ or .claude/skills/): each
                                      skill's frontmatter, the commands and files it names,
@@ -176,14 +228,19 @@ commands:
   app-info [--check]                 write who the game is ({file}'s `app`) as its Rust
                                      constant; --check: fail if it is out of date
   glyph-tiles                        draw a tileset of the font's glyphs on colored squares
+  corners [--check] <recipe.corners.ron>...
+                                     make each terrain's corner sheet from its recipe, a PNG
+                                     at its `out`; --check: fail if one is missing or stale
+                                     (shuyi-cli's `corners` feature)
   frame-png <out.png> [steps]        render a scripted game frame to a PNG; with --every and
                                      --count, frames over time as a sheet, an APNG or a
                                      GIF; --preview: the game's preview.png from its
-                                     {file}'s `preview` (frame-png --help)
+                                     {file}'s `preview`; --shot NAME, --shots: its
+                                     pictures in shots/ from its `shots` (frame-png --help)
   bench [--target <id>] [--scenario <name>] [--out <dir>] [--no-instructions]
-                                     play the game's *.bench.ron scenarios headless and gate
-                                     instructions per frame (Valgrind), the heap's peak and
-                                     the package's size against its targets' budgets
+                                     gate each *.bench.ron scenario's instructions (Valgrind),
+                                     heap peak and package size against its targets' budgets;
+                                     --long [--twice]: *.long.ron runs stay flat (bench --help)
   web [--release] [--<feature>...]   build and package the web (WASM) build
   preview [--port N] [...]           serve the game to visitors as pictures from this
                                      machine, never its program or files (preview --help)
@@ -209,7 +266,7 @@ commands:
   bench-play <file> --out <file>     the game's side of `bench`: one scenario, its frames
 
 It runs on the project in the first folder from here up that holds a
-{file} (new, doctor, explain, attach, schema, check-skills, mcp, reveal verify
+{file} (new, doctor, sfx, explain, docs, attach, crash, schema, check-skills, mcp, reveal verify
 and reveal open need none). An error has a problem
 code: `{command} explain <code>` says what it means. The exit code is 0
 when it passed, 1 when not, 2 for a wrong command, and 3 for a setup to fix
@@ -375,6 +432,7 @@ pub fn run(project: &Project, args: &[String], game: Option<&dyn GameTools>) -> 
     let outcome = match name.as_str() {
         "check-keys" => check_keys(project, args),
         "check-text" => check_text(project, args),
+        "check-leaks" => Ok(check_leaks(project, args)),
         "lang-status" => match game {
             Some(game) => Ok(lang_status(project, args, game)),
             None => Ok(game::run_in_game_program(project, name, args)),
@@ -387,6 +445,7 @@ pub fn run(project: &Project, args: &[String], game: Option<&dyn GameTools>) -> 
         },
         "app-info" => app_info(project, args),
         "glyph-tiles" => glyph_tiles(project, args),
+        "corners" => Ok(corners(project, args, game)),
         "frame-png" => match game {
             Some(game) => Ok(frame_png(project, args, game)),
             None => Ok(game::run_in_game_program(project, name, args)),
@@ -480,6 +539,30 @@ fn check_text(project: &Project, args: &[String]) -> Outcome {
             }
         },
     )
+}
+
+/// `check-leaks`: 0 when no tracked file quotes the private files, or when
+/// the project has none; 1 when one does or the files can't be read; 2 for
+/// wrong arguments.
+fn check_leaks(project: &Project, args: &[String]) -> u8 {
+    if !args.is_empty() {
+        eprintln!("usage: {} check-leaks", project.config.command());
+        return 2;
+    }
+    let Some(private) = &project.config.private_assets else {
+        println!(
+            "check-leaks: nothing to do: {} has no `private_assets`, so the game has no              private files",
+            project::FILE
+        );
+        return 0;
+    };
+    match check_leaks::run(&project.root, private) {
+        Ok(passed) => u8::from(!passed),
+        Err(e) => {
+            eprintln!("check-leaks: {e}");
+            1
+        }
+    }
 }
 
 /// `check-skills [<dir>] [--tickets <dir>]`, from the folder `cwd`: every
@@ -595,7 +678,7 @@ const NO_TEXT: &str = "--no-text";
 /// `font-atlas`'s option naming the wide font.
 const WIDE: &str = "--wide";
 
-/// `font-atlas`'s option naming the font's bold face (ticket 3216).
+/// `font-atlas`'s option naming the font's bold face.
 const BOLD: &str = "--bold";
 
 /// `args` (paths), each relative one made relative to `project`'s root
@@ -722,6 +805,28 @@ fn app_info(project: &Project, args: &[String]) -> Outcome {
     })
 }
 
+/// `corners`: in this program if it has the `corners` feature, else in the
+/// game's tool program if the project names one, else an error saying how
+/// to turn it on.
+fn corners(project: &Project, args: &[String], game: Option<&dyn GameTools>) -> u8 {
+    #[cfg(feature = "corners")]
+    {
+        let _ = game;
+        corners::main(project.config.command(), args)
+    }
+    #[cfg(not(feature = "corners"))]
+    {
+        if game.is_none() && project.config.game.is_some() {
+            return game::run_in_game_program(project, "corners", &from_the_root(project, args));
+        }
+        eprintln!(
+            "corners: this program is built without shuyi-cli's `corners` feature: turn it \
+             on in the game's dependency on shuyi-cli (features = [\"corners\"])"
+        );
+        1
+    }
+}
+
 fn glyph_tiles(project: &Project, args: &[String]) -> Outcome {
     let rules = project.part(&project.config.glyph_tiles, "glyph_tiles")?;
     if !args.is_empty() {
@@ -752,11 +857,17 @@ fn frame_png(project: &Project, args: &[String], game: &dyn GameTools) -> u8 {
         println!("{}", usage());
         return 0;
     }
+    let kept = ["--preview", "--shot", "--shots"];
     let parsed = match args {
         [only] if only == "--preview" => frame_png::preview::options(project, game.frame_options()),
-        _ if args.iter().any(|a| a == "--preview") => {
-            Err("--preview takes no other argument".to_owned())
+        [only] if only == "--shots" => return frame_png_shots(project, game),
+        [flag, name] if flag == "--shot" => {
+            frame_png::kept::shot_options(project, name, game.frame_options())
         }
+        _ if args.iter().any(|a| kept.contains(&a.as_str())) => Err(
+            "--preview and --shots take no other argument, and --shot only the shot's name"
+                .to_owned(),
+        ),
         _ => frame_png::parse_args(args, game.frame_options()),
     };
     let options = match parsed {
@@ -766,6 +877,49 @@ fn frame_png(project: &Project, args: &[String], game: &dyn GameTools) -> u8 {
             return 2;
         }
     };
+    frame_png_write(project, &options, game)
+}
+
+/// `frame-png --shots`: writes every shot of `project`'s `shots` part, each
+/// with its summary, then fails on each file of `shots/` no shot names,
+/// which it leaves.
+fn frame_png_shots(project: &Project, game: &dyn GameTools) -> u8 {
+    if project.config.shots.is_empty() {
+        eprintln!("frame-png: {} has no `shots`", project::FILE);
+        return 2;
+    }
+    for name in project.config.shots.keys() {
+        let options = match frame_png::kept::shot_options(project, name, game.frame_options()) {
+            Ok(options) => options,
+            Err(e) => {
+                eprintln!("frame-png: {e}");
+                return 2;
+            }
+        };
+        let code = frame_png_write(project, &options, game);
+        if code != 0 {
+            return code;
+        }
+    }
+    match frame_png::kept::orphans(project) {
+        Ok(found) if found.is_empty() => 0,
+        Ok(found) => {
+            for orphan in found {
+                eprintln!("frame-png: {}", frame_png::kept::orphan_problem(&orphan));
+            }
+            1
+        }
+        Err(e) => {
+            eprintln!("frame-png: {e}");
+            1
+        }
+    }
+}
+
+/// Writes what `options` ask of `game`, printing its summary, with the
+/// exit code: that of the target's problem ([`contract::codes::exit_code`]),
+/// or 1 when the frame isn't written.
+fn frame_png_write(project: &Project, options: &frame_png::Options, game: &dyn GameTools) -> u8 {
     let target = match options
         .target
         .as_deref()
@@ -778,7 +932,7 @@ fn frame_png(project: &Project, args: &[String], game: &dyn GameTools) -> u8 {
             return contract::codes::exit_code(Some(code.0));
         }
     };
-    match frame_png::run(&project.root, &options, game, target.as_ref()) {
+    match frame_png::run(&project.root, options, game, target.as_ref()) {
         Ok(summary) => {
             println!("{summary}");
             0

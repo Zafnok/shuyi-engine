@@ -10,11 +10,13 @@ use serde::Serialize;
 use shuyi_core::state_hash;
 
 use super::builtin_tests::{
-    ATLAS, CREDITS, FILM, LIGHTS, MANIFEST, MAP, NAMES, PALETTE, PATTERN_MAP, SCRIPT, Shot, TABLE,
-    Table, bundle, lang_pack, map_text, ogg, ogg_file, pack_files, png_file, wav,
+    ATLAS, CREDITS, FILM, LIGHTS, MANIFEST, MAP, NAMES, PALETTE, PATTERN_MAP, PICTURE_SET, SCRIPT,
+    Shot, TABLE, TERRAIN_TILES, Table, bundle, lang_pack, map_text, ogg, ogg_file, pack_files,
+    picture_set, png_file, terrain_tiles, wav,
 };
 use super::codec_tests::{FLAC, JPEG, JPEG_XL, MP3, QOI, WEBP};
 use super::*;
+use crate::atlas::{Atlas, AtlasRon};
 use crate::audio::{
     self, AudioManifest, AudioManifestRon, Flac, FlacTrack, Mp3, Mp3Track, MusicTrack, OggVorbis,
     OggVorbisTrack, Sound, Wav,
@@ -39,6 +41,7 @@ use crate::names::{Names, NamesRon};
 use crate::onebit::{PatternMapDef, PatternMapRon};
 use crate::palette::{PaletteDef, PaletteRon};
 use crate::ron::Ron;
+use crate::sfx::{SfxDef, SfxDefRon, SfxRon};
 use crate::target::{TargetProfile, TargetRon};
 
 /// The table and the names of the rows checked so far, for the guard.
@@ -95,6 +98,7 @@ fn missing_rows(formats: &Formats, rows: &BTreeSet<String>) -> Vec<String> {
     kind::<OneBitPicture>(formats, rows, &mut missing);
     kind::<Sound>(formats, rows, &mut missing);
     kind::<MusicTrack>(formats, rows, &mut missing);
+    kind::<SfxDef>(formats, rows, &mut missing);
     kind::<AudioManifest>(formats, rows, &mut missing);
     kind::<CreditsFile>(formats, rows, &mut missing);
     kind::<FontAtlasDef>(formats, rows, &mut missing);
@@ -110,15 +114,12 @@ fn missing_rows(formats: &Formats, rows: &BTreeSet<String>) -> Vec<String> {
     kind::<CinematicFile<Shot>>(formats, rows, &mut missing);
     kind::<LangPack>(formats, rows, &mut missing);
     kind::<Table>(formats, rows, &mut missing);
+    kind::<Atlas>(formats, rows, &mut missing);
     missing
 }
 
-/// Checks every row of `formats.ron` but the guard's, and returns them.
-fn check_rows() -> Rows {
-    let mut rows = Rows {
-        golden: crate::golden!("tests/golden/formats.ron"),
-        names: BTreeSet::new(),
-    };
+/// Checks the rows of the pictures' and the sounds' formats.
+fn check_binary_rows(rows: &mut Rows) {
     let rate = audio::SAMPLE_RATE;
     let picture = png_file([255, 0, 0, 255, 0, 0, 255, 128]);
     rows.format(&PngInfo, "a.png", &picture, None);
@@ -128,7 +129,12 @@ fn check_rows() -> Rows {
     rows.format(&Dithered, "a.png", &picture, None);
     rows.format(&Wav, "a.wav", &wav(1, rate, 1), None);
     rows.format(&OggVorbis, "a.ogg", &ogg(2, rate), None);
-    rows.format(&OggVorbisTrack, "a.ogg", &ogg_file(rate, 88_200), None);
+    rows.format(
+        &OggVorbisTrack::default(),
+        "a.ogg",
+        &ogg_file(rate, 88_200),
+        None,
+    );
     // Ticket 2203's formats, on their fixtures: the lossy ones for the
     // pictures but QOI, so a decoder's rounding is pinned.
     rows.format(&JpegInfo, "a.jpg", JPEG, None);
@@ -140,9 +146,24 @@ fn check_rows() -> Rows {
     rows.format(&JpegXlInfo, "a.jxl", JPEG_XL, None);
     rows.format(&JpegXl, "a.jxl", JPEG_XL, None);
     rows.format(&Flac, "a.flac", FLAC, None);
-    rows.format(&FlacTrack, "a.flac", FLAC, None);
+    rows.format(&FlacTrack::default(), "a.flac", FLAC, None);
     rows.format(&Mp3, "a.mp3", MP3, None);
-    rows.format(&Mp3Track, "a.mp3", MP3, None);
+    rows.format(&Mp3Track::default(), "a.mp3", MP3, None);
+    let coin = crate::sfx::preset_source("coin")
+        .unwrap_or_default()
+        .as_bytes();
+    rows.format(&SfxRon, "sfx/coin.sfx.ron", coin, None);
+    rows.format(&SfxDefRon, "sfx/coin.sfx.ron", coin, None);
+}
+
+/// Checks every row of `formats.ron` but the guard's, and returns them.
+fn check_rows() -> Rows {
+    let mut rows = Rows {
+        golden: crate::golden!("tests/golden/formats.ron"),
+        names: BTreeSet::new(),
+    };
+    let rate = audio::SAMPLE_RATE;
+    check_binary_rows(&mut rows);
     let sounds = bundle(vec![
         ("audio/audio.ron", MANIFEST.into()),
         ("audio/sfx/gone.wav", wav(1, rate, 1)),
@@ -183,7 +204,22 @@ fn check_rows() -> Rows {
     );
     let profile = crate::target::tests::profile("small", "");
     rows.format(&TargetRon, "targets/small.ron", profile.as_bytes(), None);
+    let sprites = crate::atlas::tests::sprites();
+    let spec = sprites.bytes("sprites/atlas.ron").unwrap_or_default();
+    rows.format(&AtlasRon::new(), "sprites/atlas.ron", &spec, Some(sprites));
     rows.format(&map_text(), "maps/field.map", MAP.as_bytes(), None);
+    rows.format(
+        &terrain_tiles(),
+        "tiles/farm.ron",
+        TERRAIN_TILES.as_bytes(),
+        None,
+    );
+    rows.format(
+        &picture_set(),
+        "cards/fox.ron",
+        PICTURE_SET.as_bytes(),
+        None,
+    );
     let keymap = KeymapRon::<sample::Action>::new();
     rows.format(&keymap, "keymap.ron", sample::SOURCE.as_bytes(), None);
     rows.format(

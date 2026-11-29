@@ -1,18 +1,26 @@
-//! The ground a sprite skin paints from its terrain tiles (game
-//! game ADR-0052): each tile's own picture, then the look's layers over them
+//! The ground a sprite skin paints from its terrain tiles:
+//! each tile's own picture, then the look's layers over them
 //! (pictures between tiles by the [corner rule](crate::grid::corners),
-//! and pictures on tiles), then what tints a tile. The pictures are
-//! shaded by the light the scene's map is in (game ADR-0058); the tints
+//! and pictures on tiles), then the pictures the map places by hand on
+//! chosen tiles (a lamp, a signpost: standing on their tile, and as tall
+//! as their art, so they may reach up over the tiles above), then what
+//! tints a tile. The pictures are
+//! shaded by the light the scene's map is in; the tints
 //! are not.
 //!
 //! A tile off the map gets no picture, and no part of one: a picture
-//! between tiles is drawn only inside the tiles of the map it covers.
+//! between tiles is drawn only inside the tiles of the map it covers,
+//! and not inside those of a terrain its layer skips. It is drawn at its
+//! own size (times the zoom), placed by its point and its layer's offset,
+//! so it may cover more than the four tiles round its point.
 
 use crate::prelude::*;
+use alloc::collections::BTreeSet;
 use shuyi_assets::image::{ImageId, ImageRect, Picture};
 use shuyi_assets::tileset::{CornerLayer, Layer, Look, TerrainTiles, TileLayer};
+use shuyi_core::TerrainId;
 
-use super::tile_sprite;
+use super::{side, tile_sprite};
 use crate::frame::color::{EngineColor, Rgb, to_channel};
 use crate::frame::glyph_buffer::{
     GlyphBuffer, Layer as Depth, Overlay, Paint, PxRect, Rect, Sprite,
@@ -24,7 +32,7 @@ use crate::grid::ranges::RangeShow;
 
 /// How far a range's outline and a raised tile's lit edges go from its
 /// color toward white over the pictures, brighter than on the glyph
-/// skin's dark ground (ticket 3224). *Tunable.*
+/// skin's dark ground. *Tunable.*
 pub(super) const LIT: f32 = 0.55;
 use crate::grid::scene::{MapScene, RangeName, TileView, Tints};
 use crate::grid::skin::Looks;
@@ -60,6 +68,7 @@ pub(super) fn paint<U>(
             Layer::Tiles(layer) => ground.paint_singles(layer, buf),
         }
     }
+    ground.paint_props(buf);
     ground.paint_tints(looks, show, buf);
 }
 
@@ -125,26 +134,33 @@ impl<U> Ground<'_, U> {
         }
     }
 
-    /// The pictures of `layer`: one centred on each point where four
-    /// tiles meet, for the mix of those four being in the layer, drawn
-    /// inside the ones that are drawn and on the map.
+    /// The pictures of `layer`: one by each point where four tiles meet,
+    /// for the mix of those four being in the layer, at its own size,
+    /// its top-left half a tile up and left of the point and moved by the
+    /// layer's offset; drawn inside the tiles it covers that are drawn,
+    /// on the map and not skipped. Its pictures are in its own image, if
+    /// it has one, else in the tileset's.
     fn paint_corners(&self, layer: &CornerLayer, buf: &mut GlyphBuffer) {
         let (w, h) = self.grid.tile;
         let (left, top) = self.grid.corner;
         let (across, down) = self.grid.tiles;
+        let zoom = self.grid.zoom();
+        let (ox, oy) = layer.offset;
+        let image = layer.image.unwrap_or(self.image);
         for (i, j) in (0..=down).flat_map(|j| (0..=across).map(move |i| (i, j))) {
             let mix = mix_of(self.shown.corners(i, j), &layer.of);
             let Some(rect) = layer.tiles.get(usize::from(mix)).copied().flatten() else {
                 continue;
             };
-            let dest = Rect::new(left + i * w - w / 2, top + j * h - h / 2, w, h);
-            let sprite = self.sprite(self.picture(rect), dest);
-            let round = [(i - 1, j - 1), (i, j - 1), (i - 1, j), (i, j)];
-            let parts: Vec<PxRect> = round
-                .iter()
-                .filter_map(|&(dx, dy)| self.tile(dx, dy)?.intersect(&dest))
-                .collect();
-            if parts.len() == round.len() {
+            let dest = Rect::new(
+                (left + i * w - w / 2).saturating_add(ox.saturating_mul(zoom)),
+                (top + j * h - h / 2).saturating_add(oy.saturating_mul(zoom)),
+                side(rect.w).saturating_mul(zoom),
+                side(rect.h).saturating_mul(zoom),
+            );
+            let sprite = self.sprite(Picture { image, rect }, dest);
+            let (parts, whole) = self.parts(dest, &layer.skip);
+            if whole {
                 buf.add_sprite(sprite);
             } else {
                 for clip in parts {
@@ -152,6 +168,37 @@ impl<U> Ground<'_, U> {
                 }
             }
         }
+    }
+
+    /// The pixels of `dest` inside each tile it covers that is drawn, on
+    /// the map and not of a terrain in `skip`, a row of tiles at a time
+    /// from the top-left; and whether those are all the tiles it covers
+    /// (so it can be drawn whole).
+    fn parts(&self, dest: PxRect, skip: &BTreeSet<TerrainId>) -> (Vec<PxRect>, bool) {
+        // Never 0: the skin fits its view by dividing by it.
+        let (w, h) = self.grid.tile;
+        let (left, top) = self.grid.corner;
+        // The tiles from the one of the first pixel of `from..from + len`
+        // to the one of its last, of tiles `side` long from `start`. A
+        // tile outside the view isn't drawn, so the picture is cut there.
+        let span = |from: i32, len: i32, start: i32, side: i32| {
+            let tile = |px: i32| px.saturating_sub(start).div_euclid(side);
+            tile(from)..=tile(from.saturating_add(len - 1))
+        };
+        let (across, down) = (span(dest.x, dest.w, left, w), span(dest.y, dest.h, top, h));
+        let mut whole = true;
+        let mut parts = Vec::new();
+        for (dx, dy) in down.flat_map(|dy| across.clone().map(move |dx| (dx, dy))) {
+            let skipped = self.shown.at(dx, dy).is_some_and(|id| skip.contains(&id));
+            let part = self.tile(dx, dy).filter(|_| !skipped);
+            match part.and_then(|tile| tile.intersect(&dest)) {
+                Some(part) => parts.push(part),
+                None => whole = false,
+            }
+        }
+        // A picture of no pixels covers no tile: nothing to draw.
+        let whole = whole && !parts.is_empty();
+        (parts, whole)
     }
 
     /// The picture of `layer` on each of its tiles: the one for the mix
@@ -170,8 +217,61 @@ impl<U> Ground<'_, U> {
         }
     }
 
-    /// What tints each tile, over its pictures, as `show` says (ticket
-    /// 3224): the tints as strong as it says, then its outline and relief
+    /// The pictures the map places on its tiles
+    /// ([`MapLook::props`](shuyi_assets::grid_map::MapLook::props)), each
+    /// as the look says its name is drawn ([`Look::props`]; a name it
+    /// lacks draws nothing): at its own size times the zoom, standing on
+    /// its tile (its bottom on the tile's bottom, centred across), so it
+    /// may reach up over the tiles above. Drawn row by row from the top,
+    /// so a lower one is over what reaches down to it; where its picture
+    /// meets the view, even from a tile outside it, and only inside drawn
+    /// tiles of the map.
+    fn paint_props(&self, buf: &mut GlyphBuffer) {
+        let mut props: Vec<_> = self.scene.look.props.iter().collect();
+        props.sort_by_key(|&(&(x, y), _)| (y, x));
+        for (&(x, y), name) in props {
+            let Some(&rect) = self.look.props.get(name) else {
+                continue;
+            };
+            let Some(dest) = self.prop_rect(x, y, rect) else {
+                continue;
+            };
+            let sprite = self.sprite(self.picture(rect), dest);
+            let (parts, whole) = self.parts(dest, &BTreeSet::new());
+            if whole {
+                buf.add_sprite(sprite);
+            } else {
+                for clip in parts {
+                    buf.add_sprite(Sprite { clip, ..sprite });
+                }
+            }
+        }
+    }
+
+    /// The pixels a picture of `rect` placed on the map tile `(x, y)` is
+    /// drawn on: its own size times the zoom, its bottom on the tile's
+    /// bottom and centred across it (half a pixel left when it can't be
+    /// exactly); `None` if it doesn't meet the view.
+    fn prop_rect(&self, x: i32, y: i32, rect: ImageRect) -> Option<PxRect> {
+        let wide = |v: i32| i64::from(v);
+        let (w, h) = (wide(self.grid.tile.0), wide(self.grid.tile.1));
+        let (left, top) = (wide(self.grid.corner.0), wide(self.grid.corner.1));
+        let zoom = wide(self.grid.zoom());
+        let dx = wide(x) - wide(self.scene.origin.x);
+        let dy = wide(y) - wide(self.scene.origin.y);
+        let (across, down) = (i64::from(rect.w) * zoom, i64::from(rect.h) * zoom);
+        let narrow = |v: i64| i32::try_from(v).ok();
+        let dest = Rect::new(
+            narrow(left + dx * w + (w - across).div_euclid(2))?,
+            narrow(top + (dy + 1) * h - down)?,
+            narrow(across)?,
+            narrow(down)?,
+        );
+        dest.intersect(&self.grid.bounds()).map(|_| dest)
+    }
+
+    /// What tints each tile, over its pictures, as `show` says:
+    /// the tints as strong as it says, then its outline and relief
     /// in lines a pixel thick at the art's size (so 2 at twice the zoom,
     /// as the game's renders that picked it were drawn).
     fn paint_tints(&self, looks: &Looks, show: RangeShow, buf: &mut GlyphBuffer) {
@@ -202,8 +302,7 @@ impl<U> Ground<'_, U> {
 /// What tints `tile`, in `ranges`, in order, as colors and strengths: its
 /// flashes (towards its terrain's glyph color, as on the glyph skin), then
 /// its ranges. A tile that would change is drawn as what it would become,
-/// so nothing tints it. (The cursor never tints a picture: game ticket
-/// 0444.)
+/// so nothing tints it. (The cursor never tints a picture.)
 fn tints(looks: &Looks, tile: &TileView, ranges: &[RangeName], strength: f32) -> Vec<(Rgb, f32)> {
     let mut out = Vec::new();
     if tile.becomes.is_none() {
@@ -286,6 +385,7 @@ mod tests {
     use crate::toy::grid::{
         BRIDGE, Cards, GRASS, Kit, Piece, WATER, layered, mix_rect, sprite, tiles, with_indoor,
     };
+    use shuyi_assets::tileset::MIXES;
 
     /// 9 × 5 cells: 72 × 80 px, so 3 × 3 tiles of 24 px with 4 px to
     /// spare above and below. The first tile's corner is (0, 4).
@@ -380,6 +480,29 @@ mod tests {
     }
 
     #[test]
+    fn a_layer_with_an_image_of_its_own_draws_its_pictures_from_it() {
+        let kit = Kit::new();
+        let lake = view(["...", ".~.", "..."]);
+        let mut terrain = layered(kit.tiles_image());
+        let plain = sprite(Some(terrain.clone()));
+        let shared = painted(&kit, &plain, &lake);
+        for layer in &mut terrain.look.layers {
+            if let Layer::Corners(corners) = layer {
+                corners.image = Some(kit.card());
+            }
+        }
+        let sheet = sprite(Some(terrain));
+        let own = painted(&kit, &sheet, &lake);
+        let sprites = own.sprites();
+        let (tiles, shore) = sprites.split_at(9);
+        assert!(tiles.iter().all(|s| s.image == kit.tiles_image()));
+        assert!(shore.iter().all(|s| s.image == kit.card()));
+        // The same pictures in the same places: only the image differs.
+        assert_eq!(drawn(&own, 0), drawn(&shared, 0));
+        assert_eq!(own.items().len(), shared.items().len());
+    }
+
+    #[test]
     fn a_picture_between_tiles_is_drawn_only_inside_the_tiles_of_the_map() {
         let kit = Kit::new();
         let s = shore(&kit);
@@ -443,6 +566,14 @@ mod tests {
         let kit = Kit::new();
         let mut terrain = layered(kit.tiles_image());
         terrain.tile_px = (9, 13);
+        // Pictures a tile big, as a tileset of such tiles has them.
+        for layer in &mut terrain.look.layers {
+            if let Layer::Corners(corners) = layer {
+                for rect in corners.tiles.iter_mut().flatten() {
+                    (rect.w, rect.h) = (9, 13);
+                }
+            }
+        }
         let s = sprite(Some(terrain));
         let mut scene = MapScene::<Piece>::new(p(0, 0), (2, 2));
         scene.set_terrain(|pos| Some(if pos.x <= 0 { WATER } else { GRASS }));
@@ -473,6 +604,171 @@ mod tests {
             ]
         );
         assert_eq!(buf.sprites()[9].dest, r(8, 10, 9, 13));
+    }
+
+    /// The toy's tiles with the one layer `layer` over them.
+    fn with_corners(kit: &Kit, layer: CornerLayer) -> SpriteSkin {
+        let mut terrain = tiles(kit.tiles_image());
+        terrain.look.layers = vec![Layer::Corners(layer)];
+        sprite(Some(terrain))
+    }
+
+    /// The clips of the sprites of `buf` from the `from`th on.
+    fn clips(buf: &GlyphBuffer, from: usize) -> Vec<PxRect> {
+        drawn(buf, from).into_iter().map(|(_, clip)| clip).collect()
+    }
+
+    #[test]
+    fn a_picture_between_tiles_may_be_taller_than_a_tile_and_sit_off_its_point() {
+        let kit = Kit::new();
+        // A face 24 × 36 px under the water's lower edge, moved 12 px down
+        // so its top is on its point: it hangs over the tile below the
+        // point and half of the one below that.
+        let face = ImageRect {
+            x: 0,
+            y: 96,
+            w: 24,
+            h: 36,
+        };
+        let mut pictures = [None; MIXES];
+        pictures[0b1100] = Some(face);
+        let mut layer = CornerLayer::new(BTreeSet::from([WATER]), pictures);
+        layer.offset = (0, 12);
+        let s = with_corners(&kit, layer.clone());
+        let src = src_rect(face);
+        let r = Rect::new;
+        let buf = painted(&kit, &s, &view(["~~~", "...", "..."]));
+        assert_eq!(
+            drawn(&buf, 9),
+            [
+                // At the view's edges, the halves inside it, on two rows.
+                (src, r(0, 28, 12, 24)),
+                (src, r(0, 52, 12, 12)),
+                // Inside it, whole: one sprite each.
+                (src, r(12, 28, 24, 36)),
+                (src, r(36, 28, 24, 36)),
+                (src, r(60, 28, 12, 24)),
+                (src, r(60, 52, 12, 12)),
+            ]
+        );
+        for sprite in &buf.sprites()[11..13] {
+            assert_eq!(sprite.dest, sprite.clip);
+        }
+        // A part keeps its picture's place.
+        assert_eq!(buf.sprites()[9].dest, r(-12, 28, 24, 36));
+        // Where the map ends under the tile below the point, so does the
+        // face.
+        let buf = painted(&kit, &s, &view(["~~~", "...", "   "]));
+        assert_eq!(
+            clips(&buf, 6),
+            [
+                r(0, 28, 12, 24),
+                r(12, 28, 12, 24),
+                r(24, 28, 12, 24),
+                r(36, 28, 12, 24),
+                r(48, 28, 12, 24),
+                r(60, 28, 12, 24),
+            ]
+        );
+        // At twice the zoom, a picture and offset of half the pixels land
+        // on the same ones.
+        let mut half = layer;
+        half.tiles[0b1100] = Some(ImageRect {
+            w: 12,
+            h: 18,
+            ..face
+        });
+        half.offset = (0, 6);
+        let mut terrain = tiles(kit.tiles_image());
+        terrain.tile_px = (12, 12);
+        terrain.look.layers = vec![Layer::Corners(half)];
+        let zoomed = sprite(Some(terrain)).zoomed(2);
+        let lake = view(["~~~", "...", "..."]);
+        assert_eq!(
+            clips(&painted(&kit, &zoomed, &lake), 9),
+            clips(&painted(&kit, &s, &lake), 9)
+        );
+        // A picture of no pixels is drawn nowhere, even with an edge on
+        // a tile's.
+        for offset in [(0, 0), (12, 12)] {
+            for empty in [ImageRect { w: 0, ..face }, ImageRect { h: 0, ..face }] {
+                let mut none = CornerLayer::new(BTreeSet::from([WATER]), [None; MIXES]);
+                none.tiles[0b1100] = Some(empty);
+                none.offset = offset;
+                let buf = painted(&kit, &with_corners(&kit, none), &lake);
+                assert_eq!(buf.sprites().len(), 9, "{empty:?} at {offset:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_picture_on_whole_tiles_is_drawn_whole() {
+        let kit = Kit::new();
+        // Two tiles wide, moved half a tile right and down: from the
+        // water's down-right point it covers exactly the water's tile and
+        // the one to its right, and ends where they end.
+        let wide = ImageRect {
+            x: 0,
+            y: 96,
+            w: 48,
+            h: 24,
+        };
+        let mut pictures = [None; MIXES];
+        pictures[0b0001] = Some(wide);
+        let mut layer = CornerLayer::new(BTreeSet::from([WATER]), pictures);
+        layer.offset = (12, 12);
+        let buf = painted(
+            &kit,
+            &with_corners(&kit, layer),
+            &view(["...", ".~.", "..."]),
+        );
+        let whole = Rect::new(24, 28, 48, 24);
+        assert_eq!(drawn(&buf, 9), [(src_rect(wide), whole)]);
+        assert_eq!(buf.sprites()[9].dest, whole);
+    }
+
+    #[test]
+    fn a_tile_of_a_skipped_terrain_gets_no_part_of_a_picture_between_tiles() {
+        let kit = Kit::new();
+        let mut pictures = [None; MIXES];
+        for m in 1..16u8 {
+            pictures[usize::from(m)] = Some(mix_rect(m));
+        }
+        let mut layer = CornerLayer::new(BTreeSet::from([WATER]), pictures);
+        layer.skip = BTreeSet::from([BRIDGE]);
+        let s = with_corners(&kit, layer);
+        let m = |mix| src_rect(mix_rect(mix));
+        let r = Rect::new;
+        // A pond with a bridge to its right: the pictures round the pond
+        // stop at the bridge, and its other neighbours get theirs.
+        let pond = view(["...", ".~=", "..."]);
+        let buf = painted(&kit, &s, &pond);
+        assert_eq!(
+            drawn(&buf, 9),
+            [
+                (m(0b0001), r(12, 16, 24, 24)),
+                (m(0b0010), r(36, 16, 12, 12)),
+                (m(0b0010), r(48, 16, 12, 12)),
+                (m(0b0010), r(36, 28, 12, 12)),
+                (m(0b0100), r(12, 40, 24, 24)),
+                (m(0b1000), r(36, 40, 12, 12)),
+                (m(0b1000), r(36, 52, 12, 12)),
+                (m(0b1000), r(48, 52, 12, 12)),
+            ]
+        );
+        let bridge = r(48, 28, 24, 24);
+        for clip in clips(&buf, 9) {
+            assert_eq!(clip.intersect(&bridge), None, "{clip:?}");
+        }
+        // The terrain a tile is shown as is the one skipped: grass that
+        // would become a bridge is painted as the bridge.
+        let mut scene = view(["...", ".~.", "..."]);
+        scene.tiles[5].becomes = Some(BRIDGE);
+        assert_eq!(painted(&kit, &s, &scene), buf);
+        // Skipping nothing, the same layer covers the bridge too.
+        let all = CornerLayer::new(BTreeSet::from([WATER]), pictures);
+        let buf = painted(&kit, &with_corners(&kit, all), &pond);
+        assert_eq!(clips(&buf, 9).len(), 4);
     }
 
     #[test]
@@ -509,6 +805,201 @@ mod tests {
             assert_eq!(clip.intersect(&tile(1, 1)), None, "{src:?} at {clip:?}");
             assert!(src != across && src != plain);
         }
+    }
+
+    /// A lamp 16 × 32 px: two of the toy's tiles tall, narrower than one.
+    const LAMP: ImageRect = ImageRect {
+        x: 96,
+        y: 96,
+        w: 16,
+        h: 32,
+    };
+
+    /// `terrain` with the picture `lamp` for the name "lamp".
+    fn with_lamp(mut terrain: TerrainTiles, lamp: ImageRect) -> SpriteSkin {
+        terrain.look.props.insert("lamp".to_owned(), lamp);
+        sprite(Some(terrain))
+    }
+
+    /// `scene` with what is named `name` placed on each of `tiles`.
+    fn placed(mut scene: MapScene<Piece>, name: &str, tiles: &[(i32, i32)]) -> MapScene<Piece> {
+        for &tile in tiles {
+            scene.look.props.insert(tile, name.to_owned());
+        }
+        scene
+    }
+
+    #[test]
+    fn a_placed_picture_stands_on_its_tile_after_every_layer() {
+        let kit = Kit::new();
+        let s = with_lamp(layered(kit.tiles_image()), LAMP);
+        let lake = view(["...", ".~.", "..."]);
+        let unlit = painted(&kit, &s, &lake);
+        // On tile (2, 1), at (48, 28): centred across it, its bottom on
+        // the tile's, so its top half on the tile above. One sprite: both
+        // tiles are drawn and on the map.
+        let mut scene = placed(lake.clone(), "lamp", &[(2, 1)]);
+        scene.tint([p(1, 1)], MOVE);
+        let buf = painted(&kit, &s, &scene);
+        let at = unlit.sprites().len();
+        let lamp = sprite_at(&buf, at);
+        let stands = Rect::new(52, 20, 16, 32);
+        assert_eq!(
+            (lamp.src, lamp.dest, lamp.clip),
+            (src_rect(LAMP), stands, stands)
+        );
+        assert_eq!((lamp.layer, lamp.paint), (Depth::Under, Paint::Image));
+        // After the tiles and every layer, the same as without it; then
+        // the range's wash over the water.
+        assert_eq!(buf.sprites()[..at], *unlit.sprites());
+        let wash = sprite_at(&buf, at + 1);
+        assert_eq!(
+            (wash.src, wash.paint),
+            (own(&kit, WATER), Paint::Solid(kit.looks().range(MOVE)))
+        );
+        assert_eq!(buf.sprites().len(), at + 2);
+        // In the map's light, as the ground is.
+        let mut dusk = scene;
+        dusk.look.light = "dusk".to_owned();
+        let shade = kit.lights.get("dusk").unwrap();
+        assert_eq!(
+            sprite_at(&painted(&kit, &s, &dusk), at).paint,
+            Paint::Shaded(shade)
+        );
+        // A name the look lacks draws nothing; and nothing is placed by a
+        // look with no such name.
+        assert_eq!(
+            painted(&kit, &s, &placed(lake.clone(), "well", &[(2, 1)])),
+            unlit
+        );
+        let bare = sprite(Some(layered(kit.tiles_image())));
+        assert_eq!(
+            painted(&kit, &bare, &placed(lake.clone(), "lamp", &[(2, 1)])),
+            painted(&kit, &bare, &lake)
+        );
+        // Two, row by row from the top, so a lower one is drawn over what
+        // reaches down to it: (2, 0) first, cut at the view's top, then
+        // (0, 2) whole.
+        let two = painted(&kit, &s, &placed(lake, "lamp", &[(0, 2), (2, 0)]));
+        assert_eq!(
+            clips(&two, at),
+            [Rect::new(52, 4, 16, 24), Rect::new(4, 44, 16, 32)]
+        );
+    }
+
+    #[test]
+    fn a_placed_picture_is_drawn_where_it_meets_the_view_and_the_map() {
+        let kit = Kit::new();
+        let s = with_lamp(tiles(kit.tiles_image()), LAMP);
+        let field = view(["...", "...", "..."]);
+        let r = Rect::new;
+        // The clips of the lamps on `tiles` of `scene`: after its own tiles.
+        let lamps = |tiles: &[(i32, i32)], scene: &MapScene<Piece>| {
+            let ground = painted(&kit, &s, scene).sprites().len();
+            clips(
+                &painted(&kit, &s, &placed(scene.clone(), "lamp", tiles)),
+                ground,
+            )
+        };
+        // Its tile just below the view: its top shows, on the last row.
+        assert_eq!(lamps(&[(1, 3)], &field), [r(28, 68, 16, 8)]);
+        // Further down, or above the view, or past its sides: nothing.
+        for far in [
+            (1, 4),
+            (1, -1),
+            (-1, 1),
+            (3, 1),
+            (i32::MAX, i32::MAX),
+            (i32::MIN, 0),
+        ] {
+            assert_eq!(lamps(&[far], &field), [], "{far:?}");
+        }
+        // From the view's top row it is cut at the view's top.
+        assert_eq!(lamps(&[(0, 0)], &field), [r(4, 4, 16, 24)]);
+        // Over a tile off the map, none of it.
+        assert_eq!(lamps(&[(1, 1)], &field), [r(28, 20, 16, 32)]);
+        assert_eq!(
+            lamps(&[(1, 1)], &view(["   ", "...", "..."])),
+            [r(28, 28, 16, 24)]
+        );
+        // Off the map itself, only what reaches over the tile above.
+        assert_eq!(
+            lamps(&[(1, 1)], &view(["...", "   ", "..."])),
+            [r(28, 20, 16, 8)]
+        );
+        // The view's origin moves it: map tile (5, 6) is the view's (1, 1).
+        let mut moved = field.clone();
+        moved.origin = p(4, 5);
+        assert_eq!(lamps(&[(5, 6)], &moved), [r(28, 20, 16, 32)]);
+        // Wider than a tile, centred across it: from the tile left of the
+        // view, the part inside it.
+        let wide = ImageRect {
+            w: 48,
+            h: 24,
+            ..LAMP
+        };
+        let s = with_lamp(tiles(kit.tiles_image()), wide);
+        let buf = painted(&kit, &s, &placed(field.clone(), "lamp", &[(-1, 1)]));
+        assert_eq!(clips(&buf, 9), [r(0, 28, 12, 24)]);
+        assert_eq!(buf.sprites()[9].dest, r(-36, 28, 48, 24));
+        // An odd difference: half a pixel left.
+        let odd = ImageRect { w: 15, ..LAMP };
+        let s = with_lamp(tiles(kit.tiles_image()), odd);
+        let buf = painted(&kit, &s, &placed(field.clone(), "lamp", &[(1, 1)]));
+        assert_eq!(buf.sprites()[9].dest, r(28, 20, 15, 32));
+        // A picture of no pixels: nowhere.
+        for empty in [ImageRect { w: 0, ..LAMP }, ImageRect { h: 0, ..LAMP }] {
+            let s = with_lamp(tiles(kit.tiles_image()), empty);
+            let buf = painted(&kit, &s, &placed(field.clone(), "lamp", &[(1, 1)]));
+            assert_eq!(buf.sprites().len(), 9, "{empty:?}");
+        }
+    }
+
+    #[test]
+    fn a_placed_picture_is_its_own_size_times_the_zoom() {
+        let kit = Kit::new();
+        let field = view(["...", "...", "..."]);
+        let scene = placed(field, "lamp", &[(2, 1)]);
+        // At twice the zoom, tiles and a picture of half the pixels land on
+        // the same ones.
+        let mut terrain = tiles(kit.tiles_image());
+        terrain.tile_px = (12, 12);
+        let half = ImageRect {
+            w: 8,
+            h: 16,
+            ..LAMP
+        };
+        let zoomed = with_lamp(terrain, half).zoomed(2);
+        let whole = with_lamp(tiles(kit.tiles_image()), LAMP);
+        let at = |skin: &SpriteSkin| {
+            let buf = painted(&kit, skin, &scene);
+            let lamp = sprite_at(&buf, 9);
+            (lamp.dest, lamp.clip)
+        };
+        assert_eq!(at(&zoomed), at(&whole));
+        assert_eq!(
+            at(&whole),
+            (Rect::new(52, 20, 16, 32), Rect::new(52, 20, 16, 32))
+        );
+        // The same picture at twice the zoom is twice its size: 32 × 64 on
+        // tiles of 24, so it reaches over the tiles beside it and above
+        // the view, which cut it.
+        let mut terrain = tiles(kit.tiles_image());
+        terrain.tile_px = (12, 12);
+        let big = with_lamp(terrain, LAMP).zoomed(2);
+        let buf = painted(&kit, &big, &scene);
+        let lamp = sprite_at(&buf, 9);
+        assert_eq!(lamp.dest, Rect::new(44, -12, 32, 64));
+        let r = Rect::new;
+        assert_eq!(
+            clips(&buf, 9),
+            [
+                r(44, 4, 4, 24),
+                r(48, 4, 24, 24),
+                r(44, 28, 4, 24),
+                r(48, 28, 24, 24)
+            ]
+        );
     }
 
     #[test]
@@ -775,20 +1266,37 @@ mod tests {
         /// Whatever the scene, the area and the tile size: every tile of
         /// the map that is drawn has exactly one picture of its own, on
         /// its own pixels (none if the tiles have none for what it
-        /// shows); and every picture, or part of one, lies inside drawn
-        /// tiles of the map.
+        /// shows); and every picture, or part of one, placed pictures
+        /// too, lies inside drawn tiles of the map.
         #[test]
         fn every_tile_of_the_map_has_one_picture_of_its_own_and_none_spills(
             scene in any_scene(),
             area in any_area(),
             tile in (8..=64u32, 8..=64u32),
+            props in prop::collection::btree_map(
+                (-3..48i32, -3..42i32),
+                prop::sample::select(vec!["lamp", "well"]),
+                0..6,
+            ),
         ) {
             let kit = Kit::new();
             let mut terrain = with_indoor(layered(kit.tiles_image()));
             terrain.tile_px = tile;
+            // And a face taller than the toy's tiles, off its points,
+            // that leaves the bridges bare.
+            let face = ImageRect { x: 0, y: 96, w: 24, h: 37 };
+            let mut face_layer = CornerLayer::new(BTreeSet::from([WATER]), [Some(face); MIXES]);
+            face_layer.skip = BTreeSet::from([BRIDGE]);
+            face_layer.offset = (5, -7);
+            terrain.look.layers.push(Layer::Corners(face_layer));
+            // And a lamp, in every look, for a map to place.
+            for look in core::iter::once(&mut terrain.look).chain(terrain.looks.values_mut()) {
+                look.props.insert("lamp".to_owned(), LAMP);
+            }
             let s = sprite(Some(terrain));
             // The ground alone: nothing on it, nothing tinting it.
             let mut scene = scene;
+            scene.look.props = props.into_iter().map(|(at, name)| (at, name.to_owned())).collect();
             scene.units.clear();
             scene.cursor = None;
             scene.path.clear();
@@ -826,6 +1334,15 @@ mod tests {
                 let parts = on_map.iter().filter_map(|(_, _, tile)| tile.intersect(&sprite.clip));
                 let covered: i64 = parts.map(area_of).sum();
                 prop_assert_eq!(covered, area_of(sprite.clip), "{:?}", sprite);
+            }
+            // No part of the face is on a bridge.
+            let faces = sprites.iter().filter(|s| (s.src.w, s.src.h) == (24, 37));
+            for sprite in faces {
+                for &(dx, dy, rect) in &on_map {
+                    if shown.at(dx, dy) == Some(BRIDGE) {
+                        prop_assert_eq!(rect.intersect(&sprite.clip), None, "{:?}", sprite);
+                    }
+                }
             }
         }
     }

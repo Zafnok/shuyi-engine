@@ -115,14 +115,21 @@ this starts. The scaffold's license (`MIT-0 OR MIT OR Apache-2.0`,
     placeholder, `{{template.license}}`, fills the README section, and
     `NewOutput` gains `template_license: String` (additive:
     `NewOutput` is in the contract's answer, so regenerate its schema
-    and raise `contract::VERSION`).
-- **Either order with 2502** (the new-game wizard): if 2502 is done,
-  ask the license in the wizard after the GitHub questions, in its
-  prompt style, list it in `--questions --json` with a field saying an
-  agent asks its user and never picks a license itself, and keep
-  `--license` and `--copyright`; `--no-input` means `none`. If not, add
-  it as a plain prompt in `crates/cli/src/contract/new/questions.rs`
-  beside the GitHub questions; 2502 moves it into the wizard with them.
+    and add its line to `versions.json`; `contract::VERSION` stays,
+    ADR-0150).
+- **From 3423 (done)** (the wizard's prompts): `shuyi new` asks its
+  questions through a `Prompter` (`crates/cli/src/contract/new/prompts.rs`:
+  `text`, `one`, `many`, `say`; `prompts::pick` asks a `wizard::Question`
+  as a list), and the GitHub questions are wizard questions in
+  `crates/cli/src/contract/new/questions.rs` (`github_questions` for
+  `--questions --json`, `github_question` and the others for the
+  terminal). Ask the license there, after the GitHub questions, in the
+  same style: a `Question` from `wizard::engine_list` or
+  `wizard::engine_text`, asked with `prompts::pick` or
+  `Prompter::text`, and listed in `--questions --json` with its
+  `agent` field (`Question::agent`, which 3423 added for `github`)
+  saying an agent asks its user and never picks a license itself. Keep
+  `--license` and `--copyright`; `--no-input` means `none`.
 - What changes for the game (Visions of Shuyi): nothing. It isn't made
   by `shuyi new` again, and no public item it uses breaks. `NewInput`
   and `NewOutput` gain fields; the completion notes have a `Behaviour:`
@@ -168,11 +175,11 @@ this starts. The scaffold's license (`MIT-0 OR MIT OR Apache-2.0`,
    <https://spdx.org/licenses/MIT-0.html>) and the README section
    (`templates/shuyi-default/base/README.md` gets the section with
    placeholders `{{license.game}}` and `{{template.license}}`).
-4. `crates/cli/src/contract/new/questions.rs` (or the wizard, per the
-   2502 clause): `questions::license` with its parse, and the warning
-   for a public repository with no license.
+4. `crates/cli/src/contract/new/questions.rs`: the license question
+   after the GitHub questions (as the 3423 note above says), its parse,
+   and the warning for a public repository with no license.
 5. `NewOutput::template_license`; regenerate the contract's schema;
-   raise `contract::VERSION`.
+   add its line to `versions.json`.
 6. Update `template/plans.golden` and the `new` snapshots; the
    `shuyi-new-game` skill's text names `--license`.
 
@@ -199,7 +206,9 @@ this starts. The scaffold's license (`MIT-0 OR MIT OR Apache-2.0`,
 - [ ] `template.ron`, the skills' `license:` lines and
       `marketplace.json` say the license 3529 chose, and the files it
       needs exist.
-- [ ] The 2502 clause is settled as it says.
+- [ ] The license is asked after the GitHub questions through the
+      `Prompter`, and `--questions --json` lists it with its `agent`
+      field.
 - [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
 - [ ] All gates in the `run-gates` skill pass.
 

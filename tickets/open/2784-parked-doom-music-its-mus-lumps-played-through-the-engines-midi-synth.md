@@ -1,11 +1,12 @@
 ---
 id: "2784"
-title: "Parked: DOOM's music: its MUS lumps turned to MIDI and played through the engine's MIDI synth"
+title: "DOOM's music: its MUS lumps turned to MIDI and played through the engine's MIDI synth"
 type: feature
 milestone: "Engine: demos"
+tier: 2
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
-status: blocked
+status: todo
 blocked_by: ["2780", "2206"]
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 2784 — DOOM's music
 
-> **Parked** (Nick, 2026-11-03: the DOOM and Bad Apple tickets are open, after the maze chase; this one needs MIDI, 2205 and 2206, which Nick parked on 2026-10-17): it is parked with them. Nobody starts it until Nick unparks it. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): MIDI moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 

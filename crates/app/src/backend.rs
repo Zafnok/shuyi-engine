@@ -45,6 +45,7 @@ use shuyi_ui::{Game, GameData, PlatformFacts, RawInputEvent};
 use crate::audio;
 use crate::drops;
 use crate::focus::WindowFocus;
+use crate::languages;
 use crate::pacing::Held;
 use crate::pads::PadInput;
 use crate::pictures::{self, PictureErrors, decode_each, remakes};
@@ -146,7 +147,7 @@ impl Macroquad {
         }
         Self {
             player_files: PlayerFiles::new(&storage_at),
-            facts: player_files::facts(facts, &storage_at),
+            facts: player_files::facts(facts, &storage_at).with_languages(&languages::system()),
             storage_at,
             files: config.files,
             font_png: config.font_png,
@@ -692,7 +693,9 @@ impl Platform for Macroquad {
     /// shuyi_no_heap_count`.
     fn memory(&mut self) -> Option<MemoryReading> {
         let counts = global::reading()?;
-        let heap = HeapCounts::new(counts.live_bytes, counts.peak_bytes, counts.allocs);
+        let heap = HeapCounts::new(counts.live_bytes)
+            .with_peak_bytes(counts.peak_bytes)
+            .with_allocs(counts.allocs);
         Some(MemoryReading::new(heap))
     }
 

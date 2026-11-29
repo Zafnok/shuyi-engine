@@ -1,11 +1,12 @@
 ---
 id: "2744"
-title: "Parked: The crawl automap: cells and edges seen kept in the save, a map widget and screen, notes on cells, and travel to a seen cell"
+title: "The crawl automap: cells and edges seen kept in the save, a map widget and screen, notes on cells, and travel to a seen cell"
 type: feature
 milestone: "Engine: dungeon crawlers"
+tier: 2
 model: sonnet-5 / gpt-6.1-terra
 effort: high
-status: blocked
+status: todo
 blocked_by: ["2742"]
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 2744 — The crawl automap and travel
 
-> **Parked** (Nick, 2026-10-22: "if we can have tickets to add support for this type of game too"): like the other kinds of game, this waits until after Visions of Shuyi launches. Nobody starts it until Nick unparks it. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`: "our next example game I want is a MUD type game, but first person and with graphics"): delve (3601–3609) needs it, after trails. It is tier 2 (`docs/decisions.md`, 2026-11-28, *the tiers*).
 
 ## Context
 
@@ -105,6 +106,15 @@ None.
 - 2354's `GridCursor` for the map's cursor: it moves over a
   widget's rows, and a map cursor walks a map (2354's Out says so of
   the tactics map's).
+
+**Either order with 2117:** if 2117 is done, route through
+`shuyi_core::path::search` (generic over the node and the cost, ties by
+the node's order) rather than writing a search here. If not, write the
+search here as generic, and 2117 moves it into `shuyi_core::path`.
+
+**Estimated size:** about 1,300 lines (code 650, tests 500, docs 150).
+
+**Split:** past 1,000 lines, split off travel to a seen cell (`Travel` and the search through edges) and the bot's `frontier` into a new ticket that 2755 then also waits for.
 
 ## Implementation steps
 

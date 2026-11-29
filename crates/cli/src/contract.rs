@@ -15,14 +15,17 @@
 //! | `add <module>` | a module turned on: its feature of `shuyi` in `Cargo.toml`, its skill copied, what it is for, an alternative already on | [`add`] |
 //! | `run` | plays a key script headless: the top screen, the scene, events, sounds; with `--perf`, the frames' times | [`run`], [`perf`] |
 //! | `scene` | the scene or stage on screen after a script; with `--path` one value of its data, with `--shape` its shape | [`run`] |
-//! | `replay <record>` | a state hash per step, and the first step where two runs differ | [`replay`] |
+//! | `replay <record>` | a state hash per step, and the first step where two runs differ; with `--crash`, a crash report's record replayed to its panic | [`replay`] |
+//! | `crash <report>` | a crash report read, with no game: the panic, the versions, the frames (named from the build's debug file with `--symbols`), the log | [`crash`] |
 //! | `playtest` | the game's named bots each play K tries on every core, timed and judged against its bands (none: a plain bot run); each try's commands and record for `replay`, each bot's outcomes counted and the spread of its numbers | [`playtest`] |
 //! | `autobalance` | the game's knobs change a stage until its named bots land in their bands: the changes, the reports before and after; with `--apply`, the stage written | [`autobalance`] |
 //! | `import <file>` | a file read through the format registry, or its errors | [`import`] |
 //! | `bake [--target <id>]` | the game's sources baked into one pack: sizes and times | [`bake`] |
 //! | `export <target>` | the target's check, then the game built and packaged for it: a zip, a `tar.gz`, an `.app` or a web folder, with `NOTICES.txt`, `export-report.json` and `exposure-report.json`; with `--plan`, what each target's exporters build and where, in CI | [`export`] |
 //! | `doctor` | the toolchain: what is missing and how to install it | [`doctor`] |
+//! | `sfx <preset \| file>` | a sound effect from a preset or a `.sfx.ron` file: its text, length and peak; with `--out` its text written, with `--wav` the sound | [`sfx`] |
 //! | `explain [<code>]` | every problem code, or one code's page | [`explain`] |
+//! | `docs <query>` | the engine's docs searched: Learn pages, skills, examples and problem codes, best first, and the "how do I" rows the query asks | [`docs`] |
 //! | `attach <host:port>` | a running debug build over the live link: steps played as a player's input, then its screens, frame, log and window's picture | [`attach`] |
 //!
 //! Every answer is an [`Answer`]: the contract's [`VERSION`], the
@@ -46,11 +49,15 @@ pub mod bake;
 pub mod check;
 pub mod cli;
 pub mod codes;
+pub mod crash;
+pub mod docs;
 pub mod doctor;
 pub mod explain;
 pub mod export;
 #[cfg(test)]
 pub(crate) mod fake;
+#[cfg(test)]
+mod flags;
 pub mod import;
 pub mod lint;
 pub mod modules;
@@ -60,6 +67,7 @@ pub mod playtest;
 pub mod replay;
 pub mod run;
 pub mod session;
+pub mod sfx;
 pub mod target;
 
 use std::fmt::Write as _;
@@ -70,10 +78,12 @@ use shuyi_assets::ContentError;
 
 use codes::Code;
 
-/// The contract's version, in every answer. Raise it whenever an input
-/// or an answer changes shape (the schemas' test says when), and add the
-/// new schemas' fingerprint to `schemas/versions.json`.
-pub const VERSION: u32 = 55;
+/// The contract's version, in every answer (ADR-0150). It rises by one
+/// only when an input or an answer changes in a way that breaks a client
+/// (`cargo xtask contract` says when); a change that breaks none keeps
+/// it. Either way, the new schemas' fingerprint gets its line in
+/// `schemas/versions.json`.
+pub const VERSION: u32 = 62;
 
 /// An operation of the contract.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -129,6 +139,13 @@ pub enum Op {
     Reset,
     /// The MCP session's game stopped.
     Stop,
+    /// A sound effect from a preset or a file.
+    Sfx,
+    /// The engine's docs searched.
+    Docs,
+    /// A crash report read. Last, so the variants before it keep their
+    /// places.
+    Crash,
 }
 
 impl Op {
@@ -143,13 +160,16 @@ impl Op {
         Op::Run,
         Op::Scene,
         Op::Replay,
+        Op::Crash,
         Op::Playtest,
         Op::Autobalance,
         Op::Import,
         Op::Bake,
         Op::Export,
         Op::Doctor,
+        Op::Sfx,
         Op::Explain,
+        Op::Docs,
         Op::Attach,
     ];
 
@@ -178,12 +198,15 @@ impl Op {
             Op::Run => "run",
             Op::Scene => "scene",
             Op::Replay => "replay",
+            Op::Crash => "crash",
             Op::Playtest => "playtest",
             Op::Autobalance => "autobalance",
             Op::Import => "import",
             Op::Bake => "bake",
             Op::Doctor => "doctor",
+            Op::Sfx => "sfx",
             Op::Explain => "explain",
+            Op::Docs => "docs",
             Op::Attach => "attach",
             Op::Export => "export",
             Op::Start => "start",
@@ -206,6 +229,9 @@ impl Op {
 /// What an operation answers.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
+// Built with `Answer::new` and its kin; it grows (3415 gives it the
+// build's diagnostics), so `#[non_exhaustive]` (ADR-0039 kind 3).
+#[non_exhaustive]
 pub struct Answer<T> {
     /// The contract's version ([`VERSION`]).
     pub contract: u32,
@@ -456,6 +482,7 @@ pub fn op_schemas(op: Op, session: bool) -> [SchemaFile; 2] {
         (Op::Scene, false) => pair::<run::RunInput, run::SceneOutput>(op, name),
         (Op::Scene, true) => pair::<SceneInput, run::SceneOutput>(op, name),
         (Op::Replay, _) => pair::<replay::ReplayInput, replay::ReplayOutput>(op, name),
+        (Op::Crash, _) => pair::<crash::CrashInput, crash::CrashOutput>(op, name),
         (Op::Playtest, _) => {
             pair::<playtest::PlaytestInput, Vec<playtest::PlaytestOutput>>(op, name)
         }
@@ -465,7 +492,9 @@ pub fn op_schemas(op: Op, session: bool) -> [SchemaFile; 2] {
         (Op::Import, _) => pair::<import::ImportInput, import::ImportOutput>(op, name),
         (Op::Bake, _) => pair::<bake::BakeInput, bake::BakeOutput>(op, name),
         (Op::Doctor, _) => pair::<doctor::DoctorInput, doctor::DoctorOutput>(op, name),
+        (Op::Sfx, _) => pair::<sfx::SfxInput, sfx::SfxOutput>(op, name),
         (Op::Explain, _) => pair::<explain::ExplainInput, explain::ExplainOutput>(op, name),
+        (Op::Docs, _) => pair::<docs::DocsInput, docs::DocsOutput>(op, name),
         (Op::Attach, _) => pair::<attach::AttachInput, attach::AttachOutput>(op, name),
         (Op::Export, _) => pair::<export::ExportInput, export::ExportResult>(op, name),
         (Op::Start, _) => pair::<StartInput, StartOutput>(op, name),
@@ -480,7 +509,7 @@ pub fn op_schemas(op: Op, session: bool) -> [SchemaFile; 2] {
 
 /// Every operation's input and output schema, in [`Op::ALL`]'s order,
 /// then the MCP server's session tools' ([`Op::SESSION`]), then the file
-/// `export` writes beside its package.
+/// `export` writes beside its package, then `new --questions`' answer.
 pub fn schemas() -> Vec<SchemaFile> {
     let ops = Op::ALL.iter().copied().flat_map(|op| op_schemas(op, false));
     let session = Op::SESSION
@@ -491,7 +520,18 @@ pub fn schemas() -> Vec<SchemaFile> {
         "export.exposure.json".to_owned(),
         &schema_for!(crate::export::disclosure::ExposureReport),
     );
-    ops.chain(session).chain([exposure]).collect()
+    ops.chain(session)
+        .chain([exposure, questions_schema()])
+        .collect()
+}
+
+/// The schema of `new --questions`' answer, `new.questions.json`: the
+/// MCP `new` tool's answer with `questions`.
+pub(crate) fn questions_schema() -> SchemaFile {
+    file(
+        "new.questions.json".to_owned(),
+        &names_its_op(schema_for!(Answer<new::wizard::Questions>), Op::New),
+    )
 }
 
 /// The fingerprint of `files`: a hash of their names and texts, which

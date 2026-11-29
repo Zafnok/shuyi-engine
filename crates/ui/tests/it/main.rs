@@ -5,6 +5,7 @@
 mod audio;
 mod cinematic;
 mod controller;
+mod debug_pause;
 mod debug_view;
 mod grid;
 mod growing_types;
@@ -16,6 +17,7 @@ mod parses;
 mod perf;
 mod plasma;
 mod pointer;
+mod pointer_screens;
 mod resume;
 mod scene_camera;
 mod screens;

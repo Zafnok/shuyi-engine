@@ -1,11 +1,12 @@
 ---
 id: "2124"
-title: "Parked: Collision queries in fixed point: segment casts against tiles and boxes, point and overlap queries, mover probes, and filters by layer"
+title: "Collision queries in fixed point: segment casts against tiles and boxes, point and overlap queries, mover probes, and filters by layer"
 type: feature
 milestone: "Engine: real time"
+tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: blocked
+status: todo
 blocked_by: ["1122"]
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 2124 — Collision queries: casts, overlaps, probes and filters
 
-> **Parked** (Nick, 2026-10-20: "unless these real-time work tickets overlap with visions of shuyi they should be parked until visions of shuyi is complete"): this is real-time work, so it waits until Visions of Shuyi launches, unless the game needs it first (its ticket 0060 says the army walks around freely, so 1119–1125 become game work, and a scene where it walks must ask what stands in front of a walker or under the pointer; the game asks through its `engine-change` skill). Nobody starts it until Nick unparks it. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): real-time core moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 
@@ -232,7 +233,7 @@ None.
   (2114's pinned values in `rng.rs` work the same way).
 
 **Out (do not do):**
-- slopes, rotated boxes, polygons, and circles as bodies;
+- slopes and rotated boxes; polygons and circles as bodies are 2158 (parked);
 - swept shapes other than movers' probes;
 - rigid-body shapes and rapier's own queries (1128);
 - grid sight for turn games (2120), vision and fog for armies (2713),

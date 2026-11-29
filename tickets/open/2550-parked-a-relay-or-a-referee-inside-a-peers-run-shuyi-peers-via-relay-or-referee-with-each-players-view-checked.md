@@ -1,24 +1,25 @@
 ---
 id: "2550"
-title: "Parked: A relay or a referee inside a peers run: shuyi peers --via relay or referee, in the same headless process, with each player's view checked"
+title: "A relay or a referee inside a peers run: shuyi peers --via relay or referee, in the same headless process, with each player's view checked"
 type: feature
 milestone: "Engine: networking"
+tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: blocked
-blocked_by: ["2529", "1141", "1146"]
+status: todo
+blocked_by: ["2529", "1141", "1146", "2616"]
 nick_input: none
 completed:
 ---
 
 # 2550 — A relay or a referee inside a peers run
 
-> **Parked** (Nick, 2026-10-14: "document the parked (i.e. after MVP/parity) tickets for networking, styles for later"; on 2026-10-20 he kept parked the gaps the game doesn't need, 2529 among them): a follow-up of the parked peers run (2529), the parked relay (1141) and the parked referee (1146), and a follow-up of parked work is parked. The game doesn't ask for it, so it waits until after the MVP (`docs/ROADMAP.md`) and until all three are unparked and done. Nobody starts it until Nick unparks it. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): online play moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 
 2529 adds `shuyi peers`: several copies of a turn game in one headless
-process, joined by 1140's `MemoryNetwork` with seeded faults, with
+process, joined by 2613's `MemoryNetwork` with 2620's seeded faults, with
 each peer's `NetStats` and a desync report, as an operation of the
 tool contract and through MCP. Its peers talk straight to each other,
 as lockstep between friends does (ADR-0006 §4). Its **Out** leaves "a
@@ -72,8 +73,12 @@ None.
 **In:**
 - **The contract** (`crates/cli/src/contract/peers.rs`), all of it
   additive. The new types follow ADR-0039 as 2529's do:
-  - `Via`: `Direct` (the default), `Relay`, `Referee`,
-    `#[non_exhaustive]`, lowercase in JSON. `PeersInput` gains `via:
+  - `Via`: `Direct` (the default), `Relay`, `Referee`, `Server`,
+    `#[non_exhaustive]`, lowercase in JSON. `Server` is a tick game's
+    rooms: the hub is the game's 2615 `Director` over its `RoomGame`,
+    the same code its `shuyi-server` binary runs (2616; trails' is
+    2789), in memory, and the peers are its `RoomClient`s (2621). Each
+    peer's check is 2529's room hash check against the hub's room. `PeersInput` gains `via:
     Via` with `serde(default)`, so an input without it reads as
     before.
   - `Hub { net: NetStats, turns: Option<u32> }`,
@@ -103,25 +108,27 @@ None.
     in an in-memory relay's room (the relay's room table): its
     WebSocket, TLS and server aren't tried". Under a referee: "the
     peers played under an in-memory referee (RefereeSession):
-    `shuyi-server` and its sockets aren't tried". 2529's line on the
+    `shuyi-server` and its sockets aren't tried". Through a server:
+    "the peers played in an in-memory director's rooms (Director):
+    `shuyi-server`, its WebSocket and TLS aren't tried". 2529's line on the
     in-memory network stays.
   - `peers::text` names the party on its first line ("2 peers through
     a relay: ok").
-- **The CLI:** `--via direct|relay|referee` in `peers::parse_args` and
+- **The CLI:** `--via direct|relay|referee|server` in `peers::parse_args` and
   `peers::usage`. An unknown party is `SH0001`. `peers_via` left at its
   default for that party is `SH3001`; any other error of the game's is
   `SH3002`, as in 2529.
 - **The schemas:** `peers.input.json` and `peers.output.json`
-  regenerated, `contract::VERSION` raised by one, and its line added
-  to `crates/cli/schemas/versions.json`.
+  regenerated, and their line added to
+  `crates/cli/schemas/versions.json`. An optional input field breaks
+  no client, so `contract::VERSION` stays (ADR-0150).
 - **`FakePeers`** (`crates/cli/src/contract/fake.rs`): a settable
   party, hub and expected hashes.
 - **`shuyi-net`** (`crates/net`):
-  - **Links to the hub only.** If 1140's `MemoryNetwork` links every
-    transport to every other, add a way to link chosen pairs (for
-    example `MemoryNetwork::star(hub)`), so a peer's one link is the
-    hub's. A peer that could reach another peer directly would pass
-    the relay test without the relay.
+  - **Links to the hub only.** 2613's `MemoryNetwork` links chosen
+    pairs (`connect(a, b)`), so each peer is linked to the hub alone. A
+    peer that could reach another peer directly would pass the relay
+    test without the relay.
   - **The relay's pieces run with no I/O.** The room table (rooms by
     code, the cap, forwarding with the sender's peer id, the rate and
     size limits) and the client's side of the relay's protocol must
@@ -196,8 +203,8 @@ None.
   tools. `check-skills` passes.
 - **Docs** (the `document` skill): `docs/contract.md`'s *Peers*
   section (`via`, the hub, what is compared under a referee, the
-  limits) and its MCP lines if the session took `via`; `docs/net.md`
-  (the two constructors); `docs/net-relay.md` (the room table also
+  limits) and its MCP lines if the session took `via`; the networking page
+  the docs map names (the two constructors); 1141's relay docs (the room table also
   runs in memory in `shuyi peers --via relay`).
 - **For the game:** additive. `GameTools` and `Peers` gain defaulted
   methods, `PeersInput` and `PeersOutput` gain fields, and
@@ -240,9 +247,9 @@ None.
 
 1. Read 2529's `crates/cli/src/contract/peers.rs`, `contract/fake.rs`
    (`FakePeers`), `GameTools::peers` and `shuyi_net::tools::MemoryPeers`
-   as built; 1140's `MemoryNetwork` (how it links transports, its
+   as built; 2613's `MemoryNetwork` (how it links transports, its
    step); 1141's relay (the room table, the protocol's messages,
-   `WsTransport`, `RelaySession`) and `docs/net-relay.md`; 1146's
+   `WsTransport`, `RelaySession`) and its docs; 1146's
    `PlayerView`, `RefereeSession` and how its tests inspect every
    message; `docs/contract.md`'s *Peers*; ADR-0006, ADR-0009 §4,
    ADR-0022 and ADR-0039.
@@ -263,8 +270,7 @@ None.
    `MemoryPeers::under_referee`, the test-only referee game and their
    tests. Otherwise write the referee's follow-up ticket and name it
    in the completion notes.
-8. Regenerate the schemas, raise `contract::VERSION`, and add its line
-   to `versions.json`.
+8. Regenerate the schemas and add their line to `versions.json`.
 9. Write the docs, and the `shuyi-net` skill's part.
 10. Run the gates.
 
@@ -292,7 +298,8 @@ None.
 - [ ] `hello-grid`'s CI test of `cargo shuyi peers 2 --via relay --net
       seed=1,loss=10,delay=2` answers `ok`.
 - [ ] `peers.input.json` and `peers.output.json` are checked in,
-      `contract::VERSION` is raised, and `versions.json` has its line.
+      `versions.json` has their line, and `cargo xtask contract`
+      passes.
 - [ ] Either the referee is here, or step 7 moved it out and the
       follow-up ticket is in `tickets/open/`, parked, and named in the
       completion notes. If it is here:

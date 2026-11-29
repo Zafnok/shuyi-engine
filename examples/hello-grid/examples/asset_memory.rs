@@ -1,5 +1,5 @@
 //! What stays in memory when a game holds its pack, measured (ticket 2906,
-//! `docs/research/asset-memory.md`).
+//! `docs/research/2906-asset-memory.md`).
 //!
 //! Each pack is held in each of the ways a game can hold one, under the
 //! heap counter (`shuyi-alloc-count`):
@@ -49,14 +49,14 @@ use std::sync::atomic::{AtomicU32, Ordering};
 
 use hello_grid::PACK_STAMP;
 use hello_grid::tools::HelloTools;
-use shuyi::assets::bundle::{Bundle, Layer};
 use shuyi::assets::format::Formats;
 use shuyi::assets::image::ImageTable;
 use shuyi::assets::pack::{Content, InMemory, Index, Pack, PackFile, PackInfo, write};
 use shuyi::assets::target::TargetProfile;
-use shuyi::core::{ContentHash, SimRng};
+use shuyi::core::prelude::{ContentHash, SimRng};
+use shuyi::prelude::{Bundle, Layer};
 use shuyi_alloc_count::{global, tags};
-use shuyi_cli::GameTools;
+use shuyi_cli::prelude::GameTools;
 
 /// A release build's counter: there the global one is compiled out
 /// (`global::COUNTING`), and a binary has one global allocator.

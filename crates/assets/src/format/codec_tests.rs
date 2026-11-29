@@ -98,9 +98,9 @@ fn each_codec_has_its_id_extensions_and_limit() {
     named(&JpegXl, "jpeg-xl", &["jxl"], MAX_PNG_BYTES);
     named(&JpegXlInfo, "jpeg-xl", &["jxl"], MAX_PNG_BYTES);
     named(&Flac, "flac", &["flac"], MAX_SOUND_BYTES);
-    named(&FlacTrack, "flac", &["flac"], MAX_SOUND_BYTES);
+    named(&FlacTrack::default(), "flac", &["flac"], MAX_SOUND_BYTES);
     named(&Mp3, "mp3", &["mp3"], MAX_SOUND_BYTES);
-    named(&Mp3Track, "mp3", &["mp3"], MAX_SOUND_BYTES);
+    named(&Mp3Track::default(), "mp3", &["mp3"], MAX_SOUND_BYTES);
 }
 
 #[test]
@@ -133,9 +133,9 @@ fn each_codec_knows_its_magic_bytes_and_no_other() {
             JpegXl.sniff(bytes),
             JpegXlInfo.sniff(bytes),
             Flac.sniff(bytes),
-            FlacTrack.sniff(bytes),
+            FlacTrack::default().sniff(bytes),
             Mp3.sniff(bytes),
-            Mp3Track.sniff(bytes),
+            Mp3Track::default().sniff(bytes),
         ]
     };
     for (i, bytes) in files.iter().enumerate() {
@@ -275,15 +275,53 @@ fn broken_bytes_are_an_error_that_names_the_format() {
     );
 }
 
+/// A bare JPEG XL codestream, 512 × 256 px with every header default,
+/// whose one frame has five sections (its global LF, one LF group, its
+/// global HF and two groups) each saying 1,077,936,127 bytes, the most a
+/// section may (`4211712 + U(30)`), and none of them there. Their sum
+/// passes `u32::MAX` at the fourth: `jxl-frame` 0.13.3 adds them in a
+/// `usize`, which overflowed on wasm32 (ticket 2285).
+pub(crate) fn jpeg_xl_past_4_gib() -> Vec<u8> {
+    let headers = [
+        0xff, // the signature, 2 bytes
+        0x0a,
+        // A small size (1), 32 × 8 px tall (31 + 1), 2:1 wide (7); then
+        // metadata all default (1), its transform's too (1), and zeros to
+        // the byte.
+        0b1111_1111,
+        0b0000_0111,
+        // The frame's header all default (1), its table of contents in
+        // order (0), and zeros to the byte.
+        0b0000_0001,
+    ];
+    // Five sizes, each the fourth kind (3 in two bits) at its most (30
+    // bits of 1).
+    [&headers[..], &[0xff; 20]].concat()
+}
+
+#[test]
+fn a_jpeg_xl_whose_sections_add_past_4_gib_is_refused_on_every_target() {
+    let refused =
+        ["a.jxl: not a valid JPEG XL file: its frame's sections end past 4 GiB from its start"];
+    let bytes = &jpeg_xl_past_4_gib();
+    assert_eq!(shown(alone(&JpegXlInfo, "a.jxl", bytes)), refused);
+    assert_eq!(shown(alone(&JpegXl, "a.jxl", bytes)), refused);
+    let cx = DecodeCx::new();
+    let read = Formats::standard().decode::<Image>(&AssetPath::new("a.jxl"), bytes, &cx);
+    assert_eq!(shown(read), refused);
+}
+
 #[test]
 fn flac_reads_a_sounds_header_and_a_tracks_length() {
-    assert_eq!(alone(&Flac, "a.flac", FLAC), Ok(Sound::stereo(44_100)));
+    let sound = Sound::stereo(44_100).with_length_ms(Some(50));
+    assert_eq!(alone(&Flac, "a.flac", FLAC), Ok(sound));
+    assert_eq!(crate::audio::sound_length_ms("sfx/a.flac", FLAC), Some(50));
     let track = MusicTrack {
         channels: 2,
         sample_rate: 44_100,
         length_ms: 50,
     };
-    assert_eq!(alone(&FlacTrack, "a.flac", FLAC), Ok(track));
+    assert_eq!(alone(&FlacTrack::default(), "a.flac", FLAC), Ok(track));
     // STREAMINFO's body starts at byte 8: its sample rate is the 20 bits
     // from byte 18, then three of channels, five of bits a sample, and 36
     // of the sample count.
@@ -292,37 +330,47 @@ fn flac_reads_a_sounds_header_and_a_tracks_length() {
     fast[18..21].copy_from_slice(&rate.to_be_bytes()[1..]);
     let refused = ["a.flac: 48000 Hz; must be 44100 Hz"];
     assert_eq!(shown(alone(&Flac, "a.flac", &fast)), refused);
-    assert_eq!(shown(alone(&FlacTrack, "a.flac", &fast)), refused);
+    assert_eq!(
+        shown(alone(&FlacTrack::default(), "a.flac", &fast)),
+        refused
+    );
     // A count of 0 is unknown: a sound still, but no track.
     let mut unknown = FLAC.to_vec();
     unknown[21] &= 0xf0;
     unknown[22..26].fill(0);
     assert_eq!(alone(&Flac, "a.flac", &unknown), Ok(Sound::stereo(44_100)));
+    assert_eq!(crate::audio::sound_length_ms("a.flac", &unknown), None);
     assert_eq!(
-        shown(alone(&FlacTrack, "a.flac", &unknown)),
+        shown(alone(&FlacTrack::default(), "a.flac", &unknown)),
         ["a.flac: its length can't be read (its STREAMINFO has no sample count)"]
     );
 }
 
 #[test]
 fn mp3_reads_a_sounds_header_and_a_tracks_length_without_the_encoders_padding() {
-    assert_eq!(alone(&Mp3, "a.mp3", MP3), Ok(Sound::mono(44_100)));
+    let sound = Sound::mono(44_100).with_length_ms(Some(50));
+    assert_eq!(alone(&Mp3, "a.mp3", MP3), Ok(sound));
+    assert_eq!(crate::audio::sound_length_ms("sfx/a.mp3", MP3), Some(50));
     // 2,205 samples: the LAME tag's delay and padding are taken off.
     let track = MusicTrack {
         channels: 1,
         sample_rate: 44_100,
         length_ms: 50,
     };
-    assert_eq!(alone(&Mp3Track, "a.mp3", MP3), Ok(track));
+    assert_eq!(alone(&Mp3Track::default(), "a.mp3", MP3), Ok(track));
     // Without the tag, every frame is walked: three of 1,152 samples.
     let untagged = MusicTrack {
         length_ms: 78,
         ..track
     };
-    assert_eq!(alone(&Mp3, "a.mp3", MP3_UNTAGGED), Ok(Sound::mono(44_100)));
-    assert_eq!(alone(&Mp3Track, "a.mp3", MP3_UNTAGGED), Ok(untagged));
+    let sound = Sound::mono(44_100).with_length_ms(Some(78));
+    assert_eq!(alone(&Mp3, "a.mp3", MP3_UNTAGGED), Ok(sound));
     assert_eq!(
-        shown(alone(&Mp3Track, "a.mp3", b"\xff\xfb")),
+        alone(&Mp3Track::default(), "a.mp3", MP3_UNTAGGED),
+        Ok(untagged)
+    );
+    assert_eq!(
+        shown(alone(&Mp3Track::default(), "a.mp3", b"\xff\xfb")),
         ["a.mp3: not an MP3 file"]
     );
 }
@@ -342,11 +390,11 @@ fn the_standard_registry_knows_every_codec_by_its_magic_bytes() {
     let file = AssetPath::new("a.ogg");
     assert_eq!(
         formats.decode::<Sound>(&file, FLAC, &cx),
-        Ok(Sound::stereo(44_100))
+        Ok(Sound::stereo(44_100).with_length_ms(Some(50)))
     );
     assert_eq!(
         formats.decode::<Sound>(&file, MP3, &cx),
-        Ok(Sound::mono(44_100))
+        Ok(Sound::mono(44_100).with_length_ms(Some(50)))
     );
 }
 

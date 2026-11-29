@@ -1,11 +1,12 @@
 ---
 id: "2726"
-title: "Parked: Example and template: a short visual novel with three endings"
+title: "Example and template: a short visual novel with three endings"
 type: feature
 milestone: "Engine: visual novels"
+tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: blocked
+status: todo
 blocked_by: ["2724", "2725", "2501", "2004"]
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 2726 — Example and template: a short visual novel
 
-> **Parked** (Nick, 2026-10-18: "make tickets parked for after visions of shuyi launches for all of these"): after Visions of Shuyi launches, which is later than the MVP in `docs/ROADMAP.md`. Nobody starts it until Nick unparks it. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): genre packs moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 
@@ -83,9 +84,8 @@ None.
     background, `vn.ron`, and keymap layouts;
   - a game made with it builds, and its test plays the starter scene to
     its end;
-  - if 2502 is done, `shuyi new demo --kind visual-novel` makes it. If
-    not, `shuyi new demo --set kind=visual-novel` does, and 2502 adds
-    the flag.
+  - **from 2502 (done):** `shuyi new demo --kind visual-novel
+    --no-input` makes it; the guide and CI name `--kind`.
 - **The direction guide** `docs/guides/visual-novel.md`, in full and in
   2004's order:
   - which template starts it (the part above);

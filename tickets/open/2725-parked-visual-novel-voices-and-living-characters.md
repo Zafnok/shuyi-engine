@@ -1,11 +1,12 @@
 ---
 id: "2725"
-title: "Parked: Visual novel voices and living characters: a voice per line id, mouths that move with it, and eyes that blink"
+title: "Visual novel voices and living characters: a voice per line id, mouths that move with it, and eyes that blink"
 type: feature
 milestone: "Engine: visual novels"
+tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: blocked
+status: todo
 blocked_by: ["2722", "2723", "2231", "2342", "2226", "2344", "2210"]
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 2725 — Voices, moving mouths and blinking eyes
 
-> **Parked** (Nick, 2026-10-18: "make tickets parked for after visions of shuyi launches for all of these"): after Visions of Shuyi launches, which is later than the MVP in `docs/ROADMAP.md`. Nobody starts it until Nick unparks it. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): genre packs moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 
@@ -69,13 +70,11 @@ None.
     the one in use at run time, not `VoiceFiles::lang` fixed at build
     time, falling back along its chain (2226's `Lang::chain`: `pt-BR`,
     then `pt`, then the game's source language). The clips stay in
-    that folder beside the game, not in a pack's `files/` (2349's
+    that folder beside the game, not in a pack's `files/` (2278's
     `localized_path`);
-  - **Either order with 2349:** if it is done, the language in use is
-    the player's pick (`Settings::language`, through `Ctx::lang`), so
-    a voice follows the options row; if not, it is `Ctx::lang` as the
-    game sets it, and 2349 has nothing to do here (its Out leaves
-    voices per language to this ticket);
+  - **From 2349 (done):** the language in use is the player's pick
+    (`Settings::language`, through `Ctx::lang`), so a voice follows the
+    options row;
   - the `voice <line id>` direction (2721) overrides it, to reuse
     another line's voice;
   - a line with no voice is fine and plays silent;
@@ -166,6 +165,11 @@ None.
   by its line id, moves the witness's mouth, and stops the voice when
   the statement changes, on press and on present, as the story's screen
   does (fake audio test); if not, nothing to do (2730 does it).
+- **Either order with 3252** (auto-advance that waits for a voice clip,
+  from the game's sweep game#1397): if 3252 is done, "auto waits for
+  the voice" uses 3252's `auto::VoiceClip` (a clip never heard waited
+  for a moment, then counted as ended); if not, nothing to do (3252
+  builds it for this ticket to use).
 
 **Out (do not do):**
 - lip sync from phonemes, and any analysis at run time;

@@ -1,11 +1,12 @@
 ---
 id: "2317"
-title: "Parked: Collision bounds in the debug view: solid tiles, boxes, triggers and what each mover hit"
+title: "Collision bounds in the debug view: solid tiles, boxes, triggers and what each mover hit"
 type: feature
 milestone: "Engine: real time"
+tier: 2
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
-status: blocked
+status: todo
 blocked_by: ["2315", "1122"]
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 2317 — Collision bounds in the debug view
 
-> **Parked** (Nick, 2026-10-14: "document the parked (i.e. after MVP/parity) tickets for networking, styles for later"): a follow-up of the parked collision kit (1122), so it starts after 1122 is unparked and done, and after the debug view (2315). Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): real-time core moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 

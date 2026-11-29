@@ -6,25 +6,20 @@ use std::fs;
 use std::path::Path;
 
 use game::stages::top_down_grid::{
-    AREA, GLYPHS, Piece, StageRecord, StageScreen, Tools, crash_record,
+    AREA, GLYPHS, MAP, Piece, StageRecord, StageScreen, Tools, crash_record, prove_stage,
 };
-use rules::{Command, Outcome, Stage};
-use shuyi::core::{Dir, Pos, TurnRules};
-use shuyi::platform::harness::Harness;
+use rules::{Command, Feature, Outcome, Stage};
+use shuyi::core::prelude::{Dir, Limits, Pos, TerrainId, TurnRules};
+use shuyi::prelude::grid::{GRID, GridMap, GridSkin};
+use shuyi::prelude::test::Harness;
+use shuyi::prelude::text::TextRole;
 use shuyi::prelude::{Cell, GlyphBuffer, Rgb, Screen};
 use shuyi::ui::frame::GizmoShape;
 use shuyi::ui::frame::color::KEY;
-use shuyi::ui::grid::GridSkin;
-use shuyi::ui::grid::debug::GRID;
-use shuyi::ui::text::TextRole;
-use shuyi_cli::GameTools;
-use shuyi_cli::contract::check::{CheckInput, check, targets};
-use shuyi_cli::contract::import::{ImportInput, import};
-use shuyi_cli::contract::playtest::{PlaytestInput, playtest};
-use shuyi_cli::contract::replay::{ReplayInput, replay};
-use shuyi_cli::contract::run::{RunInput, keys, run, scene};
-use shuyi_cli::contract::target::engine_profiles;
-use shuyi_cli::project::Project;
+use shuyi_cli::prelude::{
+    CheckInput, GameTools, ImportInput, PlaytestInput, Project, ReplayInput, RunInput, check,
+    engine_profiles, import, keys, playtest, replay, run, scene, targets,
+};
 
 /// The game's tools.
 fn tools() -> Tools {
@@ -93,6 +88,67 @@ fn a_stage_plays_to_its_end_and_confirm_starts_the_next() {
     assert!(h.quit_requested());
 }
 
+/// The centre pixel of `tile` on the stage `h` shows, in the glyph skin.
+fn tile_centre(h: &Harness<game::Data>, tile: Pos) -> (i32, i32) {
+    let scene = stage(h).scene(StageScreen::view_tiles());
+    let px = GridSkin::<Piece>::tile_px(&GLYPHS, &scene, AREA, tile);
+    let px = px.unwrap_or_else(|| panic!("{tile:?} isn't shown"));
+    (px.x + px.w / 2, px.y + px.h / 2)
+}
+
+/// Clicks the tile a step `dir` from your piece.
+fn click_step(h: &mut Harness<game::Data>, dir: Dir) {
+    let tile = stage(h).stage.hero().step(dir);
+    let (x, y) = tile_centre(h, tile);
+    h.click(x, y);
+}
+
+#[test]
+fn a_stage_played_by_clicks_gives_the_commands_and_the_state_of_keys() {
+    let (mut keys, mut clicks) = (on_stage(5), on_stage(5));
+    for _ in 0..500 {
+        let screen = stage(&keys);
+        if screen.stage.outcome().is_some() {
+            break;
+        }
+        let Command::Step(dir) = screen.stage.legal_commands()[0];
+        keys.keys(key(dir));
+        click_step(&mut clicks, dir);
+        assert_eq!(stage(&clicks).commands, stage(&keys).commands);
+    }
+    assert!(
+        stage(&keys).stage.outcome().is_some(),
+        "no end in 500 steps"
+    );
+    assert_eq!(stage(&clicks).stage, stage(&keys).stage);
+    // Once it is over, a click on the map starts the next stage.
+    let (x, y) = tile_centre(&clicks, stage(&clicks).stage.hero());
+    clicks.click(x, y);
+    assert_eq!(stage(&clicks).seed, 6);
+    let found = &stage(&clicks).commands;
+    assert!(found.is_empty(), "{found:?}");
+}
+
+#[test]
+fn a_click_off_the_tiles_beside_your_piece_and_hover_do_nothing() {
+    let mut h = on_stage(0);
+    let hero = stage(&h).stage.hero();
+    // Your own tile, and a tile two steps off.
+    for tile in [hero, Pos::new(hero.x + 2, hero.y)] {
+        let (x, y) = tile_centre(&h, tile);
+        h.click(x, y);
+    }
+    // A press on one tile and a release on the one beside your piece.
+    let (x, y) = tile_centre(&h, hero);
+    let (to_x, to_y) = tile_centre(&h, hero.step(Dir::Right));
+    h.point(x, y);
+    h.frame(&[shuyi::ui::RawInputEvent::PointerDown], 0.016);
+    h.point(to_x, to_y);
+    h.frame(&[shuyi::ui::RawInputEvent::PointerUp], 0.016);
+    assert!(stage(&h).commands.is_empty(), "{:?}", stage(&h).commands);
+    assert_eq!(stage(&h).stage.hero(), hero);
+}
+
 #[test]
 fn the_stages_help_line_paints_its_keys_in_the_palettes_key_colour() {
     let h = on_stage(0);
@@ -122,6 +178,60 @@ fn the_stages_help_line_paints_its_keys_in_the_palettes_key_colour() {
 fn check_finds_no_error_in_the_files() {
     let answer = check(&tools(), &CheckInput::default());
     assert!(answer.ok, "{answer:?}");
+}
+
+/// The map of `rows` (`@` your piece, `&` the wanderer, `>` the goal).
+fn map_of(rows: &[&str]) -> GridMap<TerrainId, Feature> {
+    let mut features = Vec::new();
+    let mut tiles = String::new();
+    for (y, row) in rows.iter().enumerate() {
+        for (x, c) in row.chars().enumerate() {
+            match c {
+                '@' => features.push(format!("({x}, {y}): Hero")),
+                '&' => features.push(format!("({x}, {y}): Wanderer")),
+                _ => {}
+            }
+            tiles.push(if matches!(c, '@' | '&') { '.' } else { c });
+        }
+        tiles.push('\n');
+    }
+    let mut source = String::from(
+        "(name: \"t\", legend: { '.': \"floor\", '#': \"wall\", '>': \"goal\" }, features: { ",
+    );
+    source.push_str(&features.join(", "));
+    source.push_str(" })\n---\n");
+    source.push_str(&tiles);
+    rules::parse_map("t.map", &source).unwrap_or_else(|e| panic!("{e:?}"))
+}
+
+#[test]
+fn the_shipped_stage_is_proved_winnable() {
+    let map = rules::parse_map(MAP, include_str!("../files/stage.map")).unwrap();
+    assert_eq!(prove_stage(&map, Limits::default()), Ok(Vec::new()));
+}
+
+#[test]
+fn a_piece_walled_in_alone_can_never_win() {
+    let map = map_of(&["#######", "#@#..>#", "###.&.#", "#######"]);
+    let errors = prove_stage(&map, Limits::default()).unwrap();
+    assert_eq!(errors.len(), 1, "{errors:?}");
+    assert_eq!(errors[0].file, MAP);
+    assert_eq!(
+        errors[0].message,
+        "the stage can't be won on seed 0: every line among 1 states was tried"
+    );
+}
+
+#[test]
+fn a_goal_walled_off_from_a_walking_piece_is_not_proved() {
+    let map = map_of(&["########", "#@..#.>#", "#...#&.#", "########"]);
+    let errors = prove_stage(&map, Limits::default().with_states(200)).unwrap();
+    assert_eq!(errors.len(), 1, "{errors:?}");
+    assert_eq!(errors[0].file, MAP);
+    assert_eq!(
+        errors[0].message,
+        "the stage isn't proved winnable on seed 0: the search stopped at 200 states"
+    );
 }
 
 #[test]

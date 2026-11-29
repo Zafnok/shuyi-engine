@@ -37,6 +37,9 @@ words, not the whole title: no tracked path may be over 150 characters
 | `33xx` | Export targets, continued: `30xx` filled up on 2026-11-08, so new tickets of that area start here |
 | `34xx` | Tools and AI support, continued: `25xx` filled up on 2026-11-14, so new tickets of that area start here |
 | `35xx` | Repository and foundation, continued: `20xx` filled up on 2026-11-17, so new tickets of that area start here |
+| `36xx` | Game styles and examples, continued: `27xx` filled up on 2026-11-28, so new tickets of that area start here |
+| `37xx` | Tools and AI support, continued: `34xx` filled up on 2026-11-28, so new tickets of that area start here |
+| `38xx` | Assets and formats, continued: `22xx` filled up on 2026-11-28, so new tickets of that area start here |
 
 Any other four-digit id in a ticket's text is the **game repository's**
 ticket (`github.com/Zafnok/visions-of-shuyi/tree/main/tickets`): for
@@ -78,6 +81,7 @@ id: "2201"
 title: Short imperative title
 type: feature        # feature | infra | decision | bug | research
 milestone: MVP       # MVP | After MVP | Parked: styles | Parked: networking | Parked: 3D | …
+tier: 1              # 0 | 1 | 2 | 3: the tiers below
 model: opus-5.5 / gpt-6.1-sol # choose one complete pair above
 effort: high         # low | medium | high | xhigh | max
 status: todo         # todo | in-progress | blocked | done
@@ -86,6 +90,23 @@ nick_input: none     # none | decision | setup | sign-off
 completed:           # YYYY-MM-DD when done
 ---
 ```
+
+## Tiers
+
+Nick set four tiers on 2026-11-28 ([`docs/decisions.md`](../docs/decisions.md),
+*the tiers*). A ticket's `tier` says which it serves:
+
+| Tier | What |
+| ---- | ---- |
+| `0` | It affects Visions of Shuyi: the game needs it, or it changes what the game gets |
+| `1` | The MVP: the first release (2005) waits for it |
+| `2` | Parity with the other engines, agentic and mainstream: what keeps Shuyi from being the first choice. 3D and the genre packs are here |
+| `3` | Past parity: the one-pane studio's overhaul (the north star in `docs/ROADMAP.md`) and the consoles |
+
+A lower tier comes first. These are the work's tiers, not the export
+targets' tiers of 2026-11-08 (3338). The tickets written or unparked on
+2026-11-28 have a tier. 3563 gives one to every other open ticket and makes the
+ticket lint require it.
 
 ## Breaking changes
 
@@ -149,9 +170,10 @@ CI reads the ticket a PR is for from its **title** first, then its branch
 
 | Title | The PR | What CI checks |
 | ----- | ------ | -------------- |
-| `[NNNN] …` | ticket NNNN's work | NNNN is in `done/`; its `Breaking:` and `Book:` lines |
+| `[NNNN] …` | ticket NNNN's work | NNNN is in `done/`; its `Follow-ups:`, `Breaking:` and `Book:` lines, and a bug's `Guard:` line |
 | `Ticket NNNN: …`, `Tickets NNNN, MMMM and KKKK: …` (a range `NNNN-MMMM` too) | writes or edits tickets only | it changes only `tickets/`, `docs/ROADMAP.md` and `docs/decisions.md`, and each named ticket is in `open/` |
 | `Game NNNN: …` | a game ticket's small change (the `write-ticket` skill) | it neither breaks nor adds to the public API |
+| `Post: …` | a post for the website's News, by hand or with the `write-post` skill (ticket 2805) | it changes only `site/content/news/` and `THIRD_PARTY_ASSETS.md` |
 | `sonar(…)`, `[advisory #N] …`, `engine-pin…`, a `dependabot/` branch | the bots' and the Sonar batches' | as before: a break fails |
 
 The branch may be anything: a desktop worktree's `claude/<slug>-<hex>`

@@ -10,12 +10,19 @@
 //! `--verdict`, it writes what the change did in one word (ticket 2030), for
 //! CI's `api:` label on the PR. With `--pr-branch` too, a change to the
 //! public API that changes no file of the book needs a `Book:` line in the
-//! PR's ticket (ticket 2815). A change to the contract's `VERSION`
-//! raises it by exactly one over the base's ([`contract`], ticket 2052).
+//! PR's ticket (ticket 2815). A change to the contract's schemas that
+//! breaks a client raises its `VERSION` by exactly one over the base's,
+//! and any other leaves it ([`contract`], ticket 2052, ADR-0151); each such
+//! break is a finding of `shuyi-cli`, and needs its `Breaking:` line.
 //! A head's listing line that names an outside crate [`OUTSIDE_CRATES`]
 //! doesn't allow in its crate fails the run (ADR-0119, ticket 2089): any
 //! crate its normal dependencies reach, not through an engine crate
-//! ([`reached_outside`], ticket 2090).
+//! ([`reached_outside`], ticket 2090). A constructor of a head's
+//! `#[non_exhaustive]` type that takes two neighbouring numbers, and that
+//! [`constructors::FILE`] doesn't list, fails it too ([`constructors`],
+//! ticket 3503, ADR-0151), and so does a head's exhaustive `pub struct` or
+//! `pub enum` that [`exhaustive::FILE`] doesn't list with its kind
+//! ([`exhaustive`], ticket 2096, ADR-0039).
 //!
 //! **What is checked** (tickets 2040 and 2041) is one configuration per
 //! crate, on the host, in a debug build, the same in both tools: each crate
@@ -51,8 +58,9 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use crate::contract;
+use crate::docs_rules::{waived, ways};
 use crate::layers::is_engine;
-use crate::tickets::{Pr, PrKind, book_lines, breaking_lines};
+use crate::tickets::{Pr, PrKind, breaking_lines};
 
 /// The features a crate's public API is checked with. There is no "each
 /// tool's own default": the listing's (the default features) and the semver
@@ -68,7 +76,7 @@ pub enum Features {
 impl Features {
     /// What `cargo-public-api` is given, in a workspace whose manifest of the
     /// crate has the features `declared`.
-    fn listing_args(self, declared: &HashSet<String>) -> Vec<&'static str> {
+    pub fn listing_args(self, declared: &HashSet<String>) -> Vec<&'static str> {
         self.args("--no-default-features", |name| declared.contains(name))
     }
 
@@ -128,6 +136,10 @@ pub const API_CRATES: &[ApiCrate] = &[
             "jpeg-xl",
             "flac",
             "mp3",
+            "sfx",
+            "corners",
+            "parts",
+            "fuzz",
         ]),
     },
     ApiCrate {
@@ -140,6 +152,7 @@ pub const API_CRATES: &[ApiCrate] = &[
             "raster",
             "toy",
             "schema",
+            "parts",
         ]),
     },
     ApiCrate {
@@ -150,15 +163,15 @@ pub const API_CRATES: &[ApiCrate] = &[
     // which is what the semver check's own choice comes to without it.
     ApiCrate {
         name: "shuyi-app",
-        features: Features::Only(&["link", "capture", "sound-probe"]),
+        features: Features::Only(&["link", "capture", "sound-probe", "system-languages"]),
     },
     ApiCrate {
         name: "shuyi-cli",
-        features: Features::Only(&["toy", "jis"]),
+        features: Features::Only(&["toy", "jis", "corners"]),
     },
     ApiCrate {
         name: "shuyi",
-        features: Features::Only(&["std", "app", "schema", "script"]),
+        features: Features::Only(&["std", "app", "schema", "script", "net", "system-languages"]),
     },
     ApiCrate {
         name: "shuyi-sound",
@@ -191,6 +204,12 @@ pub const API_CRATES: &[ApiCrate] = &[
     ApiCrate {
         name: "shuyi-script",
         features: Features::Only(&[]),
+    },
+    // The transport, the in-memory network and the rooms (ADR-0155), with
+    // `testing`'s room game, which other crates' tests build on.
+    ApiCrate {
+        name: "shuyi-net",
+        features: Features::Only(&["testing"]),
     },
 ];
 
@@ -400,6 +419,11 @@ pub struct CrateApi {
     pub outside: Vec<(String, String)>,
     /// Why no semver check ran on it, for a crate of [`UNCHECKED`].
     pub unchecked: Option<&'static str>,
+    /// The head's constructors of its `#[non_exhaustive]` types (ticket 3503).
+    pub constructors: Vec<constructors::Constructor>,
+    /// The head's structs and enums, and whether each is `#[non_exhaustive]`
+    /// (ticket 2096).
+    pub types: Vec<exhaustive::Type>,
 }
 
 impl CrateApi {
@@ -430,6 +454,8 @@ impl CrateApi {
             findings,
             outside: Vec::new(),
             unchecked: None,
+            constructors: constructors::constructors(head),
+            types: exhaustive::types(head),
         }
     }
 
@@ -485,6 +511,10 @@ pub fn verdict(crates: &[CrateApi]) -> Label {
     }
 }
 
+/// The crate whose release a break of the contract's schemas is
+/// (ADR-0151 §3).
+const CONTRACT_CRATE: &str = "shuyi-cli";
+
 /// What `cargo xtask api` found: the summary (empty when it couldn't
 /// compare), the label (none when it couldn't compare), the errors that
 /// fail it and the warnings that don't.
@@ -508,9 +538,10 @@ pub fn run(root: &Path, options: &Options, runner: &dyn Runner) -> Outcome {
     }
     let compared = base_revision(root, options, runner).and_then(|base| {
         let contract = contract::check(root, &base, runner);
-        compare(root, &base, runner).map(|crates| (base, crates, contract))
+        let base_listed = base_file(root, &base, exhaustive::FILE, runner);
+        compare(root, &base, runner).map(|crates| (base, crates, contract, base_listed))
     });
-    let (base, crates, contract) = match compared {
+    let (base, mut crates, contract, base_listed) = match compared {
         Ok(compared) => compared,
         Err(error) => {
             return Outcome {
@@ -519,6 +550,14 @@ pub fn run(root: &Path, options: &Options, runner: &dyn Runner) -> Outcome {
             };
         }
     };
+    if !contract.breaks.is_empty()
+        && let Some(cli) = crates.iter_mut().find(|c| c.name == CONTRACT_CRATE)
+    {
+        cli.findings.push(Finding {
+            lint: "contract_schema_break".to_owned(),
+            items: contract.breaks.clone(),
+        });
+    }
     let warnings = lost_lines(&crates);
     let pr = options.pr_branch.as_deref().map(|branch| Pr {
         branch,
@@ -537,10 +576,19 @@ pub fn run(root: &Path, options: &Options, runner: &dyn Runner) -> Outcome {
             _ => None,
         })
         .collect();
-    errors.extend(contract.err());
+    errors.extend(contract.error);
     errors.extend(crates.iter().filter_map(outside_error));
+    let allowed = fs::read_to_string(root.join(constructors::FILE)).ok();
+    let problems = constructors::check(allowed.as_deref(), &crates);
+    errors.extend(constructors::error(&problems));
+    let listed = fs::read_to_string(root.join(exhaustive::FILE)).ok();
+    let unlisted = exhaustive::check(listed.as_deref(), base_listed.as_deref(), &crates);
+    errors.extend(exhaustive::error(&unlisted));
+    let mut summary = summary(&base, &crates, &warnings, verdict.as_ref(), book.as_ref());
+    summary.push_str(&constructors::section(&problems));
+    summary.push_str(&exhaustive::section(&unlisted));
     Outcome {
-        summary: summary(&base, &crates, &warnings, verdict.as_ref(), book.as_ref()),
+        summary,
         label: Some(self::verdict(&crates)),
         errors,
         warnings,
@@ -941,9 +989,21 @@ pub fn reached_outside(metadata: &serde_json::Value) -> HashMap<String, Vec<Stri
         .collect()
 }
 
+/// The features each package's manifest in the workspace in `dir` has, by
+/// name (`cargo xtask api-text`, ticket 3413).
+pub fn declared_features(
+    dir: &Path,
+    runner: &dyn Runner,
+) -> Result<HashMap<String, HashSet<String>>, String> {
+    Ok(packages(dir, runner)?
+        .into_iter()
+        .map(|(name, package)| (name, package.features))
+        .collect())
+}
+
 /// `krate`'s public items in the workspace in `dir`, whose manifest of it has
 /// the features `declared`, one per line.
-fn listing(
+pub fn listing(
     dir: &Path,
     krate: &ApiCrate,
     declared: &HashSet<String>,
@@ -1148,6 +1208,17 @@ pub fn rule(crates: &[CrateApi], pr: &Pr, done_ticket: &dyn Fn(&str) -> Option<S
     ))
 }
 
+/// The text of `file` at the revision `base`, or `None` when it has no such
+/// file (or git can't read it).
+fn base_file(root: &Path, base: &str, file: &str, runner: &dyn Runner) -> Option<String> {
+    let spec = format!("{base}:{file}");
+    runner
+        .run(root, "git", &["show", &spec])
+        .ok()
+        .filter(|ran| ran.ok)
+        .map(|ran| ran.stdout)
+}
+
 /// The files the head changed from `base`, the working tree's included.
 fn changed_files(root: &Path, base: &str, runner: &dyn Runner) -> Result<Vec<String>, String> {
     let ran = run_ok(runner, root, "git", &["diff", "--name-only", base])?;
@@ -1164,7 +1235,8 @@ fn changed_files(root: &Path, base: &str, runner: &dyn Runner) -> Result<Vec<Str
 /// diff or a semver finding) that changes no file under [`BOOK_DIRS`] needs
 /// a `Book:` line in the done ticket of `pr`, saying why the book needs no
 /// change. A PR for no ticket's work of this repository is skipped: a break
-/// there already fails [`rule`]. `changed` is the files the PR changed;
+/// there already fails [`rule`]. Its words and its reading of the line are
+/// `cargo xtask docs-rules`' ([`ways`], [`waived`], ticket 3534). `changed` is the files the PR changed;
 /// `done_ticket` reads a ticket in `tickets/done/` by id.
 pub fn book_rule(
     crates: &[CrateApi],
@@ -1201,24 +1273,11 @@ pub fn book_rule(
         .filter(|c| !c.removed.is_empty() || !c.added.is_empty() || !c.findings.is_empty())
         .map(|c| c.name.as_str())
         .collect();
-    let ways = format!(
-        "The public API of {} changed, and no file under {} did. Either change the \
-         chapter the docs map (docs/README.md) names for it, or say why the book \
-         needs no change in a line of the ticket's `## Completion notes`, as:\n\n    \
-         Book: none, <why>",
-        changed_crates.join(", "),
-        BOOK_DIRS.join(" or ")
-    );
-    let Some(body) = done_ticket(id) else {
-        return Verdict::Fail(format!(
-            "ticket {id} is not in tickets/done/, so it has no `Book:` line.\n{ways}"
-        ));
-    };
-    match book_lines(&body).first() {
-        Some(line) => Verdict::Pass(format!("ticket {id}'s notes say: {line}")),
-        None => Verdict::Fail(format!(
-            "ticket {id}'s `## Completion notes` have no `Book:` line.\n{ways}"
-        )),
+    let what = format!("The public API of {}", changed_crates.join(", "));
+    let ways = ways(&what, BOOK_DIRS, "the book", "the chapter", "Book:");
+    match waived(id, done_ticket(id).as_deref(), "Book:", &ways) {
+        Ok(said) => Verdict::Pass(said),
+        Err(why) => Verdict::Fail(why),
     }
 }
 
@@ -1416,6 +1475,9 @@ fn done_ticket(root: &Path, id: &str) -> Option<String> {
         })
         .and_then(|entry| fs::read_to_string(entry.path()).ok())
 }
+
+pub mod constructors;
+pub mod exhaustive;
 
 #[cfg(test)]
 mod tests;

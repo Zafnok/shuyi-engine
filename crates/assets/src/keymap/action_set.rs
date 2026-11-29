@@ -1,4 +1,4 @@
-//! What a game's input actions are to the input mechanism (ticket 1106):
+//! What a game's input actions are to the input mechanism:
 //! [`ActionSet`], implemented by the game's own action enum, and
 //! [`UiAction`], the few actions the generic widgets and screens react to.
 //! `UiAction` is an action set too, ready-made for a game that plays with
@@ -32,21 +32,106 @@ pub enum UiAction {
     Cancel,
     /// Open the developer's debug screens.
     Debug,
+    /// Pause the running game, or let it run again: the debug view's
+    /// pause (ADR-0153). Only with debug tools on.
+    DebugPause,
+    /// While the game is paused, run one update of it: the debug view's
+    /// step (ADR-0153). Only with debug tools on.
+    DebugStep,
 }
 
-/// Everything a player can ask for in one game: the game's action enum.
+impl UiAction {
+    /// Whether it is one of the developer's debug actions ([`Debug`],
+    /// [`DebugPause`], [`DebugStep`]): none is in a game's play, and no
+    /// player can rebind one.
+    ///
+    /// [`Debug`]: Self::Debug
+    /// [`DebugPause`]: Self::DebugPause
+    /// [`DebugStep`]: Self::DebugStep
+    pub fn is_debug(self) -> bool {
+        matches!(self, Self::Debug | Self::DebugPause | Self::DebugStep)
+    }
+}
+
+/// The input map: everything a player can ask for in one game, the game's
+/// action enum.
 /// The keymap file, the keymap, held keys and repeat, the player's saved
 /// bindings and help text are all built on it, never on one game's
 /// actions.
+///
+/// # Example
+///
+/// A game's actions: two moves that repeat while held, and a jump and a
+/// back that the engine's menus take for their confirm and cancel.
+///
+/// ```
+/// use shuyi_assets::keymap::{ActionSet, Chord, UiAction};
+///
+/// #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
+/// enum Action {
+///     Up,
+///     Down,
+///     Jump,
+///     Back,
+/// }
+///
+/// impl ActionSet for Action {
+///     type Group = ();
+///     const ALL: &[Self] = &[Self::Up, Self::Down, Self::Jump, Self::Back];
+///
+///     fn name(self) -> &'static str {
+///         match self {
+///             Self::Up => "Up",
+///             Self::Down => "Down",
+///             Self::Jump => "Jump",
+///             Self::Back => "Back",
+///         }
+///     }
+///     fn is_repeatable(self) -> bool {
+///         matches!(self, Self::Up | Self::Down)
+///     }
+///     fn is_required(self) -> bool {
+///         true
+///     }
+///     fn is_rebindable(self) -> bool {
+///         true
+///     }
+///     fn group(self) {}
+///     fn ui(self) -> Option<UiAction> {
+///         Some(match self {
+///             Self::Up => UiAction::Up,
+///             Self::Down => UiAction::Down,
+///             Self::Jump => UiAction::Confirm,
+///             Self::Back => UiAction::Cancel,
+///         })
+///     }
+///     fn fixed_keys() -> &'static [(Chord, Self)] {
+///         &[]
+///     }
+/// }
+///
+/// // The keymap file names each action; a menu reads Back as its cancel.
+/// assert_eq!(Action::from_name("Jump"), Some(Action::Jump));
+/// assert_eq!(Action::for_ui(UiAction::Cancel), Some(Action::Back));
+/// ```
+#[diagnostic::on_unimplemented(
+    message = "`{Self}` is not a set of actions: it doesn't implement `ActionSet`",
+    label = "write `impl ActionSet for {Self}`, or use the engine's `UiAction`",
+    note = "an action set is an enum of the game's actions, deriving `Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug`, which lists them in `ALL` and names each for the keymap file",
+    note = "the book's chapter: https://zafnok.github.io/shuyi-engine/learn/book/actions/"
+)]
+#[doc(alias = "InputMap")]
+#[doc(alias = "ButtonInput")]
+#[doc(alias = "InputAction")]
 pub trait ActionSet: Copy + Ord + Eq + Hash + Debug + 'static {
     /// Which actions may share a key or button: a key is on at most one
-    /// action of each group (game ADR-0068). `()` for a game where no two
+    /// action of each group. `()` for a game where no two
     /// actions share one.
     type Group: Copy + Ord + Eq + Debug;
 
     /// Every action, in the order the game lists them (the order a repair
     /// of the saved bindings keeps the first of two claims in).
-    const ALL: &'static [Self];
+    const ALL: &[Self];
 
     /// The name used in keymap files and the saved bindings.
     fn name(self) -> &'static str;
@@ -99,7 +184,7 @@ impl ActionSet for UiAction {
     /// No two actions share a key.
     type Group = ();
 
-    const ALL: &'static [Self] = &[
+    const ALL: &[Self] = &[
         Self::Up,
         Self::Down,
         Self::Left,
@@ -117,6 +202,8 @@ impl ActionSet for UiAction {
             Self::Confirm => "Confirm",
             Self::Cancel => "Cancel",
             Self::Debug => "Debug",
+            Self::DebugPause => "DebugPause",
+            Self::DebugStep => "DebugStep",
         }
     }
 
@@ -127,11 +214,11 @@ impl ActionSet for UiAction {
 
     /// The six must keep a key: the game can't be played without one.
     fn is_required(self) -> bool {
-        self != Self::Debug
+        !self.is_debug()
     }
 
     fn is_rebindable(self) -> bool {
-        self != Self::Debug
+        !self.is_debug()
     }
 
     fn group(self) {}
@@ -213,6 +300,17 @@ mod tests {
         assert_eq!(UiAction::for_ui(UiAction::Debug), None);
         assert!(!UiAction::Debug.is_required() && !UiAction::Debug.is_rebindable());
         assert!(!UiAction::Debug.is_repeatable());
+        for (action, name) in [
+            (UiAction::DebugPause, "DebugPause"),
+            (UiAction::DebugStep, "DebugStep"),
+        ] {
+            assert_eq!(action.name(), name);
+            assert_eq!(UiAction::from_name(name), None, "not in ALL");
+            assert_eq!(action.ui(), Some(action));
+            assert!(action.is_debug() && !action.is_required() && !action.is_rebindable());
+            assert!(!action.is_repeatable());
+        }
+        assert!(!UiAction::ALL.iter().any(|a| a.is_debug()));
         assert_eq!(
             UiAction::fixed_keys(),
             [(Chord::plain(Key::Escape), UiAction::Cancel)]

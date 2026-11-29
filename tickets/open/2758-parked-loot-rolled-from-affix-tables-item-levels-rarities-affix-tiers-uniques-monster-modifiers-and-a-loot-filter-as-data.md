@@ -1,11 +1,12 @@
 ---
 id: "2758"
-title: "Parked: Loot rolled from affix tables: item levels, rarities, affix tiers, uniques, monster modifiers, and a loot filter as data"
+title: "Loot rolled from affix tables: item levels, rarities, affix tiers, uniques, monster modifiers, and a loot filter as data"
 type: feature
 milestone: "Engine: action RPGs"
+tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: blocked
+status: todo
 blocked_by: ["2746", "2114"]
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 2758 — Loot rolled from affix tables
 
-> **Parked** (Nick, 2026-10-22: "I also want support for roguelikes, and Diablo-likes"): like the other kinds of game, this waits until after Visions of Shuyi launches. Nobody starts it until Nick unparks it. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): genre packs moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 

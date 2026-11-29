@@ -37,7 +37,9 @@ fn a_pcm16_wav_is_its_44_byte_header_then_its_samples() {
     assert_eq!(samples(&stereo), [3, 4, 5, 6]);
     // What the engine's own WAV format reads.
     let played = pcm16_wav(2, 44_100, &[3, 4]);
-    assert_eq!(read(&Wav, "a.wav", &played), Sound::stereo(44_100));
+    // One frame: 0 ms, to the nearest.
+    let one_frame = Sound::stereo(44_100).with_length_ms(Some(0));
+    assert_eq!(read(&Wav, "a.wav", &played), one_frame);
     assert_eq!(wav_format(&stereo), Some((2, 48_000)));
     assert_eq!(pcm16_wav(1, 44_100, &[]).len(), HEADER);
 }
@@ -147,11 +149,11 @@ fn a_tracks_length_is_read_by_its_format() {
         Some(2000)
     );
     assert_eq!(track_length_ms("a.ogg", FLAC), None);
-    let flac = read(&FlacTrack, "a.flac", FLAC).length_ms;
+    let flac = read(&FlacTrack::default(), "a.flac", FLAC).length_ms;
     assert_eq!(flac, 50);
     assert_eq!(track_length_ms("music/a.flac", FLAC), Some(flac));
     for mp3 in [MP3, MP3_UNTAGGED] {
-        let length = read(&Mp3Track, "a.mp3", mp3).length_ms;
+        let length = read(&Mp3Track::default(), "a.mp3", mp3).length_ms;
         assert_eq!(track_length_ms("a.mp3", mp3), Some(length));
     }
     assert_eq!(track_length_ms("a.mp3", b"junk"), None);
@@ -223,4 +225,22 @@ proptest! {
             }
         }
     }
+}
+
+#[test]
+fn a_sound_effect_without_its_reader_is_told_to_turn_on_the_feature() {
+    let text = b"(wave: Sine, hz: 440, hold_ms: 10, fade_ms: 0, volume: 50)";
+    assert_eq!(
+        sfx_problem(text, None).as_deref(),
+        Some("a .sfx.ron sound needs the sfx feature of shuyi-assets")
+    );
+    // Its WAV, though, is checked as a WAV with or without it.
+    assert_eq!(sfx_problem(&wav(1, 44_100, 1), None), None);
+    // With the reader (the feature on), it reads.
+    assert_eq!(sfx_problem(text, SFX_PROBLEM), None);
+    let broken = b"(wave: Sine, hz: 1, hold_ms: 10, fade_ms: 0, volume: 50)";
+    assert_eq!(
+        sfx_problem(broken, SFX_PROBLEM).as_deref(),
+        Some("line 1: hz 1 is under 20")
+    );
 }

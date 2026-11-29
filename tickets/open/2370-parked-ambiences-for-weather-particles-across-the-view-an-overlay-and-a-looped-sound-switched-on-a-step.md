@@ -1,11 +1,12 @@
 ---
 id: "2370"
-title: "Parked: Ambiences for weather: particles across the view, a tinted overlay and a looped sound as one named preset, switched on a step with a fade"
+title: "Ambiences for weather: particles across the view, a tinted overlay and a looped sound as one named preset, switched on a step with a fade"
 type: feature
 milestone: "Engine: 2D effects"
+tier: 2
 model: sonnet-5 / gpt-6.1-terra
 effort: high
-status: blocked
+status: todo
 blocked_by: ["2103", "2337", "2344"]
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 2370 — Ambiences for weather: particles, an overlay and a loop as one preset
 
-> **Parked** (Nick, 2026-10-22: "some random thoughts I have are supporting weather system, day/night cycle, and proximity audio and voice chat"): Visions of Shuyi doesn't ask for weather, and particles (2103) are real-time work that waits until the game launches. Nobody starts it until Nick unparks it, or the game asks for weather through its `engine-change` skill, which unparks 2103 with it. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): visual effects moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 
@@ -125,6 +126,12 @@ None.
 **Either order with 2369:** if 2369 is done, the weather section of the
 guide shows an ambience over a light cycle. If not, nothing to do
 (2369's guide section shows the two together, by its own clause).
+
+**Either order with 3253** (a looping sound bed shared by the screens,
+from the game's sweep game#1397): if 3253 is done, `AmbienceSound` is
+built on 3253's `audio::SoundBed` (its fade in, crossfade and hush)
+instead of its own `stop_sound` and `start_sound` pair; if not, nothing
+to do (3253 builds `SoundBed` for this ticket to use).
 
 **Out (do not do):**
 - any rule of weather: what it changes, when it changes, its chances

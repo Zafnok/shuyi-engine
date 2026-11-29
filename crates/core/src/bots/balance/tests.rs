@@ -11,8 +11,8 @@ use proptest::prelude::*;
 
 use super::*;
 use crate::bots::playtest::{
-    Band, Condition, Judged, Measure, Measures, MedianVerdict, RateVerdict, Tried, UnknownEntrant,
-    Want, judge,
+    Band, Condition, GapVerdict, Judged, Measure, Measures, MedianVerdict, RateVerdict, Tried,
+    UnknownEntrant, Want, judge,
 };
 use crate::bots::{Bot, Report};
 use crate::turn::TurnRules;
@@ -216,7 +216,7 @@ fn search(
 fn successes(report: &PlaytestReport) -> u32 {
     match report.checks[0].found {
         Found::Rate { successes, .. } => successes,
-        Found::Median { .. } => panic!("{report:?}"),
+        _ => panic!("{report:?}"),
     }
 }
 
@@ -587,7 +587,7 @@ fn a_stop_while_pruning_keeps_a_setting_in_every_band() {
 }
 
 #[test]
-fn the_distance_sums_how_far_each_rate_is_outside_and_skips_medians() {
+fn the_distance_sums_how_far_each_rate_is_outside_and_skips_medians_and_gaps() {
     let rate = |successes, count, min, max| Judged {
         check: Check::Rate {
             entrant: "a".to_string(),
@@ -600,6 +600,7 @@ fn the_distance_sums_how_far_each_rate_is_outside_and_skips_medians() {
             count,
             verdict: Band { min, max }.verdict(successes, count),
             blocked: false,
+            interval: Band::interval(successes, count),
         },
     };
     let median = Judged {
@@ -614,6 +615,17 @@ fn the_distance_sums_how_far_each_rate_is_outside_and_skips_medians() {
             median: Some(1),
             than: Some(1),
             verdict: MedianVerdict::Fail,
+        },
+    };
+    // A gap is about two bots too.
+    let gap = Judged {
+        check: Check::gap("a", "a", won(), 0),
+        found: Found::Gap {
+            successes: 9,
+            count: 10,
+            than_successes: 0,
+            than_count: 10,
+            verdict: GapVerdict::Over,
         },
     };
     let report = |checks| PlaytestReport {
@@ -631,6 +643,7 @@ fn the_distance_sums_how_far_each_rate_is_outside_and_skips_medians() {
             rate(9, 10, 60, 70),
             rate(5, 10, 40, 60),
             median,
+            gap,
         ])),
         500
     );
@@ -661,6 +674,7 @@ proptest! {
                         count,
                         verdict: Band { min, max }.verdict(successes, count),
                         blocked: false,
+                        interval: Band::interval(successes, count),
                     },
                 }
             })
@@ -704,18 +718,24 @@ proptest! {
 }
 
 /// Settings as games build theirs, in a `const` item.
-const QUICK: BalanceSettings = BalanceSettings::new(Tries::new(20, 0, 50), 5, 12);
+const QUICK: BalanceSettings = BalanceSettings::new(Tries::new(20).with_turns(50))
+    .with_quick(5)
+    .with_evaluations(12);
 
 #[test]
 fn the_constructors_give_the_literals() {
     assert_eq!(
         QUICK,
         BalanceSettings {
-            tries: Tries::new(20, 0, 50),
+            tries: Tries::new(20).with_turns(50),
             quick: 5,
             evaluations: 12,
         }
     );
+    // Left alone, a fifth of the tries (at least 1) and 100 runs.
+    let plain = BalanceSettings::new(Tries::new(4));
+    assert_eq!((plain.quick, plain.evaluations), (1, 100));
+    assert_eq!(BalanceSettings::new(Tries::new(50)).quick, 10);
     assert_eq!(
         Change::new("trip", 4, "20%"),
         Change {

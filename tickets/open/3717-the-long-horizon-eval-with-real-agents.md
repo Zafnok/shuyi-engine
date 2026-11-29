@@ -1,0 +1,87 @@
+---
+id: "3717"
+title: "The long-horizon eval runs real agents on a schedule, a plain harness against the same harness with Shuyi's conductor, and its brief joins the blind benchmark's table"
+type: infra
+milestone: "Engine: studio"
+tier: 2
+model: opus-5.5 / gpt-6.1-sol
+effort: high
+status: todo
+blocked_by: ["3716", "3708", "2525", "3433"]
+nick_input: decision
+completed:
+---
+
+# 3717 — The long-horizon eval, run
+
+## Context
+
+Nick's answers of 2026-11-28 (`docs/decisions.md`, *the north star*)
+shape this ticket, and where its text below says otherwise they win:
+
+- **The studio is for games, not for the engine.** It is for every game
+  made with Shuyi, and Nick tries it first on Visions of Shuyi's work.
+  The engine's own ticket tools (3564–3573) are separate repository
+  work.
+- **Harnesses first, at tier 2.** It rides on the agent tools people
+  already use (Claude Code, Codex, Cursor), through skills, MCP, and
+  plugins and mods that change the harness's own UI and behaviour
+  (3721). A Shuyi app of our own, Shuyi Studio (a working name), is the
+  tier 3 north star (3718).
+- **Four control levels:** `engineer`, `designer`, `director` (approves
+  the vision at milestones, not each feel choice) and `one-shot`.
+- **The floor**, at every level: money, accounts, publishing, licenses,
+  and anything that leaves the machine (an upload, a push, a message).
+- **Rule 1 holds per worker:** each worker works one ticket or item, one
+  branch, one PR; one chat may conduct several at once, up to the
+  user's agent count.
+- **No token budget to ask about:** the runs use Nick's subscription.
+
+The north star's targets (`docs/ROADMAP.md`) read three tables: this
+one, 3432's and 3433's. 2525 runs a real agent in CI within Nick's
+budget; 3433 adds follow-up prompts to 3432's blind benchmark. This
+ticket adds 3716's brief to both, with two arms per harness: the
+plain harness, and the same harness with Shuyi's conductor and skills.
+The difference between the arms is the only evidence that the studio
+helps.
+
+## Nick input
+
+**Decision**, with `ask-nick`: what a round may spend (a 30-item run is
+many times 2525's), and how often it runs.
+
+## Scope
+
+**In:**
+- The long brief as a run of 2525's code, each arm, k runs.
+- Its rows on 3432's results page, with 3433's `follow_ups` and
+  `minutes_to_design`, plus 3716's scores.
+- The setup step timed from a clean runner to the first playable build.
+
+**Out (do not do):**
+- Running it on Nick's machine.
+
+**Estimated size:** about 800 lines (code 400, tests 250, docs 150).
+
+## Implementation steps
+
+1. Ask Nick; record.
+2. The arms in 2525's adapter.
+3. The page's rows.
+4. One round; results in the PR.
+
+## Acceptance criteria
+
+- [ ] One round of both arms completes and is on the page.
+- [ ] Each north star target in `docs/ROADMAP.md` names the column it is
+      read from.
+- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
+- [ ] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).
+- [ ] All gates in the `run-gates` skill pass.
+
+## Tests required
+
+- Unit: the arm config; the page rows from a fixed results file.
+
+## Completion notes

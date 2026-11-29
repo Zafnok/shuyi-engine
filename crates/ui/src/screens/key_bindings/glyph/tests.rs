@@ -390,6 +390,7 @@ fn the_question_is_a_box_in_the_middle_with_its_answers_under_it() {
         text: "Restore the default keys for Right-handed?".to_owned(),
         answers: Vec::new(),
         keys: Some("f yes / d no".into()),
+        widget: crate::frame::hit::WidgetKey::default(),
     });
     let buf = painted(&c, &v);
     let top = (i32::from(PC.rows) - ask::glyph::HEIGHT) / 2;
@@ -778,4 +779,104 @@ fn a_focused_action_below_the_panel_is_scrolled_into_view() {
     let buf = painted(&c, &v);
     let bar = c.palette.engine(EngineColor::Focus);
     assert_eq!(buf.get(SLOTS_X, LAST_ROW).unwrap().bg, bar);
+}
+
+/// Each slot, Restore defaults, the switch's two sides and the choices'
+/// lines are hit areas.
+#[test]
+fn the_slots_the_switch_restore_and_the_choices_are_hit_areas() {
+    let c = ctx();
+    let mut v = view(Side::Keyboard);
+    row_mut(&mut v, Action::Info).focus = Some(1);
+    v.choices = Some(ChoicesView {
+        lines: CHOICES.map(|key| c.text(key).to_owned()).to_vec(),
+        focused: 0,
+        slot: 1,
+    });
+    let buf = painted(&c, &v);
+    let (cw, ch) = PC.cell_px();
+    let at = |x: i32, y: i32| {
+        let hit = buf.hit_at(x * cw + cw / 2, y * ch + ch / 2)?;
+        Some((hit.widget, hit.item()))
+    };
+    let table = |row, col| Some((WidgetKey::default(), Some(grid_item(row, col))));
+    let n = v.rows().count();
+    let info = v.rows().position(|r| r.action == Action::Info).unwrap();
+    let y = y_of(&v, Action::Info);
+    // Info's slots, from their bars' first cells; the choices under its
+    // second.
+    assert_eq!(at(slot_x(0), y), table(info, 0));
+    assert_eq!(at(slot_x(1) + 3, y), table(info, 1));
+    assert_eq!(at(slot_x(2), y), table(info, 2));
+    assert_eq!(at(LABEL_X, y), None, "the label is no slot");
+    assert_eq!(
+        at(slot_x(1), y + 1),
+        Some((CHOICES_WIDGET, None)),
+        "the box"
+    );
+    assert_eq!(at(slot_x(1) + 1, y + 2), Some((CHOICES_WIDGET, Some(0))));
+    assert_eq!(at(slot_x(1) + 4, y + 3), Some((CHOICES_WIDGET, Some(1))));
+    // The switch: the keyboard's side, then the controller's four cells
+    // after it.
+    let controller_x = LABEL_X + buf.text_cells("Keyboard · Left-handed") + 4;
+    assert_eq!(at(LABEL_X, SWITCH_Y), table(n + 1, 0));
+    assert_eq!(at(controller_x + 2, SWITCH_Y), table(n + 1, 1));
+    assert_eq!(at(controller_x - 2, SWITCH_Y), None, "between them");
+    // Restore defaults, the row under the actions.
+    let restore = buf.hits().iter().find(|h| h.item == grid_item(n, 0));
+    let restore = restore.unwrap_or_else(|| panic!("no Restore defaults"));
+    let row = restore.rect.y / ch;
+    assert!(text(&buf, row).contains("Restore defaults"));
+}
+
+/// The hit areas end where the panel's, the switch's and the choices'
+/// borders begin: Restore defaults spans the panel's inner width, each
+/// side of the switch its name and a cell either side, and each choice
+/// the box's inner width.
+#[test]
+fn the_hit_areas_end_at_the_borders() {
+    let context = ctx();
+    let mut shown = view(Side::Keyboard);
+    row_mut(&mut shown, Action::Info).focus = Some(1);
+    shown.choices = Some(ChoicesView {
+        lines: CHOICES.map(|key| context.text(key).to_owned()).to_vec(),
+        focused: 0,
+        slot: 1,
+    });
+    let buf = painted(&context, &shown);
+    let (cw, ch) = PC.cell_px();
+    let at = |x: i32, y: i32| {
+        let hit = buf.hit_at(x * cw + cw / 2, y * ch + ch / 2)?;
+        Some((hit.widget, hit.item()))
+    };
+    let table = |row, col| Some((WidgetKey::default(), Some(grid_item(row, col))));
+    let rows = shown.rows().count();
+    // Restore defaults: from the cell after the panel's left border to
+    // the one before its right border.
+    let restore = buf.hits().iter().find(|h| h.item == grid_item(rows, 0));
+    let restore = restore.unwrap_or_else(|| panic!("no Restore defaults"));
+    let y = restore.rect.y / ch;
+    let (left, right) = (PANEL.x, PANEL.x + PANEL.w - 1);
+    assert_eq!(at(left, y), None, "the left border");
+    assert_eq!(at(left + 1, y), table(rows, 0));
+    assert_eq!(at(right - 1, y), table(rows, 0));
+    assert_eq!(at(right, y), None, "the right border");
+    // The keyboard's side: its name and a cell either side.
+    let name = buf.text_cells("Keyboard · Left-handed");
+    assert_eq!(at(LABEL_X - 1, SWITCH_Y), table(rows + 1, 0));
+    assert_eq!(at(LABEL_X + name, SWITCH_Y), table(rows + 1, 0));
+    assert_eq!(at(LABEL_X + name + 1, SWITCH_Y), None);
+    // A choice: from the cell after the box's left border to the one
+    // before its right border, which are the box's own.
+    let area = buf.hits().iter().find(|h| h.widget == CHOICES_WIDGET);
+    let area = area.unwrap_or_else(|| panic!("no choices")).rect;
+    let (x, y) = (area.x / cw, area.y / ch + 1);
+    assert_eq!(at(x, y), Some((CHOICES_WIDGET, None)), "the left border");
+    assert_eq!(at(x + 1, y), Some((CHOICES_WIDGET, Some(0))));
+    assert_eq!(at(x + CHOICE_W - 2, y), Some((CHOICES_WIDGET, Some(0))));
+    assert_eq!(
+        at(x + CHOICE_W - 1, y),
+        Some((CHOICES_WIDGET, None)),
+        "the right border"
+    );
 }

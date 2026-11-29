@@ -50,6 +50,7 @@
 //! assert_eq!(grows, 6);
 //! ```
 
+#![cfg_attr(docsrs, feature(doc_cfg))]
 #![deny(clippy::float_arithmetic)]
 
 pub mod error;

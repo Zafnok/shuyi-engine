@@ -1,4 +1,4 @@
-//! Controllers (ticket 0219, game ADR-0034): reads every connected pad's raw
+//! Controllers: reads every connected pad's raw
 //! state each frame, with gilrs on native and the browser's Gamepad API
 //! (through `crates/cli/web/gamepad.js`) on web, and hands it to `shuyi-ui`'s [`Pads`],
 //! which holds all the rules (sticks as directions, the Switch-style swap)
@@ -79,12 +79,12 @@ mod tests {
     use super::*;
 
     fn pads() -> Pads {
-        Pads::new(StickDef::new(50, 35))
+        Pads::new(StickDef::DEFAULT)
     }
 
     /// One Xbox pad holding `buttons`, its left stick at `stick`.
     fn pad(buttons: &[Button], stick: (f32, f32)) -> [(PadId, PadKind, PadState); 1] {
-        let state = PadState::new(buttons.iter().copied().collect(), stick, (0.0, 0.0));
+        let state = PadState::new(buttons.iter().copied().collect()).with_left_stick(stick);
         [(0, PadKind::Xbox, state)]
     }
 
@@ -118,9 +118,7 @@ mod tests {
     #[test]
     fn events_carry_their_pads_id_and_an_unplugged_pad_is_removed() {
         let mut p = pads();
-        let state = |buttons: &[Button]| {
-            PadState::new(buttons.iter().copied().collect(), (0.0, 0.0), (0.0, 0.0))
-        };
+        let state = |buttons: &[Button]| PadState::new(buttons.iter().copied().collect());
         let two = [
             (2, PadKind::Xbox, state(&[Button::South])),
             (5, PadKind::Nintendo, state(&[Button::West])),

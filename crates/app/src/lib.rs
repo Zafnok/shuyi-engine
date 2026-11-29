@@ -1,4 +1,4 @@
-//! Shuyi Engine's macroquad backend (ADR-0008 §2, game ADR-0004): the
+//! Shuyi Engine's macroquad backend (ADR-0008 §2): the
 //! window, blitting the frame ([`render`]), the keyboard ([`keys`]) and
 //! controllers ([`pads`]), the audio player and storage ([`storage`]),
 //! behind `shuyi_platform`'s `Platform`, and the loop ([`run_app`]) that calls
@@ -104,7 +104,7 @@
 //! when the plan can't run. Without the feature the variable is never
 //! read. On the web a build with the feature always runs the plan
 //! `capture.ron` beside the page, writes no files and logs each capture's
-//! line to the browser's console instead (ticket 2019).
+//! line to the browser's console instead.
 //!
 //! With the `sound-probe` feature, `SoundProbeBackend` names the sound
 //! backend, for the example `sound_probe` that the parity gates record. It
@@ -133,7 +133,7 @@
 //! written into `exports/` in the game's data folder, which the game may
 //! open in the system's file manager, and the player drops a file on the
 //! window to give one; on the web it is a download, and the browser's file
-//! picker opens (ticket 3309).
+//! picker opens.
 //!
 //! A desktop debug build keeps its last sessions in `sessions/` under the
 //! game's data folder (the `sessions` module, ADR-0074): the record of a run,
@@ -169,6 +169,7 @@
 // crates most public types are plain values that rightly stay exhaustive.
 // They live in this file, not in `Cargo.toml`, because its `[lints]` must
 // stay a copy of the workspace's (the test at the bottom).
+#![cfg_attr(docsrs, feature(doc_cfg))]
 #![warn(clippy::exhaustive_structs, clippy::exhaustive_enums)]
 
 mod audio;
@@ -183,6 +184,7 @@ mod focus;
 mod folder;
 mod image_textures;
 pub mod keys;
+mod languages;
 #[cfg(all(feature = "link", not(target_arch = "wasm32")))]
 mod link;
 pub mod log_sink;
@@ -383,7 +385,7 @@ impl Window {
 /// `shuyi_platform`'s, which a game's `AppInfo` carries (ADR-0061).
 pub use shuyi_platform::WindowIcon as Icon;
 
-/// Where a game's voice clips are (game ADR-0046): a folder shipped beside the
+/// Where a game's voice clips are: a folder shipped beside the
 /// game (not embedded), with a folder per language holding the manifest
 /// and the clips.
 #[derive(Debug, Clone, Copy)]
@@ -437,7 +439,7 @@ pub struct AppConfig {
     /// Where the voice clips are; `None` for a game without voices.
     pub voices: Option<VoiceFiles>,
     /// The system's own keyboard for text, if the game's build has one
-    /// (Steam's on-screen keyboard is the game's: its ticket 0903);
+    /// (Steam's on-screen keyboard is a game's to bring);
     /// `None` where the player types on keys.
     pub text_input: Option<Box<dyn TextInput>>,
     /// Whether a panic writes a crash report, and the game's version in it
@@ -785,8 +787,9 @@ fn answer_link<G: GameData>(link: &mut link::Listener, app: &App<G>, platform: &
 
 /// Runs a game on the short path until it quits, in a window of its
 /// console at twice its size: its files become the process's bundle, and
-/// [`run_app`] starts it as [`BasicGame::start`] says, with no sounds, no
-/// voices and no system keyboard. Called from a plain `fn main`. Under
+/// [`run_app`] starts it as [`BasicGame::start`] says, with the sounds its
+/// `audio.ron` names read from the same files, no music folder, no voices
+/// and no system keyboard. Called from a plain `fn main`. Under
 /// `cargo shuyi run --watch` the game's files on disk are laid over the
 /// embedded ones ([`watched_layer`]). On the web, the files the page holds
 /// under `files/` (the site's playground, [`page`]) are laid over them when
@@ -794,6 +797,46 @@ fn answer_link<G: GameData>(link: &mut link::Listener, app: &App<G>, platform: &
 /// with them either way. The game's private files (`BasicGame::private`)
 /// are read before all of them, and `run --watch` watches their folder
 /// too when the game has a checkout of them (ADR-0111).
+///
+/// # Example
+///
+/// A game's binary: its `main` runs the game in a window until it quits.
+/// A game names it as `shuyi::prelude::run_game`.
+///
+/// ```no_run
+/// use shuyi_platform::prelude::*;
+/// # type Data = BasicData<UiAction>;
+/// # struct Hello;
+/// # impl Screen<Data> for Hello {
+/// #     fn name(&self) -> &'static str { "hello" }
+/// #     fn update(&mut self, _: &mut Ctx<Data>, _: &FrameInput<UiAction>) -> Transition<Data> {
+/// #         Transition::None
+/// #     }
+/// #     fn draw(&self, _: &Ctx<Data>, _: &mut GlyphBuffer) {}
+/// # }
+/// # const EN: &[u8] = include_bytes!("../../../templates/shuyi-default/base/crates/game/files/en.ron");
+/// # const ATLAS_PNG: &[u8] = include_bytes!("../../../templates/shuyi-default/base/crates/game/files/font/atlas.png");
+/// # const ATLAS_RON: &[u8] = include_bytes!("../../../templates/shuyi-default/base/crates/game/files/font/atlas.ron");
+/// # const KEYMAP: &[u8] = include_bytes!("../../../templates/shuyi-default/base/crates/game/files/keymap.ron");
+/// # const PALETTE: &[u8] = include_bytes!("../../../templates/shuyi-default/base/crates/game/files/palette.ron");
+/// # static FILES: &[(&str, &[u8])] = &[
+/// #     ("en.ron", EN),
+/// #     ("font/atlas.png", ATLAS_PNG),
+/// #     ("font/atlas.ron", ATLAS_RON),
+/// #     ("keymap.ron", KEYMAP),
+/// #     ("palette.ron", PALETTE),
+/// # ];
+///
+/// /// The game: who it is, its files and its first screen.
+/// fn game() -> BasicGame<UiAction> {
+///     let app = AppInfo::new("Hello", "com.example.hello", "0.1.0");
+///     BasicGame::new(app, Layer::table("files", FILES), |_| Box::new(Hello))
+/// }
+///
+/// fn main() {
+///     shuyi_app::run_game(game());
+/// }
+/// ```
 pub fn run_game<A: ActionSet, T: Debug + 'static>(game: BasicGame<A, T>) {
     run_game_checked(game, &[]);
 }
@@ -955,9 +998,11 @@ fn installed_file(path: &str) -> Option<Cow<'static, [u8]>> {
     shuyi_assets::bundle::installed()?.bytes(path)
 }
 
-/// No sound file: a game on the short path has none.
-fn no_sound(_: &str) -> Bytes {
-    None
+/// A sound file of the bundle [`run_game`] installed, as the platform
+/// plays it: a `.sfx.ron` sound effect rendered to its WAV when the game
+/// turns on `shuyi-assets`' `sfx` feature (`audio::playable`).
+fn installed_sound(name: &str) -> Bytes {
+    shuyi_assets::audio::playable(name, installed_file(name))
 }
 
 /// How errors name a sound file.
@@ -972,10 +1017,11 @@ fn sound_left_out(_: &str) -> bool {
 
 /// What the backend needs to know about a game on the short path: its
 /// storage's name (`AppInfo::storage`), its files from the installed bundle and its font's
-/// picture, and its version in its crash reports (`AppInfo::version`); no
-/// sounds, no voices and no system keyboard.
+/// picture, its sounds from the same bundle (those its `audio.ron` names,
+/// `BasicData::load`), and its version in its crash reports
+/// (`AppInfo::version`); no music folder, no voices and no system keyboard.
 fn basic_config<A: ActionSet, T: Debug + 'static>(game: &BasicGame<A, T>) -> AppConfig {
-    let sounds = Files::new(&no_sound, &sound_shown, &sound_left_out, "music");
+    let sounds = Files::new(&installed_sound, &sound_shown, &sound_left_out, "music");
     let mut config = AppConfig::new(
         basic_window(game),
         game.storage_name(),
@@ -1379,7 +1425,7 @@ mod tests {
 
     #[test]
     fn a_new_config_writes_reports_with_no_version_and_off_keeps_none() {
-        let sounds = Files::new(&no_sound, &sound_shown, &sound_left_out, "music");
+        let sounds = Files::new(&installed_sound, &sound_shown, &sound_left_out, "music");
         let config = const_config(sounds);
         assert_eq!(config.crash, CrashReports::default());
         assert_eq!((config.crash.game_version, config.crash.keep), ("", 5));
@@ -1409,11 +1455,12 @@ mod tests {
     }
 
     #[test]
-    fn a_short_path_games_config_is_silent_and_reads_its_font() {
+    fn a_short_path_games_config_reads_its_font_and_sounds_from_its_files() {
         let config = basic_config(&basic());
         assert_eq!(config.storage_name, "a-game");
         assert_eq!(config.font_png, "font/atlas.png");
         assert_eq!(config.window.title, "A game");
+        // Nothing is installed in the tests: no sound is found.
         assert_eq!((config.sounds.sound)("sfx/move.wav"), None);
         assert_eq!((config.sounds.sound_shown)("sfx/move.wav"), "sfx/move.wav");
         assert!(!(config.sounds.sound_left_out)("sfx/move.wav"));
@@ -1421,6 +1468,41 @@ mod tests {
         assert!(config.voices.is_none() && config.text_input.is_none());
         // Nothing is installed in the tests: no file is found.
         assert_eq!((config.files)("font/atlas.png"), None);
+    }
+
+    #[test]
+    fn a_short_path_games_sounds_are_its_files_a_sound_effect_rendered() {
+        static FILES: &[(&str, &[u8])] = &[
+            (
+                "sfx/move.sfx.ron",
+                include_bytes!(
+                    "../../../templates/shuyi-default/base/crates/game/files/sfx/move.sfx.ron"
+                ),
+            ),
+            ("sfx/odd.wav", b"not a wav"),
+        ];
+        static BUNDLE: std::sync::OnceLock<shuyi_assets::bundle::Bundle> =
+            std::sync::OnceLock::new();
+        let bundle = BUNDLE.get_or_init(|| {
+            shuyi_assets::bundle::Bundle::new(vec![shuyi_assets::bundle::Layer::table(
+                "files", FILES,
+            )])
+        });
+        let config = basic_config(&basic());
+        shuyi_assets::bundle::reading(bundle, || {
+            let wav = (config.sounds.sound)("sfx/move.sfx.ron").unwrap();
+            assert_eq!(&wav[..4], b"RIFF");
+            assert_eq!(
+                shuyi_assets::audio::format_problem("sfx/move.sfx.ron", &wav),
+                None
+            );
+            // Any other file is as the bundle has it.
+            assert_eq!(
+                (config.sounds.sound)("sfx/odd.wav").as_deref(),
+                Some(&b"not a wav"[..])
+            );
+            assert_eq!((config.sounds.sound)("sfx/none.sfx.ron"), None);
+        });
     }
 
     /// Without the `link` feature the backend never reads `SHUYI_LINK`:
@@ -1449,50 +1531,5 @@ mod tests {
         let gate = "#[cfg(all(feature = \"link\", not(target_arch = \"wasm32\")))]
 mod link;";
         assert!(here.contains(gate));
-    }
-
-    /// The lines of `manifest`'s `[header]` table, without comments and
-    /// blank lines.
-    fn table<'a>(manifest: &'a str, header: &str) -> Vec<&'a str> {
-        let lines = manifest.lines().skip_while(|l| l.trim() != header).skip(1);
-        lines
-            .take_while(|l| !l.starts_with('['))
-            .filter(|l| !l.trim().is_empty() && !l.starts_with('#'))
-            .collect()
-    }
-
-    /// This crate copies the workspace lints because one of them differs
-    /// (`unsafe_code`, game ADR-0034); the copy must not drift. Every other
-    /// crate inherits the workspace's `forbid`.
-    #[test]
-    fn the_lints_are_the_workspace_lints_except_unsafe_code() {
-        let here = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
-        let read = |path: &std::path::Path| std::fs::read_to_string(path).unwrap();
-        let root = here.parent().unwrap().parent().unwrap();
-        let workspace = read(&root.join("Cargo.toml"));
-        let clippy = table(&workspace, "[workspace.lints.clippy]");
-        assert!(clippy.len() > 5, "{clippy:?}");
-        let rust: Vec<String> = table(&workspace, "[workspace.lints.rust]")
-            .iter()
-            .map(|l| l.replace("unsafe_code = \"forbid\"", "unsafe_code = \"deny\""))
-            .collect();
-        assert!(
-            rust.contains(&"unsafe_code = \"deny\"".to_owned()),
-            "{rust:?}"
-        );
-        let manifest = read(&here.join("Cargo.toml"));
-        assert_eq!(table(&manifest, "[lints.clippy]"), clippy);
-        assert_eq!(table(&manifest, "[lints.rust]"), rust);
-        for other in [
-            "crates/assets",
-            "crates/cli",
-            "crates/core",
-            "crates/platform",
-            "crates/ui",
-            "examples/hello-grid",
-        ] {
-            let manifest = read(&root.join(other).join("Cargo.toml"));
-            assert_eq!(table(&manifest, "[lints]"), ["workspace = true"], "{other}");
-        }
     }
 }

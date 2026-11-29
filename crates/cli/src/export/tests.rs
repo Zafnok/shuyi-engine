@@ -568,11 +568,12 @@ fn the_web_package_is_a_folder_and_its_zip_with_index_html_at_the_root() {
 }
 
 /// What a web build of [`web_build`]'s game makes.
-const WEB_FILES: [&str; 12] = [
+const WEB_FILES: [&str; 13] = [
     "NOTICES.txt",
     "gamepad.js",
     "hello-grid.wasm",
     "index.html",
+    "languages.js",
     "mq_js_bundle.js",
     "music/a.ogg",
     "pack-file.js",
@@ -675,9 +676,6 @@ fn the_players_notes_say_how_to_open_an_unsigned_program() {
     assert!(WINDOWS_NOTE.contains("More info, then Run\nanyway"));
     assert!(MACOS_NOTE.contains("Privacy & Security"));
     assert!(MACOS_NOTE.contains("Open Anyway"));
-    let plist = desktop::info_plist("game");
-    assert!(plist.contains("<key>CFBundleExecutable</key>\n\t<string>game</string>"));
-    assert!(plist.contains("<key>CFBundlePackageType</key>\n\t<string>APPL</string>"));
 }
 
 #[test]
@@ -695,6 +693,7 @@ fn a_release_package_with_a_build_path_is_refused_by_name() {
 }
 
 mod editions;
+mod identity;
 
 #[test]
 fn a_release_desktop_or_web_build_of_a_packed_package_turns_packed_on() {

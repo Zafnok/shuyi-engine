@@ -1,0 +1,136 @@
+---
+id: "3551"
+title: "A release can't be tagged until Visions of Shuyi, pinned to that exact commit, has reported green: cargo xtask game-green reads the game's status on the commit"
+type: infra
+milestone: MVP
+model: sonnet-5 / gpt-6.1-terra
+effort: medium
+status: todo
+blocked_by: ["game#1426"]
+nick_input: none
+completed:
+---
+
+# 3551 — A release waits for the game's green report
+
+## Context
+
+Nick decided on 2026-11-28 (`docs/decisions.md`, *the first release's
+guards*, question 2 of 3528) that an engine release waits until Visions
+of Shuyi, pinned to that exact commit, builds and passes its tests, and
+that a machine checks it. His words: "Yes, machine-checked".
+
+Why: since 2026-10-26 the game finds its own breaks when it moves its
+pin (`shuyi-engine.rev`): within minutes for an API change, within 48
+hours otherwise (the game's `engine-watch.yml`, started by this
+repository's `notify-dependents.yml`, 2031). In three of its first five
+pin moves the game needed a change. A version on crates.io can never be
+replaced (`docs/releasing.md`), so a break found after a release needs a
+new release.
+
+**The two halves, linked both ways:**
+
+- **game#1426** (the game repository,
+  `github.com/Zafnok/visions-of-shuyi/blob/main/tickets/open/1426-the-engine-hears-when-the-game-is-green-at-its-pin.md`):
+  when the game's CI passes on its `main`, it sets a commit status with
+  the context `visions-of-shuyi` and the state `success` on the engine
+  commit the game pins, in this repository. A red `ci-result` sets
+  `failure`. This ticket waits for it: until the game reports, the check
+  has nothing to read.
+- **This ticket:** the release refuses a commit without that green
+  status.
+
+A status on a public repository is read with no token, so this side
+needs no secret. The game's side holds the only credential (game#1426's
+*Nick input*).
+
+**2005 waits for this ticket.** 2005's release workflow
+(`.github/workflows/release.yml`, not yet written) runs the check before
+anything is published, and 2005's sign-off shows Nick the green status.
+
+## Nick input
+
+`None.` The token is the game's (game#1426's *Setup*).
+
+## Scope
+
+**In:**
+- **`cargo xtask game-green <commit> [--repo <owner>/<name>]`**, in
+  `crates/xtask/src/game_green.rs`. The repository defaults to
+  `Zafnok/shuyi-engine`. It reads the commit's statuses
+  (`gh api repos/<repo>/commits/<commit>/statuses`, GET only, which
+  lists the newest first) and:
+  - passes when the newest status with the context `visions-of-shuyi`
+    is `success`, printing its date and its `target_url` (the game's
+    run);
+  - fails, naming why, when there is none ("the game hasn't reported on
+    this commit: move its pin here and let its CI pass"), or when the
+    newest is `failure`, `error` or `pending` (with its `target_url`);
+  - resolves a tag or a branch to its commit first, so `v0.1.0` works.
+  The reading of the JSON is a function apart from the `gh` call, so the
+  tests feed it fixtures.
+- **The context's name** is one constant, `GAME_CONTEXT =
+  "visions-of-shuyi"`, matching game#1426. A doc comment says that the
+  game sets it, and links game#1426.
+- **The release's checklist:** in `docs/releasing.md`, a section
+  *Before a release*: the game moves its pin to the release commit, its
+  CI passes on its `main`, and `cargo xtask game-green <commit>` passes.
+  If 3459 is done, its smoke-test step is in the same section already:
+  add this one beside it. If not, write the section with this step, and
+  3459 adds its own.
+- **2005's handoff:** add to 2005's Scope that its release workflow runs
+  `cargo xtask game-green "$GITHUB_SHA"` as its first step, before
+  `cargo publish`, and stops on a failure.
+- `--help` text in `crates/xtask/src/main.rs`, and the docs map row for
+  `cargo xtask` commands if it lists them (the `document` skill).
+
+**Out (do not do):**
+- The game's side, the status it sets and its token: game#1426.
+- The release workflow itself: 2005.
+- Waiting for any project other than the game. Other dependents (in
+  `DEPENDENT_WORKFLOWS`) report nothing; a later ticket may add a list
+  of contexts.
+- A required status check on `main`. The status is read only at a
+  release, never on a PR.
+
+**Estimated size:** about 300 lines (code 120, tests 120, docs 60).
+
+## Implementation steps
+
+1. Read game#1426's completion notes for the context name and the
+   states it sets. If they differ from *Context*, follow them, and say
+   so in the notes.
+2. Write `game_green.rs`: the pure reading of the statuses' JSON, then
+   the command around `gh api`.
+3. Wire it in `main.rs`, with its `--help` lines.
+4. Write *Before a release* in `docs/releasing.md` (the clause with
+   3459), and the line in 2005's Scope.
+5. Run it on the commit the game pins today
+   (`gh api repos/Zafnok/visions-of-shuyi/contents/shuyi-engine.rev`),
+   and paste its output in the completion notes.
+6. `cargo xtask ticket-lint`, then the `run-gates` skill.
+
+## Acceptance criteria
+
+- [ ] `cargo xtask game-green <commit>` passes on a commit whose newest
+      `visions-of-shuyi` status is `success`, and fails, saying why, on
+      one with none, with `failure`, with `error` or with `pending`.
+- [ ] A tag resolves to its commit.
+- [ ] Run on the game's current pin, its output is in the completion
+      notes.
+- [ ] `docs/releasing.md` has *Before a release* with this step, and
+      2005's Scope runs it first in the release workflow.
+- [ ] The book's chapter is updated (2802), or the completion notes have
+      a `Book:` line saying why not.
+- [ ] All gates in the `run-gates` skill pass.
+
+## Tests required
+
+- Unit, over JSON fixtures: no status; a `success`; a newer `failure`
+  over an older `success`; `pending`; `error`; another context only;
+  each giving the verdict and the message above.
+
+## Completion notes
+
+*(Filled in by the session that completes the ticket: what was done,
+deviations, follow-up tickets created, notes for Nick.)*

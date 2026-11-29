@@ -110,6 +110,8 @@ None.
   `Solver` on the grid template's stage, or a fixture as big), measured
   per frame against the `playdate` budget.
 
+- **Either order with 2164** (Pilots for tick games; written 2026-11-28 from the analysis of other engines): 2164 builds beside this ticket and its scope says what it takes from here. If 2164 is done, build on what it added where the two touch the same code, and don't make a second copy of it; if not, nothing to do (2164 does its part when it lands).
+
 **Out (do not do):**
 - threads (the Playdate has one core; the web has none we use);
 - making a search or a bot smarter or cheaper (2113, and game tickets

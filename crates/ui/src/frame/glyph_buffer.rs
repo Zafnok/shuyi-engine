@@ -1,19 +1,19 @@
-//! The [`GlyphBuffer`] virtual console every screen draws into (game ADR-0003).
+//! The [`GlyphBuffer`] virtual console every screen draws into.
 //!
 //! Positions are `i32` so callers can draw partly (or wholly) off-buffer:
 //! every primitive clips to the buffer and never panics.
 //!
 //! Besides cells, a buffer holds [`Item`]s, placed in console pixels:
 //! [`Overlay`]s, coloured rectangles for what whole cells can't draw (HP
-//! bars, the path line; game ADR-0018), [`Sprite`]s, pictures from image
-//! files (game ADR-0038), pictures a skin painted
+//! bars, the path line), [`Sprite`]s, pictures from image
+//! files, pictures a skin painted
 //! ([`PaintedSprite`], ADR-0078) and the debug
 //! view's [`GizmoItem`]s (ADR-0085), over everything. Within a layer, items are drawn in the order they were
 //! added. They belong to the cells they were drawn with: replacing cells
 //! ([`GlyphBuffer::fill_rect`], [`GlyphBuffer::blit`]) removes the parts of
 //! items over them.
 //!
-//! A buffer may also hold one [`Backdrop`] (game ADR-0048): a second buffer, the
+//! A buffer may also hold one [`Backdrop`]: a second buffer, the
 //! *scene*, shown through a window of cells at a pixel offset and a whole
 //! zoom, behind the cells marked [`Cell::see_through`].
 //!
@@ -73,7 +73,7 @@ impl Cell {
         }
     }
 
-    /// A cell with no background (game ADR-0048): `glyph` in `fg` over the
+    /// A cell with no background: `glyph` in `fg` over the
     /// buffer's [`Backdrop`]. A space is a plain hole.
     /// [`GlyphBuffer::print_fg`] over it keeps it see-through; anything
     /// that sets a whole cell makes it solid again.
@@ -97,7 +97,7 @@ impl Cell {
 /// in text). Ask [`Cell::is_continuation`], never compare with this.
 const CONTINUATION: char = '\u{ffff}';
 
-/// How a cell's glyph is drawn besides its colours (ticket 3215): moved
+/// How a cell's glyph is drawn besides its colours: moved
 /// off the cell grid by `dx`, `dy` console pixels, and in bold. A key
 /// cap's name is drawn so ([`GlyphBuffer::print_styled`]); every other
 /// glyph is [`PLAIN`](Self::PLAIN). A buffer keeps it beside the cell
@@ -198,7 +198,7 @@ impl Layer {
     }
 }
 
-/// A solid rectangle drawn on top of the cell grid (game ADR-0018).
+/// A solid rectangle drawn on top of the cell grid.
 ///
 /// Kind 3 of ADR-0039: build it with [`Overlay::new`].
 #[derive(Copy, Clone, PartialEq, Eq, Debug, Hash)]
@@ -219,7 +219,7 @@ impl Overlay {
     }
 }
 
-/// How a [`Sprite`]'s pixels are coloured (game ADR-0049). Whichever it is, a
+/// How a [`Sprite`]'s pixels are coloured. Whichever it is, a
 /// pixel is as see-through as the image has it.
 ///
 /// Kind 6 of ADR-0039: more paints may come, so a `match` on it has a `_` arm.
@@ -235,7 +235,7 @@ pub enum Paint {
     /// Each pixel [dimmed](Rgb::dimmed): grey and darker (a unit that has
     /// acted).
     Dimmed,
-    /// Each pixel as it is in this light (game ADR-0058): the ground of a map
+    /// Each pixel as it is in this light: the ground of a map
     /// at dusk.
     Shaded(Light),
 }
@@ -253,7 +253,7 @@ impl Paint {
     }
 }
 
-/// A picture on top of the cell grid (game ADR-0038): part of an image file,
+/// A picture on top of the cell grid: part of an image file,
 /// scaled into a rectangle of console pixels. `app` draws it from a texture
 /// with nearest-pixel sampling, so whole-number scales stay sharp.
 ///
@@ -455,7 +455,7 @@ fn offset_clipped(r: PxRect, dx: i64, dy: i64, bounds: PxRect) -> Option<PxRect>
 /// The pixel rectangle covered by cells `x..x + w`, `y..y + h` of a
 /// `spec` console, or `None` if it doesn't fit in `i32` (only far off any
 /// buffer).
-fn cells_to_px(spec: ConsoleSpec, x: i64, y: i64, w: i64, h: i64) -> Option<PxRect> {
+pub(crate) fn cells_to_px(spec: ConsoleSpec, x: i64, y: i64, w: i64, h: i64) -> Option<PxRect> {
     let (cw, ch) = (i64::from(spec.cell_w), i64::from(spec.cell_h));
     let fit = |v: i64| i32::try_from(v).ok();
     Some(Rect::new(
@@ -467,7 +467,7 @@ fn cells_to_px(spec: ConsoleSpec, x: i64, y: i64, w: i64, h: i64) -> Option<PxRe
 }
 
 /// The parts of `r` outside `hole` (up to four rectangles).
-fn subtract(r: Rect, hole: Rect) -> Vec<Rect> {
+pub(crate) fn subtract(r: Rect, hole: Rect) -> Vec<Rect> {
     let Some(i) = r.intersect(&hole) else {
         return vec![r];
     };
@@ -485,8 +485,8 @@ fn subtract(r: Rect, hole: Rect) -> Vec<Rect> {
     .collect()
 }
 
-/// Border style for [`GlyphBuffer::draw_box`] (game ADR-0012: single for panels,
-/// double for focus/modal).
+/// Border style for [`GlyphBuffer::draw_box`]: single for panels,
+/// double for focus or a modal.
 #[derive(Copy, Clone, PartialEq, Eq, Debug, Hash)]
 pub enum BoxStyle {
     /// `┌─┐│└┘`
@@ -536,7 +536,7 @@ pub struct GlyphBuffer {
     styles: BTreeMap<usize, GlyphStyle>,
     /// How a key's name in styled text is drawn: as a cap, or `None`.
     key_caps: Option<Rc<KeyCaps>>,
-    /// Where the pointer can land, in the order painted (ticket 2405).
+    /// Where the pointer can land, in the order painted.
     hits: Hits,
 }
 
@@ -812,9 +812,14 @@ impl GlyphBuffer {
         }
     }
 
-    /// Adds `sprite` with its `clip` clipped to its `dest` and to the
-    /// buffer; `src` and `dest` are kept as given. One with nothing to show
-    /// (wholly outside, or an empty `src`, `dest` or `clip`) is dropped.
+    /// Draws a sprite, part of an image, at a pixel rectangle: adds `sprite`
+    /// with its `clip` clipped to its `dest` and to the buffer; `src` and
+    /// `dest` are kept as given. One with nothing to show (wholly outside,
+    /// or an empty `src`, `dest` or `clip`) is dropped.
+    #[doc(alias = "draw_sprite")]
+    #[doc(alias = "draw_texture")]
+    #[doc(alias = "draw_image")]
+    #[doc(alias = "spr")]
     pub fn add_sprite(&mut self, sprite: Sprite) {
         if sprite.src.is_empty() {
             return;
@@ -1035,12 +1040,14 @@ impl GlyphBuffer {
         }
     }
 
-    /// Writes `text` left to right from `(x, y)`, clipped to the buffer:
-    /// one `char` per cell, and a wide one ([`widths`](Self::widths)) in
-    /// two, its second a continuation in the same colours. A no-break
+    /// Draws text: writes `text` left to right from `(x, y)`, clipped to the
+    /// buffer: one `char` per cell, and a wide one
+    /// ([`widths`](Self::widths)) in two, its second a continuation in the
+    /// same colours. A no-break
     /// space ([`NO_BREAK_SPACE`]) is written as a space. A wide one
     /// that the buffer's edge would cut isn't drawn. Returns how many
     /// cells were written.
+    #[doc(alias = "draw_text")]
     pub fn print(&mut self, x: i32, y: i32, text: &str, fg: Rgb, bg: Rgb) -> u16 {
         self.print_with(x, y, text, |c, glyph| *c = Cell::new(glyph, fg, bg))
     }
@@ -1246,7 +1253,7 @@ impl GlyphBuffer {
     /// is, 0 = black; clamped, and not a number counts as 1): every cell's
     /// colours, every rectangle's colour, every sprite's `brightness`, and
     /// the backdrop's scene the same way. Unlike [`dim`](Self::dim) it
-    /// leaves nothing out (game ADR-0060, game ADR-0075).
+    /// leaves nothing out.
     pub fn fade(&mut self, brightness: f32) {
         let brightness = if brightness.is_nan() {
             1.0

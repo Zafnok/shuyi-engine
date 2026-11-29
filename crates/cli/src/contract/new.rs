@@ -5,9 +5,12 @@
 //!
 //! The answers pick the parts: a short name of the template's
 //! (`--template grid`, `--template blank`), then an answers file
-//! (`--answers answers.ron`), then `--set <question>=<answer[,answer]>`,
-//! each in place of the one before for the questions it answers. A
-//! question none answers takes its default. The template's composer
+//! (`--answers answers.ron`), then `--set <question>=<answer[,answer]>` and
+//! the wizard's flags (`--perspective top-down-grid`, `--targets
+//! desktop,web`), each in place of the one before for the questions it
+//! answers. A question none answers takes its default. The questions are
+//! the catalog's concerns, the targets and the template's own (ADR-0013
+//! §1; the flags are [`wizard`]'s). The template's composer
 //! ([`template::compose`]) makes the files with no I/O, and
 //! [`template::apply`] writes them.
 //!
@@ -18,6 +21,7 @@
 //! | ----------- | ------- |
 //! | `{{name}}` | the game's name, as given (`Moon Garden`) |
 //! | `{{crate_name}}` | its crate's name (`moon-garden`) |
+//! | `{{id}}` | its reverse-DNS id, `--id` (`com.example.<crate_name>` without) |
 //! | `"{{engine.<crate>}}"` | the dependency on that engine crate (`shuyi`, `core`, `assets`, `ui`, `platform`, `app`, `cli`) in `Cargo.toml`: the engine's repository at `main` or at a commit, or a checkout on this machine |
 //! | `{{engine_ref}}` | the engine's commit as a workflow's `uses: …@` names it: a 40-digit `--engine-rev`, else `main` |
 //! | `{{engine.docs}}` | a Markdown list of the engine's rules and docs for the game's agent: at `main` and on the site, at a commit, or in a checkout on this machine |
@@ -35,7 +39,7 @@
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -43,7 +47,7 @@ use serde::{Deserialize, Serialize};
 use super::codes::{self, Code};
 use super::{Answer, Op};
 use crate::catalog::Catalog;
-use crate::template::{self, Answers, ComposeError, Fill, Plan, Template};
+use crate::template::{self, Answers, ComposeError, Fill, Plan, TARGETS, Template};
 
 /// The engine's repository, which a new game depends on by git.
 pub const ENGINE_GIT: &str = "https://github.com/Zafnok/shuyi-engine";
@@ -91,15 +95,17 @@ pub enum Engine {
 // fields assigned, it may grow (ADR-0039).
 #[non_exhaustive]
 pub struct NewInput {
-    /// The new game's folder, from the working folder: made if missing,
-    /// and refused unless empty (or `force`).
+    /// The new game's folder, from the working folder (through MCP, the
+    /// session's folder): made if missing, and refused unless empty (or
+    /// `force`).
     pub dir: String,
     /// A short name of the template's for a set of answers (`grid`,
     /// `blank`); none for none.
     #[serde(default)]
     pub template: Option<String>,
-    /// An answers file (`answers.ron`), from the working folder: its
-    /// answers in place of the short name's.
+    /// An answers file (`answers.ron`), from the working folder (through
+    /// MCP, the session's folder): its answers in place of the short
+    /// name's.
     #[serde(default)]
     pub answers: Option<String>,
     /// Answers by question, in place of the short name's and the file's
@@ -109,6 +115,15 @@ pub struct NewInput {
     /// The game's name; the folder's name if none.
     #[serde(default)]
     pub name: Option<String>,
+    /// The game's reverse-DNS id (`org.example.moon-garden`), checked as
+    /// `app-info` checks it; `com.example.<crate name>` if none.
+    #[serde(default)]
+    pub id: Option<String>,
+    /// The name of the folder its saves are kept in (`shuyi.ron`'s
+    /// `app.storage`), checked as `app-info` checks it; the id if none, and
+    /// none if the same as the id.
+    #[serde(default)]
+    pub storage: Option<String>,
     /// Where it gets the engine from.
     #[serde(default)]
     pub engine: Engine,
@@ -120,6 +135,12 @@ pub struct NewInput {
     /// `private-files` is `yes`, and refused otherwise.
     #[serde(default)]
     pub private_url: Option<String>,
+    /// Make nothing, and answer the wizard's questions instead, for the
+    /// answers given so far (`new --questions`; `new.questions.json` in
+    /// the schemas): each with who asks it, its answers, its default, its
+    /// flag and why it is skipped.
+    #[serde(default)]
+    pub questions: bool,
 }
 
 impl NewInput {
@@ -132,9 +153,12 @@ impl NewInput {
             answers: None,
             set: Answers::default(),
             name: None,
+            id: None,
+            storage: None,
             engine: Engine::Main,
             force: false,
             private_url: None,
+            questions: false,
         }
     }
 
@@ -149,6 +173,9 @@ impl NewInput {
 /// What `new` made.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
+// An output, read and never built outside this crate: it may grow
+// (ADR-0039, kind 3).
+#[non_exhaustive]
 pub struct NewOutput {
     /// The game's folder, as given.
     pub dir: String,
@@ -156,6 +183,8 @@ pub struct NewOutput {
     pub name: String,
     /// Its crate's name.
     pub crate_name: String,
+    /// Its reverse-DNS id, as `shuyi.ron`'s `app` holds it.
+    pub id: String,
     /// The template's id (`shuyi-default`).
     pub template: String,
     /// The answers it was made for, each question left out at its
@@ -176,6 +205,9 @@ pub struct NewOutput {
     pub stages: Vec<String>,
     /// The engine's skills it holds in `.claude/skills/`, by name.
     pub skills: Vec<String>,
+    /// The one command that makes the same game again, with no question
+    /// ([`wizard::command`]): its folder, its name and every answer.
+    pub command: String,
 }
 
 /// The crate name for game name `name`: lowercase ASCII letters and
@@ -284,18 +316,24 @@ fn dependency(engine: &Engine, root: Option<&str>, krate: &str) -> String {
 }
 
 /// The engine's rules and docs for a game's agent, as a Markdown list, one
-/// link or path per line: those of the engine the game builds with.
+/// link or path per line: those of the engine the game builds with. At a
+/// commit or in a checkout the guides are their own line: the book copies
+/// them from `docs/guides/` as it builds.
 fn engine_docs(engine: &Engine, root: Option<&str>) -> String {
     match (engine, root) {
         (Engine::Path { .. }, Some(root)) => format!(
             "- its rules: `{root}/AGENTS.md`\n\
              - its book, in Markdown: `{root}/site/content/learn/`, whose code is in \
-             `{root}/site/snippets/`"
+             `{root}/site/snippets/`\n\
+             - its guides, which kits and modules go with each kind of game: \
+             `{root}/docs/guides/`"
         ),
         (Engine::Rev { rev }, _) => format!(
             "- its rules: [`AGENTS.md`]({ENGINE_GIT}/blob/{rev}/AGENTS.md)\n\
              - its book, in Markdown: [`site/content/learn`]({ENGINE_GIT}/tree/{rev}/site/content/learn), \
-             whose code is in `site/snippets/` at the same commit"
+             whose code is in `site/snippets/` at the same commit\n\
+             - its guides, which kits and modules go with each kind of game: \
+             [`docs/guides`]({ENGINE_GIT}/tree/{rev}/docs/guides)"
         ),
         _ => format!(
             "- its rules: [`AGENTS.md`]({ENGINE_GIT}/blob/main/AGENTS.md)\n\
@@ -330,12 +368,18 @@ fn engine_root(cwd: &Path, path: &str) -> Result<String, String> {
     Ok(root)
 }
 
+/// The id of a game of crate `krate` that gives none: `com.example.<krate>`.
+pub fn default_id(krate: &str) -> String {
+    format!("com.example.{krate}")
+}
+
 /// What fills the placeholders of a game named `name`, of crate `krate`,
 /// on `engine` (at `root` if a checkout).
 pub fn fill_for(name: &str, krate: &str, engine: &Engine, root: Option<&str>) -> Fill {
     Fill {
         name: name.to_owned(),
         crate_name: krate.to_owned(),
+        id: default_id(krate),
         engine: ENGINE_CRATES
             .iter()
             .map(|krate| ((*krate).to_owned(), dependency(engine, root, krate)))
@@ -395,6 +439,17 @@ pub fn plan(
     name: &str,
     krate: &str,
 ) -> Result<(Plan, Vec<String>), (Code, String)> {
+    plan_with(cwd, template, input, name, krate).map(|(plan, limits, _)| (plan, limits))
+}
+
+/// [`plan`]'s plan and limits, with the catalog it was made over.
+fn plan_with(
+    cwd: &Path,
+    template: &Template,
+    input: &NewInput,
+    name: &str,
+    krate: &str,
+) -> Result<(Plan, Vec<String>, Catalog), (Code, String)> {
     let refused = |e| (codes::WRONG_ARGUMENTS, e);
     let mut limits = Vec::new();
     let root = match &input.engine {
@@ -421,18 +476,36 @@ pub fn plan(
             Some(root)
         }
     };
-    let catalog = match &root {
-        Some(root) => Catalog::read(Path::new(root)),
-        None => Catalog::embedded(),
-    }
-    .map_err(|e| (codes::ENGINE_DEPENDENCY, e))?;
+    let catalog = wizard::catalog_of(cwd, input)?;
     let answers = answers_of(cwd, template, input).map_err(refused)?;
+    let answers = with_targets(answers, template).map_err(refused)?;
     check_private(&answers, input.private_url.as_deref()).map_err(refused)?;
     let mut fill = fill_for(name, krate, &input.engine, root.as_deref());
     fill.private_url.clone_from(&input.private_url);
-    let plan = template::compose(template, &answers, &catalog, &fill)
+    if let Some(id) = &input.id {
+        crate::app_info::check_id(id).map_err(|e| refused(format!("--id: {e}")))?;
+        fill.id.clone_from(id);
+    }
+    let storage = storage_of(input, &fill.id).map_err(refused)?;
+    let mut plan = template::compose(template, &answers, &catalog, &fill)
         .map_err(|e| (code_of(&e), e.to_string()))?;
+    if let Some(storage) = storage {
+        with_storage(&mut plan.files, storage).map_err(|e| (codes::FILE, e))?;
+    }
     limits.extend(plan.limits.iter().cloned());
+    let picked = plan.answers.0.get(TARGETS).cloned().unwrap_or_default();
+    if picked != plan.targets {
+        limits.push(format!(
+            "shuyi.ron lists the template's targets ({}), not the ones picked ({}): 2504 makes it \
+             list the picked ones",
+            plan.targets.join(", "),
+            if picked.is_empty() {
+                "none".to_owned()
+            } else {
+                picked.join(", ")
+            }
+        ));
+    }
     if matches!(input.engine, Engine::Rev { .. })
         && engine_ref(&input.engine).is_none()
         && plan.files.contains_key(Path::new(PLAYTEST_WORKFLOW))
@@ -442,24 +515,113 @@ pub fn plan(
              a commit by its 40 digits, so pass the whole commit to --engine-rev to pin it too"
         ));
     }
-    Ok((plan, limits))
+    Ok((plan, limits, catalog))
+}
+
+/// The name of the folder `input`'s game keeps its saves in, if it isn't
+/// its id `id` (a `--storage` equal to the id is none); or why `--storage`
+/// can't name one.
+fn storage_of<'a>(input: &'a NewInput, id: &str) -> Result<Option<&'a str>, String> {
+    let Some(storage) = input.storage.as_deref() else {
+        return Ok(None);
+    };
+    crate::app_info::check_storage(storage).map_err(|e| format!("--storage: {e}"))?;
+    Ok((storage != id).then_some(storage))
+}
+
+/// `files`, a planned game's, with `shuyi.ron`'s `app` keeping its saves
+/// under `storage`, and the Rust file of that `app` as `app-info` writes it
+/// (so `app-info --check` passes on the new game). Fails when the template
+/// makes no `shuyi.ron` with an `app`.
+fn with_storage(files: &mut BTreeMap<PathBuf, Vec<u8>>, storage: &str) -> Result<(), String> {
+    let file = crate::project::FILE;
+    let text = files
+        .get(Path::new(file))
+        .map(|bytes| String::from_utf8_lossy(bytes).into_owned())
+        .ok_or_else(|| format!("the template makes no {file}: --storage has nowhere to go"))?;
+    let quoted = ron::to_string(storage).map_err(|e| e.to_string())?;
+    let part = format!(
+        "(\n    app: (\n        // The name of the folder its saves are kept in, in place of\n        \
+         // the id.\n        storage: {quoted},\n    ),\n)\n"
+    );
+    let merged = template::ron_merge::merge(&text, &part)
+        .map_err(|(at, message)| format!("{file}: {at}: {message}"))?;
+    let config = crate::project::Config::parse(&merged).map_err(|e| format!("{file}: {e}"))?;
+    let app = config.app.as_ref().ok_or_else(|| {
+        format!("the template's {file} has no `app`: --storage has nowhere to go")
+    })?;
+    if let Some(code) = &app.code {
+        let rust = crate::app_info::rust(app, config.command());
+        files.insert(PathBuf::from(code), rust.into_bytes());
+    }
+    files.insert(PathBuf::from(file), merged.into_bytes());
+    Ok(())
+}
+
+/// `answers` with the targets checked against the engine's profiles, or
+/// `template`'s if they name none: a planned target is shown, never picked
+/// (ADR-0013 §6).
+fn with_targets(mut answers: Answers, template: &Template) -> Result<Answers, String> {
+    let Some(picked) = answers.0.get(TARGETS) else {
+        answers
+            .0
+            .insert(TARGETS.to_owned(), wizard::default_targets(template));
+        return Ok(answers);
+    };
+    let targets = wizard::engine_targets()?;
+    for id in picked {
+        match targets.iter().find(|t| &t.id == id) {
+            Some(target) if target.ready => {}
+            Some(_) => {
+                return Err(format!(
+                    "the target `{id}` is planned: the engine doesn't run on it yet, so no game \
+                     picks it"
+                ));
+            }
+            None => {
+                let ids: Vec<&str> = targets.iter().map(|t| t.id.as_str()).collect();
+                return Err(format!(
+                    "no target `{id}`: the engine's are {}",
+                    ids.join(", ")
+                ));
+            }
+        }
+    }
+    Ok(answers)
+}
+
+/// The name of `input`'s folder under `cwd`, the game's name without
+/// `--name`.
+fn folder_name(cwd: &Path, input: &NewInput) -> String {
+    std::path::absolute(cwd.join(&input.dir))
+        .ok()
+        .and_then(|d| d.file_name().map(|n| n.to_string_lossy().into_owned()))
+        .unwrap_or_default()
 }
 
 /// The game's name and its crate's name for `input` under `cwd`: `--name`,
 /// else its folder's name; or why the name can't be one.
 fn name_of(cwd: &Path, input: &NewInput) -> Result<(String, String), String> {
-    let folder = std::path::absolute(cwd.join(&input.dir))
-        .ok()
-        .and_then(|d| d.file_name().map(|n| n.to_string_lossy().into_owned()))
-        .unwrap_or_default();
-    let name = input.name.clone().unwrap_or(folder);
+    let name = input
+        .name
+        .clone()
+        .unwrap_or_else(|| folder_name(cwd, input));
     check_name(&name)?;
     let krate = crate_name(&name)?;
     Ok((name, krate))
 }
 
-/// `new`: the game `input` asks for, made under `cwd`.
+/// `new`: the game `input` asks for, made under `cwd`. An input with
+/// `questions` makes nothing and is refused here: its answer is
+/// what `new --questions` answers.
 pub fn new(cwd: &Path, input: &NewInput) -> Answer<NewOutput> {
+    if input.questions {
+        return Answer::failed(
+            Op::New,
+            codes::WRONG_ARGUMENTS,
+            "`questions` makes nothing: its answer is the questions (`questions::listed`)",
+        );
+    }
     match make(cwd, input) {
         Ok((output, limits)) => Answer::new(Op::New, true, output, limits),
         Err((code, e)) => Answer::failed(Op::New, code, e),
@@ -475,7 +637,16 @@ fn make(cwd: &Path, input: &NewInput) -> Result<(NewOutput, Vec<String>), (Code,
     let dir = cwd.join(&input.dir);
     let (name, krate) = name_of(cwd, input).map_err(refused)?;
     let template = template::built_in().map_err(|e| (codes::FILE, e.to_string()))?;
-    let (plan, mut limits) = plan(cwd, &template, input, &name, &krate)?;
+    let (plan, mut limits, catalog) = plan_with(cwd, &template, input, &name, &krate)?;
+    let (command, alike) =
+        wizard::command(input, &name, &plan.answers, &catalog.concerns, &template);
+    if !alike {
+        limits.push(
+            "the command that makes the game again is quoted for a POSIX shell: a word holds a \
+             quote with a character PowerShell's quotes don't keep"
+                .to_owned(),
+        );
+    }
     let applied = template::apply(&plan, &dir, input.force).map_err(|e| {
         if e.starts_with("is not empty") {
             refused(format!("{} {e}", input.dir))
@@ -490,6 +661,7 @@ fn make(cwd: &Path, input: &NewInput) -> Result<(NewOutput, Vec<String>), (Code,
     ));
     let output = NewOutput {
         dir: input.dir.clone(),
+        id: input.id.clone().unwrap_or_else(|| default_id(&krate)),
         name,
         crate_name: krate,
         template: template.id.clone(),
@@ -501,6 +673,7 @@ fn make(cwd: &Path, input: &NewInput) -> Result<(NewOutput, Vec<String>), (Code,
         targets: plan.targets,
         stages: plan.stages,
         skills: plan.skills,
+        command,
     };
     Ok((output, limits))
 }
@@ -510,25 +683,37 @@ pub fn usage(command: &str) -> String {
     let names = template::built_in().map_or_else(|_| String::new(), |t| short_names(&t));
     format!(
         "usage: {command} new <dir> [--template NAME] [--answers FILE] [--set QUESTION=ANSWER[,ANSWER]]...\n\
-         \x20          [--name NAME] [--engine-rev COMMIT | --engine-path DIR] [--private-url URL]\n\
+         \x20          [--perspective IDS] [--bodies IDS] [--online ID] [--world-drawing IDS]\n\
+         \x20          [--kind IDS] [--scripting ID] [--targets IDS] [--no-input] [--questions]\n\
+         \x20          [--name NAME] [--id ID] [--storage NAME]\n\
+         \x20          [--engine-rev COMMIT | --engine-path DIR] [--private-url URL]\n\
          \x20          [--force] [--json] [--examples | --no-examples]\n\
          \x20          [--github | --no-github] [--owner LOGIN] [--visibility public|private]\n\
          \x20          [--assets-visibility private|public] [--private KINDS | --private none]\n\
          \x20          [--private-folder PATH]...\n\n\
          Makes a new game in <dir> (missing or empty, or any with --force) from the engine's\n\
          template, its parts picked by the answers: --template's short name ({names}),\n\
-         then --answers' file, then each --set. The game depends on the engine's repository\n\
+         then --answers' file, then each --set and each flag of the catalog's concerns\n\
+         (--perspective, --bodies…: answer ids, several with commas) and --targets. A\n\
+         question nothing answers takes its default, and a planned or parked answer is\n\
+         refused. --id is the game's reverse-DNS id (com.example.<crate name> without),\n\
+         --storage the name of the folder its saves are kept in (the id without).\n\
+         --questions lists the questions for the answers given so far and makes nothing;\n\
+         at the end, new prints the one command that makes the same game again.\n\
+         The game depends on the engine's repository\n\
          at main, at --engine-rev's commit, or on the checkout at --engine-path.\n\
          --set private-files=yes keeps its private files in a second repository, which\n\
          --private-url names (https://github.com/<owner>/<repo>.git).\n\n\
-         In a terminal, it asks whether to include the engine skills' worked examples\n\
-         (yes by default; --examples or --no-examples answers, as --set examples=yes|no\n\
-         does), then whether to put the game on GitHub (gh, signed in):\n\
+         In a terminal, it asks each question nothing answers, as lists to pick from\n\
+         (--questions lists them), the engine skills' worked examples among them (yes by\n\
+         default; --examples or --no-examples answers, as --set examples=yes|no does),\n\
+         then whether to put the game on GitHub (gh, signed in):\n\
          --github makes <owner>/<crate name> (public by default) and, unless --private\n\
          none, <owner>/<crate name>-assets (private by default) for the KINDS of files\n\
          kept private and each --private-folder, with `{command} repos`. The KINDS are\n\
-         {kinds} (all by default). Each flag answers its question. Run elsewhere, or with --json,\n\
-         it asks nothing and makes no repository unless --github is given (not with --json).",
+         {kinds} (all by default). Each flag answers its question. Run elsewhere, with --json\n\
+         or with --no-input, it asks nothing and makes no repository unless --github is given\n\
+         (not with --json).",
         kinds = questions::KINDS.map(|(kind, _)| kind).join(",")
     )
 }
@@ -554,10 +739,22 @@ pub fn parse_args(args: &[String]) -> Result<NewInput, String> {
                 set.insert(question, answers);
             }
             "--name" => input.name = Some(value()?),
+            "--id" => input.id = Some(value()?),
+            "--storage" => input.storage = Some(value()?),
+            "--targets" => {
+                let (_, targets) = Answers::parse_set(&format!("{TARGETS}={}", value()?))?;
+                set.insert(TARGETS.to_owned(), targets);
+            }
+            flag if wizard::concern_flag(flag).is_some() => {
+                let concern = wizard::concern_flag(flag).unwrap_or_default();
+                let (_, answers) = Answers::parse_set(&format!("{concern}={}", value()?))?;
+                set.insert(concern, answers);
+            }
             "--engine-rev" => input.engine = Engine::Rev { rev: value()? },
             "--engine-path" => input.engine = Engine::Path { path: value()? },
             "--private-url" => input.private_url = Some(value()?),
             "--force" => input.force = true,
+            "--questions" => input.questions = true,
             flag if flag.starts_with("--") => return Err(format!("unknown option: {flag}")),
             _ => positional.push(arg.clone()),
         }
@@ -598,10 +795,17 @@ pub fn text(output: &NewOutput) -> String {
     for file in &output.files {
         let _ = writeln!(out, "  {file}");
     }
+    let _ = writeln!(
+        out,
+        "the same game again, with no question:\n  {}",
+        output.command
+    );
     out
 }
 
+pub(crate) mod prompts;
 pub(crate) mod questions;
+pub mod wizard;
 
 #[cfg(test)]
 mod tests;

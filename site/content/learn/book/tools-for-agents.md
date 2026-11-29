@@ -52,8 +52,8 @@ stops.
 {% end %}
 
 The operations are `new`, `check`, `lint`, `modules`, `add`, `run`,
-`scene`, `replay`, `playtest`, `autobalance`, `import`, `bake`, `doctor`, `explain` and
-`attach`. Each is also a function of `shuyi_cli::contract`, which a game's own tests call:
+`scene`, `replay`, `playtest`, `autobalance`, `import`, `bake`, `doctor`, `sfx`, `explain`, `docs`
+and `attach`. Each is also a function of `shuyi_cli::contract`, which a game's own tests call:
 
 {{ snippet(file="src/tools.rs", anchor="contract") }}
 
@@ -69,6 +69,18 @@ The [contract's page](https://github.com/Zafnok/shuyi-engine/blob/main/docs/cont
 each operation answers, and every input and answer has a **JSON schema**, a description of a
 document's shape that a program can read: `cargo shuyi schema run.output` prints one.
 
+Every answer also says `contract`, the contract's version. It goes up only when an answer loses
+something or an input asks for something new. While it stays the same, a newer engine's answers keep
+every field your script reads, and may add more. So a script that reads `--json` checks that number,
+and skips any field or value it doesn't know instead of stopping on it.
+
+`cargo shuyi docs <words>` searches this book, the skills, the examples and the problem codes' pages,
+as the engine your game pins has them, with nothing sent over the network: `cargo shuyi docs play a
+sound` answers the section that says how first, and `cargo shuyi docs add_sprite` the places that use
+that name. Each hit names its file, its section and this page's Markdown copy on the site. It finds
+the words the pages use, so a name you know beats a sentence (`Sprite`, not "a picture that moves"),
+and a short table of tasks in other words ("save the game") points at the page for each.
+
 A game gives the tools what they need of it in its tool program
 ([chapter 1](@/learn/book/quick-start.md#what-it-is-made-of)). On the short path that is `BasicTools`:
 its frame, its text, its files' errors and its controls. A game with a scene, records, a playtest or
@@ -77,7 +89,7 @@ stage has one to read.
 
 ## One value of the game
 
-A stage's scene carries its **data**: the stage's whole state, written by serde, the same derive that
+A stage's scene carries its *data*: the stage's whole state, written by serde, the same derive that
 writes its state hash, so your game writes no code to show it. `scene --path` reads one value of it by a
 **JSON Pointer**, a path of keys from the top, and `scene --shape` answers its **JSON Schema**, every key
 it may hold:
@@ -118,6 +130,11 @@ cargo shuyi mcp --ready
 `install` shows what it would write for each agent it finds (Claude Code's `.mcp.json` always, and
 Cursor's, VS Code's and Gemini CLI's where it finds them) and asks first; `--dry-run` writes nothing.
 `--ready` builds the server and the game's tool program, so the first call doesn't wait for a build.
+The server speaks both generations of MCP: protocol 2026-07-28 to a client that asks for it (Claude
+Code v2), and the older one, started by `initialize`, to the others (Codex, older Claude Code).
+On 2026-07-28, to a client with MCP tasks, the long tools (`start`, `playtest`, `autobalance`,
+`bake`, `export`) answer a task the agent polls and can stop, so a cold build doesn't run past the
+client's timeout; a client without tasks waits on the call as before.
 
 The server keeps one game running headless between calls, a **session**, so an agent can press a key,
 look, and press another, as you would:
@@ -135,6 +152,51 @@ look, and press another, as you would:
 
 Call `start` again after changing the game's code. With `link`, `start` attaches the session to a debug
 build running in its window instead, and `frame_png` then gives the real window's picture.
+
+The server tells the agent to call `docs` before it guesses a name.
+
+Before it makes a game, an agent asks its person what the game is. `cargo shuyi new <dir> --questions
+--json`, or the `new` tool with `questions`, makes nothing and lists the wizard's questions for the
+answers given so far: each with its `id`, who asks it, its answers with their status (`ready`,
+`planned`, `parked`) and tickets, its `default`, its `flag`, and why it is `skipped` if it isn't asked.
+The agent asks each one, lists again as the answers change what is asked, then calls `new` with them.
+
+## Which prelude to import
+
+A name an agent guesses is likeliest found through a prelude, one per domain:
+
+| Code | Import |
+| --- | --- |
+| A screen, a game's start | `use shuyi::prelude::*;` (the short path's names and `run_game`) |
+| A screen that shows a map | `use shuyi::prelude::grid::*;` (the camera, cursor, skins and scene, `GridMap`) |
+| A screen that writes words | `use shuyi::prelude::text::*;` (styled text, the font, the languages) |
+| Sound | `use shuyi::prelude::audio::*;` (the audio manifest and its cues) |
+| A game's tests | `use shuyi::prelude::test::*;` (the `Harness`, the playtest's checks) |
+| The rules crate | `use shuyi_core::prelude::*;` (the RNG, `TurnRules`, `TickSim`, `Pos`, the bots), or `shuyi::core::prelude` from the game's crate |
+| The tool program and its tests | `use shuyi_cli::prelude::*;` (`GameTools`, `BasicTools`, the contract's operations) |
+
+The template, the examples, the book's snippets and the skills' worked examples import through these
+alone, but for a few modules named by their path for one job: dialogue (`shuyi::ui::dialogue`),
+cinematics, menus, settings, storage and the debug menu. `tools/imports.ron` in the engine's repository
+lists each with why, and `cargo xtask check-imports` holds that code to it. The rules' `Grid` (the
+board) and the grid kit's (the screen's layout) share a name: a file that globs both preludes names
+one by its path.
+
+## The API as text
+
+Beside each crate's API docs is its API as plain text, a file an agent reads or searches whole:
+`api/shuyi_ui.txt` beside `api/shuyi_ui/`, and so for every crate, each linked from `llms.txt`. Each
+line is one public item, its signature, then its first doc sentence and the names other engines use
+for it:
+
+```text
+pub fn shuyi_ui::frame::glyph_buffer::GlyphBuffer::add_sprite(&mut self, shuyi_ui::frame::glyph_buffer::Sprite) // Draws a sprite, part of an image, at a pixel rectangle: … // aliases: draw_sprite, draw_texture, draw_image, spr
+```
+
+Those names are the items' doc aliases, so the API docs' search finds them too: search for
+`draw_sprite`, `is_key_down`, `just_pressed`, `TileMap`, `Vec2` or `Timer`, and it shows the item Shuyi
+has for it. Appendix A, [*Coming from another engine*](@/learn/book/from-another-engine.md), is the same
+words as a table.
 
 ## The skills
 

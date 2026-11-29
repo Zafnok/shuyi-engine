@@ -95,11 +95,14 @@ git repository, so a game not in git yet is refused (`SH1010`).
 4. **When the disk is still low,** go further:
 
    - `--idle-days 1` counts a worktree idle after one day, not three;
-   - `--stale-hashes` also deletes, in `deps/`, the older builds of a
-     crate that no build read in those days;
-   - `--merged` empties all of `target/` of a worktree whose branch is
-     merged into `origin/main` (or whose pull request is merged, when
-     `gh` is installed). The worktree itself stays.
+   - `--stale-hashes` also deletes the older builds of a crate that no
+     build read in those days: its files in `deps/`, or its units'
+     folders in `build/<package>/`;
+   - `--merged` empties all of `target/` of a worktree on a branch with
+     commits of its own merged into `origin/main` (or whose pull request
+     is merged, when `gh` is installed). A branch made from `origin/main`
+     with no commit yet is never merged, so a session's fresh worktree
+     keeps its build. The worktree itself stays.
 
 ## Where it looks
 
@@ -110,6 +113,15 @@ The trim reads each worktree's `target/` for cargo's profile folders:
 is a target folder of its own (it holds cargo's `.rustc_info.json`) is
 another build's, and left alone. The seed covers the host's
 `target/debug/` only, the folder the tests and the tools build in.
+
+Both read either of cargo's layouts of a profile folder. The pinned Rust
+(1.100 and later) builds in the build-dir layout: one folder per unit,
+`build/<package>/<hash>/`, with its `fingerprint/` and its compiled
+output in `out/`. An older cargo built in the old one: `deps/` and
+`.fingerprint/`. A worktree's last build is its newest fingerprint of
+either. The seed copies only the layout the warm checkout was last
+built in, so the old files an older cargo left there stay out of the
+new worktree.
 
 ## When it fails
 

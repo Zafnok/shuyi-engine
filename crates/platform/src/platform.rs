@@ -60,8 +60,8 @@ impl Millis {
 }
 
 /// What a backend's display is (ADR-0008 §2). One screen for now; a
-/// device with more (the DS) reports them here once ticket 3023 adds
-/// surfaces.
+/// device with more (the DS) will report them here, once this
+/// type has surfaces.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 #[non_exhaustive]
@@ -188,6 +188,32 @@ pub enum Show<'a> {
 }
 
 /// One frame for the backend to show ([`Platform::present`]).
+///
+/// # Example
+///
+/// What a backend's [`present`](Platform::present) does with one: shows
+/// what it says, a game's frame, the loading card or why the game can't
+/// start.
+///
+/// ```
+/// use shuyi_platform::{Frame, Show};
+///
+/// /// A backend's present, here telling what it would draw.
+/// fn present(frame: &Frame<'_>) -> String {
+///     match frame.show {
+///         Show::Game { buffer, .. } => format!("the console, {} cells wide", buffer.width()),
+///         Show::Card(_) => "the loading card".to_string(),
+///         Show::Errors(why) => format!("why the game can't start: {why}"),
+///         // What a frame shows may grow.
+///         _ => "nothing yet".to_string(),
+///     }
+/// }
+///
+/// let frame = Frame::new(Show::Errors("en.ron: line 3: a quote is missing"));
+/// // Windowed until the player's settings say otherwise.
+/// assert!(!frame.fullscreen);
+/// assert_eq!(present(&frame), "why the game can't start: en.ron: line 3: a quote is missing");
+/// ```
 #[derive(Debug, Clone, Copy)]
 #[non_exhaustive]
 pub struct Frame<'a> {
@@ -332,7 +358,7 @@ impl LoadSlice {
 /// callback, a console's main loop) and calls [`App::frame`] once per
 /// frame with its clock; `App` calls these methods from inside it, in the
 /// order `docs/platform-backends.md` gives. Only a backend touches a device
-/// (`AGENTS.md` rule 5): the engine's other crates see this trait.
+/// (ADR-0008 §2): the engine's other crates see this trait.
 ///
 /// [`present`]: Self::present
 /// [`App::frame`]: crate::App::frame

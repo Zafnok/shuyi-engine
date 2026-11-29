@@ -135,27 +135,17 @@ None.
     changes are found and left.
 - **One RON span parser, moved, not written again.** The `ron` crate
   gives positions only in its errors (`crates/assets/src/ron.rs`), but
-  `shuyi-cli` already reads RON for spans (re-read 2026-10-28, found by
-  an analysis of the engine for areas that do the same job twice):
-  `template/ron_merge.rs` (2501), private to `shuyi new`'s composer.
-  Its `Parser` reads text into a `Node` tree of where each value,
-  container, struct name, field name and item starts and ends. It skips
-  whitespace, nested comments, strings, raw strings and chars, and never
-  rewrites the text. `shuyi-assets` can't depend on `shuyi-cli`, so
-  move that parser and `Node` down into a public module of
-  `shuyi-assets` beside `format::changes` (`no_std` with `alloc`), and
-  `ron_merge` calls it from there with its tests passing unchanged.
-  `find` walks the tree for the paths below. Add what this ticket needs
-  and it lacks (byte strings, numbers, the `#![enable(…)]` line,
-  stopping at `---`). If the move can't keep `ron_merge`'s tests
-  unchanged, write the scanner private to `format::changes` as before,
-  and the completion notes say why. **Either order with 2244:** if 2244
-  is done, the parser is already public as `shuyi_assets::ron_text`
-  (moved for a game's comment-keeping edits, game#1220): don't move it
-  again, build `find` on its tree and add what this ticket lacks there,
-  keeping its `append_to_list` and `set_field` tests green; if not, move
-  it here as above, and 2244 adds its accessors and edits to the moved
-  module. Either way:
+  2244 (done) moved `shuyi new`'s span parser (`template/ron_merge.rs`,
+  2501) into `shuyi-assets` as the public `shuyi_assets::ron_text`
+  (`no_std` with `alloc`), for a game's comment-keeping edits
+  (game#1220). Its `parse` reads text into a `Node` tree of where each
+  value, container, struct name, field name and item starts and ends.
+  It skips whitespace, nested comments, strings, raw strings, byte
+  strings, chars and the `#![enable(…)]` line, and never rewrites the
+  text; `ron_merge` calls it. Don't move it again: build `find` on its
+  tree and add what this ticket lacks there (numbers as their own
+  scalars if needed, stopping at `---`), renaming nothing it has and
+  keeping its `append_to_list` and `set_field` tests green. Either way:
   - it skips whitespace, `//` and nested `/* */` comments, strings
     (`"…"` with escapes, raw `r"…"` and `r#"…"#`, byte strings), chars,
     numbers, and the `#![enable(…)]` line;
@@ -223,10 +213,11 @@ None.
   - the text answer has a line per change, such as
     ``files/swatch.ron:3:5: renamed `color` to `colour` (since 0.2.0)``,
     with `by hand:` before a manual one;
-  - `contract::VERSION` goes up by one, the schemas are written again
+  - the schemas are written again
     (`crates/cli/schemas/upgrade.input.json`, `upgrade.output.json` and
     `check.output.json`), and `crates/cli/schemas/versions.json` gets the
-    new fingerprint (ADR-0022 §5).
+    new fingerprint. A new operation and an added field break no
+    client, so `contract::VERSION` stays (ADR-0150).
 - **Warnings in `shuyi check`:**
   - `check` walks the project the same way, with the same kind rule and
     `find` only;
@@ -311,8 +302,8 @@ None.
     for a ticket that changes a format.
 - **Either order with 2516:** 2516 adds `CheckOutput::files`, and this
   ticket adds `CheckOutput::warnings`. Whichever lands second keeps the
-  other's field, prints its own after it in `check::text`, and raises
-  `contract::VERSION` again.
+  other's field, prints its own after it in `check::text`, and adds
+  its own line to `versions.json`.
 - **Problem codes (2509):** the warning and the manual change get new
   rows in 2509's table (content codes `SH2nnn`, named `old-name` and
   `upgrade-by-hand`), each with its page and a help naming `shuyi
@@ -320,7 +311,7 @@ None.
 - **Either order with 2523:** if 2523 is done, add a step to
   `skills/shuyi-upgrade/SKILL.md`, after the game builds on the new
   engine: run `cargo shuyi upgrade`, then `cargo shuyi check`. If 2523
-  isn't done, it writes that step itself (its step 7).
+  isn't done, it writes that step itself (its step 6).
 - **The templates (2501, done):** the templates' changes go where the
   parts of `templates/shuyi-default` hold those files.
 - **Public types (ADR-0039):** `UpgradeInput` (an input, its kind 4)
@@ -380,8 +371,7 @@ None.
    `crates/assets/src/format.rs`, `crates/cli/src/contract/import.rs`,
    `crates/cli/src/contract/check.rs`, `crates/cli/src/contract/cli.rs`
    and 2511's `BasicTools`, and `crates/cli/src/template/ron_merge.rs`.
-2. Move `ron_merge`'s parser into `shuyi-assets` (or use 2244's
-   `ron_text` if it is done, or write the scanner, as above), then
+2. Build on 2244's `shuyi_assets::ron_text` (as above), then
    `find`, then `apply`, with their unit and property tests.
 3. Add `Format::changes`, `Formats::changes` and `project::CHANGES`.
 4. Write the op, its walk and its answer. Add it to `Op` and `Op::ALL`,
@@ -413,7 +403,9 @@ None.
       engine format lists a change yet).
 - [ ] In a new game from each template, `cargo shuyi import
       crates/game/files/keymap.ron` reads a keymap (said in the PR).
-- [ ] The schemas and `versions.json` match the new `contract::VERSION`.
+- [ ] The schemas have their line in `versions.json`, and
+      `contract::VERSION` rose only for a break (`cargo xtask contract`
+      passes).
 - [ ] The ADR is written and listed in `docs/adr/README.md`.
 - [ ] All gates in the `run-gates` skill pass.
 

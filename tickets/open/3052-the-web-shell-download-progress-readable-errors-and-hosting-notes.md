@@ -104,11 +104,12 @@ What is planned:
   sends the browser's log to the terminal through its `dev.js`. Its
   either-order clause with this ticket sends the page's state too.
 - 3039 (done) added `NOTICES.txt` beside the page, 3066 (done) added a
-  `rel="license"` link to it, and 3049 (After MVP) the game's icons and
-  title.
-- 3043, 2522, 2519 and 2349 (After MVP) add `lifecycle.js`, `net.js`,
-  `download.js` (since 3309, done, `player-files.js`) and `languages.js`
-  to `SHELL`.
+  `rel="license"` link to it. 3049 (done) put the game's identity in the
+  desktop packages only; 3354 (After MVP) puts its icons and title in
+  the page.
+- 3043, 2522 and 2519 (After MVP) add `lifecycle.js`, `net.js` and
+  `download.js` (since 3309, done, `player-files.js`) to `SHELL`;
+  2349 (done) added `languages.js`.
 - 3046 (After MVP) leaves "the web page showing an error over a stopped
   canvas" to this ticket.
 - 3330 (parked, from 3034's research) moves the web build to
@@ -310,7 +311,7 @@ None.
   counts those two (the `.wasm` is preloaded in `index.html`'s head; the
   pack's header and index are what `pack-file.js`'s `needs()` waits for),
   and the rest of the pack shows on the game's card (3316).
-- **Either order with 3049:** both change `index.html`; whichever
+- **Either order with 3354:** both change `index.html`; whichever
   lands later keeps the other's parts.
 - **From 3066 (done):** `index.html`'s `<head>` has
   `<link rel="license" href="NOTICES.txt">`; keep it beside this
@@ -320,8 +321,10 @@ None.
 - **From 2519 (done):** `download.js` is in `SHELL`, and stays in the
   page between the bundle and `load(...)`; 3309 (done) renamed it
   `player-files.js`, loaded after `sapp_jsutils.js`.
-- **Either order with 3043, 2522, 2349 and 2377:** they add
-  `lifecycle.js`, `net.js`, `languages.js` and
+- **From 2349 (done):** `languages.js` is in `SHELL` and loads
+  between the bundle and `load(...)`; keep it there.
+- **Either order with 3043, 2522 and 2377:** they add
+  `lifecycle.js`, `net.js` and
   `motion.js` to `SHELL` and load them between the bundle and
   `load(...)`. `load("%WASM%")` stays in the page, so their tests hold
   either way; whichever lands later sets `SHELL`'s length.
@@ -352,6 +355,19 @@ None.
   xtask check-pins` fails otherwise); if not, nothing to do (3346 writes
   the rows where the code is then).
 
+- **A device with touch and no keyboard or pad.** When the page loads on a
+  device whose `navigator.maxTouchPoints > 0` and `matchMedia("(pointer:
+  coarse)")` matches, and no gamepad has connected, the shell shows a line
+  above the canvas, `data-shuyi="controls"`: "This game is played with a
+  keyboard or a controller." The game still starts (a tablet with a keyboard
+  plays). A connected pad or a key press hides the line. A game whose
+  `shuyi.ron` says its web build takes touch (2407, when unparked) never
+  shows it. **Either order with 2407:** if 2407 is done, its web-touch target
+  suppresses the line; if not, nothing to do (2407 suppresses it when it
+  lands).
+
+- **Either order with 3357** (A web build at a link; written 2026-11-28): 3357 builds beside this ticket and its scope says what it takes from here. If 3357 is done, build on what it added where the two touch the same code, and don't make a second copy of it; if not, nothing to do (3357 does its part when it lands).
+
 **Out (do not do):**
 - a fullscreen button on the page: the game's setting and shortcut
   already call the Fullscreen API, and itch.io's frame has its own;
@@ -365,7 +381,7 @@ None.
   and a pre-compressed file needs server headers;
 - a web app manifest, an offline service worker, or installing the game
   as an app: no game asks for it;
-- the page's icons and the game's identity in it (3049);
+- the page's icons and the game's identity in it (3354);
 - the panel in the game's own colours or picture: it uses the card's
   defaults; a follow-up if a game asks;
 - retrying a failed download by itself (the Reload button does it);
@@ -382,7 +398,7 @@ None.
 
 1. Read `crates/cli/web/` (the page, the README, the bundle's `load`
    and `init_webgl`), and `crates/cli/src/web.rs` with its tests. Check
-   whether 2019, 2349, 2519, 2522, 2528, 3043 and 3049 are done,
+   whether 2019, 2519, 2522, 2528, 3043 and 3354 are done,
    and read `index.html` and `SHELL` as they left them.
 2. Write `shell.js`, then the panel's markup and CSS and the last call
    in `index.html`.
@@ -443,6 +459,8 @@ None.
 - If 2528 is done, its server's tests: a posted `state` line prints as
   the `state` event with `--json` and as `page: …` without it.
 - Browser: the checks above, through 2019's `check.py` or by hand.
+
+- Headless Chromium with touch emulation (`hasTouch: true`, coarse pointer) shows the `controls` line; a synthetic key press hides it (beside 2019's job).
 
 ## Completion notes
 

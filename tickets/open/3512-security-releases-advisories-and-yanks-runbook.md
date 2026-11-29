@@ -2,7 +2,7 @@
 id: "3512"
 title: Security releases, advisories and yanks follow a written runbook
 type: infra
-milestone: After MVP
+milestone: MVP
 model: opus-5.5 / gpt-6.1-sol
 effort: medium
 status: todo
@@ -48,10 +48,15 @@ and how the advisory reaches RustSec, the database `cargo audit` and
 `cargo deny` read (our own weekly check, ADR-0037, included).
 
 RustSec takes advisories as a pull request or an issue on
-`rustsec/advisory-db`, or by email. AGENTS.md rule 12 and the
+`rustsec/advisory-db` (its contributing page lists no email,
+2026-11-28). AGENTS.md rule 12 and the
 [decision of 2026-11-10](../../docs/decisions.md#2026-11-10-no-prs-or-issues-on-other-projects)
-forbid a PR or an issue on another project. Whether that covers filing
-our own crate's advisory is Nick's question in decision 3528.
+forbid a PR or an issue on another project, and on 2026-11-28 Nick
+kept that for our own advisories too: "github advisory only", until
+the engine has users and stars (`docs/decisions.md`, *the first
+release's guards*).
+
+**Milestone:** MVP. Nick put it in the MVP on 2026-11-28 (`docs/decisions.md`, 2026-11-28, *the first release's guards*), and 2005 waits for it.
 
 Source: the blind-spot audit of 2026-11-23 (proposed ticket 84).
 
@@ -61,11 +66,11 @@ None for this ticket. The runbook it writes has Nick's steps in it (his
 go before a security release is tagged, and his clicks to publish the
 advisory and ask for the CVE), as 2005's release has.
 
-**Either order with 3528:** if 3528 is done, the RustSec step of the
-skill follows Nick's answer in `docs/decisions.md`; if not, the step
-says the advisory is published as a GHSA in this repository only, that
-nothing goes to `rustsec/advisory-db` by PR or issue (rule 12), and that
-3528 settles whether it may go there or by email.
+**RustSec (from 3528, done):** the skill's RustSec step says the
+advisory is published as a GHSA in this repository only, and nothing
+goes to `rustsec/advisory-db` by PR or issue (rule 12, Nick's answer
+of 2026-11-28). It says this is asked again once the engine has users
+and stars.
 
 ## Scope
 
@@ -95,7 +100,7 @@ nothing goes to `rustsec/advisory-db` by PR or issue (rule 12), and that
   - **Who hears:** the News post (2804's release post, from the
     `Security:` lines below), and a line in the GHSA saying which games
     must rebuild and how.
-  - **RustSec:** as 3528 decides (see the clause above).
+  - **RustSec:** nothing, the GHSA only (see *RustSec* above).
 - A skill, `.claude/skills/security-release/SKILL.md`, the runbook: the
   steps in order, from a private report to a closed advisory, with the
   stop where Nick says go. Its Codex loader from
@@ -120,7 +125,7 @@ nothing goes to `rustsec/advisory-db` by PR or issue (rule 12), and that
 
 **Out (do not do):**
 - A publish that stops part way (resume, or the next patch and a yank
-  of the half set): 3510's runbook. This ticket's yank and
+  of the half set): 3510's runbook, `docs/releasing.md`. This ticket's yank and
   security-release runbook links it.
 - Checking a release against the last version on crates.io: 2028.
 - A backup crates.io owner, a successor, and a promised response time:
@@ -132,7 +137,8 @@ nothing goes to `rustsec/advisory-db` by PR or issue (rule 12), and that
   skill, unchanged. The runbook says when one becomes ours: only when
   the engine's own published code is exploitable through it.
 - Opening a PR or an issue on `rustsec/advisory-db` or any other
-  project (rule 12), unless 3528 records that Nick allows it.
+  project (rule 12; Nick kept it for our own advisories on
+  2026-11-28).
 - Backports or an LTS line: 2005's policy is latest only.
 
 **Estimated size:** about 900 lines (code 120, tests 220, docs 560).
@@ -161,7 +167,7 @@ nothing goes to `rustsec/advisory-db` by PR or issue (rule 12), and that
    5. Nick publishes the GHSA and asks for the CVE. Then yank every
       crate of each affected version (`cargo yank --version X.Y.Z
       <crate>`, by the owner), as the ADR allows.
-   6. RustSec, as 3528 decides.
+   6. RustSec: nothing; the GHSA is the advisory (Nick, 2026-11-28).
    7. Check the News post lists the fix, and tell the reporter.
    8. A dependency's advisory: hand it to `dependency-upkeep` unless the
       engine's own code is exploitable through it.
@@ -177,7 +183,7 @@ nothing goes to `rustsec/advisory-db` by PR or issue (rule 12), and that
    the GHSA id>`).
 8. If 2005 is done, add the `SECURITY.md` line (Scope). If 2846 is
    done, link the ADR from `docs/cyber-resilience.md` (Scope). Link
-   3510's runbook for a half-finished publish from the skill's yank
+   3510's runbook for a half-finished publish (`docs/releasing.md`) from the skill's yank
    step.
 
 ## Acceptance criteria
@@ -188,8 +194,7 @@ nothing goes to `rustsec/advisory-db` by PR or issue (rule 12), and that
 - [ ] `.claude/skills/security-release/SKILL.md` walks from a report to
       a closed advisory, names each of Nick's clicks with its URL, and
       `scripts/sync-agent-skills.ps1 -Check` passes.
-- [ ] No step of the skill opens a PR or an issue on another project,
-      unless `docs/decisions.md` records that Nick allows it (3528).
+- [ ] No step of the skill opens a PR or an issue on another project.
 - [ ] A done ticket with `Security: shuyi-assets: …` gives a
       *Security* section with that line in `cargo xtask changelog`,
       before *Breaking changes*, in both formats; a release with none

@@ -1,11 +1,12 @@
 ---
 id: "2104"
-title: "Parked: Animation state machines over clips: states, conditions on parameters, exits when a clip ends, direction sets and frame events, as data"
+title: "Animation state machines over clips: states, conditions on parameters, exits when a clip ends, direction sets and frame events, as data"
 type: feature
 milestone: "Engine: animation"
+tier: 2
 model: sonnet-5 / gpt-6.1-terra
 effort: high
-status: blocked
+status: todo
 blocked_by: ["1119", "2231", "2335"]
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 2104 — Animation state machines over clips
 
-> **Parked** (Nick, 2026-10-14: "document the parked (i.e. after MVP/parity) tickets for networking, styles for later"): the game doesn't need it, so this waits until after the engine reaches parity with the game (the MVP in `docs/ROADMAP.md`) and after 1119, 2231 and 2335. Nobody starts it until Nick unparks it. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): animation moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 
@@ -105,9 +106,10 @@ None.
   own clips over the fixture's picture, since that set holds only
   `splash`, `waves` and `wind`) with idle, walk in four directions, and
   a one-shot action that returns to idle when it ends.
-- **The debug readout:** if 2316 is done, a helper that a screen's
-  readout calls to show `state name, clip, frame`. If not, skip it:
-  2316 adds it when it is worked (its scope says so).
+- **The debug readout. From 2316 (done):** screens hand in readout
+  lines from `Screen::debug_readout` (ADR-0153). Add a helper beside
+  the runner that a screen's `debug_readout` calls to show an
+  `AnimState` as `state name, clip, frame`, with a unit test.
 - **The graph panel:** **either order with 2508** (parked): if 2508 is
   done, its panel also shows `*.anim_graph.ron`, read only: states as
   boxes and transitions as wires, each with its conditions. If not,

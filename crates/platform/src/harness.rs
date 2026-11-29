@@ -1,4 +1,4 @@
-//! A headless test driver for any game on the engine (game ADR-0007 layer 4):
+//! A headless test driver for any game on the engine:
 //! scripted key and controller-button presses and waits in, in frames of
 //! 1/60 s or by a tick stage's fixed steps ([`Harness::steps`]), screen
 //! names, snapshots and the audio asked for out. No window,
@@ -45,6 +45,7 @@ use shuyi_ui::input::pad::PadKind;
 use shuyi_ui::input::state::Device;
 use shuyi_ui::log::LogRing;
 use shuyi_ui::perf::{HeapCounts, HeapSnapshot, MemoryScopes, PerfClock, PerfRing};
+use shuyi_ui::settings::Background;
 use shuyi_ui::storage::Storage;
 use shuyi_ui::{Ctx, Game, GameData, KeyPrompt, PlatformFacts, RawInputEvent};
 
@@ -102,8 +103,66 @@ impl FrameClock {
     }
 }
 
-/// Drives a [`Game`] with simulated key presses and time, as the platform
-/// would: in an [`App`], on the [`HeadlessPlatform`].
+/// The test runner: drives a [`Game`] with simulated key presses and time,
+/// as the platform would, in an [`App`], on the [`HeadlessPlatform`].
+///
+/// # Example
+///
+/// A game on the short path started in the Harness, an action pressed, and
+/// what happened read back: the screens open, and the game's wish to quit.
+///
+/// ```
+/// use shuyi_platform::prelude::*;
+///
+/// type Data = BasicData<UiAction>;
+///
+/// /// A line of the game's text, until the player cancels.
+/// struct Hello;
+///
+/// impl Screen<Data> for Hello {
+///     fn name(&self) -> &'static str {
+///         "hello"
+///     }
+///     fn actions(&self) -> Option<Vec<UiAction>> {
+///         Some(vec![UiAction::Cancel])
+///     }
+///     fn update(&mut self, _: &mut Ctx<Data>, input: &FrameInput<UiAction>) -> Transition<Data> {
+///         if input.actions.contains(&UiAction::Cancel) {
+///             Transition::Quit
+///         } else {
+///             Transition::None
+///         }
+///     }
+///     fn draw(&self, ctx: &Ctx<Data>, buf: &mut GlyphBuffer) {
+///         let ink = ctx.palette.engine(EngineColor::Text);
+///         let paper = ctx.palette.engine(EngineColor::Panel);
+///         buf.print(1, 1, ctx.text("title.subtitle"), ink, paper);
+///     }
+/// }
+///
+/// # const EN: &[u8] = include_bytes!("../../../templates/shuyi-default/base/crates/game/files/en.ron");
+/// # const ATLAS_PNG: &[u8] = include_bytes!("../../../templates/shuyi-default/base/crates/game/files/font/atlas.png");
+/// # const ATLAS_RON: &[u8] = include_bytes!("../../../templates/shuyi-default/base/crates/game/files/font/atlas.ron");
+/// # const KEYMAP: &[u8] = include_bytes!("../../../templates/shuyi-default/base/crates/game/files/keymap.ron");
+/// # const PALETTE: &[u8] = include_bytes!("../../../templates/shuyi-default/base/crates/game/files/palette.ron");
+/// # static FILES: &[(&str, &[u8])] = &[
+/// #     ("en.ron", EN),
+/// #     ("font/atlas.png", ATLAS_PNG),
+/// #     ("font/atlas.ron", ATLAS_RON),
+/// #     ("keymap.ron", KEYMAP),
+/// #     ("palette.ron", PALETTE),
+/// # ];
+/// let app = AppInfo::new("Hello", "com.example.hello", "0.1.0");
+/// let game = BasicGame::new(app, Layer::table("files", FILES), |_| Box::new(Hello));
+///
+/// let mut h = game.harness();
+/// assert_eq!(h.screens(), ["hello"]);
+/// h.wait(0.5);
+/// assert!(!h.quit_requested());
+/// h.act(UiAction::Cancel);
+/// assert!(h.quit_requested());
+/// ```
+#[doc(alias = "TestRunner")]
 pub struct Harness<G: GameData> {
     app: App<G>,
     platform: HeadlessPlatform,
@@ -137,6 +196,9 @@ pub struct Harness<G: GameData> {
     quit_frame: Option<u32>,
     /// Where [`point`](Self::point) put the pointer, until it left.
     pointer: Option<(i32, i32)>,
+    /// Whether it keeps every frame's audio, music and screens
+    /// ([`keep_logs`](Self::keep_logs)).
+    keep_logs: bool,
 }
 
 impl<G: GameData> Harness<G> {
@@ -290,7 +352,20 @@ impl<G: GameData> Harness<G> {
             music_frames: Vec::new(),
             quit_frame: None,
             pointer: None,
+            keep_logs: true,
         }
+    }
+
+    /// Keeps every frame's audio requests, music commands, dropped plays
+    /// and screens (`true`, the default), or only the last frame's
+    /// (`false`): a long run's driver then holds the same amount however
+    /// many frames it runs. With it off, [`audio_log`](Self::audio_log),
+    /// [`music_log`](Self::music_log), [`dropped_sounds`](Self::dropped_sounds)
+    /// and the checks over them read the last frame only, and
+    /// [`screen_log`](Self::screen_log) holds the screens open now.
+    pub fn keep_logs(&mut self, on: bool) -> &mut Self {
+        self.keep_logs = on;
+        self
     }
 
     /// Gives the game `hook` for the system's events
@@ -298,6 +373,17 @@ impl<G: GameData> Harness<G> {
     #[must_use]
     pub fn with_system_hook(mut self, hook: SystemHook<G>) -> Self {
         self.app.set_system_hook(hook);
+        self
+    }
+
+    /// Makes `policy` what the game does without focus, in place of its
+    /// settings' [`GameSettings::BACKGROUND`], as [`Start::background`]
+    /// does on a device.
+    ///
+    /// [`GameSettings::BACKGROUND`]: shuyi_ui::settings::GameSettings::BACKGROUND
+    #[must_use]
+    pub fn with_background(mut self, policy: Background) -> Self {
+        self.app.set_background(policy);
         self
     }
 
@@ -490,7 +576,7 @@ impl<G: GameData> Harness<G> {
     /// Winds the crank `degrees` in one frame of [`FRAME_DT`] (forwards is
     /// positive, backwards negative), as the Playdate's front end reports
     /// it: a press and a release of a crank button for each whole notch,
-    /// the rest of a notch kept for the next call (ticket 1035).
+    /// the rest of a notch kept for the next call.
     pub fn crank(&mut self, degrees: f32) -> &mut Self {
         let events =
             RawInputEvent::from_crank(&mut self.crank, degrees, false, self.pad_kind, SCRIPT_PAD);
@@ -668,6 +754,12 @@ impl<G: GameData> Harness<G> {
     /// it left, none while the game hasn't loaded.
     fn note_frame(&mut self) {
         self.frames += 1;
+        if !self.keep_logs {
+            self.audio.clear();
+            self.dropped.clear();
+            self.music.clear();
+            self.music_frames.clear();
+        }
         self.audio.push(self.app.audio().to_vec());
         let frame = self.frames;
         let dropped = self.app.dropped_sounds().iter();
@@ -681,6 +773,9 @@ impl<G: GameData> Harness<G> {
         }
         let screens = self.screens();
         if self.stacks.last().is_none_or(|(_, last)| *last != screens) {
+            if !self.keep_logs {
+                self.stacks.clear();
+            }
             self.stacks.push((self.frames, screens));
         }
     }

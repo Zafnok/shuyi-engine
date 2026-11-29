@@ -3,6 +3,11 @@
 //! this skin's) and a legend. Everything about the look lives here; nothing
 //! here decides what the screen shows. Another look is another `paint` of
 //! the same view.
+//!
+//! It records each layout's panel as a hit area under the default widget
+//! key, the key of the screen's menu, its item the layout's place in
+//! [`LayoutPickerView::layouts`]: hover focuses a panel and a click picks
+//! its layout. A game's own painter records the same.
 
 use shuyi_assets::keymap::Key;
 
@@ -11,8 +16,9 @@ use crate::ctx::{Ctx, GameData};
 use crate::frame::color::EngineColor;
 use crate::frame::draw::PanelLook;
 use crate::frame::glyph_buffer::{BoxStyle, Cell, GlyphBuffer, Rect};
+use crate::frame::hit::WidgetKey;
 use crate::prelude::*;
-use crate::screens::{print_centred, print_centred_styled};
+use crate::screens::{print_centered, print_centered_styled};
 
 /// Row of the title.
 const TITLE_ROW: i32 = 1;
@@ -93,7 +99,7 @@ pub fn paint<G: GameData>(ctx: &Ctx<G>, view: &LayoutPickerView, buf: &mut Glyph
     let c = |e| ctx.palette.engine(e);
     let black = c(EngineColor::Background);
     buf.fill_rect(buf.bounds(), Cell::new(' ', c(EngineColor::Text), black));
-    print_centred(
+    print_centered(
         buf,
         TITLE_ROW,
         &view.title,
@@ -104,10 +110,16 @@ pub fn paint<G: GameData>(ctx: &Ctx<G>, view: &LayoutPickerView, buf: &mut Glyph
     for (i, layout) in (0..).zip(&view.layouts) {
         let y = FIRST_PANEL_ROW + i * (PANEL_H + PANEL_GAP);
         paint_panel(ctx, buf, layout, x, y);
+        let item = u32::try_from(i).unwrap_or(u32::MAX);
+        buf.hit_cells(
+            Rect::new(x, y, PANEL_W, PANEL_H),
+            WidgetKey::default(),
+            item,
+        );
     }
     let bottom = i32::from(buf.height()) - 1;
     let colors = ctx.palette.text_colors_on(c(EngineColor::TextDim), black);
-    print_centred_styled(buf, bottom, &view.help, colors);
+    print_centered_styled(buf, bottom, &view.help, colors);
 }
 
 /// Paints `layout`'s panel with its top-left corner at `(x, y)`: a double

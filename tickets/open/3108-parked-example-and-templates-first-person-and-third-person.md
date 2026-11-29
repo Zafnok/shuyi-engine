@@ -1,11 +1,12 @@
 ---
 id: "3108"
-title: "Parked: Example: a small walkable 3D place in first and third person, the first-person and third-person templates, a direction menu in shuyi new, and their guides"
+title: "Example: a small walkable 3D place in first and third person, the first-person and third-person templates, a direction menu in shuyi new, and their guides"
 type: feature
-milestone: "Parked: 3D"
+milestone: "Engine: 3D"
+tier: 2
 model: sonnet-5 / gpt-6.1-terra
 effort: high
-status: blocked
+status: todo
 blocked_by: ["3104", "3106", "1129", "2004"]
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 3108 — Example and templates: first person and third person
 
-> **Parked** (Nick, 2026-10-17: "I want to expand on this and add true 3D support (all kinds, first person, third, top down with 3D models), and HD-2D"): after the engine reaches parity with the game (the MVP in `docs/ROADMAP.md`) and after the 2D work already planned (`docs/decisions.md`, 2026-10-17). Nobody starts it until Nick unparks it. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): 3D moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 
@@ -29,20 +30,19 @@ ADR-0011 §2 also says `shuyi new` with no template asks which
 direction, as a menu, and the same choice is a flag. Agents and scripts
 never meet a prompt (ADR-0005).
 
-**From 2501 (done), and either order with 2502** (the wizard,
+**From 2501 and 2502 (done)** (the wizard,
 [ADR-0013](../../docs/adr/0013-starting-a-game-a-wizard-over-the-catalog-and-templates-made-of-parts.md)):
 - write the two templates as parts of the built-in template, not as
   folders (`docs/templates.md`): `stage-first-person` and
   `stage-third-person` in `templates/shuyi-default`, each turning on
   the `3d` feature, with the short names `first-person` and
   `third-person`;
-- if 2502 is done, the menu is the wizard's perspective question:
-  write no menu, and the CI job makes the games with `shuyi new
-  --no-input --perspective first-person` (and `third-person`). If 2502
-  isn't done, write the menu over the short names, and 2502 replaces it
-  (its clause says so).
+- the menu is the wizard's perspective question, which offers
+  `first-person` and `third-person` once they are ready: write no
+  menu. `shuyi new demo --no-input --perspective first-person` (and
+  `third-person`) makes them, and the CI job makes the games so.
 
-Either way, set the two answers in `docs/modules.ron` to ready.
+Set the two answers in `docs/modules.ron` to ready.
 
 It builds on 3104 (the GPU painter, so the example runs in a window and
 the browser), 3106 (the cameras, and through it 3105's mover), 1129

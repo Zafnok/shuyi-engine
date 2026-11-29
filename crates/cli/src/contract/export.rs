@@ -21,7 +21,7 @@
 //! nothing is built or run.
 //!
 //! `export --plan [--tag <tag>]` builds nothing: it answers the game's
-//! [`ExportPlan`], which a release workflow reads (ticket 3050). For each
+//! [`ExportPlan`], which a release workflow reads. For each
 //! target of `shuyi.ron`'s `targets` (sorted by id), each exporter that
 //! checks it (in the order they are registered): the runner it builds on in
 //! CI, the image it builds in, and whether CI builds it or only checks it.
@@ -362,6 +362,10 @@ pub struct FileSize {
 /// What `export` made: `export-report.json`.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
+// An answer `export` fills in, read by a game or an agent: it grows (2846
+// gives it the SBOM, 3071 what a package loads), so `#[non_exhaustive]`
+// (ADR-0039 kind 3).
+#[non_exhaustive]
 pub struct ExportOutput {
     /// The target.
     pub target: String,

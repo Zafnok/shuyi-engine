@@ -1,5 +1,5 @@
-//! Hit areas: where a painter put what the pointer can land on (ticket
-//! 2405, ADR-0134). A painter records each area in the frame as it paints
+//! Hit areas: where a painter put what the pointer can land on
+//! (ADR-0134). A painter records each area in the frame as it paints
 //! it ([`GlyphBuffer::hit`](super::GlyphBuffer::hit)), so the geometry is
 //! the look's own and the views stay plain data. The pointer looks a
 //! place up with [`GlyphBuffer::hit_at`](super::GlyphBuffer::hit_at): the
@@ -55,6 +55,27 @@ impl Hit {
     }
 }
 
+/// The item of the cell at `row` and `col` in a widget of rows and
+/// columns (a letter grid, a table of slots): the row in the high 16 bits
+/// and the column in the low 16. [`grid_cell`] gives them back. A row or
+/// a column past `u16::MAX` is kept to its low 16 bits, and the cell at
+/// both `u16::MAX` is [`Hit::AREA`]: no widget has that many.
+pub fn grid_item(row: usize, col: usize) -> u32 {
+    let low16 = |n: usize| u32::try_from(n & 0xFFFF).unwrap_or(0);
+    // The two halves share no bit: their sum is the two side by side.
+    (low16(row) << 16) + low16(col)
+}
+
+/// The row and the column [`grid_item`] made `item` of, or `None` for
+/// [`Hit::AREA`], the widget's whole box.
+pub fn grid_cell(item: u32) -> Option<(usize, usize)> {
+    if item == Hit::AREA {
+        return None;
+    }
+    let part = |n: u32| usize::try_from(n & 0xFFFF).unwrap_or(0);
+    Some((part(item >> 16), part(item)))
+}
+
 /// The hits of `hits` that hold `(x, y)`, the last recorded first.
 pub(crate) fn hit_at(hits: &[Hit], x: i32, y: i32) -> Option<Hit> {
     hits.iter().rev().find(|h| h.rect.contains(x, y)).copied()
@@ -87,6 +108,19 @@ mod tests {
         assert_eq!(buf.hit_at(-1, 0), None);
         assert!(area.same_target(&Hit::new(Rect::new(0, 0, 1, 1), menu, Hit::AREA)));
         assert!(!area.same_target(&Hit::new(Rect::new(0, 0, 1, 1), WidgetKey(1), Hit::AREA)));
+    }
+
+    #[test]
+    fn grid_items_and_cells_give_each_other_back() {
+        for (row, col) in [(0, 0), (0, 1), (1, 0), (3, 12), (65_535, 0), (0, 65_535)] {
+            let item = grid_item(row, col);
+            assert_eq!(grid_cell(item), Some((row, col)), "{row}, {col}");
+        }
+        assert_eq!(grid_item(1, 2), 0x0001_0002);
+        assert_ne!(grid_item(1, 0), grid_item(0, 1));
+        assert_eq!(grid_cell(Hit::AREA), None);
+        // Past 16 bits, the low 16 are kept.
+        assert_eq!(grid_item(65_537, 3), grid_item(1, 3));
     }
 
     #[test]

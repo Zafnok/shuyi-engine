@@ -261,6 +261,174 @@ fn json(output: &Output) -> serde_json::Value {
         .unwrap_or_else(|e| panic!("not JSON ({e}): {}", stdout(output)))
 }
 
+/// The fields of `value` that `schema` (at `node`, its `$ref`s read from
+/// its `$defs`) has no property for, each by its path from `at`.
+fn unknown_fields(
+    schema: &serde_json::Value,
+    node: &serde_json::Value,
+    value: &serde_json::Value,
+    at: &str,
+) -> Vec<String> {
+    if let Some(reference) = node["$ref"].as_str() {
+        let name = reference.trim_start_matches("#/$defs/");
+        return unknown_fields(schema, &schema["$defs"][name], value, at);
+    }
+    for key in ["anyOf", "oneOf"] {
+        if let Some(branches) = node[key].as_array() {
+            return branches
+                .iter()
+                .map(|branch| unknown_fields(schema, branch, value, at))
+                .min_by_key(Vec::len)
+                .unwrap_or_default();
+        }
+    }
+    match value {
+        serde_json::Value::Object(fields) => fields
+            .iter()
+            .flat_map(|(name, field)| {
+                let path = format!("{at}.{name}");
+                match node["properties"].get(name) {
+                    Some(property) => unknown_fields(schema, property, field, &path),
+                    None if node["additionalProperties"].is_object() => {
+                        unknown_fields(schema, &node["additionalProperties"], field, &path)
+                    }
+                    None => vec![path],
+                }
+            })
+            .collect(),
+        serde_json::Value::Array(items) => items
+            .iter()
+            .enumerate()
+            .flat_map(|(n, item)| {
+                unknown_fields(schema, &node["items"], item, &format!("{at}[{n}]"))
+            })
+            .collect(),
+        _ => Vec::new(),
+    }
+}
+
+#[test]
+fn new_lists_its_questions_as_its_schema_says_and_makes_nothing() {
+    let dir = scratch("new-questions");
+    let output = shuyi(&dir, &["new", "demo", "--questions", "--json"]);
+    assert_eq!(output.status.code(), Some(0), "{}", stdout(&output));
+    assert!(!dir.join("demo").exists());
+    let answer = json(&output);
+    let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("schemas/new.questions.json");
+    let schema: serde_json::Value =
+        serde_json::from_str(&fs::read_to_string(file).unwrap()).unwrap();
+    assert_eq!(
+        unknown_fields(&schema, &schema, &answer, "answer"),
+        Vec::<String>::new()
+    );
+    assert_eq!(answer["op"], "new");
+    let questions = answer["result"]["questions"].as_array().unwrap();
+    let ids: Vec<&str> = questions
+        .iter()
+        .map(|q| q["id"].as_str().unwrap())
+        .collect();
+    // The saves' folder right after the id, the id its default.
+    assert_eq!(ids[..4], ["dir", "name", "id", "storage"]);
+    assert_eq!(questions[3]["default"], questions[2]["default"]);
+    assert_eq!(questions[3]["flag"], "--storage");
+    // Every concern of the catalog but `time`, each answer with its status
+    // and, if it isn't ready, its tickets.
+    let catalog = shuyi_cli::catalog::Concerns::embedded().unwrap();
+    for concern in &catalog.concerns {
+        assert_eq!(ids.contains(&concern.id.as_str()), concern.id != "time");
+    }
+    let bodies = questions.iter().find(|q| q["id"] == "bodies").unwrap();
+    assert!(bodies["skipped"].is_string());
+    let procedural = bodies["answers"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|a| a["id"] == "procedural")
+        .unwrap();
+    assert_eq!(procedural["status"], "parked");
+    assert_eq!(procedural["tickets"][0], "2701");
+    // The GitHub questions follow the targets; only `github` has an
+    // `agent`, which says an agent never answers yes itself.
+    let at = ids.iter().position(|id| *id == "targets").unwrap();
+    assert_eq!(
+        ids[at + 1..],
+        [
+            "github",
+            "visibility",
+            "keep-private",
+            "private",
+            "private-folder",
+            "assets-visibility"
+        ]
+    );
+    let agents: Vec<&str> = questions
+        .iter()
+        .filter_map(|q| q["agent"].as_str())
+        .collect();
+    assert_eq!(agents.len(), 1);
+    assert!(
+        agents[0].contains("never answer yes yourself"),
+        "{}",
+        agents[0]
+    );
+    assert_eq!(questions[at + 1]["default"][0], "no");
+    // For people, the same.
+    let output = shuyi(
+        &dir,
+        &[
+            "new",
+            "demo",
+            "--questions",
+            "--perspective",
+            "top-down-grid",
+        ],
+    );
+    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+    assert!(
+        stdout(&output).contains("How do bodies move? (--bodies, now none)\n  not asked: "),
+        "{}",
+        stdout(&output)
+    );
+    assert!(!dir.join("demo").exists());
+    fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn the_mcp_new_tool_with_questions_answers_as_the_cli_does() {
+    let dir = scratch("new-questions-mcp");
+    let output = shuyi(
+        &dir,
+        &[
+            "new",
+            "demo",
+            "--questions",
+            "--set",
+            "perspective=top-down-grid",
+            "--json",
+        ],
+    );
+    assert_eq!(output.status.code(), Some(0), "{}", stdout(&output));
+    let cli = json(&output);
+    let project = Err((
+        shuyi_cli::contract::codes::PROJECT_FILE,
+        "no project".to_owned(),
+    ));
+    let mcp = shuyi_cli::mcp::host::one_off(
+        shuyi_cli::contract::Op::New,
+        serde_json::json!({
+            "dir": "demo",
+            "set": { "perspective": ["top-down-grid"] },
+            "questions": true,
+        }),
+        &dir,
+        &project,
+        None,
+    );
+    assert_eq!(mcp, cli);
+    assert_eq!(fs::read_dir(&dir).unwrap().count(), 0, "nothing written");
+    fs::remove_dir_all(&dir).unwrap();
+}
+
 #[test]
 fn new_doctor_explain_and_schema_need_no_project() {
     let dir = scratch("no-project-ops");
@@ -274,7 +442,7 @@ fn new_doctor_explain_and_schema_need_no_project() {
     assert_eq!(shuyi(&dir, &["schema", "a", "b"]).status.code(), Some(2));
     let output = shuyi(&dir, &["schema", "--out", "s"]);
     assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
-    assert_eq!(fs::read_dir(dir.join("s")).unwrap().count(), 49);
+    assert_eq!(fs::read_dir(dir.join("s")).unwrap().count(), 56);
 
     let output = shuyi(&dir, &["new", "blank", "g", "--json"]);
     assert_eq!(output.status.code(), Some(0), "{}", stdout(&output));
@@ -328,6 +496,92 @@ fn new_doctor_explain_and_schema_need_no_project() {
     let output = shuyi(&dir, &["explain", "SH9999", "--json"]);
     assert_eq!(output.status.code(), Some(2));
     assert_eq!(json(&output)["code"], "SH0001");
+    fs::remove_dir_all(&dir).unwrap();
+}
+
+/// The schema `name` of `schemas/` (`sfx.output`).
+fn schema(name: &str) -> serde_json::Value {
+    let file = Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("schemas/{name}.json"));
+    let text = fs::read_to_string(&file).unwrap_or_else(|e| panic!("{}: {e}", file.display()));
+    serde_json::from_str(&text).unwrap_or_else(|e| panic!("{}: {e}", file.display()))
+}
+
+#[test]
+fn sfx_writes_a_preset_and_its_sound_as_its_schema_says_with_no_project() {
+    let dir = scratch("sfx");
+    let output = shuyi(
+        &dir,
+        &[
+            "sfx",
+            "coin",
+            "--out",
+            "x.sfx.ron",
+            "--wav",
+            "x.wav",
+            "--json",
+        ],
+    );
+    assert_eq!(output.status.code(), Some(0), "{}", stdout(&output));
+    let answer = json(&output);
+    let schema = schema("sfx.output");
+    assert_eq!(
+        unknown_fields(&schema, &schema, &answer, "answer"),
+        Vec::<String>::new()
+    );
+    assert_eq!(
+        (answer["op"].as_str(), answer["ok"].as_bool()),
+        (Some("sfx"), Some(true))
+    );
+    assert_eq!(
+        answer["result"]["written"],
+        serde_json::json!(["x.sfx.ron", "x.wav"])
+    );
+    // The file reads back to the preset's numbers, and the WAV is its
+    // render.
+    let coin = shuyi_assets::sfx::preset("coin", 0).unwrap();
+    let text = fs::read_to_string(dir.join("x.sfx.ron")).unwrap();
+    assert_eq!(
+        shuyi_assets::sfx::from_source("x.sfx.ron", &text),
+        Ok(coin.clone())
+    );
+    let wav = fs::read(dir.join("x.wav")).unwrap();
+    assert_eq!(
+        wav,
+        shuyi_assets::sfx::to_wav(&shuyi_assets::sfx::render(&coin))
+    );
+    assert_eq!(answer["result"]["samples"], (wav.len() - 44) / 2);
+
+    // A seed, then the file read back, for people.
+    let output = shuyi(&dir, &["sfx", "coin", "--seed", "2"]);
+    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+    assert!(stdout(&output).contains("seed 2"), "{}", stdout(&output));
+    let output = shuyi(&dir, &["sfx", "x.sfx.ron"]);
+    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+    assert!(stdout(&output).contains(" ms, "), "{}", stdout(&output));
+
+    // A broken file fails with its line; an unknown name lists the presets.
+    let bad = "(\n    wave: Sine,\n    hz: 5,\n    to_hz: 400,\n    hold_ms: 9,\n    fade_ms: 9,\n    volume: 9,\n)\n";
+    fs::write(dir.join("bad.sfx.ron"), bad).unwrap();
+    let output = shuyi(&dir, &["sfx", "bad.sfx.ron", "--json"]);
+    assert_eq!(output.status.code(), Some(1), "{}", stdout(&output));
+    let answer = json(&output);
+    assert_eq!(answer["ok"], false);
+    assert_eq!(answer["result"]["problems"][0]["file"], "bad.sfx.ron");
+    assert_eq!(answer["result"]["problems"][0]["line"], 3, "{answer}");
+    let output = shuyi(&dir, &["sfx", "nope", "--json"]);
+    assert_eq!(output.status.code(), Some(2));
+    let answer = json(&output);
+    assert_eq!(answer["code"], "SH0001");
+    assert!(
+        answer["error"]
+            .as_str()
+            .unwrap()
+            .contains("blip, tick, select, cancel, coin"),
+        "{answer}"
+    );
+    let output = shuyi(&dir, &["sfx"]);
+    assert_eq!(output.status.code(), Some(2));
+    assert!(stderr(&output).contains("usage: shuyi sfx <preset | file.sfx.ron>"));
     fs::remove_dir_all(&dir).unwrap();
 }
 
@@ -433,7 +687,14 @@ fn mcp_ready_builds_what_the_server_needs_and_exits() {
     fs::create_dir_all(dir.join("src")).unwrap();
     fs::write(dir.join("src/main.rs"), "fn main() {}\n").unwrap();
     fs::write(dir.join("shuyi.ron"), r#"(game: (package: "tiny-game"))"#).unwrap();
-    let output = shuyi(&dir, &["mcp", "--ready"]);
+    // Built in its own `target/`, even where the tests run with a shared
+    // `CARGO_TARGET_DIR` (the eval's, grading an example of this workspace).
+    let output = Command::new(env!("CARGO_BIN_EXE_shuyi"))
+        .args(["mcp", "--ready"])
+        .current_dir(&dir)
+        .env_remove("CARGO_TARGET_DIR")
+        .output()
+        .unwrap_or_else(|e| panic!("spawn shuyi: {e}"));
     assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
     assert!(stdout(&output).starts_with("mcp: ready (contract "));
     assert!(dir.join("target").is_dir(), "the program was built");
@@ -612,4 +873,60 @@ fn a_project_in_another_workspace_is_answered_by_its_own_server_which_ends_with_
     }
     fs::remove_dir_all(&game).unwrap();
     fs::remove_dir_all(&cwd).unwrap();
+}
+
+/// `shuyi docs <args> --json` in `dir`: its exit code and its answer.
+fn docs(dir: &Path, args: &[&str]) -> (Option<i32>, serde_json::Value) {
+    let mut all = vec!["docs"];
+    all.extend(args);
+    all.push("--json");
+    let output = shuyi(dir, &all);
+    let answer = serde_json::from_str(&stdout(&output))
+        .unwrap_or_else(|e| panic!("{args:?}: {e}: {}", stdout(&output)));
+    (output.status.code(), answer)
+}
+
+#[test]
+fn docs_answers_the_acceptance_queries() {
+    let dir = scratch("docs");
+    let (code, sound) = docs(&dir, &["play", "a", "sound"]);
+    assert_eq!(code, Some(0));
+    assert_eq!(sound["ok"], true);
+    let rows = sound["result"]["how"].as_array().unwrap();
+    assert!(
+        rows.iter().any(
+            |row| row["path"] == "site/content/learn/book/games-and-screens.md"
+                && row["anchor"] == "the-context"
+        ),
+        "{sound:#}"
+    );
+    let (_, sprite) = docs(&dir, &["add_sprite"]);
+    let hits = sprite["result"]["hits"].as_array().unwrap();
+    assert!(
+        hits.iter()
+            .any(|hit| hit["excerpt"].as_str().unwrap().contains("add_sprite")),
+        "{sprite:#}"
+    );
+    let (_, code_page) = docs(&dir, &["SH2003"]);
+    assert_eq!(
+        code_page["result"]["hits"][0]["path"],
+        "crates/cli/errors/SH2003.md"
+    );
+    let (code, empty) = docs(&dir, &[""]);
+    assert_eq!(code, Some(2));
+    assert_eq!(empty["code"], "SH0001");
+    let (code, none) = docs(&dir, &["zzzqqq"]);
+    assert_eq!(code, Some(0));
+    assert_eq!(none["result"]["hits"], serde_json::json!([]));
+    assert_eq!(none["limits"].as_array().unwrap().len(), 1);
+    let count = |answer: &serde_json::Value| answer["result"]["hits"].as_array().unwrap().len();
+    assert_eq!(count(&docs(&dir, &["screen", "--limit", "0"]).1), 1);
+    assert_eq!(count(&docs(&dir, &["screen", "--limit", "500"]).1), 50);
+    // The same query, byte for byte.
+    let once = stdout(&shuyi(&dir, &["docs", "save", "the", "game", "--json"]));
+    let again = stdout(&shuyi(&dir, &["docs", "save", "the", "game", "--json"]));
+    assert_eq!(once, again);
+    let said = stdout(&shuyi(&dir, &["docs", "play", "a", "sound"]));
+    assert!(said.starts_with("how do I play a sound: "), "{said}");
+    fs::remove_dir_all(&dir).unwrap();
 }

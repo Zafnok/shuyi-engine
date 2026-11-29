@@ -124,6 +124,7 @@ built already.
   what happened read the scene or the state.
 - **A new file format** is a `Format` plugin (ADR-0007), with a
   fuzz-style test and a determinism fixture.
+  It joins the fuzz registry as `docs/formats.md`'s *Fuzzing* says (ADR-0172).
 - **Write the tests the ticket lists:**
   - unit and property tests for logic;
   - Harness and snapshot tests for screens;
@@ -157,6 +158,26 @@ built already.
   changes gets a case that reaches it. Why: 3210 was written after its
   code, inside #294, and its case "23 lines at row 2" copied an
   off-by-one; fixing it took three PRs for about 10 lines.
+- **A fix closes the class, not the instance** (ticket 3574). Before
+  writing the fix of a bug, name the class it belongs to (every RON
+  writer, every audio thread, every timing test, every reader of
+  cargo's layout, every PR merged beside another), and grep for the
+  other members. Fix them too, or write a ticket for them. Then leave a
+  guard that fails when the problem comes back anywhere in the class:
+  a test over the whole list, a check in `cargo xtask`, a clippy
+  `disallowed-methods` entry, a type that can't be built wrong. Not a
+  sentence in a skill, a comment or the completion notes: that is the
+  fix that came back. A flake is not closed unreproduced: one that
+  can't be made to fail is a `tools/flaky.ron` entry, not a done
+  ticket. Search `tickets/done` for the problem's words first: a fix
+  that was there before and didn't hold says what the guard must cover
+  that the old one didn't. Why: the survey of 2026-11-28 found about
+  twenty problems that came back after a ticket fixed them. Merges
+  broke `main` four times (2026, 2072, 2276, 3550), the move aside
+  broke six times (2545 to 3420), and CRLF came back in 2279 after
+  2518. Those fixed with a check over the class (3534's docs rules,
+  2096's exhaustive list, 3532's hooks, 3303's feature table) stayed
+  fixed.
 - **A bug the game's pin move finds** is one PR, its ticket and the fix
   together, when the fix is small (the `write-ticket` skill's
   *A request from the game*). Why: a ticket-only PR followed by a fix
@@ -170,14 +191,25 @@ built already.
   `write-adr` skill).
 - **Public API:** CI's `api` job finds the breaks on every PR, before
   and after the first crates.io release (ADR-0038): a break needs a
-  `Breaking:` line (§5). After that release, a break also needs a
-  version bump and a line in `CHANGELOG.md`. The game's pin update is a
-  game PR. A public type you add, or add to, follows ADR-0039 (2013).
+  `Breaking:` line (§5). A PR never raises the version or edits
+  `CHANGELOG.md`, before or after a release: the version is raised at
+  release time from the `Breaking:` lines since the last tag (2028), and
+  `cargo xtask changelog` writes `CHANGELOG.md` (2804, ADR-0152 §5).
+  The game's pin update is a game PR. A public type you add, or add to,
+  follows ADR-0039 (2013), and its constructors take no two neighbouring
+  numbers (ADR-0151): `cargo xtask api` fails one that
+  `tools/constructors.ron` doesn't list. A new public struct or enum left
+  exhaustive is listed in `tools/exhaustive.ron` with its kind (`plain`,
+  `closed` or `private`; ticket 2096): `cargo xtask api` fails one that
+  isn't.
 
 ## 4. Verify
 
-Run the `run-gates` skill: `cargo xtask gates` runs every gate the
-diff needs and prints a summary block; keep it for the PR's body. Check a change a player sees through the MCP
+Run the `run-gates` skill, *Before a push*: `cargo xtask gates --fast`
+plus `cargo clippy` and `cargo test -p` of each crate the diff touches.
+`--fast` prints a summary block; keep it for the PR's body. The full
+`cargo xtask gates` is CI's: run a slow gate locally only to reproduce
+a CI failure on it, or where `run-gates` says a change needs it first. Check a change a player sees through the MCP
 session tools (the root `.mcp.json`) on `examples/hello-grid`: `start`,
 `step`, `scene`, `frame_png`; not by reading the Harness's code to drive
 it. Walk the **Acceptance criteria** and tick each box honestly. If one can't be met, say so in the Completion notes and
@@ -191,6 +223,30 @@ the PR.
    tickets, and anything Nick should know. The ticket lint reads the
    notes of the ticket the PR moves to `done/` (ticket 2059):
 
+   - **A `Follow-ups:` line, always.** It names every ticket this one
+     leaves (written with the `write-ticket` skill), or says there are
+     none:
+
+     ```text
+     Follow-ups: 3550, 3551
+     Follow-ups: none
+     ```
+
+     Write it even when nothing follows: a missing line can't be told
+     from a forgotten one. Without it the lint fails (ticket 3549). The
+     same line goes in the PR's body.
+   - **A fixed bug names its guard.** A `bug` ticket has a `Guard:`
+     line: what now fails if the problem comes back, anywhere in its
+     class (§3, *A fix closes the class*). Or `Guard: none, <why>`,
+     naming the ticket that adds one:
+
+     ```text
+     Guard: `the_engines_debug_features_are_its_crates_features` reads every engine crate's Cargo.toml
+     Guard: none, a merge race can't be stopped before the merge (decision of 2026-11-28); 3580 reports it
+     ```
+
+     Without one the lint fails (ticket 3574). A test of the one case
+     you fixed is a guard only when the class has one member.
    - **A follow-up named, not promised.** A line, or a bullet with its
      indented lines, that says "worth a ticket", "for now", "follow-up",
      "later", "not yet", "out of scope" or "TODO" names the ticket that
@@ -232,7 +288,22 @@ the PR.
    CI's `api` job fails such a change with neither. The better answer is
    usually the book's chapter the docs map names for the item.
 
-   Under each such line, add a `migration` block: how a game moves over
+   The other rows of the docs map that a PR's paths can show are rules in
+   `tools/docs-rules.ron`, and `cargo xtask docs-rules` (CI's `tickets`
+   job, on every PR) holds them the same way (ticket 3534, ADR-0149). A
+   change to a schema, the template, a format or a problem code changes
+   the skill pack (`skills/`), or the notes say why not:
+
+   ```text
+   Skills: none, <why>
+   ```
+
+   A schema or template change does the same for the book (`Book:`), and
+   each other rule has its own mark (`Contract:`, `Formats:`, …): the
+   failure names the rule, the files and the line to write. Run it before
+   pushing; locally it only warns.
+
+   Under each `Breaking:` line, add a `migration` block: how a game moves over
    the break, written in YAML in a fenced block (the fields are in
    `tickets/README.md`, *Breaking changes*). The changelog's migration
    guide is made from it (`cargo xtask changelog`, ticket 2804).
@@ -297,21 +368,32 @@ the PR.
   that only writes or edits tickets is `Ticket NNNN: …` instead (the
   `write-ticket` skill). **No bare `@word`** in a title, body, commit
   message or comment. Use backticks.
-- Body: summary bullets, the acceptance criteria (checked), follow-up
-  tickets, the ticket's `Breaking:` lines (or "No break"), its
+- Body: summary bullets, the acceptance criteria (checked), the
+  ticket's `Follow-ups:` line (§5, `none` included), a bug's `Guard:`
+  line, its `Breaking:` lines (or "No break"), its
   `Behaviour:` lines, a `Nick input:` line, and the summary block of
-  `cargo xtask gates` run on the commit you push (§4). The game's
+  `cargo xtask gates --fast` run on the commit you push (§4), with the
+  crates you ran clippy and the tests of. The game's
   watcher reads both kinds of line from the body and from the ticket's
   notes. Not "all gates pass": the block says which ran and which CI
   alone runs.
 - If the game must change too (a pin bump, a call site), write or link
   the game ticket. Say in both PRs which merges first: the engine's.
+- **Merging `main` into the branch:** commit the merge with only its
+  conflicts' resolution. A renumbering, a lint fix or a clause updated
+  for what `main` brought is a commit of its own after it: CI's
+  `check-merges` (ticket 2065) refuses a merge that carries one. The
+  post-commit hook splits out what slips in (`cargo xtask mend-merges`,
+  ticket 3532), and the pre-push hook refuses what it couldn't. Never
+  force-push, and don't replace a PR for this: before the push,
+  `cargo xtask mend-merges` fixes it. Why: ten of the eleven PRs closed
+  unmerged from 2026-11-17 to 2026-11-24 were replaced only for this.
 - **After the last merge of `main`** into the branch, re-read the PR
   body and the completion notes for every ADR number, ticket id and
   contract version (`contract::VERSION`) they name. A parallel PR may
   have taken one first: renumber with `cargo xtask next-id` (and the
-  contract's to `main`'s plus one), fix the links to it, and edit the
-  PR body to match. The squash message is the PR body (ticket 2052).
+  contract's, when this PR breaks it, to `main`'s plus one: ADR-0151),
+  fix the links to it, and edit the PR body to match. The squash message is the PR body (ticket 2052).
 - **Before the last push, re-read the PR body against the final diff:**
   - the gates it says ran are the gates that ran, named one by one,
     never "all gates" over a shorter list;

@@ -67,6 +67,8 @@ that changes more than resolving its parents needs (ticket 2065).
    - a Dependabot PR, or a GitHub issue labelled `advisory` from the
      weekly advisory check, worked with the `dependency-upkeep` skill
      ([ADR-0037](docs/adr/0037-dependency-upkeep-dependabot-a-weekly-advisory-check-workflow-audits-and-bot-work-as-its-own-ticket.md)).
+   A post for the website's News is Nick's content, not engine work: a
+   `Post: …` PR with no ticket (the `write-post` skill, ticket 2805).
 2. **No unticketed work.** Found something else to do? Write a ticket
    (`write-ticket` skill).
 3. **Parked tickets stay parked.** A ticket whose title starts with
@@ -89,7 +91,11 @@ that changes more than resolving its parents needs (ticket 2065).
      `cargo xtask check-layers` checks them ([ADR-0032](docs/adr/0032-the-layers-as-data-checked-over-cargo-metadata-a-float-ban-in-the-simulations-and-a-new-games-rules-crate-kept-pure.md)).
      A new engine crate, engine edge or outside crate of a pure crate adds
      its line there in the same PR.
-6. **Tests are the review.** Run the `run-gates` skill before pushing.
+6. **Tests are the review.** Run the `run-gates` skill before pushing:
+   locally `cargo xtask gates --fast` plus clippy and the tests of the
+   crates the diff touches; the full `cargo xtask gates` is CI's, and a
+   slow gate runs locally only to reproduce a CI failure on it
+   ([ADR-0166](docs/adr/0166-fast-gates-locally-the-full-gates-in-ci.md)).
    Never weaken a gate to pass it. CI also measures coverage, scans
    with SonarCloud, audits the workflows with zizmor and the code with
    CodeQL; a zizmor finding wrong here goes in `.github/zizmor.yml` with
@@ -119,6 +125,19 @@ that changes more than resolving its parents needs (ticket 2065).
     repository, and stays so until a release of the dependency fixes it
     on its own. No ticket plans a PR or an issue upstream, or waits on
     one.
+13. **An optional dependency that makes games bigger is a toggle**
+    ([decision of 2026-11-24](docs/decisions.md#2026-11-24-an-optional-dependency-that-makes-games-bigger-is-a-toggle)).
+    A new dependency a game doesn't strictly need, and that adds to a
+    shipped game's size, comes behind a cargo feature a game can turn
+    off. The ticket says its default and how much bigger a game gets.
+14. **A fixed problem stays fixed** (ticket 3574). A fix covers the
+    problem's whole class (every writer, thread, test or path of its
+    kind), not the one instance that failed, and leaves a guard that
+    fails when it comes back: a test, a `cargo xtask` check, a lint.
+    A sentence in a skill or the notes is not a guard. A fixed bug's
+    completion notes name it on a `Guard:` line, which the ticket lint
+    asks for (the `work-ticket` skill, §3 and §5). A bug that was fixed
+    before names the ticket whose fix didn't hold (`write-ticket`).
 
 ## Working with the game repository
 
@@ -168,13 +187,18 @@ that changes more than resolving its parents needs (ticket 2065).
 - Set git's hooks once per clone: `git config core.hooksPath
   scripts/git-hooks` (`setup-linux.sh` does it on Linux). Its pre-push
   hook runs `cargo xtask gates --fast` (fmt, typos, the ticket lint, the
-  engine lint) and refuses a push that fails one; git runs it, whatever
-  the harness. Its post-checkout hook, on Windows, compresses a new
+  engine lint) and `cargo xtask check-merges`, and refuses a push that
+  fails one; git runs it, whatever the harness. Its post-commit hook
+  splits a merge commit that carries changes of its own into the merge
+  and a commit of those changes (`cargo xtask mend-merges`, ticket 3532),
+  so a merge of `main` never needs a force-push or a new PR. Its
+  post-checkout hook, on Windows, compresses a new
   worktree's `target/` with NTFS (about half the disk, no slower), and
-  `cargo xtask gates` compresses one that lacks it. A passing full
-  `cargo xtask gates` then deletes the incremental caches of the other,
-  idle worktrees (`cargo xtask trim-targets`, ADR-0121), never a
-  worktree.
+  a full `cargo xtask gates` compresses one that lacks it. A passing
+  run, full or `--fast`, then deletes the incremental caches of the
+  other, idle worktrees (`cargo xtask trim-targets`, ADR-0121), never a
+  worktree: `--fast` starts it in the background at most once a day, so
+  a push never waits for it (ADR-0167).
 - Never run mutation testing on Nick's machine (CI runs it).
 - The pinned Rust (`rust-toolchain.toml`) moves with the `bump-rust` skill.
 - The web build uses macroquad's own loader, not `wasm-bindgen`

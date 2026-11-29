@@ -1,7 +1,8 @@
 //! The game's files: they load, and the generated ones are what the
 //! engine's tools make from their sources and `shuyi.ron` (the font atlas
 //! from the BDF, the tileset from the font and the palette, the preview
-//! from its `frame-png` arguments), so an edit that forgets to regenerate
+//! and the book's shots from their `frame-png` arguments), so an edit that
+//! forgets to regenerate
 //! them fails here.
 
 use std::borrow::Cow;
@@ -11,10 +12,9 @@ use hello_grid::map::{FOE_TILE, HERO_TILE, TERRAIN_LOOKS, TILE_COLUMNS, TILE_PX,
 use hello_grid::rules::Side;
 use hello_grid::tools::HelloTools;
 use hello_grid::{FONT_PNG, FONT_RON, Hello, REQUIRED_GLYPHS};
-use shuyi::ui::GameData;
-use shuyi_cli::Project;
-use shuyi_cli::codec::decode_png;
+use shuyi::prelude::GameData;
 use shuyi_cli::font_atlas::{AtlasChars, atlas_ron, build_atlas, read_font};
+use shuyi_cli::prelude::{Project, decode_png};
 use shuyi_cli::{frame_png, glyph_tiles};
 
 /// The example's folder, which holds its `shuyi.ron`.
@@ -100,6 +100,20 @@ fn the_preview_is_what_frame_png_makes_of_its_part() {
     frame_png::preview::check(&project(), &HelloTools).unwrap_or_else(|e| panic!("{e}"));
 }
 
+/// The book's pictures (`shots/`), each what its line of `shots` makes,
+/// and no other file there.
+#[test]
+fn the_shots_are_what_frame_png_makes_of_their_part() {
+    let project = project();
+    assert_eq!(
+        project.config.shots.keys().collect::<Vec<_>>(),
+        [
+            "dialogue", "leave", "options", "playdate", "stage", "tiles", "title"
+        ]
+    );
+    frame_png::kept::check_shots(&project, &HelloTools).unwrap_or_else(|e| panic!("{e}"));
+}
+
 #[test]
 fn the_web_build_is_the_games_binary() {
     let web = project().config.web.unwrap();
@@ -115,7 +129,7 @@ fn the_web_build_is_the_games_binary() {
 #[test]
 fn the_data_reads_a_file_a_step_and_says_what_it_did_not_read() {
     use hello_grid::DataLoad;
-    use shuyi::assets::bundle::Bundle;
+    use shuyi::prelude::Bundle;
 
     let bundle = Bundle::new(vec![hello_grid::layer()]);
     let formats = hello_grid::formats();
@@ -182,7 +196,7 @@ fn the_card_counts_the_games_files_where_its_load_takes_more_than_a_frame() {
     assert_eq!(counts, expected, "a frame a file, after the card's");
     assert_eq!(app.errors(), None);
     assert_eq!(
-        app.game().map(shuyi::ui::Game::screens),
+        app.game().map(shuyi::prelude::Game::screens),
         Some(vec!["title"])
     );
 }

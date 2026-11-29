@@ -28,13 +28,13 @@ use alloc::rc::Rc;
 use serde::{Deserialize, Serialize};
 
 use crate::error::ContentError;
-use crate::format::{AssetKind, AssetPath, DecodeCx, Format, TEXT_MAX_BYTES, text};
+use crate::format::{AssetKind, AssetPath, DecodeCx, TextFormat};
 use crate::image::png_size;
 use crate::lang::{Lang, LangCode, TextAt, TextPart};
 use crate::ron::parse_ron;
 
 impl AssetKind for FontAtlasDef {
-    const NAME: &'static str = "font atlas";
+    const NAME: &str = "font atlas";
 }
 
 /// A font atlas's glyph map (`font-atlas`, `.ron`), checked as
@@ -55,28 +55,19 @@ impl FontAtlasRon {
     }
 }
 
-impl Format for FontAtlasRon {
+impl TextFormat for FontAtlasRon {
     type Asset = FontAtlasDef;
 
     fn id(&self) -> &'static str {
         "font-atlas"
     }
 
-    fn extensions(&self) -> &'static [&'static str] {
-        &["ron"]
-    }
-
-    fn max_bytes(&self) -> usize {
-        TEXT_MAX_BYTES
-    }
-
-    fn decode(
+    fn read(
         &self,
         file: &AssetPath,
-        bytes: &[u8],
+        source: &str,
         cx: &DecodeCx<'_>,
     ) -> Result<FontAtlasDef, Vec<ContentError>> {
-        let source = text(file, bytes)?;
         let png = file.with_extension("png");
         FontAtlasDef::from_source(
             file.shown(),
@@ -136,7 +127,7 @@ pub struct FontAtlasDef {
     /// an atlas of one wide set or none, and left out of its file.
     #[serde(default)]
     pub wide_sets: BTreeMap<String, WideSet>,
-    /// The bold face (ticket 3216, ADR-0125): a narrow glyph → the cell of
+    /// The bold face (ADR-0125): a narrow glyph → the cell of
     /// its bold shape, which a key cap's name is drawn in. Empty in an
     /// atlas made without a bold font, and left out of its file; a
     /// renderer then draws bold by drawing the glyph twice, 1 px apart
@@ -144,7 +135,7 @@ pub struct FontAtlasDef {
     #[serde(default)]
     pub bold: BTreeMap<char, u32>,
     /// Where the glyphs put ink in their cell ([`FontInk`]): what a key
-    /// cap places its name by (ticket 3215). `None` in an atlas without
+    /// cap places its name by. `None` in an atlas without
     /// capitals, or made before, and left out of its file.
     #[serde(default)]
     pub ink: Option<FontInk>,
@@ -154,7 +145,7 @@ pub struct FontAtlasDef {
     pub bold_ink: Option<FontInk>,
 }
 
-/// Where a font's glyphs put ink in their cell (ticket 3215): its
+/// Where a font's glyphs put ink in their cell: its
 /// capitals' box, and the columns of each printable ASCII glyph whose ink
 /// doesn't span the capitals'. A key cap centres its name by the
 /// capitals' rows, and fits its box to its name's first and last glyph.
@@ -195,7 +186,7 @@ impl FontInk {
 /// The pixels of a cell a font's capitals put ink in: columns
 /// `left..=right` and rows `top..=bottom`, from the cell's top-left
 /// corner. Terminus 8 × 16's is columns 1 to 6, rows 2 to 11. A key cap
-/// places its name by it (ticket 3215).
+/// places its name by it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct InkBox {
     /// The leftmost column with ink.
@@ -276,7 +267,7 @@ impl FontAtlasDef {
     }
 
     /// What a renderer draws for glyph `c`, which it found at `rect`, and
-    /// how many times, 1 px apart (ticket 3216): with `bold`, its bold
+    /// how many times, 1 px apart: with `bold`, its bold
     /// shape ([`bold_rect`](Self::bold_rect)) once, or without one `rect`
     /// twice; else `rect` once. Every renderer draws bold so.
     pub fn bold_strikes(&self, c: char, rect: AtlasRect, bold: bool) -> (AtlasRect, u8) {
@@ -558,16 +549,20 @@ impl FontAtlasDef {
 /// ([`wide_font`](Self::wide_font)). [`CellWidths::NARROW`] has nothing
 /// wide. Cheap to clone: the set is shared.
 ///
-/// It also carries what a key cap is measured and placed by (ticket
-/// 3215): the atlas's [`ink`](Self::ink) boxes, and, where a frame draws
+/// It also carries what a key cap is measured and placed by: the
+/// atlas's [`ink`](Self::ink) boxes, and, where a frame draws
 /// a key's name as a cap, the cells a cap takes beyond its name
 /// ([`key_cap_cells`](Self::key_cap_cells)), which styled text counts,
 /// and the cells of the picture of the arrow keys it draws in their place
-/// ([`arrows_cells`](Self::arrows_cells), ticket 3217).
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+/// ([`arrows_cells`](Self::arrows_cells)).
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CellWidths {
     /// The wide characters; `None` when there are none.
     wide: Option<Rc<BTreeSet<char>>>,
+    /// The first of [`wide`](Self::wide): a character before it is never
+    /// in the set, which [`is_wide`](Self::is_wide) answers without a
+    /// search (Latin text).
+    first_wide: char,
     /// Whether [`WIDE_PUNCTUATION`] is wide.
     punctuation: bool,
     /// The language's wide set, if it names one.
@@ -590,10 +585,18 @@ struct FaceInks {
     bold: Option<Rc<FontInk>>,
 }
 
+impl Default for CellWidths {
+    /// [`CellWidths::NARROW`].
+    fn default() -> Self {
+        Self::NARROW
+    }
+}
+
 impl CellWidths {
     /// Nothing is wide: one cell for every character.
     pub const NARROW: Self = Self {
         wide: None,
+        first_wide: char::MAX,
         punctuation: false,
         set: None,
         inks: None,
@@ -668,6 +671,7 @@ impl CellWidths {
     pub fn wide(wide: impl IntoIterator<Item = char>) -> Self {
         let wide: BTreeSet<char> = wide.into_iter().collect();
         Self {
+            first_wide: wide.first().copied().unwrap_or(char::MAX),
             wide: (!wide.is_empty()).then(|| Rc::new(wide)),
             ..Self::NARROW
         }
@@ -699,7 +703,7 @@ impl CellWidths {
 
     /// Whether `c` takes two cells.
     pub fn is_wide(&self, c: char) -> bool {
-        self.wide.as_ref().is_some_and(|wide| wide.contains(&c))
+        (c >= self.first_wide && self.wide.as_ref().is_some_and(|wide| wide.contains(&c)))
             || (self.punctuation && is_wide_punctuation(c))
     }
 
@@ -1180,6 +1184,22 @@ mod tests {
         assert_eq!(CellWidths::of(&required_only()), CellWidths::NARROW);
         assert_eq!(CellWidths::wide([]), CellWidths::default());
         assert!(!CellWidths::NARROW.is_wide('あ'));
+    }
+
+    /// A character before the set's first is answered narrow without a
+    /// search (3244), but wide punctuation still counts, and a character
+    /// after the first that the set lacks is narrow.
+    #[test]
+    fn is_wide_answers_a_character_before_the_first_wide_one() {
+        let widths = CellWidths::wide(['い', 'あ']);
+        assert_eq!(CellWidths::default(), CellWidths::NARROW);
+        assert!(!widths.is_wide('A') && !widths.is_wide('\0'));
+        assert!(widths.is_wide('あ') && widths.is_wide('い'));
+        assert!(!widths.is_wide('ぃ'), "between the two, not in the set");
+        assert!(!widths.is_wide('“'));
+        let chinese = widths.in_lang(None, true);
+        assert!(chinese.is_wide('“') && chinese.is_wide('…'));
+        assert!(!chinese.is_wide('A'));
     }
 
     #[test]

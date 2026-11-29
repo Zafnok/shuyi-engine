@@ -1,11 +1,12 @@
 ---
 id: "2760"
-title: "Parked: Spawners, packs and aggro: spawn tables per area, packs with a leader, monster modifiers, waking, chasing and leashing"
+title: "Spawners, packs and aggro: spawn tables per area, packs with a leader, monster modifiers, waking, chasing and leashing"
 type: feature
 milestone: "Engine: action RPGs"
+tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: blocked
+status: todo
 blocked_by: ["2756", "2757", "2748", "2106", "2114", "2142"]
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 2760 — Spawners, packs and aggro
 
-> **Parked** (Nick, 2026-10-22: "I also want support for roguelikes, and Diablo-likes"): like the other kinds of game, and the real-time work it builds on, this waits until after Visions of Shuyi launches. Nobody starts it until Nick unparks it. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): genre packs moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 
@@ -72,6 +73,11 @@ None.
 - monster kinds and their numbers (data in a game);
 - crowd steering for hundreds (the RTS work, 2711);
 - bosses' scripted phases (a game's mind).
+
+**Either order with 2119:** if 2119 is done, hold its
+`shuyi_core::WeightedTable<Entry>` and drop this ticket's own weight
+checks. If not, write `WeightedTable` in `shuyi-core` beside `rng.rs`
+as 2119's Scope says, and 2119 uses it.
 
 ## Implementation steps
 

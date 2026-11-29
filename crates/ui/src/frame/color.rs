@@ -1,4 +1,4 @@
-//! Colors: [`Rgb`] values and the [`Palette`] of named colors (game ADR-0012).
+//! Colors: [`Rgb`] values and the [`Palette`] of named colors.
 //!
 //! Code refers to colors by name, never raw RGB. The colors a game's code
 //! needs are its [`ColorSet`], an enum whose every name the palette must
@@ -114,8 +114,8 @@ impl From<Rgb> for [u8; 4] {
 pub const DIM_GREY: f32 = 0.75;
 
 /// How bright a [dimmed](Rgb::dimmed) colour is left (`1` = as bright as it
-/// was). *Tunable*: the first renders used 0.6; Nick, seeing it in the game
-/// on 2026-10-03, chose to lighten it a bit (ticket 0436).
+/// was). *Tunable*: the first renders used 0.6, which
+/// looked too dark in play, so it was lightened a bit.
 pub const DIM_DARK: f32 = 0.75;
 
 /// Rounds and saturates a channel value to `0..=255`.
@@ -187,9 +187,15 @@ impl EngineColor {
 
 /// The colors a game's code draws with, by name: usually an enum, whose
 /// every name its palette must have.
+#[diagnostic::on_unimplemented(
+    message = "`{Self}` is not a set of colors: it doesn't implement `ColorSet`",
+    label = "write `impl ColorSet for {Self}`, or use the engine's `EngineColor`",
+    note = "a color set lists its colors in `ALL`, each with its palette's `name` and its `index`; most games draw with the engine's `EngineColor`",
+    note = "the book's chapter: https://zafnok.github.io/shuyi-engine/learn/book/frame-and-skins/"
+)]
 pub trait ColorSet: Copy + 'static {
     /// Every color of the set, each at its [`index`](Self::index).
-    const ALL: &'static [Self];
+    const ALL: &[Self];
 
     /// The color's name in the palette.
     fn name(self) -> &'static str;
@@ -208,7 +214,7 @@ pub trait ColorSet: Copy + 'static {
 /// The engine's own colors as a set: for a palette with nothing more than
 /// the engine's names.
 impl ColorSet for EngineColor {
-    const ALL: &'static [Self] = EngineColor::ALL;
+    const ALL: &[Self] = EngineColor::ALL;
 
     fn name(self) -> &'static str {
         EngineColor::name(self)
@@ -228,8 +234,8 @@ pub const KEY: &str = "key";
 /// background.
 pub const KEY_BG: &str = "key_bg";
 
-/// The palette's name for the 1 px edge of a key cap's box (ticket 3215,
-/// [`KeyCapStyle`](crate::frame::key_cap::KeyCapStyle)). Optional:
+/// The palette's name for the 1 px edge of a key cap's box
+/// ([`KeyCapStyle`](crate::frame::key_cap::KeyCapStyle)). Optional:
 /// without it, the edge is the box's fill, [`KEY_BG`].
 pub const KEY_EDGE: &str = "key_edge";
 
@@ -441,7 +447,7 @@ pub(crate) mod tests {
     }
 
     impl ColorSet for Toy {
-        const ALL: &'static [Self] = &[Toy::Ink, Toy::Hero, Toy::Paper];
+        const ALL: &[Self] = &[Toy::Ink, Toy::Hero, Toy::Paper];
 
         fn name(self) -> &'static str {
             match self {

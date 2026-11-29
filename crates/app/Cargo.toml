@@ -8,18 +8,29 @@ publish.workspace = true
 license.workspace = true
 repository.workspace = true
 
+# What docs.rs documents: the features the API gate checks, its entry
+# in `API_CRATES` (crates/xtask/src/api.rs), which a test holds this
+# list to (ticket 2872). `--cfg docsrs` labels each item with them.
+# Not `in-house-sound`, which the API gate leaves out too: its
+# dependencies need the root's patch (ADR-0075).
+[package.metadata.docs.rs]
+features = ["link", "capture", "sound-probe", "system-languages"]
+rustdoc-args = ["--cfg", "docsrs"]
+targets = ["x86_64-unknown-linux-gnu"]
+
 # The workspace lints (`[workspace.lints]` in the root Cargo.toml), copied
 # because one differs and Cargo can't override a single inherited lint:
 # `unsafe_code` is `deny` here instead of `forbid`, so the web build's
 # plugins can declare the JS functions they import (`src/pads/web.rs`,
-# `src/storage/web.rs`, `src/page.rs` and the other web plugins', the only
+# `src/storage/web.rs`, `src/page.rs`, `src/languages/web.rs` with
+# `crates/cli/web/languages.js`, and the other web plugins', the only
 # `#[allow(unsafe_code)]` with the Windows calls; game ADR-0034, and
-# game ADR-0004 rule 5: no `unsafe` outside the platform). A test in `lib.rs`
-# keeps the rest equal to the workspace's.
+# game ADR-0004 rule 5: no `unsafe` outside the platform). `cargo xtask lint-copy`
+# keeps the rest equal to the workspace's (ticket 3261).
 [lints.rust]
 unsafe_code = "deny"
 missing_docs = "warn"
-unexpected_cfgs = { level = "warn", check-cfg = ['cfg(coverage)'] }
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(coverage)', 'cfg(docsrs)'] }
 
 [lints.clippy]
 all = { level = "warn", priority = -1 }
@@ -35,6 +46,16 @@ todo = "warn"
 print_stdout = "warn"
 
 [features]
+default = ["system-languages"]
+# `system-languages`: the system's preferred languages on Windows, macOS and
+# Linux, read with `sys-locale` (ticket 2349), so a new player starts in the
+# system's language when the game has it (`FirstLanguage::System`). On by
+# default (decision of 2026-11-24): it adds about 3 KB to a stripped
+# release game (hello-grid on Windows, ticket 2349). Off, a desktop game
+# hears no system language and starts in its source language until the
+# player picks one. The web reads the browser's languages through
+# `crates/cli/web/languages.js` either way.
+system-languages = ["dep:sys-locale"]
 # `link`: the live link's listener (ADR-0047), so `shuyi attach` reaches the
 # running game: with debug tools compiled in and `SHUYI_LINK=<port>` set,
 # the game listens on 127.0.0.1. On the web it builds and does nothing
@@ -60,15 +81,15 @@ sound-probe = []
 in-house-sound = ["dep:shuyi-sound", "dep:shuyi-sound-out"]
 
 [dependencies]
-shuyi-assets = { path = "../assets" }
-shuyi-ui = { path = "../ui" }
+shuyi-assets = { workspace = true, features = ["default"] }
+shuyi-ui = { workspace = true, features = ["default"] }
 # The platform boundary this crate implements, and the `App` it drives;
 # `heap` for its heap snapshots, the counter's rows as `heap::snapshot`
 # reads them.
-shuyi-platform = { path = "../platform", features = ["heap"] }
+shuyi-platform = { workspace = true, features = ["default", "heap"] }
 # The heap counter of every debug build (ADR-0046 §9): its `global` feature
 # is the one `#[global_allocator]`, shared with `shuyi-cli`'s.
-shuyi-alloc-count = { path = "../alloc-count", features = ["global"] }
+shuyi-alloc-count = { workspace = true, features = ["default", "global"] }
 # `log-rs`: macroquad's `logging` is the `log` crate, so its own lines reach
 # the log's sinks (ticket 3041). Every game on `shuyi-app` gets it.
 macroquad = { workspace = true, features = ["log-rs"] }
@@ -81,8 +102,8 @@ log = "0.4"
 # version macroquad's `audio` feature uses, on every target.
 quad-snd = "0.2.8"
 # The `in-house-sound` feature's mixer, adapters and output.
-shuyi-sound = { path = "../sound", features = ["wav", "vorbis"], optional = true }
-shuyi-sound-out = { path = "../sound-out", optional = true }
+shuyi-sound = { workspace = true, features = ["default", "wav", "vorbis"], optional = true }
+shuyi-sound-out = { workspace = true, optional = true }
 # The link's picture of the window as a PNG, and the capture mode's: the
 # version macroquad already uses, PNG only (the `link` and `capture`
 # features). On every target: the render card's example encodes its
@@ -99,6 +120,11 @@ ron = { workspace = true, features = ["std"] }
 # directory by hand (see storage/native.rs) rather than pulling in the
 # `directories` crate, which drags in MPL-2.0 (denied by game ADR-0013).
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+# The system's preferred languages (the `system-languages` feature, ticket
+# 2349): MIT OR Apache-2.0, no dependencies on Windows, macOS or Linux, and
+# no default features. Never its `js` feature: that pulls `wasm-bindgen`,
+# which the web build can't use (the web has its own plugin).
+sys-locale = { version = "0.3.2", default-features = false, optional = true }
 # Controllers on Windows, Linux and macOS (ticket 0219, game ADR-0034). The web
 # build reads the browser's Gamepad API through `crates/cli/web/gamepad.js` instead.
 gilrs = "0.11.2"
@@ -131,10 +157,11 @@ shuyi-app = { path = ".", features = ["link", "capture"] }
 shuyi-ui = { path = "../ui", features = ["storage-conformance", "toy"] }
 # The sound probe's decoder timings (ticket 2210): only the example uses it.
 shuyi-sound = { path = "../sound", features = ["wav", "vorbis"] }
-# Ticket 2203's formats, so the tests draw and play them (ticket 2234). A
+# Ticket 2203's formats, so the tests draw and play them (ticket 2234), and
+# sound effects, so a test sees `run_game` render one (ticket 2225). A
 # game turns on those it uses in its own `Cargo.toml`; this crate has no
 # feature of its own for them.
-shuyi-assets = { path = "../assets", features = ["jpeg", "webp", "qoi", "jpeg-xl", "flac", "mp3"] }
+shuyi-assets = { path = "../assets", features = ["jpeg", "webp", "qoi", "jpeg-xl", "flac", "mp3", "sfx"] }
 
 # The tests run on native alone. These two would pull `getrandom` into the
 # render card's web build (an example builds with the dev-dependencies),

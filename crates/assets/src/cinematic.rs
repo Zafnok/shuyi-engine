@@ -1,5 +1,5 @@
 //! Cinematic files: a list of shots and when each starts, over a length
-//! of time (ticket 1113; game ADR-0060). The engine reads the file's
+//! of time. The engine reads the file's
 //! frame and checks its times; what a shot shows is the game's own (`S`),
 //! checked by the game ([`ShotCheck`]) and played by
 //! `shuyi_ui::cinematic`.
@@ -40,11 +40,11 @@ use serde::{Deserialize, Serialize};
 
 use crate::audio::AudioManifest;
 use crate::error::ContentError;
-use crate::format::{AssetKind, AssetPath, DecodeCx, Format, TEXT_MAX_BYTES, text};
+use crate::format::{AssetKind, AssetPath, DecodeCx, TextFormat};
 use crate::ron::parse_ron;
 
 impl<S: 'static, P: 'static> AssetKind for CinematicFile<S, P> {
-    const NAME: &'static str = "cinematic";
+    const NAME: &str = "cinematic";
 }
 
 /// The cinematic file (`cinematic`, `.ron`) of a game whose shots are `S`
@@ -72,28 +72,22 @@ impl<S, P> fmt::Debug for CinematicRon<S, P> {
     }
 }
 
-impl<S: DeserializeOwned + 'static, P: DeserializeOwned + 'static> Format for CinematicRon<S, P> {
+impl<S: DeserializeOwned + 'static, P: DeserializeOwned + 'static> TextFormat
+    for CinematicRon<S, P>
+{
     type Asset = CinematicFile<S, P>;
 
     fn id(&self) -> &'static str {
         "cinematic"
     }
 
-    fn extensions(&self) -> &'static [&'static str] {
-        &["ron"]
-    }
-
-    fn max_bytes(&self) -> usize {
-        TEXT_MAX_BYTES
-    }
-
-    fn decode(
+    fn read(
         &self,
         file: &AssetPath,
-        bytes: &[u8],
+        text: &str,
         _cx: &DecodeCx<'_>,
     ) -> Result<CinematicFile<S, P>, Vec<ContentError>> {
-        parse(file.shown(), text(file, bytes)?).map_err(|e| vec![e])
+        parse(file.shown(), text).map_err(|e| vec![e])
     }
 }
 

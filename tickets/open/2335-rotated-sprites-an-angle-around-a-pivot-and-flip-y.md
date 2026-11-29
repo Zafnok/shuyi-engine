@@ -280,8 +280,9 @@ and follow the MVP.
    (fixtures and snapshots not counted). If it would pass it, write
    `shuyi_core::angle` as a ticket of its own first (the
    `write-ticket` skill, block 21xx), add it to this ticket's
-   `blocked_by`, work it as its own PR, and point 2109, 2122 and
-   2225's "2335's `Angle`" at it.
+   `blocked_by`, work it as its own PR, and point 2109's and 2122's
+   "2335's `Angle`" at it. (2225, done, renders its sine with no table,
+   and names no `Angle`.)
 3. Write the ADR.
 4. Write `shuyi_core::angle` and its tests.
 5. Add the fields, `bounds`, `dest_pixel`, `source_pixel` and the
@@ -294,9 +295,10 @@ and follow the MVP.
    `shuyi_ui::frame::raster::test_card`) at eight angles,
    flipped each way, and turned around a corner pivot, in `dest`s of
    16 × 16 and 32 × 32.
-   - In `crates/cli/src/frame_png/tests.rs`, check hand-worked pixels
+   - In `crates/ui/src/frame/raster/tests.rs`, check hand-worked pixels
      at angles 64 and 128 at scales 1 and 2, as
-     `matches_a_hand_checked_frame` does. Look at the picture once
+     `matches_a_hand_checked_frame` does, in ui's alone: 3261 (done)
+     dropped the cli's copy of that test. Look at the picture once
      (save it from a scratch test), then keep only the checks.
    - In `shuyi-ui`, commit the scene's `insta` snapshot.
    - Add angles, pivots and `flip_y` to the 1-bit `Thing` generator

@@ -48,6 +48,13 @@ A request from the game.
    game wraps the Harness with `crops()` and `with_rain()` and writes
    `h.keys("f").with_rain()`.
 
+6. **Frame items too** (found by the 2026-11-28 comparison with Arcane):
+Arcane ships `findDrawCalls`, `assertSpriteDrawn` and
+`assertNothingDrawnAt` to its games' tests. Shuyi's tests read a frame's
+items only through `GlyphBuffer::items()` (`crates/ui/src/frame/glyph_buffer.rs:776`)
+or the snapshot's `--- overlays ---` section. So "is the coin picture
+drawn over tile (5, 3)?" is a loop in every game's tests.
+
 ## Nick input
 
 None.
@@ -62,12 +69,41 @@ None.
 - `forward_scripts!` (`#[macro_export]`, documented in the `harness`
   module).
 - The 5 copies of `fn row` above use `row_text`.
+- **From 3258 (done):** the redundancy sweep counted 12 copies in
+  `crates/ui`, all to replace: `fn row` in `debug/tests.rs`,
+  `debug/camera/tests.rs`, `dialogue/text_box/glyph/tests.rs`,
+  `frame/draw/tests.rs`, `frame/glyph_buffer.rs` (its tests),
+  `widgets/ask/tests.rs`, `widgets/menu/glyph.rs`,
+  `screens/profiles/glyph.rs` and `widgets/name_entry/tests.rs` (the
+  last two trim: keep `.trim()` at their call sites), `fn text` in
+  `screens/key_bindings/glyph/tests.rs` and
+  `screens/layout_picker/glyph.rs`, and `fn glyphs` in
+  `frame/glyph_buffer/caps_tests.rs`. 3258 tried it, and the ui's tests
+  passed unchanged with `row_text` as step 1 defines it; it left the
+  change here to keep its PR near 1,000 counted lines.
 - `site/content/learn/book/testing.md` (*The Harness*) and
   `skills/shuyi-test/SKILL.md`: the readers, and that a test of what
   happened reads a view, the readers being for looks and end-to-end
   checks; the macro for a wrapper.
 - Additive only: no API break. Expected size: about 130 production
   lines (readers 40, Harness 30, macro 60), about 25 test lines removed.
+
+- **Item readers** on `GlyphBuffer`, and the same on the `Harness` for
+  its current frame:
+  - `items_at(x: i32, y: i32) -> Vec<&Item>`: each item whose drawn part
+    holds console pixel `(x, y)`, in drawing order. That is a sprite's or
+    a painted sprite's `clip`, or an overlay's `rect`. Gizmos
+    (`Item::Gizmo`) are left out: they are the debug view's.
+  - `items_in(rect: PxRect) -> Vec<&Item>`: each item whose drawn part
+    overlaps `rect` (`Rect::intersect`), in drawing order.
+  - `sprites_of(path: &str) -> Vec<&Sprite>`: the sprites of the image
+    whose `ImageId::path` is `path` (`images/coin.png`).
+  - `nothing_drawn_in(rect: PxRect) -> bool`: no item overlaps `rect`,
+    and every cell the rect touches (cells of `ConsoleSpec::cell_px`)
+    holds `' '`.
+
+  Additive. Expected size: about 90 production lines and 120 test lines
+  more. This brings the ticket to about 220 production lines.
 
 **Out (do not do):**
 - Text runs, sprites and overlays: the readers read cells only.
@@ -98,6 +134,12 @@ None.
    `Harness` says a new script of that shape goes in the macro too.
 5. Replace the 5 `fn row` copies; update the book and the skill.
 
+3b. Write the four item readers on `GlyphBuffer` with unit tests in
+    `glyph_buffer/item_reader_tests.rs`, then the Harness delegates. The
+    book's *The Harness* section and `skills/shuyi-test` step 5 get a
+    line each. Text and item readers are for tests of a look (rule 9);
+    a test of what happened reads the state.
+
 ## Acceptance criteria
 
 - [ ] `GlyphBuffer::row_text`, `text_at`, `rows`, `shows` and
@@ -110,6 +152,14 @@ None.
       `w.keys("…").own_method()`.
 - [ ] `grep -rn "fn row(buf: &GlyphBuffer\|fn row(b: &GlyphBuffer" crates`
       finds nothing.
+- [ ] `items_at`, `items_in`, `sprites_of` and `nothing_drawn_in` exist
+      on `GlyphBuffer` and `Harness`. Tests cover:
+      - a sprite clipped by a panel: `items_at` inside its `dest` but
+        outside its `clip` finds nothing;
+      - an overlay under a sprite: both are found, overlay first;
+      - an image path no sprite uses: `sprites_of` gives an empty list;
+      - a rect touching one cell holding `'@'`: `nothing_drawn_in` is
+        false.
 - [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
 - [ ] All gates in the `run-gates` skill pass.
 

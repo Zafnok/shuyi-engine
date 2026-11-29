@@ -1,11 +1,12 @@
 ---
 id: "2359"
-title: "Parked: Animated tiles and unit frames as data in the grid kit: terrain pictures that move by the screen's clock, and idle and walk clips"
+title: "Animated tiles and unit frames as data in the grid kit: terrain pictures that move by the screen's clock, and idle and walk clips"
 type: feature
 milestone: "Engine: real time"
+tier: 2
 model: sonnet-5 / gpt-6.1-terra
 effort: high
-status: blocked
+status: todo
 blocked_by: ["2231"]
 nick_input: none
 completed:
@@ -13,7 +14,9 @@ completed:
 
 # 2359 — Animated tiles and unit frames as data in the grid kit
 
-> **Parked** (Nick, 2026-10-20: "unless these real-time work tickets overlap with visions of shuyi they should be parked until visions of shuyi is complete"): this is real-time work, so it waits until Visions of Shuyi launches, unless the game needs it first (a game ticket asks, through the game's `engine-change` skill, for animated terrain tiles or for unit idle and walk frames as data; then this ticket is unparked with 2231). Nobody starts it until Nick unparks it. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): real-time core moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
+
+> **From the game's sweep (game#1397, 2026-11-27):** the game now has moving tiles of its own. Game tickets 1315 (flowing water and swaying trees) and 1378 (lamps) shipped them as `content/src/tileset/frames.rs` (about 240 production lines over `TerrainTiles`, `Look` and `ImageRect`), a looping frame clip in `content/src/tileset/trees.rs` (about 35), and about 60 lines in its sprite skin. Its follow-up, game 1357, is blocked by this ticket. So the line "No game ticket asks for moving tiles today" below is out of date, and this ticket's unpark condition is met. It stays parked until Nick unparks it.
 
 ## Context
 
@@ -39,6 +42,11 @@ Shuyi today:
 - `crates/ui/src/grid/sprite/ground.rs` paints those rectangles as
   sprite items: `paint_tiles` (through `Ground::own`), `paint_corners`,
   `paint_singles`, and the tint wash in `paint_tints`.
+- **From 3247 (done):** a look also has `Look::props`, an `ImageRect`
+  for each name a map places on a tile (`MapLook::props`, a lamp at a
+  gate), painted by `paint_props` after the layers. This ticket's frames
+  apply to those rectangles as to the others: a placed lamp's flame is
+  a clip like a torch tile's.
 - `MapScene::clock_ms` (`crates/ui/src/grid/scene.rs`) is the screen's
   animation clock, "what a skin or a unit painter moves its marks by".
   No skin reads it yet.
@@ -183,6 +191,10 @@ None.
   fixtures and snapshots), `UnitClips` goes to a follow-up ticket,
   parked like this one, and this PR keeps the moving tiles and the
   clock rule.
+
+- **Either order with 3250:** if 3250 is done, its `PieceLook::picture`
+  may come from this ticket's clip at the scene's clock; if not, nothing
+  to do (the game picks the frame).
 
 **Out (do not do):**
 - adding fields to `TerrainTiles` or `Look`;

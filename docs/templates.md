@@ -20,6 +20,8 @@ embedded in the `shuyi` binary. It is the example on this page.
 ```
 shuyi new moon-garden --template grid
 shuyi new moon-garden --answers answers.ron
+shuyi new moon-garden --no-input --perspective top-down-grid --targets desktop,web \
+    --id io.github.you.moon-garden
 shuyi new moon-garden --set perspective=top-down-grid
 shuyi new moon-garden --template blank --set private-files=yes \
     --private-url https://github.com/you/moon-garden-assets.git
@@ -31,9 +33,13 @@ the questions it answers:
 1. `--template <name>`, a short name of the template's for a set of
    answers (`grid`, `blank`);
 2. `--answers <file.ron>`, an answers file;
-3. each `--set <question>=<answer[,answer]>`.
+3. each `--set <question>=<answer[,answer]>`, and each of the wizard's
+   flags (below: `--perspective top-down-grid`, `--targets desktop,web`),
+   in the order given.
 
-A question none of them answers takes its default. `new` refuses a
+A question none of them answers takes its default: the template's
+`default`, or a concern's first ready answer, so `shuyi new demo
+--no-input` makes the same game as `--template grid`. `new` refuses a
 folder that isn't empty; `--force` writes into it, and its answer lists
 the files it wrote over. Its answer (`--json`, the `new` schema) lists
 the files made, the parts, the modules turned on, the stages, the skills
@@ -41,10 +47,10 @@ the files made, the parts, the modules turned on, the stages, the skills
 part serves, but a question's default, which adds nothing by design:
 `private-files` = `no`).
 
-In a terminal, `shuyi new` first asks whether to include the engine
-skills' worked examples (the template's `examples` question, below),
-unless `--examples`, `--no-examples`, `--set examples=…` or the answers
-file answers it. It then asks whether
+In a terminal, `shuyi new` asks the wizard's questions (below) that
+nothing given answers, the engine skills' worked examples among the
+template's (`examples`, below; `--examples`, `--no-examples`, `--set
+examples=…` or the answers file answer it). It then asks whether
 to put the game on GitHub (with `gh`, signed in), each repository's
 visibility, and which kinds of files go in a private repository
 (`files/text`, `files/sprites`, `files/sounds`, `files/music`,
@@ -60,6 +66,129 @@ MCP server's `new` tool, nothing is asked and no repository is made
 (`--github` is refused with `--json`); there `--private` adds the part
 only with `--private-url`, and the examples are in unless `examples` is
 `no`.
+
+## The wizard's questions
+
+`shuyi new` asks its questions from three places (ADR-0013 §1), in this
+order:
+
+1. the engine's: the game's folder, its name (`--name`, the folder's
+   name without), its reverse-DNS id (`--id`, checked as `app-info`
+   checks it; `com.example.<crate name>` without), which `{{id}}` fills,
+   and the name of the folder its saves are kept in (`--storage`, checked
+   as `app-info` checks `storage`; the id without, and the id as it was
+   answered is its default). A storage other than the id is merged into
+   `shuyi.ron`'s `app` as `storage`, and `app_info.rs` is written as
+   `app-info` writes it for that `app`; a storage equal to the id is none,
+   and the game is as without it, byte for byte;
+2. the perspectives, the catalog's `perspective` concern;
+3. one question per concern of the catalog, [`modules.ron`](modules.ron),
+   in its order: each concern's `question`, taking one answer or many
+   (its `pick`). `time` isn't asked: it follows from the perspectives,
+   and a template that needs both asks its own;
+4. the template's own `questions`;
+5. the targets, from the engine's target profiles (`targets/`), the
+   template's always-on parts' targets by default.
+
+Every question has a flag: `--perspective`, `--bodies`, `--online`,
+`--world-drawing`, `--kind`, `--scripting` (one per concern, named by
+its id, several answers with commas), `--targets`, and `--set
+<question>=<answers>` for the template's (`--examples`/`--no-examples`
+for `examples`). An answer whose status in the catalog is `planned` or
+`parked`, or a planned target, is shown with its tickets and never
+picked: by flag it fails, naming its status and its tickets
+(ADR-0013 §6).
+
+A question isn't asked, and takes its default, when:
+
+- none of its answers is for the perspectives picked: a concern's
+  `serves` names the perspectives its answers are for, and bodies and
+  motion is for the free ones, since the grid kit moves its pieces
+  itself;
+- fewer than two of its answers are ready or planned, so there is
+  nothing to pick between (every concern but the perspectives, which are
+  always asked);
+- another question answers it: `private-files` is answered by the GitHub
+  questions, or by `--set private-files=yes` with `--private-url`.
+
+With `--no-input`, as off a terminal, nothing is asked: each question
+the flags leave takes its default, and no repository is made.
+
+`shuyi new <dir> --questions --json` lists the questions for an agent,
+for the answers given so far, and makes nothing: each with its `id`, who
+asks it (`asker`: `engine`, `catalog` or `template`), its `text`, what it
+`takes` (`text`, `one` or `many`), its `answers` (each with its `id`, its
+`text`, its `status` in the catalog and, if it isn't `ready`, its
+`tickets`), its `default`, its `flag` and, when it isn't asked, why
+(`skipped`). Its shape is `new.questions.json` among the contract's
+schemas. The answers given change what is asked, so an agent asks the
+perspectives first, lists again with `--perspective`, then asks the
+rest. Without `--json` it prints the same for people.
+
+The GitHub questions follow the targets: `github` (`--github` or
+`--no-github`), `visibility`, `keep-private` (no is `--private none`),
+`private` (the kinds), `private-folder` and `assets-visibility`, each
+asked by the engine. Those after `github` are skipped unless `--github`
+is given. `github`'s `agent` field says what an agent does with it: ask
+its user, and never answer `yes` itself, since `--github` makes
+repositories, keys and secrets on their account. No other question has
+an `agent`.
+
+At the end, `new` prints the one command that makes the same game again
+with nothing asked, also its answer's `command`: `shuyi new <dir>
+--no-input --name <name>`, `--id` if given, `--storage` if given and not
+the id, each concern's answers by
+its flag (none as `--set <id>=`), `--targets`, `--examples` or
+`--no-examples`, `--set` for the template's other questions, the engine
+(`--engine-rev`, `--engine-path`) and `--private-url`. Each word is
+quoted so PowerShell and a POSIX shell read it the same; a word no quote
+keeps in both is quoted for a POSIX shell, and a limit says so.
+
+The game's `shuyi.ron` keeps how it was made, under `created_with`: the
+template, its version and every answer, the defaults among them. No
+tool reads it.
+
+```ron
+created_with: (
+    template: "shuyi-default",
+    version: "1.0.0",
+    answers: {
+        "examples": ["yes"],
+        "perspective": ["top-down-grid"],
+        "targets": ["desktop", "web"],
+        // …
+    },
+),
+```
+
+A picked answer that is a module (its `by` is a crate) turns the module
+on as `shuyi add` does, through a part that names it or, with none, by
+the composer itself. `shuyi.ron`'s `targets` are the template's parts'
+until 2504: a target picked beside them is a limit. Asking the questions
+In a terminal, each is asked that nothing given answers (a flag, `--set`,
+the short name or the answers file), in the order above, then the GitHub
+questions:
+
+- the name, the id and the saves' folder are a line of text, checked as
+  `new` checks them (the id and the folder as `app-info` does) when Enter
+  is pressed; Enter alone takes the default shown, which for the saves'
+  folder is the id just answered;
+- a question taking one answer is a list to pick from (the arrows move,
+  Enter picks), and one taking many a list to tick (space ticks, Enter
+  ends), its default picked or ticked; a help line under each list names
+  the keys;
+- only `ready` answers are in a list: the `planned` and `parked` ones
+  are under it, greyed, each with its status and tickets, and can't be
+  picked;
+- the perspectives come first, and the questions are listed again with
+  them, so a concern skipped for them isn't asked; a question that isn't
+  asked isn't shown, and takes its default (`--questions` lists every
+  question, each skipped one with why: the view to check their wording
+  in);
+- Esc stops at a question, and nothing is made.
+
+The answers go into the game as their flags would, so the command `new`
+prints at the end makes the same game with nothing asked.
 
 An answers file maps each question to the ids of its answers:
 
@@ -81,17 +210,15 @@ Template(
     format_version: 1,
     questions: [
         Question(
-            id: "perspective",
-            text: "Which perspectives?",
-            pick: Many,
-            answers: [
-                Answer(id: "top-down-grid", text: "a top-down grid, turn by turn"),
-            ],
-            default: [],
+            id: "examples",
+            text: "Include the engine skills' worked examples?",
+            pick: One,
+            answers: [Answer(id: "yes", text: "yes"), Answer(id: "no", text: "no")],
+            default: ["yes"],
         ),
     ],
     short_names: {
-        "blank": {},
+        "blank": { "perspective": [] },
         "grid": { "perspective": ["top-down-grid"] },
     },
     parts: [
@@ -125,7 +252,7 @@ file, not a game asset, so it isn't in the asset registry.
 
 | Field | What it is |
 | ----- | ---------- |
-| `id` | What `Picked`, the answers file and `--set` name |
+| `id` | What `Picked`, the answers file and `--set` name: never a concern's of the catalog, nor `targets`, which the engine asks |
 | `text` | The words that ask it |
 | `pick` | `One` (one answer at most) or `Many` |
 | `answers` | Each `Answer(id, text)` |
@@ -164,10 +291,12 @@ field of each problem:
 - each part's `files` is a folder inside the template that holds a
   file;
 - each `requires` and `conflicts` names a part, and each `Picked` names
-  a question and one of its answers;
+  a question of the template's, or a concern of the engine's catalog,
+  and one of its answers;
 - each `stage` is lowercase words joined by `-`.
 
-Composing, for the answers picked: the answers are the template's, each
+Composing, for the answers picked: the answers are the template's or
+the catalog's (a concern's must be `ready`), each
 picked part's `requires` is picked and no `conflicts` is, each module is
 one the engine builds, and the files merge (below).
 
@@ -180,6 +309,7 @@ other `{{`:
 | ----------- | ------- |
 | `{{name}}` | The game's name, as given (`Moon Garden`) |
 | `{{crate_name}}` | Its crate's name (`moon-garden`) |
+| `{{id}}` | Its reverse-DNS id, `--id` (`com.example.<crate name>` without), as `shuyi.ron`'s `app` and `app_info.rs` hold it |
 | `"{{engine.<crate>}}"` | With its quotes: the dependency on that engine crate (`shuyi`, `core`, `assets`, `ui`, `platform`, `app`, `cli`), a TOML inline table: the engine's repository at `main` or a commit, or a checkout |
 | `{{engine_ref}}` | The engine's commit the game builds with, as a workflow's `uses: Zafnok/shuyi-engine/…@` names it: the 40-digit `--engine-rev`, else `main` |
 | `{{engine.docs}}` | A Markdown list of the engine's rules and docs for the game's agent. At `main`: `AGENTS.md` and the site's `llms.txt` and `llms-full.txt`. At a commit: `AGENTS.md` and the book's Markdown at that commit. In a checkout: the same two, as paths |
@@ -286,20 +416,20 @@ either way.
 
 | Part | When | What it writes |
 | ---- | ---- | -------------- |
-| `base` | always | The game crate on the short path (`BasicGame`, `BasicData`, `run_game`, `BasicTools`), its title, its files, `shuyi.ron`, `AGENTS.md`, CI with the gates, and its web build (`shuyi.ron`'s `web`, `crates/game/build.rs` and the web target in `rust-toolchain.toml`) |
+| `base` | always | The game crate on the short path (`BasicGame`, `BasicData`, `run_game`, `BasicTools`), its title, its files (with its menu sounds: `files/audio.ron` and four `.sfx.ron` sound effects in `files/sfx/`, the `sfx` feature of `shuyi-assets` turned on, ticket 2225), `shuyi.ron`, `AGENTS.md`, CI with the gates, and its web build (`shuyi.ron`'s `web`, `crates/game/build.rs` and the web target in `rust-toolchain.toml`). Under `cargo shuyi run --watch` its text, palette, keymap and own part reload with no code of its own, a new own part starting it over at its first screen ([formats](formats.md#hot-reload), ADR-0164) |
 | `stage-top-down-grid` | `perspective` is `top-down-grid` | A top-down grid stage: a rules crate over `TurnRules`, the stage's map, lights and seed as `BasicData`'s own part, and its tools (`--seed`, its scene, records, bots, its map's importer) |
 | `private-files` | `private-files` is `yes` | The game's private files ([ADR-0111](adr/0111-a-games-private-files-a-second-repository-laid-over-its-files-whenever-checked-out.md)): `shuyi.ron`'s `private_assets` (the repository `{{private_url}}`, checked out into `private/` at the commit `private.rev` names), an empty `private.rev` (no pin yet), `/private/` in `.gitignore`, the CI step's action `.github/actions/private-files`, and a section of `AGENTS.md` and `README.md` |
 
-Its questions:
+Its questions, after the catalog's (the perspectives among them):
 
 | Question | Pick | Answers | Default |
 | -------- | ---- | ------- | ------- |
-| `perspective` | many | `top-down-grid` | none |
 | `private-files` | one | `yes`: the game's writing, art and sounds in a second, private repository; `no` | `no` |
 | `examples` | one | `yes`: each skill's worked example; `no`: the skills alone (above) | `yes` |
 
-`--template blank` is `base` alone, and `--template grid` is `base` and
-the grid stage; neither has private files. CI makes a game with each
+`--template blank` is `base` alone (no perspective), and `--template
+grid` is `base` and the grid stage, as no answer at all is; neither has
+private files. CI makes a game with each
 short name, the grid one with private files and without the worked
 examples, runs its gates (`check-skills` among them) and builds it for
 the web.

@@ -1,4 +1,4 @@
-//! A buffer's [`Backdrop`] (game ADR-0048): a second glyph picture, the *scene*,
+//! A buffer's [`Backdrop`]: a second glyph picture, the *scene*,
 //! seen through a window of console cells at a pixel offset and a whole
 //! zoom. `app` draws it behind the cells marked
 //! [`Cell::see_through`](super::Cell::see_through); every other cell draws
@@ -11,8 +11,8 @@ use alloc::rc::Rc;
 use super::{GlyphBuffer, PxRect, Rect};
 use crate::frame::console::ConsoleSpec;
 
-/// The biggest zoom: whole steps 1× to 4× only
-/// (`docs/design/title-screen.md`, *Intro cinematic*).
+/// The biggest zoom of a backdrop: whole steps only, 1× to 4×, so each
+/// of the scene's pixels covers the same number of screen pixels.
 pub const MAX_ZOOM: u8 = 4;
 
 /// A scene shown through a window of a [`GlyphBuffer`]'s cells.

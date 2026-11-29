@@ -34,7 +34,7 @@ use core::fmt;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use crate::error::ContentError;
-use crate::format::{AssetKind, AssetPath, DecodeCx, Format, TEXT_MAX_BYTES, text};
+use crate::format::{AssetKind, AssetPath, DecodeCx, TextFormat};
 use crate::palette::{PaletteDef, format_hex};
 use crate::ron::parse_ron_implicit_some;
 
@@ -407,7 +407,7 @@ impl RolePatterns {
 }
 
 impl AssetKind for PatternMapDef {
-    const NAME: &'static str = "pattern map";
+    const NAME: &str = "pattern map";
 }
 
 /// A pattern map: each palette role's patterns on a one-bit target, the
@@ -470,28 +470,20 @@ impl PatternMapDef {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct PatternMapRon;
 
-impl Format for PatternMapRon {
+impl TextFormat for PatternMapRon {
     type Asset = PatternMapDef;
 
     fn id(&self) -> &'static str {
         "pattern-map"
     }
 
-    fn extensions(&self) -> &'static [&'static str] {
-        &["ron"]
-    }
-
-    fn max_bytes(&self) -> usize {
-        TEXT_MAX_BYTES
-    }
-
-    fn decode(
+    fn read(
         &self,
         file: &AssetPath,
-        bytes: &[u8],
+        text: &str,
         _cx: &DecodeCx<'_>,
     ) -> Result<PatternMapDef, Vec<ContentError>> {
-        PatternMapDef::from_source(file.shown(), text(file, bytes)?)
+        PatternMapDef::from_source(file.shown(), text)
     }
 }
 
@@ -520,12 +512,20 @@ pub enum Rule {
     Unknown,
     /// Two roles of one colour have different patterns: the frame holds
     /// colours, so it can't tell them apart.
-    SharedColour,
+    SharedColor,
     /// Two roles of a distinct group have foregrounds that look alike.
     Distinct,
     /// A text role isn't black on white or white on black (a warning), or
     /// inverts, so its glyphs would flip (an error).
     Text,
+}
+
+impl Rule {
+    /// The old name of [`SharedColor`](Self::SharedColor) (ADR-0170): a
+    /// constant, so a `match` on it still compiles.
+    #[deprecated(note = "renamed `SharedColor` (ADR-0170: identifiers are spelled the US way)")]
+    #[expect(non_upper_case_globals, reason = "the old variant's name")]
+    pub const SharedColour: Self = Self::SharedColor;
 }
 
 /// What [`check`] found wrong with a pattern map.
@@ -558,7 +558,7 @@ impl Problem {
 /// - errors: a role of the palette with no patterns ([`Rule::Missing`]),
 ///   a role of the map, a group or the text roles that the palette lacks
 ///   ([`Rule::Unknown`]), two roles of one colour with different patterns
-///   or a different `edge` or `invert` ([`Rule::SharedColour`]), two
+///   or a different `edge` or `invert` ([`Rule::SharedColor`]), two
 ///   roles of a distinct group whose foregrounds look alike
 ///   ([`Rule::Distinct`], [`Pattern::looks_like`]), and a text role with
 ///   `invert` ([`Rule::Text`]: its glyphs would flip);
@@ -608,7 +608,7 @@ pub fn check(palette: &PaletteDef, map: &PatternMapDef) -> Vec<Problem> {
         for &(other, theirs) in &roles[1..] {
             if drawn(theirs) != drawn(patterns) {
                 out.push(Problem::error(
-                    Rule::SharedColour,
+                    Rule::SharedColor,
                     vec![first.clone(), other.clone()],
                     format!(
                         "roles \"{first}\" and \"{other}\" are both {} in the palette, so the \

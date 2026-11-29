@@ -1,10 +1,10 @@
 [package]
 name = "xtask"
-description = "Shuyi Engine's repository tooling (`cargo xtask`): the ticket lint, the link check, the docs map check, the `no_std` path check, the layers check, the modules check, the pins check, the pinned Rust check, the public API check, the skill pack's worked examples, the trim of idle worktrees' builds, a new game's compile times, the sound parity gates, the changelog and the website's docs for agents; never shipped"
+description = "Shuyi Engine's repository tooling (`cargo xtask`): the ticket lint, the link check, the docs map check, the `no_std` path check, the layers check, the modules check, the pins check, the pinned Rust check, the public API check, the skill pack's worked examples, the agent eval's grader and reference solutions, the trim of idle worktrees' builds, a new game's compile times, the lines a game's author owns, the sound parity gates, the changelog and the website's docs for agents; never shipped"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-publish.workspace = true
+publish = false
 license.workspace = true
 repository.workspace = true
 
@@ -18,11 +18,15 @@ serde_norway = "0.9"
 pulldown-cmark = { version = "0.13", default-features = false }
 # `check-layers`: `tools/layers.ron` and `cargo metadata`'s JSON.
 serde.workspace = true
-serde_json = "1"
+# `changes`: a previous entry of the feed is kept as it was written.
+serde_json = { version = "1", features = ["raw_value"] }
 ron = { workspace = true, features = ["std"] }
 # `llms`: the Learn pages' front matter, and the manifests' versions and
 # names. Parsing only.
 toml = { version = "1.1", default-features = false, features = ["parse", "serde", "std"] }
+# `docs-rs`: each crate's manifest made the root of its own workspace, its
+# comments kept (ticket 2872). The version `shuyi-cli` already uses.
+toml_edit = { version = "0.25", default-features = false, features = ["parse", "display"] }
 
 # `sound-parity`: the SHA-256 that pins the corpus and the evidence.
 sha2 = { version = "0.11", default-features = false }
@@ -32,6 +36,8 @@ shuyi-sound = { path = "../sound", features = ["wav", "vorbis"] }
 # `shuyi_cli::worktrees`, which a game's `cargo shuyi` shares (tickets 2078
 # and 2076).
 shuyi-cli = { path = "../cli" }
+# `tutorial-steps`: the walk of a step's folder (ticket 2858).
+shuyi-embed.workspace = true
 
 [dev-dependencies]
 # `llms`'s snapshots of the fixture site.

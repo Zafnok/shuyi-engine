@@ -7,7 +7,7 @@
 //! A bought work names the files of the game's private folder it covers
 //! (the bought art, kept out of the public repository). It is shown only
 //! in a build that has files there, and [`uncredited`] finds the bought
-//! files no credit covers (game ADR-0051). As a format (ADR-0007):
+//! files no credit covers. As a format (ADR-0007):
 //! [`CreditsRon`].
 use crate::prelude::*;
 
@@ -17,11 +17,11 @@ use serde::{Deserialize, Serialize};
 
 use crate::audio::{self, AudioManifest};
 use crate::error::{ContentError, line_of};
-use crate::format::{AssetKind, AssetPath, DecodeCx, Format, TEXT_MAX_BYTES, text};
+use crate::format::{AssetKind, AssetPath, DecodeCx, TextFormat};
 use crate::ron::parse_ron;
 
 impl AssetKind for CreditsFile {
-    const NAME: &'static str = "credits";
+    const NAME: &str = "credits";
 }
 
 /// A credits file (`credits`, `.ron`), checked as [`from_source`] says,
@@ -50,37 +50,29 @@ impl Default for CreditsRon {
     }
 }
 
-impl Format for CreditsRon {
+impl TextFormat for CreditsRon {
     type Asset = CreditsFile;
 
     fn id(&self) -> &'static str {
         "credits"
     }
 
-    fn extensions(&self) -> &'static [&'static str] {
-        &["ron"]
-    }
-
-    fn max_bytes(&self) -> usize {
-        TEXT_MAX_BYTES
-    }
-
-    fn decode(
+    fn read(
         &self,
         file: &AssetPath,
-        bytes: &[u8],
+        text: &str,
         _cx: &DecodeCx<'_>,
     ) -> Result<CreditsFile, Vec<ContentError>> {
         let places = Places {
             audio_manifest: &self.audio_manifest,
             private_root: &self.private_root,
         };
-        from_source(file.shown(), text(file, bytes)?, &places)
+        from_source(file.shown(), text, &places)
     }
 }
 
 /// Licenses an entry of the credits file may have, unless it is a bought
-/// work ([`FileCredit::private`]): game ADR-0013's code and font lists.
+/// work ([`FileCredit::private`]): the permissive licenses of ADR-0002 §8.
 pub const LICENSES: [&str; 15] = [
     "MIT",
     "MIT-0",
@@ -206,8 +198,7 @@ fn is_custom(license: &str) -> bool {
 }
 
 /// The bought files among `paths` (relative to the private folder) that
-/// no credit of `file` covers. Each needs one before it ships
-/// (game ADR-0051).
+/// no credit of `file` covers. Each needs one before it ships.
 pub fn uncredited<'a>(file: &CreditsFile, paths: &[&'a str]) -> Vec<&'a str> {
     let covered = |path: &str| file.credits.iter().any(|c| c.covers(path));
     let needs_one = paths.iter().filter(|p| **p != PRIVATE_README);
@@ -459,6 +450,7 @@ mod tests {
             looped: false,
             group: None,
             rules: CueRules::DEFAULT,
+            lengths_ms: Vec::new(),
         }
     }
 

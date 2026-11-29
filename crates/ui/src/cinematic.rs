@@ -1,8 +1,7 @@
-//! Plays a cinematic (`shuyi_assets::cinematic`, ticket 1113; the game's
-//! game ADR-0060): a [`Timeline`] says which shot a time falls in and how far
-//! through it, and a [`CinematicPlayer`] has the shot draw itself there.
-//! What a shot shows is the game's: its shot kinds implement
-//! [`ShotPainter`].
+//! Plays a cinematic (`shuyi_assets::cinematic`): a [`Timeline`] says
+//! which shot a time falls in and how far through it, and a
+//! [`CinematicPlayer`] has the shot draw itself there. What a shot shows
+//! is the game's: its shot kinds implement [`ShotPainter`].
 //!
 //! **Every frame is drawn from the time alone**: nothing is carried from
 //! one frame to the next, and no shot may keep state that an update
@@ -13,8 +12,8 @@
 //! The engine also gives what most shots move by: an [`ease_in_out`] (and
 //! every curve of `shuyi_core::ease`, through
 //! [`ease_f32`]), and
-//! a [`Pan`] over a picture shown as the frame's backdrop (game ADR-0048,
-//! [`cinema::view`]), its frame ([`PanFrame`]) and its paint
+//! a [`Pan`] over a picture shown as the frame's backdrop
+//! ([`cinema::view`]), its frame ([`PanFrame`]) and its paint
 //! ([`paint_pan`]).
 
 use crate::prelude::*;
@@ -172,7 +171,7 @@ pub fn ease_in_out(p: f32) -> f32 {
     p * p * (3.0 - 2.0 * p)
 }
 
-/// A pan over a picture shown as the frame's backdrop (game ADR-0048): the
+/// A pan over a picture shown as the frame's backdrop: the
 /// picture's pixel `from` in the middle of the screen when the shot
 /// starts, `to` when it ends, eased in and out ([`Ease::Smooth`], through
 /// [`ease_f32`]), at one whole zoom for the whole shot.
@@ -189,7 +188,7 @@ pub struct Pan {
 impl Pan {
     /// The picture's pixel in the middle of the screen `progress` (0 to 1)
     /// through the shot.
-    pub fn centre(&self, progress: f32) -> (f32, f32) {
+    pub fn center(&self, progress: f32) -> (f32, f32) {
         // Infinity counts as 0, as `ease_in_out` has it; `ease_f32` would
         // take positive infinity as 1.
         let progress = if progress.is_finite() { progress } else { 0.0 };
@@ -199,6 +198,12 @@ impl Pan {
             from.0 + (to.0 - from.0) * eased,
             from.1 + (to.1 - from.1) * eased,
         )
+    }
+
+    /// The old name of [`center`](Self::center) (ADR-0170).
+    #[deprecated(note = "renamed `center` (ADR-0170: identifiers are spelled the US way)")]
+    pub fn centre(&self, progress: f32) -> (f32, f32) {
+        self.center(progress)
     }
 
     /// The picture's pixel at the top-left of a screen of `screen`'s cells
@@ -213,7 +218,7 @@ impl Pan {
     ) -> (f32, f32) {
         let px = |cells: i32, cell: u16| u32::try_from(cells).unwrap_or(0) * u32::from(cell);
         let clip = (px(screen.w, console.cell_w), px(screen.h, console.cell_h));
-        cinema::view(picture_px, clip, self.centre(progress), self.zoom)
+        cinema::view(picture_px, clip, self.center(progress), self.zoom)
     }
 
     /// What the pan shows `progress` through the shot on a screen of

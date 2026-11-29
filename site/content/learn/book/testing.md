@@ -112,6 +112,14 @@ file's name (`preview: (args: ["--keys", "Enter", "--every", "0.05", "--count", 
 shows has changed and the picture hasn't, and says the command that remakes it. Hello,
 Grid's README shows its own.
 
+Still pictures of your game, for its docs or a page about it, are kept the same way. Name
+each in a `shots` part of `shuyi.ron`, with its arguments (`shots: {"title": (args:
+["--scale", "1"])}`), and `cargo shuyi frame-png --shots` writes each to
+`shots/<name>.png` (`--shot <name>` writes one). The test is
+`shuyi_cli::frame_png::kept::check_shots(&project, &MyTools)`: it names the first pixel
+that differs, and fails on a file in `shots/` that no shot names too. This book's pictures
+of Hello, Grid are its shots.
+
 That picture is the raster's, painted in software. To check that your window draws the same
 pixels, give your game a `capture` feature (`capture = ["shuyi-app/capture"]`) and a plan, a
 RON file of the same steps with captures between them:
@@ -181,7 +189,42 @@ wins in 50"`, `{wins}` is filled in with its value, printed if the test fails.
 In a game whose tools give a playtest (a `grid` game's do), `cargo shuyi playtest --tries 20`
 plays each of its named bots 20 times on every core: how each try ended, a record of each
 with `--json` for `replay`, and, when the game gives checks, whether each bot wins as often
-as the game wants. A `grid` game starts with one bot and no checks, a plain bot run.
+as the game wants. Twenty or a hundred tries are a sample, so each share comes with its 95%
+interval (`band 50–75% · 95% 40–58%` for 49 wins in 100): a bot is marked too hard or too easy
+only when the whole interval misses the band, and `~ maybe` when the share misses but the
+interval still reaches it. A `grid` game starts with one bot and no checks, a plain bot run.
+
+## Proving a level winnable
+
+A bot tells you how often a player wins. For a puzzle, you want more: that a level *can* be won
+at all. `shuyi_core::search::solve` tries every line of play, shortest first, until one reaches
+an outcome you ask for:
+
+{{ snippet(file="src/testing.rs", anchor="solve") }}
+
+`solve(&start, goal, limits)` takes the start, which outcomes count (`goal`), and how far to look
+(`Limits::DEFAULT` keeps 100 000 states, with no limit on a line's length). It answers one of three:
+
+- `Solve::Solved { commands, .. }`: a shortest line from the start that wins. Its commands,
+  applied to the start, win, so it doubles as a replay.
+- `Solve::Exhausted`: every line was tried, and none wins. That proves the level can't be won,
+  but only if `legal_commands` lists every command the game allows.
+- `Solve::LimitReached`: the search stopped at its limit first. It is never a pass. A state that
+  counts its turns, as the garden's does, is never the same as one of another turn, so a player
+  who can walk forever never runs out of new states, and a level with no win ends here, not in
+  `Exhausted`.
+
+An `Err` is a bug in the game, not in the level: a command its own `legal_commands` listed that
+`apply` refused.
+
+The garden has luck, and the search plays the state as it stands, its RNG included. So *a line
+is a line for that seed*: on another seed the same commands may wilt a seed and lose. That's
+right for a puzzle and its seed, and it says nothing about other seeds.
+
+{{ snippet(file="src/testing.rs", anchor="test_solve") }}
+
+A game proves its levels in its tools' `check`, so `cargo shuyi check` fails on a level that
+can't be won: a `grid` game's tools do, with a `ContentError` on the stage's map.
 
 ## Records and replays
 
@@ -261,7 +304,7 @@ where the game keeps its saves. The last ten stay. A build for players (`--relea
 nothing, because a record holds what the player pressed and what they saved.
 
 Something went wrong just now and you don't want to quit? If your game has a debug menu, it
-lists **Save session**, which writes the record so far and carries on. In a browser, where a
+lists *Save session*, which writes the record so far and carries on. In a browser, where a
 page has no folders, that entry downloads the file instead.
 
 Now play it, from the command line, with the path the game's log printed:
@@ -364,7 +407,7 @@ the keymap's, so a typo stops the test, and says what it would take:
 bad chord in test script: unknown key chord "Entr"; expected a key such as "h", "0", ";", "Left", "Enter", "Escape", "Space", "Tab", "Backspace" or "F1", optionally prefixed by "Shift+"
 ```
 
-**`called Option::unwrap() on a None value`** on `h.screen::<GardenScreen>()`. Either that
+*`called Option::unwrap() on a None value`* on `h.screen::<GardenScreen>()`. Either that
 screen isn't on the stack, so print `h.screens()`, or it has no `as_any` to be found by
 ([chapter 6](@/learn/book/games-and-screens.md#asking-the-screen-below)).
 

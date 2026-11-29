@@ -1,14 +1,9 @@
 use std::collections::BTreeMap;
 
 use shuyi_assets::font::FALLBACK_GLYPH;
-use shuyi_assets::image::ImageInfo;
-use shuyi_ui::frame::{Cell, Layer, Overlay, Rect, Sprite};
+use shuyi_ui::frame::Cell;
 
 use super::*;
-use crate::test_card;
-
-/// The test card's path in the image table.
-const TEST_CARD_PATH: &str = "images/test_card.png";
 
 /// The console background in these tests.
 const CLEAR: Rgb = Rgb::new(16, 16, 16);
@@ -37,123 +32,6 @@ fn tiny_atlas() -> (FontAtlasDef, Vec<u8>) {
         set(16, y);
     }
     (def, encode_png(24, 16, &rgba).unwrap())
-}
-
-/// The test card as a PNG file.
-fn card_png() -> Vec<u8> {
-    let size = test_card::SIZE;
-    encode_png(size, size, &test_card::pixels()).unwrap()
-}
-
-/// A painter with the tiny atlas and the test card, if `with_card`.
-fn painter(with_card: bool) -> (Painter, ImageTable) {
-    let (atlas, png) = tiny_atlas();
-    let size = ImageInfo::new(test_card::SIZE, test_card::SIZE);
-    let table = ImageTable::new([(TEST_CARD_PATH, size)].into());
-    let card = card_png();
-    let read = |path: &str| (with_card && path == TEST_CARD_PATH).then_some(card.as_slice());
-    (
-        Painter::new(atlas, &png, &table, read, CLEAR).unwrap(),
-        table,
-    )
-}
-
-/// 3×2 cells: an 'A' on a blue cell, a white one on a green cell below
-/// right, a glyph the atlas lacks, a green
-/// `Under` line through the 'A', a red `Over` dot on it, a white `Over`
-/// square, and the test card, flipped, half-opaque and clipped to its
-/// middle-top 8×8, over the bottom row.
-fn hand_checked_frame(table: &ImageTable) -> GlyphBuffer {
-    let mut buf = GlyphBuffer::new(3, 2, Cell::new(' ', CLEAR, CLEAR));
-    buf.set(
-        0,
-        0,
-        Cell::new('A', Rgb::new(200, 100, 50), Rgb::new(0, 0, 128)),
-    );
-    buf.set(1, 0, Cell::new('Z', Rgb::new(1, 2, 3), CLEAR));
-    buf.set(
-        2,
-        1,
-        Cell::new('A', Rgb::new(255, 255, 255), Rgb::new(0, 128, 0)),
-    );
-    let under = Overlay::new(Rect::new(0, 2, 8, 1), Rgb::new(0, 255, 0), Layer::Under);
-    buf.add_overlay(under);
-    buf.add_overlay(Overlay::new(
-        Rect::new(3, 3, 1, 1),
-        Rgb::new(255, 0, 0),
-        Layer::Over,
-    ));
-    buf.add_overlay(Overlay::new(
-        Rect::new(20, 0, 2, 2),
-        Rgb::new(255, 255, 255),
-        Layer::Over,
-    ));
-    let card = table.id(TEST_CARD_PATH).unwrap();
-    let dest = Rect::new(0, 16, 16, 16);
-    let mut sprite = Sprite::new(card, Rect::new(0, 0, 16, 16), dest, Layer::Over);
-    sprite.clip = Rect::new(4, 16, 8, 8);
-    sprite.flip_x = true;
-    sprite.opacity = 128;
-    buf.add_sprite(sprite);
-    buf
-}
-
-/// Pixels of the hand-checked frame at scale 1, worked out by hand.
-const EXPECTED: [((u32, u32), [u8; 3]); 17] = [
-    // The 'A': its block in fg, the rest of the cell its bg.
-    ((0, 0), [200, 100, 50]),
-    ((2, 1), [200, 100, 50]),
-    ((5, 5), [0, 0, 128]),
-    ((16, 16), [255, 255, 255]),
-    ((21, 20), [0, 128, 0]),
-    // The `Under` line shows only beside the glyph.
-    ((0, 2), [200, 100, 50]),
-    ((5, 2), [0, 255, 0]),
-    // The `Over` dot covers the glyph.
-    ((3, 3), [255, 0, 0]),
-    ((20, 1), [255, 255, 255]),
-    // The missing 'Z' draws the fallback glyph in magenta.
-    ((8, 7), [255, 0, 255]),
-    ((9, 7), [16, 16, 16]),
-    // The sprite, flipped: its left shows the card's right (green), its
-    // right the card's left (red); 128/255 over the clear colour.
-    ((4, 17), [34, 93, 42]),
-    ((11, 17), [110, 34, 34]),
-    ((6, 16), [136, 136, 136]),
-    // Clipped: nothing beside or below the clip.
-    ((3, 17), [16, 16, 16]),
-    ((12, 17), [16, 16, 16]),
-    ((6, 24), [16, 16, 16]),
-];
-
-#[test]
-fn matches_a_hand_checked_frame() {
-    let (painter, table) = painter(true);
-    let buf = hand_checked_frame(&table);
-    for scale in [1, 2] {
-        let image = painter.render(&buf, scale);
-        assert_eq!((image.width, image.height), (24 * scale, 32 * scale));
-        for ((x, y), [r, g, b]) in EXPECTED {
-            // Every pixel of the console pixel's square.
-            for (dx, dy) in [(0, 0), (scale - 1, scale - 1)] {
-                let at = (x * scale + dx, y * scale + dy);
-                assert_eq!(
-                    image.pixel(at.0, at.1),
-                    Some([r, g, b, 255]),
-                    "({x}, {y}) at scale {scale}"
-                );
-            }
-        }
-    }
-}
-
-#[test]
-fn a_missing_image_draws_magenta_where_the_sprite_shows() {
-    let (painter, table) = painter(false);
-    let image = painter.render(&hand_checked_frame(&table), 1);
-    assert_eq!(image.pixel(4, 17), Some([255, 0, 255, 255]));
-    assert_eq!(image.pixel(11, 23), Some([255, 0, 255, 255]));
-    assert_eq!(image.pixel(12, 17), Some([16, 16, 16, 255]));
 }
 
 #[test]
@@ -675,15 +553,7 @@ fn a_character_draws_from_the_set_its_language_names() {
     let rules = PackRules::new(
         |_, _| None,
         &shuyi_assets::dialogue::NoTokens,
-        shuyi_assets::dialogue::DialogueLimits {
-            box_width: 40,
-            box_lines: 3,
-            max_text: 200,
-            max_option: 30,
-            min_options: 2,
-            max_options: 4,
-            max_reaction_texts: 3,
-        },
+        shuyi_assets::dialogue::DialogueLimits::new(40, 3).with_max_text(200),
         &CellWidths::NARROW,
     );
     let lang: Lang = from_files(&files, None, str::to_owned, &rules).unwrap();

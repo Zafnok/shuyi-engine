@@ -11,6 +11,7 @@ use std::sync::OnceLock;
 use proptest::prelude::*;
 
 use super::*;
+use crate::atlas::Atlas;
 use crate::audio::{AudioManifest, MusicTrack, Sound};
 use crate::bundle::Bundle;
 use crate::cinematic::{CinematicFile, CinematicRon};
@@ -43,7 +44,7 @@ const PLAYDATE: &str = include_str!("../../../../targets/playdate.ron");
 /// A game of one file of every kind the built-in formats read, and the
 /// files they name.
 pub(super) fn sources() -> &'static Bundle {
-    static SOURCES: OnceLock<&'static Bundle> = OnceLock::new();
+    static SOURCES: OnceLock<&Bundle> = OnceLock::new();
     SOURCES.get_or_init(|| {
         bundle(vec![
             ("images/card.png", png_file([1, 2, 3, 255, 4, 5, 6, 255])),
@@ -72,8 +73,21 @@ pub(super) fn sources() -> &'static Bundle {
             ("data/table.ron", TABLE.into()),
             ("targets/playdate.ron", PLAYDATE.into()),
             ("readme.txt", b"kept as it is".to_vec()),
+            // An atlas, packed from its folder.
+            ("sprites/atlas.ron", sprite_file("sprites/atlas.ron")),
+            ("sprites/coin.png", sprite_file("sprites/coin.png")),
+            ("sprites/heart.png", sprite_file("sprites/heart.png")),
+            ("sprites/wide.png", sprite_file("sprites/wide.png")),
         ])
     })
+}
+
+/// The file at `path` of the atlas tests' game.
+fn sprite_file(path: &str) -> Vec<u8> {
+    crate::atlas::tests::sprites()
+        .bytes(path)
+        .unwrap_or_default()
+        .into_owned()
 }
 
 /// The tests' game's formats: the standard ones, with pixels, and its own.
@@ -94,7 +108,7 @@ pub(super) fn formats() -> Formats {
 
 /// The tests' game's bake: every kind, each asset as its loader asks for
 /// it.
-pub(super) fn every_kind() -> Bake {
+pub(crate) fn every_kind() -> Bake {
     Bake::new(STAMP)
         .under::<ImageInfo>("images")
         .under::<Image>("images")
@@ -114,6 +128,7 @@ pub(super) fn every_kind() -> Bake {
         .asset::<LangPack>("lang/xx/lang")
         .asset::<Table>("data/table")
         .asset::<TargetProfile>("targets/playdate")
+        .asset::<Atlas>("sprites/atlas.ron")
 }
 
 /// The pack of the tests' game, baked once.
@@ -154,8 +169,8 @@ fn every_fixture_kind_reads_the_same_from_the_pack_as_from_its_source() {
     assert_eq!(bake.load(&formats, sources()), []);
     assert_eq!(bake.load(&formats, &pack), []);
     let unbaked = bundle(vec![("data/names.ron", b"[".to_vec())]);
-    // One error for each asset asked for by id: eleven missing, one broken.
-    assert_eq!(bake.load(&formats, unbaked).len(), 12);
+    // One error for each asset asked for by id: twelve missing, one broken.
+    assert_eq!(bake.load(&formats, unbaked).len(), 13);
     // Each kind, by hand, read through the registry as a loader reads it.
     let palette = formats.load::<PaletteDef>(&pack, "data/palette").unwrap();
     assert_eq!(palette.colors.get("grass"), Some(&[0, 255, 0]));
@@ -167,6 +182,15 @@ fn every_fixture_kind_reads_the_same_from_the_pack_as_from_its_source() {
         .load_under::<DialogueFile<Cue>>(&pack, "dialogue")
         .unwrap();
     assert_eq!(scenes["dialogue/gate.dlg"].scenes[0].scene.id, "gate");
+    // An atlas packed at load equals the baked one, its pages and table.
+    let atlas = formats.load::<Atlas>(&pack, "sprites/atlas.ron").unwrap();
+    assert_eq!(
+        atlas,
+        formats
+            .load::<Atlas>(sources(), "sprites/atlas.ron")
+            .unwrap()
+    );
+    assert_eq!(atlas.sprites().count(), 3);
     let image = formats.load::<Image>(&pack, "images/card").unwrap();
     assert_eq!(image.rgba, [1, 2, 3, 255, 4, 5, 6, 255]);
     // The kinds go in the file of each, and every other file as it was.
@@ -176,6 +200,7 @@ fn every_fixture_kind_reads_the_same_from_the_pack_as_from_its_source() {
     };
     assert_eq!(kinds("images/card.png"), ["image", "image pixels"]);
     assert_eq!(kinds("fonts/atlas.png"), Vec::<&str>::new());
+    assert_eq!(kinds("sprites/atlas.ron"), ["atlas"]);
     assert_eq!(
         pack.bytes("readme.txt").as_deref(),
         Some(&b"kept as it is"[..])
@@ -208,6 +233,29 @@ fn a_pack_under_loose_files_gives_way_to_them() {
         "pack/data/palette.ron"
     );
     assert_eq!(palette.colors.len(), 2);
+}
+
+#[test]
+fn every_copy_of_a_table_reads_through_the_registry_the_packs_baked_one_too() {
+    static MOD: &[(&str, &[u8])] = &[("data/table.ron", b"(rows: [7])")];
+    let registry = pack_formats(&every_kind());
+    let pack = Pack::open(&baked().bytes, STAMP)
+        .unwrap()
+        .into_layer("pack");
+    let both = Bundle::new(vec![Layer::table("mod", MOD), pack]);
+    // The pack holds the table in its baked form, not as text.
+    let stored = both.versions("data/table.ron");
+    assert_ne!(stored[1].bytes.as_ref(), TABLE.as_bytes());
+    let copies = registry
+        .load_versions::<Table>(&both, "data/table")
+        .unwrap();
+    let shown: Vec<&str> = copies.iter().map(|(copy, _)| copy.shown.as_str()).collect();
+    assert_eq!(shown, ["mod/data/table.ron", "pack/data/table.ron"]);
+    assert_ne!(copies[0].1, copies[1].1);
+    assert_eq!(
+        copies[1].1,
+        formats().load::<Table>(sources(), "data/table").unwrap()
+    );
 }
 
 #[test]
@@ -455,7 +503,7 @@ fn a_pack_of_another_version_or_stamp_is_refused_with_a_message_to_bake_again() 
     );
     assert_eq!(
         PackError::Version { found: 0 }.to_string(),
-        "the pack is of pack format version 0 and this engine reads version 22: bake it again \
+        "the pack is of pack format version 0 and this engine reads version 27: bake it again \
          with `shuyi bake`"
     );
     let error = Pack::open(&bytes, "test 2").unwrap_err();
@@ -704,6 +752,7 @@ fn the_binary_form_of_every_engine_kind_is_pinned_by_the_pack_version() {
     form!(CinematicFile<Shot, ()>, "films/title.ron");
     form!(LangPack, "lang/xx/lang.ron");
     form!(TargetProfile, "targets/playdate.ron");
+    form!(Atlas, "sprites/atlas.ron");
     insta::assert_snapshot!(out);
 }
 

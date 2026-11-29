@@ -12,11 +12,14 @@
 //! ([`Wav`], [`OggVorbis`]), a music track's the [`MusicTrack`] kind
 //! ([`OggVorbisTrack`]), and the manifest is read by
 //! [`AudioManifestRon`]. FLAC and MP3 are formats of both kinds too, each
-//! behind its own feature (`flac`, `mp3`; ticket 2203): `Flac` and
+//! behind its own feature (`flac`, `mp3`): `Flac` and
 //! `FlacTrack`, `Mp3` and `Mp3Track`. A sound may be a `.ogg`, `.wav`,
 //! `.flac` or `.mp3` file, a track a `.ogg`, `.flac` or `.mp3` one. The
 //! platform plays a FLAC or MP3 sound as the WAV [`decode_to_wav`] makes
-//! of it (ticket 2234).
+//! of it. With the `sfx` feature a sound may also be a
+//! `.sfx.ron` file, a sound effect written as a few numbers (`sfx`),
+//! which the sound hook renders to a WAV once as the game
+//! loads it ([`playable`]).
 //!
 //! Every cue plays in a sound group (ADR-0091): the one its `group` names,
 //! else a sound in `ui` if it is a menu's and in `sfx` if not, and a track
@@ -61,15 +64,16 @@ use crate::ron::parse_ron_implicit_some;
 
 pub use decode::{MAX_DECODED_BYTES, decode_to_wav, pcm16_wav, track_length_ms};
 pub use formats::{
-    AudioManifestRon, MAX_SOUND_BYTES, MusicTrack, OggVorbis, OggVorbisTrack, Sound, Wav,
+    AudioManifestRon, MAX_SOUND_BYTES, MusicTrack, OggVorbis, OggVorbisTrack, Sound, Track,
+    TrackSound, Wav,
 };
 #[cfg(feature = "flac")]
 pub use formats::{Flac, FlacTrack};
 #[cfg(feature = "mp3")]
 pub use formats::{Mp3, Mp3Track};
-pub use groups::{DuckRule, GroupDef};
+pub use groups::{DuckRule, GroupDef, VolumeCurve};
 
-/// Licenses a credit may have (game ADR-0013, game ADR-0027). `Own` is work we made.
+/// Licenses a credit may have. `Own` is work we made.
 pub const LICENSES: [&str; 4] = ["CC0-1.0", "CC-BY-3.0", "CC-BY-4.0", OWN];
 
 /// The license of work we made ourselves.
@@ -117,6 +121,17 @@ pub struct AudioManifest {
     /// The ducking rules (ADR-0099), in the file's order: a group lowered
     /// while a voice plays. None by default, and nothing is lowered.
     pub ducks: Vec<DuckRule>,
+    /// At most this many copies of all sound cues sound at once (ADR-0139
+    /// §4): a play past it takes the voice of the copy with the lowest
+    /// [`priority`](CueRules::priority), if that is at most its own, and is
+    /// dropped otherwise. `None` (the file's default) is no limit. Never 0.
+    /// Music, voice clips and sounds started with a handle don't count.
+    #[serde(default)]
+    pub max_voices: Option<u16>,
+    /// How every group's volume becomes its gain (ADR-0158):
+    /// [`VolumeCurve::Decibels`] unless the file says `volume_curve:
+    /// Linear`.
+    pub volume_curve: VolumeCurve,
 }
 
 impl AudioManifest {
@@ -124,20 +139,36 @@ impl AudioManifest {
     /// switch: the manifest's fade-out, fade-in and overlap.
     #[must_use]
     pub const fn music_switch(&self) -> MusicSwitch {
-        MusicSwitch::new(
-            self.music_fade_ms,
-            self.music_fade_in_ms,
-            self.music_overlap,
-        )
+        MusicSwitch::after_fade(self.music_fade_ms)
+            .with_in_ms(self.music_fade_in_ms)
+            .with_overlap(self.music_overlap)
+    }
+
+    /// Measures how long each sound cue's files play into its
+    /// [`lengths_ms`](SoundCue::lengths_ms), each file read by `read` by
+    /// its name in the manifest (`sfx/hit.wav`): for a manifest built in
+    /// code, which [`from_source`] didn't check. A file `read` doesn't
+    /// find, or whose length can't be told ([`sound_length_ms`]), is
+    /// `None`.
+    pub fn measure_sounds(&mut self, read: &dyn Fn(&str) -> Bytes) {
+        for cue in self.sounds.values_mut() {
+            cue.lengths_ms = cue
+                .files
+                .iter()
+                .map(|file| read(file).and_then(|bytes| sound_length_ms(file, &bytes)))
+                .collect();
+        }
     }
 }
 
 /// How one music track gives way to the next (ADR-0054): the old one
 /// fades out over `out_ms`, and the new one fades in over `in_ms`,
 /// starting as the old one begins to fade (`overlap`, a crossfade) or once
-/// it has stopped. Build it with [`new`](Self::new),
-/// [`after_fade`](Self::after_fade) or [`crossfade`](Self::crossfade)
-/// (ADR-0039).
+/// it has stopped. Build it with [`after_fade`](Self::after_fade) or
+/// [`crossfade`](Self::crossfade), and change it with
+/// [`with_in_ms`](Self::with_in_ms) and [`with_overlap`](Self::with_overlap)
+/// (ADR-0039; no constructor takes both lengths, which a call could swap:
+/// ADR-0151).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct MusicSwitch {
@@ -152,28 +183,38 @@ pub struct MusicSwitch {
 }
 
 impl MusicSwitch {
-    /// A fade-out of `out_ms`, a fade-in of `in_ms`, overlapping or not.
-    #[must_use]
-    pub const fn new(out_ms: u32, in_ms: u32, overlap: bool) -> Self {
-        Self {
-            out_ms,
-            in_ms,
-            overlap,
-        }
-    }
-
     /// The old track fades out over `out_ms`, then the new one starts at
     /// full gain: the engine's switch before crossfades.
     #[must_use]
     pub const fn after_fade(out_ms: u32) -> Self {
-        Self::new(out_ms, 0, false)
+        Self {
+            out_ms,
+            in_ms: 0,
+            overlap: false,
+        }
     }
 
     /// A crossfade: the new track fades in over `ms` while the old one
     /// fades out over the same time.
     #[must_use]
     pub const fn crossfade(ms: u32) -> Self {
-        Self::new(ms, ms, true)
+        Self::after_fade(ms).with_in_ms(ms).with_overlap(true)
+    }
+
+    /// The same switch, with the new track fading in over `in_ms` (0: it
+    /// starts at full gain).
+    #[must_use]
+    pub const fn with_in_ms(mut self, in_ms: u32) -> Self {
+        self.in_ms = in_ms;
+        self
+    }
+
+    /// The same switch, with the new track starting as the old one begins
+    /// to fade (`true`, a crossfade) or once it has stopped.
+    #[must_use]
+    pub const fn with_overlap(mut self, overlap: bool) -> Self {
+        self.overlap = overlap;
+        self
     }
 }
 
@@ -201,6 +242,15 @@ pub struct SoundCue {
     /// random at `volume` every time, unless the manifest says otherwise.
     #[serde(default)]
     pub rules: CueRules,
+    /// How long each file plays, in milliseconds, by its place in `files`
+    /// (ADR-0139 §4): measured when the manifest is checked
+    /// ([`sound_length_ms`]) or by [`AudioManifest::measure_sounds`], and
+    /// never written in its file. `None`, or no entry (a list shorter than
+    /// `files`), for a file whose length is unknown: one this build leaves
+    /// out, one not found or not measured. Read it with
+    /// [`length_ms`](Self::length_ms).
+    #[serde(default)]
+    pub lengths_ms: Vec<Option<u32>>,
 }
 
 impl SoundCue {
@@ -215,7 +265,15 @@ impl SoundCue {
             looped: false,
             group: None,
             rules: CueRules::DEFAULT,
+            lengths_ms: Vec::new(),
         }
+    }
+
+    /// How long its file `file` (an index into `files`) plays, in
+    /// milliseconds, if that is known ([`lengths_ms`](Self::lengths_ms)).
+    #[must_use]
+    pub fn length_ms(&self, file: usize) -> Option<u32> {
+        self.lengths_ms.get(file).copied().flatten()
     }
 
     /// The same cue, played by `rules`.
@@ -249,11 +307,13 @@ impl SoundCue {
 /// ```ron
 /// (id: "step", files: ["sfx/step_1.ogg", "sfx/step_2.ogg", "sfx/step_3.ogg"],
 ///  volume: 60, credit: Own, pick: NoRepeat, volume_min: 45, min_gap_ms: 60),
+/// (id: "hit", files: ["sfx/hit_1.wav", "sfx/hit_2.wav"], volume: 80,
+///  credit: Own, max_copies: 3, when_full: StopOldest, priority: 200),
 /// ```
 ///
 /// Config (ADR-0039, kind 2): start from [`CueRules::DEFAULT`] and change
 /// it with the `with_` methods.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct CueRules {
     /// How each play picks its file ([`Pick::Random`] by default).
@@ -265,15 +325,46 @@ pub struct CueRules {
     /// A play less than this many milliseconds after the cue's last play
     /// that sounded is dropped (0, the default: none is).
     pub min_gap_ms: u32,
+    /// At most this many copies of the cue sound at once, each until its
+    /// file's length has passed ([`SoundCue::lengths_ms`]); `None` (the
+    /// default) is no cap. Never 0.
+    #[serde(default)]
+    pub max_copies: Option<u8>,
+    /// What a play does when `max_copies` copies sound ([`WhenFull::Skip`]
+    /// by default: it is dropped).
+    #[serde(default)]
+    pub when_full: WhenFull,
+    /// Which copies lose their voice when the manifest's `max_voices` sound:
+    /// higher wins (128 by default).
+    #[serde(default = "default_priority")]
+    pub priority: u8,
+}
+
+/// A cue's priority when it names none: the middle.
+pub const DEFAULT_PRIORITY: u8 = 128;
+
+/// [`DEFAULT_PRIORITY`], for serde.
+const fn default_priority() -> u8 {
+    DEFAULT_PRIORITY
+}
+
+impl Default for CueRules {
+    fn default() -> Self {
+        Self::DEFAULT
+    }
 }
 
 impl CueRules {
     /// The rules of a cue that names none: a file at random, at the cue's
-    /// volume, with no gap. Equal to `CueRules::default()`, for a `const`.
+    /// volume, with no gap, no cap on its copies, and the middle priority.
+    /// Equal to `CueRules::default()`, for a `const`.
     pub const DEFAULT: Self = Self {
         pick: Pick::Random,
         volume_min: None,
         min_gap_ms: 0,
+        max_copies: None,
+        when_full: WhenFull::Skip,
+        priority: DEFAULT_PRIORITY,
     };
 
     /// The same rules, picking files as `pick` says.
@@ -298,6 +389,37 @@ impl CueRules {
         self.min_gap_ms = min_gap_ms;
         self
     }
+
+    /// The same rules, at most `max_copies` copies sounding at once
+    /// (`None`: no cap), and `when_full` saying what a play past it does.
+    #[must_use]
+    pub const fn with_max_copies(mut self, max_copies: Option<u8>, when_full: WhenFull) -> Self {
+        self.max_copies = max_copies;
+        self.when_full = when_full;
+        self
+    }
+
+    /// The same rules, at `priority` against the other cues' copies for a
+    /// voice (higher wins).
+    #[must_use]
+    pub const fn with_priority(mut self, priority: u8) -> Self {
+        self.priority = priority;
+        self
+    }
+}
+
+/// What a play of a cue does when [`CueRules::max_copies`] of its copies
+/// sound already. A later engine may add a rule, so a `match` keeps a `_`
+/// arm.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[non_exhaustive]
+pub enum WhenFull {
+    /// The new play is dropped.
+    #[default]
+    Skip,
+    /// The cue's oldest copy is cut and the new one plays: a footstep with
+    /// `max_copies: 1` restarts.
+    StopOldest,
 }
 
 /// How a sound cue picks the file each play plays. A cue of one file plays
@@ -329,7 +451,7 @@ pub struct MusicCue {
     /// Whether it loops (the default) or plays once.
     pub looped: bool,
     /// How long the track plays, in milliseconds (never 0): where the music
-    /// clock wraps a looped track (game ADR-0037). The game can't measure it
+    /// clock wraps a looped track. The game can't measure it
     /// (the player library gives no length), so it is data, checked
     /// against the file by a test.
     pub length_ms: u32,
@@ -337,7 +459,7 @@ pub struct MusicCue {
     pub credit: CreditRef,
     /// The sound group it plays in: `None` is `music`.
     pub group: Option<String>,
-    /// Where a looped track's region starts, in milliseconds (ticket 2397):
+    /// Where a looped track's region starts, in milliseconds:
     /// it plays from its start up to [`loop_end_ms`](Self::loop_end_ms)
     /// once, then from here to there again and again. With `loop_end_ms`
     /// or not at all: [`loop_region`](Self::loop_region) gives both.
@@ -352,8 +474,8 @@ pub struct MusicCue {
 }
 
 /// Part of a track, from `start_ms` up to, not including, `end_ms`: a
-/// looped track plays what comes before it once, then goes round it
-/// (ticket 2397). A value (ADR-0039, kind 3): build it with
+/// looped track plays what comes before it once, then goes round it.
+/// A value (ADR-0039, kind 3): build it with
 /// [`LoopRegion::new`].
 ///
 /// **Frames.** A backend plays it in frames of the file: a millisecond `ms`
@@ -393,14 +515,15 @@ impl LoopRegion {
 }
 
 impl MusicCue {
-    /// The track `file`, at `volume` percent, `length_ms` long, made by
-    /// `credit`, looped, in the `music` group, round the whole track (or
-    /// the region its file names).
+    /// The track `file`, `length_ms` long, made by `credit`, at full
+    /// volume (100 percent: [`with_volume`](Self::with_volume) changes it),
+    /// looped, in the `music` group, round the whole track (or the region
+    /// its file names).
     #[must_use]
-    pub const fn new(file: String, volume: u8, length_ms: u32, credit: CreditRef) -> Self {
+    pub const fn new(file: String, length_ms: u32, credit: CreditRef) -> Self {
         Self {
             file,
-            volume,
+            volume: 100,
             looped: true,
             length_ms,
             credit,
@@ -408,6 +531,13 @@ impl MusicCue {
             loop_start_ms: None,
             loop_end_ms: None,
         }
+    }
+
+    /// The same track, at `volume` percent (0–100).
+    #[must_use]
+    pub const fn with_volume(mut self, volume: u8) -> Self {
+        self.volume = volume;
+        self
     }
 
     /// The same track, looping round `region` after its intro.
@@ -500,6 +630,10 @@ struct RawFile {
     groups: Vec<groups::RawGroup>,
     #[serde(default)]
     ducks: Vec<groups::RawDuck>,
+    #[serde(default)]
+    max_voices: Option<u16>,
+    #[serde(default)]
+    volume_curve: VolumeCurve,
     sounds: Vec<RawSound>,
     music: Vec<RawMusic>,
     pools: Vec<RawPool>,
@@ -525,6 +659,12 @@ struct RawSound {
     volume_min: Option<u8>,
     #[serde(default)]
     min_gap_ms: u32,
+    #[serde(default)]
+    max_copies: Option<u8>,
+    #[serde(default)]
+    when_full: WhenFull,
+    #[serde(default = "default_priority")]
+    priority: u8,
 }
 
 #[derive(Deserialize)]
@@ -638,18 +778,34 @@ pub fn without_extension(file: &str) -> &str {
 }
 
 /// The sample rate every file must have: quad-snd (native) plays at
-/// 44.1 kHz and resamples anything else crudely (game ADR-0026).
+/// 44.1 kHz and resamples anything else crudely.
 pub const SAMPLE_RATE: u32 = 44_100;
+
+/// The end of a sound effect's file name (`sfx/coin.sfx.ron`).
+pub const SFX_SUFFIX: &str = ".sfx.ron";
+
+/// Whether `name` is a sound effect's: it ends in [`SFX_SUFFIX`], after a
+/// name.
+pub(crate) fn is_sfx(name: &str) -> bool {
+    let file = name.rsplit_once('/').map_or(name, |(_, file)| file);
+    file.len() > SFX_SUFFIX.len() && file.ends_with(SFX_SUFFIX)
+}
 
 /// Why `bytes` (a file named `name`) isn't something the game can play:
 /// its content must match its extension (OGG Vorbis for `.ogg`, PCM or
-/// float WAV for `.wav`, FLAC for `.flac`, MP3 for `.mp3`), with one or
-/// two channels at [`SAMPLE_RATE`]. A `.flac` or `.mp3` file whose bytes
-/// are a WAV (a game's hook decoded them) is checked as a WAV, and one
-/// whose format's feature is off (`flac`, `mp3`) is told to turn it on.
-/// quad-snd panics on native, and never finishes loading on the web, on a
-/// file it can't read, so this runs before any file ships.
+/// float WAV for `.wav`, FLAC for `.flac`, MP3 for `.mp3`, a sound
+/// effect's numbers for `.sfx.ron`), with one or two channels at
+/// [`SAMPLE_RATE`]. A `.flac`, `.mp3` or `.sfx.ron` file whose bytes are a
+/// WAV (a game's hook decoded or rendered them) is checked as a WAV, and
+/// one whose format's feature is off (`flac`, `mp3`, `sfx`) is told to
+/// turn it on. A `.sfx.ron` file's first problem is given with its line
+/// (`line 3: hz 30000 is over 12000`). quad-snd panics on native, and
+/// never finishes loading on the web, on a file it can't read, so this
+/// runs before any file ships.
 pub fn format_problem(name: &str, bytes: &[u8]) -> Option<String> {
+    if is_sfx(name) {
+        return decode::sfx_problem(bytes, decode::SFX_PROBLEM);
+    }
     if decode::is_coded(name) {
         return decode::coded_problem(name, bytes);
     }
@@ -659,6 +815,24 @@ pub fn format_problem(name: &str, bytes: &[u8]) -> Option<String> {
     match vorbis_format(bytes) {
         None => Some("not an OGG Vorbis file".to_owned()),
         Some((channels, rate)) => playable_problem(channels, rate),
+    }
+}
+
+/// The bytes the platform plays for the sound file `name`, whose bytes are
+/// `bytes`: with the `sfx` feature, a `.sfx.ron` file whose numbers read
+/// is rendered to its WAV ([`sfx::render`](crate::sfx), `sfx::to_wav`).
+/// Any other name, a file that doesn't read, and every file without the
+/// feature give `bytes` unchanged, and the manifest's check
+/// ([`format_problem`]) says why. Every sound hook goes through it, so a
+/// game that turns `sfx` on gets its sound effects rendered as it loads
+/// them.
+pub fn playable(name: &str, bytes: Bytes) -> Bytes {
+    if !is_sfx(name) {
+        return bytes;
+    }
+    match bytes.as_deref().and_then(|b| decode_to_wav(name, b)) {
+        Some(Ok(wav)) => Some(alloc::borrow::Cow::Owned(wav)),
+        _ => bytes,
     }
 }
 
@@ -691,23 +865,70 @@ fn u32_at(bytes: &[u8], at: usize) -> Option<u32> {
     Some(u32::from_le_bytes(bytes.get(at..at + 4)?.try_into().ok()?))
 }
 
-/// A WAV's (channels, sample rate), from its `fmt ` chunk.
-fn wav_format(bytes: &[u8]) -> Option<(u16, u32)> {
+/// Where the first chunk `want` of a WAV starts its body, and the size its
+/// header gives; `None` if `bytes` aren't a WAV or have no such chunk.
+fn wav_chunk(bytes: &[u8], want: [u8; 4]) -> Option<(usize, usize)> {
     if bytes.get(..4)? != b"RIFF" || bytes.get(8..12)? != b"WAVE" {
         return None;
     }
-    let mut at = 12;
+    let mut at: usize = 12;
     loop {
         let id = bytes.get(at..at + 4)?;
         let size = usize::try_from(u32_at(bytes, at + 4)?).ok()?;
-        if id == b"fmt " {
-            // 1 = integer PCM, 3 = float: what quad-snd's decoder reads.
-            let encoding = u16_at(bytes, at + 8)?;
-            return [1, 3]
-                .contains(&encoding)
-                .then_some((u16_at(bytes, at + 10)?, u32_at(bytes, at + 12)?));
+        if id == want.as_slice() {
+            return Some((at + 8, size));
         }
         at = at.checked_add(size.checked_add(8 + size % 2)?)?;
+    }
+}
+
+/// A WAV's (channels, sample rate), from its `fmt ` chunk.
+fn wav_format(bytes: &[u8]) -> Option<(u16, u32)> {
+    let (fmt, _) = wav_chunk(bytes, *b"fmt ")?;
+    // 1 = integer PCM, 3 = float: what quad-snd's decoder reads.
+    let encoding = u16_at(bytes, fmt)?;
+    [1, 3]
+        .contains(&encoding)
+        .then_some((u16_at(bytes, fmt + 2)?, u32_at(bytes, fmt + 4)?))
+}
+
+/// How long a WAV plays, in milliseconds (to the nearest): its `data`
+/// chunk's frames (its size over the block align of its `fmt ` chunk)
+/// over its sample rate. A `data` chunk that says more than the file
+/// holds counts what it holds. `None` with no `fmt ` or `data` chunk, or a
+/// block align or a rate of 0.
+fn wav_length_ms(bytes: &[u8]) -> Option<u32> {
+    let (fmt, _) = wav_chunk(bytes, *b"fmt ")?;
+    let rate = u32_at(bytes, fmt + 4)?;
+    let block = u64::from(u16_at(bytes, fmt + 12)?);
+    let (data, size) = wav_chunk(bytes, *b"data")?;
+    let held = u64::try_from(size.min(bytes.len().saturating_sub(data))).ok()?;
+    samples_ms(held.checked_div(block)?, rate)
+}
+
+/// How long the sound file `name`, whose bytes are `bytes`, plays, in
+/// milliseconds (to the nearest), in integers: a WAV's (by its bytes,
+/// whatever its name: a game's hook may have decoded or rendered it) from
+/// its `data` chunk, a sound effect's (`.sfx.ron`, with the `sfx` feature)
+/// the length it renders to, a FLAC's or an MP3's (by its name) as
+/// [`track_length_ms`] reads it, and any other's as an OGG's, from its
+/// last page ([`ogg_length_ms`]).
+/// `None` when it can't be told: no `data` chunk, a block align or a rate
+/// of 0, no last Ogg page, numbers that don't read, or a format whose
+/// feature is off.
+///
+/// The cue rules end a copy of a sound at its start plus this (ADR-0139
+/// §4): the manifest keeps it per file ([`SoundCue::lengths_ms`]).
+#[must_use]
+pub fn sound_length_ms(name: &str, bytes: &[u8]) -> Option<u32> {
+    if decode::is_wav(bytes) {
+        wav_length_ms(bytes)
+    } else if is_sfx(name) {
+        decode::sfx_length_ms(bytes)
+    } else if decode::is_coded(name) {
+        track_length_ms(name, bytes)
+    } else {
+        ogg_length_ms(bytes)
     }
 }
 
@@ -736,7 +957,7 @@ pub fn ogg_length_ms(bytes: &[u8]) -> Option<u32> {
 
 /// How long `samples` samples a channel play at `rate` Hz, in milliseconds
 /// (to the nearest); `None` at 0 Hz or past `u32::MAX` ms.
-fn samples_ms(samples: u64, rate: u32) -> Option<u32> {
+pub(crate) fn samples_ms(samples: u64, rate: u32) -> Option<u32> {
     let rate = u64::from(rate);
     let ms = samples
         .checked_mul(1000)?
@@ -785,9 +1006,17 @@ pub fn from_source(
             music_fade_ms: raw.music_fade_ms,
             music_fade_in_ms: raw.music_fade_in_ms,
             music_overlap: raw.music_overlap,
+            max_voices: raw.max_voices,
+            volume_curve: raw.volume_curve,
             ..AudioManifest::default()
         },
     };
+    if raw.max_voices == Some(0) {
+        check.err_at(
+            "max_voices:",
+            "max_voices is 0: leave it out for no limit".into(),
+        );
+    }
     check.groups(raw.groups);
     check.ducks(raw.ducks);
     for c in raw.credits {
@@ -829,6 +1058,16 @@ impl Check<'_> {
                 Some(l) => e.at(l, None),
                 None => e,
             });
+    }
+
+    /// Records a problem at the first line that has `key` (one of the
+    /// file's own fields), or with no line.
+    fn err_at(&mut self, key: &str, message: String) {
+        let e = ContentError::new(self.file, message);
+        self.errors.push(match line_of(self.source, key) {
+            Some(l) => e.at(l, None),
+            None => e,
+        });
     }
 
     fn new_cue(&mut self, id: &str) {
@@ -885,10 +1124,12 @@ impl Check<'_> {
         if s.files.is_empty() {
             self.err(&id, format!("sound \"{id}\" has no files"));
         }
+        let mut lengths_ms = Vec::with_capacity(s.files.len());
         for f in &s.files {
             let path = (self.files.sound_shown)(f);
-            if !has_extension(f, &SOUND_EXTENSIONS) {
-                let why = "must be .ogg, .wav, .flac or .mp3";
+            let mut length = None;
+            if !has_extension(f, &SOUND_EXTENSIONS) && !is_sfx(f) {
+                let why = "must be .ogg, .wav, .flac, .mp3 or .sfx.ron";
                 self.err(&id, format!("sound \"{id}\": \"{f}\" {why}"));
             } else if !(self.files.sound_left_out)(f) {
                 match (self.files.sound)(f) {
@@ -897,9 +1138,20 @@ impl Check<'_> {
                         if let Some(why) = format_problem(f, &bytes) {
                             self.err(&id, format!("sound \"{id}\": {path}: {why}"));
                         }
+                        length = sound_length_ms(f, &bytes);
+                        let counted = s.max_copies.is_some() || self.manifest.max_voices.is_some();
+                        if length.is_none() && counted {
+                            let why = "its length can't be measured, and max_copies or max_voices counts its copies";
+                            self.err(&id, format!("sound \"{id}\": {path}: {why}"));
+                        }
                     }
                 }
             }
+            lengths_ms.push(length);
+        }
+        if s.max_copies == Some(0) {
+            let why = "max_copies is 0: leave it out for no cap";
+            self.err(&id, format!("sound \"{id}\": {why}"));
         }
         self.volume(&id, s.volume);
         if let Some(min) = s.volume_min.filter(|&min| min > s.volume) {
@@ -913,6 +1165,9 @@ impl Check<'_> {
             pick: s.pick,
             volume_min: s.volume_min,
             min_gap_ms: s.min_gap_ms,
+            max_copies: s.max_copies,
+            when_full: s.when_full,
+            priority: s.priority,
         };
         let entry = SoundCue {
             files: s.files,
@@ -921,6 +1176,7 @@ impl Check<'_> {
             looped: s.looped,
             group: s.group,
             rules,
+            lengths_ms,
         };
         self.manifest.sounds.insert(id, entry);
     }
@@ -988,7 +1244,8 @@ impl Check<'_> {
     }
 }
 
-/// The extensions a sound file may have.
+/// The extensions a sound file may have, beside a sound effect's
+/// [`SFX_SUFFIX`].
 const SOUND_EXTENSIONS: [&str; 4] = ["ogg", "wav", "flac", "mp3"];
 
 /// The extensions a music track may have.
@@ -1086,13 +1343,15 @@ pub(crate) mod tests {
             Sound {
                 channels: 1,
                 sample_rate: SAMPLE_RATE,
+                length_ms: None,
             }
         );
         assert_eq!(
-            Sound::stereo(22_050),
+            Sound::stereo(22_050).with_length_ms(Some(250)),
             Sound {
                 channels: 2,
                 sample_rate: 22_050,
+                length_ms: Some(250),
             }
         );
     }
@@ -1100,7 +1359,7 @@ pub(crate) mod tests {
     #[test]
     fn a_music_cues_constructor_builds_what_a_literal_built() {
         assert_eq!(
-            MusicCue::new("a.ogg".into(), 80, 1000, CreditRef::Own),
+            MusicCue::new("a.ogg".into(), 1000, CreditRef::Own).with_volume(80),
             MusicCue {
                 file: "a.ogg".into(),
                 volume: 80,
@@ -1112,7 +1371,8 @@ pub(crate) mod tests {
                 loop_end_ms: None,
             }
         );
-        let once = MusicCue::new("a.ogg".into(), 80, 1000, CreditRef::Own)
+        let once = MusicCue::new("a.ogg".into(), 1000, CreditRef::Own)
+            .with_volume(80)
             .with_looped(false)
             .with_group("weather");
         assert_eq!(
@@ -1120,8 +1380,11 @@ pub(crate) mod tests {
             (false, Some("weather"))
         );
         let region = LoopRegion::new(250, 750);
-        let looped =
-            region.map(|r| MusicCue::new("a.ogg".into(), 80, 1000, CreditRef::Own).with_loop(r));
+        let looped = region.map(|r| {
+            MusicCue::new("a.ogg".into(), 1000, CreditRef::Own)
+                .with_volume(80)
+                .with_loop(r)
+        });
         assert_eq!(
             looped.map(|m| (m.loop_start_ms, m.loop_end_ms, m.loop_region())),
             Some((Some(250), Some(750), region))
@@ -1150,7 +1413,7 @@ pub(crate) mod tests {
 
     #[test]
     fn a_cue_naming_one_end_has_no_region() {
-        let mut m = MusicCue::new("a.ogg".into(), 80, 1000, CreditRef::Own);
+        let mut m = MusicCue::new("a.ogg".into(), 1000, CreditRef::Own).with_volume(80);
         m.loop_start_ms = Some(10);
         assert_eq!(m.loop_region(), None);
         m.loop_end_ms = Some(10);
@@ -1307,21 +1570,22 @@ pub(crate) mod tests {
         );
         let m = from_source("a.ron", &source, &all_files()).unwrap_or_default();
         assert_eq!((m.music_fade_in_ms, m.music_overlap), (300, true));
-        assert_eq!(m.music_switch(), MusicSwitch::new(800, 300, true));
+        assert_eq!(
+            m.music_switch(),
+            MusicSwitch::after_fade(800)
+                .with_in_ms(300)
+                .with_overlap(true)
+        );
     }
 
     #[test]
     fn the_switch_constructors_set_its_three_fields() {
-        let s = MusicSwitch::new(1, 2, true);
+        let s = MusicSwitch::after_fade(1).with_in_ms(2).with_overlap(true);
         assert_eq!((s.out_ms, s.in_ms, s.overlap), (1, 2, true));
-        assert_eq!(
-            MusicSwitch::after_fade(500),
-            MusicSwitch::new(500, 0, false)
-        );
-        assert_eq!(
-            MusicSwitch::crossfade(750),
-            MusicSwitch::new(750, 750, true)
-        );
+        let after = MusicSwitch::after_fade(500);
+        assert_eq!((after.out_ms, after.in_ms, after.overlap), (500, 0, false));
+        let cross = MusicSwitch::crossfade(750);
+        assert_eq!((cross.out_ms, cross.in_ms, cross.overlap), (750, 750, true));
     }
 
     #[test]
@@ -1419,6 +1683,102 @@ pub(crate) mod tests {
         }
     }
 
+    /// Every file good and measured: a WAV of 100 ms.
+    fn measured_files() -> Files<'static> {
+        reading(
+            &|p: &str| {
+                Some(Cow::Owned(if has_extension(p, &["wav"]) {
+                    wav_of_frames(2, SAMPLE_RATE, 4_410)
+                } else {
+                    good(p)
+                }))
+            },
+            Some(&|f: &str| Some(Cow::Owned(good(f)))),
+        )
+    }
+
+    /// `FULL` with `fields` on its `footfall` (2 s OGGs, so their lengths
+    /// are measured) and `top` at the top of the file.
+    fn capped(fields: &str, top: &str) -> String {
+        FULL.replace("volume: 60,", &format!("volume: 60, {fields}"))
+            .replace("music_fade_ms: 250,", &format!("music_fade_ms: 250, {top}"))
+    }
+
+    /// The copy cap, `when_full` and the priority are flat on the sound,
+    /// and `max_voices` at the top, the two `Option`s bare.
+    #[test]
+    fn a_cues_copy_cap_and_priority_and_the_voice_limit_are_read_bare() {
+        let source = capped(
+            "max_copies: 3, when_full: StopOldest, priority: 200,",
+            "max_voices: 12,",
+        );
+        let m = from_source("a.ron", &source, &measured_files());
+        let m = m.unwrap_or_default();
+        let want = CueRules::DEFAULT
+            .with_max_copies(Some(3), WhenFull::StopOldest)
+            .with_priority(200);
+        assert_eq!(m.sounds.get("footfall").map(|s| s.rules), Some(want));
+        assert_eq!(
+            (want.max_copies, want.when_full, want.priority),
+            (Some(3), WhenFull::StopOldest, 200)
+        );
+        assert_eq!(m.max_voices, Some(12));
+        // Left out, each is its default.
+        let m = from_source("a.ron", FULL, &all_files()).unwrap_or_default();
+        assert_eq!(m.max_voices, None);
+        let rules = m.sounds.get("footfall").map_or_default(|s| s.rules);
+        assert_eq!(
+            (rules.max_copies, rules.when_full, rules.priority),
+            (None, WhenFull::Skip, 128)
+        );
+        let m = from_source("a.ron", &capped("when_full: Skip,", ""), &all_files());
+        let got = m.map(|m| m.sounds.get("footfall").map(|s| s.rules.when_full));
+        assert_eq!(got, Ok(Some(WhenFull::Skip)));
+    }
+
+    #[test]
+    fn a_cap_or_a_voice_limit_of_zero_is_refused_at_its_line() {
+        assert_eq!(
+            errors(&capped("max_copies: 0,", "")),
+            ["a.ron:5: sound \"footfall\": max_copies is 0: leave it out for no cap"]
+        );
+        let source = FULL.replace(
+            "music_fade_ms: 250,",
+            "music_fade_ms: 250,\n    max_voices: 0,",
+        );
+        let measured = measured_files();
+        assert_eq!(
+            errors_with(&source, &measured),
+            ["a.ron:3: max_voices is 0: leave it out for no limit"]
+        );
+        let lowest = capped("max_copies: 1, priority: 0,", "max_voices: 1,");
+        assert_eq!(errors_with(&lowest, &measured), Vec::<String>::new());
+    }
+
+    /// `FULL`'s `ui_tick` is a WAV with no `data` chunk: its length can't be
+    /// told, which only matters when its copies are counted.
+    #[test]
+    fn a_counted_cue_whose_file_cant_be_measured_is_refused_at_its_line() {
+        let tick = "volume: 100, credit: Own";
+        let why = "a.ron:4: sound \"ui_tick\": base/audio/sfx/ui_tick.wav: its length can't be \
+                   measured, and max_copies or max_voices counts its copies";
+        assert_eq!(
+            errors(FULL),
+            Vec::<String>::new(),
+            "nothing counts its copies"
+        );
+        let source = FULL.replace(tick, &format!("{tick}, max_copies: 2"));
+        assert_eq!(errors(&source), [why]);
+        let source = FULL.replace("music_fade_ms: 250,", "music_fade_ms: 250, max_voices: 8,");
+        assert_eq!(errors(&source), [why]);
+        // A file left out of the build isn't read, so isn't measured.
+        let files = Files {
+            sound_left_out: &|p: &str| p == "sfx/ui_tick.wav",
+            ..all_files()
+        };
+        assert_eq!(errors_with(&source, &files), Vec::<String>::new());
+    }
+
     #[test]
     fn a_lowest_volume_over_the_cues_volume_is_refused_at_its_line() {
         assert_eq!(
@@ -1505,7 +1865,9 @@ pub(crate) mod tests {
         };
         assert_eq!(
             errors_with(&wrong, &files),
-            ["a.ron:5: sound \"footfall\": \"sfx/step_2.aiff\" must be .ogg, .wav, .flac or .mp3"]
+            [
+                "a.ron:5: sound \"footfall\": \"sfx/step_2.aiff\" must be .ogg, .wav, .flac, .mp3 or .sfx.ron"
+            ]
         );
     }
 
@@ -1653,6 +2015,138 @@ pub(crate) mod tests {
         assert_eq!(ogg_length_ms(&ogg(2, 44_100)), None);
     }
 
+    /// The start of [`wav`]'s file, of 16-bit samples (its block align
+    /// `2 × channels`), then a `data` chunk of `frames` frames of silence.
+    fn wav_of_frames(channels: u16, rate: u32, frames: u32) -> Vec<u8> {
+        let mut w = wav(channels, rate, 1);
+        // `fmt `'s body starts at byte 34: its block align is at 12 in it.
+        w[46..48].copy_from_slice(&(channels * 2).to_le_bytes());
+        w[48..50].copy_from_slice(&16_u16.to_le_bytes());
+        let size = frames * u32::from(channels) * 2;
+        w.extend_from_slice(b"data");
+        w.extend_from_slice(&size.to_le_bytes());
+        w.resize(w.len() + usize::try_from(size).unwrap_or(0), 0);
+        w
+    }
+
+    #[test]
+    fn a_wavs_length_is_its_data_over_its_block_align_and_rate() {
+        let length = |bytes: &[u8]| sound_length_ms("sfx/a.wav", bytes);
+        assert_eq!(length(&wav_of_frames(1, 44_100, 22_050)), Some(500));
+        assert_eq!(length(&wav_of_frames(2, 44_100, 22_050)), Some(500));
+        assert_eq!(length(&wav_of_frames(2, 44_100, 441)), Some(10));
+        assert_eq!(length(&wav_of_frames(1, 22_050, 22_050)), Some(1000));
+        assert_eq!(length(&wav_of_frames(1, 44_100, 0)), Some(0));
+        // To the nearest millisecond: 66 frames are 1.497 ms, 67 are 1.519.
+        assert_eq!(length(&wav_of_frames(1, 44_100, 66)), Some(1));
+        assert_eq!(length(&wav_of_frames(1, 44_100, 67)), Some(2));
+        // A block left over counts for nothing.
+        let mut odd = wav_of_frames(2, 44_100, 441);
+        odd.extend_from_slice(&[0; 3]);
+        let size = u32::try_from(441 * 4 + 3).unwrap_or(0);
+        let at = odd.len() - 441 * 4 - 3 - 4;
+        odd[at..at + 4].copy_from_slice(&size.to_le_bytes());
+        assert_eq!(length(&odd), Some(10));
+        // A `data` chunk that says more than the file holds counts what it
+        // holds.
+        let cut = wav_of_frames(1, 44_100, 44_100);
+        assert_eq!(length(&cut[..cut.len() - 44_100]), Some(500));
+        // What the engine writes ([`pcm16_wav`]) has its length too.
+        assert_eq!(length(&pcm16_wav(2, 44_100, &[0; 882])), Some(10));
+        // No `data` chunk, a block align of 0, a rate of 0, no `fmt `.
+        assert_eq!(length(&wav(2, 44_100, 1)), None);
+        let mut no_block = wav_of_frames(2, 44_100, 441);
+        no_block[46..48].fill(0);
+        assert_eq!(length(&no_block), None);
+        assert_eq!(length(&wav_of_frames(2, 0, 441)), None);
+        assert_eq!(length(&pcm16_wav(2, 44_100, &[0; 4])[..36]), None);
+        assert_eq!(length(b"RIFF"), None);
+    }
+
+    #[test]
+    fn a_sounds_length_is_read_by_its_bytes_then_its_name() {
+        let half = wav_of_frames(1, 44_100, 22_050);
+        assert_eq!(
+            sound_length_ms("a.ogg", &ogg_file(44_100, 22_050)),
+            Some(500)
+        );
+        assert_eq!(sound_length_ms("a.ogg", &ogg(2, 44_100)), None);
+        // A WAV is one by its bytes, whatever its name: a game's hook
+        // decoded or rendered it.
+        for name in ["a.wav", "a.flac", "a.mp3", "a.sfx.ron", "a.ogg"] {
+            assert_eq!(sound_length_ms(name, &half), Some(500), "{name}");
+        }
+        // An OGG too, its name aside (the manifest's check refuses it).
+        assert_eq!(
+            sound_length_ms("a.wav", &ogg_file(44_100, 22_050)),
+            Some(500)
+        );
+        assert_eq!(sound_length_ms("a.wav", b"RIFF"), None);
+        assert_eq!(sound_length_ms("a.sfx.ron", b"(wave: Sine)"), None);
+    }
+
+    #[test]
+    fn a_cue_keeps_the_length_of_each_of_its_files() {
+        let step = |p: &str| match p {
+            "sfx/ui_tick.wav" => Some(Cow::Owned(wav_of_frames(2, SAMPLE_RATE, 4_410))),
+            "sfx/step_2.ogg" => None,
+            _ => Some(Cow::Owned(good(p))),
+        };
+        let files = Files {
+            sound_left_out: &|p: &str| p == "sfx/step_2.ogg",
+            ..reading(&step, None)
+        };
+        let m = from_source("a.ron", FULL, &files).unwrap_or_default();
+        assert_eq!(m.sounds["ui_tick"].lengths_ms, [Some(100)]);
+        let footfall = &m.sounds["footfall"];
+        assert_eq!(footfall.lengths_ms, [Some(2000), None], "one left out");
+        assert_eq!(
+            (0..3).map(|f| footfall.length_ms(f)).collect::<Vec<_>>(),
+            [Some(2000), None, None],
+            "past the list is unknown"
+        );
+        // A WAV with no `data` chunk has none.
+        let m = from_source("a.ron", FULL, &all_files()).unwrap_or_default();
+        assert_eq!(m.sounds["ui_tick"].lengths_ms, [None]);
+        // The Sound kind reads the same lengths.
+        let read = |bytes: &[u8], name: &str| {
+            crate::format::Formats::standard()
+                .decode::<Sound>(
+                    &crate::format::AssetPath::new(name),
+                    bytes,
+                    &crate::format::DecodeCx::new(),
+                )
+                .map(|sound| sound.length_ms)
+        };
+        assert_eq!(
+            read(&wav_of_frames(2, SAMPLE_RATE, 4_410), "a.wav"),
+            Ok(Some(100))
+        );
+        assert_eq!(read(&good("a.ogg"), "a.ogg"), Ok(Some(2000)));
+    }
+
+    #[test]
+    fn a_manifest_built_in_code_measures_its_sounds() {
+        let mut m = AudioManifest::default();
+        let files = ["a.wav", "b.ogg", "gone.wav", "c.wav"].map(String::from);
+        m.sounds.insert(
+            "hit".into(),
+            SoundCue::new(files.to_vec(), 100, CreditRef::Own),
+        );
+        assert_eq!(m.sounds["hit"].lengths_ms, [], "new measures nothing");
+        assert_eq!(m.sounds["hit"].length_ms(0), None);
+        m.measure_sounds(&|name: &str| match name {
+            "a.wav" => Some(Cow::Owned(wav_of_frames(1, SAMPLE_RATE, 11_025))),
+            "b.ogg" => Some(Cow::Owned(good(name))),
+            "c.wav" => Some(Cow::Owned(wav(1, SAMPLE_RATE, 1))),
+            _ => None,
+        });
+        assert_eq!(
+            m.sounds["hit"].lengths_ms,
+            [Some(250), Some(2000), None, None]
+        );
+    }
+
     /// [`FULL`] with the `sting` track's `length_ms` changed.
     fn with_sting_length(length_ms: u32) -> String {
         FULL.replace(
@@ -1788,7 +2282,9 @@ pub(crate) mod tests {
         let aiff = FULL.replace("ui_tick.wav", "ui_tick.aiff");
         assert_eq!(
             errors(&aiff),
-            ["a.ron:4: sound \"ui_tick\": \"sfx/ui_tick.aiff\" must be .ogg, .wav, .flac or .mp3"]
+            [
+                "a.ron:4: sound \"ui_tick\": \"sfx/ui_tick.aiff\" must be .ogg, .wav, .flac, .mp3 or .sfx.ron"
+            ]
         );
         for sound in ["ui_tick.flac", "ui_tick.mp3"] {
             let coded = FULL.replace("ui_tick.wav", sound);
@@ -2033,6 +2529,32 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn a_manifest_may_play_its_volumes_on_a_straight_line() {
+        let full = from_source("a.ron", FULL, &all_files()).unwrap_or_default();
+        assert_eq!(full.volume_curve, VolumeCurve::Decibels);
+        let linear = FULL.replacen(
+            "    sounds: [",
+            "    volume_curve: Linear,\n    sounds: [",
+            1,
+        );
+        let m = from_source("a.ron", &linear, &all_files()).unwrap_or_default();
+        assert_eq!(m.volume_curve, VolumeCurve::Linear);
+        let decibels = FULL.replacen(
+            "    sounds: [",
+            "    volume_curve: Decibels,\n    sounds: [",
+            1,
+        );
+        let m = from_source("a.ron", &decibels, &all_files()).unwrap_or_default();
+        assert_eq!(m.volume_curve, VolumeCurve::Decibels);
+        let unknown = FULL.replacen(
+            "    sounds: [",
+            "    volume_curve: Cubic,\n    sounds: [",
+            1,
+        );
+        assert!(from_source("a.ron", &unknown, &all_files()).is_err());
+    }
+
+    #[test]
     fn a_groups_errors_are_at_the_line_that_names_it() {
         let dup = with_groups(
             r#"        (id: "ambience"),
@@ -2135,6 +2657,7 @@ pub(crate) mod tests {
                 looped: false,
                 group: None,
                 rules: CueRules::default(),
+                lengths_ms: alloc::vec![],
             }
         );
         assert!(

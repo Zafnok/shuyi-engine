@@ -43,14 +43,17 @@ use crate::dialogue::{DialoguePlayer, Plain, Step, TextBox, TextView, WaitView};
 use crate::frame::color::EngineColor;
 use crate::frame::console::{ConsoleSpec, ScaleMode};
 use crate::frame::glyph_buffer::{Cell, GlyphBuffer, Layer, Rect, Sprite};
+use crate::frame::key_cap::KeyCapStyle;
 use crate::frame_cap::FrameCap;
 use crate::game::{Game, GameHooks, ScreenHook};
+use crate::input::help_keys::HelpKeys;
 use crate::screen::{FrameInput, Screen, Transition};
 use crate::screens::key_bindings::KeyBindingsScreen;
 use crate::screens::key_bindings::KeyRow;
 use crate::screens::key_bindings::RowGroup::{self, Optional, Required};
 use crate::screens::layout_picker::{self, LayoutPickerScreen, LegendKeys};
 use crate::screens::options::{self, OptionRow, RowAction, RowValue};
+use crate::settings::{FirstLanguage, language_from_text, language_to_text};
 use crate::settings::{GameSettings, Settings, TextSpeed, Volumes, read_old_volumes};
 use crate::storage::Storage;
 use shuyi_assets::dialogue::{Present, Side};
@@ -119,6 +122,7 @@ struct File {
     volumes: Volumes,
     frame_cap: FrameCap,
     layout: Option<String>,
+    language: Option<String>,
     #[serde(skip_serializing, deserialize_with = "crate::settings::old_volume")]
     music_volume: Option<u8>,
     #[serde(skip_serializing, deserialize_with = "crate::settings::old_volume")]
@@ -136,6 +140,7 @@ impl Default for File {
             volumes: s.volumes,
             frame_cap: s.frame_cap,
             layout: None,
+            language: None,
             music_volume: None,
             sound_volume: None,
         }
@@ -157,6 +162,7 @@ impl GameSettings for Prefs {
             volumes: s.volumes.clone(),
             frame_cap: s.frame_cap,
             layout: s.layout().map(|l| l.name().to_owned()),
+            language: language_to_text(s.language.as_ref()),
             music_volume: None,
             sound_volume: None,
         };
@@ -173,6 +179,7 @@ impl GameSettings for Prefs {
         s.volumes = file.volumes;
         read_old_volumes(&mut s.volumes, file.music_volume, file.sound_volume, None);
         s.frame_cap = file.frame_cap;
+        s.language = language_from_text(file.language.as_deref());
         Ok(match file.layout.as_deref().and_then(Layout::from_name) {
             Some(layout) => s.with_layout(layout),
             None => s,
@@ -237,8 +244,8 @@ pub const SPEEDS: [&str; 3] = ["toy.speed.calm", "toy.speed.brisk", "toy.speed.w
 
 /// The options screen's rows: the engine's text speed, the toy's speed,
 /// fullscreen, the frame cap, the theme and the volumes; the layout and the Key bindings
-/// screen; the toy's level while it has one (not a setting), a row that
-/// refuses, and Restore defaults.
+/// screen, and the language; the toy's level while it has one (not a
+/// setting), a row that refuses, and Restore defaults.
 pub fn option_rows(ctx: &ToyCtx) -> Vec<OptionRow<Toy>> {
     let mut rows: Vec<OptionRow<Toy>> = vec![
         OptionRow::text_speed(),
@@ -288,6 +295,7 @@ pub fn option_rows(ctx: &ToyCtx) -> Vec<OptionRow<Toy>> {
                 help: |_| options::HELP_OPEN,
             },
         ),
+        OptionRow::language(),
     ];
     if ctx.game.level.is_some() {
         let level = OptionRow::<Toy>::new(
@@ -454,7 +462,7 @@ const CARD_SIZE: ImageInfo = ImageInfo::new(16, 16);
 
 /// A track of `cue`, looped, 10 s long.
 fn track(cue: &str) -> MusicCue {
-    MusicCue::new(format!("{cue}.ogg"), 100, 10_000, CreditRef::Own)
+    MusicCue::new(format!("{cue}.ogg"), 10_000, CreditRef::Own)
 }
 
 /// The toy's game data and state.
@@ -484,7 +492,21 @@ pub struct Toy {
     /// The toy's own level, one of [`SPEEDS`]' worth: an options row that
     /// isn't a setting, shown only while it is `Some`.
     pub level: Option<usize>,
+    /// Which language a start shows while the player hasn't picked one
+    /// ([`GameData::first_language`]): the engine's default,
+    /// [`FirstLanguage::System`].
+    pub first_language: FirstLanguage,
+    /// Whether it has its day and night palettes as themes.
+    themes: bool,
+    /// Its key caps' style ([`GameData::key_caps`]): none.
+    key_caps: Option<KeyCapStyle>,
+    /// What a key's name in its text says ([`GameData::key_text`]): the
+    /// engine's [`key_text`](crate::text::key_text).
+    key_text: KeyText,
 }
+
+/// What [`GameData::key_text`] gives for the toy.
+type KeyText = fn(&str, HelpKeys<'_, Action>) -> Option<String>;
 
 impl Toy {
     /// The toy game.
@@ -525,15 +547,7 @@ impl Toy {
         let rules = PackRules::new(
             |_, _| None,
             &NoTokens,
-            DialogueLimits {
-                box_width: 40,
-                box_lines: 3,
-                max_text: 200,
-                max_option: 30,
-                min_options: 2,
-                max_options: 4,
-                max_reaction_texts: 3,
-            },
+            DialogueLimits::new(40, 3).with_max_text(200),
             &shuyi_assets::font::CellWidths::NARROW,
         );
         let pack = pack_from_sources(
@@ -589,7 +603,41 @@ impl Toy {
             images: ImageTable::new([(CARD, CARD_SIZE), (grid::TILES, grid::TILES_SIZE)].into()),
             lights: grid::lights(),
             level: None,
+            first_language: FirstLanguage::System,
+            themes: true,
+            key_caps: None,
+            key_text: crate::text::key_text,
         }
+    }
+
+    /// The toy game on the palette `day`, as its day theme too.
+    #[cfg(test)]
+    pub(crate) fn with_palette(self, day: PaletteDef) -> Self {
+        Self { day, ..self }
+    }
+
+    /// The toy game without themes: [`GameData::theme_def`] gives none.
+    #[cfg(test)]
+    pub(crate) fn without_themes(self) -> Self {
+        Self {
+            themes: false,
+            ..self
+        }
+    }
+
+    /// The toy game with key caps in `style`.
+    #[cfg(test)]
+    pub(crate) fn with_key_caps(self, style: Option<KeyCapStyle>) -> Self {
+        Self {
+            key_caps: style,
+            ..self
+        }
+    }
+
+    /// The toy game naming keys in its text with `key_text`.
+    #[cfg(test)]
+    pub(crate) fn with_key_text(self, key_text: KeyText) -> Self {
+        Self { key_text, ..self }
     }
 
     /// The image [`CARD`]'s id.
@@ -660,14 +708,29 @@ impl GameData for Toy {
     }
 
     fn theme_def(&self, theme: Theme) -> Option<&PaletteDef> {
+        if !self.themes {
+            return None;
+        }
         match theme {
             Theme::Day => Some(&self.day),
             Theme::Night => Some(&self.night),
         }
     }
 
+    fn key_caps(&self) -> Option<KeyCapStyle> {
+        self.key_caps
+    }
+
+    fn key_text(&self, name: &str, keys: HelpKeys<'_, Action>) -> Option<String> {
+        (self.key_text)(name, keys)
+    }
+
     fn debug_lang(&self) -> Option<&str> {
         Some(DEBUG_LANG)
+    }
+
+    fn first_language(&self) -> FirstLanguage {
+        self.first_language.clone()
     }
 
     fn voice_variant(&self) -> Voice {
@@ -872,7 +935,7 @@ pub const TALK_BOX: BoxPlace = BoxPlace {
     frame: Rect::new(0, 13, 40, 7),
     text_x: 2,
     text_y: 15,
-    narration: NarrationAlign::Centred,
+    narration: NarrationAlign::Centered,
 };
 
 /// A scene of the toy's, read in the engine's text box: Confirm reveals the
@@ -1183,5 +1246,35 @@ mod tests {
             let parsed = shuyi_assets::message::Message::parse(&text);
             assert!(parsed.is_ok(), "{key}: {parsed:?}");
         }
+    }
+
+    /// The overrides tests turn on start as the toy has always been: its
+    /// day and night themes, no key caps, the engine's names of keys.
+    #[test]
+    fn the_overrides_start_as_the_toy_and_each_changes_its_own() {
+        let toy = Toy::new();
+        assert_eq!(toy.theme_def(Theme::Day), Some(&toy.day));
+        assert_eq!(toy.theme_def(Theme::Night), Some(&toy.night));
+        assert_eq!(toy.key_caps(), None);
+        let keymap = crate::input::Keymap::layout_picker(toy.keymap_def());
+        let keys = HelpKeys::new(&keymap, crate::input::Device::Keyboard);
+        for name in ["Confirm", "Move", "nothing"] {
+            assert_eq!(
+                toy.key_text(name, keys),
+                crate::text::key_text(name, keys),
+                "{name}"
+            );
+        }
+        let mut night = toy.night.clone();
+        night.colors.remove("text");
+        let changed = Toy::new()
+            .with_palette(night.clone())
+            .without_themes()
+            .with_key_caps(Some(KeyCapStyle::default()))
+            .with_key_text(|_, _| Some("a key".to_owned()));
+        assert_eq!(changed.palette_def(), &night);
+        assert_eq!(changed.theme_def(Theme::Day), None);
+        assert_eq!(changed.key_caps(), Some(KeyCapStyle::default()));
+        assert_eq!(changed.key_text("Confirm", keys).as_deref(), Some("a key"));
     }
 }

@@ -134,9 +134,8 @@ None.
       divided by 1000 and rounded toward zero, where `n` is
       `splitmix64(SHAKE_SEED ^ (a << 32) ^ (now_ms / 33)) % 2001`, less
       1000. So the direction changes about 30 times a second.
-      `splitmix64` is `audio::splitmix64` (`crates/ui/src/audio.rs`;
-      once 2114 is done it is a re-export of `shuyi_core::rng::mix64`,
-      the same function).
+      `splitmix64` is `audio::splitmix64` (`crates/ui/src/audio.rs`),
+      a re-export of `shuyi_core::rng::mix64` since 2114.
   - The same asks at the same times give the same offsets, in a replay,
     a test or `frame-png`.
 - **`shuyi_ui::frame::flash`** (`crates/ui/src/frame/flash.rs`,
@@ -238,6 +237,8 @@ None.
   `pub(crate)`). A game that offers the rows saves the fields in its own
   form, in its PR that moves the pin; one that doesn't keeps the
   defaults. Say so in the PR.
+
+- **Either order with 3277** (Floating text for every game; written 2026-11-28): 3277 builds beside this ticket and its scope says what it takes from here. If 3277 is done, build on what it added where the two touch the same code, and don't make a second copy of it; if not, nothing to do (3277 does its part when it lands).
 
 **Out (do not do):**
 - a world-layer camera's shake (1120), and shaking the world but

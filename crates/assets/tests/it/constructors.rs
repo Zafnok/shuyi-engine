@@ -15,15 +15,7 @@ use shuyi_assets::target::{
 };
 use shuyi_core::ContentHash;
 
-const LIMITS: DialogueLimits = DialogueLimits {
-    box_width: 40,
-    box_lines: 3,
-    max_text: 200,
-    max_option: 30,
-    min_options: 2,
-    max_options: 4,
-    max_reaction_texts: 3,
-};
+const LIMITS: DialogueLimits = DialogueLimits::new(40, 3).with_max_text(200);
 
 /// A game's pack rules, in a `const` item as a game writes them.
 const RULES: PackRules<'static> =
@@ -57,7 +49,9 @@ fn a_sound_is_built_mono_or_stereo() {
 
 #[test]
 fn a_target_profile_is_built_and_its_optional_fields_assigned() {
-    let mut display = Display::new(Color::Rgba8, 8, 12);
+    let mut display = Display::new(Color::Rgba8)
+        .with_min_text_px(8)
+        .with_good_text_px(12);
     display.windowed = true;
     let mut input = Input::default();
     input.keyboard = true;
@@ -103,7 +97,9 @@ fn a_target_profile_built_in_code_is_the_one_its_file_reads() {
     let built = TargetProfile::new(
         "desk",
         Status::Planned,
-        Display::new(Color::Rgba8, 8, 12),
+        Display::new(Color::Rgba8)
+            .with_min_text_px(8)
+            .with_good_text_px(12),
         frame_rate,
         Input::default(),
         "shuyi-app",

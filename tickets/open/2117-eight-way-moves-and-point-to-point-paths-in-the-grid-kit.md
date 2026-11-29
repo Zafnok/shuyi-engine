@@ -205,9 +205,11 @@ None.
   ARM64. **From 2116 (done):** its `determinism` job also runs
   `shuyi-core`'s tests on wasm32, so the test runs there too, with
   nothing more to add.
-- **Either order with 2004** (guides): if 2004 is done, add a paragraph
-  to `docs/guides/top-down-grid.md`: four-way by default, eight-way with
-  `Topology::Square8`, and `find_path`. If not, 2004 writes it.
+- **From 2004 (done)** (guides): add a paragraph to
+  `docs/guides/top-down-grid.md`'s *What it uses*: four-way by default,
+  eight-way with `Topology::Square8`, and `find_path`. Its Rust block is
+  the `shuyi` crate's doc test: keep it passing, and drop `2117` from its
+  `Tickets:` line.
 - **Either order with 2709** (parked, RTS paths): if 2709 is done, make
   `shuyi_rts::paths` take its eight directions, step costs, corner rule
   and octile heuristic from `shuyi_core` (`Dir8`,
@@ -237,6 +239,18 @@ None.
   and routes over portals (2709);
 - searches over game states (2112, 2113);
 - changing `Dir`, `reachable`, `flow_field` or `neighbors4`.
+
+**One generic search** (the redundancy sweep of 2026-11-28): the A* loop is
+`pub fn search<N: Ord + Copy, C: Ord + Add<Output = C> + Copy>(start,
+goal, neighbours, heuristic)` in `shuyi_core::path`. It is generic over
+the node and the cost, and its ties are broken by `N`'s order, so a
+caller orders `(f, g, id)`. `find_path` wraps it. 2106's navigation mesh
+(fixed-point costs), 2709's portal graph and 2744's automap route call
+it rather than writing their own.
+
+**Either order with 2106 and 2744:** if one is done, move its own A*
+onto `search`. If not, nothing to do (they call `search`, their clauses
+say so).
 
 ## Implementation steps
 

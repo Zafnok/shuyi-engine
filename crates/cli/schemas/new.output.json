@@ -85,6 +85,10 @@
           "description": "The answers it was made for, each question left out at its\ndefault.",
           "$ref": "#/$defs/Answers"
         },
+        "command": {
+          "description": "The one command that makes the same game again, with no question\n([`wizard::command`]): its folder, its name and every answer.",
+          "type": "string"
+        },
         "crate_name": {
           "description": "Its crate's name.",
           "type": "string"
@@ -99,6 +103,10 @@
           "items": {
             "type": "string"
           }
+        },
+        "id": {
+          "description": "Its reverse-DNS id, as `shuyi.ron`'s `app` holds it.",
+          "type": "string"
         },
         "modules": {
           "description": "The engine's modules turned on, by crate.",
@@ -156,6 +164,7 @@
         "dir",
         "name",
         "crate_name",
+        "id",
         "template",
         "answers",
         "parts",
@@ -164,7 +173,8 @@
         "modules",
         "targets",
         "stages",
-        "skills"
+        "skills",
+        "command"
       ]
     }
   }

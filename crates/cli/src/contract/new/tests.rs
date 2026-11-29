@@ -108,13 +108,17 @@ fn the_engines_docs_are_those_of_the_engine_the_game_builds_with() {
         engine_docs(&at("abc1234"), None),
         "- its rules: [`AGENTS.md`](https://github.com/Zafnok/shuyi-engine/blob/abc1234/AGENTS.md)\n\
          - its book, in Markdown: [`site/content/learn`](https://github.com/Zafnok/shuyi-engine/tree/abc1234/site/content/learn), \
-         whose code is in `site/snippets/` at the same commit"
+         whose code is in `site/snippets/` at the same commit\n\
+         - its guides, which kits and modules go with each kind of game: \
+         [`docs/guides`](https://github.com/Zafnok/shuyi-engine/tree/abc1234/docs/guides)"
     );
     assert_eq!(
         engine_docs(&checkout, Some("D:/e")),
         "- its rules: `D:/e/AGENTS.md`\n\
          - its book, in Markdown: `D:/e/site/content/learn/`, whose code is in \
-         `D:/e/site/snippets/`"
+         `D:/e/site/snippets/`\n\
+         - its guides, which kits and modules go with each kind of game: \
+         `D:/e/docs/guides/`"
     );
 }
 
@@ -307,12 +311,22 @@ fn answers_the_template_doesnt_take_are_refused() {
     let template = built_in();
     let cwd = Path::new(env!("CARGO_MANIFEST_DIR"));
     let mut wrong = NewInput::new("g");
-    wrong.set = Answers::parse("set", "{ \"perspective\": [\"side-view\"] }").unwrap();
+    wrong.set = Answers::parse("set", "{ \"perspective\": [\"sideways\"] }").unwrap();
     let (code, error) = plan(cwd, &template, &wrong, "Moon", "moon").unwrap_err();
     assert_eq!(code, codes::WRONG_ARGUMENTS);
     assert!(
-        error.contains("`side-view` is no answer of `perspective`"),
+        error.contains("`sideways` is no answer of `perspective`"),
         "{error}"
+    );
+    // A parked answer is the catalog's, shown and never picked (ADR-0013
+    // §6).
+    wrong.set = Answers::parse("set", "{ \"perspective\": [\"side-view\"] }").unwrap();
+    let (code, error) = plan(cwd, &template, &wrong, "Moon", "moon").unwrap_err();
+    assert_eq!(code, codes::WRONG_ARGUMENTS);
+    assert_eq!(
+        error,
+        "`side-view` (side view), an answer of `perspective`, is parked: ticket 1127 builds it, \
+         so no game picks it yet"
     );
     let (code, error) = plan(
         cwd,
@@ -658,12 +672,17 @@ fn new_makes_the_game_in_an_empty_folder_only_unless_forced() {
         (out.name.as_str(), out.crate_name.as_str()),
         ("Moon Garden", "moon-garden")
     );
+    // No answer: the catalog's defaults, a top-down grid (ADR-0013 §2).
     assert_eq!(
         (out.template.as_str(), out.parts.as_slice()),
-        ("shuyi-default", &["base".to_owned()][..])
+        (
+            "shuyi-default",
+            &["base".to_owned(), "stage-top-down-grid".to_owned()][..]
+        )
     );
     assert!(out.files.contains(&"Cargo.toml".to_owned()));
-    assert!(out.overwritten.is_empty() && out.modules.is_empty() && out.stages.is_empty());
+    assert!(out.overwritten.is_empty() && out.modules.is_empty());
+    assert_eq!(out.stages, ["top-down-grid"]);
     let made = fs::read_to_string(dir.join("Moon Garden/README.md")).unwrap();
     assert!(made.starts_with("# Moon Garden\n"), "{made}");
     assert!(
@@ -879,6 +898,7 @@ fn what_new_made_reads_for_people() {
         dir: "g".into(),
         name: "Game".into(),
         crate_name: "game".into(),
+        id: "com.example.game".into(),
         template: "shuyi-default".into(),
         answers: Answers::default(),
         parts: vec!["base".into(), "stage".into()],
@@ -888,12 +908,14 @@ fn what_new_made_reads_for_people() {
         targets: vec!["desktop".into()],
         stages: Vec::new(),
         skills: vec!["shuyi-gates".into(), "shuyi-test".into()],
+        command: "shuyi new g --no-input --name Game".into(),
     };
     assert_eq!(
         text(&out),
         "new: Game (game) in g, 2 file(s), from shuyi-default: base, stage\n\
          modules on: shuyi-physics\nskills: shuyi-gates, shuyi-test\nwritten over: README.md\n  \
-         Cargo.toml\n  README.md\n"
+         Cargo.toml\n  README.md\nthe same game again, with no question:\n  shuyi new g \
+         --no-input --name Game\n"
     );
 }
 
@@ -1905,4 +1927,464 @@ fn a_workflow_given_the_private_files_key_is_one_the_test_reads() {
             .any(|l| l.starts_with("case: .github/workflows/other.yml: the job build")),
         "{leaks:?}"
     );
+}
+
+/// Every file under `dir`, by its path from it, with its bytes.
+fn tree(dir: &Path) -> BTreeMap<String, Vec<u8>> {
+    let mut files = BTreeMap::new();
+    let mut pending = vec![dir.to_path_buf()];
+    while let Some(at) = pending.pop() {
+        for entry in fs::read_dir(&at).unwrap().flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                pending.push(path);
+            } else {
+                let shown = path
+                    .strip_prefix(dir)
+                    .unwrap()
+                    .to_string_lossy()
+                    .replace('\\', "/");
+                files.insert(shown, fs::read(&path).unwrap());
+            }
+        }
+    }
+    files
+}
+
+#[test]
+fn the_wizards_flags_answer_its_questions_as_set_does() {
+    let args: Vec<String> = [
+        "g",
+        "--perspective",
+        "top-down-grid",
+        "--bodies",
+        "movers, rigid-body",
+        "--online",
+        "none",
+        "--targets",
+        "desktop,web",
+        "--id",
+        "org.example.g",
+        "--set",
+        "examples=no",
+    ]
+    .iter()
+    .map(|a| (*a).to_owned())
+    .collect();
+    let input = parse_args(&args).unwrap();
+    assert_eq!(
+        input.set,
+        Answers::parse(
+            "set",
+            "{ \"perspective\": [\"top-down-grid\"], \"bodies\": [\"movers\", \"rigid-body\"], \
+             \"online\": [\"none\"], \"targets\": [\"desktop\", \"web\"], \"examples\": [\"no\"] }"
+        )
+        .unwrap()
+    );
+    assert_eq!(input.id.as_deref(), Some("org.example.g"));
+    // `time` has no flag: it follows from the perspectives.
+    let time: Vec<String> = ["g", "--time", "turns"]
+        .iter()
+        .map(|a| (*a).to_owned())
+        .collect();
+    assert_eq!(parse_args(&time).unwrap_err(), "unknown option: --time");
+    let bare: Vec<String> = ["g", "--kind"].iter().map(|a| (*a).to_owned()).collect();
+    assert_eq!(parse_args(&bare).unwrap_err(), "--kind needs a value");
+}
+
+#[test]
+fn no_answer_makes_the_grid_game() {
+    let dir = scratch("defaults");
+    let mut first = NewInput::new("first");
+    first.name = Some("Moon".to_owned());
+    let made = new(&dir, &first);
+    assert!(made.ok, "{made:?}");
+    let answers = made.result.unwrap().answers;
+    assert_eq!(answers.0["perspective"], ["top-down-grid"]);
+    assert_eq!(answers.0["targets"], ["desktop", "web"]);
+    // The same as the grid's short name.
+    let mut grid = NewInput::new("grid").template("grid");
+    grid.name = Some("Moon".to_owned());
+    assert!(new(&dir, &grid).ok);
+    assert_eq!(tree(&dir.join("first")), tree(&dir.join("grid")));
+    fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn an_id_goes_into_the_project_and_app_info_and_a_bad_one_is_refused() {
+    let dir = scratch("id");
+    let mut input = NewInput::new("g").template("blank");
+    input.id = Some("org.example.demo".to_owned());
+    let made = new(&dir, &input);
+    assert!(made.ok, "{made:?}");
+    assert_eq!(made.result.unwrap().id, "org.example.demo");
+    let project = crate::project::Project::load(&dir.join("g")).unwrap();
+    let app = project.config.app.as_ref().unwrap();
+    assert_eq!(app.id, "org.example.demo");
+    // The game's app_info.rs is the one app-info writes.
+    assert_eq!(
+        crate::app_info::stale(app, &dir.join("g"), project.config.command()),
+        Vec::<String>::new()
+    );
+    input.id = Some("9.example".to_owned());
+    input.force = true;
+    let refused = new(&dir, &input);
+    assert_eq!(refused.code.as_deref(), Some(codes::WRONG_ARGUMENTS.0));
+    assert_eq!(
+        refused.error.unwrap(),
+        "--id: \"9.example\": each part between dots starts with a letter, and \"9\" doesn't"
+    );
+    fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn a_parked_answer_or_a_planned_target_by_flag_is_refused_with_its_status() {
+    let cwd = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let template = built_in();
+    let mut parked = NewInput::new("g");
+    parked.set = Answers::parse("set", "{ \"bodies\": [\"procedural\"] }").unwrap();
+    let (code, error) = plan(cwd, &template, &parked, "G", "g").unwrap_err();
+    assert_eq!(code, codes::WRONG_ARGUMENTS);
+    assert_eq!(
+        error,
+        "`procedural` (procedural animation), an answer of `bodies`, is parked: tickets 2701, \
+         2702, 2703 and 2704 build it, so no game picks it yet"
+    );
+    let mut planned = NewInput::new("g");
+    planned.set = Answers::parse("set", "{ \"targets\": [\"switch\"] }").unwrap();
+    let (_, error) = plan(cwd, &template, &planned, "G", "g").unwrap_err();
+    assert!(
+        error.starts_with("the target `switch` is planned"),
+        "{error}"
+    );
+    planned.set = Answers::parse("set", "{ \"targets\": [\"moon\"] }").unwrap();
+    let (_, error) = plan(cwd, &template, &planned, "G", "g").unwrap_err();
+    assert!(
+        error.starts_with("no target `moon`: the engine's are "),
+        "{error}"
+    );
+    // A ready target the manifest doesn't list yet is a limit (2504).
+    let mut more = NewInput::new("g");
+    more.set = Answers::parse("set", "{ \"targets\": [\"desktop\", \"playdate\"] }").unwrap();
+    let (_, limits) = plan(cwd, &template, &more, "G", "g").unwrap();
+    assert!(
+        limits.contains(
+            &"shuyi.ron lists the template's targets (desktop, web), not the ones picked \
+              (desktop, playdate): 2504 makes it list the picked ones"
+                .to_owned()
+        ),
+        "{limits:?}"
+    );
+}
+
+/// The words a POSIX shell reads in `line`: bare, `'…'` (with `'\''` for a
+/// quote) or `"…"`, as [`wizard::quote`] writes them.
+fn shell_words(line: &str) -> Vec<String> {
+    let mut words = Vec::new();
+    let mut word = None::<String>;
+    let mut chars = line.chars();
+    while let Some(c) = chars.next() {
+        match c {
+            ' ' => words.extend(word.take()),
+            '\'' => {
+                let w = word.get_or_insert_with(String::new);
+                w.extend(chars.by_ref().take_while(|c| *c != '\''));
+            }
+            '"' => {
+                let w = word.get_or_insert_with(String::new);
+                w.extend(chars.by_ref().take_while(|c| *c != '"'));
+            }
+            '\\' => word.get_or_insert_with(String::new).extend(chars.next()),
+            c => word.get_or_insert_with(String::new).push(c),
+        }
+    }
+    words.extend(word);
+    words
+}
+
+/// The game `args` (after `new`) make under `cwd`, from the command line
+/// with nothing asked.
+fn made_from(cwd: &Path, args: &[String]) -> Answer<NewOutput> {
+    let (input, flags) = questions::parse(args).unwrap_or_else(|e| panic!("{e}: {args:?}"));
+    questions::new_with(
+        cwd,
+        input,
+        &flags,
+        false,
+        None,
+        &mut crate::repos::ThisMachine,
+    )
+    .answer
+}
+
+#[test]
+fn the_printed_command_makes_the_same_game_in_another_folder() {
+    let dir = scratch("again");
+    for (first, args) in [
+        ("grid", &["--template", "grid", "--name", "Moon Garden"][..]),
+        (
+            "blank",
+            &[
+                "--template",
+                "blank",
+                "--name",
+                "Nick's Moon",
+                "--id",
+                "org.example.moon",
+                "--no-examples",
+                "--targets",
+                "web",
+            ],
+        ),
+    ] {
+        let mut given = vec![first.to_owned()];
+        given.extend(args.iter().map(|a| (*a).to_owned()));
+        let made = made_from(&dir, &given);
+        assert!(made.ok, "{made:?}");
+        let output = made.result.unwrap();
+        assert!(
+            output
+                .command
+                .starts_with(&format!("shuyi new {first} --no-input --name ")),
+            "{}",
+            output.command
+        );
+        let mut words = shell_words(&output.command);
+        assert_eq!(words[..3], ["shuyi", "new", first]);
+        words[2] = format!("{first}-again");
+        let again = made_from(&dir, &words[2..]);
+        assert!(again.ok, "{again:?}");
+        assert_eq!(
+            again.result.unwrap().command,
+            output.command.replacen(first, &words[2], 1)
+        );
+        assert_eq!(
+            tree(&dir.join(first)),
+            tree(&dir.join(&words[2])),
+            "{}",
+            output.command
+        );
+    }
+    fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn the_prompts_game_is_the_printed_commands_game() {
+    use super::prompts::scripted::{Scripted, Step, picked, typed};
+    let dir = scratch("prompted");
+    // Every question asked, none at its default but the perspectives.
+    let mut script = Scripted::new([
+        typed("Nick's Moon"),
+        typed("org.example.moon"),
+        typed("Moon Saves"),
+        Step::Enter,
+        // Online play: `none`, its one ready answer.
+        picked(&["none"]),
+        picked(&["none"]),
+        picked(&["no"]),
+        picked(&["desktop", "playdate"]),
+        picked(&["no"]),
+    ]);
+    let (input, flags) = questions::parse(&["prompted".to_owned()]).unwrap();
+    fs::create_dir_all(dir.join("temp")).unwrap();
+    let mut fake = crate::repos::fake::Fake::new(&dir.join("prompted"), &dir.join("temp"));
+    let made = questions::new_with(&dir, input, &flags, false, Some(&mut script), &mut fake);
+    assert!(script.steps.is_empty(), "{:?}", script.steps);
+    assert!(made.repos.is_none());
+    assert_eq!(fake.changes(), Vec::<String>::new());
+    let output = made
+        .answer
+        .result
+        .unwrap_or_else(|| panic!("{:?}", made.answer.error));
+    assert_eq!(output.name, "Nick's Moon");
+    assert_eq!(output.answers.0["examples"], ["no"]);
+    assert_eq!(output.answers.0["targets"], ["desktop", "playdate"]);
+    let mut words = shell_words(&output.command);
+    assert_eq!(words[..4], ["shuyi", "new", "prompted", "--no-input"]);
+    assert!(
+        output
+            .command
+            .contains(" --id org.example.moon --storage 'Moon Saves' "),
+        "{}",
+        output.command
+    );
+    words[2] = "prompted-again".to_owned();
+    let again = made_from(&dir, &words[2..]);
+    assert!(again.ok, "{again:?}");
+    assert_eq!(
+        tree(&dir.join("prompted")),
+        tree(&dir.join("prompted-again")),
+        "{}",
+        output.command
+    );
+    fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn storage_names_the_saves_folder_and_the_printed_command_makes_the_same_game() {
+    let dir = scratch("storage");
+    let args = |words: &[&str]| -> Vec<String> { words.iter().map(|w| (*w).to_owned()).collect() };
+    let made = made_from(&dir, &args(&["saves", "--storage", "Demo Saves"]));
+    assert!(made.ok, "{made:?}");
+    let output = made.result.unwrap();
+    let game = dir.join("saves");
+    let project = crate::project::Project::load(&game).unwrap_or_else(|e| panic!("{e}"));
+    let app = project.config.app.as_ref().unwrap();
+    assert_eq!(app.storage.as_deref(), Some("Demo Saves"));
+    assert_eq!(app.id, "com.example.saves");
+    let text = fs::read_to_string(game.join("shuyi.ron")).unwrap();
+    assert!(
+        text.contains("        storage: \"Demo Saves\",\n"),
+        "{text}"
+    );
+    // `app-info --check` passes: the Rust file is the `app`'s.
+    crate::app_info::run(app, &game, project.config.command(), true)
+        .unwrap_or_else(|e| panic!("{e}"));
+    let rust = fs::read_to_string(game.join("crates/game/src/app_info.rs")).unwrap();
+    assert!(rust.contains(".with_storage(\"Demo Saves\")"), "{rust}");
+    // The printed command names it, and makes the same bytes elsewhere.
+    assert!(
+        output.command.contains(" --storage 'Demo Saves'"),
+        "{}",
+        output.command
+    );
+    let mut words = shell_words(&output.command);
+    words[2] = "saves-again".to_owned();
+    let again = made_from(&dir, &words[2..]);
+    assert!(again.ok, "{again:?}");
+    assert_eq!(tree(&game), tree(&dir.join("saves-again")));
+
+    // A storage equal to the id is none: the same game as without, byte
+    // for byte, and a command without it.
+    for cwd in ["a", "b"] {
+        fs::create_dir_all(dir.join(cwd)).unwrap();
+    }
+    let plain = made_from(&dir.join("a"), &args(&["plain"]));
+    let same = made_from(
+        &dir.join("b"),
+        &args(&["plain", "--storage", "com.example.plain"]),
+    );
+    assert!(plain.ok && same.ok, "{plain:?} {same:?}");
+    assert_eq!(same.result.unwrap().command, plain.result.unwrap().command);
+    assert_eq!(tree(&dir.join("a/plain")), tree(&dir.join("b/plain")));
+    let plain_ron = fs::read_to_string(dir.join("a/plain/shuyi.ron")).unwrap();
+    assert!(!plain_ron.contains("storage: \""), "{plain_ron}");
+
+    // A name `check_storage` refuses is refused, with its reason.
+    let refused = made_from(&dir, &args(&["bad", "--storage", ".bad"]));
+    assert_eq!(refused.code.as_deref(), Some(codes::WRONG_ARGUMENTS.0));
+    let message = refused.error.unwrap();
+    assert_eq!(
+        message,
+        format!(
+            "--storage: {}",
+            crate::app_info::check_storage(".bad").unwrap_err()
+        )
+    );
+    assert!(!dir.join("bad").exists());
+    fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn a_new_games_project_keeps_every_answer_it_was_made_with() {
+    let dir = scratch("created-with");
+    let mut input = NewInput::new("g").template("grid");
+    input.set = Answers::parse("set", "{ \"examples\": [\"no\"] }").unwrap();
+    let made = new(&dir, &input);
+    assert!(made.ok, "{made:?}");
+    let output = made.result.unwrap();
+    let project = crate::project::Project::load(&dir.join("g")).unwrap_or_else(|e| panic!("{e}"));
+    let created = project.config.created_with.unwrap();
+    assert_eq!(
+        (created.template.as_str(), created.version.as_str()),
+        ("shuyi-default", "1.0.0")
+    );
+    assert_eq!(created.answers, output.answers);
+    for question in [
+        "perspective",
+        "online",
+        "targets",
+        "examples",
+        "private-files",
+    ] {
+        assert!(created.answers.0.contains_key(question), "{question}");
+    }
+    assert_eq!(created.answers.0["examples"], ["no"]);
+    let text = fs::read_to_string(dir.join("g/shuyi.ron")).unwrap();
+    assert!(
+        text.contains("    created_with: (\n        template: \"shuyi-default\",\n"),
+        "{text}"
+    );
+    assert!(
+        text.contains("            \"perspective\": [\"top-down-grid\"],\n"),
+        "{text}"
+    );
+    fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn the_questions_listed_make_nothing_and_follow_the_answers_given() {
+    let dir = scratch("listed");
+    let mut input = NewInput::new("moon");
+    let listed = wizard::listed(&dir, &input);
+    assert!(listed.ok, "{listed:?}");
+    assert!(!dir.join("moon").exists());
+    let questions = listed.result.unwrap();
+    assert_eq!(questions.template, "shuyi-default");
+    let ids: Vec<&str> = questions.questions.iter().map(|q| q.id.as_str()).collect();
+    assert_eq!(ids[..5], ["dir", "name", "id", "storage", "perspective"]);
+    assert_eq!(ids.last(), Some(&"targets"));
+    assert!(!ids.contains(&"time"));
+    let id = questions.questions.iter().find(|q| q.id == "id").unwrap();
+    assert_eq!(id.default, ["com.example.moon"]);
+    // The saves' folder follows the id, given or not, unless given itself.
+    let storage = |input: &NewInput| {
+        let listed = wizard::listed(&dir, input).result.unwrap();
+        let question = listed.questions.into_iter().find(|q| q.id == "storage");
+        let question = question.unwrap();
+        assert_eq!(question.flag.as_deref(), Some("--storage"));
+        question.default
+    };
+    assert_eq!(storage(&input), ["com.example.moon"]);
+    input.id = Some("org.example.moon".into());
+    assert_eq!(storage(&input), ["org.example.moon"]);
+    input.storage = Some("Moon Saves".into());
+    assert_eq!(storage(&input), ["Moon Saves"]);
+    input.id = None;
+    input.storage = None;
+    // The perspectives given are the default, as `--perspective` gives them.
+    input.set = Answers::parse("set", "{ \"perspective\": [] }").unwrap();
+    let listed = wizard::listed(&dir, &input).result.unwrap();
+    let perspective = listed
+        .questions
+        .iter()
+        .find(|q| q.id == "perspective")
+        .unwrap();
+    assert_eq!(perspective.default, Vec::<String>::new());
+    // A name that makes no game is refused, as `new` refuses it.
+    input.name = Some("9".into());
+    let refused = wizard::listed(&dir, &input);
+    assert_eq!(refused.code.as_deref(), Some(codes::WRONG_ARGUMENTS.0));
+    fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn questions_is_a_field_of_the_input_that_round_trips_and_makes_nothing() {
+    let read = |text: &str| serde_json::from_str::<NewInput>(text).unwrap();
+    assert!(!read(r#"{ "dir": "g" }"#).questions, "off by default");
+    let mut input = NewInput::new("g");
+    input.questions = true;
+    let text = serde_json::to_string(&input).unwrap();
+    assert_eq!(read(&text), input);
+    assert_eq!(
+        parse_args(&["g".to_owned(), "--questions".to_owned()]).unwrap(),
+        input
+    );
+    // `new` itself refuses it, so a caller that sets it makes nothing.
+    let dir = scratch("questions-field-refused");
+    let answer = new(&dir, &input);
+    assert!(!answer.ok);
+    assert_eq!(answer.code.as_deref(), Some(codes::WRONG_ARGUMENTS.0));
+    assert!(!dir.join("g").exists());
+    fs::remove_dir_all(&dir).unwrap();
 }

@@ -138,9 +138,13 @@ None.
   `debug_tools` is on. A game adds the pack where it loads its text,
   under `shuyi_ui::DEBUG_TOOLS`. `GameData::debug_lang` is unchanged; a
   game keeps its own debug language if it has one.
-  **Either order with 2349:** if it is done, its options row offers
-  `PSEUDO` only with debug tools and its first-start pick never takes it
-  from the system, as for the debug language; if not, 2349 does that.
+  **From 2349 (done):** `Ctx::languages_offered` offers the game's
+  debug language only with debug tools, and the first-start pick
+  (`FirstLanguage::System`, in `Ctx`'s `pick_lang`) never takes it from
+  the system (`Ctx::is_debug_lang`). Give `PSEUDO` the same two rules,
+  with a test beside 2349's in `crates/ui/src/ctx/lang_tests.rs` (the
+  toy's Language row then shows `[Pseudo]` after `Debug`); tools still
+  pick it with `Harness::set_lang`.
 - **Picking the language in tools:**
   - `Harness::set_lang(&mut self, code: &str) -> &mut Self` sets
     `ctx.lang` and redraws (`Game::redraw`, as `snapshot_as` does); a
@@ -154,9 +158,10 @@ None.
     take it. It is a step like the others: every step after it plays in
     that language. In the contract's JSON script it is
     `{"lang": "qps-Ploc"}`, so the MCP server (1133) gets it too.
-  - The contract's schema changes, so raise `contract::VERSION`,
-    regenerate `crates/cli/schemas/` and add the line in
-    `crates/cli/schemas/versions.json` (ADR-0022 §5).
+  - The contract's schema changes, so regenerate `crates/cli/schemas/`
+    and add the line in `crates/cli/schemas/versions.json`. A new
+    step variant breaks no client, so `contract::VERSION` stays
+    (ADR-0150).
   - **From 2566 (done):** the steps are `shuyi_platform::script::Step`
     (`crates/platform/src/script.rs`, re-exported as `frame_png::Step`):
     add `Lang(String)` there, played by `Script::play` with
@@ -251,6 +256,8 @@ None.
   with the `write-ticket` skill (After MVP, blocked by 2353), with
   their acceptance criteria. The PR says so.
 
+- **Either order with 3483** (Frame lint; written 2026-11-28 from the analysis of other engines): 3483 builds beside this ticket and its scope says what it takes from here. If 3483 is done, build on what it added where the two touch the same code, and don't make a second copy of it; if not, nothing to do (3483 does its part when it lands).
+
 **Out (do not do):**
 
 - The static overflow list per key (2302's `max_cells`) and the
@@ -282,16 +289,16 @@ None.
    (`LineEntry`, `LineText`), `lang/source.rs` (`SourceText`),
    `tip::placeholders`, `Ctx::effective_lang` and the Harness
    (`crates/platform/src/harness.rs`). Check the *Either order* tickets
-   (2226, 2301, 2323, 2334, 2346, 2348, 2349, 2350, 2351, 2390, 2501)
+   (2226, 2301, 2323, 2334, 2346, 2348, 2350, 2351, 2390, 2501)
    for which are done.
 2. Write `pseudo_text` with its accent table and its tests, then
    `Lang::with_pseudo` and `LangPack::texts`.
 3. Gate `PSEUDO` in `Ctx::effective_lang`, with a test beside the debug
    language's in `crates/ui/src/ctx/tests.rs`. Add the pack in
    `Toy::new`.
-4. Add `Harness::set_lang`, `Step::Lang` and `--lang`; raise the
-   contract's version and regenerate the schemas
-   (`cargo shuyi schema --out crates/cli/schemas`).
+4. Add `Harness::set_lang`, `Step::Lang` and `--lang`; regenerate the
+   schemas (`cargo shuyi schema --out crates/cli/schemas`) and add
+   their line to `versions.json`.
 5. Write the walk, `mod walk;` in `harness.rs`, and its tests in
    `crates/platform/tests/it/walk.rs`: two test screens on the toy
    (`Game::new(toy::ctx(), …, toy::hooks())`, as the other test screens

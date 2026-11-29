@@ -31,9 +31,9 @@ What Shuyi has (checked 2026-11-23):
   `session::at_pointer` (`crates/cli/src/contract/session.rs` line 103)
   behind `scene --path`, and its miss answers `SH0005` (`NO_VALUE`).
   2507's inspector and 2221's scenes use the same paths.
-- **2244 (open) uses other paths.** Its `shuyi_assets::ron_text` keys
+- **2244 (done) uses other paths.** Its `shuyi_assets::ron_text` keys
   edits by "a path of field names from the root". It has only
-  `set_field` and `append_to_list`. Its Out leaves "removing an item or
+  `set_field` and `append_to_list`. Its Out left "removing an item or
   a field, or editing a map entry by key". So a list item can't be
   named by index, and nothing can be removed.
 - **2273 (open)** adds `ron_text::set_entry` and `remove_entry` on a RON
@@ -130,7 +130,9 @@ None.
   pointer doesn't parse; it names nothing (with the deepest node it
   reached and that node's field names, keys or length, like
   `at_pointer`'s message); an edit's kind doesn't fit the node (an index
-  into a struct); the value doesn't parse; the edit at index N failed.
+  into a struct); the edit at index N failed. The value that isn't one
+  RON value is 2244's `EditError::NotAValue` already, and 2244's edits
+  already end new lines as the text's first line does.
 - **One contract operation, `patch`** (`crates/cli/src/contract/patch.rs`,
   `Op::Patch`, name `patch`): `shuyi patch <file> --ops <json or
   @file.json> [--base <hash>] [--dry-run] [--print] [--json]`.
@@ -167,8 +169,9 @@ None.
     `with_game` runs it, as `import`. Without a game tool program it
     uses `Importers::standard()` with `import`'s limit line.
   - The MCP tool `patch` takes the same input; `ops` is a JSON list.
-  - The contract's `VERSION` goes up by one, with `patch.input.json`,
-    `patch.output.json` and the fingerprint in `schemas/versions.json`.
+  - `patch.input.json`, `patch.output.json` and the fingerprint in
+    `schemas/versions.json`. A new operation breaks no client, so the
+    contract's `VERSION` stays (ADR-0150).
 - **`.map` and `.dlg` files.** Their text isn't one RON value, so a
   patch to one edits the value its format reads, not the text. The ops'
   pointers address that value's serde tree (ADR-0084 §5): a `GridMap`
@@ -196,6 +199,10 @@ None.
   `#[non_exhaustive]` enum. No game PR has to follow this one.
 
 **Out (do not do):**
+- scene overrides (2294). **Either order with 2294:** if 2294 is done,
+  move its pointer application into this operation's code and have it
+  call that; if not, nothing to do (2294 applies its overrides through
+  this operation).
 - A `.map` or `.dlg` patch when 2273 isn't done (see the either-order
   bullet).
 - The editor's undo stack, watching the files it has open and

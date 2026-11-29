@@ -61,15 +61,18 @@ game's tool program with `cargo run … mcp-host` (`Cargo::launch` in
    seeding still rebuilds every workspace crate with its own paths
    (2078's study). The handshake waits on the build either way.
 
-There is a fourth, smaller piece. 3412 plans a docs-and-API search corpus
-embedded in the `shuyi` binary, and its **Out** leaves "reading the
+There is a fourth, smaller piece. 3412 embeds a docs search corpus in
+the `shuyi` binary, and its **Out** leaves "reading the
 corpus from disk in a debug build instead of the embedded copy" to this
 ticket. The server already embeds the template, the skill pack and the
 targets through `shuyi_embed::Table` (`crates/cli/build.rs`), so an
 edit to a skill in the engine repository reaches the server only after
 a rebuild and a reconnect.
 
-Related: 2905 (research: code hot reload by patching, or a rebuild that
+Related: 3436 (done: on 2026-07-28, to a client with MCP tasks, the
+long tools, `start`'s build among them, answer a task the client polls,
+so a `tools/call` no longer waits on a cold build; 3440, done, made a
+forwarded call one too; the server's own first contact stays this ticket's), 2905 (research: code hot reload by patching, or a rebuild that
 replays to the same moment), 2269 (BasicGame reloads its own files under
 `run --watch`), 2270 (a `disk-files` development build that embeds
 nothing), 3415 (build failures as structured diagnostics). From the
@@ -171,12 +174,12 @@ None.
   staleness fingerprint, and the launcher that answers before the build.
   It amends ADR-0031 (the host reads embedded files only) and ADR-0035
   (who answers `initialize`).
-- **Either order with 2269:** if 2269 is done, `BasicGame`'s
-  `basic_reload` module reloads text, palette, keymap, maps and dialogue
-  in a session too: add a test that a text edit shows in the next
-  `step`'s frame. If not, nothing to do (a `BasicTools` session then
-  reloads pictures only, and the "no module took it" limit says so for
-  the rest; 2269 adds the test when it lands).
+- **From 2269 (done):** `BasicGame::game` installs the
+  `basic_reload` module (`shuyi_ui::basic::BasicReload`) with debug
+  tools on, which reloads the text, palette, keymap and the game's own
+  part (a map, dialogue) in a session too, a new own part starting the
+  game over at its first screen (ADR-0164): add a test that a text edit
+  shows in the next `step`'s frame and is listed in its `reloads`.
 - **Either order with 2270:** if 2270 is done, a game built with
   `disk-files` already reads its files layer from disk, so lay no second
   disk overlay for it on the headless path; read that layer for reloads
@@ -186,10 +189,24 @@ None.
 - **The search corpus from disk.** 3412 embeds the Learn pages, the
   book's snippets and the examples for its `docs` index. Reading that
   corpus from disk in a debug build is this ticket's, as step 6 reads
-  the other embedded tables. **Either order with 3412:** if 3412 is
-  done, read its corpus tables through step 6's helper, with a test that
-  an edited Learn page is found without a rebuild. If not, nothing to do
-  (3412 reads its corpus through step 6's helper when it lands).
+  the other embedded tables. **From 3412 (done):** read its corpus
+  tables (`learn`, `snippets`, `tutorial` and `examples` in
+  `crates/cli/build.rs`, read as `LEARN`, `SNIPPETS`, `TUTORIAL` and
+  `EXAMPLES` in `crates/cli/src/contract/docs/corpus.rs`) through step
+  6's helper, with a test that an edited Learn page is found without a
+  rebuild. The index is built once per process (`Index::embedded`, a
+  `OnceLock` in `docs/index.rs`): from disk it is built again when a
+  file changes, or per call.
+
+- **What changed, as text.**
+  - Each changed data file in `step`'s answer carries `diff`: a unified diff of the bytes the
+    session last loaded against the bytes on disk.
+  - It holds at most 40 lines, then `… N more lines`. A binary file gets its old and new
+    length instead.
+  - So an agent sees what a person, or another agent, changed in `files/` since its last
+    look, not only that something changed. Wanaka keeps its agent in step with a person's
+    edits; VibeGame detects edits that conflict.
+  - The session keeps each file's last loaded bytes for this.
 
 **Out (do not do):**
 - Rebuilding and replaying the session to the same moment after a code
@@ -340,6 +357,9 @@ staleness and the embedded tables read from disk).
 - [ ] From a fresh worktree with no `target/`, Claude Code connects to
       `shuyi` without `CONNECTION_CLOSED` (checked by hand once on Nick's
       Windows machine, the time to `initialize` in the completion notes).
+- [ ] A test changes one line of `files/en.ron` between two `step`s, and the second answer's
+  change for that file has a `diff` holding the old and new line; a 200-line change is cut
+  at 40 lines with `… N more lines`.
 - [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
 - [ ] All gates in the `run-gates` skill pass.
 

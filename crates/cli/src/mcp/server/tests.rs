@@ -121,6 +121,43 @@ fn it_speaks_json_rpc() {
 }
 
 #[test]
+fn docs_is_a_tool_that_answers_as_the_cli_does() {
+    let dir = scratch("docs", GAME);
+    let game = Fake::default();
+    let mut server = Server::new(dir.clone(), Box::new(InProcess::new(&game)));
+    let init = handled(
+        &mut server,
+        &json!({ "jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {} }),
+    );
+    assert!(
+        init["result"]["instructions"]
+            .as_str()
+            .unwrap()
+            .contains("call `docs`")
+    );
+    let tools = handled(
+        &mut server,
+        &json!({ "jsonrpc": "2.0", "id": 2, "method": "tools/list" }),
+    );
+    let docs = tools["result"]["tools"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|t| t["name"] == "docs")
+        .unwrap();
+    assert!(docs["inputSchema"]["properties"]["project"].is_null());
+    let result = called(&mut server, "docs", &json!({ "query": "play a sound" }));
+    assert_eq!(result["isError"], false);
+    let input = crate::contract::docs::DocsInput::new("play a sound");
+    let cli: Value = serde_json::from_str(&crate::contract::docs::docs(&input).to_json()).unwrap();
+    assert_eq!(result["structuredContent"], cli);
+    let empty = called(&mut server, "docs", &json!({ "query": "" }));
+    assert_eq!(empty["isError"], true);
+    assert_eq!(empty["structuredContent"]["code"], "SH0001");
+    fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
 fn a_session_runs_from_start_to_stop() {
     let dir = scratch("session", GAME);
     let game = Fake::default();
@@ -495,12 +532,15 @@ struct Asked {
 /// Workspaces by folder (the longest that a folder is in), and forwarded
 /// servers that list `tools`, answer every call (a `start` of
 /// `"fail"` not ok), or stop while `fail` is set, and are ready once
-/// `ready` is.
+/// `ready` is. A call sent without waiting is answered once `answers`
+/// is set, and `dropped` counts the servers dropped (a cancel's stop).
 struct Workspaces {
     of: Vec<(PathBuf, PathBuf)>,
     tools: Vec<Value>,
     fail: Rc<Cell<bool>>,
     ready: Rc<Cell<bool>>,
+    answers: Rc<Cell<bool>>,
+    dropped: Rc<Cell<u32>>,
     asked: Rc<Asked>,
 }
 
@@ -514,6 +554,8 @@ impl Workspaces {
             tools: tools(),
             fail: Rc::default(),
             ready: Rc::new(Cell::new(true)),
+            answers: Rc::new(Cell::new(true)),
+            dropped: Rc::default(),
             asked: Rc::default(),
         }
     }
@@ -538,18 +580,46 @@ impl<'a> Forwarding<'a> for Workspaces {
             tools: self.tools.clone(),
             fail: Rc::clone(&self.fail),
             ready: Rc::clone(&self.ready),
+            answers: Rc::clone(&self.answers),
+            dropped: Rc::clone(&self.dropped),
             asked: Rc::clone(&self.asked),
+            sent: None,
         })
     }
 }
 
-/// A fake forwarded server, run in `root`.
+/// A fake forwarded server, run in `root`, with the call it was sent
+/// without waiting.
 struct Forwarded {
     root: PathBuf,
     tools: Vec<Value>,
     fail: Rc<Cell<bool>>,
     ready: Rc<Cell<bool>>,
+    answers: Rc<Cell<bool>>,
+    dropped: Rc<Cell<u32>>,
     asked: Rc<Asked>,
+    sent: Option<(u64, Value)>,
+}
+
+impl Forwarded {
+    /// Its result for the tool call of `params`: `ok` but for a `start`
+    /// of `"fail"`.
+    fn called(&self, params: &Value) -> Value {
+        let name = params["name"].as_str().unwrap().to_owned();
+        self.asked
+            .called
+            .borrow_mut()
+            .push((name.clone(), params["arguments"].clone()));
+        let ok = !(name == "start" && params["arguments"]["start"] == "fail");
+        let answer = json!({ "ok": ok, "op": name, "by": "forwarded", "limits": [] });
+        tool_result(&answer, None)
+    }
+}
+
+impl Drop for Forwarded {
+    fn drop(&mut self) {
+        self.dropped.set(self.dropped.get() + 1);
+    }
 }
 
 /// Why a fake forwarded server that fails answers nothing.
@@ -574,19 +644,32 @@ impl Forward for Forwarded {
                 self.asked.listed.borrow_mut().push(self.root.clone());
                 json!({ "tools": self.tools })
             }
-            "tools/call" => {
-                let name = params["name"].as_str().unwrap().to_owned();
-                self.asked
-                    .called
-                    .borrow_mut()
-                    .push((name.clone(), params["arguments"].clone()));
-                let ok = !(name == "start" && params["arguments"]["start"] == "fail");
-                let answer = json!({ "ok": ok, "op": name, "by": "forwarded", "limits": [] });
-                tool_result(&answer, None)
-            }
+            "tools/call" => self.called(params),
             _ => panic!("{method}"),
         };
         Ok(json!({ "jsonrpc": "2.0", "id": 99, "result": result }))
+    }
+
+    fn send(&mut self, method: &str, params: &Value) -> Result<Option<u64>, String> {
+        assert_eq!(method, "tools/call");
+        if self.fail.get() {
+            return Err(DIDNT_BUILD.to_owned());
+        }
+        let id = 7;
+        self.sent = Some((id, self.called(params)));
+        Ok(Some(id))
+    }
+
+    fn response(&mut self, id: u64) -> Option<Result<Value, String>> {
+        if self.fail.get() {
+            return Some(Err(DIDNT_BUILD.to_owned()));
+        }
+        if !self.answers.get() {
+            return None;
+        }
+        let (sent, result) = self.sent.take()?;
+        assert_eq!(sent, id);
+        Some(Ok(json!({ "jsonrpc": "2.0", "id": id, "result": result })))
     }
 }
 
@@ -687,6 +770,50 @@ fn a_relative_project_is_from_the_first_root() {
     fs::remove_dir_all(&root).unwrap();
 }
 
+#[test]
+fn new_with_questions_lists_them_from_the_roots_answers_and_writes_nothing() {
+    let cwd = scratch("questions-cwd", "()");
+    let root = scratch("questions-root", "()");
+    fs::write(
+        root.join("picked.ron"),
+        r#"{ "perspective": ["top-down-grid"] }"#,
+    )
+    .unwrap();
+    let game = Fake::default();
+    let mut server = Server::new(cwd.clone(), Box::new(InProcess::new(&game)));
+    initialized(&mut server, true);
+    rooted(&mut server, &root);
+    let before = |dir: &Path| fs::read_dir(dir).unwrap().count();
+    let (in_cwd, in_root) = (before(&cwd), before(&root));
+    let result = called(
+        &mut server,
+        "new",
+        &json!({ "dir": "moon", "answers": "picked.ron", "questions": true }),
+    );
+    assert_eq!(result["isError"], false, "{result}");
+    let questions = result["structuredContent"]["result"]["questions"]
+        .as_array()
+        .unwrap();
+    let perspective = questions.iter().find(|q| q["id"] == "perspective").unwrap();
+    // The answers file read from the root, not the server's folder.
+    assert_eq!(perspective["default"], json!(["top-down-grid"]));
+    // Through MCP, which makes no repository: `github` at no.
+    let github = questions.iter().find(|q| q["id"] == "github").unwrap();
+    assert_eq!(github["default"], json!(["no"]));
+    assert_eq!((before(&cwd), before(&root)), (in_cwd, in_root));
+    assert!(!root.join("moon").exists());
+    // Without `questions`, the same answers make the game there.
+    let result = called(
+        &mut server,
+        "new",
+        &json!({ "dir": "moon", "answers": "picked.ron", "template": "blank" }),
+    );
+    assert_eq!(result["isError"], false, "{result}");
+    assert!(root.join("moon/shuyi.ron").is_file());
+    fs::remove_dir_all(&cwd).unwrap();
+    fs::remove_dir_all(&root).unwrap();
+}
+
 /// A server in `own` whose client's root is `root`, forwarding with
 /// `workspaces`, and what it wrote at the roots' answer.
 fn forwarding<'a>(
@@ -747,11 +874,23 @@ fn a_call_in_another_workspace_is_answered_by_its_own_server() {
     assert_eq!(Path::new(last().1["project"].as_str().unwrap()), theirs);
     called(&mut server, "explain", &json!({ "code": "SH0002" }));
     assert_eq!(last(), ("explain".to_owned(), json!({ "code": "SH0002" })));
-    called(&mut server, "new", &json!({ "dir": "fresh" }));
+    called(
+        &mut server,
+        "new",
+        &json!({ "dir": "fresh", "answers": "picked.ron", "questions": true }),
+    );
+    let (_, arguments) = last();
     assert_eq!(
-        Path::new(last().1["dir"].as_str().unwrap()),
+        Path::new(arguments["dir"].as_str().unwrap()),
         theirs.join("fresh")
     );
+    // Its answers file too, which the other server would read from its
+    // own folder.
+    assert_eq!(
+        Path::new(arguments["answers"].as_str().unwrap()),
+        theirs.join("picked.ron")
+    );
+    assert_eq!(arguments["questions"], true);
     // One server for the workspace.
     assert_eq!(asked.spawned.borrow().len(), 1);
 
@@ -1087,3 +1226,301 @@ fn a_restart_keeps_the_session_that_runs_and_the_list_the_server_follows() {
     fs::remove_dir_all(&own).unwrap();
     fs::remove_dir_all(&theirs).unwrap();
 }
+
+/// A 2026-07-28 request `method` under `id`: `params` with the `_meta`
+/// that names the version and the client's `capabilities`.
+fn of_2026(id: &str, method: &str, params: Value, capabilities: &Value) -> Value {
+    let mut params = params;
+    params["_meta"] = json!({
+        "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+        "io.modelcontextprotocol/clientCapabilities": capabilities,
+        "io.modelcontextprotocol/clientInfo": { "name": "test", "version": "1" },
+    });
+    json!({ "jsonrpc": "2.0", "id": id, "method": method, "params": params })
+}
+
+/// The `serverInfo` in `result`'s `_meta`.
+fn server_info_of(result: &Value) -> &Value {
+    &result["_meta"]["io.modelcontextprotocol/serverInfo"]
+}
+
+#[test]
+fn server_discover_answers_on_2026_07_28_and_initialize_stays_the_old_protocol() {
+    let dir = scratch("discover", GAME);
+    let game = Fake::default();
+    let mut server = Server::new(dir.clone(), Box::new(InProcess::new(&game)));
+    let found = handled(
+        &mut server,
+        &of_2026("d", "server/discover", json!({}), &json!({})),
+    );
+    assert_eq!(found["id"], "d");
+    let result = &found["result"];
+    assert_eq!(result["resultType"], "complete");
+    assert_eq!(result["supportedVersions"], json!(["2026-07-28"]));
+    assert_eq!(result["capabilities"]["tools"]["listChanged"], true);
+    assert!(result["instructions"].as_str().unwrap().contains("`start`"));
+    assert_eq!(
+        (result["ttlMs"].as_u64(), result["cacheScope"].as_str()),
+        (Some(3_600_000), Some("public"))
+    );
+    assert_eq!(server_info_of(result)["name"], "shuyi");
+    // `initialize` is the old protocol's, whatever its `_meta` says.
+    let init = handled(
+        &mut server,
+        &of_2026(
+            "i",
+            "initialize",
+            json!({ "protocolVersion": "2025-11-25" }),
+            &json!({}),
+        ),
+    );
+    assert_eq!(init["result"]["protocolVersion"], "2025-11-25");
+    assert!(init["result"]["resultType"].is_null(), "{init}");
+    // Without a version in `_meta`, the old protocol: no such method. And
+    // on 2026-07-28 `ping` is gone.
+    for asked in [
+        json!({ "jsonrpc": "2.0", "id": 1, "method": "server/discover" }),
+        of_2026("p", "ping", json!({}), &json!({})),
+    ] {
+        assert_eq!(handled(&mut server, &asked)["error"]["code"], -32_601);
+    }
+    fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn an_unknown_version_in_meta_is_unsupported() {
+    let dir = scratch("unsupported", GAME);
+    let game = Fake::default();
+    let mut server = Server::new(dir.clone(), Box::new(InProcess::new(&game)));
+    for (version, requested) in [(json!("2025-11-25"), "2025-11-25"), (json!(3), "3")] {
+        let mut asked = of_2026("u", "tools/list", json!({}), &json!({}));
+        asked["params"]["_meta"]["io.modelcontextprotocol/protocolVersion"] = version;
+        let refused = handled(&mut server, &asked);
+        assert_eq!(refused["error"]["code"], -32_022, "{refused}");
+        assert_eq!(
+            refused["error"]["data"],
+            json!({ "supported": ["2026-07-28"], "requested": requested })
+        );
+    }
+    fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn the_tools_answer_alike_on_both_protocols() {
+    let dir = scratch("both", GAME);
+    let game = Fake::default();
+    let mut server = Server::new(dir.clone(), Box::new(InProcess::new(&game)));
+    let old = handled(
+        &mut server,
+        &json!({ "jsonrpc": "2.0", "id": 1, "method": "tools/list" }),
+    );
+    let list = || of_2026("l", "tools/list", json!({}), &json!({}));
+    let new = handled(&mut server, &list());
+    let result = &new["result"];
+    assert_eq!(result["tools"], old["result"]["tools"]);
+    assert_eq!(
+        (
+            result["resultType"].as_str(),
+            result["ttlMs"].as_u64(),
+            result["cacheScope"].as_str()
+        ),
+        (Some("complete"), Some(3_600_000), Some("public"))
+    );
+    assert_eq!(server_info_of(result)["name"], "shuyi");
+    assert_eq!(handled(&mut server, &list()), new, "the same order");
+
+    let explain = json!({ "name": "explain", "arguments": { "code": "SH0002" } });
+    let old = called(&mut server, "explain", &explain["arguments"]);
+    let new = handled(
+        &mut server,
+        &of_2026("c", "tools/call", explain, &json!({})),
+    );
+    let result = &new["result"];
+    assert_eq!(result["structuredContent"], old["structuredContent"]);
+    assert_eq!(result["resultType"], "complete");
+    assert_eq!(server_info_of(result)["version"], env!("CARGO_PKG_VERSION"));
+    assert!(
+        old["resultType"].is_null() && old["_meta"].is_null(),
+        "{old}"
+    );
+    // An error is a JSON-RPC error on both, with no result type.
+    let fly = of_2026("f", "tools/call", json!({ "name": "fly" }), &json!({}));
+    let unknown = handled(&mut server, &fly);
+    assert_eq!(unknown["error"]["code"], -32_602);
+    assert!(unknown["result"].is_null(), "{unknown}");
+
+    // A server that follows its session's folder lists what may change.
+    let mut server = Server::new(dir.clone(), Box::new(InProcess::new(&game)))
+        .forwarding(Box::new(Workspaces::new(&[(&dir, "own")])));
+    let result = handled(&mut server, &list())["result"].clone();
+    assert_eq!(
+        (result["ttlMs"].as_u64(), result["cacheScope"].as_str()),
+        (Some(0), Some("private"))
+    );
+    fs::remove_dir_all(&dir).unwrap();
+}
+
+/// A 2026-07-28 client's `inputResponses`: its `roots/list` result with
+/// `folder` as its root.
+fn roots_answer(folder: &Path) -> Value {
+    let path = folder.display().to_string().replace('\\', "/");
+    let uri = if path.starts_with('/') {
+        format!("file://{path}")
+    } else {
+        format!("file:///{path}")
+    };
+    json!({ ROOTS: { "roots": [{ "uri": uri.replace(' ', "%20") }] } })
+}
+
+#[test]
+fn on_2026_07_28_a_client_with_roots_is_asked_for_them_once() {
+    let cwd = scratch("mrtr-cwd", "()");
+    let root = scratch("mrtr-root", "()");
+    let spaced = root.join("a game");
+    fs::create_dir_all(&spaced).unwrap();
+    fs::write(spaced.join("shuyi.ron"), GAME).unwrap();
+    let game = Fake::default();
+    let roots = json!({ "roots": {} });
+    let start = json!({ "name": "start", "arguments": { "project": "a game" } });
+    let code = |answered: &Value| answered["result"]["structuredContent"]["code"].clone();
+
+    // A client with no roots is answered at once, from the server's
+    // folder, whose project has no game.
+    let mut server = Server::new(cwd.clone(), Box::new(InProcess::new(&game)));
+    let answered = handled(
+        &mut server,
+        &of_2026("s", "tools/call", start.clone(), &json!({})),
+    );
+    assert_eq!(code(&answered), "SH1002", "{answered}");
+
+    // One with roots is asked on its first call.
+    let mut server = Server::new(cwd.clone(), Box::new(InProcess::new(&game)));
+    let asked = handled(
+        &mut server,
+        &of_2026("s1", "tools/call", start.clone(), &roots),
+    );
+    assert_eq!(asked["id"], "s1");
+    let result = &asked["result"];
+    assert_eq!(result["resultType"], "input_required");
+    assert_eq!(
+        result["inputRequests"],
+        json!({ ROOTS: { "method": "roots/list" } })
+    );
+    assert_eq!(server_info_of(result)["name"], "shuyi");
+    assert!(result["ttlMs"].is_null(), "no caching hints: {result}");
+    assert!(!server.has_game(), "nothing ran");
+    // The retry carries them, and is answered from the first root.
+    let mut retry = start.clone();
+    retry["inputResponses"] = roots_answer(&root);
+    let answered = handled(&mut server, &of_2026("s2", "tools/call", retry, &roots));
+    assert_eq!(answered["result"]["resultType"], "complete");
+    assert_eq!(answered["result"]["isError"], false, "{answered}");
+    assert_eq!(server.folder(), root.as_path());
+    // Not asked again.
+    let stop = json!({ "name": "stop", "arguments": {} });
+    let answered = handled(&mut server, &of_2026("s3", "tools/call", stop, &roots));
+    assert_eq!(answered["result"]["isError"], false, "{answered}");
+
+    // A retry without them is answered from the server's folder.
+    let mut server = Server::new(cwd.clone(), Box::new(InProcess::new(&game)));
+    handled(
+        &mut server,
+        &of_2026("a", "tools/call", start.clone(), &roots),
+    );
+    let answered = handled(&mut server, &of_2026("b", "tools/call", start, &roots));
+    assert_eq!(code(&answered), "SH1002", "{answered}");
+    assert_eq!(server.folder(), cwd.as_path());
+    fs::remove_dir_all(&cwd).unwrap();
+    fs::remove_dir_all(&root).unwrap();
+}
+
+#[test]
+fn a_subscription_hears_the_tool_list_follow_the_folder() {
+    let own = scratch("listen-own", GAME);
+    let theirs = scratch("listen-theirs", GAME);
+    let game = Fake::default();
+    let mut workspaces = Workspaces::new(&[(&own, "own"), (&theirs, "theirs")]);
+    let fly = json!({ "name": "fly", "description": "Fly.", "inputSchema": { "type": "object" } });
+    workspaces.tools.push(fly.clone());
+    workspaces.ready.set(false);
+    let ready = Rc::clone(&workspaces.ready);
+    let mut server =
+        Server::new(own.clone(), Box::new(InProcess::new(&game))).forwarding(Box::new(workspaces));
+    let roots = json!({ "roots": {} });
+    let subscription = "io.modelcontextprotocol/subscriptionId";
+
+    // A subscription lasts: no response, its acknowledgment first, with
+    // what the server agreed to.
+    let wants =
+        json!({ "notifications": { "toolsListChanged": true, "promptsListChanged": true } });
+    let listen = of_2026("listen-1", "subscriptions/listen", wants, &json!({}));
+    assert_eq!(
+        messages(&server.handle(&listen.to_string())),
+        [
+            json!({ "jsonrpc": "2.0", "method": "notifications/subscriptions/acknowledged",
+                 "params": { "_meta": { subscription: "listen-1" },
+                             "notifications": { "toolsListChanged": true } } })
+        ]
+    );
+    let other = of_2026("listen-2", "subscriptions/listen", json!({}), &json!({}));
+    let got = messages(&server.handle(&other.to_string()));
+    assert_eq!(got[0]["params"]["notifications"], json!({}));
+
+    // The session's folder is another workspace's: its server starts at
+    // the roots' answer, and while it builds, nothing is said.
+    let explain = json!({ "name": "explain", "arguments": {} });
+    handled(
+        &mut server,
+        &of_2026("e1", "tools/call", explain.clone(), &roots),
+    );
+    let mut retry = explain.clone();
+    retry["inputResponses"] = roots_answer(&theirs);
+    let answered = handled(&mut server, &of_2026("e2", "tools/call", retry, &roots));
+    assert_eq!(answered["result"]["structuredContent"]["by"], "forwarded");
+    assert_eq!(answered["result"]["resultType"], "complete", "{answered}");
+    assert_eq!(server_info_of(&answered["result"])["name"], "shuyi");
+    // Once it is ready, the subscription that wants it hears, and only it:
+    // the client said no `initialize`.
+    ready.set(true);
+    assert_eq!(
+        messages(&server.poll()),
+        [
+            json!({ "jsonrpc": "2.0", "method": "notifications/tools/list_changed",
+                 "params": { "_meta": { subscription: "listen-1" } } })
+        ]
+    );
+    let list = handled(
+        &mut server,
+        &of_2026("l", "tools/list", json!({}), &json!({})),
+    );
+    assert_eq!(
+        list["result"]["tools"].as_array().unwrap().last(),
+        Some(&fly)
+    );
+    // Its tool goes to it, answered as 2026-07-28.
+    let flown = handled(
+        &mut server,
+        &of_2026("f", "tools/call", json!({ "name": "fly" }), &json!({})),
+    );
+    assert_eq!(flown["result"]["structuredContent"]["op"], "fly");
+    assert_eq!(flown["result"]["resultType"], "complete");
+
+    // Cancelled, it hears nothing more: back in the server's own
+    // workspace, the list changes, and only the answer comes.
+    let cancel = json!({ "jsonrpc": "2.0", "method": "notifications/cancelled",
+                         "params": { "requestId": "listen-1" } });
+    assert_eq!(server.handle(&cancel.to_string()), Vec::<String>::new());
+    let mut back = explain;
+    back["inputResponses"] = roots_answer(&own);
+    let got = server.handle(&of_2026("e3", "tools/call", back, &roots).to_string());
+    assert_eq!(got.len(), 1, "{got:?}");
+    let list = handled(
+        &mut server,
+        &of_2026("l2", "tools/list", json!({}), &json!({})),
+    );
+    assert_eq!(list["result"]["tools"], json!(tools()));
+    fs::remove_dir_all(&own).unwrap();
+    fs::remove_dir_all(&theirs).unwrap();
+}
+
+mod tasks;

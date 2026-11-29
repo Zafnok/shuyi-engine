@@ -1,4 +1,4 @@
-//! The toy game's tick stage (ticket 2137): core's toy [`Dot`], stepped by
+//! The toy game's tick stage: core's toy [`Dot`], stepped by
 //! a [`TickDriver`] that records every step, drawn as an `@` (a pixel a
 //! cell, from the console's middle), each stop played as the sound
 //! [`STOP`]. Cancel opens the toy's [`Menu`] over it.
@@ -114,6 +114,15 @@ impl Screen<Toy> for DotStage {
 
     fn state_hash(&self) -> Option<StateHash> {
         Some(StateHash(self.dot.hash()))
+    }
+
+    /// The fixed steps run ([`TickDriver::steps`]) and where the dot is:
+    /// `step 12`, `dot 3,-1`.
+    fn debug_readout(&self, _: &ToyCtx) -> Vec<String> {
+        vec![
+            format!("step {}", self.driver.steps()),
+            format!("dot {},{}", self.dot.x, self.dot.y),
+        ]
     }
 
     fn as_any(&self) -> Option<&dyn Any> {

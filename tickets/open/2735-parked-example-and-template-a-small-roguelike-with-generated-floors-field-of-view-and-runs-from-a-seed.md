@@ -1,11 +1,12 @@
 ---
 id: "2735"
-title: "Parked: Example and template: a small roguelike with generated floors, field of view, and runs from a seed"
+title: "Example and template: a small roguelike with generated floors, field of view, and runs from a seed"
 type: feature
 milestone: "Engine: roguelikes"
+tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: blocked
+status: todo
 blocked_by: ["2118", "2119", "2120", "2114", "2116", "2003", "2511", "2501", "2004"]
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 2735 — Example and template: a small roguelike
 
-> **Parked** (Nick, 2026-10-20, choosing roguelikes as a kind of game the engine serves; Visions of Shuyi is "the first game I want to be launched with the engine"): like real-time strategy, visual novels and detective games, this waits until after Visions of Shuyi launches. Nobody starts it until Nick unparks it. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): genre packs moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 
@@ -164,7 +165,7 @@ None.
   - **A README** in hello-grid's form: how to run it, its layout, its
     targets, what each engine part does in it, four-way or eight-way,
     and the lines of its own code without tests and data (`cargo xtask
-    template-lines` if 2512 is done; counted, and said how, if not). The
+    template-lines`'s code count, 2512). The
     engine's `README.md` names the example beside hello-grid.
 - **Tests of the example** (`tests/it/`, as hello-grid's):
   - a Harness playthrough through actions only, from the title to
@@ -217,8 +218,8 @@ None.
   - a game made with it builds, and its test walks to the stairs. Add
     it to the `templates` job of `.github/workflows/ci.yml`, which makes
     a game and runs its gates;
-  - if 2502 is done, `shuyi new demo --kind roguelike` makes it. If not,
-    `shuyi new demo --set kind=roguelike` does, and 2502 adds the flag.
+  - **from 2502 (done):** `shuyi new demo --kind roguelike --no-input`
+    makes it; the guide and CI name `--kind`.
 - **The direction guide** `docs/guides/roguelike.md`, in full and in
   2004's order, linked from `docs/guides/README.md`:
   - which template starts it (the part above);
@@ -243,9 +244,10 @@ None.
   `skills` job runs the example.
 - **The catalog:** set `shuyi-procgen`'s row in `docs/modules.md` and the
   `roguelike` answer in `docs/modules.ron` to ready.
-- **The eval:** if 2524 is done, add a roguelike task whose reference
-  solution is this example, graded through the contract. If not, add the
-  task to 2524's scope in this PR.
+- **The eval (from 2524, done):** add `evals/tasks/roguelike.ron` in
+  2524's format (`evals/README.md`), its reference
+  `Project("examples/roguelike")`, graded through the contract with
+  `cargo xtask eval-grade`. `cargo xtask eval-reference roguelike` passes and CI's `eval` job grades it (3421's `--all` grades every task with a reference).
 
 **Out (do not do):**
 - saving a run halfway: 2768's run save (parked), removed when the run

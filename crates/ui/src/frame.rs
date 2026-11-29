@@ -1,19 +1,21 @@
-//! The frame (game ADR-0003): the [`GlyphBuffer`] console every screen draws
+//! The frame: the [`GlyphBuffer`] console every screen draws
 //! into, [`ConsoleSpec`] cells big, with its pictures and rectangles
 //! ([`Item`]s, in [`Layer`]s) and its [`Backdrop`]; colors by name
 //! ([`Rgb`], [`Palette`]); the text form snapshot tests read
 //! ([`snapshot`]); fitting the console to a window ([`console`]), a shot
 //! to a backdrop ([`cinema`]) and a picture to an area ([`portrait`]);
-//! pictures a skin paints at run time ([`painted`], ADR-0078); the debug
+//! pictures a skin paints at run time ([`painted`], ADR-0078), and a sprite
+//! atlas's pages among them ([`atlas`]); the debug
 //! view's shapes ([`gizmo`], ADR-0085), drawn by the integer pixel rules
 //! of [`shape`]; and
 //! the one-bit renderer ([`onebit`]); with the `raster` feature, the
 //! software painter whose picture every backend must match
-//! ([`raster`]).
+//! ([`raster`]); with the `parts` feature, a part set's look painted
+//! into a painted picture (`parts`).
 //!
 //! The drawing helpers skins share ([`draw`]): [`GlyphBuffer::panel`] (a
 //! box with a title in its border), [`GlyphBuffer::meter`] (a bar that
-//! shows how full something is), [`GlyphBuffer::print_centred`] and
+//! shows how full something is), [`GlyphBuffer::print_centered`] and
 //! [`GlyphBuffer::print_cut`] (a line centred in a rectangle, or cut to a
 //! width), next to [`GlyphBuffer::print`], [`GlyphBuffer::fill_rect`] and
 //! [`GlyphBuffer::draw_box`].
@@ -21,6 +23,7 @@
 //! The game picks the console's size when it starts; nothing here knows
 //! it.
 
+pub mod atlas;
 pub mod cinema;
 pub mod color;
 pub mod console;
@@ -31,10 +34,13 @@ pub mod hit;
 pub mod key_cap;
 pub mod onebit;
 pub mod painted;
+#[cfg(feature = "parts")]
+pub mod parts;
 pub mod portrait;
 #[cfg(any(test, feature = "raster"))]
 pub mod raster;
 pub mod shape;
+pub mod slice;
 pub mod snapshot;
 
 pub use color::{ColorSet, EngineColor, Palette, Rgb};
@@ -44,7 +50,7 @@ pub use glyph_buffer::{
     Backdrop, BoxStyle, Cell, GlyphBuffer, GlyphStyle, Item, Layer, Overlay, Paint, PxRect, Rect,
     Sprite,
 };
-pub use hit::{Hit, WidgetKey};
+pub use hit::{Hit, WidgetKey, grid_cell, grid_item};
 pub use key_cap::{KeyCapStyle, KeyCaps};
 pub use painted::{Painted, PaintedId, PaintedKind, PaintedSprite, PaintedTable};
 

@@ -1,11 +1,12 @@
 ---
 id: "1123"
-title: "Parked: Aseprite and TexturePacker sheets imported into atlases and animation clips"
+title: "Aseprite and TexturePacker sheets imported into atlases and animation clips"
 type: feature
 milestone: "Engine: real time"
+tier: 2
 model: sonnet-5 / gpt-6.1-terra
 effort: high
-status: blocked
+status: todo
 blocked_by: ["2231"]
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 1123 — Aseprite and TexturePacker import
 
-> **Parked** (Nick, 2026-10-14: "document the parked (i.e. after MVP/parity) tickets for networking, styles for later"; 2026-10-20: "unless these real-time work tickets overlap with visions of shuyi they should be parked until visions of shuyi is complete"): after Visions of Shuyi launches, not only after the MVP (`docs/decisions.md`, 2026-10-20). Unparked early only if the game needs it: its ticket 0060 says the army walks around freely (then 1119–1125 become game work), or it asks for a piece of this through its `engine-change` skill, which is then split out and unparked alone. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): real-time core moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 
@@ -45,10 +46,15 @@ None.
   way. What an import needs that packing doesn't (a trimmed frame's
   offset and its size before trimming, as TexturePacker's
   `spriteSourceSize` and `sourceSize` give) is added here as optional
-  fields of an entry. **Either order with 2222:** if 2222 is done, add
-  those fields to its `Atlas`; if not, write `Atlas` in
-  `shuyi_assets::atlas` with the shape 2222's Scope names, and 2222
-  adds the packer to it.
+  fields of an entry. **From 2222 (done):** `Atlas` is in
+  `crates/assets/src/atlas.rs` (ADR-0157): add those fields to it, in
+  this crate since its fields are private. `Placed { page, rect }` is
+  the table's entry, with public fields and no `#[non_exhaustive]`: an
+  optional field on it is a break (a `Breaking:` line), or put the
+  import's fields beside it. An imported page has no free space to
+  insert into: give it a skyline that is full (`Page`'s private
+  `skyline`, one segment at the page's height), so `Atlas::insert`
+  starts a new page. Its binary form is the private `Form` there.
 - The clips stay 2231's (`AnimationClip<ImageRect>`, `AnimationSet`,
   `frame_at`): an importer fills a clip's frames with the rectangles of
   the atlas's entries.
@@ -122,9 +128,8 @@ in `frame_at`'s docs: nothing to do here.
 
 ## Implementation steps
 
-1. Read 2231's `anim` module and 2222's `atlas` module (if 2222 is
-   done), then add the import fields to `Atlas` (or write it, as Scope
-   says) and its RON form.
+1. Read 2231's `anim` module and 2222's `atlas` module, then add the
+   import fields to `Atlas` and its RON form.
 2. Write the two importers with fixture files and error tests.
 3. Do the `asefile` measurement.
 

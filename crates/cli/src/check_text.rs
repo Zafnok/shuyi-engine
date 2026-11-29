@@ -40,10 +40,9 @@ use std::fmt::Write as _;
 use std::fs;
 use std::path::Path;
 
-use crate::check_keys::{
-    Line, exempt_lines, files_under, has_ext, is_ident, is_test_file, lex, mark_item, relative,
-};
+use crate::check_keys::{files_under, has_ext, is_test_file, relative};
 use crate::project::CheckText;
+use crate::rust_lines::{Line, exempt_lines, is_ident, lex, mark_item};
 
 /// The comment that lets the next item (or its own line) through.
 pub const MARKER: &str = "check-text: not player text";
@@ -523,7 +522,7 @@ mod tests {
 fn draw(&self, ctx: &Ctx, buf: &mut GlyphBuffer) {
     buf.print(1, 2, \"Hello\", fg, bg);
     buf.print_fg(1, 3, \"again\", fg);
-    print_centred(buf, 4, &format!(\"Turn {n} of {max}\"), fg, bg);
+    print_centered(buf, 4, &format!(\"Turn {n} of {max}\"), fg, bg);
     let items = vec![MenuItem::new(\"Retry\"), MenuItem::disabled(\"quit\")];
     let item = MenuItem::new(label).with_suffix(\"(broken)\", UiColor::HpLow);
     let help = help_line(&[(Some(key), \"select\")]);
@@ -571,7 +570,7 @@ fn draw(&self, buf: &mut GlyphBuffer) {
     fn text_by_key_and_other_calls_do_not_count() {
         let source = "\
 fn draw(&self, ctx: &Ctx, buf: &mut GlyphBuffer) {
-    print_centred(buf, 4, ctx.text(\"title.new_game\"), fg, bg);
+    print_centered(buf, 4, ctx.text(\"title.new_game\"), fg, bg);
     buf.print(1, 2, &ctx.text_with(\"battle.turn\", &[(\"count\", &n)]), fg, bg);
     let label = ctx.text(\"title.quit\");
     ctx.audio.play_sound(\"menu_tick\");
@@ -839,6 +838,9 @@ mod tests {
         for sink in [
             "print",
             "print_fg",
+            "print_centered",
+            // The old name, deprecated (ADR-0170): a game's call of it is
+            // read as well.
             "print_centred",
             "draw_tip",
             "map_menu::draw_dialog_at",
@@ -846,6 +848,7 @@ mod tests {
             "help_line_styled",
             "push_plain",
             "print_styled",
+            "screens::print_centered_styled",
             "screens::print_centred_styled",
             "with_suffix",
             "MenuItem::new",

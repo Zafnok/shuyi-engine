@@ -63,11 +63,21 @@ cells of 8 × 16 pixels on the short path, `BASIC_CONSOLE`, and a game sets its 
 (sprites, tiles, a backdrop), each with a layer that says what it covers.
 
 A glyph skin paints cells: `fill_rect`, `draw_box`, `print` (which returns how many
-cells it used), `set`, and the prelude's `print_centred`. Colors come from the palette
+cells it used), `set`, and the prelude's `print_centered`. Colors come from the palette
 by name, never as numbers: `ctx.palette.engine(EngineColor::Text)` for the engine's own
 roles, and `ctx.palette.lookup(name)` for one of the game's, from `files/palette.ron`:
 
 {{ snippet(file="files/palette.ron", anchor="own", language="ron") }}
+
+A box with a title in its top border is a **panel**: `buf.panel(rect, &look, Some("Shop"))`
+clears the cells, draws the border and sets the title. Its `PanelLook` says how it
+looks. By default the border is box-drawing lines; `with_frame` draws it from a
+picture instead, cut in **nine slices** (its four corners kept, its edges and middle
+stretched or repeated, as every 2D engine's nine-patch does), and `with_plate` puts a
+picture behind the title. The frame may reach a few pixels past the panel
+(`PanelFrame::with_outset`), so a picture with wide corners keeps off the text: the
+text stays on its cells and the frame moves out. `buf.nine_slice` lays the same
+slices over any rectangle of pixels.
 
 {% newcomer(to="programming", topic="a hex color") %}
 A color like `#7ad07a` is three pairs of digits in base 16, for how much red, green and
@@ -115,7 +125,73 @@ A second skin of the same view (sprites in place of glyphs, a one-bit look for a
 handheld) is a second function, picked by a setting, and nothing else in the game
 changes. The grid kit's map (`shuyi::ui::grid`) works this way: a **scene** of the
 visible tiles, painted by a glyph skin or a sprite skin, with the game's units by a
-painter of its own. Hello, Grid shows both.
+painter of its own. Hello, Grid shows both. Here is the same view of its stage, the same
+turn, painted by the glyph skin and by the sprite skin, which its options switch between:
+
+<div class="figure-pair">
+
+{{ shot(example="hello-grid", name="stage", alt="Hello, Grid's stage in glyphs: walls drawn as shaded blocks, the floor as dots, the goal as square brackets in the top right, your piece as an at sign and the foe as an ampersand", caption="The glyph skin") }}
+
+{{ shot(example="hello-grid", name="tiles", alt="The same stage in tiles: each wall and floor cell a square picture from the tileset, the goal, your piece and the foe in the same cells as in glyphs", caption="The sprite skin") }}
+
+</div>
+
+The sprite skin paints the ground from a tileset's terrain tiles: a picture for each
+terrain, and layers over them (a shore round a pond, a bridge that turns to cross the
+water) whose pictures it picks from the tiles around, so a map names its terrain and no more.
+A game writes them in a `terrain-tiles` file, reads it with `TerrainTilesRon`, and makes
+the skin's tiles with `TerrainTilesDef::resolve` once its pictures and terrains are
+known. The formats page lists [what the file is checked
+for](https://github.com/Zafnok/shuyi-engine/blob/main/docs/formats.md#the-built-in-formats).
+
+A shore is 15 pictures, one for each way the four tiles round a point can be water or not.
+A game may draw them, or make them from the water's one tile with a tool it opts into:
+`shuyi-cli`'s `corners` feature, on in the game's tools. A recipe beside the tile,
+`water.corners.ron`, says which tile and where the sheet goes, with an optional wobble
+(a wavy edge from a seed) and rim (foam along it):
+
+```ron
+(
+    make: Generated(
+        tile: (image: "tiles/terrain.png", at: (24, 0), size: (24, 24)),
+        wobble: Some((strength: 30, cells: 4, seed: 7)),
+        rim: Some((colour: "#E8F4FF", width: 2, side: Outside)),
+    ),
+    out: "tiles/water-corners.png",
+)
+```
+
+`cargo shuyi corners files-src/water.corners.ron` writes the sheet, a PNG of 8 × 2 pictures
+that the game draws as it draws a drawn one. The corners sit round the point, so their edges
+come out rounded and meet without a seam. The tileset's corner layer names the sheet as an
+image of its own, `image: "tiles/water-corners.png"`, its 15 pictures the sheet's cells
+(`shuyi_assets::corners::sheet_layer` builds it in code), so nothing is pasted into the
+tileset's picture. A test keeps the sheet equal to its recipe:
+`shuyi_cli::corners::check`, which fails naming the file and the command that remakes it.
+The sheet is a plain picture, so a game can make it once, touch it up by hand and drop the
+recipe.
+
+A shore drawn by hand needs only 5 of the 15: one corner of water, two side by side, two
+across, three, and all four. The other 10 are their quarter turns. A recipe of
+`make: Rotated(image: "tiles/shore.png", size: (16, 16), pieces: [(0, 0), (16, 0), (32, 0),
+(48, 0), (64, 0)])` names the 5 square pieces in that order, and the same command turns
+them into the sheet (`shuyi_assets::corners::rotated` in code). The turns are baked into the
+sheet, so the painter draws it as any other.
+
+A few things no terrain says, a lamp at a gate or a signpost at a crossing, a map
+places by hand in its file's `look`:
+`look: (props: { (19, 5): "lamp" })`. The tileset's look says what each name is drawn as
+(`Look::props`); a `terrain-tiles` file writes it in the look's own `props`, a cell of the
+image and a size in pixels: `props: { "lamp": (at: (4, 0), size: (16, 32)) }`. The sprite
+skin stands it on its tile, so a picture taller than a tile reaches up over the one
+above. They are only a look: the rules never see them, and the glyph skin draws none.
+
+A person's faces in a talk, or a card's front and back, are a **picture set**: a file for
+each id that names its pictures, `( id: "ana", pictures: { "happy": "ana/smile.png" } )`,
+read with `PictureSetRon`. The game gives the format the names every set must have and the
+largest a picture may be (`PictureRules`), and makes the set it draws from with
+`PictureSetDef::resolve` once its images are known. Whether an id has a picture of a name,
+which a dialogue check asks of each expression a script shows, is `name_problem`.
 
 ## A picture the skin paints
 
@@ -129,7 +205,7 @@ it in the frame like any other:
 {{ snippet(file="src/frame.rs", anchor="plasma") }}
 
 The frame keeps its pictures from one frame to the next, by name. Each
-has a **revision**, a count that goes up whenever its pixels are written,
+has a *revision*, a count that goes up whenever its pixels are written,
 and the window sends a picture to the graphics card again only when its
 revision moved. `update` puts the picture in only if it differs from the
 one already there, so a plasma painted afresh at every frame costs
@@ -153,6 +229,33 @@ pattern of black and white dots as it's drawn. The test reads the
 picture's revision, not its pixels:
 
 {{ snippet(file="src/frame.rs", anchor="test_plasma") }}
+
+A **sprite atlas** is many small pictures packed onto a few big ones, its
+*pages*, so the graphics card holds one picture for many sprites. A file
+`atlas.ron` beside your sprites packs every picture of their folder as the
+game loads (`(from: "sprites/", page_size: 1024, padding: 1)`). Its pages
+go in the frame as painted pictures with `shuyi::ui::frame::atlas::show`,
+and `atlas::sprite` places one of its sprites. A picture made while the
+game runs (a player's avatar) goes in with `atlas::insert`: it finds free
+space on a page, or starts a new one, and only that page is sent to the
+graphics card again.
+
+A game with many made-up people (a town's villagers, a dungeon's monsters
+in colour variants) can make each one's picture from **parts** instead of
+drawing each: heads, eyes, hair and hats drawn once in grey, where each
+grey that matters is a *key* (this grey is skin, that one hair). It's
+something a game turns on, the `parts` feature of `shuyi-ui`, and a
+**part set** file says the slots in drawing order, the keys, the colours
+each key may take, the parts and the *kinds* (a people, a species) that
+roll them; a kind with a `base` changes only what it names. The rules
+keep a person's seed and kind, never their picture. The skin works the
+look out from them, `set.appearance(kind, seed, worn)`, and paints it
+into a `Painted` picture of the set's size with `frame::parts::paint`,
+again only when the person changes. The same seed always gives the same
+face, on every machine, and each slot rolls on its own, so a mod that
+adds earrings leaves every other face of a saved game as it was. The
+formats page has [the whole
+file](https://github.com/Zafnok/shuyi-engine/blob/main/docs/formats.md#part-sets-the-parts-feature).
 
 ## Why tests read the view
 
@@ -190,8 +293,8 @@ look in a test.
 ## Things that move
 
 A sprout that pops up, a menu that slides in, a title that bobs: the skin shows a change
-over time, and the rules never wait for it. The engine draws such a motion from **the
-time alone**. A **tween** is a value going from one end to another over a time, along an
+over time, and the rules never wait for it. The engine draws such a motion from *the
+time alone*. A **tween** is a value going from one end to another over a time, along an
 **ease curve** that says how it speeds up and slows down, and its value at a moment is
 worked out from how long it has run. Nothing steps it along from the frame before, so
 it looks the same at any frame rate, and a test can ask for any moment:
@@ -260,6 +363,23 @@ reads a view, never their pixels:
 
 To see the same as a picture, `cargo shuyi frame-png out.png --debug plots` turns the
 channels on from the first frame (`--debug all` turns on every one).
+
+### Stopping on the frame that goes wrong
+
+A debug build can also pause the game, step it one update at a time and slow it down.
+Give two of your actions the engine's `UiAction::DebugPause` and `UiAction::DebugStep`
+in your action set's `ui`, like your Debug action, and give them keys in `keymap.ron`
+(they are keyboard only, and no player can rebind them). The pause key stops every screen
+of the game: nothing updates, and the keys pressed are dropped, but the debug menu still
+opens and works. Each press of the step key runs one update with the keys pressed with
+it, as one frame at 60 a second, so a game stepped through ends where it would have
+played straight. The debug menu's **Debug view** sets slow motion: one update in 2, 4 or
+8 frames, every key pressed in between kept for the next.
+
+The **readout** channel prints a few lines about the top screen in the top-left corner,
+`paused` first while the game is paused. A screen writes them in `debug_readout`, another
+method of `Screen` that gives none unless you write it: `turn 3, cursor 4,7` for a grid
+game, `on ground, vx 1.5` for a platformer. Like `debug_draw`, it only reads the screen.
 
 ## When it goes wrong
 

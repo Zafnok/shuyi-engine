@@ -110,9 +110,9 @@ None.
     standard format with no row; its test
     `the_golden_guard_fails_on_a_format_of_a_covered_kind_with_no_row`
     keeps passing.
-  - **Either order with 2020:** both add a method to the private `Kind`
-    trait. If 2020 is done, put this one beside its fuzz method. If not,
-    2020 puts its method beside this one.
+  - **From 2020 (done):** the private `Kind` trait has its fuzz method,
+    `walk`, and `Formats` a crate-private `kind_ids()` the fuzz module's
+    test reads: put this one beside them, and let `kind_ids()` read it.
 - **`shuyi_assets::format::TextSchema`**, behind a new feature
   `schema = ["std", "dep:schemars"]`:
 
@@ -216,9 +216,9 @@ None.
   - The contract: `Op::Kinds` in `crates/cli/src/contract.rs`
     (`Op::ALL`, `name`, the schema pair in `schemas()`),
     `kinds.input.json` and `kinds.output.json` under
-    `crates/cli/schemas/`, `contract::VERSION` raised by one from
-    whatever it is when this lands, and its line in `versions.json`
-    (`docs/contract.md`, *The schemas*).
+    `crates/cli/schemas/`, and their line in `versions.json`
+    (`docs/contract.md`, *The schemas*). A new operation breaks no
+    client, so `contract::VERSION` stays (ADR-0150).
   - The usage text in `crates/cli/src/lib.rs` (beside `import`, line
     56) gets a `kinds` line. `docs/contract.md` gets a `kinds` row in
     *The operations*, and its *What a game gives* table's `importers`
@@ -295,10 +295,10 @@ to a follow-up ticket (`write-ticket`), After MVP, and the PR says so.
    `crates/assets/src/ron.rs`, `crates/cli/src/contract/import.rs`,
    `contract.rs` and `contract/cli.rs`, and the standard RON formats'
    parsers named above. Read ADR-0084 (2907's), and check which
-   of 2020, 2230 and 2516 are done.
+   of 2230 and 2516 are done.
 2. Write the ADR.
-3. Add `Formats::kinds()` with its tests. Move 2116's guard onto it;
-   do the 2020 part if 2020 is done.
+3. Add `Formats::kinds()` with its tests. Move 2116's guard onto it,
+   beside 2020's `walk` and `kind_ids()`.
 4. Move `schemars` to the workspace. Add the `schema` feature,
    `TextSchema`, `Ron::with_example`, the derives on the raw types,
    `Button`'s schema by hand, the examples and their tests.
@@ -330,8 +330,9 @@ to a follow-up ticket (`write-ticket`), After MVP, and the PR says so.
 - [ ] A format with no schema is named in the answer's limits.
 - [ ] Outside a project, `shuyi kinds` lists the engine's standard
       kinds, with the limit `import` gives.
-- [ ] The contract's schema test passes with `VERSION` raised and
-      `kinds.input.json` and `kinds.output.json` checked in.
+- [ ] The contract's schema test passes with `kinds.input.json` and
+      `kinds.output.json` checked in and their line in `versions.json`,
+      and `cargo xtask contract` passes.
 - [ ] 2507's schema line names this ADR by number and `shuyi kinds`.
 - [ ] `shuyi-assets` still builds for `thumbv7em-none-eabihf` without
       default features (the `schema` feature is off there).

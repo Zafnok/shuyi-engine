@@ -1,19 +1,20 @@
 ---
 id: "2551"
-title: "Parked: A template part with online play: a new game that picks lockstep gets a lobby, a two-player mode over the relay and the LAN, and shuyi peers"
+title: "A template part with online play: a new game that picks lockstep gets a lobby, a two-player mode over the relay and the LAN, and shuyi peers"
 type: feature
 milestone: "Engine: networking"
+tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: blocked
-blocked_by: ["2501", "2502", "2529", "1145"]
+status: todo
+blocked_by: ["2501", "2502", "2529", "1145", "3424"]
 nick_input: none
 completed:
 ---
 
 # 2551 — A template part with online play
 
-> **Parked** (Nick, 2026-10-14: "document the parked (i.e. after MVP/parity) tickets for networking, styles for later"; on 2026-10-20 he kept parked the gaps the game doesn't need, 2529 among them): a follow-up of the parked peers run (2529) and of the parked sessions and lobbies (1145), and a follow-up of parked work is parked. The game doesn't ask for it, so it waits until after the MVP (`docs/ROADMAP.md`) and until both are unparked and done. If the game's ticket 0053 picks an online mode, it may be unparked with them. Nobody starts it until Nick unparks it. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): online play moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 
@@ -56,6 +57,20 @@ Why it matters:
   `hello-grid`.
 - **The game first.** Visions of Shuyi isn't made from the template,
   so nothing changes for it.
+
+### Rooms on a server, since 2026-11-25
+
+Nick's decision of 2026-11-25 (`docs/decisions.md`) starts a second way
+online, for real-time games: a server that steps the game and seats
+players in rooms, bots in the empty seats, and quick play
+(2614–2616, ADR-0155). 2855 adds a `server` answer to the catalog's
+`online` question and teaches it in the `shuyi-net` skill. This ticket
+stays parked and still builds the `lockstep` part only. When it is
+unparked, its part sits beside a `server` choice: a game made with
+`server` copies the trails example (2788–2790: the rules, `impl
+RoomGame`, its server binary and its online screens), not this part's
+lobby. A template part for `server` is not this ticket's; write its
+ticket when a game asks for one.
 
 ### The design, in short
 
@@ -240,8 +255,10 @@ None.
   it first.
 
 **Out (do not do):**
-- Parts for the catalog's other online answers, `rollback` and
-  `referee`. Nothing plans them; a game that asks gets a ticket then.
+- Parts for the catalog's other online answers, `rollback`, `referee`
+  and `server` (2855's answer; trails, 2788–2790, is its model to
+  copy). Nothing plans their parts; a game that asks gets a ticket
+  then.
 - Online play over any other stage. The part applies with the top-down
   grid stage only; another turn stage that wants it writes its own
   part.

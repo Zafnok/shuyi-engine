@@ -18,15 +18,25 @@
 //! just enough to keep the focused row (or Restore defaults) on the panel,
 //! and a `▲` or `▼` on the panel's right border says rows are hidden above
 //! or below.
+//!
+//! It records the pointer's hit areas under the default widget key, each
+//! as a [`grid_item`]: each slot shown as `grid_item(i, j)`, `i` the row's
+//! place in [`KeyBindingsView::rows`] and `j` the slot; Restore defaults
+//! as `grid_item(n, 0)` and the switch's keyboard and controller sides as
+//! `grid_item(n + 1, 0)` and `grid_item(n + 1, 1)`, `n` the number of
+//! action rows. The choices record their box ([`Hit::AREA`]) and each
+//! line, as its index, under [`CHOICES_WIDGET`]. A game's own painter
+//! records the same.
 
-use super::Side;
 use super::view::{ChoicesView, KeyBindingsView, RowView, SlotView, SwitchView};
+use super::{CHOICES_WIDGET, Side};
 use crate::ctx::{Ctx, GameData};
 use crate::frame::color::EngineColor;
 use crate::frame::draw::PanelLook;
 use crate::frame::glyph_buffer::{BoxStyle, Cell, GlyphBuffer, Rect};
+use crate::frame::hit::{Hit, WidgetKey, grid_item};
 use crate::prelude::*;
-use crate::screens::{cut, print_centred, print_centred_styled};
+use crate::screens::{cut, print_centered, print_centered_styled};
 use crate::widgets::ask;
 use shuyi_assets::font::CellWidths;
 use shuyi_assets::lang::text_width;
@@ -290,8 +300,9 @@ pub fn paint<G: GameData>(ctx: &Ctx<G>, view: &KeyBindingsView<G::Action>, buf: 
         .with_border(c(EngineColor::Border))
         .with_title(c(EngineColor::Highlight));
     buf.panel(at.panel, &look, Some(&view.title));
+    let n = view.rows().count();
     if let Some(switch) = &view.switch {
-        paint_switch(ctx, buf, switch, at.label_x);
+        paint_switch(ctx, buf, switch, at.label_x, n + 1);
     }
 
     for (j, heading) in view.columns.iter().enumerate() {
@@ -303,16 +314,25 @@ pub fn paint<G: GameData>(ctx: &Ctx<G>, view: &KeyBindingsView<G::Action>, buf: 
     let last = at.panel.y + at.panel.h - 2;
     let scrolled = scroll(view, &placed, last);
     let (headings, actions, restore) = shown(&placed, &scrolled, last);
-    let mut rows = view.rows().zip(&actions);
+    let mut rows = view.rows().zip(&actions).enumerate();
     for (group, heading_y) in view.groups.iter().zip(&headings) {
         if let Some(y) = *heading_y {
             buf.print(at.heading_x(), y, &group.heading, bar, bg);
         }
         for _ in &group.rows {
-            if let Some((row, &Some(y))) = rows.next() {
+            if let Some((i, (row, &Some(y)))) = rows.next() {
                 paint_row(ctx, buf, view, row, &at, y);
+                for j in 0..row.slots.len() {
+                    let w = to_i32(at.name_w) + 1;
+                    let slot = Rect::new(at.slot_x(j), y, w, 1);
+                    buf.hit_cells(slot, WidgetKey::default(), grid_item(i, j));
+                }
             }
         }
+    }
+    if let Some(y) = restore {
+        let width = Rect::new(at.panel.x + 1, y, at.panel.w - 2, 1);
+        buf.hit_cells(width, WidgetKey::default(), grid_item(n, 0));
     }
     match restore {
         Some(y) if view.restore.focused => {
@@ -334,7 +354,7 @@ pub fn paint<G: GameData>(ctx: &Ctx<G>, view: &KeyBindingsView<G::Action>, buf: 
 
     if let Some(message) = &view.message {
         let row = at.message_row();
-        print_centred(buf, row, message, c(EngineColor::Warning), black);
+        print_centered(buf, row, message, c(EngineColor::Warning), black);
     }
     if let Some(question) = &view.question {
         ask::glyph::paint(&ctx.palette, question, buf);
@@ -350,19 +370,33 @@ pub fn paint<G: GameData>(ctx: &Ctx<G>, view: &KeyBindingsView<G::Action>, buf: 
     }
     let bottom = i32::from(buf.height()) - 1;
     let colors = ctx.palette.text_colors_on(dim, black);
-    print_centred_styled(buf, bottom, &view.help, colors);
+    print_centered_styled(buf, bottom, &view.help, colors);
 }
 
 /// Paints the keyboard / controller switch from column `x`: the shown side
 /// highlighted (as a bar while the focus is on the switch), the other dim.
-fn paint_switch<G: GameData>(ctx: &Ctx<G>, buf: &mut GlyphBuffer, switch: &SwitchView, x: i32) {
+/// Records each side (its name and a cell either side) as
+/// `grid_item(row, 0)` and `grid_item(row, 1)`.
+fn paint_switch<G: GameData>(
+    ctx: &Ctx<G>,
+    buf: &mut GlyphBuffer,
+    switch: &SwitchView,
+    x: i32,
+    row: usize,
+) {
     let c = |e| ctx.palette.engine(e);
     let (bg, bar) = (c(EngineColor::Panel), c(EngineColor::Focus));
     let mut x = x;
-    for (side, name) in [
+    for (col, (side, name)) in [
         (Side::Keyboard, switch.keyboard.as_str()),
         (Side::Controller, switch.controller.as_str()),
-    ] {
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let w = buf.text_cells(name) + 2;
+        let side_rect = Rect::new(x - 1, SWITCH_Y, w, 1);
+        buf.hit_cells(side_rect, WidgetKey::default(), grid_item(row, col));
         if side != switch.shown {
             buf.print(x, SWITCH_Y, name, c(EngineColor::TextDim), bg);
         } else if switch.focused {
@@ -488,9 +522,12 @@ fn paint_choices<G: GameData>(
     let rect = Rect::new(x, y, CHOICE_W, CHOICE_H);
     let look = PanelLook::new(BoxStyle::Double, c(EngineColor::Text), bg).with_border(bar);
     buf.panel(rect, &look, None);
+    buf.hit_cells(rect, CHOICES_WIDGET, Hit::AREA);
     let inner = usize::try_from(CHOICE_W - 3).unwrap_or(0);
     for (i, choice) in (0..).zip(&choices.lines) {
         let (x, y) = (rect.x + 1, rect.y + 1 + i);
+        let item = u32::try_from(i).unwrap_or(u32::MAX);
+        buf.hit_cells(Rect::new(x, y, CHOICE_W - 2, 1), CHOICES_WIDGET, item);
         if usize::try_from(i).is_ok_and(|i| i == choices.focused) {
             buf.print(x, y, &format!(" {choice:<inner$}"), bg, bar);
         } else {

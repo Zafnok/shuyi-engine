@@ -79,6 +79,11 @@ Missing mandatory automated evidence still blocks removal.
   `quad-alsa-sys` and `tools/sound-parity/quad-alsa-sys-held` go with quad-snd, as
   nothing needs them then ([ADR-0142](../../docs/adr/0142-in-house-sound-on-linux-and-macos-quad-snds-alsa-bindings-are-alsa-syss.md)). CPAL's real `alsa-sys` stays: it
   links `libasound.so.2`, which Linux packages still need.
+- **From 2872 (done):** `shuyi-app`'s entry of `LEFT_OUT` in
+  `crates/xtask/src/docs_rs.rs` (the docs.rs imitation empties
+  `in-house-sound` there, as CPAL and quad-snd can't share a build
+  without the patch) goes with quad-snd, and `shuyi-app`'s
+  `[package.metadata.docs.rs]` list moves with its `API_CRATES` entry.
 - **Either order with 3015:** if 3015 (mobile, parked) is done, its
   phone builds play through quad-snd's Android and iOS outputs: the
   parity matrix gains a phone row, and quad-snd stays until the phone

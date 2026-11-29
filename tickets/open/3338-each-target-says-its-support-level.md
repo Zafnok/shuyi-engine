@@ -141,10 +141,19 @@ read the same way, with a bare `Preview` still reading (`playdate`
 names 3011, `steam-deck` names 3013); if not, `Preview` is bare, and
 2504 gives it the field when it gives `Planned` one.
 
-**Either order with 2502:** if 2502 is done, its targets question offers
-a `Preview` target like a supported one, with "preview: not yet run on
-its device" beside it, and still never offers a `Planned` one; if not,
-nothing to do (2502 does the same when it lands).
+**From 2502 (done):** `shuyi new --targets` takes the engine's
+profiles through `engine_targets()` in
+`crates/cli/src/contract/new/wizard.rs`, a `Target { id, ready }` per
+profile; a planned one is refused by flag. Take a `Preview` profile
+there like a supported one.
+
+**From 3424 (done):** the targets question of `wizard::questions` (the
+last one) lists each `Target` as an `Offered`: a ready one with status
+`ready` and its id as its text, a planned one with status `planned` and
+"<id>: the engine doesn't run on it yet", shown and never picked. Make
+it offer a `Preview` profile as `ready`, with "<id> (preview: not yet
+run on its device)" as its text, and keep a `Planned` one shown, never
+picked; its test is in `crates/cli/src/contract/new/wizard/tests.rs`.
 
 **Either order with 3507:** if 3507 is done, `docs/targets/web.md`'s
 `## On the device` names headless Firefox and headless WebKit in CI (the

@@ -95,6 +95,32 @@ jobs:
       - name: Set up Linux
         run: bash scripts/setup-linux.sh
       - run: cargo doc --workspace --no-deps --locked
+      # Each entry point of tools/doc-entry-points.ron has an example in its
+      # doc comment (ticket 2842).
+      - run: cargo xtask check-doc-examples
+
+  # Each engine crate documented as docs.rs will (ticket 2872): in a copy
+  # of the workspace without the root's patch, each crate the root of its
+  # own build, offline, on the api job's nightly, with its manifest's
+  # `[package.metadata.docs.rs]` features and `--cfg docsrs`, warnings
+  # denied; and `Harness`'s page carries the `harness` feature's label.
+  docs-rs:
+    name: docs-rs
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup show
+      # `NIGHTLY` in crates/xtask/src/api.rs, the api job's.
+      - run: rustup toolchain install nightly-2026-08-16 --profile minimal
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      # `shuyi-app`'s dependencies need them to be documented.
+      - name: Set up Linux
+        run: bash scripts/setup-linux.sh
+      - run: cargo xtask docs-rs
 
   # The examples built for the web, as Pages publishes them (pages.yml);
   # natively, `test` builds and plays them.
@@ -113,9 +139,18 @@ jobs:
       # which builds natively.
       - name: Set up Linux
         run: bash scripts/setup-linux.sh
-      - name: Hello, Grid fits every target it lists
-        working-directory: examples/hello-grid
-        run: cargo shuyi check --target all
+      # Every example whose shuyi.ron has a `web` section, as pages.yml
+      # builds them: each fits every target it lists, and builds for the
+      # web carrying its notices.
+      - name: Each example fits every target it lists
+        run: |
+          for ron in examples/*/shuyi.ron; do
+            grep -qE '^[[:space:]]*web:[[:space:]]*\(' "$ron" || continue
+            dir="$(dirname "$ron")"
+            echo "::group::$dir"
+            (cd "$dir" && cargo shuyi check --target all)
+            echo "::endgroup::"
+          done
       # The code compiled for the web alone: the capture mode's and the
       # render card's (ticket 2019).
       - name: Clippy on the web's code
@@ -124,21 +159,29 @@ jobs:
       # web build (2102) is what shows the loader runs it.
       - name: The script runtime for the web
         run: cargo clippy --target wasm32-unknown-unknown -p shuyi-script --lib --locked -- -D warnings
-      - name: Build Hello, Grid for the web
-        working-directory: examples/hello-grid
-        run: cargo shuyi web --release
-      # The notices the build owes (ticket 3039): a crate, the font and a
-      # vendored script of the shell.
-      - name: The web build carries its notices
-        working-directory: examples/hello-grid/dist/web
+      # The notices each build owes (ticket 3039): a crate, the font and a
+      # vendored script of the shell. Each build is copied to
+      # `target/web-builds/<example>` for one artifact of them all.
+      - name: Build each example for the web
         run: |
-          for needle in "- macroquad " "Terminus" "- mq_js_bundle.js, from macroquad"; do
-            grep -qF -- "$needle" NOTICES.txt || { echo "NOTICES.txt lacks: $needle"; exit 1; }
+          for ron in examples/*/shuyi.ron; do
+            grep -qE '^[[:space:]]*web:[[:space:]]*\(' "$ron" || continue
+            dir="$(dirname "$ron")"
+            name="$(basename "$dir")"
+            echo "::group::$dir"
+            (cd "$dir" && cargo shuyi web --release)
+            for needle in "- macroquad " "Terminus" "- mq_js_bundle.js, from macroquad"; do
+              grep -qF -- "$needle" "$dir/dist/web/NOTICES.txt" || { echo "$dir: NOTICES.txt lacks: $needle"; exit 1; }
+            done
+            mkdir -p target/web-builds
+            rm -rf "target/web-builds/$name"
+            cp -r "$dir/dist/web" "target/web-builds/$name"
+            echo "::endgroup::"
           done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: hello-grid-web
-          path: examples/hello-grid/dist/web
+          name: examples-web
+          path: target/web-builds
 
   # The packages (ticket 3004, ADR-0058): every example exported with
   # `shuyi export <target> --release`, which runs the target's check,
@@ -337,27 +380,6 @@ jobs:
       - name: The checker's fixtures fail
         run: |
           "$RUNNER_TEMP/web-check/bin/python" tools/web-check/check.py fixtures --out target/web-check/fixtures
-      - name: Cold rules browser replay matches native
-        run: |
-          export SHUYI_KERNEL_BUILD_SEED=0
-          cargo build --release -p cloning-fixture --locked
-          cargo build --release -p cold-rules-web-fixture --target wasm32-unknown-unknown --locked
-          "$RUNNER_TEMP/web-check/bin/python" tools/research/2914/web/browser_smoke.py \
-            target/wasm32-unknown-unknown/release/cold_rules_web_fixture.wasm \
-            target/release/cloning-fixture
-          export SHUYI_KERNEL_BUILD_SEED=104729
-          cargo build --release -p cloning-fixture --features layout-kernel --locked
-          cargo build --release -p cold-rules-web-fixture --features layout-kernel \
-            --target wasm32-unknown-unknown --locked
-          "$RUNNER_TEMP/web-check/bin/python" tools/research/2914/web/browser_smoke.py \
-            target/wasm32-unknown-unknown/release/cold_rules_web_fixture.wasm \
-            target/release/cloning-fixture
-          cargo build --release -p cloning-fixture --features vm-kernel --locked
-          cargo build --release -p cold-rules-web-fixture --features vm-kernel \
-            --target wasm32-unknown-unknown --locked
-          "$RUNNER_TEMP/web-check/bin/python" tools/research/2914/web/browser_smoke.py \
-            target/wasm32-unknown-unknown/release/cold_rules_web_fixture.wasm \
-            target/release/cloning-fixture
       # As pages.yml builds them: every example whose shuyi.ron has a
       # `web` section.
       - name: Every example's web build boots
@@ -483,6 +505,9 @@ jobs:
   # gained a dependency, or moved a version) fails here instead of being
   # rewritten, and the last step fails on anything else the job changed.
   # A dependency change in the engine refreshes the ten locks (`run-gates`).
+  # Steps 02 to 10 are made from 01-new and a patch each (ticket 2858,
+  # ADR-0168): the `tickets` job, which builds xtask already, checks they
+  # are, so this job builds the folders as checked in.
   tutorial:
     name: tutorial (${{ matrix.step }})
     needs: changes
@@ -611,12 +636,13 @@ jobs:
           pwsh -File scripts/sync-agent-skills.ps1 -Check
       # Bar the lines `give_up::KEPT` names: `shuyi-app` keeps its feature, doing
       # nothing, so a game that turned it on still builds, and the API check
-      # holds its name (ADR-0068 §8, ticket 2091).
+      # holds its name (ADR-0068 §8, ticket 2091), and docs.rs's list is the
+      # API check's (ticket 2872).
       - name: Nothing of it is left outside the record
         run: |
           if git grep -I -E 'sound-parity|sound_parity|sound_probe|sound-probe|SoundProbeBackend|in-house-sound|shuyi-sound|shuyi_sound' \
             -- . ':!tickets' ':!docs/adr' ':!docs/research' ':!docs/decisions.md' ':!docs/ROADMAP.md' \
-            | grep -v -x -F               -e 'crates/app/Cargo.toml:in-house-sound = []'               -e 'crates/xtask/src/api.rs:        features: Features::Only(&["link", "capture", "in-house-sound"]),'               -e 'crates/xtask/src/api/tests.rs:    ("shuyi-app", &["link", "capture", "in-house-sound"]),'; then
+            | grep -v -x -F               -e 'crates/app/Cargo.toml:in-house-sound = []'               -e 'crates/app/Cargo.toml:features = ["link", "capture", "in-house-sound", "system-languages"]'               -e 'crates/xtask/src/api.rs:        features: Features::Only(&["link", "capture", "in-house-sound", "system-languages"]),'               -e 'crates/xtask/src/api/tests.rs:        &["link", "capture", "in-house-sound", "system-languages"],'; then
             echo "::error::Giving up left these behind"
             exit 1
           fi
@@ -644,10 +670,14 @@ jobs:
           # with no checkout: its gates and its web build run on its public
           # files, as a fork's do. It is made without the skills' worked
           # examples (ticket 2597, ADR-0113), and the blank game with them.
+          # The grid game picks every ready answer of the wizard's questions
+          # by their flags too (ticket 2502, ADR-0013 §2).
           - template: grid
             private: --set private-files=yes --private-url https://github.com/o/demo-assets.git --no-examples
+            answers: --no-input --perspective top-down-grid --online none --world-drawing flat --kind tactics --scripting none --targets desktop,web,playdate,steam-deck --id org.example.demo
           - template: blank
             private: ""
+            answers: ""
     runs-on: ubuntu-latest
     container: ubuntu:24.04
     defaults:
@@ -656,6 +686,7 @@ jobs:
     env:
       TEMPLATE: ${{ matrix.template }}
       PRIVATE: ${{ matrix.private }}
+      ANSWERS: ${{ matrix.answers }}
     steps:
       # The image has no git: checkout downloads the commit.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -674,8 +705,8 @@ jobs:
       - run: apt-get install -y --no-install-recommends jq git
       - name: Make a game with shuyi new
         run: |
-          # shellcheck disable=SC2086 # $PRIVATE is five words, or none
-          cargo run -q -p shuyi-cli --locked -- new "$RUNNER_TEMP/demo" --template "$TEMPLATE" --engine-path "$GITHUB_WORKSPACE" $PRIVATE
+          # shellcheck disable=SC2086 # $PRIVATE and $ANSWERS are words, or none
+          cargo run -q -p shuyi-cli --locked -- new "$RUNNER_TEMP/demo" --template "$TEMPLATE" --engine-path "$GITHUB_WORKSPACE" $PRIVATE $ANSWERS
       - name: The game's own setup script finds nothing to do
         run: bash "$RUNNER_TEMP/demo/scripts/setup-linux.sh" | tee "$RUNNER_TEMP/setup.txt" && grep -q 'everything was there already' "$RUNNER_TEMP/setup.txt"
       # Its author's first build writes Cargo.lock, which the game commits
@@ -919,6 +950,87 @@ jobs:
       - name: Run the worked examples
         run: cargo xtask skill-examples --shard "$SHARD"
 
+  # The agent eval's references (tickets 2524 and 3421, evals/README.md):
+  # every task with a reference graded on fresh games, so a change that
+  # breaks one shows, and box-pushing's and tic-tac-toe's plain templates
+  # graded to show their checks can fail (`Check` passes, every `Scene`
+  # fails; ticket 3422). It runs in the image the `export` job's `linux`
+  # leg builds in (`shuyi_cli::export::SNIPER`), so the `Export("linux")`
+  # checks build, with that image's glibc floor. git and jq are installed
+  # before the checkout: with git there, it clones (the line count diffs
+  # with git, and the grader reads the commit with `git rev-parse`). In a
+  # container job the `github.workspace` context is the host's path, so
+  # the steps use `$GITHUB_WORKSPACE`.
+  eval:
+    name: eval
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    container: registry.gitlab.steamos.cloud/steamrt/sniper/sdk:3.0.20261007.263965@sha256:220d1dc739254155a91c010f959a4f8e7c183e69d18300d6be53a20aee12b02d
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Install git and jq
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends git jq ca-certificates
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Linux
+        run: bash scripts/setup-linux.sh
+      - run: echo "CARGO_TARGET_DIR=$GITHUB_WORKSPACE/target" >> "$GITHUB_ENV"
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: eval
+      - name: Grade every reference
+        run: cargo xtask eval-reference --all --out eval-results
+      - name: Box-pushing's plain template fails its scenes
+        run: |
+          set +e
+          cargo xtask eval-reference box-pushing --template-only --out eval-template
+          code=$?
+          set -e
+          if [ "$code" != 1 ]; then
+            echo "::error::The plain template's grade exited $code, not 1 (a check failed)"
+            exit 1
+          fi
+          jq -e '[.checks[] | select(.check == "Check") | .passed] == [true]' eval-template/box-pushing.json
+          jq -e '[.checks[] | select(.check | startswith("Scene")) | .passed] | length > 0 and all(. == false)' eval-template/box-pushing.json
+      - name: Tic-tac-toe's plain template fails its scenes
+        run: |
+          set +e
+          cargo xtask eval-reference tic-tac-toe --template-only --out eval-template
+          code=$?
+          set -e
+          if [ "$code" != 1 ]; then
+            echo "::error::The plain template's grade exited $code, not 1 (a check failed)"
+            exit 1
+          fi
+          jq -e '[.checks[] | select(.check == "Check") | .passed] == [true]' eval-template/tic-tac-toe.json
+          jq -e '[.checks[] | select(.check | startswith("Scene")) | .passed] | length > 0 and all(. == false)' eval-template/tic-tac-toe.json
+      - name: The results in the summary
+        if: always()
+        run: |
+          {
+            echo "| Task | Checks passed | Lines added | Seconds |"
+            echo "| --- | --- | --- | --- |"
+            for file in eval-results/*.json; do
+              [ -f "$file" ] || continue
+              jq -r '"| \(.task) | \(.passed) of \(.total) | \(.lines_added // "not counted") | \(.seconds) |"' "$file"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: eval-results
+          path: |
+            eval-results/
+            eval-template/
+          if-no-files-found: warn
+          retention-days: 14
+
   # What a game's developer waits for (ticket 2009, ADR-0049): a new `grid`
   # game's rebuild after a one-line change, held to tools/compile-budget.ron
   # beside a fixed reference build on the same runner, and a new game's
@@ -931,6 +1043,26 @@ jobs:
     permissions:
       contents: read
     uses: ./.github/workflows/compile-times.yml
+
+  # What the compiler tells a game that misses an impl of an engine trait
+  # (ticket 2510): each fixture of crates/xtask/compile-messages/ is checked
+  # in a package of its own, and its `//~` texts must be in its errors.
+  compile-messages:
+    name: compile-messages
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup show
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      # The macroquad backend's build scripts need the system libraries
+      # (libudev for its gamepads), as clippy's do.
+      - name: Set up Linux
+        run: bash scripts/setup-linux.sh
+      - run: cargo xtask compile-messages
 
   # The crates a Playdate game builds without `std` (ADR-0008 §5, ticket
   # 3005): built for a target that has no `std` at all, their tests run
@@ -950,7 +1082,11 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - run: cargo build -p shuyi-core -p shuyi-ui -p shuyi-platform -p shuyi-alloc-count --no-default-features --target thumbv7em-none-eabihf --locked
       - run: cargo build -p shuyi-assets --no-default-features --target thumbv7em-none-eabihf --locked
-      - run: cargo build -p shuyi-ui --no-default-features --features raster --target thumbv7em-none-eabihf --locked
+      # The sound effects' renderer, the corner sheets' generator and the
+      # part sets' roll, in integers without `std` (tickets 2225, 2259 and
+      # 2260); the part sets' painting too, beside the raster (ticket 2284).
+      - run: cargo build -p shuyi-assets --no-default-features --features sfx,corners,parts --target thumbv7em-none-eabihf --locked
+      - run: cargo build -p shuyi-ui --no-default-features --features raster,parts --target thumbv7em-none-eabihf --locked
       - run: cargo build -p shuyi-platform --no-default-features --features capture --target thumbv7em-none-eabihf --locked
       # The Playdate backend as the device links it, and a game on it. The SDK
       # itself stays out of CI: its license gives no leave to fetch it on a
@@ -996,13 +1132,15 @@ jobs:
       - run: rustup target add wasm32-wasip1
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       # The run-gates skill names this version for a local run.
-      - uses: taiki-e/install-action@3a3daafd3b7f23b8f65d9f5ba2db203fb59b79e2 # v2.90.2
+      - uses: taiki-e/install-action@75a7c0f87bd666af3cdb75c5b9e9d03ab6044e6f # v2.90.6
         with:
           tool: wasmtime@49.0.3
       - name: The engine's crates' tests on wasm32
-        run: cargo test --target wasm32-wasip1 --locked --no-fail-fast --lib --tests -p shuyi-core -p shuyi-assets -p shuyi-ui -p shuyi-platform -p shuyi-sound -p shuyi-script -- --nocapture
+        run: cargo test --target wasm32-wasip1 --locked --no-fail-fast --lib --tests -p shuyi-core -p shuyi-assets -p shuyi-ui -p shuyi-platform -p shuyi-sound -p shuyi-script -p shuyi-net -- --nocapture
       - name: Hello, Grid's golden table on wasm32
         run: cargo test --target wasm32-wasip1 --locked --no-fail-fast -p hello-grid --no-default-features --test golden -- --nocapture
+      - name: Snake's golden table on wasm32
+        run: cargo test --target wasm32-wasip1 --locked --no-fail-fast -p snake --no-default-features --test golden -- --nocapture
 
   # The performance budgets (ticket 3008, ADR-0008 §6, ADR-0081): `shuyi
   # bench` plays Hello, Grid's scenarios under Valgrind's Callgrind and
@@ -1012,7 +1150,10 @@ jobs:
   # both times. The table goes in the job's summary. Then the toy's
   # fixtures: a frame that burns instructions fails on the Playdate naming
   # that frame, and 11 MB held fails on the Playdate and passes on the
-  # desktop.
+  # desktop; and the long runs' (`bench --long`, ticket 3509): flat passes
+  # twice, a leak fails naming its tag, loops never stopped fail naming
+  # the counts, and a process id in the state fails `--twice` at the first
+  # sample. Hello, Grid's long run is weekly (long-run.yml).
   bench:
     name: bench
     needs: [changes, export]
@@ -1069,6 +1210,25 @@ jobs:
           expect 0 burns-in-frame-5 desktop ""
           expect 1 holds-11-mb playdate "holds-11-mb on playdate: the heap's peak reached"
           expect 0 holds-11-mb desktop ""
+      - name: The toy's long-run fixtures fail where they must
+        working-directory: crates/cli/toy
+        run: |
+          expect() {
+            local code=$1 says=$2; shift 2
+            set +e
+            cargo run -q -p shuyi-cli -- bench --long "$@" > out.txt 2>&1
+            local got=$?
+            set -e
+            cat out.txt
+            if [ "$got" != "$code" ]; then echo "::error::bench --long $*: exit $got, not $code"; exit 1; fi
+            if [ -n "$says" ] && ! grep -qF -- "$says" out.txt; then echo "::error::bench --long $*: no \"$says\""; exit 1; fi
+          }
+          expect 0 "" --twice --scenario flat --out dist/bench/flat
+          expect 1 "leaks: the live heap grew from " --scenario leaks --out dist/bench/leaks
+          grep -qF "grew most under toy-leak +" out.txt
+          expect 1 "hums: the sounds alive grew from " --scenario hums --out dist/bench/hums
+          expect 1 "pid: the second run differs from the first at frame 100" --twice --scenario pid --out dist/bench/pid-twice
+          expect 0 "" --scenario pid --out dist/bench/pid
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
@@ -1086,15 +1246,41 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - run: rustup show
       - run: cargo xtask check-layers
+      # The template's, the examples', the snippets' and the skills' imports
+      # through the preludes (ticket 3438, ADR-0161).
+      - run: cargo xtask check-imports
+      # A crate's copy of the workspace's lints equals it, apart from the
+      # entries the check allows (ticket 3261).
+      - run: cargo xtask lint-copy
       # No two packages build a binary or an example of one name: on
       # Windows their links collide (ticket 2056).
       - run: cargo xtask check-targets
+      # The publish list, the exact pins and every name held on crates.io
+      # (ticket 3510, ADR-0152).
+      - run: cargo xtask check-publish
+      - run: cargo xtask check-publish --index
+      # The engine crates packaged together, each resolved against the
+      # others' packages: a dependency with no version, or on a member
+      # that isn't published, fails here. Cargo reads the others' packages
+      # only for crates it may publish, so the workspace's `publish` is
+      # turned on in this checkout alone (hence --allow-dirty). No lockfile:
+      # a package's resolve doesn't carry the root's [patch] of alsa-sys,
+      # so shuyi-app's two `links = "alsa"` can't resolve there (ADR-0152,
+      # 2005 settles it). --no-verify: the packages build only once 2005
+      # moves templates/, targets/ and skills/ into them.
+      - name: Package the engine crates together
+        run: |
+          sed -i 's/^publish = false$/publish = true/' Cargo.toml
+          mapfile -t crates < <(cargo xtask check-publish --order)
+          cargo package --no-verify --locked --allow-dirty --exclude-lockfile \
+            "${crates[@]/#/--package=}"
 
   # The modules (ticket 2003, ADR-0009 §2 and §6): each against the
   # catalog (docs/modules.md, docs/modules.ron), then the `shuyi` crate
@@ -1154,7 +1340,7 @@ jobs:
       # `shuyi-app`'s dependencies need them to be documented.
       - name: Set up Linux
         run: bash scripts/setup-linux.sh
-      - uses: taiki-e/install-action@3a3daafd3b7f23b8f65d9f5ba2db203fb59b79e2 # v2.90.2
+      - uses: taiki-e/install-action@75a7c0f87bd666af3cdb75c5b9e9d03ab6044e6f # v2.90.6
         with:
           tool: cargo-semver-checks@0.51.0
       # install-action doesn't carry cargo-public-api.
@@ -1173,6 +1359,12 @@ jobs:
         run: |
           title=$(bash scripts/pr-title.sh)
           cargo xtask api --base HEAD^1 --pr-branch "$HEAD_REF" --pr-title "$title" --summary "$GITHUB_STEP_SUMMARY" --verdict "$RUNNER_TEMP/api-verdict"
+      # Appendix A's table and the doc aliases held to the crates' rustdoc
+      # (ticket 3413), on the nightly this job has.
+      - name: Check the other engines' words against the API
+        env:
+          RUSTFLAGS: ""
+        run: cargo xtask api-text --check
       - name: Hand the verdict to api-label
         id: verdict
         run: echo "label=$(cat "$RUNNER_TEMP/api-verdict")" >> "$GITHUB_OUTPUT"
@@ -1229,7 +1421,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: EmbarkStudios/cargo-deny-action@3c6349835b2b7b196a839186cb8b78e02f7b5f25 # v2.1.1
+      - uses: EmbarkStudios/cargo-deny-action@17aeb3c839e42274e2b8adf721c8c65edfdc74dd # v2.1.3
 
   # The workflows audited (ticket 2011, ADR-0037 §4): `.` collects every
   # `.github/workflows` folder below it, the templates' included. Findings
@@ -1260,7 +1452,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: taiki-e/install-action@3a3daafd3b7f23b8f65d9f5ba2db203fb59b79e2 # v2.90.2
+      - uses: taiki-e/install-action@75a7c0f87bd666af3cdb75c5b9e9d03ab6044e6f # v2.90.6
         with:
           tool: cargo-machete
       - run: cargo machete
@@ -1285,7 +1477,7 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - name: Set up Linux
         run: bash scripts/setup-linux.sh
-      - uses: taiki-e/install-action@3a3daafd3b7f23b8f65d9f5ba2db203fb59b79e2 # v2.90.2
+      - uses: taiki-e/install-action@75a7c0f87bd666af3cdb75c5b9e9d03ab6044e6f # v2.90.6
         with:
           tool: cargo-llvm-cov
       - name: Generate coverage report
@@ -1295,7 +1487,7 @@ jobs:
         continue-on-error: true
       - name: SonarCloud scan
         if: ${{ env.SONAR_TOKEN != '' }}
-        uses: SonarSource/sonarqube-scan-action@e805d875275f728fac1885b413934be6d7c63f65 # v8.4.1
+        uses: SonarSource/sonarqube-scan-action@59202af334b4ba7b5db01b701b8e79f8b3bef0f4 # v8.5.0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -1354,8 +1546,22 @@ jobs:
         run: |
           title=$(bash scripts/pr-title.sh)
           cargo xtask pr-size --base HEAD^1 --pr-branch "$HEAD_REF" --pr-title "$title"
+      # The docs map's rows as rules (ticket 3534, ADR-0149): a change to a
+      # schema, the template, a format or a problem code changes its homes
+      # (the skill pack, the book, …), or its done ticket's notes say why
+      # not. It runs whatever the PR touches, unlike `api`.
+      - name: Check the docs' rules
+        if: github.event_name == 'pull_request'
+        run: |
+          title=$(bash scripts/pr-title.sh)
+          cargo xtask docs-rules --base HEAD^1 --pr-branch "$HEAD_REF" --pr-title "$title"
       - name: Check Markdown links
         run: cargo xtask check-links
+      # The lines a game's author owns (ticket 2512): the table in the run's
+      # summary, and a failure when a new `blank` game's code is over
+      # tools/line-budget.ron's cap, or 10 or more under it.
+      - name: Count the templates' lines
+        run: cargo xtask template-lines --check --summary "$GITHUB_STEP_SUMMARY"
       # A `migration` block that doesn't parse fails here, not when the
       # site is built (ticket 2804), and so does one the PR moves to done/
       # whose `since` is not the workspace version (ticket 2058).
@@ -1372,13 +1578,17 @@ jobs:
         run: cargo xtask check-toolchain
       - name: Check the book's dev container against the steps and the root's
         run: cargo xtask check-devcontainers
+      # The book's project's steps 02 to 10 are what 01-new and their patches
+      # make, and each step's lock is its group's (ticket 2858, ADR-0168).
+      - name: Check the tutorial's steps against their source
+        run: cargo xtask tutorial-steps --check
       - name: Check the docs map
         run: cargo xtask check-docs
       # A game's Windows checkout of this repository by Cargo adds about 80
       # characters to every path, and libgit2 stops at 260 (ticket 2071).
       - name: Check no tracked path is too long
         run: cargo xtask check-paths
-      - uses: taiki-e/install-action@3a3daafd3b7f23b8f65d9f5ba2db203fb59b79e2 # v2.90.2
+      - uses: taiki-e/install-action@75a7c0f87bd666af3cdb75c5b9e9d03ab6044e6f # v2.90.6
         with:
           tool: typos
       - name: Check spelling
@@ -1391,8 +1601,9 @@ jobs:
   # no shortcode left unexpanded, every llms.txt link resolving but the API
   # docs' (pages.yml builds those), and llms-full.txt under its budget.
   # The feature cards' statuses come from their tickets (ticket 2815), the
-  # playground's files from Hello, Grid's (ticket 2814), and the Examples
-  # cards' previews from each example's preview.png (ticket 2811). Cheap,
+  # playground's files from Hello, Grid's (ticket 2814), the Examples
+  # cards' previews from each example's preview.png (ticket 2811), and the
+  # book's pictures from each example's shots/ (ticket 2813). Cheap,
   # and Markdown is what it reads, so this always runs, like `tickets`. pages.yml builds and publishes the site on main.
   site:
     name: site
@@ -1418,9 +1629,19 @@ jobs:
       # it, and the Examples page names it.
       - name: Copy the examples' previews
         run: bash site/copy-previews.sh
+      # Each example's shots/, the book's pictures (ticket 2813);
+      # check-build.sh checks the build holds each as the example has it, and
+      # each chapter that shows one has its picture.
+      - name: Copy the examples' shots
+        run: bash site/copy-shots.sh
+      # With `--drafts` too, so News's draft posts (ticket 2805), the example
+      # post and its tag page among them, have their links checked before
+      # they go live.
       - name: Check the site's links
         working-directory: site
-        run: zola check --skip-external-links
+        run: |
+          zola check --skip-external-links
+          zola check --skip-external-links --drafts
       # Who each passage of the book is for (ticket 2825, ADR-0090 §5).
       - name: Check the book's marks
         run: cargo xtask check-book
@@ -1447,7 +1668,7 @@ jobs:
   ci-result:
     name: ci-result
     if: always()
-    needs: [changes, fmt, clippy, test, docs, wasm, export, render, web-render, sound-parity, sound-give-up, templates, tutorial, tutorial-tries, exercises, playtest, skills, compile-times, no-std, determinism, bench, layers, modules, api, api-label, deny, zizmor, machete, coverage, tickets, site]
+    needs: [changes, fmt, clippy, test, docs, docs-rs, wasm, export, render, web-render, sound-parity, sound-give-up, templates, tutorial, tutorial-tries, exercises, playtest, skills, eval, compile-times, compile-messages, no-std, determinism, bench, layers, modules, api, api-label, deny, zizmor, machete, coverage, tickets, site]
     runs-on: ubuntu-latest
     # `actions: read` reads the attempt before a re-run (ticket 2064).
     permissions:

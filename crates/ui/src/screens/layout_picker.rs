@@ -10,6 +10,10 @@
 //! key of its keyboard does. [`glyph::paint`] draws that view as glyphs and
 //! decides where the keys sit. Tests of what happened read the view; only
 //! [`glyph`]'s tests read cells.
+//!
+//! The pointer works beside the keys: hover focuses a layout's panel and
+//! a click picks it, through the screen's menu ([`Menu::point_with_sound`]),
+//! whose hits the painter records (its module says how).
 
 pub mod glyph;
 pub mod view;
@@ -105,7 +109,7 @@ impl<G: GameData> Clone for LayoutPickerScreen<G> {
 
 impl<G: GameData> LayoutPickerScreen<G> {
     /// Its [`Screen::name`].
-    pub const NAME: &'static str = "layout_picker";
+    pub const NAME: &str = "layout_picker";
 
     /// The picker with the first layout focused, its legend listing
     /// `legend`.
@@ -136,6 +140,21 @@ impl<G: GameData> LayoutPickerScreen<G> {
             .into_iter()
             .map(|layout| MenuItem::new(String::new()).with_value(layout));
         Menu::new(items.collect())
+    }
+
+    /// What the menu's `event` (from a key or the pointer) does: a layout
+    /// chosen is saved and the picker closes, Cancel closes it; `None`
+    /// when nothing happens.
+    fn answered(ctx: &mut Ctx<G>, event: Option<MenuEvent<Layout>>) -> Option<Transition<G>> {
+        match event? {
+            MenuEvent::Chosen(layout) => {
+                // If saving fails the layout is still used this session;
+                // the player is just asked again next launch.
+                let _ = ctx.choose_layout(layout);
+                Some(Transition::Pop)
+            }
+            MenuEvent::Cancelled => Some(Transition::Pop),
+        }
     }
 
     /// The focused layout (`None` only for a keymap with no layouts, which
@@ -246,16 +265,14 @@ impl<G: GameData> Screen<G> for LayoutPickerScreen<G> {
         if !self.cancellable && input.pad_pressed() {
             return Transition::Pop;
         }
+        let pointed = self.menu.point_with_sound(input.pointer(), &mut ctx.audio);
+        if let Some(transition) = Self::answered(ctx, pointed) {
+            return transition;
+        }
         for &action in &input.actions {
-            match self.menu.handle_with_sound(action, &mut ctx.audio) {
-                Some(MenuEvent::Chosen(layout)) => {
-                    // If saving fails the layout is still used this
-                    // session; the player is just asked again next launch.
-                    let _ = ctx.choose_layout(layout);
-                    return Transition::Pop;
-                }
-                Some(MenuEvent::Cancelled) => return Transition::Pop,
-                None => {}
+            let event = self.menu.handle_with_sound(action, &mut ctx.audio);
+            if let Some(transition) = Self::answered(ctx, event) {
+                return transition;
             }
         }
         Transition::None

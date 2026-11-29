@@ -1,7 +1,7 @@
 //! [`InputState`]: turns key and controller-button presses and releases
 //! plus frame time into a game's actions, with repeat for held repeatable
-//! keys and buttons (game ADR-0015, game ADR-0034), and button chords (ticket 1034).
-//! Generic over the game's [`ActionSet`] (ticket 1106).
+//! keys and buttons, and button chords.
+//! Generic over the game's [`ActionSet`].
 //!
 //! **How a button chord fires.** A [button chord](ButtonChord) `X+Y` fires
 //! when one of its buttons goes down while the other is down and still
@@ -34,9 +34,8 @@ use super::pad::{ButtonSet, PadKind};
 /// lag spike can't teleport the cursor across the map.
 pub const MAX_REPEATS_PER_UPDATE: u64 = 5;
 
-/// What the player is playing with: whatever they pressed last
-/// (`docs/design/controls.md`, *Switching between keyboard and
-/// controller*). Help text names keys or this pad's buttons to match.
+/// What the player is playing with: whatever they pressed last, a key or
+/// a pad's button. Help text names keys or this pad's buttons to match.
 ///
 /// A set that grows (ADR-0039, kind 6): a `match` on it has a `_` arm.
 #[derive(

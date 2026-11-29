@@ -464,7 +464,6 @@ Source: Nick, in a Claude Code session on 2026-10-19.
   (2507), then the graph panel (2508). It stays a view over text files:
   agents and git read the same files a person edits in it.
 
-
 ## 2026-10-19: a frame cap of 60 by default
 
 Source: Nick, in a Claude Code session on 2026-10-19.
@@ -1284,7 +1283,8 @@ the cost of its agent runs, he chose **"After the maze chase"**.
 - **Not Pac-Man** (2026-10-26): the maze chase takes no name,
   character, maze, sound or art from it.
 - **The end goal's snake is measured again**: the agent eval's snake
-  task gets its reference (2739) and is graded in CI once 2524 lands.
+  task gets its reference (2739) and is graded in CI (2524's grader, CI's
+  job in 3421).
 
 ## 2026-10-29: a ticket is one PR of about 1,500 changed lines or fewer
 
@@ -2025,6 +2025,23 @@ he chose **"Unpark research now"**, then:
   parked, and unparking 3034 unparks nothing else. File embedding (2215)
   was unparked on its own the same day (above).
 
+## 2026-11-22: the controller research unparked
+
+Source: Nick, asking a session to do ticket 2903 (the research on
+controllers after gilrs), parked with the in-house platform layer on
+2026-10-19. Asked whether to unpark it alone, unpark it with the build
+it picks, or keep it parked until the MVP, he chose **"Unpark 2903
+only"**. Asked which controllers he has at hand for the tests, he
+chose all four: an Xbox pad, a PlayStation pad, a Switch Pro pad and
+the Steam Deck.
+
+**Rules:**
+
+- **2903 is unparked** and worked now. It ends by asking Nick which way
+  to go.
+- **The build it picks stays parked** until the MVP, as decided on
+  2026-10-19: 2402, 2403, 2408 and any ticket the research writes.
+
 ## 2026-11-23: the hosted preview (2602) unparked, built and tested locally only
 
 Source: Nick, in a Claude Code session, asking what was left before the
@@ -2049,3 +2066,882 @@ approves its measured cost", he said:
   game*).
 - Unparking 2602 unparks nothing else: 2603, 3083 and 2093 stay parked,
   and the rest of networking stays parked.
+
+## 2026-11-24: the last five engine crate names are held
+
+Asked which crate names still needed holding, Claude checked crates.io:
+the nine placeholders were live, and five real engine crates that the
+release must publish were free (`shuyi-embed`, `shuyi-embed-macros`,
+`shuyi-script`, `shuyi-sound`, `shuyi-sound-out`; ticket 3510 lists who
+needs each). Nick:
+
+> "ok lets reserve these names now"
+
+**Rules:**
+
+- **All five are held** as empty 0.0.0 placeholders like the nine (a
+  library with no code, both license files, a README that points here),
+  owned by `Zafnok`, published by Nick on 2026-11-24. Each is a real
+  crate in this repository, which fits the 2026-10-21 rule.
+- **The token.** Nick made one for this run: the `publish-new` scope,
+  the crates `shuyi-*`, a 7-day expiry. Its value is recorded nowhere.
+- **This answers 3528's question 3 and is 3510's setup.** All fourteen
+  engine crates now have a name on crates.io, so 3510's
+  `cargo xtask check-publish --index` can join CI as soon as it exists.
+- **Still no defensive names.** `shuyi-contract` (planned, not yet a
+  crate) and `shuyi-engine` stay unheld.
+
+## 2026-11-24: controllers through SDL3, with our own start-up for Switch 2 pads
+
+Source: Nick, in the session working 2903, shown the
+[research](research/2903-controllers-after-gilrs.md) and the probe's
+results on his pads (SDL3 read an Xbox pad and a DualSense completely;
+gilrs missed the Xbox pad's logo button and didn't list the DualSense;
+neither read a Switch 2 Pro pad). Asked which way the engine reads
+controllers on desktop (A. SDL3, like Godot, recommended; B. keep gilrs;
+C. our own code, 2402 and 2403):
+
+> "either sdl3 with a fix for switch, or write our own. if no fix for
+> switch can exist with sdl3, then write our own. make sure it is
+> maintainable and not a clone of existing stuff. maybe needs its own
+> repo. as long as its not an endless project and can be finished in few
+> days I don't mind make our own as long as you dont clone existing
+> stuff."
+
+Asked earlier about the Steam Deck: "rn we leave untested but have it as
+a followup". He allowed the session to install CMake through MSYS2 for
+the probe.
+
+The fix for Switch 2 pads was then tried the same day: switchbrew.org's
+protocol page for the Switch 2 Pro Controller documents one
+"Initialize" command, sent over the pad's second USB interface. A
+scratch program written from that page sent it, and gilrs then read all
+17 buttons, the sticks and the triggers of Nick's pad. So a fix exists,
+and the first branch of his answer holds.
+
+**Rules:**
+
+- **Desktop pads go through SDL3** (Zlib), built from source with only
+  its input parts. gilrs leaves the engine. 2402 does it. The web keeps
+  `gamepad.js`.
+- **Switch 2 pads get a fix of our own:** a small `shuyi-pads` crate
+  sends the documented start-up command over USB, and the pad is then
+  read through SDL3 or, if SDL3 won't take it, by the crate itself.
+  2403 does it, in a few days' work, and the crate can move to its own
+  repository later (2008).
+- **Nothing is cloned.** The fix is written from switchbrew's protocol
+  description and from what the pad does when tried; no library's source
+  is read for it (ADR-0021 §2).
+- **"Write our own" (2402 and 2403 as first planned) is not taken**,
+  because the fix exists. If 2403 finds the fix can't work beside SDL3
+  on a platform, the crate reads that pad itself there; that is still
+  SDL3 with a fix for Switch.
+- **The Steam Deck is a follow-up:** 2414 tries both on the Deck.
+- **The build stays parked** until the MVP, as decided on 2026-10-19:
+  2402 and 2403 are still `Parked:`.
+
+Asked nothing more, Nick added, on hearing SDL3 adds about 1.8 MB to a
+game:
+
+> "so since it costs more storage we should make that a toggle (default
+> ON) to include controller support on game build for non-console
+> targets like PC/mac/linux
+>
+> and ppl using the engine can decide to toggle off to save space for
+> whatever weird desire they want"
+
+- **Controller support on desktop is a toggle, on by default.** A game
+  for Windows, macOS or Linux includes SDL3's pads unless its developer
+  turns them off; turned off, the game reads no controllers there and
+  is about 1.8 MB smaller. 2402 builds the toggle (ADR-0147 §5).
+- The web (whose pad reading costs nothing to speak of) and the consoles
+  (their own backends) are not part of the toggle.
+
+## 2026-11-24: an optional dependency that makes games bigger is a toggle
+
+Source: Nick, in the session working 2903, right after making controller
+support a toggle because SDL3 adds about 1.8 MB to a game:
+
+> "this should be a rule going forward, if its not strictly required and
+> we introduce a new dep that adds final build storeage req, make it a
+> toggle"
+
+**Rules:**
+
+- **A new dependency that a game doesn't strictly need, and that makes
+  a shipped game bigger, comes behind a toggle**: a cargo feature a game
+  can turn off.
+- **On or off by default is decided per case** and said in the ticket
+  or ADR that adds it; controllers are on by default (the entry above).
+- "Strictly required" means the engine can't build or run a game
+  without it (the window, drawing, the run loop). A dependency only
+  build tools or tests use doesn't count: it never reaches a game.
+- The ticket that adds such a dependency says how much bigger a game
+  gets, measured on a stripped release build, and what turning it off
+  costs the game.
+
+## 2026-11-25: the next example is an online light-trail arena, served free with bots in empty seats
+
+Source: Nick, in the session that planned the next example game:
+
+> "our next example game should be an .io style, tron style game … the
+> one with the bikes … it can be a simple style but the idea is to
+> introduce networking / multiplayer … lets use an always free infra for
+> hosting. Capped room sizes. And under a max room size we introduce
+> bots, where players can drop in / drop out … this would be still grid
+> style, still top down … Find what always free infra can support say 10
+> rooms at any time, allowing players to join into them until they're
+> full. And bots running on them until a player joins, or replacing a
+> player if they drop. Also file or amend tickets which support real time
+> mp on a server + blackbox matchmaking."
+
+**Rules:**
+
+- **The next example is "trails", an original light-trail arena.**
+  - It is a grid, top-down, real-time game on TickSim, after the snake example (2739).
+  - It is never named or styled after Tron or any other existing game, its look or its marks.
+  - It plays offline against bots first, then online.
+- **Its online play is real-time rooms on a server that decides everything.**
+  - The server runs the simulation. Clients send their inputs and follow the server's steps.
+  - Rooms have a capped number of seats, 8 for trails. Bots ride every empty seat.
+  - A joining player takes over a bot's seat (drop in). A player who leaves or goes silent is replaced by a bot (drop out).
+  - Rounds restart without end.
+- **Matchmaking is a black box.**
+  - The player presses "Play online" and the server picks a room with a free seat, or opens one, up to about 10 rooms.
+  - There are no accounts, ratings, room browser, invite codes, player names or chat.
+  - No personal data is kept: addresses are held only in memory, for rate limits.
+- **Hosting must be always free.**
+  - Oracle Cloud's Always Free tier is the host.
+  - Nick does every account step himself: signup, the card Oracle asks for to verify identity, two-step sign-in, a $1 budget alert, creating the VM and opening its ports. Agents never do these.
+  - The rule of 2026-11-23 still holds: anything that costs money waits for Nick. That includes upgrading to Pay As You Go (reported to stop idle reclaim, possibly with a temporary card hold), a domain for a Cloudflare fallback, and a paid host such as Fly.io or Hetzner.
+  - If the free tier changes or the VM is reclaimed, the server is rebuilt from the repository's setup script, and Nick is told before any money is spent.
+- **This unparks, for the example only:**
+  - 1142 (WebSocket in the web build);
+  - the new tickets 2612–2619 (seats, `shuyi-net`, rooms, quick play, `shuyi-server`, the native client, the host and its watch);
+  - 2788–2791 (the trails example, its server, its online client, its load test);
+  - 2854–2856 (the book's online chapter, the skill pack, the hosting page).
+  - 2522 was already ready.
+- **The rest of networking stays parked.**
+  - 1140, 1141, 1143–1150, 2529, 2550, 2551, 2601, 2603–2608, 2720 and 2774–2775 stay parked. Some are amended to build on the new work.
+  - This does not answer the game's 0053: nothing networked reaches Visions of Shuyi through this decision (ADR-0006 §10).
+
+## 2026-11-25: the research scripts move to a repository of their own
+
+Source: Nick, in a Claude Code session, rescoping 2093 (remove the
+reverse-engineering research scripts, after 3083):
+
+> "since i dont wanna do [2611] for a while which means [3083] wont be
+> done for a while if at all but if I ever do resume it after say
+> getting funding I dont want stuff to be lost so lets organize it into
+> a new repo and link to it if its ever necessary. Just link w/in
+> tickets + research docs. Dont link inside of documentation and such."
+
+**Rules:**
+
+- **2093 is unparked and no longer waits for 3083.** It moves
+  `tools/research/` with its history to a public repository of its own
+  and removes it from the engine.
+- **Only tickets and the research reports link that repository.** The
+  book, the README and the other docs don't.
+- 2611 and 3083 stay as they were; 3083 takes what it needs from the
+  new repository when it starts.
+
+## 2026-11-25: shuyi new's prompts show only what can be answered
+
+Source: Nick, signing off ticket 3423 (the wizard's prompts in a
+terminal), on the id question, then on a skipped question's line:
+
+> "this is a very confusing question and I also wonder if this is the
+> folder an end user would have their saves for?? its a little weird
+> this would be the save folder. And does Rust namespace this way? looks
+> Java centric"
+
+> "I think probably these questions shouldn't be listed at all from a
+> regular user using the prompt if there are no options available
+> however for debugging its good for me to be able to see them skipped
+> so I can check the wording"
+
+**Rules:**
+
+- **The id question says what the id is for**, in plain words, with an
+  example from the game's name: "A unique id for the game, like
+  io.github.yourname.<crate name>: app stores ask for one." The id
+  still names the save folder by default
+  ([ADR-0059](adr/0059-a-games-identity-once-in-shuyi-ron-written-as-a-rust-constant-checked-like-generated-files-and-the-storage-name-following-the-id.md)),
+  but the question doesn't say so: then
+  > "since we said they can modify the save folder locaiton manually,
+  > it should be a followup question. Rather than say here the saves
+  > will be under com.example.doom it should be just the unique id in
+  > this question. Next question should be what folder name are game's
+  > saves under and pre-filled with the id used from prev answer. Then
+  > they can overwrite that."
+- **The save folder is a question of its own, right after the id**,
+  prefilled with the id the developer just gave (ticket 3430). At 3430's
+  sign-off, the same day, it doesn't call the id a good name:
+  > "id rather it not suggest the id is a good name. Just prefill with
+  > id and mention its the default bc its nearly guaranteed to be
+  > unique. But its not player friendly so I wouldnt say its "a good
+  > name""
+
+  It reads: "Which folder are the game's saves kept in, on the player's
+  computer? The id is the default, since it is nearly sure to be
+  unique."
+- **A question with nothing to pick is not shown** in a terminal: it
+  takes its default unseen.
+- **`shuyi new <dir> --questions` is the view that shows them all**,
+  each skipped one with why, so their wording can still be checked.
+
+## 2026-11-25: the publish list (3510) joins the MVP
+
+Nick asked what was left before the first release. Claude found four
+open tickets on 2005's list, and that the release also depends on 3510
+(the publish list from the workspace, exact pins between the engine's
+crates, and a runbook for a publish that stops part way), which was
+After MVP and not on the list. Asked "Should 3510 join the MVP, ahead
+of the release?", Nick:
+
+> "Yes, add it"
+
+**Rules:**
+
+- **3510 is an MVP ticket,** and 2005 waits for it.
+- **This answers 3528's question 6 for 3510 only.** 3511, 3512 and the
+  question's other picks are still Nick's to make there.
+
+## 2026-11-25: the benchmark is a blind race against other engines
+
+Source: Nick, in a session of this repository:
+
+> "the ultimate benchmark for Shuyi Engine's success imo has to do w
+> beating
+>
+> 1. time from prompt to working game, in the intended design
+> 2. number of follow up prompts needed to refine the game
+> 3. LOC
+>
+> measured against Bevy and other competitors
+>
+> I should be able to one shot with a fully working Shuyi Engine a
+> simple game. Like "Make Doom from Shuyi Engine" should be one prompt
+> and work very well, as compared to saying "Make Doom" and the agent
+> deciding what engine / programming language to use, vs "Make Doom with
+> Bevy" or "Make Doom with Godot" or "Make Doom with Unreal"
+>
+> basically Shuyi Engine should shine as a very easy to understand
+> agentic first game engine. This is the ultimate goal, to be the one
+> agents lean on. Secondary is LOC since then humans would gravitate
+> towards it.
+>
+> We should have blind tests. Agents running in empty folders with no
+> personalization etc and just given prompt "Make X with Shuyi Engine -
+> link" vs "Make X with Bevy - link" and Shuyi Engine should have less
+> friction points and higher quality in less time
+>
+> Make a ticket for this"
+
+**Rules:**
+
+- **What the benchmark measures, in his order:** the time from the
+  prompt to a working game in the intended design; the follow-up prompts
+  needed to refine it; and lines. Friction points and quality are
+  reported with them. Being the engine agents lean on comes first; lines
+  come second.
+- **It is blind:** a fresh agent in an empty folder, with no
+  personalization, gets one line, "Make X with <engine> - <link>", and
+  nothing else. The same line with no engine named is an arm too, so the
+  agent picks.
+- **Against other engines:** Bevy first, and the others he named
+  (Godot, Unreal). Which arms run, and what a round may spend, are asked
+  in 3432.
+- **The tickets:** 3432 (the blind start, the arms, one shot) and 3433
+  (the follow-up prompts), after the A/B (2562). They don't replace
+  2562's warm-start A/B or the eval (2524, 2525).
+- **A brief names no existing game,** under the 2026-10-26 rule: "Make
+  Doom" becomes an original first-person shooter in corridors, and DOOM
+  itself stays the port in `Zafnok/shuyi-doom` (2026-11-03). Nick may
+  veto this, as he may the 2026-10-26 rule.
+
+## 2026-11-26: shuyi-net's name is held now, shuyi-server's with its crate
+
+Ticket 2613 adds the crate `shuyi-net`, and since 3510 CI's `layers` job
+fails an engine crate whose name isn't on crates.io. Claude checked
+crates.io's index on 2026-11-26: `shuyi-net` and `shuyi-server` (2616's
+crate, not yet written) were both free. Asked which to hold, with
+`shuyi-net` alone recommended, Nick chose:
+
+> "shuyi-net now (Recommended)"
+
+**Rules:**
+
+- **`shuyi-net` is held** as an empty 0.0.0 placeholder like the
+  fourteen (a library with no code, both license files, a README that
+  points here), owned by `Zafnok`, published by Nick with a short-lived
+  `publish-new` token for `shuyi-*`, as on 2026-11-24. 2613's PR merges
+  after it.
+- **`shuyi-server` waits for its crate.** It is held when 2616 makes it
+  real, under the 2026-10-21 rule (a name is held when its crate is
+  real); 2616's **Nick input** asks for it then.
+
+## 2026-11-28: the first release's guards
+
+Ticket 3528 asked Nick six questions from a blind-spot audit of the first
+release (2005). He had answered the third already (the five crate names,
+held 2026-11-24) and the sixth for 3510 (2026-11-25). Claude re-checked
+the facts that day:
+
+- 2524 (the graded eval tasks) was done since 2026-11-24.
+- The blank template had 213 code lines by 2512's count, under its cap
+  of 220.
+- RustSec's contributing page takes a new advisory as a pull request or
+  an issue on its repository, and lists no email. So the email option
+  was dropped.
+
+### An agent's smoke test, before every release
+
+Asked whether a fresh agent should make a small game before the first
+release, given only the website's `llms.txt` and the MCP server, with
+each wrong guess, failed call, its minutes and its lines written down,
+Nick chose:
+
+> "Yes, every release"
+
+**Rules:**
+
+- **Before every release,** a fresh agent session, in an empty folder
+  outside this repository, makes the tutorial's box pusher (2803) from
+  the website's `llms.txt` and the MCP server alone. Snake waits for
+  real time. The session writes down each name it guessed wrong, each
+  failed tool call, its minutes and its lines.
+- **Each miss becomes a ticket.** The release waits for the ones the
+  session judges are breaks.
+- It runs in a normal session of Nick's usual use: no API key and no
+  money beyond that. The paid scheduled runs and their monthly money
+  stay 2525's.
+- **The tickets:** 3459 (the smoke test, and the line in
+  `docs/releasing.md` that repeats it each release), which 2005 waits
+  for, and a line in 2005's sign-off.
+
+### A release waits for the game, checked by a machine
+
+Asked whether an engine release should wait until Visions of Shuyi,
+pinned to that exact commit, builds and passes its tests, Nick chose:
+
+> "Yes, machine-checked"
+
+**Rules:**
+
+- **The game reports back.** The game's CI, once it is green at an
+  engine commit, says so to this repository, and the release can't be
+  tagged at a commit without that green report.
+- **The tickets:** game#1426 (the game sends the report) and 3551 (the
+  release refuses a tag without it), linked both ways. 2005 waits for
+  3551.
+
+### Our own security advisories: GitHub only, for now
+
+Asked whether a warning about a hole in our own crates may be sent to
+RustSec, Nick first asked:
+
+> "does rustsec care about low user, AI written crates? I don't wanna
+> get community hate"
+
+Claude said that RustSec sets no minimum on a crate's users, and
+welcomes advisories from a crate's own authors. It said it couldn't
+find a rule on AI-written PRs. It offered a pull request that Nick
+reads first. Nick:
+
+> "I really don't want to lose legitimacy by filing thousands of RUSTSEC
+> crap. I also don't want to make our users vulnerable. What's a good
+> middle ground here. Please check all AI policies or low user crate
+> policies."
+
+Claude checked the written policies that day:
+
+- RustSec's `CONTRIBUTING.md`, README and contributing page say
+  nothing on AI-written contributions and set no minimum downloads.
+  Advisories "filed by crate authors" may skip steps.
+- Its criteria are narrow: code execution, memory corruption, file
+  disclosure, injection, broken crypto and the like.
+- GitHub's advisory database imports RustSec's. RustSec doesn't import
+  a GitHub advisory with no RustSec entry: its synchronizer only adds
+  aliases, and leaves the rest for a person to review.
+- The Rust Foundation's post of 2026-06-16 warns about plausible but
+  worthless AI-written reports.
+
+Claude offered a middle ground: a GitHub advisory for every real hole,
+and a RustSec entry only for a serious, reproduced one that Nick reads
+first. Nick:
+
+> "until we have users and stars I dont wanna bother RUSTSEC ppl. Our
+> repo is not serious til we have users and I simply dont think its a
+> good look flooding cyber db with a 0 user repo vulnerabilities. github
+> advisory only"
+
+**Rules:**
+
+- **A hole in our own crates gets a GitHub security advisory on this
+  repository, and nothing on RustSec.** `AGENTS.md` rule 12 stays as it
+  is, with no exception. Projects that check with `cargo audit` or
+  `cargo deny` don't hear of it unless someone else files it.
+- **Until the engine has users and stars.** Then this is asked again.
+  Nick named no number, so a session doesn't decide when; it asks him
+  when it sees users.
+- 3512's runbook sends advisories to the GitHub advisory only.
+
+### No backup, and a list of the services
+
+Asked whether someone should be able to act if he can't before the first
+release, Nick chose:
+
+> "Nobody"
+
+Asked whether a short list of the project's accounts and where each is
+set up should be written now, and whether a successor's name may appear,
+Nick:
+
+> "list but do not mention emails or usernames. i.e. you can list we
+> have Sonar, we have Crates, we have GitHub, etc but do not mention
+> anything beyond that"
+
+**Rules:**
+
+- **No account successor and no second crates.io owner,** as on
+  2026-11-01. Nick clicks nothing.
+- **`docs/continuity.md` lists the services the project runs on:** the
+  service's name and, in a few words, what the project uses it for. It
+  has no username, email, organization or project name, login, holder,
+  recovery detail or secret, and no settings page that names an account.
+  2869 writes it. 2849 and 2016 no longer plan a table with holders or
+  logins. Nick may veto even the few words of use.
+
+### What the first release waits for: all of the audit's picks
+
+Asked which of the audit's tickets the first release should wait for,
+Nick picked all four groups:
+
+> "Publish itself (Rec.),Later breaks (Rec.),Drift & bad files,Newcomer's first look"
+
+**Rules:** each of these is an MVP ticket, and 2005 waits for it:
+
+- the publish itself: 3511 (the oldest Rust a game may use, stated apart
+  from ours) and 3512 (the security-release runbook);
+- changes that would break games if they came later: 3442 (one spelling
+  of identifiers), 3518 (an outside module tries the extension API) and
+  3520 (the genre kits behind default-on features);
+- drift and bad files: 2020 (fuzzing the file readers; if its session
+  splits it, only the first part joins the MVP), 2035 (a moved golden
+  value needs a `Breaking:` line) and 2847 (agent-written code's
+  provenance policy and license scan);
+- what a newcomer sees first: 2842 (examples and docs.rs), 2843 (the
+  README as a front door, how-to pages, site search) and 2786 (the
+  cookbook).
+
+2524 was done already. The friction tickets 3518 files that break the
+API go in 2005's `blocked_by` too. The ones that don't stay After MVP.
+
+## 2026-11-28: after trails, a first-person online dungeon world, signed in through GitHub or Discord, with free-text chat
+
+Source: Nick, in a Claude Code session on 2026-11-28:
+
+> "after trails example game is built fully our next example game I want
+> is a MUD type game, but first person and with graphics. Think similar
+> to Wizardry but massively multiplayer. Write up tickets to support the
+> example game."
+
+Asked how a returning player is recognised, he chose **accounts with
+sign-in**; asked how, he chose OAuth through Discord or GitHub:
+
+> "oauth probably makes most sense just so we don't have to care about
+> security."
+
+Asked which talking players get, he answered:
+
+> "free text, do I really need word filters? let em type whatever like
+> 4chan we don't care about filters lol
+>
+> mute and block is ok
+>
+> nobody gonna read reports sorry this is an "example game""
+
+Asked how big the world is and where it runs, he answered:
+
+> "idk if it can run on the *same* vm as trails we'll have to measure
+> usage but certainly would prefer an always free tier vm like if not
+> oracle then what about ec2 or something basically its highly unlikely
+> we'll ever have thousands but probably dozens on launch/peak and 0-5
+> people on avg these are not broad appeal games and we don't intend to
+> have al ong lifecycle with many updates more likely it will have an
+> endless loop somehow"
+
+**Rules:**
+
+- **The example after trails is "delve", an original first-person
+  online dungeon world.**
+  - It starts when trails is built fully: its first ticket waits for
+    2791 (trails measured) and 2790 (trails online).
+  - It is first person on a grid, drawn as pictures per slot (2743's
+    picture skin), the way the old crawlers drew their corridors. The 3D
+    labyrinth skin (2753) is not needed and stays parked.
+  - It is never named or styled after Wizardry or any other game, its
+    look, its classes, its monsters or its words. The genre (a town, a
+    labyrinth of floors under it, battles from the front) is old and
+    common; the world, the story, the numbers and the pictures are ours,
+    made for it.
+  - It is one shared world. Each player has one character (a party of
+    one, ADR-0033's rule), and players group into parties to go down
+    together. Battles are in rounds, with a time to choose.
+  - It runs without updates for a long time: the world renews itself in
+    a loop (the deep floors reshape on a cycle, monsters and treasure
+    come back), so the same release keeps being worth playing. Nick may
+    veto the shape of the loop when the design ticket (3601) shows it.
+- **Players sign in through GitHub or Discord (OAuth).**
+  - The server keeps no password and no email. It keeps, per account,
+    a keyed hash of the provider's user id, the character, mutes and
+    blocks, and when it was last seen.
+  - A player can delete their account and character from the game.
+  - Nick registers the two OAuth apps himself (free); agents never do.
+  - This is not 1148's accounts (ratings, matchmaking): 2633 and 2634
+    build the sign-in alone, and 1148 builds on them later.
+- **Chat is free text, unfiltered, with mute and block, and no
+  reports.**
+  - Channels: the players near you, your party, the whole world, and a
+    whisper to one character.
+  - Messages are relayed, never stored on the server.
+  - The engine's chat (2635) has a filter hook that passes everything
+    by default; delve sets none. 1149 (parked) still plans the word
+    filter and reports for games that want them.
+  - **Not legal advice, but flagged:** a public service where strangers
+    type to each other can fall under online-safety laws whatever its
+    size (the UK's Online Safety Act, the EU's Digital Services Act).
+    Signing in through GitHub or Discord keeps players at those
+    services' minimum age of 13. A lawyer's look is worth it before
+    delve is announced. What stays possible without reading reports:
+    Nick (or an agent he asks) can ban an account and delete a
+    character with the server's operator command (2636).
+- **Hosting is always free.**
+  - Dozens of players at a peak, 0 to 5 on average, one world on one
+    server.
+  - 3608 measures delve's server. If it fits beside trails on trails'
+    VM (2618), it runs there as a second service; if not, on a second
+    Always Free VM (Oracle's Always Free tier has room for a second
+    micro VM); if Oracle refuses, Google Cloud's always-free e2-micro.
+    AWS EC2's free offer runs out (12 months, or credits for new
+    accounts) and is not always free: 3609 checks each offer on the day
+    and says so.
+  - The rule of 2026-11-23 still holds: anything that costs money waits
+    for Nick.
+- **This unparks, for delve only:**
+  - the dungeon-crawler pieces it needs: 2741–2752 (the labyrinth, the
+    view, the 2D skins, the automap, the party, items, making
+    characters, battles, the battle screen, abilities, encounters and
+    drops, shops and services);
+  - the message log, 2766.
+  - 2753 (the 3D skin), 2754 (the single-player crawler example and
+    template) and 2755 (its bots) stay parked, and so do the rest of
+    networking and 1150's MMO-scale research: dozens of players are not
+    MMO scale.
+- **The new tickets:** 2631–2637 (the shared world, its views, sign-in,
+  chat, the server's world host and its files), 2638 (a country check on
+  the server, below), 2797 (party battles
+  with several players), 3272 (a line of free text and the chat panel),
+  3356 (opening a web address in the browser), 3601–3609 (delve
+  itself) and 2870–2871 (the skill pack and the book). 36xx is a new
+  block, since 27xx is full.
+- This does not answer the game's 0053: nothing networked reaches
+  Visions of Shuyi through this decision (ADR-0006 §10).
+
+### delve is offered in the United States only
+
+Told that unfiltered chat between strangers may fall under the UK's
+Online Safety Act or the EU's Digital Services Act, Nick answered:
+
+> "yea idc this isnt our main product so we're spending the minimum
+> possible on supporting it and so if that means georestricction to US
+> only then yea"
+
+**Rules:**
+
+- **delve's server admits players from the United States only.** It
+  looks up the country of a connection's address when the connection
+  opens, and refuses others with a message saying delve isn't offered in
+  their country. 2638 adds this check to `shuyi-server` for any game, and
+  delve turns it on with `US` (3607, 3609).
+- **No personal data comes of it.** The country is looked up in memory
+  and never logged or kept, like the address itself (2616).
+- **The lookup costs nothing.** The country table is a free file under a
+  permissive licence (DB-IP's *IP to Country Lite*, CC BY 4.0 as last
+  known; 2638 checks it on the day and asks Nick before using anything
+  else), refreshed monthly on the server, with its credit on delve's
+  privacy page.
+- **A check by address is not airtight.** A VPN gets around it. It
+  shows that delve is not offered elsewhere, and that is as far as Nick
+  wants to go. The site card, the sign-in screen and the privacy page say
+  "United States only".
+- **The legal flag stays as it is, for the US.** This is not legal
+  advice. Even in the US, a service where people type to each other has
+  duties: one example is reporting child sexual abuse material it learns
+  of. The operator's ban and delete (2636) are how Nick acts. A lawyer's
+  look is still worth it before delve is announced, and Nick may skip
+  it.
+- **Trails is unchanged.** It has no chat, so it needs no country check.
+
+## 2026-11-28: parity with the other engines, the tiers, and the north star
+
+Source: Nick, in a session of this repository that compared Shuyi with
+the other agentic game engines (ticket 2924; the field is in
+[`research/2924-agentic-engines.md`](research/2924-agentic-engines.md)):
+
+> "analyze other agentic game engines like wanaka and
+> https://github.com/jsvd/arcane and ensure we are ahead of the pack in
+> all areas. when uncertain if it fits in my philosophy you can ask me
+> ahead of time."
+
+and, while the research ran:
+
+> "do not assume our engine is superior in any way, don't be a glaze
+> bot. We want to be fully fledged, the first choice, no trade offs."
+
+**Rule:** a comparison never assumes Shuyi is ahead. A feature another
+engine has and Shuyi lacks, or does worse, is a gap and gets a ticket;
+"ours is better" needs evidence from the code.
+
+### The tiers
+
+Asked what happens to the work parked until Visions of Shuyi launches,
+Nick:
+
+> "visions of shuyi has most of the features it needed already so we can
+> unpark some now but ensure their milestones are reflected
+> appropriately. anything visions of shuyi affecting is tier 0, anything
+> mvp affecting is tier 1, anything to get us up to parity with the other
+> engines is tier 2."
+
+and, for the rest:
+
+> "north star tier 3, with near term in tier 2. 3D and genre packs tier
+> 2. Consoles tier 3"
+
+**Rules:**
+
+- **Four tiers** (`tickets/README.md`, *Tiers*): 0 affects Visions of
+  Shuyi; 1 the MVP; 2 parity with the other engines, 3D and the genre
+  packs included; 3 past parity: the north star's app and the consoles.
+  A ticket's `tier:` says which; 3563 gives every open ticket one and
+  makes the lint require it.
+- **Unparked to tier 2**, by the groups he picked ("Real-time core,
+  Visual effects, Grids and generation, Real-time verification", then
+  "Online play, Accessibility + MIDI + split screen", then 3D and the
+  genre packs): 181 tickets, listed in 2924's completion notes. Among
+  them: real time (1119–1125, 1127, 1128, cameras, collision, clips,
+  Tiled and LDtk), animation (skeletal, state machines, procedural),
+  particles and the wgpu renderer's effects (3325 still waits for 3079),
+  hex, isometric, field of view, noise and level generators, the tick
+  soak, online play (lockstep, relay, LAN, sessions, referee, rollback,
+  peers), accessibility, MIDI, split screen, all of 3D, and the genre
+  packs (real-time strategy, visual novels, mysteries, crawlers, RPG,
+  action RPGs, roguelikes, fighting, idle, racer, tower defense, the
+  small examples). The crawler pieces delve had unparked the same day
+  (2741–2752, 2766) are tier 2 as well, and 2753–2755, which delve's
+  entry above kept parked, are unparked by this answer.
+- **Still parked:** the editor (2506–2508; 3526 decides its path),
+  phones (2407, 3015), the consoles and old handhelds (tier 3), the
+  in-house platform's winit chain, store services, Steam networking,
+  accounts and chat, and the rest no group named.
+
+### Generative models: compare first
+
+Asked whether Shuyi should help an agent use AI models for art, music
+and voices, Nick: "make a ticket to compare options". **Rule:** 2922
+compares them; nothing generative is built before he decides it.
+
+### The install and the session's cost join the MVP
+
+Asked whether prebuilt binaries and a one-command install join the MVP,
+Nick picked "MVP, unsigned + checksums". On the MCP session's cost (every
+`step` answering everything since `start`, a tool list of about 325 KB):
+
+> "some of this is covered in https://github.com/Zafnok/shuyi-engine/pull/690
+> and I am working 2873 right now. Likely yes we should work this before
+> mvp"
+
+**Rules:** 3562 (binaries, unsigned, with `SHA256SUMS`), 3467 (the
+session answers only what is new) and 3471 (the tool list's size and
+access markers) are MVP tickets, and 2005 waits for them.
+
+### No service of ours, and no telemetry
+
+On hosting games, a gallery or game servers:
+
+> "we won't offer this functionality. We don't plan on monetization for
+> the engine so we don't want to offer an at cost service."
+
+Asked whether `shuyi publish` to the developer's own itch.io or GitHub
+Pages is still fine: "Yes, own accounts only". On learning from
+strangers' sessions:
+
+> "I don't want any way of automatic data collection or telemetry sent
+> without consent. T3code got in trouble for this recently. There should
+> be no mechanism not even opt in to automatically hand us telemetry."
+
+Asked about a command that writes a local report:
+
+> "yes, local file, and the agent is expressly never allowed to run it.
+> Only a human should be able to execute it."
+
+On vision-model or LLM playtesters that cost money per run:
+
+> "again we will not provide a charity, the game engine already takes 0
+> royalties or subscription fees or buy in, we don't want to run at
+> cost."
+
+**Rules:**
+
+- **Shuyi runs no service and pays for nothing on a user's behalf:** no
+  hosting, gallery, game servers or paid model runs for users.
+  `shuyi publish` (3357) uploads only to the developer's own accounts,
+  off until the developer picks a place.
+- **No telemetry of any kind, not even opt-in.** Nothing in the engine,
+  its tools or its templates sends data anywhere on its own.
+- **`shuyi feedback` (3497) writes a local file, and only a person runs
+  it:** it refuses without a terminal, under an agent's environment, and
+  without a typed word; the skills tell agents never to run it.
+
+### The benchmark publishes every row
+
+> "absolutely publish every row. We don't want to hide anything. If we
+> are missing in a category, our next release(s) should focus hard
+> there."
+
+**Rule:** 3432 publishes every row, losses included; a lost category is
+what the next releases focus on.
+
+### Rules: Rust and Rhai, and a Rhai template measured
+
+Asked whether the short path should offer Rhai rules that reload live,
+Nick picked "Rhai template, measured" (3498). Asked about a rules-as-data
+layer like Vitric's: "No".
+
+### 3D
+
+Asked whether Shuyi is 2D first: "3D is tier 2 parity". The 3D tickets
+(3101–3123, 2320) are unparked.
+
+## 2026-11-28: the north star, a studio for games in one pane
+
+Source: Nick, in the same session:
+
+> "beyond what the comparison finds, or in addition to it or amendment to
+> it, I want to also raise the bar with regards to parallelization /
+> compaction / one session agentic game development. It may be a huge
+> breakthrough to deliver something similar to Claude projects / Cursor
+> but for games. One chat pane, never need to start a new session per
+> ticket or manually care about context windows, auto compact,
+> orchestrate multiple tickets in a DAG, even when tickets are wrong
+> about blockers / concurrency (i.e. 2 tickets that mention sprites
+> almost certainly conflict somehow, recognize this and don't run
+> concurrently), raise issues as directed by user (if they want full
+> technical control or only game design control or they want to one shot
+> the game)
+>
+> this would be an amazing vision for us to shoot against for a major
+> overhaul, much after MVP. a north star of sorts."
+
+Asked whether Shuyi builds its own app or rides on the harnesses:
+
+> "harnesses first, shuyi app later (shuyi studio sounds ok but we can
+> workshop other names).
+>
+> but ideally if we're going harnesses first, then that's tier 2 work,
+> and not really north star. north star tier 3 is the studio.
+>
+> and harnesses should then include i.e. plugins / mods that
+> fundamentally shift the UI of the harness and behavior not just skills
+> and mcps."
+
+Asked whether it is for the engine's tickets or for games:
+
+> "the studio is for games NOT the engine. So I will test it by using it
+> on Visions of Shuyi work. It will be for every game made with the
+> Shuyi Engine."
+
+Asked whether its small near-term pieces may start before the MVP:
+
+> "the ones that fix major issues go in with mvp. The cheap ones go in
+> with tier 2. and the north star hard work goes tier 3."
+
+Asked whether one chat may conduct several tickets at once: "Yes, per
+worker". Asked about the long-horizon eval's spend:
+
+> "I have claude ultra plan, what are we doing asking about model
+> tokens, I am not on api pricing and have a high subscription cap."
+
+Asked how many control levels: "Four". The floor: "Money + anything
+leaving the machine". How a non-coder gets the toolchain:
+
+> "if the release download doesn't violate license terms or cost money
+> then we can do that but otherwise why does it matter they will be fine
+> just asking Claude "build me DOOM using Shuyi Engine" and im sure your
+> auto perms will work fine to one shot"
+
+**Rules:**
+
+- **The studio is for games,** every game made with Shuyi, tried first
+  on Visions of Shuyi's work. The engine's own ticket tools are separate
+  repository work.
+- **Harnesses first, at tier 2:** the studio rides on Claude Code, Codex
+  and Cursor through skills, MCP, and plugins and mods that change the
+  harness's own UI and behaviour (3721). Its tickets are 2923 and
+  3701–3721 but 3718, open at tier 2.
+- **The north star, tier 3, is Shuyi Studio** (a working name), an app
+  of our own; its research, 3718, stays parked.
+- **The engine-repository pieces that fix major problems join the MVP:**
+  reserved ids (3564), the ADR index's union (3565), and footprints and
+  the conflict check (3567, 3568), which holds the sprite case. The
+  cheap ones are tier 2 (3566, 3569–3573).
+- **Four control levels:** `engineer`, `designer`, `director` and
+  `one-shot`. **The floor** at every level: money, accounts, publishing,
+  licenses, and anything that leaves the machine.
+- **Rule 1 holds per worker:** each worker works one ticket or item, one
+  branch, one PR; one chat may conduct several, up to the user's agent
+  count. 3708 updates `AGENTS.md` when the conductor lands.
+- **No token budget questions:** the evals run on Nick's subscription.
+- **The toolchain:** a bundled download only if every bundled tool's
+  license passes ADR-0002 §8 and it costs nothing; otherwise the agent
+  installs the official toolchain (3562's `shuyi setup`, 3718).
+
+## 2026-11-28: games show a "Made with Shuyi Engine" card unless they turn it off
+
+Source: Nick, in a Claude Code session on 2026-11-28:
+
+> "would be good to have an opt out title intro card like "Made with
+> Shuyi Engine" similar to other game engines which probably needs our
+> own logo and such make tickets for this and to port to our own Visions
+> of Shuyi"
+
+**Rules:**
+
+- **Every game shows the card unless it turns it off.** It is on by
+  default, in every new game and every game that moves its pin past
+  3279, and one call turns it off. Turning it off is always allowed and
+  free: the licenses (MIT OR Apache-2.0) ask nothing of the kind.
+- **The engine gets a logo of its own.** 2874 draws it, a mark and a
+  wordmark, with the card's pictures in colour and in one bit. Nick picks
+  one of three candidates. It is original, nothing of the game's, and
+  not like another engine's mark.
+- **Visions of Shuyi shows the card** (`game#1430`), and its credits name
+  the engine.
+
+## 2026-11-28: no up-to-date branch rule for `main`
+
+Ticket 3574's survey found that two PRs, each green on its own base,
+broke `main` once merged close together four times (2026, 2072, 2276,
+3550). Asked whether `main`'s ruleset should require a branch to be up
+to date with `main` before it merges, Nick answered:
+
+> "no, this slows down concurrent development."
+
+**Rule:** `main`'s ruleset never requires an up-to-date branch, and no
+merge queue is planned. Parked 2016 no longer turns the setting on. A
+PR that breaks `main` next to another is caught after the merge
+instead: ticket 3580 makes a red `main` open an issue that the next
+session fixes before its own ticket.

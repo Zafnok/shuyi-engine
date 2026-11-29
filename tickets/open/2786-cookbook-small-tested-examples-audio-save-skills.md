@@ -2,7 +2,7 @@
 id: "2786"
 title: A cookbook of about 25 small tested examples, one task each, and shuyi-audio and shuyi-save skills in the pack
 type: feature
-milestone: After MVP
+milestone: MVP
 model: sonnet-5 / gpt-6.1-terra
 effort: high
 status: todo
@@ -55,6 +55,8 @@ A cookbook is a different shape from the book: one file per task, under
 about 120 lines, which a reader or an agent copies whole. 3412 indexes
 `examples/` for search, and 2843 can show these files to people as
 how-to pages.
+
+**Milestone:** MVP. Nick put it in the MVP on 2026-11-28 (`docs/decisions.md`, 2026-11-28, *the first release's guards*), and 2005 waits for it.
 
 ## Nick input
 
@@ -119,6 +121,10 @@ None.
 - `docs/README.md` (the docs map, the `document` skill) gets a row for
   the cookbook: what it is for, where it lives, who reads it.
 
+- **Either order with 3802** (Tunes from text; written 2026-11-28 from the analysis of other engines): 3802 builds beside this ticket and its scope says what it takes from here. If 3802 is done, build on what it added where the two touch the same code, and don't make a second copy of it; if not, nothing to do (3802 does its part when it lands).
+
+- **Either order with 3276** (Save slots for every game; written 2026-11-28): 3276 builds beside this ticket and its scope says what it takes from here. If 3276 is done, build on what it added where the two touch the same code, and don't make a second copy of it; if not, nothing to do (3276 does its part when it lands).
+
 **Out (do not do):**
 - Whole genre games: the example tickets (1125, 1126, 1127, 2704, 2739,
   2776, and the parked 27xx ones) build those.
@@ -127,19 +133,23 @@ None.
   lists it under "Not yet" with the ticket that builds it. Its ticket
   adds the recipe.
 - Doc examples on the entry-point types and the `shuyi` crate root's
-  game: 2842.
+  game: 2842 (done).
 - Publishing the recipes as how-to pages on the website, and site
   search: 2843's job.
-- **Either order with 3412:** if 3412 is done, add a row to
-  `site/data/how-do-i.toml` for each recipe (`go =
-  "example/cookbook/examples/<task>.rs"`, with the task phrases from its
-  `//!` line), and run its how-do-I table test; if not, nothing to do
-  for the rows (3412 adds a row for each cookbook example).
-- **Either order with 2225:** if 2225 is done, `shuyi-audio` and a
-  `sound_from_files` recipe use a sound named in the game's
-  `audio.ron` on the short path; if not, both use a sound added at run
-  time, and `shuyi-audio` says that files on the short path wait for
-  2225 (2225 adds that section and the recipe).
+- **From 3412 (done):** add a row to `site/data/how-do-i.toml` for
+  each recipe (`go = "example/cookbook/examples/<task>.rs"`, with the
+  task phrases from its `//!` line), and run its how-do-I table test
+  (`every_how_do_i_row_goes_to_a_chunk_of_the_corpus`,
+  `crates/cli/src/contract/docs/tests.rs`). `docs` indexes `examples/`
+  by walking it (`crates/cli/build.rs`'s `examples` table), so a recipe
+  is found with no other change; its chunk is its `//!` lines and its
+  public items' names.
+- **From 2225 (done):** `shuyi-audio` and a `sound_from_files` recipe
+  use a sound named in the game's `audio.ron` on the short path
+  (`BasicData::load` reads it, `run_game` plays it), such as a `.sfx.ron`
+  sound effect (`docs/formats.md`, *Sound effects*). Change
+  `skills/shuyi-audio/SKILL.md` and its worked example to play one, and
+  add the recipe to `examples/cookbook/` with its README row.
 - **Either order with 2384:** if 2384 is done, `shuyi-audio` and a
   `music` recipe play music from `audio.ron`'s cues on the short path;
   if not, `shuyi-audio` teaches music only for a game that writes its
@@ -175,7 +185,7 @@ new ticket and step 7 (the two skills) into another.
    `env!("CARGO_MANIFEST_DIR")`. Write it first, so each recipe is
    checked as it lands.
 3. **Screens and text** (each in `examples/<task>.rs`, with its row):
-   `hello_screen` (a screen that prints a line, `print_centred`),
+   `hello_screen` (a screen that prints a line, `print_centered`),
    `text_from_files` (player text by key from `en.ron`),
    `menu` (a list picked with `UiAction`), `pause_overlay` (a screen
    pushed over another with `Transition::Push`, popped with a value,

@@ -5,18 +5,15 @@
 use std::path::Path;
 
 use game::title::Title;
-use shuyi::platform::harness::Harness;
-use shuyi::platform::session::Stamps;
-use shuyi::prelude::{Cell, GlyphBuffer, Rgb, Screen, UiAction};
+use shuyi::prelude::audio::{AudioConfig, format_problem, playable};
+use shuyi::prelude::test::{Harness, Stamps};
+use shuyi::prelude::text::{StyledText, TextRole};
+use shuyi::prelude::{Cell, GameData, GlyphBuffer, Rgb, Screen, UiAction};
 use shuyi::ui::frame::color::KEY;
-use shuyi::ui::text::{StyledText, TextRole};
-use shuyi_cli::contract::check::{CheckInput, check, targets};
-use shuyi_cli::contract::playtest::PlaytestInput;
-use shuyi_cli::contract::run::{RunInput, keys, run};
-use shuyi_cli::contract::session::Event;
-use shuyi_cli::contract::target::engine_profiles;
-use shuyi_cli::project::Project;
-use shuyi_cli::{BasicTools, GameTools};
+use shuyi_cli::prelude::{
+    BasicTools, CheckInput, Event, GameTools, PlaytestInput, Project, RunInput, check,
+    engine_profiles, keys, run, targets,
+};
 
 /// The engine's tools for the game: `game::stages::tools` gives its
 /// stages' own on top of them.
@@ -96,6 +93,31 @@ fn confirm_starts_the_first_stage_if_there_is_one() {
     match game::stages::names().first() {
         Some(_) => assert_eq!(h.screens().len(), 2, "{:?}", h.screens()),
         None => assert_eq!(h.screens(), ["title"]),
+    }
+}
+
+#[test]
+fn every_sound_the_menus_play_is_in_the_manifest_and_plays() {
+    let data = game::game().data().unwrap_or_else(|e| panic!("{e:?}"));
+    let bundle = game::game().bundle();
+    let config = AudioConfig::DEFAULT;
+    let cues = [
+        config.move_cue,
+        config.select_cue,
+        config.cancel_cue,
+        config.denied_cue,
+        config.cursor_cue,
+    ];
+    for cue in cues {
+        let sound = data.audio_manifest().sounds.get(cue);
+        let sound = sound.unwrap_or_else(|| panic!("files/audio.ron has no cue `{cue}`"));
+        assert!(!sound.files.is_empty(), "{cue}");
+        for file in &sound.files {
+            // What the platform plays: a sound effect rendered to a WAV.
+            let bytes = playable(file, bundle.bytes(file));
+            let bytes = bytes.unwrap_or_else(|| panic!("{cue}: no file {file}"));
+            assert_eq!(format_problem(file, &bytes), None, "{cue}: {file}");
+        }
     }
 }
 

@@ -96,6 +96,10 @@ in `tools/context-budget.ron` (or drop the row if no step reads the
 roadmap any more); if not, nothing to do (3513 gives the roadmap no
 whole-read note if this ticket has already changed `work-ticket` §1).
 
+- **Either order with 3563** (Every open ticket has a tier; written 2026-11-28): 3563 builds beside this ticket and its scope says what it takes from here. If 3563 is done, build on what it added where the two touch the same code, and don't make a second copy of it; if not, nothing to do (3563 does its part when it lands).
+
+- **Either order with 3568** (cargo xtask tickets conflicts says which tickets may run together, against each other and against open PRs, and why; written 2026-11-28): 3568 builds beside this ticket and its scope says what it takes from here. If 3568 is done, build on what it added where the two touch the same code, and don't make a second copy of it; if not, nothing to do (3568 does its part when it lands).
+
 **Out (do not do):**
 - 2099's block *Left before the release* and its two release errors:
   2099 builds them. This ticket reuses its `roadmap` command, markers and
@@ -113,7 +117,15 @@ whole-read note if this ticket has already changed `work-ticket` §1).
 - A short shape and a freshness field for parked tickets: 3515. Both
   tickets add frontmatter fields; neither needs the other.
 
+- `--parallel N`, the wave of ready tickets that may run together:
+  3569, blocked by this ticket.
+- A cycle check on `blocked_by`: 3566.
+
 **Estimated size:** about 750 lines (code 330, tests 330, docs 90).
+
+**The readiness walk is 2099's** (the redundancy sweep of 2026-11-28): `ready.rs` calls the
+waits-for walk 2099 writes in `tickets/release.rs` rather than walking
+the blockers again.
 
 ## Implementation steps
 

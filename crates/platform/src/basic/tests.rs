@@ -18,25 +18,7 @@ use crate::harness::{FRAME_DT, Harness};
 use crate::headless::{HeadlessPlatform, Presented};
 use crate::platform::Millis;
 
-const EN: &[u8] =
-    include_bytes!("../../../../templates/shuyi-default/base/crates/game/files/en.ron");
-const KEYMAP: &[u8] =
-    include_bytes!("../../../../templates/shuyi-default/base/crates/game/files/keymap.ron");
-const PALETTE: &[u8] =
-    include_bytes!("../../../../templates/shuyi-default/base/crates/game/files/palette.ron");
-const ATLAS_RON: &[u8] =
-    include_bytes!("../../../../templates/shuyi-default/base/crates/game/files/font/atlas.ron");
-const ATLAS_PNG: &[u8] =
-    include_bytes!("../../../../templates/shuyi-default/base/crates/game/files/font/atlas.png");
-
-/// The blank template's files.
-static GOOD: &[(&str, &[u8])] = &[
-    ("en.ron", EN),
-    ("font/atlas.png", ATLAS_PNG),
-    ("font/atlas.ron", ATLAS_RON),
-    ("keymap.ron", KEYMAP),
-    ("palette.ron", PALETTE),
-];
+include!("../../../ui/src/basic/template_files.rs");
 
 /// Its files, with the dialogue preview's words in its language file.
 static WITH_PREVIEW: &[(&str, &[u8])] = &[
@@ -143,7 +125,9 @@ fn it_starts_on_its_first_screen_in_the_keymaps_first_layout() {
     assert_eq!(ctx.console, BASIC_CONSOLE);
     let started = game.game(ctx).unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(started.screens(), ["hello"]);
-    assert_eq!(started.modules(), &[]);
+    // With debug tools on, the module that reloads its files, alone.
+    let names: Vec<&str> = started.modules().iter().map(|m| m.name).collect();
+    assert_eq!(names, ["basic_reload"]);
     let small = ConsoleSpec::text(20, 10);
     assert_eq!(game.console(small).ctx().map(|c| c.console), Ok(small));
 }
@@ -226,7 +210,8 @@ fn its_modules_are_installed_in_its_game_and_its_harness() {
     let ctx = game.ctx().unwrap_or_else(|e| panic!("{e}"));
     let started = game.game(ctx).unwrap_or_else(|e| panic!("{e}"));
     let names: Vec<&str> = started.modules().iter().map(|m| m.name).collect();
-    assert_eq!(names, ["marker"]);
+    // The engine's reload first, with debug tools on.
+    assert_eq!(names, ["basic_reload", "marker"]);
     assert_eq!(started.ctx().module_state::<u8>(), Some(&7));
     assert_eq!(game.harness().ctx().module_state::<u8>(), Some(&7));
 }
@@ -271,6 +256,65 @@ fn its_crash_record_reaches_the_app() {
     assert_eq!(app.crash_record(), None, "loading");
     let _ = app.frame(&mut p, Millis(48));
     assert_eq!(app.crash_record().as_deref(), Some("on hello"));
+}
+
+/// The demo's hook: a lost focus hands the top screen Cancel, which quits
+/// Hello.
+const CANCEL_ON_FOCUS_LOST: crate::SystemHook<Data> = |game, event| {
+    if event == crate::SystemEvent::FocusLost {
+        game.act(UiAction::Cancel);
+    }
+};
+
+/// An app of `game`'s start, its first screen loaded, after its window
+/// lost focus.
+fn unfocused(game: &BasicGame<UiAction>) -> App<Data> {
+    let mut app = App::new(game.start());
+    let mut p = HeadlessPlatform::new();
+    let _ = app.frame(&mut p, Millis(0));
+    let _ = app.frame(&mut p, Millis(16));
+    assert!(app.game().is_some(), "{:?}", app.errors());
+    p.push_system(crate::SystemEvent::FocusLost);
+    let _ = app.frame(&mut p, Millis(32));
+    app
+}
+
+#[test]
+fn its_background_and_its_hook_reach_its_start() {
+    let start = demo(GOOD).start();
+    assert_eq!((start.background, start.on_system.is_some()), (None, false));
+    let app = unfocused(&demo(GOOD));
+    assert_eq!(app.background(), Background::KEEP_RUNNING);
+    assert!(!app.is_paused() && !app.has_quit());
+
+    let paused = Background::KEEP_RUNNING.paused();
+    let start = demo(GOOD).background(paused).start();
+    assert_eq!(start.background, Some(paused));
+    let app = unfocused(&demo(GOOD).background(paused));
+    assert_eq!(app.background(), paused);
+    assert!(app.is_paused());
+
+    let start = demo(GOOD).on_system(CANCEL_ON_FOCUS_LOST).start();
+    assert!(start.on_system.is_some());
+    assert!(unfocused(&demo(GOOD).on_system(CANCEL_ON_FOCUS_LOST)).has_quit());
+}
+
+#[test]
+fn its_harness_pauses_and_hears_the_system_as_its_start_says() {
+    let mut h = demo(GOOD).harness();
+    assert_eq!(h.app().background(), Background::KEEP_RUNNING);
+    h.system(crate::SystemEvent::FocusLost);
+    assert!(!h.app().is_paused() && !h.quit_requested());
+
+    let mut h = demo(GOOD)
+        .background(Background::KEEP_RUNNING.paused())
+        .harness();
+    h.system(crate::SystemEvent::FocusLost);
+    assert!(h.app().is_paused());
+
+    let mut h = demo(GOOD).on_system(CANCEL_ON_FOCUS_LOST).harness();
+    h.system(crate::SystemEvent::FocusLost);
+    assert!(h.quit_requested());
 }
 
 #[test]
@@ -379,15 +423,7 @@ impl PreviewGame<Data> for DemoPreview {
 }
 
 /// The engine's usual limits, in a box of 40 × 3.
-const LIMITS: DialogueLimits = DialogueLimits {
-    box_width: 40,
-    box_lines: 3,
-    max_text: 120,
-    max_option: 30,
-    min_options: 2,
-    max_options: 4,
-    max_reaction_texts: 3,
-};
+const LIMITS: DialogueLimits = DialogueLimits::new(40, 3);
 
 /// The rules the demo's scenes are checked against.
 struct DemoRules(DialogueLimits);

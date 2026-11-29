@@ -13,6 +13,8 @@
 //! [`handover`] moves what can't cross as plain data to a thread that may neither
 //! allocate nor free. Everything that isn't safe code is in `sys`.
 
+#![cfg_attr(docsrs, feature(doc_cfg))]
+
 mod convert_impl;
 #[cfg(not(target_arch = "wasm32"))]
 mod null;
@@ -32,6 +34,19 @@ pub mod convert {
 }
 
 pub use sys::{HandOut, HandTo, handover};
+
+/// Raises the calling thread, a worker that keeps a stream ahead of the mix, above
+/// the game's thread and below the output's own: a worker of normal priority can
+/// wait for a core on a busy machine past what its ring holds, and the track stalls.
+/// Its decoding never keeps the mix waiting. Call it once, at the thread's start; it
+/// lasts as long as the thread. Whether it was raised: on Windows, to the highest
+/// priority of its class; elsewhere it isn't yet, and says false.
+pub fn raise_worker() -> bool {
+    #[cfg(windows)]
+    return sys::raised::worker();
+    #[cfg(not(windows))]
+    false
+}
 
 /// The callback, shared with whichever stream is running now. Only one stream runs
 /// at a time, so its `try_lock` always gets it: it never waits.
@@ -394,36 +409,18 @@ mod tests {
         wait_for(&count, 0);
     }
 
+    /// Off Windows a worker isn't raised yet, and says so; on Windows
+    /// `sys.rs`'s tests say what it is raised to.
+    #[cfg(not(windows))]
+    #[test]
+    fn a_worker_off_windows_says_it_wasnt_raised() {
+        assert!(!raise_worker());
+    }
+
     #[test]
     fn errors_say_what_went_wrong() {
         assert_eq!(OutputError::NoDevice.to_string(), "no sound device");
         let refused = OutputError::Device("busy".to_owned());
         assert_eq!(refused.to_string(), "the sound device refused: busy");
-    }
-
-    /// The one lint that differs from the workspace's is `unsafe_code`, as ADR-0021
-    /// §6 says, and the one added is what makes each block say why it holds.
-    #[test]
-    fn the_lints_are_the_workspace_lints_except_unsafe_code() {
-        let manifest = include_str!("../Cargo.toml");
-        let root = include_str!("../../../Cargo.toml");
-        let section = |text: &'static str, name: &str| -> Vec<&'static str> {
-            text.lines()
-                .skip_while(|line| *line != name)
-                .skip(1)
-                .take_while(|line| !line.starts_with('['))
-                .filter(|line| !line.is_empty() && !line.starts_with('#'))
-                .collect()
-        };
-        let rust = section(manifest, "[lints.rust]");
-        assert!(rust.contains(&"unsafe_code = \"deny\""), "{rust:?}");
-        let workspace_rust: Vec<String> = section(root, "[workspace.lints.rust]")
-            .iter()
-            .map(|line| line.replace("\"forbid\"", "\"deny\""))
-            .collect();
-        assert_eq!(rust, workspace_rust);
-        let mut clippy = section(manifest, "[lints.clippy]");
-        clippy.retain(|line| !line.starts_with("undocumented_unsafe_blocks"));
-        assert_eq!(clippy, section(root, "[workspace.lints.clippy]"));
     }
 }

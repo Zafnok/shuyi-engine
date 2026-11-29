@@ -51,10 +51,18 @@ them without asking questions.
      determinism fixture). The fixture is a row in its crate's golden
      table (`shuyi_assets::golden`, ticket 2116: the `state_hash` of what
      it decodes, named `<kind>: <format id>`), which CI's `determinism`
-     job checks on wasm32 too.
+     job checks on wasm32 too. It joins the fuzz registry as
+     `docs/formats.md`'s *Fuzzing* says (ADR-0172).
+   - A ticket that would add code to the minimal template (a new
+     `blank` game) puts the part in the engine instead, where every game
+     gets it: `cargo xtask template-lines --check` caps that code
+     (`tools/line-budget.ron`, ticket 2512).
    - A new public type follows ADR-0039 (2013): one that may grow is
-     `#[non_exhaustive]` with a constructor, and a new field on such a
-     type is additive. Say which in the Scope.
+     `#[non_exhaustive]` with a constructor that takes no two
+     neighbouring numbers (ADR-0151), and a new field on such a type is
+     additive. One left exhaustive is listed in `tools/exhaustive.ron`
+     with its kind (`plain`, `closed` or `private`), which `cargo xtask
+     api` checks. Say which in the Scope.
 5. **Keep it small:** one PR's worth, about 1,500 counted lines or fewer,
    as `cargo xtask pr-size` counts them (code, tests, docs and
    hand-written data; snapshots, golden tables, schemas, lock files,
@@ -73,6 +81,29 @@ them without asking questions.
      merged within hours; those without one ran to 3,000 lines.
 6. **Check the dependency chain** (below).
 7. **Check the claims against the code** (below).
+8. **A bug: look for the last time it was fixed** (below).
+
+## A bug: look for the last time it was fixed
+
+Before writing a bug, search `tickets/done` for the problem: its
+symptom, its error text, the file or the type. `git log --oneline
+--all -i --grep='<words>'` finds the commits too. When an earlier
+ticket fixed the same problem, or one of its class, it came back:
+
+- the **Context** names that ticket and says why its fix didn't hold:
+  it fixed one instance of a class, it lived in prose, it ran only in
+  CI, it was closed unreproduced, a new path went round it;
+- the **Scope** fixes the class, not the new instance (`work-ticket`
+  §3, *A fix closes the class*), and an **Acceptance** box names the
+  guard that fails when it comes back anywhere in the class. The
+  completion notes' `Guard:` line names it; the lint fails a done bug
+  without one (ticket 3574).
+
+Why: the survey of 2026-11-28 (ticket 3574) found about twenty problems
+fixed more than once. In most of them, the second ticket fixed the new
+instance and said nothing about the first ticket. 2276 fixed a merge
+that broke `main`, two months after 2026, and left no guard, and 3550
+was the same failure five days later.
 
 ## Check the claims against the code
 

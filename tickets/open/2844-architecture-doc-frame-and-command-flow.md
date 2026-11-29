@@ -125,7 +125,7 @@ None.
 - The README as a front door is 2843's. It may link this page; this
   ticket doesn't edit `README.md`.
 - No guides (2004), and no cleanup of the ticket citations in rustdoc
-  (2034).
+  (2034 and 3538).
 
 **Estimated size:** about 900 lines (code 250, tests 150, docs 500),
 doubled from the steps.
@@ -133,6 +133,13 @@ doubled from the steps.
 **Split:** past 900 lines, split off the generated graph and its check
 (steps 2 and 3) into a new ticket, and land the page with a hand-drawn
 graph marked "until NNNN".
+
+**Either order with 2099 and 3513** (the redundancy sweep of 2026-11-28): a block between
+marker comments is read, compared and rewritten by
+`crates/xtask/src/generated.rs`, with its CRLF handling, its missing or
+misordered markers, and its `--write`/check convention. If 2099 or 3513
+is done, use it. If neither is, write `generated.rs` as 3513's Scope
+says, and they use it.
 
 ## Implementation steps
 

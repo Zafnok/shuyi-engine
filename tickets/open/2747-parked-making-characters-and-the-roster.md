@@ -1,11 +1,12 @@
 ---
 id: "2747"
-title: "Parked: Making characters and the roster: choices as data, bonus points rolled from the seed, the making screen, and a roster kept in the profile"
+title: "Making characters and the roster: choices as data, bonus points rolled from the seed, the making screen, and a roster kept in the profile"
 type: feature
 milestone: "Engine: dungeon crawlers"
+tier: 2
 model: sonnet-5 / gpt-6.1-terra
 effort: high
-status: blocked
+status: todo
 blocked_by: ["2745", "2114"]
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 2747 — Making characters and the roster
 
-> **Parked** (Nick, 2026-10-22: "if we can have tickets to add support for this type of game too"): like the other kinds of game, this waits until after Visions of Shuyi launches. Nobody starts it until Nick unparks it. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`: "our next example game I want is a MUD type game, but first person and with graphics"): delve (3601–3609) needs it, after trails. It is tier 2 (`docs/decisions.md`, 2026-11-28, *the tiers*).
 
 ## Context
 
@@ -90,6 +91,15 @@ None.
   a slot for one is in the screen's layout);
 - the hub's other places (2752);
 - what a lineage or calling means beyond its numbers and tags.
+
+**Either order with 2119:** if 2119 is done, hold its
+`shuyi_core::WeightedTable<Entry>` and drop this ticket's own weight
+checks. If not, write `WeightedTable` in `shuyi-core` beside `rng.rs`
+as 2119's Scope says, and 2119 uses it.
+
+**Estimated size:** about 1,300 lines (code 600, tests 450, docs 250).
+
+**Split:** past 1,000 lines, split off the roster and its screen into a new ticket that 2754 then also waits for; delve keeps characters on its server (3603) and needs only `MakeRules` and the making screen.
 
 ## Implementation steps
 

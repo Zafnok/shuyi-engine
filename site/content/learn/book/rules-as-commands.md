@@ -16,7 +16,7 @@ online play. Each of those needs to rebuild or repeat the game, exactly.
 You get all of them from one rule, if you keep it from the start.
 {% end %}
 
-A game's rules are a **state**, and that state changes **only through commands**. A
+A game's rules are a **state**, and that state changes *only through commands*. A
 **command** is plain data saying what a player asks for:
 "plant a seed here". The same state and the same command always give the same events
 and the same new state, on every machine, which is called being **deterministic**.
@@ -29,7 +29,11 @@ The **state** is everything that's true right now and could change.
 The chain is short, and worth learning by heart. A key press becomes an **action** (the
 keymap, [chapter 4](@/learn/book/actions.md)), an action becomes a **command** (the
 screen, [chapter 6](@/learn/book/games-and-screens.md)), and a command changes the
-**state** (the rules, this chapter), which the screen then shows.
+**state** (the rules, this chapter), which the screen then shows. In Hello, Grid, your keys
+steer your piece and send it, which is one command, to move it; the rules move it, then the
+foe takes its step, and the stage shows the new state, on turn 2:
+
+{{ shot(example="hello-grid", name="stage", alt="Hello, Grid's stage on turn 2: a walled grid, your piece (an at sign) two cells right of where it started and one up, the foe (an ampersand) one cell lower than it started, and the goal in the top right corner") }}
 
 A turn game sends a command for each thing a player does. A real-time game sends its
 inputs once per fixed step instead, 60 steps a second, counted from whole nanoseconds
@@ -163,6 +167,25 @@ an error.
 A state hashes the same each run only if it serializes the same: its maps must be
 `BTreeMap` and its sets `BTreeSet`, which keep their items in order, never a hash map,
 whose order changes from run to run.
+
+## Luck
+
+One `SimRng` serves a small game. Its catch: every draw moves every later one, so a
+new draw for a sound or a tie break changes what a recorded game replays. Keep a
+**stream** per purpose instead, `SimRng::stream(seed, "weather")`: a draw on one never
+moves another. `fork("level")` makes a child for a sub-task, and moves its parent by two
+draws however much the child draws.
+
+`RandomSource` gives every generator the helpers a game reaches for: `range(1..7)` for
+a die, `chance(1, 4)` for one in four, `pick` of a list, `shuffle` of a deck and
+`pick_weighted` of `(weight, item)` pairs. A `Bag` deals each of its items once before
+any repeats, as a puzzle deals its pieces:
+
+{{ snippet(file="src/rules.rs", anchor="luck") }}
+
+Each helper takes a fixed number of draws, and their values never change in a later
+engine, so a saved game and its replays stay as they were. Never take a simulation's
+luck from the `rand` crate, whose values may change in a minor release.
 
 ## Time in rules
 

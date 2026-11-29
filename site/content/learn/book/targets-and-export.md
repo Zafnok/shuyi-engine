@@ -37,6 +37,19 @@ smallest text:
 
 {{ snippet(file="project/shuyi.ron", anchor="targets", language="ron") }}
 
+The same game shows on each target's display. Here is Hello, Grid's stage on the
+desktop, 384 by 384 pixels in its colours, and on the Playdate, 400 by 240 in black and
+white, each colour of the palette drawn in the pattern its one-bit map gives it
+([chapter 2](@/learn/book/frame-and-skins.md#on-a-target-s-screen)):
+
+<div class="figure-pair">
+
+{{ shot(example="hello-grid", name="stage", alt="Hello, Grid's stage in colour on the desktop: grey walls, a dark floor, the goal in yellow in the top right, your piece in blue and the foe in red", caption="The desktop") }}
+
+{{ shot(example="hello-grid", name="playdate", alt="The same stage on the Playdate's display, wider and shorter, in black and white: the walls in a dotted pattern, the floor black, the text white", caption="The Playdate") }}
+
+</div>
+
 ## Where the game runs
 
 A running game knows its target: `ctx.platform` (`shuyi::ui::PlatformFacts`) holds the
@@ -58,8 +71,8 @@ machine, with a screen you couldn't test:
   shows another tier when `SHUYI_GRAPHICS` names one (`SHUYI_GRAPHICS=reduced`), to see a lesser
   target's stills without the device.
 
-A dropped file reaches the game's system hook (`Start::on_system`: a `BasicGame` gives its
-`start()` one) as
+A dropped file reaches the game's system hook (`Start::on_system`, or `BasicGame::on_system`
+on the short path) as
 `SystemEvent::FilesDropped`, each file with its `name()`, never the folders it came from, and its
 `bytes()`. That is how a player brings what the game can't ship: a level they made, a mod, their
 own copy of a file. `DroppedFile::layer(files)` makes a bundle layer named `dropped` of them, each
@@ -196,6 +209,13 @@ game for the target and writes into `dist/export/<target>/`:
 Each desktop package builds on its own system: Windows on Windows, Linux on Linux, macOS on a Mac
 (CI has all three). Every package carries `NOTICES.txt`. The Windows and macOS ones also carry
 `HOW-TO-OPEN.txt`: they aren't signed by a developer, so a player opens them once by hand.
+
+Each desktop package also says who the game is, from `shuyi.ron`'s `app` part: its name, id,
+version, build, publisher and icon. The `.exe` shows the icon, and its Properties show the name, the
+version and the publisher. The `.app` is named after the game and holds its id, versions and icon.
+The Linux package holds a desktop entry and the icon at each size a desktop asks for, which a player
+copies into `~/.local/share`. Every size comes from your one icon, or from a picture `icon_sizes`
+draws for it. Without an `app` part the packages carry none of this, and the export says so.
 
 With `--release`, the build carries nothing of the machine it was made on: its paths are renamed,
 and a program that still holds one is refused. Nor does it carry what only you need: the program
@@ -379,6 +399,25 @@ lists, and fails naming the scenario, the frame and the target when one is over:
 Write one for each of your game's heaviest moments: its biggest battle, its fullest menu, its longest
 dialogue.
 
+A leak shows only over hours: a cache that grows with each map, a sound never stopped. A long scenario,
+a file named `<name>.long.ron`, plays its script many times, and `cargo shuyi bench --long` checks that
+the memory your game holds and the sounds it keeps playing stay flat from the first quarter of the run to
+the last, naming what grew. With `--twice` it plays the run again in a second process and checks that
+every sampled frame came out the same:
+
+```ron
+(
+    format_version: 1,
+    about: "the whole loop: title, play, back",
+    script: (steps: [keys("Enter"), wait(1.0), keys("Escape"), wait(0.3)]),
+    repeat: 2000,
+    warm_up: 20000,
+    sample_every: 5000,
+)
+```
+
+Make its script a loop that ends where it began, through as much of the game as you can.
+
 On the web, the package's size is what a player waits for before the game starts: the page and the
 program, not the `web.music` and `web.voice` folders, which the game fetches when it first plays a track
 or a line. The table shows the whole zip beside it, the size of your upload.
@@ -532,7 +571,7 @@ cargo shuyi export windows --release --recipient press-jane --label "Jane, Examp
 ```
 
 The export makes the ordinary package first, the same one a release publishes. Then it copies it
-into `dist/recipients/press-jane/windows/` and writes the recipient's **code** (8 characters, such
+into `dist/recipients/press-jane/windows/` and writes the recipient's *code* (8 characters, such
 as `7K2Q9MXA`) into three places, each holding the whole code:
 
 - the program, which reserves a field for it: `shuyi::app::recipient()` gives the code in a copy
@@ -587,8 +626,9 @@ data folder on a computer, and in the browser's storage on the web. It holds the
 place, the versions, the frame, the screen on top and the log's last lines, never the player's
 settings or saves, and it stays on the player's machine. The player sends it to you; the game's
 version in it is `shuyi.ron`'s `app.version`. On Windows and Linux its `frames` are the stack as
-offsets into the program, which that version's debug file turns into functions and lines with
-`addr2line` ([crash-reports.md](https://github.com/Zafnok/shuyi-engine/blob/main/docs/crash-reports.md#reading-the-frames)).
+offsets into the program, which that version's debug file turns into functions, files and lines:
+`cargo shuyi crash crash-<when>.ron --symbols <package>.debug`, with the debug file kept for that
+release ([crash-reports.md](https://github.com/Zafnok/shuyi-engine/blob/main/docs/crash-reports.md#reading-the-frames)).
 
 Beside the reports, in the `logs` folder, the game keeps its log: `latest.log` of the last run
 and `previous-1.log` to `previous-3.log` of the three before, a line each for its warnings, its errors

@@ -38,6 +38,33 @@ turns one on as a feature of `shuyi-assets` in its own `Cargo.toml` (`features =
 they do a PNG, a WAV or an Ogg file. The audio manifest names a `.flac` or `.mp3`
 file as it does an `.ogg` one.
 
+A sound can be a few numbers, too. A **sound effect** is a `.sfx.ron` file: a wave, a
+pitch that may slide or jump, and how loud it is as it rises, holds and fades. The
+game turns it into a sound as it loads it, the same on every machine. A game made
+with `shuyi new` already has four, the sounds its menus make, in `files/sfx/`, and
+turns on their switch, `sfx`:
+
+```ron
+// select: a note that jumps up a fifth, for a choice made.
+(
+    wave: Square(duty: 50),
+    hz: 660,
+    hold_ms: 70,
+    fade_ms: 60,
+    volume: 35,
+    step: (at_ms: 40, percent: 150),
+)
+```
+
+Change `hz` and the note is higher or lower; change `hold_ms` and it lasts longer. A
+number out of its range is a problem `cargo shuyi check` gives with its line, like
+any other file's.
+
+You don't write one from nothing. `cargo shuyi sfx coin --out
+crates/game/files/sfx/coin.sfx.ron` starts one from the engine's coin (`cargo shuyi
+sfx nope` lists the others), and `--wav coin.wav` turns it into a sound file you can
+play, to hear it before the game does. A cue of `files/audio.ron` then names it.
+
 ## A kind of the game's own
 
 The garden's plan is a kind of the game's own, plain data with a name for messages:
@@ -87,6 +114,11 @@ error, made by hand, and `Ok(plan)` is the good answer.
 [chapter 1](@/learn/book/quick-start.md#what-it-is-made-of): it reads the game's own
 part when the game starts. A check the format can't make (a percent over 100) comes
 after loading, and names the file as the bundle shows it.
+
+A game with a few files of its own, each of another kind, reads them together:
+`formats.load_all::<(Board, Tuning)>(bundle, ["board.map", "tuning.ron"])?` gives
+`(board, tuning)` when both read, and otherwise every error of both files at once, not
+only the first file's. It takes two to four kinds.
 
 `cargo shuyi check` loads every file the game reads and gives every error at once, each
 with its file, line and problem code. `cargo shuyi import <file>` reads one file as
@@ -149,7 +181,7 @@ the key, not a line:
 `cargo shuyi font-atlas files-src/ter-u16n.bdf crates/game/files/font` remakes it: it
 runs the game, and keeps every character its text uses that the font has.
 
-Japanese and Chinese characters are twice as wide as a letter: each takes **two cells**
+Japanese and Chinese characters are twice as wide as a letter: each takes *two cells*
 of the screen. They come from a second font, twice as wide (16 × 16 pixels beside
 8 × 16), given with `--wide`:
 
@@ -163,7 +195,7 @@ narrow font lacks, and of the characters `shuyi.ron`'s `font_atlas.wide_glyphs` 
 
 Japanese and Chinese write many of the same characters with one code point but each in
 its own shape (直, 骨, 角). A game in both gives a wide font for each, as a named
-**set**:
+*set*:
 
 ```text
 cargo shuyi font-atlas --wide ja=files-src/ja-16.bdf --wide zh-Hans=files-src/zh-16.bdf files-src/ter-u16n.bdf crates/game/files/font
@@ -221,6 +253,19 @@ need. A plural that leaves out a form its language has still loads, showing `oth
 it, and `cargo shuyi lang-status ru` lists it under `missing forms:`. A tip is measured
 form by form: each wording of a `{device, select, …}` must fit the box.
 
+## A language's own pictures
+
+A picture with words in it, a shop sign or a title logo, can differ by language. A
+language's folder may hold `files/`, its copy of any of the game's files at the same
+path: `lang/ja/files/title/end.png` is the Japanese `title/end.png`. Nothing reads them
+as text, and they bake into the pack like any other file. A screen asks for the path
+each time it draws, `ctx.localized("lang", "title/end.png", |p| images.id(p).is_some())`,
+so a change of language shows the right picture at once. It looks along the language's chain (`pt-BR`, then `pt`) for the first copy
+the game has, and gives the plain path when there is none. A target that needs its own
+copy of a language's picture puts it at the same path in its folder
+(`assets@playdate/lang/ja/files/title/end.png`); without one, the language's copy wins
+over the target's plain one, since the words matter more.
+
 ## Voices
 
 A language's voice clips sit in its voice folder, one per dialogue line, listed in its
@@ -264,11 +309,21 @@ A layer can also be private (files that may not be handed out, such as bought ar
 tools say which files come from one), or hold only the tests' files, which a build that
 ships leaves out.
 
+A mod that adds crops to the game's `data/crops.ron`, instead of replacing the whole
+file, needs every layer's copy of it: `formats.load_versions::<Crops>(&bundle,
+"data/crops")` decodes each one (`bundle.versions(path)` gives their bytes). They come in
+the order layers are read, the mod's first and the game's last, so start from the
+game's and walk the list backwards (`.iter().rev()`), adding each mod's rows. How rows
+are matched, and what two mods changing one row do, is your game's to decide.
+
 ## A format of your own
 
 A file format the engine lacks is a **plugin**, something you add without changing the
 engine: a type that implements `Format` (its id, the extensions it claims, an optional
-sniff of its first bytes, a size limit, and `decode`), registered beside the others. It
+sniff of its first bytes, a size limit, and `decode`), registered beside the others. A
+format of text with no magic bytes, like most RON files, implements `TextFormat` instead:
+its id and `read`, which gets the file as text already checked to be UTF-8, with
+extensions `ron` and the text formats' 4 MiB limit unless it says otherwise. It
 never panics on a broken file, says every problem rather than the first, and reads the
 same bytes into the same asset on every platform. The engine's [formats
 page](https://github.com/Zafnok/shuyi-engine/blob/main/docs/formats.md) walks through
@@ -293,9 +348,18 @@ second the bundle has its new bytes. The pictures the window draws, the font's a
 images', are redrawn from them with no code of yours; a sprite keeps its source
 rectangle, so one past the edge of a smaller picture shows as missing, in magenta.
 
-A value you want to follow it is a `Hot<T>`: any kind, read through the registry, which
-remembers every file its decode asked for (its picture, its settings) and reads like
-the value. A small module of the game's keeps it, and refreshes it when files change:
+A game made with `cargo shuyi new` reloads more with no code of its own: its text
+(`en.ron`), its colors (`palette.ron`), its keys (`keymap.ron`) and its own part, such as
+the stage's `stage.map`, show on the next frame. The player's own key bindings stay: a
+layout they changed keeps all its keys. A new own part can't be fitted into the screens
+built from the old one, so the game starts over at its first screen, with its settings,
+profile and layout as they were. A new picture, or a new font atlas description, still
+needs a restart.
+
+A value of a game's own data you want to follow it is a `Hot<T>`: any kind, read through
+the registry, which remembers every file its decode asked for (its picture, its settings)
+and reads like the value. A small module of the game's keeps it, and refreshes it when
+files change:
 
 {{ snippet(file="src/assets.rs", anchor="hot") }}
 
@@ -347,6 +411,16 @@ the target's folder has its own. `cargo shuyi bake --target playdate --sheet she
 names the pictures it dithered and draws each beside its source, so you see which ones
 are worth drawing by hand. The formats page says [what each dither
 does](https://github.com/Zafnok/shuyi-engine/blob/main/docs/formats.md#the-onebit-section).
+
+## A tool that edits a file
+
+A tool of your game (a level editor, a price tuner) that writes a RON file back keeps
+the designer's comments with `shuyi::assets::ron_text`. `append_to_list(text, &["levels"],
+"\"summit\"")` adds an item at the end of the `levels` list, and `set_field(text,
+&["crops", "wheat"], "price", "4")` sets one field, or adds it when it is missing. Each
+gives the new text, and every byte outside what it changed is the file's own: its
+comments, its blank lines and its layout. The formats page says [what each edit
+does](https://github.com/Zafnok/shuyi-engine/blob/main/docs/formats.md#editing-a-ron-file-keeping-its-comments).
 
 ## Check yourself
 

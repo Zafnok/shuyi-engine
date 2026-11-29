@@ -1,11 +1,12 @@
 ---
 id: "3236"
-title: "Parked: Research: a smooth 2D tier beside the pixel tier: filtering per image, fractional zoom and rotation, fonts at any size, and a raster checked with a tolerance"
+title: "Research: a smooth 2D tier beside the pixel tier: filtering per image, fractional zoom and rotation, fonts at any size, and a raster checked with a tolerance"
 type: research
-milestone: "Parked: styles"
+milestone: "Engine: 2D effects"
+tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: blocked
+status: todo
 blocked_by: ["3525", "3227"]
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 3236 — Research: a smooth 2D tier beside the pixel tier
 
-> **Parked** (the blind-spot audit, 2026-11-23): it may start when Nick unparks it in decision ticket 3525 (what 1.0 is for, among them "smooth 2D": is the engine for pixel art only, or also for smooth, hand-drawn and high-resolution 2D games?). Until then nobody starts it. If Nick answers "pixel art only", this ticket is closed as not planned, with his answer in its completion notes. Whoever unparks it sets `status: todo`, drops `Parked:` from the title, and sets the milestone 3525's answer gives.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): visual effects moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 
@@ -128,6 +129,14 @@ tier (as 3525's answer says), each one PR's worth.
 7. **Mixed frames.** A smooth world with pixel UI, and a pixel world
    with smooth UI: one frame, two tiers, and where 2333's scale modes and
    3231's window-resolution layer apply.
+8. **Smooth edges.** Anti-aliasing for smooth items, which 2336, 2703
+   and 3263 leave out: coverage counted in integers per edge pixel of a
+   drawn shape or a rotated sprite (4 or 16 samples), blended in 3227's
+   space, and a frame-wide pass (FXAA, as Bevy's `bevy_anti_alias`
+   offers beside SMAA, TAA and MSAA) on 3325 with a CPU reference
+   within a tolerance. Which of the two each painter gets, and that the
+   pixel tier and the one-bit targets keep hard edges (the Bevy
+   coverage audit of 2026-11-28 found no ticket that names it).
 
 **Out (do not do):**
 - the product question itself: 3525 asks Nick;

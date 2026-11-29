@@ -1,11 +1,12 @@
 ---
 id: "2361"
-title: "Parked: World layers drawn between the last two steps, in the view only, so tick stages move smoothly on displays faster than 60 Hz"
+title: "World layers drawn between the last two steps, in the view only, so tick stages move smoothly on displays faster than 60 Hz"
 type: feature
 milestone: "Engine: real time"
+tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: blocked
+status: todo
 blocked_by: ["1119", "1120"]
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 2361 — World layers drawn between the last two steps
 
-> **Parked** (Nick, 2026-10-20: "unless these real-time work tickets overlap with visions of shuyi they should be parked until visions of shuyi is complete"): this is real-time work, so it waits until Visions of Shuyi launches, unless the game needs it first (its ticket 0060 says the army walks around freely, which unparks 1119 and 1120; a free-moving field then judders at the 144 and 165 caps that 2321 offers). Nobody starts it until Nick unparks it. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): real-time core moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 
@@ -235,9 +236,10 @@ None. The sentence this supersedes is the agent's own technical choice
     `--overstep`, and `usage` lists it.
   - So every game's `GameTools::frame` and the contract's `run` get it
     with no change to `GameTools`.
-  - The step changes the contract's schemas: raise `contract::VERSION`
-    and add the line to `crates/cli/schemas/versions.json`, as
-    `docs/contract.md` says.
+  - The step changes the contract's schemas: add their line to
+    `crates/cli/schemas/versions.json`, as `docs/contract.md` says. A
+    new step variant breaks no client, so `contract::VERSION` stays
+    (ADR-0150).
   - **1133** (done). Its MCP tools take a script, so they play the step
     with nothing more. Its scripted client test
     (`crates/cli/tests/it/mcp.rs`) gains one `overstep` step.
@@ -348,11 +350,12 @@ None. The sentence this supersedes is the agent's own technical choice
       naming the range.
 - [ ] With a screen pushed over the smoothed stage, 30 frames of 1/144 s
       with `BetweenSteps::Clock` give the same snapshot each time (and
-      during 2316's pause, if 2316 is done).
+      during 2316's pause).
 - [ ] `Smoothing`'s doc says that 120 and 240 Hz are already even, that
       60 with VRR needs nothing, and that a smoothed layer is drawn up to
       one step behind.
-- [ ] The contract's schemas test passes with the new `VERSION`.
+- [ ] The contract's schemas test passes with the schemas' line in
+      `versions.json`, and `cargo xtask contract` passes.
 - [ ] All gates in the `run-gates` skill pass.
 
 ## Tests required

@@ -115,7 +115,12 @@ mod toy {
         let visitor = s.for_visitor().unwrap();
         assert!(!s.harness().ctx().debug_tools);
         assert!(pressable.contains(&"Debug".to_owned()), "{pressable:?}");
-        let expected: Vec<String> = pressable.into_iter().filter(|a| a != "Debug").collect();
+        // The developer's keys, which no player rebinds, are left out.
+        let debug = ["Debug", "DebugPause", "DebugStep"];
+        let expected: Vec<String> = pressable
+            .into_iter()
+            .filter(|a| !debug.contains(&a.as_str()))
+            .collect();
         assert_eq!(visitor, expected);
         assert!(visitor.contains(&"Confirm".to_owned()));
     }
@@ -164,6 +169,38 @@ mod toy {
             click.rules = shuyi_assets::audio::CueRules::DEFAULT.with_min_gap_ms(40);
         }
         Headless::new(Harness::new(toy::game_on(ctx)))
+    }
+
+    /// The toy, its `click` one copy at most, 500 milliseconds long: a
+    /// click while the last still sounds is dropped as over its copies.
+    #[test]
+    fn run_lists_a_play_over_its_cues_copies() {
+        use crate::contract::run::run_output;
+        use shuyi_assets::audio::{CueRules, WhenFull};
+
+        let mut ctx = toy::ctx();
+        if let Some(click) = ctx.game.audio.sounds.get_mut("click") {
+            click.rules = CueRules::DEFAULT.with_max_copies(Some(1), WhenFull::Skip);
+            click.lengths_ms = vec![Some(500)];
+        }
+        let mut s = Headless::new(Harness::new(toy::game_on(ctx)));
+        // Confirm opens the menu; Confirm there clicks, twice 100 ms apart.
+        let steps = vec![
+            Step::Keys("f f".into()),
+            Step::Wait(0.1),
+            Step::Keys("f".into()),
+        ];
+        s.play(&Script::new(steps));
+        let (out, _) = run_output(&s);
+        assert_eq!(out.sounds.len(), 2, "{:?}", out.sounds);
+        let whys: Vec<_> = out
+            .dropped
+            .iter()
+            .map(|d| (d.cue.as_str(), d.why.as_str()))
+            .collect();
+        assert_eq!(whys, [("click", "copies")]);
+        let json = serde_json::to_value(&out).unwrap();
+        assert_eq!(json["dropped"][0]["why"], "copies");
     }
 
     #[test]

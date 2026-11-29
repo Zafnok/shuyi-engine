@@ -502,13 +502,20 @@ fn one_pixel_past_the_channel_tolerance_is_over() {
     assert_eq!(found.diff.pixel(2, 1), Some([r, g, b, 255]));
     assert_eq!(found.diff.pixel(1, 1), Some([50, 75, 100, 255]));
     assert!(!found.passes());
-    assert!(compare(&window, &reference, Tolerance::new(tolerance.channel, 1)).passes());
+    assert!(
+        compare(
+            &window,
+            &reference,
+            Tolerance::new(tolerance.channel).with_pixels(1)
+        )
+        .passes()
+    );
 }
 
 #[test]
 fn exactly_the_channel_tolerance_and_alpha_alone_are_not_over() {
     let reference = picture();
-    let tolerance = Tolerance::new(4, 0);
+    let tolerance = Tolerance::new(4);
     let window = nudged(&reference, (0, 0), 2, 4);
     let found = compare(&window, &reference, tolerance);
     assert_eq!((found.over, found.worst), (0, 4));
@@ -524,7 +531,11 @@ fn exactly_the_channel_tolerance_and_alpha_alone_are_not_over() {
 fn pictures_of_different_sizes_never_pass() {
     let reference = picture();
     let wider = Image::filled(4, 2, Rgb::new(100, 150, 200));
-    let found = compare(&wider, &reference, Tolerance::new(255, u32::MAX));
+    let found = compare(
+        &wider,
+        &reference,
+        Tolerance::new(255).with_pixels(u32::MAX),
+    );
     assert!(!found.same_size);
     assert!(!found.passes());
     // The shared area is compared: only pixel (1, 0) differs.
@@ -545,11 +556,11 @@ fn pictures_of_different_sizes_never_pass() {
 
 #[test]
 fn a_tolerance_defaults_and_reads_from_ron() {
-    assert_eq!(Tolerance::default(), Tolerance::new(2, 0));
+    assert_eq!(Tolerance::default(), Tolerance::new(2));
     let read: Tolerance = ron::from_str("(channel: 4)").unwrap();
-    assert_eq!(read, Tolerance::new(4, 0));
+    assert_eq!(read, Tolerance::new(4));
     let read: Tolerance = ron::from_str("(pixels: 3)").unwrap();
-    assert_eq!(read, Tolerance::new(2, 3));
+    assert_eq!(read, Tolerance::new(2).with_pixels(3));
     assert!(ron::from_str::<Tolerance>("(channel: 4, colour: 1)").is_err());
 }
 
@@ -575,7 +586,7 @@ proptest! {
         (a, b) in two_pictures(),
         channel in any::<u8>(),
     ) {
-        let tolerance = Tolerance::new(channel, 0);
+        let tolerance = Tolerance::new(channel);
         let (there, back) = (compare(&a, &b, tolerance), compare(&b, &a, tolerance));
         prop_assert_eq!(
             (there.over, there.worst, there.first),
@@ -727,4 +738,51 @@ fn a_glyph_style_moves_the_glyph_and_bold_strikes_it_twice() {
     let plain = painter(false).0.render(&buf, 2);
     let lit = |x: u32, y: u32| plain.pixel(x, y) == Some([fg.r, fg.g, fg.b, 255]);
     assert!(lit(0, 0) && lit(1, 10) && !lit(2, 10));
+}
+
+/// `image` as text, a character a pixel: `.` the clear colour, `r` red,
+/// `b` blue, `?` anything else.
+fn as_text(image: &Image) -> String {
+    let mut out = String::new();
+    for y in 0..image.height {
+        for x in 0..image.width {
+            out.push(match image.pixel(x, y) {
+                Some([16, 16, 16, 255]) => '.',
+                Some([255, 0, 0, 255]) => 'r',
+                Some([0, 0, 255, 255]) => 'b',
+                _ => '?',
+            });
+        }
+        out.push('\n');
+    }
+    out
+}
+
+#[test]
+fn a_sprite_inserted_into_an_atlas_is_drawn_on_the_next_frame() {
+    use crate::frame::atlas;
+    use shuyi_assets::atlas::AtlasBuilder;
+    let (painter, _) = painter(false);
+    let mut builder = AtlasBuilder::new("sprites", 16).with_padding(1);
+    builder
+        .add("red", &Image::filled(4, 4, Rgb::new(255, 0, 0)))
+        .unwrap();
+    let mut sprites = builder.build().unwrap();
+    // The game's buffer outlives its frames, and its pictures with it.
+    let mut buf = GlyphBuffer::new(2, 1, Cell::new(' ', CLEAR, CLEAR));
+    atlas::show(&sprites, buf.pictures_mut());
+    let at = |x| Rect::new(x, 2, 4, 4);
+    let red = atlas::sprite(&sprites, "red", at(2), Layer::Over).unwrap();
+    buf.add_painted(red);
+    let first = painter.render(&buf, 1);
+    // The next frame, a sprite added while the game runs.
+    let blue = Image::filled(4, 4, Rgb::new(0, 0, 255));
+    atlas::insert(&mut sprites, buf.pictures_mut(), "blue", &blue).unwrap();
+    buf.add_painted(atlas::sprite(&sprites, "blue", at(10), Layer::Over).unwrap());
+    let next = painter.render(&buf, 1);
+    insta::assert_snapshot!(format!(
+        "first frame:\n{}next frame:\n{}",
+        as_text(&first),
+        as_text(&next)
+    ));
 }

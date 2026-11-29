@@ -90,11 +90,13 @@ version, the game's word for its build, and a fingerprint of the files it ships.
 ## Settings
 
 The player's settings are the engine's (text speed, full screen, the color theme, a
-volume for each sound group, whether voices play, the frame cap, the layout of keys) and
-the game's own. The sound groups are `master` over everything, `music`, `sfx` and
+volume for each sound group, whether voices play, the frame cap, the layout of keys, the
+language) and the game's own. The sound groups are `master` over everything, `music`, `sfx` and
 `voice` under it, and `ui`, the menus' sounds, under `sfx`; each volume goes from 0 to
 100 on a loudness curve, so every step sounds like the same change. `ctx.volume(MUSIC)`
-reads one.
+reads one. A game whose players read the number as a share of full volume says
+`volume_curve: Linear` in its audio manifest: then 20 plays at 20% of full, 1 at 1%,
+and 100 at full, for every group.
 
 A game adds groups of its own in its audio manifest (`audio.ron`), each under a parent
 (`master` if it names none) and with the volume a new player starts at; an entry may set
@@ -111,7 +113,8 @@ sounds: [
 ```
 
 A `ducks` list lowers a group while a voice plays, so the words are heard over the
-music: down to a position on the same loudness curve (80 is 12 dB down) over `attack_ms`,
+music: down to a position on the loudness curve (80 is 12 dB down, on either volume
+curve) over `attack_ms`,
 and back over `release_ms` once the voice has ended. Only `voice` can lower another group
 for now, and a voice the player turned down to 0 lowers nothing:
 
@@ -134,6 +137,17 @@ sees the drops (`h.dropped_sounds()`), as an agent does in `run`'s answer (`drop
  volume: 60, credit: Own, pick: NoRepeat, volume_min: 45, min_gap_ms: 60),
 ```
 
+A play lasts as long as its file, which the engine measures. `max_copies` caps how many
+plays of one sound are heard at once: past it a new play is skipped, or with `when_full:
+StopOldest` it cuts the oldest, so a footstep restarts. `max_voices`, at the top of the
+file, caps all sounds at once, and a new play then takes the place of the one with the
+lowest `priority` (128 unless it says), if that is no higher than its own:
+
+```ron
+(id: "hit", files: ["sfx/hit_1.wav", "sfx/hit_2.wav"], volume: 80,
+ credit: Own, max_copies: 3, when_full: StopOldest, priority: 200),
+```
+
 The game's options screen shows the group's volume with a row of its own, named by its
 id: `ctx.volume("ambience")` reads it, and `ctx.preview_volume("ambience", v)` sets it.
 `ctx.settings()` reads them, and `ctx.change_settings` changes them and saves them in
@@ -154,13 +168,26 @@ apart, by the Key bindings screen. A game with settings of its own writes a
 `GameSettings` type and its own `GameData`
 ([chapter 6](@/learn/book/games-and-screens.md#when-a-game-outgrows-the-short-path)).
 
+The language the player reads is a setting of the profile too: `settings.language`, which
+is `None` until they pick one. Until then, each start shows the game's language that
+fits the system's, else the language the game is written in. That is the default answer
+of `GameData::first_language`, `FirstLanguage::System`; `FirstLanguage::Source` always
+starts in the game's own language, and `FirstLanguage::Fixed(tag)` in one language (a
+build that ships one). `OptionRow::language()` is the options row that picks it, each
+language shown by its own name ("Português", not "Portuguese"), and every screen changes
+at once. Restore defaults keeps it, so nobody is switched to a language they can't read.
+
 What the game does while its window has no focus is the game's choice, not the player's:
 a constant of its `GameSettings`. By default it runs on with its sound. A game that
 pauses, or goes quiet, or both, says so in one line of its `impl GameSettings`:
 `const BACKGROUND: Background = Background::KEEP_RUNNING.paused().muted();`.
 Paused, the game isn't updated and shows its last frame until the player comes back, and
 the time away makes no steps. Muted, its music keeps its place in silence. `Background`
-is in `shuyi::ui::settings`.
+is in `shuyi::ui::settings`, and in the prelude. A game on the short path, whose settings
+are `()`, says it on its `BasicGame`:
+`.background(Background::KEEP_RUNNING.paused())`. To do more when the window loses focus,
+such as opening its pause menu, it gives its `BasicGame` a hook for the system's events,
+`.on_system(hook)`, which hears `SystemEvent::FocusLost`.
 
 ## Files the player keeps
 

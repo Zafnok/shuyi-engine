@@ -24,6 +24,11 @@ game one part at a time.
 - Adding a screen: `shuyi-screen`. A turn-based grid stage: `shuyi-stage-grid`.
 - Keys and controls: `shuyi-input`. The checks before a commit:
   `shuyi-gates`. Tests: `shuyi-test`.
+- A task no skill names: search the engine's docs, as the engine the
+  game pins has them, before guessing a type's or a function's name.
+  `cargo shuyi docs play a sound` (or the MCP tool `docs`) answers the
+  book's sections, the skills, the examples and the problem codes that
+  hold the words, best first, each with its file and section.
 
 ## Steps
 
@@ -40,7 +45,13 @@ game one part at a time.
    cargo shuyi doctor
    ```
 
-2. **Make the game.** Pick a template by its short name. `blank` is one
+2. **Make the game.** First read the engine's direction guide for the
+   kind of game it is, in the engine's docs (`docs/guides/`, which the
+   game's `AGENTS.md` names with the engine's other docs): it says which
+   template starts it, which kits and modules it uses, which look related
+   but aren't for it, and which example to read. Only the top-down grid
+   with turns is built; a guide marked planned says what not to use
+   meanwhile. Then pick a template by its short name. `blank` is one
    screen, the title. `grid` adds a turn-based grid stage, with its
    rules in a crate of their own, a bot and records. Pin the engine to
    the commit you cloned:
@@ -55,14 +66,42 @@ game one part at a time.
    the stages and the skills. A folder that isn't empty is refused
    (`SH0001`); `--force` writes into it.
 
-   In a terminal, `new` also asks whether to include the skills' worked
-   examples (yes by default; `--no-examples` leaves them out, and each
-   `SKILL.md` then says where the engine keeps them) and whether to put
-   the game on GitHub; run by an agent (no terminal, `--json` or the MCP
-   `new` tool) it asks nothing, keeps the examples unless `--set
-   examples=no`, and makes no repository. `--github`, like `cargo shuyi repos`
-   later, creates repositories, keys and secrets on the developer's
-   account: ask them first, and pass their answers as flags.
+   To ask the developer what the game is instead, list the questions,
+   which makes nothing:
+
+   ```bash
+   cargo shuyi new ../moon-garden --questions --json
+   ```
+
+   Through MCP it is the `new` tool with `questions: true` (and the
+   answers so far in `set`), which answers the same list; `dir` and
+   `answers` are from the session's folder.
+
+   Ask the perspectives first (`perspective`), then list again with
+   `--perspective <ids>`: they change what else is asked. The saves'
+   folder (`storage`) follows the id: offer the id the developer gave as
+   its default, and pass `--storage` only for another name. Ask each
+   question whose `skipped` is null, in order, offering its `ready`
+   answers; show a `planned` or `parked` answer as coming, with its
+   `tickets`, and never pick it. Then make the game with the answers as
+   each question's `flag` says (several ids with commas) and
+   `--no-input`. The answer's `command` is the one command that makes
+   the same game again; the game's `shuyi.ron` keeps the answers under
+   `created_with`.
+
+   The list ends with the GitHub questions (`github`, then the
+   repositories' visibilities and which files stay private). `github`
+   carries an `agent` field: ask the developer, and never answer `yes`
+   yourself. `--github`, like `cargo shuyi repos` later, creates
+   repositories, keys and secrets on their account; pass their answers as
+   flags.
+
+   In a terminal, `new` asks the same questions as lists to pick from,
+   with the skills' worked examples among them (yes by default;
+   `--no-examples` leaves them out, and each `SKILL.md` then says where
+   the engine keeps them). Run by an agent (no terminal, `--json` or the
+   MCP `new` tool) it asks nothing, keeps the examples unless `--set
+   examples=no`, and makes no repository.
 
 3. **Read the game's `AGENTS.md`.** It holds the rules a game on the
    engine keeps (the layers, skins, actions), the tools, the short path
@@ -128,7 +167,35 @@ A new game names only what the engine can't read from its files:
 - `examples/tools.rs`: the game's tools, `game::stages::tools()`, the
   engine's `BasicTools` or a stage's own on top of them.
 
-A screen names what it needs from `shuyi::prelude`.
+A screen names what it needs from `shuyi::prelude`, and from its
+domains: `shuyi::prelude::grid` (a map), `text`, `audio` and `test` (the
+Harness). The rules crate imports `shuyi_core::prelude`, the tool program
+`shuyi_cli::prelude`.
+
+## Sounds
+
+A new game already plays the engine's menu cues. Each cue of
+`files/audio.ron` names its files; a `.sfx.ron` file is a sound effect
+written as a few numbers, which the game renders as it loads it (the
+`sfx` feature of `shuyi-assets`, on in `crates/game/Cargo.toml`). For a
+sound of the game's own:
+
+```bash
+cargo shuyi sfx coin --out crates/game/files/sfx/coin.sfx.ron
+cargo shuyi sfx crates/game/files/sfx/coin.sfx.ron --wav coin.wav
+```
+
+The first starts one from a preset (`sfx nope` lists them; `--seed N`
+varies one); the second checks the file, says how long and loud it is,
+and renders it to a WAV a person can listen to. Add a cue to
+`files/audio.ron` naming the file (`(id: "coin", files:
+["sfx/coin.sfx.ron"], volume: 80, credit: Own)`), and play it from a
+screen with `ctx.audio.play_sound("coin")`. To change it, change its
+numbers: `hz` and `to_hz` (the pitch, sliding), `hold_ms` and `fade_ms`
+(how long), `volume`, `wave` (`Square(duty: 50)`, `Triangle`, `Saw`,
+`Sine`, `Noise`), and an optional `step` or `vibrato`; the engine's
+`docs/formats.md`, *Sound effects*, has each one's range. `cargo shuyi
+check` reports a number out of range with its line.
 
 ## When to leave it
 

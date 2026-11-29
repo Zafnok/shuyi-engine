@@ -76,13 +76,19 @@ work, which the audit missed. It also added two more tickets. The
 rest of that decision's work:
 - the types that grow but were missed (2095);
 - a check that classifies every new public type (2096);
-- constructors that can't take their arguments swapped (3503);
+- constructors that can't take their arguments swapped (3503, and 3537
+  and 3539 for the ones it left);
 - public API with no second user, hidden before it freezes (2098).
 
 The two more:
 - 3406 and 3407, because a public game's release must not publish its
   private files;
 - 2090 joined 2005's `blocked_by` as an MVP ticket.
+
+On 2026-11-25 Nick put 3510 in the phase (the publish list from the
+workspace, exact pins between the crates, and a runbook for a publish
+that stops part way), which the release's workflow runs on
+([`decisions.md`](decisions.md)).
 
 These tickets, in order:
 
@@ -174,7 +180,7 @@ These tickets, in order:
 | 2086 (done) | `shuyi-cli`'s contract types that open tickets grow move under ADR-0039, `Op::ALL` becomes a slice, and `check` takes what it reads in its input |
 | 2412 (done) | Every pad event carries its pad: `PadDown` and `PadUp` with the pad's id, `PadRemoved`, split out of parked 2406 |
 | 2087 | No outside crate's type in a game's way in: `run_app`, an engine macro that embeds files, and an ADR on the outside crates the API names |
-| 2088 | What the contract's version promises, and how it follows the crates' semver |
+| 2088 (done) | What the contract's version promises, and how it follows the crates' semver |
 | 2089 (done) | `cargo xtask api` fails a public item that names an outside crate ADR-0119 doesn't list |
 | 2090 (done) | `cargo xtask api`'s outside-crate check reads the crates an outside dependency's types come from (`miniquad` through `macroquad`) |
 | 2094 (done) | `setup-linux.sh` retries a failed package fetch, so a new Codespace's setup doesn't stop at its first boot (found by 2916) |
@@ -185,22 +191,152 @@ These tickets, in order:
 | 2348 (done) | Messages that choose their words: ICU's plural, ordinal and select, and CLDR's plural rules |
 | 3218 (done) | Typed label arguments: screen text and tips choose their words by a number, a value, the device and the target |
 | 2405 (done) | Mouse and touch for menus and grid maps |
-| 2409 | Mouse and touch on the engine's other widgets and screens, and wheel scrolling (after 2405) |
+| 2409 (done) | Mouse and touch on the engine's other widgets and screens, and wheel scrolling (after 2405) |
+| 2418 (done) | Mouse and touch on the key bindings table, the profiles screen and the grid stages (after 2409) |
 | 2133 (done) | The bots' data made alike: the settings refuse unknown fields |
 | 2136 (done) | The motions written by hand moved onto `shuyi_core::ease` |
 | 2239 (done) | Translated dialogue lines get the text box's page check |
 | 3041 (done) | Log sinks in shipped builds |
 | 3044 (done) | The window opens as it was left |
 | 2095 (done) | The font atlas's description, the `Sound` kind and `DoctorInput` move under ADR-0039 |
-| 2096 | `cargo xtask api` fails a new public struct or enum that is neither `#[non_exhaustive]` nor listed as a plain value or a closed set |
-| 3503 | A public constructor takes no two neighbouring arguments of the same type, checked by `cargo xtask api` |
+| 2096 (done) | `cargo xtask api` fails a new public struct or enum that is neither `#[non_exhaustive]` nor listed as a plain value or a closed set |
+| 3503 (done) | A public constructor takes no two neighbouring arguments of the same type, checked by `cargo xtask api` |
+| 3537 (done) | The bots' settings, the perf rows and five other constructors take no two neighbouring numbers |
+| 3539 (done) | The perf rows take no two neighbouring numbers |
 | 2098 | Public API with no second user is hidden or moved out of the engine crates |
 | 3406 (done) | A public game's tag release publishes what Nick decided, and never a debug file |
 | 3504 (done) | A game with private files exports for Linux: the sniper image gets the ssh its private files' checkout needs |
 | 3407 (done) | Every template workflow job that checks out a game's private files caches no build and uploads none, checked over every workflow |
+| 3510 | The publish list comes from the workspace, internal pins are exact, and a half-finished publish has a runbook |
 | 2005 | The first release on crates.io, and the game on versions |
 
 ## Phase 3: after the MVP
+
+### Parity with the other engines, and the tiers (Nick, 2026-11-28)
+
+A comparison with the agentic game engines (Arcane, Wanaka, Vitric,
+ForgeAX, VibeGame and others) and the agent tools of the mainstream ones
+([`research/2924-agentic-engines.md`](research/2924-agentic-engines.md))
+found Shuyi behind the field in many places: no physics, cameras, lights,
+particles or 3D; no generated art, music or voices; no one-command
+install; MCP answers that resend everything; no goal search or property
+tests for real-time games; no link to share a game by. Nick's rule: assume
+nothing about Shuyi being ahead, and ticket every gap
+([`decisions.md`](decisions.md)).
+
+He set four tiers for the work (`tickets/README.md`, *Tiers*; a ticket's
+`tier:` line):
+
+| Tier | What |
+| ---- | ---- |
+| 0 | Affects Visions of Shuyi |
+| 1 | The MVP |
+| 2 | Parity with the other engines, 3D and the genre packs included |
+| 3 | Past parity: Shuyi Studio (below) and the consoles |
+
+He unparked 181 tickets to tier 2 (*Parked*, below, says what still
+waits), and the comparison wrote 79 more, listed in 2924's completion
+notes. Three join the MVP: the one-command install (3562), and the MCP
+session's cost (3467, 3471).
+
+### The north star: a studio for games in one pane
+
+Nick, 2026-11-28 ([`decisions.md`](decisions.md)): something "similar to
+Claude projects / Cursor but for games. One chat pane, never need to
+start a new session per ticket or manually care about context windows,
+auto compact, orchestrate multiple tickets in a DAG, even when tickets
+are wrong about blockers / concurrency". It is for every game made with
+Shuyi, not for the engine's own tickets, and Nick tries it first on
+Visions of Shuyi's work.
+
+**What it is.** A person makes a whole game in one chat, in the pane they
+already use. They never start a new session per task and never manage a
+context window. Behind the chat, the game keeps its state as files: the
+work items, the design, the decisions and the open questions. A
+deterministic program, `shuyi work`, says what may run now and why.
+Fresh workers do one item each, in their own worktree, and each item
+lands through a queue that tests it. The chat holds nothing that is not
+also on disk, so losing it loses nothing.
+
+**Two stages.**
+
+1. **Harnesses first, tier 2.** The studio rides on Claude Code, Codex
+   and Cursor: skills, MCP, and plugins and mods that change the
+   harness's own UI and behaviour (3721), not skills and MCP alone.
+   Tickets 2923 (the architecture) and 3701–3721.
+2. **Shuyi Studio, tier 3:** an app of our own (a working name), with
+   the game as the main surface. Its research, 3718, is parked.
+
+**Four control levels.** The user picks one, and may override it per
+area ("I own the save format").
+
+| Level | What they are asked |
+| ----- | ------------------- |
+| `engineer` | the plan, the trade-offs, and every edge the scheduler adds or doubts |
+| `director` | the vision, at milestones, not each feel choice |
+| `designer` | how the game plays, looks and sounds, in player words, with clips of one seed played two ways; never code |
+| `one-shot` | nothing after the brief, then a list of what was assumed |
+
+Questions never stop work unless every answer leads to large, different
+work: the agent takes its recommendation, marks what it built on it, and
+goes on; a different answer reopens only that work. **The floor**, at
+every level: money, accounts, publishing, licenses, and anything that
+leaves the machine.
+
+**The work graph.** `blocked_by` stays a hard edge, and `shuyi work`
+doubts it: a blocker that shares nothing with what it blocks is
+reported, and the blocked item may run stacked on its blocker's branch
+(3720). It adds the edges items miss: two items that write the same
+registry, image atlas, rules or golden set never run together, and
+neither do two that share a word with a high measured conflict rate, so
+two items that mention sprites are held apart even when neither names a
+file. Unsure, it runs them one after the other and says why in one line.
+
+**No manual context care.** Shuyi builds no compactor; it makes
+compaction harmless. `shuyi work status` (3705) rebuilds the chat's
+working memory in one small call. Standing decisions carry a digest, and
+a call that changes state without the current one is refused, so a
+constraint a compaction dropped becomes a refusal before it becomes a
+change. Each worker starts from a context pack with a byte budget
+(3706); an item too big for its pack is split.
+
+**The engine's own tickets** get the cheap half of this now, as
+repository work, not the studio: reserved ids (3564), the ADR index's
+union (3565), footprints and a conflict check that holds the sprite case
+(3567, 3568), in the MVP; a cycle check, a parallel ready list, doubts,
+a weekly conflict report, claims and a progress note (3566, 3569–3573),
+tier 2.
+
+**What Shuyi lacks today: all of it,** and some trade-offs nothing here
+removes: a code change means a Rust rebuild (the Rhai template, 3498, is
+measured against it); there is no editor (3526 decides its path); the
+harnesses will likely ship generic task graphs first, so Shuyi's part is
+what needs game knowledge (the asset graph, deterministic checks and
+replays, design-level questions, clips); parallel workers bound their
+own speed-up; no check verifies fun; and the conflict evidence comes from
+one repository.
+
+**How we know we got there.** Read from the weekly conflict report
+(3571), the long-horizon eval (3716, 3717) and the blind benchmark
+(3432, 3433):
+
+| Measure | Target |
+| ------- | ------ |
+| Renumber commits (tickets, ADRs) | 0 a week |
+| Concurrent pairs that conflict textually | under 3% |
+| Real conflicts held apart before work starts, on the history backtest | 90%, holding back at most 25% of pairs |
+| Pairs that share a high-lift word ("sprite") run together | 0 |
+| Landed items that need a redo because of another item | under 2% |
+| Wall-clock time for the long brief at three workers, against one | at most 0.5 |
+| Standing decisions broken after a forced compaction | 0 |
+| Chats the user opens for a 30-item game | 1 |
+| Times the user compacts, clears or opens a chat to save context | 0 |
+| Questions outside the user's level | 0 |
+| Follow-up prompts and minutes to the full design, Shuyi arm | the lowest of all arms on every brief |
+| The blind judge's one-shot score | the highest of all arms |
+
+Until the long-horizon eval runs, every line here is a plan, not a
+result.
 
 ### Guardrails from the retro of the last 60 PRs
 
@@ -280,7 +416,7 @@ tickets above and 2267 and 3220 under *Asset memory*:
 | 2268 (done) | A message's walk borrows its values: a select and a fill copy no value into a String |
 | 3221 | A steady frame of Hello, Grid with key caps on allocates no more than a count its test pins |
 | 3222 | On Windows the backend finds miniquad's window once, not by listing the thread's windows every frame |
-| 3320 | The in-house sound counts each track's underruns, and its music feeder keeps ahead on a busy machine (before 3084) |
+| 3320 (done) | The in-house sound counts each track's underruns, and its music feeder keeps ahead on a busy machine (before 3084) |
 | 2097 | The engine's own matches on its non-exhaustive enums name every variant, checked on nightly |
 | 2099 | The ticket lint fails an open MVP ticket the first release doesn't wait for, and the roadmap lists what is left before the release |
 
@@ -340,6 +476,46 @@ These are not parked, but they come after the MVP:
 - **2901**: research on better images with machine learning, as a
   separate repository with a loader plugin.
 
+### Bevy's game coverage
+
+On 2026-11-28 an audit read Bevy's main branch (0.20.0-dev) that day
+and asked which kinds of game Bevy makes that Shuyi can't yet. In
+functional Rust lines (no blanks, comments or test folders), Bevy has
+about 322,000 across 67 crates and Shuyi about 140,000 across 16, of
+which about 63,000 are the CLI and `xtask` tooling. Most of Bevy's
+lead is its 3D renderer, its reflection and its ECS; Shuyi has no
+reflection by design (ADR-0084). The audit wrote the tickets below for
+what no ticket covered. They follow the rules above: real time waits
+for the game's launch, 3D stays parked, the rest comes after the MVP.
+Research 3236 gained a question on anti-aliasing in the smooth tier.
+
+| Kind of game Bevy makes | Shuyi today | Tickets | State |
+| ----------------------- | ----------- | ------- | ----- |
+| Board, card and turn tactics games, by mouse and touch | Made today: the grid kit, turn rules, the primary button and touch as a mouse | 2415 (other buttons, shift-click), 2416 (gestures), 2417 (shaped hits) | after MVP |
+| Grid arcade in real time (snake) | Made today on `TickSim` (2137, 2739) | 2776 | done; the maze chase open |
+| Cellular simulations (falling sand, Life) | Possible today: `TickSim` and painted pictures (2399) | none needed | possible |
+| Arcade physics-lite: brick breakers, shooters, bullet hell, pool | No fixed-point numbers or collision yet | 2139, 1122, 2124, 2738, 2158 (round and convex bodies) | parked: real time |
+| Platformers, top-down adventures, twin-stick and action RPGs | No | 1119–1125, 1127, 2756–2764, 2157 (poses and parents) | parked: real time |
+| Fighting games | No | 2756, 2123, 2406, 1147, 2793 (moves, motion inputs) | parked |
+| Racing | No | 2795 (a top-down racer), on 1119, 1122, 2335, 2122, 2124, 2158 | parked |
+| Tower defense | No | 2796 (on the grid), on 2776's flow fields | parked |
+| Idle and incremental games | No | 2794 (big numbers, time away) | parked |
+| ECS simulations, colony games, rules that react | No ECS yet | 2904, 2107, 2108, 2221, 2153 (relations), 2154 (observers), 2155 (states), 2294 (prefabs) | after MVP |
+| Moddable, data-driven games | Scripts (2101) | 2145, 2156 (script systems), 2146 | after MVP; 2146 parked |
+| Skeletal 2D characters that blend, layer and deform | No | 2105, 2134, 2159 (layers, blend spaces), 2160 (mesh deform), 3262 (textured triangles) | parked; 3262 after MVP |
+| Vector-looking 2D: shapes, gradients, SVG art | Pixel tier: sprites, rectangles | 2336, 3263 (arcs, gradients, panels), 2293 (more formats, SVG), 3236 | after MVP; smooth tier parked |
+| Live minimaps, monitors, portals | No | 3264 (a frame drawn into a picture) | after MVP |
+| Text-heavy games: RPG and card text, notebooks, forms | Cell text with colour roles | 2224, 2334, 3267 (styled spans), 3268 (text areas, tab order), 3265 (tree list), 3266 (grids), 3269 (colour picker), 3270 (eased widgets) | after MVP |
+| Sound toys and rhythm practice | Cues, streamed music, made sounds | 2295 (generated sound), 2296 (seek and rate), 2365 | after MVP; 2365 parked |
+| Desktop toys and games across windows | No | 3355 | parked: in-house platform |
+| Split screen and mobile touch games | No | 2385, 2386, 2406, 3015, 2407 | parked |
+| 3D in first and third person, HD-2D | No 3D code | 3101–3112 | parked: 3D |
+| Realistic 3D, open worlds, 3D strategy and shooters | No 3D code | 3115–3123 (levels, materials, lights, baked light, large places, views, output, picking) | parked: 3D |
+
+Tools every game gets from it: 3271 (screenshots the player takes),
+3453 (a state browser and an input viewer) and 3454 (more gizmos, hit
+outlines, a game's own measurements), after the MVP.
+
 ### The second comparison: Unity, Unreal and the 2D engines
 
 Nick, 2026-10-20 ([`decisions.md`](decisions.md)): a comparison with
@@ -353,8 +529,9 @@ launches.
 Some of these close the engine part of a game ticket, so they come when
 the game reaches it, whatever their place below: 2339 (game#0813,
 screen transitions), 2347 and 3215–3217 (game#0250, key names that stand out), 2228
-(game#1013, mod tables merged by id), and 2226, 2253 and 2349
-(game#0825, the language option). 2342 (game#0826, the voices' volume)
+(game#1013, mod tables merged by id; done), 2226, 2253 and 2349
+(game#0825, the language option; 2349 done), and 2278 (game#0831, a
+language's own pictures; done). 2342 (game#0826, the voices' volume)
 is done.
 
 **Seeing what players see:**
@@ -395,7 +572,10 @@ is done.
 | 2345 | Cue rules as data: variants without repeats, random volume, copy caps, minimum gaps and priority |
 | 2341 | Music crossfades and fade-ins, with today's fade-out-then-start as the default |
 | 2393 | The headless `Speaker` plays two tracks: a crossfade seen in the Harness with its gains and a load delay |
-| 2225 | Sound effects from a few numbers (`.sfx.ron`), and menu sounds for new games |
+| 2225 (done) | Sound effects from a few numbers (`.sfx.ron`), and menu sounds for new games |
+| 2277 (done) | `shuyi sfx`, and Hello, Grid's sounds as `.sfx.ron` files |
+| 2853 (done) | The book's box pusher plays a sound on a push and on a win, and chapter 08 says how |
+| 2279 (done) | A sound effect's text has LF line ends on every platform: `shuyi sfx --out` writes no CRLF on Windows |
 
 **Text and languages:**
 
@@ -408,7 +588,8 @@ is done.
 | 3218 (done) | Typed text arguments: screen text and tips choose their words |
 | 2261 (done) | Messages checked when the languages load, and missing forms in `lang-status` |
 | 2253 | Picking the game's language that fits the system's languages |
-| 2349 | The player's language: a setting per profile, an options row, the system's languages at first start |
+| 2349 (done) | The player's language: a setting per profile, an options row, the system's languages at first start |
+| 2278 (done) | A language's own copies of files: a pack's `files/`, `localized_path` and `Ctx::localized` (game#0831, after 2349) |
 | 2346 | Typing names in any language: letters the font draws, accented pages, the IME in the name box |
 | 2353 | A generated pseudo-language and a Harness walk over every screen for cut text |
 | 2347 | Styled text: key names that stand out, and colour roles inside a line |
@@ -427,7 +608,8 @@ is done.
 | 2114 | RNG helpers: ranges, chances, picks, shuffles, bags, named streams and forks |
 | 2115 (done) | Timers in steps or turns |
 | 2117 | Eight-way moves with a corner rule, and point-to-point A* in the grid kit |
-| 2112 | A level solver: breadth-first search over any `TurnRules` game |
+| 2112 (done) | A level solver: breadth-first search over any `TurnRules` game |
+| 2150 (done) | The level solver in the tutorial, the book and the test skill (after 2112) |
 | 2113 | Search bots: minimax and MCTS over any `TurnRules` game, sliced by work units (after 2125, 2112 and 3009) |
 
 **Data, saves and versions:**
@@ -437,7 +619,7 @@ is done.
 | 3045 | Saves that survive a power cut: flushed writes and the last good copy kept |
 | 2110 | Save migrations: an opt-in chain of steps from older versions, and golden fixtures of each |
 | 2111 | Stamped records: the engine, the game and the content that made a record or a save |
-| 2228 | `Bundle::versions`: every layer's copy of a file, for loaders that merge layers |
+| 2228 (done) | `Bundle::versions`: every layer's copy of a file, for loaders that merge layers |
 | 2229 | Import settings beside any file and per folder |
 | 2571 | `shuyi check` checks the game's import settings files (after 2229) |
 | 2230 | JSON and CSV tables as formats of a game's own data kinds |
@@ -455,7 +637,8 @@ is done.
 | Ticket | What |
 | ------ | ---- |
 | 2116 | Determinism fixtures, the same on x64, ARM64 and wasm32 in CI |
-| 2020 | Fuzzing in CI over every registered format and the pack, and a threat model |
+| 2020 (done) | Fuzzing in CI over every registered format: the harness, the formats target and kept inputs replayed on stable |
+| 3552 | Fuzzing the pack and the script sandbox, a weekly run that keeps the corpus, and a threat model (after 2020) |
 | 2518 | Session records at the platform boundary, played back exactly on the headless backend |
 | 2575 | The Harness starts a game from its real `Start`, records it, and plays a session record to any frame |
 | 2519 | Session records from real builds, played back by `shuyi run`, `scene` and MCP |
@@ -465,17 +648,20 @@ is done.
 | 3046 | Crash reports: a panic hook writes a report with the game's record, and the game hears of it at the next start |
 | 3094 | The grid template's stage record in its crash reports, given through `BasicGame` (after 3046) |
 | 3095 | A panic the game survives is reported, but not offered to the game as a crash (after 3046) |
-| 2520 | `shuyi crash` and `replay --crash`, with the debug file kept for each release |
+| 2520 (done) | `shuyi crash` and `replay --crash`: a crash report read, and its record replayed to the panic |
+| 3441 (done) | `shuyi crash --symbols`: a crash report's frames named from the debug file kept for its release (after 2520) |
 | 2356 | Debug commands, a console to type them, and a command step in the contract and MCP |
 | 2357 | Rewind: seek a session to any frame by replaying it headless |
 | 2522 | The live link for the web build and for a Steam Deck on the LAN (2521, the link itself, moved into the MVP on 2026-10-24) |
-| 2510 | Compiler messages on the traits a game implements |
+| 2510 (done) | Compiler messages on the traits a game implements |
 | 2024 | The other config and views a game builds moved onto constructors (ADR-0039): `shuyi-ui`, `shuyi-platform`, `shuyi-assets`, `shuyi-core` |
 | 2025 | The contract's inputs and the game tools' types moved onto constructors (ADR-0039) |
 | 2534 | `shuyi lint`: `check-keys`, `check-text` and the rules crate's fence in one answer, with file and line |
 | 2543 | The rules crate's fence proved once in CI, and `lint` takes `check-keys`' and `check-text`'s findings as data |
 | 2512 | The lines a game's author owns, counted, with a CI cap on the minimal template |
 | 2524 | An agent eval of the end goal: tasks as data, a grader through the contract, reference solutions in CI |
+| 3421 | The eval's references graded on fresh games: `cargo xtask eval-reference` and an `eval` job in CI |
+| 3422 | The eval's tic-tac-toe reference, graded in CI |
 | 2525 | Scheduled agent runs of the eval, within a budget Nick sets |
 | 2527 | `shuyi soak`: random legal commands, save and reload at every step, and a failure shrunk to a short record |
 | 2528 | `shuyi web --serve`: served on localhost or the LAN, rebuilt and reloaded on change |
@@ -495,7 +681,8 @@ is done.
 | 2778 | The template's title quits only where the game can (after 3053) |
 | 3048 | A game's identity in `shuyi.ron`: name, id, version and publisher |
 | 3072 | The game's icon in `shuyi.ron`, and the window's icon from it |
-| 3049 | The identity in every package: icons, version resources, `Info.plist`, `.desktop` files |
+| 3049 (done) | The identity in every desktop package: icons, version resources, `Info.plist`, `.desktop` files |
+| 3354 | The identity on the web: the page's icons, and its title from `app.name` (split from 3049) |
 | 2223 | Credits are the game's: every third-party file covered, and the credits in every build's notices |
 | 3050 | Release a game from a tag: every target's package built in CI, a GitHub Release, and itch.io |
 | 3052 | The web shell: a download progress bar, and readable errors in place of a black page |
@@ -517,7 +704,7 @@ stays first):
 2. What keeps players' data safe, before the game ships on Steam
    (game#0903): 3045, 3042, 3093, 3043, 3041, 3046 and 2110.
 3. The rest, a group at a time, each in the order of its table. The
-   shipping group goes with 3004 (done), and 2112 comes before 3009.
+   shipping group goes with 3004 (done), and 2112 (done) came before 3009.
 
 ### The end goal
 
@@ -547,9 +734,13 @@ does. The order, after the game's own requests:
    replay, and `TickDriver` with its input latch;
 3. 2739: the arcade template part and snake, on Pages;
 4. 2776: the maze chase, on Pages;
-5. 2572, the maze chase's eval task, once the eval (2524) is done;
+5. 2572, the maze chase's eval task, once the eval (2524, 3421) is done;
 6. 2562, the A/B against Bevy, after 2572 and 2525, and after Nick says
-   what it may spend.
+   what it may spend;
+7. 3432, the blind benchmark: fresh agents in empty folders get one line
+   and an engine's link, Shuyi against Bevy, Godot and no engine named
+   (2026-11-25, [`decisions.md`](decisions.md)), then 3433, the
+   follow-up prompts to the full design.
 
 On 2026-11-03 Nick added Bad Apple and DOOM after the maze chase, open
 ([`decisions.md`](decisions.md)): "anything that can display graphics
@@ -760,7 +951,11 @@ targets. After the MVP
 | Ticket | What |
 | ------ | ---- |
 | 2501 | Templates as data: `template.ron`, parts, a pure composer behind `shuyi new` |
-| 2502 | The wizard: one question per concern from the catalog, multi-pick, a flag per answer, the questions as JSON |
+| 2502 | The wizard's answers from the catalog: `pick` and `question` per concern, a flag per question, parked answers refused, `--id`, `--no-input` |
+| 3424 | The wizard's questions as data: `wizard::questions`, `--questions --json` |
+| 3425 | The command that makes a game again, printed by `shuyi new`, and the answers kept in `shuyi.ron` under `created_with` |
+| 3423 | The wizard's prompts in a terminal, the GitHub and examples questions among them (Nick signs off) |
+| 3430 | `shuyi new` asks the save folder's name after the id, prefilled with the id; `--storage` answers it (Nick signs off) |
 | 2503 | Several perspectives in one game: a stage each, moves between them, a test that crosses them |
 | 2504 | Targets in the wizard: the picked modules' needs checked against each target (with 3017), CI per target (after 3001 and 3004) |
 | 2505 | Templates from a folder or git at a revision, no code run, `shuyi template check` and `new` |
@@ -845,10 +1040,10 @@ The parked ones are under *Parked* below.
 | 2374 | Eight-way on square maps: the path arrow, steering and an eight-way choice in the grid template (after 2117) |
 | 2375 | The log on screen in debug builds: a `log` channel and the console's newest lines (after 2315 and 2356) |
 | 2377 | The system's reduced-motion preference as the default of the player's motion setting |
-| 2378 | Cue rules, part two: file lengths, copy caps, priority and a voice limit (after 2345) |
+| 2378 (done) | Cue rules, part two: file lengths, copy caps, priority and a voice limit (after 2345) |
 | 3419 (done) | `run`'s answer lists the plays the cue rules dropped (after 2345) |
 | 2380 | The profiles screen asks the system keyboard for a name (after 2346) |
-| 2409 | Mouse and touch on the engine's other widgets and screens, and wheel scrolling (after 2405) |
+| 2409 (done) | Mouse and touch on the engine's other widgets and screens, and wheel scrolling (after 2405) |
 | 2552 | `shuyi module new`: an outside module's crate, metadata, README and skill (after 2526) |
 | 2811 | Animated previews on the website's Examples cards (after 2514 and 2801) |
 | 3059 | A one-language build: `shuyi bake --lang` and `shuyi export --lang` (game#1049) |
@@ -871,6 +1066,32 @@ what its tools and short path promise.
 | 2383 | A ready-made talk screen: a `.dlg` scene over the screen below, in the engine's text box, with replies |
 | 2384 | Music on the short path: `audio.ron`'s music cues played, the music clock running, and a stage's own part checked against them (after 2225) |
 
+### The docs audit of 2026-11-25
+
+The last 60 PRs read against the book, the reference docs, the skill
+pack and the MCP server. Most kept up; these are the gaps, and the
+checks that would have caught them.
+
+| Ticket | What |
+| ------ | ---- |
+| 3352 | The web build ships a game's FLAC and MP3 music tracks, not only its OGG ones (a bug) |
+| 2850 | The book's project starts from the game `shuyi new` makes today, and a check keeps step 1 equal to it |
+| 2851 | The book says what scales the window, and the glossary gets its missing words |
+| 3426 (done) | The MCP `new` tool lists the wizard's questions |
+| 3427 | The MCP server's docs and descriptions say what its tools take, and tests keep the docs' lists of operations in step |
+| 3428 | The skill pack catches up on the formats, the audio manifest, the log file, a target's scale and the bots' seed |
+| 3533 | Each crate's doc names every `pub mod`, checked by `cargo xtask check-docs` |
+
+And so it doesn't drift again, the checks and the process the gaps
+showed were missing:
+
+| Ticket | What |
+| ------ | ---- |
+| 3534 | A docs gate over the changed paths: a contract, template or format change updates the book and the skill pack, or its ticket's `Book:` and `Skills:` lines say why not |
+| 3429 | Every flag of an operation's CLI is a field of its input or is listed as the CLI's alone, so MCP gets what the CLI gets |
+| 2852 (done) | `cargo xtask check-book` fails a term the book defines that has no glossary row |
+| 3535 | The `document` skill names the homes sessions miss, and every retro checks the docs against what merged |
+
 ### The website shows the engine at work
 
 On 2026-10-28 Nick asked for pictures in the book, a playground, and a
@@ -881,7 +1102,7 @@ going public, with the one book (2823–2828).
 
 | Ticket | What |
 | ------ | ---- |
-| 2813 | Pictures in the book: Hello, Grid's shots made by `frame-png`, checked in and tested equal |
+| 2813 (done) | Pictures in the book: Hello, Grid's shots made by `frame-png`, checked in and tested equal |
 | 2815 | The site keeps up with the tickets: feature cards' status from their tickets, and a `Book:` line for a public change |
 | 2829 | What changed since your version: a reader who knew an earlier Shuyi sees each page's changes since then (after 2826 and 2005) |
 | 2830 | The book's follow-up project: a second, bigger game after the whole book, its plan, and room for a second project (after 2824 and 2825) |
@@ -891,6 +1112,70 @@ going public, with the one book (2823–2828).
 | 2838 | Exercises that edit Rust: a command that runs one exercise's check on the step as the reader left it, and the first such exercise (after 2837) |
 | 2840 | The book served from its Codespace: the reader follows the book there, and each step's game is rebuilt when its files change (after 2837) |
 | 2841 | The step's Rust in the playground's tabs, in the book served from its Codespace (after 2840) |
+
+### Online play: the trails example
+
+On 2026-11-25 Nick chose an online light-trail arena as the next example
+([`decisions.md`](decisions.md)): real-time rooms on a server that decides
+everything, bots in empty seats, quick play with no accounts, hosted on an
+always-free tier. These tickets are unparked; the rest of networking stays
+parked below.
+
+| Ticket | What |
+| ------ | ---- |
+| 2612 | `TickInput` holds eight seats, and a seat's input has a byte form |
+| 2613 (done) | `shuyi-net`: the `Transport` trait and an in-memory network |
+| 2620 (done) | The in-memory network's seeded faults: loss, duplicates, reordering and delay |
+| 2614 (done) | Tick rooms: a server-authoritative room over TickSim with bots in empty seats |
+| 2621 (done) | Room client: `RoomClient` follows a room's frames, checks its hash and resyncs |
+| 2622 | Rooms keep a seat's input to its game's actions |
+| 2615 | Quick play: a black-box director that seats a player in a room with a free seat |
+| 2616 | `shuyi-server`: a director's rooms over WebSocket, with TLS, limits, health and a cost guard |
+| 2617 | A WebSocket client transport for native games, behind a `net` feature |
+| 1142 | WebSocket in the web build through our own JS plugin |
+| 2788 | Trails: the example, one player against bots, offline |
+| 2789 | Trails' server binary, its room rules and Linux builds from CI |
+| 2790 | Trails online: quick play from the title screen on desktop and the web |
+| 2791 | The trails server measured at ten full rooms |
+| 2618 | Hosting the trails server on Oracle Cloud Always Free (Nick does the account steps) |
+| 2619 | Watching the server: an outside uptime and certificate check that tells Nick |
+| 2854–2856 | The book's chapter on online play, the skill pack, and hosting your server for free |
+
+### A shared online world: the delve example
+
+On 2026-11-28 Nick chose the example after trails
+([`decisions.md`](decisions.md)): *delve*, a first-person dungeon world
+drawn in pictures, one shared world for dozens of players, sign-in
+through GitHub or Discord, free-text chat with mute and block, on an
+always-free host. It starts when trails is built fully. It unparks the
+crawler and party-RPG pieces it needs (2741–2752) and the message log
+(2766); the 3D skin (2753), the single-player crawler example (2754),
+its bots (2755) and the rest of networking stay parked. The order:
+
+| Ticket | What |
+| ------ | ---- |
+| 2741–2752, 2766 | The labyrinth, the view, the 2D skins, the automap, the party, items, making characters, battles, the battle screen, abilities, encounters and drops, shops and services; the message log (unparked) |
+| 2797 | Party battles with several players: choosing together, a time to choose, joining and leaving (after 2748) |
+| 3272 | A line of free text and the chat panel (after 2766) |
+| 3356 | Opening a web address in the player's browser |
+| 2631 | A shared world in `shuyi-net`, and its ADR (after trails: 2790, 2791) |
+| 2632 | World views: patches and `WorldClient` |
+| 2633 | Accounts signed in through a provider, sans-IO |
+| 2634 | `shuyi-server` signs players in through GitHub and Discord (after 2616) |
+| 2635 | Chat: near, party, world and whisper, mute and block |
+| 2636 | `shuyi-server` hosts a shared world, with the operator's command |
+| 2637 | A shared world kept on disk |
+| 2638 | `shuyi-server` admits players from the countries a game allows (delve: the United States only) |
+| 3601 | delve: the world, story, loop and look (Nick signs off the pitch and the loop) |
+| 3603 | delve's world rules: places, characters, parties, views, the loop |
+| 3602 | delve's pictures |
+| 3604 | delve's world rules: battles, items, death, the town |
+| 3605 | delve's screens, offline |
+| 3606 | `delve-server` and its Linux builds |
+| 3607 | delve online: sign-in, chat, mute and block, deleting an account, the privacy page |
+| 3608 | The delve server measured at sixty players |
+| 3609 | Hosting delve for free (Nick registers the OAuth apps) |
+| 2870–2871 | The skill pack and the book's chapter on shared worlds |
 
 ### Public demo defenses
 
@@ -923,9 +1208,41 @@ comes after the MVP. Hosted networking stays parked in the table below.
 | 2609 | The hosted preview's action API: sessions over HTTP, one frame an action, and deadlines (after 2602; done 2026-11-23) |
 | 2610 | The hosted preview's quotas: per address, actions and their rate, the game's time, memory and bytes sent; idle and old sessions ended, and the connections at once (after 2609; done 2026-11-23) |
 | 2611 | The hosted preview's page, its load test and accessibility review, and a month's cost to host it, for Nick (after 2610) |
-| 2093 | Parked: remove the research scripts under `tools/research/` and keep their reports (after 3083) |
+| 2093 | Move the research scripts under `tools/research/` to a repository of their own and keep their reports (unparked 2026-11-25; done 2026-11-25) |
+
+### The launch: developers who try it for a weekend
+
+Nick, 2026-11-28: traction after the first release "without overpromising
+or getting heat", at little or no cost. A research pass and a heat check
+wrote these. Agents prepare facts, kits and checks; Nick writes and posts
+every post in his own words. Nobody is pitched or contacted.
+
+| Ticket | What |
+| ------ | ---- |
+| 2859 | Decide the launch: the channels, the agent-written disclosure, the held crate names, the listings, 7DRL, and what counts as traction |
+| 2860 | Traction as a number: stars, issues, views, clones and downloads, collected weekly from before the release |
+| 2861 | One honest page: today, not yet, how it is built, where it came from, contributions |
+| 2862 | No `shuyi` crate left at 0.0.0 after the release, and each crate's page says what it does (after 2005) |
+| 2863 | The demo: an uncut recording of an agent making an original grid puzzle, and the puzzle on the website (after 2005) |
+| 2864 | An itch.io tool page kit, for Nick to upload |
+| 2865 | The launch-day kit: a fact sheet, a FAQ and one checklist row per channel |
+| 2866 | The MCP server in the official MCP Registry from the release job, and the skill pack ready for the plugin directory (after 2005) |
+| 2867 | After the launch: the cadence with a stop rule per channel, and the material for Nick's technical post |
+| 2868 | Parked: enter 7DRL 2027 with a small original roguelike (if Nick says yes in 2859) |
 
 ## Parked
+
+**On 2026-11-28 Nick unparked 181 of these to tier 2**, parity with the
+other engines ([`decisions.md`](decisions.md), *the tiers*): the
+real-time core, animation, visual effects (3325 still waits for 3079),
+grids and generation, the tick soak, online play, accessibility, MIDI,
+split screen, all of 3D and the genre packs. The orders below still say
+in what order they go. What stays parked: the editor (2506–2508), phones
+(2407, 3015), the consoles and old handhelds (tier 3), the in-house
+platform's winit chain, store services, Steam networking, accounts and
+chat, the community and governance files, and Shuyi Studio's research
+(3718, tier 3). The 2026-10-20 rule that real time waits for Visions of
+Shuyi's launch no longer holds for the unparked tickets.
 
 Nick, 2026-10-14: "document the parked (i.e. after MVP/parity) tickets
 for networking, styles for later". Each one's title starts with
@@ -1010,8 +1327,11 @@ specifications, never copied. The order, when unparked:
   Only final ticket 3079 removes quad-snd, after the complete comparative matrix
   and device checks pass and the game has run on the new default. Original
   clean-room codec tickets 2211–2214 were dropped.
-- **Controllers:** the research (2903) first. If it keeps our own code:
-  2402, then 2403, which removes gilrs.
+- **Controllers:** the research (2903, done) chose SDL3 for desktop pads,
+  with our own start-up for Switch 2 pads
+  ([ADR-0147](adr/0147-desktop-pads-through-sdl3-with-our-own-start-up-for-switch-2-pads.md)).
+  First the Steam Deck is tried (2414, not parked), then 2402 moves
+  desktop pads to SDL3 and removes gilrs, then 2403 starts Switch 2 pads.
 - **The two small ones:** web saves (3033, done: unparked on its own on
   2026-11-12) and file embedding (2215, done: unparked on its own on 2026-11-22).
 - **macroquad:** the research (3034) is done. Nick unparked it alone on
@@ -1120,7 +1440,7 @@ of game, a genre's habits go in its template, and each genre gets a demo
 ([`decisions.md`](decisions.md), ADR-0033 §17). They wait until after
 Visions of Shuyi launches. The order inside each, when unparked:
 
-- **Dungeon crawlers** (ADR-0033): `shuyi-crawl` (2741), then the view
+- **Dungeon crawlers** (ADR-0033; 2741–2752 were unparked for delve on 2026-11-28, above): `shuyi-crawl` (2741), then the view
   (2742), then the 2D skins (2743, after 2336 and 2109) and the automap
   (2744). `shuyi-rpg` (2745), then items (2746), making characters
   (2747) and battles (2748), then the battle screen (2749), abilities
@@ -1167,7 +1487,7 @@ the A/B (2562) after 2572 and 2525 (*The end goal*, above).
 | 1135 | Research: visual scripting as a view over text | — |
 | 2506–2508 | The editor (Godot- or Unreal-style): research on where it runs and how it talks to a running game through the tool contract, the shell with a live view, a tree and an inspector over settings files, and the graph panel over `*.graph.ron` | Nick asks (2026-10-19: "UI layer for visual code -- like Godot editor or Unreal Blueprints") |
 | 2317–2320 | The debug view's channels: collision bounds, level layouts, skeletons of procedural bodies, and 3D bones and colliders | the work each one draws is unparked (1122; 1120 and 1124; 2701 and 2702; 3102, 3103 and 3105) |
-| 1140–1150 | Networking: lockstep, relay, browser, LAN, Steam, sessions, referee server, real time, accounts and ratings, chat, MMO and global chat research | the game's 0053 picks an online mode |
+| 1140–1141, 1143–1150 | Networking: lockstep, relay, LAN, Steam, sessions, referee server, rollback, accounts and ratings, chat, MMO and global chat research (1142 and the trails tickets were unparked on 2026-11-25, above) | the game's 0053 picks an online mode |
 | 2701–2704 | Procedural animation, a module (ADR-0010): bodies of points in `Fx`, limbs and gaits that find footholds, strips and rotated sprites to draw them, and a side-view cave example | Nick asks (2026-10-16: "this will be very late addition since it won't tie into visions of shuyi game") |
 | 2205–2206 | MIDI music, a module (ADR-0014): `.mid` and `.sf2` formats, a synth, cues that play a sequence, an example | Nick asks (2026-10-17: he chose to park it, since the game doesn't need it) |
 | 3014–3016 | Export targets that cost money and bring agreements: Nintendo Switch and the eShop, mobile (Android, iOS), research on PlayStation and Xbox | Nick asks (2026-10-15: "eventually nintendo eshop and maybe even mobile and console") |
@@ -1176,7 +1496,7 @@ the A/B (2562) after 2572 and 2525 (*The end goal*, above).
 | 2705–2720, 2733–2734 | Real-time strategy at scale, a module (ADR-0015): measuring units at scale, command sims, units in columns, a spatial grid, sectors and flow fields shared by armies, steering and formations, combat, fog of war, the economy (resources, workers, construction, production), AI for units, squads and commanders, the view and selection, parallel steps on desktops, budgets of a thousand units, an example, and lockstep multiplayer | Nick asks, after the game launches (2026-10-18: "make tickets parked for after visions of shuyi launches") |
 | 2721–2726 | Visual novels, a module (ADR-0016): a story as turn rules, stage directions, characters as data, the scene and skin, text speed, auto, skip, the backlog, going back, saves anywhere, the gallery, story checks and a route chart, voices, an example | the same |
 | 2727–2732 | Detective games, a module on top of visual novels (ADR-0016): clues and the case file, investigation, deductions, testimony, a fair-play check that every case can be solved, an example | the same |
-| 2903, 2402–2403, 2008 | The rest of the platform layer (ADR-0021): controller research and its chosen replacement; separate repositories for owned pieces. Its sound chain (2573, 2210, 3030–3032, 2397, 3084, 3079; ADR-0066) was unparked on 2026-10-31, web saves (3033) on 2026-11-12, and file embedding (2215) and the macroquad research (3034) alone on 2026-11-22 | Nick asks |
+| 2402–2403, 2008 | The rest of the platform layer (ADR-0021): the controllers' replacement that 2903 chose (ADR-0147); separate repositories for owned pieces. Its sound chain (2573, 2210, 3030–3032, 2397, 3084, 3079; ADR-0066) was unparked on 2026-10-31, web saves (3033) on 2026-11-12, and file embedding (2215) and the macroquad research (3034) alone on 2026-11-22 | Nick asks |
 | 3325–3333 | Replacing macroquad (ADR-0136): `shuyi-gpu`, our 2D renderer over wgpu; the winit backend on the desktop, its input and the window facts miniquad lacks; the web build on `wasm-bindgen` and its plugins; the IME everywhere; winit as the default; macroquad removed | Nick asks, after the MVP; and each waits for 3079 (2026-11-22) |
 | 2103–2105, 2216–2217 | Animation beyond clips: particles drawn from a seed and the time, state machines over clips with direction sets and frame events, 2D skeletal animation in `Fx` (a `shuyi-bones` module), and DragonBones and Spine import (Spine through the official runtime, its users bringing their own Spine license, or a reader of our own: Nick picks when unparked) | Nick asks |
 | 2106 | Paths for free movement: a navigation mesh built from tile collision, routes with clearance, and a path a mover follows | 1122 is unparked |
@@ -1193,7 +1513,7 @@ the A/B (2562) after 2572 and 2525 (*The end goal*, above).
 | 2369–2370 | A light cycle for day and night, and ambiences for weather (particles across the view, an overlay and a looped sound, with a fade) | the game asks (2026-10-22); 2370 with particles (2103) |
 | 2910 | Research: voice chat and proximity voice, ending with a question to Nick | with networking |
 | 2911 | Research: ray- and path-traced light and sound, an opt-in module behind a `ray_tracing` capability, for PCs and current consoles | Nick asks (2026-10-22: "would be for diff comp targets like PC, new gen consoles") |
-| 2741–2755 | Dungeon crawlers, two modules (ADR-0033): `shuyi-crawl` (a labyrinth of cells and walls, moving as turn rules, the view as plain data, lines, pictures and 3D skins, the automap and travel, an explorer bot) and `shuyi-rpg` (a party of one or more, sheets as data, items, making characters and the roster, front-view battles, abilities, encounters and drops, shops and services), and a demo with an opening, a town and two floors | Nick asks, after the game launches (2026-10-22: "if we can have tickets to add support for this type of game too"); 2753 also waits for 3D |
+| 2753–2755 | Dungeon crawlers (ADR-0033), the rest: 2741–2752 were unparked for delve on 2026-11-28 (above). Two modules: `shuyi-crawl` (a labyrinth of cells and walls, moving as turn rules, the view as plain data, lines, pictures and 3D skins, the automap and travel, an explorer bot) and `shuyi-rpg` (a party of one or more, sheets as data, items, making characters and the roster, front-view battles, abilities, encounters and drops, shops and services), and a demo with an opening, a town and two floors | Nick asks, after the game launches (2026-10-22: "if we can have tickets to add support for this type of game too"); 2753 also waits for 3D |
 | 2756–2764 | Action RPGs (ADR-0034): `shuyi-action` (hits and hurts, skills with cooldowns, spawners and aggro, moving to a pointed place, the HUD), loot rolled from affix tables and an inventory grid in `shuyi-rpg`, waypoints, and a demo | the same, after the real-time work (2026-10-22: "I also want support for roguelikes, and Diablo-likes") |
-| 2765–2768 | Roguelike gaps: turn order by speed, a message log, progress kept between runs, and the genre's habits in its template | the same; 2765 and 2766 sooner if the game asks |
+| 2765, 2767–2768 | Roguelike gaps: turn order by speed, progress kept between runs, and the genre's habits in its template (the message log, 2766, was unparked for delve on 2026-11-28) | the same; 2765 and 2766 sooner if the game asks |
 | 2134, 2373, 2376, 2379, 2381, 2382, 2549–2551, 2769–2772, 3057, 3058, 3061, 3112 | Follow-ups of parked work that the backlog audit wrote (2027): states over bone clips, rigid bodies in the debug view, a console that grows by whole cells, cue pitch, a side on sound captions, GPU frame times, soaks of tick and command sims, a relay or referee in `shuyi peers`, an online template part, an isometric RTS, command records in `shuyi replay`, a hex template part, MIDI on the Playdate, a screen reader on the web, DS music, and 3D views between steps | the parked tickets each one follows are unparked |

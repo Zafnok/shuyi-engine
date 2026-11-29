@@ -33,6 +33,9 @@
 //! The one-off `scene` operation is the session's `scene` here: `run`
 //! answers with the scene of a one-off run.
 //!
+//! `docs` searches the engine's docs as the server embeds them, at the
+//! engine's revision it was built from (ADR-0154).
+//!
 //! The server runs no game itself. A tool that runs the game runs it in
 //! the game's tool program (`shuyi.ron`'s `game`), started with `cargo
 //! run` as `shuyi mcp-host` ([`host`]); the session keeps that program
@@ -47,6 +50,7 @@ pub mod forward;
 pub mod host;
 pub mod install;
 pub mod server;
+mod tasks;
 
 use std::io::{BufRead, BufReader, Write};
 use std::path::Path;
@@ -352,6 +356,37 @@ pub fn tool(name: &str) -> Option<(Op, bool)> {
         .map(|op| (op, false))
 }
 
+/// What `sfx`'s tool does.
+const SFX: &str = "A sound effect (`.sfx.ron`: a wave, a pitch, how loud it rises, holds and \
+     fades) from one of the engine's presets (`source`: `coin`; a `seed` varies it) or from a \
+     file: its text, how long it plays and its loudest sample, or a file's problems with their \
+     lines. `out` writes its text, a sound of the game's own for `files/audio.ron` to name; \
+     `wav` writes the sound, for a person to listen to. Needs no game.";
+
+/// What `docs`'s tool does.
+const DOCS: &str = "Search the engine's docs, as this server embeds them at the game's engine \
+     revision: the Learn pages (with the book's code), the skills, the examples and the problem \
+     codes' pages. `query`: words or a name (`play a sound`, `add_sprite`, `Sprite`, `SH2003`). \
+     Answers the best `limit` hits (8, up to 50), each with its kind, title, source path, \
+     section anchor, the Learn page's Markdown URL, a score and an excerpt, and the \
+     \"how do I\" rows whose task the query asks. `kinds` keeps only `learn`, `skill`, \
+     `example` or `code` hits. Call it before guessing a type's or a function's name.";
+
+/// What `replay`'s tool does.
+const REPLAY: &str = "Re-run a record (a file in the game's folder) by the game's rules: a state \
+     hash per step; with `other`, the first step where two runs differ. A panic in the rules \
+     stops the run at its step (not ok). With `crash`, `record` is a crash report: the game's \
+     record it holds runs once, ok when it plays to its end without a panic, and `crash` says \
+     where the replay panicked beside the report's panic.";
+
+/// What `crash`'s tool does.
+const CRASH: &str = "Read a crash report (`crash-<when>.ron`, from the server's working folder), \
+     with no game: the panic's message and place, the versions, the frame, the top screen, the \
+     log, std's backtrace, whether it holds a record for `replay` with `crash`, and the stack's \
+     `frames`, innermost first. Give `symbols`, the debug file of the report's build \
+     (`<package>.debug`, from the same folder), to name each frame's function, file and line; \
+     without it they are offsets into the program.";
+
 /// What `attach`'s tool does.
 const ATTACH: &str = "Reach a game's debug build already running in its window, over the live link \
      (`address` and `token`: its log line `shuyi link: listening on ..., token ...`; the \
@@ -398,16 +433,22 @@ const LINT: &str = "Check the game's code: keys named in code or text (check-key
      files and outside luck; no screen or device crate under it). Each finding with its \
      file, line and code.";
 
+/// The `new` tool's description.
+const NEW: &str = "Make a new game in `dir` (from the session's folder, the client's first \
+     root) from the engine's template, its parts picked by the answers: `template`, a short \
+     name (`grid`, a title and a turn-based grid stage with a bot and records; `blank`, one \
+     screen), then `answers` (an answers file, from the session's folder) and `set` (answers \
+     by question). It also takes `name`, `id`, `storage`, `engine` (`main`, a `rev` or a \
+     `path`), `private_url` and `force` (write into a folder that isn't empty). With \
+     `questions` it makes nothing and lists the questions to ask the person first, for the \
+     answers given so far: each with who asks it, its answers with their status, its default \
+     and why it is skipped. The game made comes with `command`, the one command that makes it \
+     again, and keeps its answers in its `shuyi.ron` (`created_with`).";
+
 /// What the tool of `op` does, for its description.
 fn description(op: Op, session: bool) -> &'static str {
     match (op, session) {
-        (Op::New, _) => {
-            "Make a new game in `dir` (from the server's working folder) from the engine's \
-             template, its parts picked by the answers: `template`, a short name (`grid`, a \
-             title and a turn-based grid stage with a bot and records; `blank`, one screen), \
-             then `answers` (an answers file) and `set` (answers by question). `force` writes \
-             into a folder that isn't empty."
-        }
+        (Op::New, _) => NEW,
         (Op::Check, _) => {
             "Load the game's content through every validator: each error with its file, line and \
              code. With `baked`, its pack too; with `target`, whether its frame, text and \
@@ -438,10 +479,8 @@ fn description(op: Op, session: bool) -> &'static str {
              ok when no stage is open. `path` (a JSON Pointer, `/hero/x`) answers one value of \
              its data instead, and `shape` its data's JSON Schema."
         }
-        (Op::Replay, _) => {
-            "Re-run a record (a file in the game's folder) by the game's rules: a state hash per \
-             step; with `other`, the first step where two runs differ."
-        }
+        (Op::Replay, _) => REPLAY,
+        (Op::Crash, _) => CRASH,
         (Op::Playtest, _) => {
             "Each of the game's named bots (its `entrants`, or the game's choice) plays `tries` \
              tries of a `stage` (or `every_stage`) on every core; the game's checks say per bot \
@@ -470,10 +509,12 @@ fn description(op: Op, session: bool) -> &'static str {
             "Check the toolchain (Rust, Cargo, targets, the linker) and say how to fix each \
              missing piece."
         }
+        (Op::Sfx, _) => SFX,
         (Op::Explain, _) => {
             "Every problem code, or one code's page (`SH2003` or `missing-file`): what it means \
              and how to fix it. Every failed answer has a `code`."
         }
+        (Op::Docs, _) => DOCS,
         (Op::Attach, _) => ATTACH,
         (Op::Export, _) => EXPORT,
         (Op::Start, _) => START,
@@ -497,6 +538,21 @@ fn description(op: Op, session: bool) -> &'static str {
         }
         (Op::Stop, _) => "Stop the session's game.",
     }
+}
+
+/// Whether a call of the tool of `op` may answer a task, on 2026-07-28 to a
+/// client that declared the extension (`mcp::tasks`): the tools that wait on
+/// a build of the game and then run it for minutes. `start` builds the
+/// game first (a cold build in a fresh worktree outlasts a client's
+/// timeout); `playtest` and `autobalance` play many runs; `bake` and
+/// `export` build a target. The others answer as they do today: `run`,
+/// `check` and `replay` build the game too but play it once, and the
+/// session's tools play the game `start` built.
+pub fn tasked(op: Op) -> bool {
+    matches!(
+        op,
+        Op::Start | Op::Playtest | Op::Autobalance | Op::Bake | Op::Export
+    )
 }
 
 /// Whether the tool of `op` takes `project`: the operations that run the
@@ -544,8 +600,34 @@ fn tool_listing(op: Op, session: bool) -> Value {
         "inputSchema".to_owned(),
         schema_value(&input.text, takes_project(op, session)),
     );
-    tool.insert("outputSchema".to_owned(), schema_value(&output.text, false));
+    tool.insert("outputSchema".to_owned(), output_schema(op, &output.text));
     Value::Object(tool)
+}
+
+/// The output schema of `op`'s tool, from its answer's schema `text`; for
+/// `new`, whose answer with `questions` is `new.questions.json`'s, its
+/// `result` either the game made or the questions.
+fn output_schema(op: Op, text: &str) -> Value {
+    let mut schema = schema_value(text, false);
+    if op != Op::New {
+        return schema;
+    }
+    let questions = schema_value(&crate::contract::questions_schema().text, false);
+    if let (Some(defs), Some(theirs)) = (
+        schema.get_mut("$defs").and_then(Value::as_object_mut),
+        questions.get("$defs").and_then(Value::as_object),
+    ) {
+        for (name, def) in theirs {
+            defs.entry(name.clone()).or_insert_with(|| def.clone());
+        }
+    }
+    if let Some(any_of) = schema
+        .pointer_mut("/properties/result/anyOf")
+        .and_then(Value::as_array_mut)
+    {
+        any_of.insert(1, json!({ "$ref": "#/$defs/Questions" }));
+    }
+    schema
 }
 
 /// Every tool, as `tools/list` lists them: the operations ([`Op::ALL`],

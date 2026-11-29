@@ -175,9 +175,10 @@ None.
     `Step::check` refuses is a usage error, like a bad `--keys`.
   - `contract/fake.rs`: `FakeSession` counts one frame for a
     `Command` step, as `Harness::command` runs.
-  - Regenerate the schemas, raise `contract::VERSION` by one, and add
-    its line to `crates/cli/schemas/versions.json` (`docs/contract.md`,
-    *The schemas*).
+  - Regenerate the schemas and add their line to
+    `crates/cli/schemas/versions.json` (`docs/contract.md`, *The
+    schemas*). A new step variant and a new event break no client, so
+    `contract::VERSION` stays (ADR-0150).
   - **From 2566 (done):** the steps are `shuyi_platform::script::Step`
     (`crates/platform/src/script.rs`, re-exported as `frame_png::Step`):
     add `Command(String)` there, played by `Script::play` with
@@ -285,10 +286,11 @@ None.
       not routed to it.
     - The look is a skin (rule 9): a `ConsoleView` plain-data struct,
       painted by `debug::glyph::paint_console`.
-  - **While paused (2316):** the console still takes typing and runs
-    commands. 2316 keeps the debug screens updating while paused (edit
-    requested there). If the 2316 that landed does not, make them
-    update here.
+  - **While paused. From 2316 (done):** the console still takes typing
+    and runs commands. `Game::pace` runs a debug tools' screen on top
+    as usual on a paused game, with the frame's input (`debug_on_top`
+    in `crates/ui/src/game.rs`, which reads `GameHooks::debug_screens`):
+    make it count the console too, listed or not.
 - **Commands for tick games. From 2137 (done):** a tick screen's
   `Screen::debug_command` queues the game's debug inputs for its next
   step: `TickInput` (`shuyi_core::tick`) carries them, as the game's
@@ -300,13 +302,29 @@ None.
   ticket's replay-hash test on 2137's example sim, `shuyi_core::toy::Dot`
   (stepped by the toy's `shuyi_ui::toy::tick::DotStage`).
 
+- **The commands as data** (Arcane's `list_actions`, Bevy's
+  `brp_list_agent_tools`): MCP's `command` tool takes `list: true` in
+  place of `line` and answers `commands`, `Game::debug_commands()` as
+  JSON: each with its `id`, `help`, `usage` and `args`, each argument
+  with its `name` and its `kind`, as JSON Schema keywords so an agent's
+  client reads them as it reads a tool's input: `Int { min, max }` as
+  `{"type": "integer", "minimum": min, "maximum": max}`, `OneOf(words)`
+  as `{"enum": words}`, `Word` as `{"type": "string", "pattern":
+  "^\\S+$"}`. `command` also takes `args`, a JSON object by argument
+  name, in place of the words after the id (`{"line": "place", "args":
+  {"side": "foe", "x": 3, "y": 4}}`); it is turned into the same words
+  and parsed by `CommandDef::parse`, so one parser decides. `run` and
+  `start`'s answers gain `commands` too, the same list, left out when
+  there are none. `CommandDef`, `ArgDef` and `ArgKind` derive
+  `Serialize` (shuyi-ui already depends on serde, `alloc` only).
+
 **Out (do not do):**
 - Variables (get and set over settings fields). The options screen and
   settings files cover settings, and live edits are the editor's
   (2506, 2507, parked).
-- A typed listing of commands in `run`'s answer, and one MCP tool per
-  command with its own schema. `help` answers as text. Write a ticket
-  when an agent needs more.
+- One MCP tool per command (a tool list that changes with the top
+  screen). The typed listing (*The commands as data*, above) is in
+  scope instead.
 - Rewind (2357). It seeks over session records, so it gets commands
   through 2518 and needs nothing here.
 - A pad path for the console (a list of commands without arguments,
@@ -321,8 +339,12 @@ None.
   is done first, do it here as its clause describes.
 - A command in the grid template. 2511 reshapes the templates, and 2512
   budgets their lines. Hello, Grid shows the pattern.
-- Several commands on one line, tab completion, recalling past lines,
-  scripting (2101), and writing arbitrary state.
+- Several commands on one line, recalling past lines, scripting
+  (2101), and writing arbitrary state.
+- Tab completion and the state browser's edits (3453). **Either order
+  with 3453:** if 3453 is done, the console completes command names and
+  argument enums through its `shuyi_ui::fuzzy`, and the state browser's
+  edits become debug commands; if not, nothing to do (3453 adds both).
 
 ## Implementation steps
 
@@ -342,8 +364,8 @@ None.
    screens in `crates/ui/src/game/tests.rs`.
 5. Add `Harness::command` and its log.
 6. Add `Step::Command`, the flag, the event, the limit and the fake's
-   frame. Regenerate the schemas, raise `VERSION`, add the
-   `versions.json` line, and update `docs/contract.md`.
+   frame. Regenerate the schemas, add the `versions.json` line, and
+   update `docs/contract.md`.
 7. Change the `TurnRules` contract line. Add Hello, Grid's `Place` and
    the stage's `place` command, with the tests below.
 8. Add the MCP `command` tool and the log line. Do the either-order
@@ -391,8 +413,13 @@ None.
 - [ ] No key is named in code beyond the text-box keys of
       `input::fixed` (`check-keys` passes). Debug text carries the
       `check-text` English-only comment.
-- [ ] The schemas, `VERSION` and `versions.json` agree (the schema test
+- [ ] The schemas have their line in `versions.json`, and
+      `contract::VERSION` rose only for a break (`cargo xtask contract`
       passes).
+- [ ] On Hello, Grid's stage, `command { list: true }` answers `place`
+      with `side` as an `enum` of `hero` and `foe`, and `x` and `y` with
+      the map's bounds; `command { line: "place", args: { side: "foe",
+      x: 3, y: 4 } }` does what `place foe 3 4` does.
 - [ ] All gates in the `run-gates` skill pass.
 
 ## Tests required
@@ -423,6 +450,8 @@ None.
   - with the console: insta snapshots in `crates/ui/tests/it/` (a new
     `debug_console.rs`, listed in `main.rs`) of the toy's console with
     and without a keyboard, and a Harness test of it on a paused game.
+
+- Unit: `ArgKind` to JSON Schema for each kind; `args` turned into words (a missing argument, an extra one, a string where an integer goes).
 
 ## Completion notes
 

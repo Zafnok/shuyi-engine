@@ -42,13 +42,90 @@ use crate::frame::glyph_buffer::GlyphBuffer;
 
 pub use crate::input::frame::FrameInput;
 
-/// One screen of a game: a title, a map, a menu overlay, …
+/// A scene, or a room: one screen of a game, a title, a map, a menu
+/// overlay, …
+///
+/// # Example
+///
+/// A title that shows a line of the game's text and quits on cancel:
+/// [`update`](Self::update) reads the frame's actions and answers with a
+/// [`Transition`], and [`draw`](Self::draw) paints with the context's text
+/// and colours.
+///
+/// ```
+/// use shuyi_assets::bundle::{Bundle, Layer};
+/// use shuyi_assets::keymap::UiAction;
+/// use shuyi_ui::frame::glyph_buffer::GlyphBuffer;
+/// use shuyi_ui::frame::{ConsoleSpec, EngineColor};
+/// use shuyi_ui::{BasicData, Ctx, FrameInput, Screen, Transition};
+///
+/// type Data = BasicData<UiAction>;
+///
+/// struct Title;
+///
+/// impl Screen<Data> for Title {
+///     fn name(&self) -> &'static str {
+///         "title"
+///     }
+///
+///     fn actions(&self) -> Option<Vec<UiAction>> {
+///         Some(vec![UiAction::Cancel])
+///     }
+///
+///     fn update(&mut self, _: &mut Ctx<Data>, input: &FrameInput<UiAction>) -> Transition<Data> {
+///         if input.actions.contains(&UiAction::Cancel) {
+///             Transition::Quit
+///         } else {
+///             Transition::None
+///         }
+///     }
+///
+///     fn draw(&self, ctx: &Ctx<Data>, buf: &mut GlyphBuffer) {
+///         let ink = ctx.palette.engine(EngineColor::Text);
+///         let paper = ctx.palette.engine(EngineColor::Panel);
+///         buf.print(1, 1, ctx.text("title.subtitle"), ink, paper);
+///     }
+/// }
+///
+/// # const EN: &[u8] = include_bytes!("../../../templates/shuyi-default/base/crates/game/files/en.ron");
+/// # const ATLAS_PNG: &[u8] = include_bytes!("../../../templates/shuyi-default/base/crates/game/files/font/atlas.png");
+/// # const ATLAS_RON: &[u8] = include_bytes!("../../../templates/shuyi-default/base/crates/game/files/font/atlas.ron");
+/// # const KEYMAP: &[u8] = include_bytes!("../../../templates/shuyi-default/base/crates/game/files/keymap.ron");
+/// # const PALETTE: &[u8] = include_bytes!("../../../templates/shuyi-default/base/crates/game/files/palette.ron");
+/// // The game's files, by path: its English, font, keys and palette.
+/// static TABLE: &[(&str, &[u8])] = &[
+///     ("en.ron", EN),
+///     ("font/atlas.png", ATLAS_PNG),
+///     ("font/atlas.ron", ATLAS_RON),
+///     ("keymap.ron", KEYMAP),
+///     ("palette.ron", PALETTE),
+/// ];
+/// let files = Bundle::new(vec![Layer::table("files", TABLE)]);
+/// let data = Data::load(files, ConsoleSpec::text(48, 24), |_| Ok(())).unwrap();
+/// let mut ctx = Ctx::new(data).unwrap();
+///
+/// let mut title = Title;
+/// let nothing = FrameInput::new(vec![], 1.0 / 60.0, vec![]);
+/// assert!(matches!(title.update(&mut ctx, &nothing), Transition::None));
+/// let cancel = FrameInput::new(vec![UiAction::Cancel], 1.0 / 60.0, vec![]);
+/// assert!(matches!(title.update(&mut ctx, &cancel), Transition::Quit));
+/// ```
+#[diagnostic::on_unimplemented(
+    message = "`{Self}` is not a screen of `{G}`: it doesn't implement `Screen`",
+    label = "write `impl Screen<{G}> for {Self}`",
+    note = "a screen writes `name`, `update` and `draw`, and goes on the stack boxed: `Box::new(Title)`",
+    note = "the book's chapter: https://zafnok.github.io/shuyi-engine/learn/book/games-and-screens/"
+)]
+#[doc(alias = "Scene")]
+#[doc(alias = "Room")]
 pub trait Screen<G: GameData> {
     /// A stable, unique `snake_case` name, for tests and debugging.
     fn name(&self) -> &'static str;
 
-    /// Handles one frame: `input` holds this frame's actions (often none)
-    /// and elapsed time. Called only while this screen is on top.
+    /// The frame's process, or update: handles one frame, `input` holding
+    /// this frame's actions (often none) and elapsed time. Called only while
+    /// this screen is on top.
+    #[doc(alias = "process")]
     fn update(&mut self, ctx: &mut Ctx<G>, input: &FrameInput<G::Action>) -> Transition<G>;
 
     /// Paints the screen. An opaque screen must cover the whole buffer.
@@ -64,6 +141,18 @@ pub trait Screen<G: GameData> {
     /// something to show.
     fn debug_draw(&self, ctx: &Ctx<G>, out: &mut Gizmos) {
         let _ = (ctx, out);
+    }
+
+    /// A few lines of text about this screen's own state, for the debug
+    /// view's readout (the `readout` channel, ADR-0153): `turn 3, side 1,
+    /// cursor 4,7` for a grid game, `on ground, vx 1.5` for a platformer.
+    /// Asked of the top screen only, while that channel is on, from
+    /// `self` and `ctx` alone, so looking changes nothing; each line is
+    /// drawn as a label in the top-left corner, ASCII only (debug tools
+    /// are English only). None by default.
+    fn debug_readout(&self, ctx: &Ctx<G>) -> Vec<String> {
+        let _ = ctx;
+        Vec::new()
     }
 
     /// Whether the screen below shows through (drawn first, then this one).
@@ -189,7 +278,11 @@ impl fmt::Debug for ScreenResult {
     }
 }
 
-/// What a screen asks the stack to do after an update.
+/// A change of scene: what a screen asks the stack to do after an update.
+#[doc(alias = "change_scene")]
+#[doc(alias = "load_scene")]
+#[doc(alias = "NextState")]
+#[doc(alias = "room_goto")]
 pub enum Transition<G: GameData> {
     /// Stay on this screen.
     None,
@@ -208,7 +301,9 @@ pub enum Transition<G: GameData> {
 }
 
 impl<G: GameData> Transition<G> {
-    /// [`Transition::PopWith`] `value`.
+    /// A signal to the screen below: [`Transition::PopWith`] `value`.
+    #[doc(alias = "signal")]
+    #[doc(alias = "emit_signal")]
     pub fn pop_with<T: Any>(value: T) -> Self {
         Self::PopWith(ScreenResult::new(value))
     }
@@ -398,6 +493,16 @@ impl<G: GameData> ScreenStack<G> {
         ctx.audio.set_owner(self.screens.len().saturating_sub(1));
     }
 
+    /// Takes every screen off, top first, each with its sounds
+    /// ([`Ctx::restart`]): no screen is told it is covered or uncovered.
+    pub(crate) fn clear_in(&mut self, ctx: &mut Ctx<G>) {
+        while !self.screens.is_empty() {
+            self.release_top(ctx);
+            self.screens.pop();
+        }
+        self.own_top(ctx);
+    }
+
     /// Stops the top screen's sounds: it is leaving.
     fn release_top(&self, ctx: &mut Ctx<G>) {
         if let Some(depth) = self.screens.len().checked_sub(1) {
@@ -447,6 +552,14 @@ impl<G: GameData> ScreenStack<G> {
         for screen in self.drawn() {
             screen.debug_draw(ctx, out);
         }
+    }
+
+    /// The top screen's readout ([`Screen::debug_readout`]); none on an
+    /// empty stack.
+    pub fn debug_readout(&self, ctx: &Ctx<G>) -> Vec<String> {
+        self.screens
+            .last()
+            .map_or_else(Vec::new, |top| top.debug_readout(ctx))
     }
 
     /// The screens drawn: the top-most opaque one and every overlay above

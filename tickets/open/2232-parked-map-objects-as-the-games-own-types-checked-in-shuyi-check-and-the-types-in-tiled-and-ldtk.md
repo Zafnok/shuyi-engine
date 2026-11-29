@@ -1,11 +1,12 @@
 ---
 id: "2232"
-title: "Parked: Map objects as the game's own types: Tiled and LDtk objects read into a game's enum, checked in shuyi check, and the game's types written to Tiled and checked against LDtk"
+title: "Map objects as the game's own types: Tiled and LDtk objects read into a game's enum, checked in shuyi check, and the game's types written to Tiled and checked against LDtk"
 type: feature
 milestone: "Engine: real time"
+tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: blocked
+status: todo
 blocked_by: ["1119", "1124"]
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 2232 — Map objects as the game's own types
 
-> **Parked** (Nick, 2026-10-20: "unless these real-time work tickets overlap with visions of shuyi they should be parked until visions of shuyi is complete"): this builds on 1124, which is real-time work, so it waits until Visions of Shuyi launches, unless the game needs it first. The game's ticket 0060 (the army walks around freely) unparks 1119–1125; if the game then draws maps in Tiled or LDtk and places things on them, this comes with 1124. Nobody starts it until Nick unparks it. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): real-time core moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 
@@ -290,9 +291,9 @@ None.
   - **The contract:** `Op::MapTypes` in `crates/cli/src/contract.rs`
     (`Op::ALL`, `name`, the schema pair in `schemas()`),
     `map-types.input.json` and `map-types.output.json` under
-    `crates/cli/schemas/`, `contract::VERSION` raised by one from
-    whatever it is when this lands, and its line in `versions.json`
-    (`docs/contract.md`, *The schemas*). The usage text in
+    `crates/cli/schemas/`, and their line in `versions.json`
+    (`docs/contract.md`, *The schemas*). A new operation breaks no
+    client, so `contract::VERSION` stays (ADR-0150). The usage text in
     `crates/cli/src/lib.rs`, and the operations table and the
     `GameTools` table in `docs/contract.md`, get a row. The fake game
     (`crates/cli/src/contract/fake.rs`) offers a type.
@@ -431,8 +432,9 @@ variant and the `Op::ALL` slice an entry. **From 2086 (done):** `Op` is
       Tiled.
 - [ ] `map-types --ldtk` on a fixture with a mismatched field names the
       entity, the field and both types.
-- [ ] The contract's schema test passes with `VERSION` raised and the
-      new schemas checked in.
+- [ ] The contract's schema test passes with the new schemas checked
+      in and their line in `versions.json`, and `cargo xtask contract`
+      passes.
 - [ ] All gates in the `run-gates` skill pass.
 
 ## Tests required

@@ -153,8 +153,8 @@ so check them and go on.
      approvals" at 0 (nobody else reviews; the gates are the review);
    - turn on "Require status checks to pass", pick "Add checks", and
      add each of `ci-result` and `mutants (diff)`, picking the one from
-     GitHub Actions. Turn on "Require branches to be up to date before
-     merging" too (*Scope*, *From 2026*);
+     GitHub Actions. Leave "Require branches to be up to date before
+     merging" off (*Scope*, *From 2026*);
    - under "Bypass list", remove every entry, your own account included.
      In an emergency you can still edit the ruleset yourself;
    - pick "Save changes".
@@ -216,41 +216,15 @@ Then tell the session "done". It checks the result, read-only, with
   - **security reports:** through private vulnerability reporting (the
     repository's *Security* tab), never a public issue. 2005's
     `SECURITY.md` holds the policy.
-- **`docs/continuity.md`**, public:
-  - **Either order with 2849:** if 2849 is done, `docs/continuity.md`
-    exists with the accounts table and the successor line, and the
-    successor may be set already (setup step 5); add the section *The
-    repository's settings* and `cargo xtask repo-settings`'s output,
-    and only the rows it lacks; if not, write it as below.
-  - one table, a row per account or secret: what it controls, where it
-    is kept (a settings page, never a value), who holds it, the second
-    holder, how to rotate or recover it, and the ticket that made it;
-  - the rows today:
-    - the GitHub account `Zafnok`, owner of the repository, its
-      settings, ruleset, secrets and Pages;
-    - the ruleset "protect main";
-    - `SONAR_TOKEN`, the Actions secret for SonarCloud's organization
-      `zafnok` and project `Zafnok_shuyi-engine` (2007,
-      `sonar-project.properties`), and how to make a new one and
-      replace it;
-    - `DEPENDENTS_DISPATCH_TOKEN`, a secret of the `dependents`
-      environment, which `notify-dependents.yml` uses to start the
-      workflows of projects that pin the engine (2031, ADR-0045);
-    - the SonarCloud organization, which signs in through GitHub;
-    - GitHub Pages and its `github-pages` environment (no secret:
-      `pages.yml` deploys with the workflow's own token);
-    - crates.io: the owner `Zafnok` of the nine placeholder crates and
-      the three revoked tokens that published them (`docs/decisions.md`,
-      2026-10-21, 2026-10-22 and 2026-11-01); the release credential: "none
-      yet, 2005";
-    - GitHub Sponsors and Ko-fi. **Either order with 2806:** if 2806 is
-      done, write their rows; if not, 2806 adds them;
-    - the domain: "none yet, 2807". **Either order with 2807 and
-      2525:** if either is done, write the rows its ticket names (its
-      domain; the eval's workspace, environment and secret); if not,
-      that ticket adds them;
-  - never a secret's value, an email address, a phone number, or where
-    recovery codes are kept. The backup's login only if Nick said yes;
+- **`docs/continuity.md`**, public. **From 3528 (done):** 2869 writes it
+  first, as Nick asked on 2026-11-28: the services the project runs on,
+  by name, with no email, username, login or holder (`docs/decisions.md`,
+  *the first release's guards*). This ticket keeps that limit, so it
+  writes no table of holders, second holders or recovery. The lines
+  other tickets add (2525's eval, 2806's sponsors, 2807's domain) follow
+  the same limit, and 2869 rewrites their clauses. **Either order with
+  2525:** if 2525 is done, its line is in the file already; if not, 2525
+  adds it. This ticket adds only:
   - a section, "The repository's settings": the expected values (the
     required checks among them, as `REQUIRED_CHECKS` names them), the
     setup steps from this ticket's *Nick input* (so a later ticket can
@@ -277,8 +251,9 @@ Then tell the session "done". It checks the result, read-only, with
     1. **`main` is protected:** `repos/{repo}/rules/branches/main` (the
        rules in force on `main`) holds `deletion`, `non_fast_forward`,
        `pull_request`, and `required_status_checks` whose contexts
-       include every name in `REQUIRED_CHECKS` and whose
-       `strict_required_status_checks_policy` is true (*From 2026*);
+       include every name in `REQUIRED_CHECKS` (its
+       `strict_required_status_checks_policy` is not checked: Nick
+       leaves it off, *From 2026*);
     2. **nobody bypasses it:** each ruleset behind those rules (its
        `ruleset_id`, read at `repos/{repo}/rulesets/{id}`) has an empty
        `bypass_actors`;
@@ -328,14 +303,11 @@ Then tell the session "done". It checks the result, read-only, with
   required check; the zizmor job is under `ci-result`).
 - **From 2026 (done):** #83 and #84, each green on its own base,
   merged 23 seconds apart and broke `clippy` on `main`. Required checks
-  alone don't stop that, and 2026 left the setting to this ticket. So
-  the ruleset also requires an up-to-date branch (*Nick input*, setup
-  step 1; check 1): a pull request runs its checks again on today's
-  `main` before it merges. A merge queue would wait less, but needs an
-  organization (Out). `docs/continuity.md`'s settings section says
-  why, and the `bump-rust` skill's step 7 says the ruleset now requires
-  it, in place of "main's ruleset doesn't require an up-to-date
-  branch".
+  alone don't stop that, and 2026 left the setting to this ticket. Nick
+  declined an up-to-date branch rule, and a merge queue with it
+  (decision of 2026-11-28: it slows concurrent development), so the
+  ruleset doesn't require one; 3580 catches a red `main` after the
+  merge instead.
 
 **Out (do not do):**
 - changing any setting, ruleset, secret, collaborator or account, from
@@ -424,8 +396,8 @@ Then tell the session "done". It checks the result, read-only, with
     missing check;
   - a `required_status_checks` rule with `ci-result` but not
     `mutants (diff)` still fails check 1;
-  - a `required_status_checks` rule with both checks but
-    `strict_required_status_checks_policy` false fails check 1;
+  - a `required_status_checks` rule with both checks and
+    `strict_required_status_checks_policy` false passes check 1;
   - a ruleset with a bypass actor fails check 2 and names its
     `bypass_mode` (`always` or `pull_request`);
   - `{"enabled":false}` fails check 3 and `{"enabled":true}` passes;

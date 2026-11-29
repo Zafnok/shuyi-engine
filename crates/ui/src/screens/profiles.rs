@@ -18,6 +18,16 @@
 //! [`ProfilesView`] ([`ProfilesScreen::view`]); [`glyph::paint`] draws it,
 //! unless the game gives another painter ([`ProfilesScreen::painted_by`]).
 //! Tests of what happened read the view or the profiles.
+//!
+//! **The pointer** works beside the keys (ADR-0134). With nothing open,
+//! hover moves the focus to a row and a click does what Confirm does on
+//! it. A box that is open takes the pointer instead, each under its own
+//! widget key: the menu of what can be done ([`Menu::point_with_sound`]),
+//! the name grid ([`NameEntry::point`]) and the two questions
+//! ([`Ask::point`]); a click outside it does nothing, and never reaches a
+//! row under it. The typing box takes no pointer. [`glyph::paint`] records
+//! the hit areas (its module says which), and a game's own painter records
+//! the same.
 
 pub mod glyph;
 pub mod view;
@@ -34,6 +44,8 @@ use super::text_keys_help;
 use crate::audio::MenuSound;
 use crate::ctx::{Ctx, GameData};
 use crate::frame::glyph_buffer::GlyphBuffer;
+use crate::frame::hit::{Hit, WidgetKey};
+use crate::input::pointer::PointerInput;
 use crate::profiles::{MAX_NAME_CHARS, MAX_PROFILES, ProfileError, ProfileId};
 use crate::screen::{FrameInput, Screen, Transition};
 use crate::widgets::name_entry::{self, NameBox, NameEntry, NameEvent, NameRules, finished};
@@ -69,6 +81,18 @@ pub const HELP_NONE: &str = "profile.help.none";
 pub const HELP_ACTIONS: &str = "profile.help.actions";
 /// Text key of the help line while a question is open.
 pub const HELP_QUESTION: &str = "profile.help.question";
+
+/// The widget key of the rows' hit areas: the default one.
+const ROWS_WIDGET: WidgetKey = WidgetKey(0);
+/// The widget key of the menu of what can be done to a profile.
+pub const ACTIONS_WIDGET: WidgetKey = WidgetKey(1);
+/// The widget key of the name grid.
+pub const GRID_WIDGET: WidgetKey = WidgetKey(2);
+/// The widget key of the question asked before deleting
+/// ([`DeleteChoice::ask`]).
+pub const DELETE_WIDGET: WidgetKey = WidgetKey(3);
+/// The widget key of the question asked on backing out of a name box.
+pub const KEEP_WIDGET: WidgetKey = WidgetKey(4);
 
 /// What a profile's name may hold: letters and digits (the engine names a
 /// profile `Player 2`), up to [`MAX_NAME_CHARS`].
@@ -130,22 +154,25 @@ impl DeleteChoice {
     }
 
     /// The question asked before deleting ([`DELETE_QUESTION`]): focused
-    /// on No, which Cancel answers too.
+    /// on No, which Cancel answers too, keyed [`DELETE_WIDGET`].
     pub fn ask() -> Ask<DeleteChoice> {
         let answers = DeleteChoice::ALL.map(|choice| (choice, choice.key()));
         Ask::new(DELETE_QUESTION, answers)
             .focused_on(DeleteChoice::No)
             .cancelled_by(DeleteChoice::No)
+            .keyed(DELETE_WIDGET)
     }
 }
 
 /// The question asked on backing out of a name box with a name typed
-/// ([`KEEP_QUESTION`]): focused on going back, which Cancel answers too.
+/// ([`KEEP_QUESTION`]): focused on going back, which Cancel answers too,
+/// keyed [`KEEP_WIDGET`].
 fn keep_question() -> Ask<LeaveChoice> {
     let answers = LeaveChoice::ALL.map(|choice| (choice, choice.key()));
     Ask::new(KEEP_QUESTION, answers)
         .focused_on(LeaveChoice::Back)
         .cancelled_by(LeaveChoice::Back)
+        .keyed(KEEP_WIDGET)
 }
 
 /// What a name box is for.
@@ -238,7 +265,7 @@ impl<G: GameData> fmt::Debug for ProfilesScreen<G> {
 
 impl<G: GameData> ProfilesScreen<G> {
     /// Name reported by [`Screen::name`].
-    pub const NAME: &'static str = "profiles";
+    pub const NAME: &str = "profiles";
 
     /// The screen focused on the profile in use.
     pub fn new(ctx: &Ctx<G>) -> Self {
@@ -414,7 +441,7 @@ impl<G: GameData> ProfilesScreen<G> {
     /// It plays nothing: the key that opened it did.
     fn open_name(&mut self, purpose: NamePurpose, name: &str, pad: bool) {
         let input = if pad {
-            NameInput::Grid(NameEntry::new(name, NAME_RULES))
+            NameInput::Grid(NameEntry::new(name, NAME_RULES).keyed(GRID_WIDGET))
         } else {
             NameInput::Typing(NameBox::new(name, NAME_RULES))
         };
@@ -433,7 +460,7 @@ impl<G: GameData> ProfilesScreen<G> {
                 let items = Self::actions_for(ctx, id)
                     .into_iter()
                     .map(|action| MenuItem::keyed(action.key()).with_value(action));
-                self.actions = Some(Menu::new(items.collect()));
+                self.actions = Some(Menu::new(items.collect()).keyed(ACTIONS_WIDGET));
                 ctx.audio.menu(MenuSound::Select);
             }
             RowKind::Add if Self::can_add(ctx) => {
@@ -449,12 +476,25 @@ impl<G: GameData> ProfilesScreen<G> {
 
     /// An action while the focused profile's actions are open.
     fn act(&mut self, ctx: &mut Ctx<G>, action: G::Action, pad: bool) -> Transition<G> {
-        let id = self.focused_profile(ctx);
-        let (Some(menu), Some(id)) = (&mut self.actions, id) else {
+        let event = match &mut self.actions {
+            Some(menu) => menu.handle_with_sound(action, &mut ctx.audio),
+            None => None,
+        };
+        self.act_on(ctx, event, pad)
+    }
+
+    /// What the actions menu's `event` (from a key or the pointer) does.
+    fn act_on(
+        &mut self,
+        ctx: &mut Ctx<G>,
+        event: Option<MenuEvent<ProfileAction>>,
+        pad: bool,
+    ) -> Transition<G> {
+        let Some(id) = self.focused_profile(ctx) else {
             self.actions = None;
             return Transition::None;
         };
-        match menu.handle_with_sound(action, &mut ctx.audio) {
+        match event {
             None => {}
             Some(MenuEvent::Cancelled) => self.actions = None,
             Some(MenuEvent::Chosen(chosen)) => {
@@ -554,12 +594,12 @@ impl<G: GameData> ProfilesScreen<G> {
         let event = match &mut naming.input {
             NameInput::Typing(b) => b.handle(input, ctx),
             NameInput::Grid(e) => {
-                let mut event = NameEvent::Open;
+                let mut event = e.point(input.pointer(), ctx);
                 for &action in &input.actions {
-                    event = e.handle(action, ctx);
                     if event != NameEvent::Open {
                         break;
                     }
+                    event = e.handle(action, ctx);
                 }
                 event
             }
@@ -585,20 +625,26 @@ impl<G: GameData> ProfilesScreen<G> {
         let Some(choice) = ask.handle(action, &mut ctx.audio) else {
             return (Transition::None, false);
         };
+        (self.leave_name_with(ctx, choice), true)
+    }
+
+    /// `choice`, answered to the question asked on backing out of the name
+    /// box (by a key or the pointer), which closes.
+    fn leave_name_with(&mut self, ctx: &mut Ctx<G>, choice: LeaveChoice) -> Transition<G> {
         if let Some(naming) = &mut self.naming {
             naming.leaving = None;
         }
         match choice {
-            LeaveChoice::Keep => (self.keep_name(ctx), true),
+            LeaveChoice::Keep => self.keep_name(ctx),
             LeaveChoice::Discard => {
                 self.naming = None;
                 self.message = None;
                 ctx.audio.menu(MenuSound::Cancel);
-                (Transition::None, true)
+                Transition::None
             }
             LeaveChoice::Back => {
                 ctx.audio.menu(MenuSound::Cancel);
-                (Transition::None, true)
+                Transition::None
             }
         }
     }
@@ -606,17 +652,25 @@ impl<G: GameData> ProfilesScreen<G> {
     /// An action while the question asked before deleting is open. Returns
     /// whether the question closed.
     fn answer_delete(&mut self, ctx: &mut Ctx<G>, action: G::Action) -> bool {
-        let Some((id, ask)) = &mut self.deleting else {
+        let Some((_, ask)) = &mut self.deleting else {
             return true;
         };
-        let id = *id;
         let Some(choice) = ask.handle(action, &mut ctx.audio) else {
             return false;
         };
-        self.deleting = None;
+        self.delete_with(ctx, choice);
+        true
+    }
+
+    /// `choice`, answered to the question asked before deleting (by a key
+    /// or the pointer), which closes.
+    fn delete_with(&mut self, ctx: &mut Ctx<G>, choice: DeleteChoice) {
+        let Some((id, _)) = self.deleting.take() else {
+            return;
+        };
         if choice == DeleteChoice::No {
             ctx.audio.menu(MenuSound::Cancel);
-            return true;
+            return;
         }
         match ctx.delete_profile(id) {
             Ok(()) => ctx.audio.menu(MenuSound::Select),
@@ -629,7 +683,55 @@ impl<G: GameData> ProfilesScreen<G> {
             .rows
             .clone()
             .at(self.rows.focus().min(profiles.saturating_sub(1)));
-        true
+    }
+
+    /// This frame's pointer, before its actions (the name box, which reads
+    /// its own, aside). A box or a question open takes it alone: the menu
+    /// of what can be done, or a question. With nothing open, hover moves
+    /// the focus to a row and a click does what Confirm does on it (as
+    /// from the keys). Returns the transition when what it did ends the
+    /// frame's input (an answer, a choice, or a click that opened a box).
+    fn point(&mut self, ctx: &mut Ctx<G>, pointer: Option<&PointerInput>) -> Option<Transition<G>> {
+        let pointer = pointer?;
+        if let Some(naming) = &mut self.naming {
+            let choice = naming
+                .leaving
+                .as_mut()?
+                .point(Some(pointer), &mut ctx.audio)?;
+            return Some(self.leave_name_with(ctx, choice));
+        }
+        if let Some((_, ask)) = &mut self.deleting {
+            let choice = ask.point(Some(pointer), &mut ctx.audio)?;
+            self.delete_with(ctx, choice);
+            return Some(Transition::None);
+        }
+        if let Some(menu) = &mut self.actions {
+            let event = menu.point_with_sound(Some(pointer), &mut ctx.audio)?;
+            return Some(self.act_on(ctx, Some(event), false));
+        }
+        let n = Self::rows(ctx).len();
+        let row = |hit: Option<Hit>| {
+            let hit = hit.filter(|h| h.widget == ROWS_WIDGET)?;
+            let i = usize::try_from(hit.item()?).ok()?;
+            (i < n).then_some(i)
+        };
+        if let Some(i) = row(pointer.clicked) {
+            self.rows.set_len(n);
+            self.rows = core::mem::take(&mut self.rows).at(i);
+            self.confirm(ctx, false);
+            let opened = self.actions.is_some() || self.naming.is_some();
+            return opened.then_some(Transition::None);
+        }
+        if pointer.moved
+            && let Some(i) = row(pointer.over)
+            && i != self.rows.focus()
+        {
+            self.rows.set_len(n);
+            self.rows = core::mem::take(&mut self.rows).at(i);
+            self.message = None;
+            ctx.audio.menu(MenuSound::Move);
+        }
+        None
     }
 
     /// Moves the focus one row up or down, wrapping.
@@ -663,8 +765,11 @@ impl<G: GameData> Screen<G> for ProfilesScreen<G> {
         let typing = self.naming.as_ref().is_some_and(|n| n.leaving.is_none());
         if typing {
             // The game's keys do nothing while the box is open (on the
-            // grid they are its cursor).
+            // grid they are its cursor, and the pointer spells on it).
             return self.type_name(ctx, input);
+        }
+        if let Some(transition) = self.point(ctx, input.pointer()) {
+            return transition;
         }
         for &action in &input.actions {
             if self.naming.is_some() {
@@ -723,3 +828,6 @@ impl<G: GameData> Screen<G> for ProfilesScreen<G> {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod pointer_tests;

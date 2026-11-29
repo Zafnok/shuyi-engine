@@ -1,11 +1,12 @@
 ---
 id: "2105"
-title: "Parked: 2D skeletal animation: bones, slots and clips in fixed point, mixing two poses, and a skeleton drawn as rotated sprites"
+title: "2D skeletal animation: bones, slots and clips in fixed point, mixing two poses, and a skeleton drawn as rotated sprites"
 type: feature
 milestone: "Engine: animation"
+tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: blocked
+status: todo
 blocked_by: ["1119", "1120", "1123", "2109", "2335", "2337"]
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 2105 — 2D skeletal animation: bones, slots and clips
 
-> **Parked** (Nick, 2026-10-14: "document the parked (i.e. after MVP/parity) tickets for networking, styles for later"): the game doesn't need it, so this waits until after the engine reaches parity with the game (the MVP in `docs/ROADMAP.md`) and after 1119, 1120, 1123, 2109 (ease curves), 2335 (rotated sprites) and 2337 (tints). Nobody starts it until Nick unparks it. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): animation moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 
@@ -114,7 +115,8 @@ None.
 **Out (do not do):**
 - bone scale and shear (a follow-up if a rig needs them; 2216 reports
   them as errors);
-- mesh attachments and deformation, IK constraints, physics on bones;
+- mesh attachments and deformation (2160, parked), IK constraints,
+  physics on bones;
 - DragonBones import (2216);
 - Spine import (2217);
 - a state machine that picks the clip (2104 picks clips; mixing two of

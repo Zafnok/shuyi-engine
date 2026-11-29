@@ -2,8 +2,6 @@
 //! magic bytes and limit; each reads what the parser it wraps reads, with
 //! the files it names from the bundle; and no bytes make one panic (§5),
 //! from random bytes to its own fixtures with a few characters changed.
-use std::sync::OnceLock;
-
 use proptest::prelude::*;
 use serde::{Deserialize, Serialize};
 
@@ -36,7 +34,11 @@ use crate::lighting::{self, LightingRon};
 use crate::names::{self, Names, NamesRon};
 use crate::onebit::{PatternMapDef, PatternMapRon};
 use crate::palette::{PaletteDef, PaletteRon};
+use crate::picture_set::{PictureRules, PictureSetRon};
 use crate::ron::{Ron, parse_ron};
+use crate::tileset::{TerrainTilesRon, TileRules};
+use shuyi_core::TerrainId;
+use std::collections::BTreeMap;
 
 /// The errors of `result`, each with its file and place.
 fn shown<T>(result: Result<T, Vec<ContentError>>) -> Vec<String> {
@@ -157,6 +159,74 @@ pub(crate) fn map_text() -> MapText<u8> {
     MapText::new(MAP_FORMAT, terrain)
 }
 
+/// The looks a map of these tests may name.
+pub(crate) const TILE_LOOKS: &[&str] = &["outdoor", "winter", "cave"];
+
+/// The rules of these tests, as a game writes them in a `const`.
+pub(crate) const TILE_RULES: TileRules<'static> = TileRules::new(TILE_LOOKS, 8..=64);
+
+/// A farm's terrain tiles: two looks, a corners and a tiles layer, two
+/// pictures a map may place on the own look (none on the other), in
+/// [`terrain_tiles_images`]' image.
+pub(crate) const TERRAIN_TILES: &str = r##"(
+    image: "tiles/farm.png",
+    tile_px: (16, 16),
+    terrain: { "soil": (0, 0), "tilled": (1, 0), "water": (2, 0) },
+    layers: [
+        Corners(of: ["water"], tiles: [
+            (corners: "...#", at: (0, 1)),
+            (corners: "..##", at: (1, 1)),
+        ]),
+        Tiles(of: ["tilled"], at: (3, 0), beside: ["water"],
+              sides: [(sides: ".#.#", at: (3, 1))]),
+    ],
+    props: { "lamp": (at: (3, 1), size: (16, 32)), "sign": (at: (0, 2)) },
+    looks: {
+        "winter": (terrain: { "soil": (0, 2), "tilled": (1, 2), "water": (2, 2) }, layers: [
+            Corners(of: ["water", "tilled"], tiles: [(corners: "#...", at: (3, 2))]),
+        ]),
+    },
+)"##;
+
+/// The terrains of [`TERRAIN_TILES`]: soil, tilled soil and water.
+pub(crate) fn tile_terrains() -> BTreeMap<String, TerrainId> {
+    [("soil", 0), ("tilled", 1), ("water", 2)]
+        .into_iter()
+        .map(|(name, id)| (name.to_owned(), TerrainId(id)))
+        .collect()
+}
+
+/// The image of [`TERRAIN_TILES`]: 4 × 3 tiles of 16 px.
+pub(crate) fn terrain_tiles_images() -> ImageTable {
+    ImageTable::new(
+        [
+            ("tiles/farm.png", ImageInfo::new(64, 48)),
+            ("tiles/water-corners.png", ImageInfo::new(64, 32)),
+        ]
+        .into(),
+    )
+}
+
+/// The terrain tiles format of the tests' rules.
+pub(crate) const fn terrain_tiles() -> TerrainTilesRon {
+    TerrainTilesRon::new(TILE_RULES)
+}
+
+/// A card's two faces, as a picture set (`cards/fox.ron`).
+pub(crate) const PICTURE_SET: &str = r#"(
+    id: "fox",
+    pictures: { "front": "fox/front.png", "back": "back.png", "foil": "fox/foil.png" },
+)"#;
+
+/// The rules of [`PICTURE_SET`]: a front and a back, at most 64×96.
+pub(crate) const PICTURE_RULES: PictureRules<'static> =
+    PictureRules::new(&["front", "back"], (64, 96));
+
+/// The picture set format of the tests' rules.
+pub(crate) const fn picture_set() -> PictureSetRon {
+    PictureSetRon::new(PICTURE_RULES)
+}
+
 /// The language packs of a game with no tokens and the tests' limits.
 pub(crate) fn lang_pack() -> LangPackRon {
     LangPackRon::new(LIMITS, &NoTokens)
@@ -201,7 +271,7 @@ pub(crate) struct Table {
 }
 
 impl AssetKind for Table {
-    const NAME: &'static str = "table";
+    const NAME: &str = "table";
 }
 
 /// The tests' dialogue rules: a ghost can't speak.
@@ -230,7 +300,7 @@ pub(crate) const CREDITS: &str = r#"(credits: [
     (id: "font", group: Fonts, title: "A Font", author: "Ann",
      source: "https://example.org/font", license: "OFL-1.1"),
 ])"#;
-const BAD_CREDITS: &str = r#"(credits: [
+pub(crate) const BAD_CREDITS: &str = r#"(credits: [
     (id: "song", group: Music, title: "Song", author: "Ann",
      source: "https://example.org/song", license: "CC0-1.0"),
     (id: "art", group: Art, title: "Art", author: "Bob",
@@ -270,24 +340,9 @@ mentor: Still here.
 ";
 pub(crate) const MAP: &str = "(name: \"Field\", legend: {'.': \"plain\", '~': \"water\"}, look: (tiles: \"indoor\"))\n---\n.~\n~.\n";
 pub(crate) const FILM: &str = "(id: \"title\", length: Seconds(10.0), shots: [(at: 0.0, shot: Logo), (at: 6.0, shot: Card('A'))])";
-pub(crate) const ENGLISH_UI: &str = r#"{"a.one": "One", "a.two": "Two {count}"}"#;
+pub(crate) use crate::fuzz::{ENGLISH_UI, PACK_UI};
 pub(crate) const PACK_INFO: &str = r#"(name: "Test", made_by: Machine)"#;
-pub(crate) const PACK_UI: &str = r#"[(key: "a.one", source: "One", text: "Un")]"#;
 pub(crate) const TABLE: &str = "(rows: [1, 2])";
-
-/// The files the fuzzed files name: an atlas's picture, a manifest's
-/// sound, a pack's English and screen text.
-pub(crate) fn fixtures() -> &'static Bundle {
-    static FIXTURES: OnceLock<&'static Bundle> = OnceLock::new();
-    FIXTURES.get_or_init(|| {
-        bundle(vec![
-            ("fonts/atlas.png", png_header(128, 16)),
-            ("audio/sfx/tick.wav", wav(1, audio::SAMPLE_RATE, 1)),
-            ("lang/en/ui.ron", ENGLISH_UI.into()),
-            ("lang/xx/ui.ron", PACK_UI.into()),
-        ])
-    })
-}
 
 #[test]
 fn every_built_in_has_its_id_extensions_and_limit() {
@@ -296,7 +351,12 @@ fn every_built_in_has_its_id_extensions_and_limit() {
     named(&OneBitInfo, "one-bit", &[], bitmap::MAX_BYTES);
     named(&Wav, "wav", &["wav"], MAX_SOUND_BYTES);
     named(&OggVorbis, "ogg-vorbis", &["ogg"], MAX_SOUND_BYTES);
-    named(&OggVorbisTrack, "ogg-vorbis", &["ogg"], MAX_SOUND_BYTES);
+    named(
+        &OggVorbisTrack::default(),
+        "ogg-vorbis",
+        &["ogg"],
+        MAX_SOUND_BYTES,
+    );
     named(
         &AudioManifestRon,
         "audio-manifest",
@@ -316,6 +376,8 @@ fn every_built_in_has_its_id_extensions_and_limit() {
     named(&NamesRon, "names", &["ron"], TEXT_MAX_BYTES);
     named(&Dlg::<NoDirective>::new(), "dlg", &["dlg"], TEXT_MAX_BYTES);
     named(&map_text(), "map", &["map"], TEXT_MAX_BYTES);
+    named(&terrain_tiles(), "terrain-tiles", &["ron"], TEXT_MAX_BYTES);
+    named(&picture_set(), "picture-set", &["ron"], TEXT_MAX_BYTES);
     named(
         &KeymapRon::<sample::Action>::new(),
         "keymap",
@@ -359,7 +421,7 @@ fn the_binary_formats_know_their_magic_bytes() {
             OneBitInfo.sniff(bytes),
             Wav.sniff(bytes),
             OggVorbis.sniff(bytes),
-            OggVorbisTrack.sniff(bytes),
+            OggVorbisTrack::default().sniff(bytes),
         ];
         let expected = [is_png, is_png, is_bits, is_wav, is_ogg, is_ogg];
         assert_eq!(sniffed, expected, "{bytes:?}");
@@ -502,9 +564,11 @@ fn wav_and_ogg_read_a_sounds_header_as_the_manifest_check_does() {
         });
         assert_eq!(problem, format_problem(name, &bytes), "{name} {bytes:?}");
     }
+    // The headers have no `data` chunk and no last page: no length.
     let sound = |channels| Sound {
         channels,
         sample_rate: rate,
+        length_ms: None,
     };
     assert_eq!(alone(&Wav, "a.wav", &wav(1, rate, 3)), Ok(sound(1)));
     assert_eq!(alone(&OggVorbis, "a.ogg", &ogg(2, rate)), Ok(sound(2)));
@@ -529,7 +593,7 @@ fn wav_and_ogg_read_a_sounds_header_as_the_manifest_check_does() {
 fn a_music_track_is_a_whole_ogg_vorbis_file_whose_last_page_gives_its_length() {
     let rate = audio::SAMPLE_RATE;
     assert_eq!(
-        alone(&OggVorbisTrack, "a.ogg", &ogg_file(rate, 88_200)),
+        alone(&OggVorbisTrack::default(), "a.ogg", &ogg_file(rate, 88_200)),
         Ok(MusicTrack {
             channels: 2,
             sample_rate: rate,
@@ -537,15 +601,15 @@ fn a_music_track_is_a_whole_ogg_vorbis_file_whose_last_page_gives_its_length() {
         })
     );
     assert_eq!(
-        shown(alone(&OggVorbisTrack, "a.ogg", &ogg(2, rate))),
+        shown(alone(&OggVorbisTrack::default(), "a.ogg", &ogg(2, rate))),
         ["a.ogg: its length can't be read (no last Ogg page)"]
     );
     assert_eq!(
-        shown(alone(&OggVorbisTrack, "a.ogg", &ogg(3, rate))),
+        shown(alone(&OggVorbisTrack::default(), "a.ogg", &ogg(3, rate))),
         ["a.ogg: 3 channels; must be mono or stereo"]
     );
     assert_eq!(
-        shown(alone(&OggVorbisTrack, "a.ogg", b"OggS")),
+        shown(alone(&OggVorbisTrack::default(), "a.ogg", b"OggS")),
         ["a.ogg: not an OGG Vorbis file"]
     );
     // Through the registry, which keeps the format to its limit.
@@ -666,6 +730,33 @@ fn a_font_atlas_is_read_with_the_png_beside_it() {
             "fonts/atlas.ron"
         )),
         ["base/fonts/atlas.png: file not found in asset bundle"]
+    );
+}
+
+#[test]
+fn a_picture_set_is_named_as_its_file_and_has_the_names_the_game_requires() {
+    let bytes = PICTURE_SET.as_bytes();
+    let def = alone(&picture_set(), "cards/fox.ron", bytes).unwrap_or_else(|e| panic!("{e:?}"));
+    let images = ImageTable::new(
+        [
+            ("cards/fox/front.png", ImageInfo::new(64, 96)),
+            ("cards/back.png", ImageInfo::new(64, 96)),
+            ("cards/fox/foil.png", ImageInfo::new(8, 8)),
+        ]
+        .into(),
+    );
+    let set = def.resolve("cards/fox.ron", "cards", &images, None, &PICTURE_RULES);
+    let set = set.unwrap_or_else(|e| panic!("{e:?}"));
+    let names: Vec<String> = set.pictures.into_iter().map(|p| p.name).collect();
+    assert_eq!(names, ["front", "back", "foil"]);
+    assert_eq!(
+        shown(alone(&picture_set(), "cards/wolf.ron", bytes)),
+        ["cards/wolf.ron: id \"fox\" isn't the file's name \"wolf\""]
+    );
+    let more = PictureSetRon::new(PictureRules::new(&["front", "back", "side"], (64, 96)));
+    assert_eq!(
+        shown(alone(&more, "cards/fox.ron", bytes)),
+        ["cards/fox.ron: missing required picture \"side\""]
     );
 }
 
@@ -894,6 +985,26 @@ fn a_settings_file_in_a_language_pack_is_no_error() {
     ];
     let read = bundled(&lang_pack(), bundle(files), "lang/xx/lang.ron");
     assert!(read.is_ok(), "{read:?}");
+}
+
+#[test]
+fn a_language_packs_copies_of_files_are_not_read() {
+    let [english, info, ui] = pack_files();
+    let copies = vec![
+        english.clone(),
+        info.clone(),
+        ui.clone(),
+        ("lang/xx/files/x.png", png_file([0; 8])),
+        ("lang/xx/files/x.png.meta", b"()".to_vec()),
+    ];
+    let read = bundled(&lang_pack(), bundle(copies), "lang/xx/lang.ron");
+    assert!(read.is_ok(), "{read:?}");
+    // Another unknown file still fails, `files` without its folder too.
+    let stray = vec![english, info, ui, ("lang/xx/files", b"x".to_vec())];
+    assert_eq!(
+        shown(bundled(&lang_pack(), bundle(stray), "lang/xx/lang.ron")),
+        ["base/lang/xx/files: not a file a language has"]
+    );
 }
 
 #[test]
@@ -1169,6 +1280,7 @@ fn every_text_format_refuses_bytes_that_arent_utf8() {
     refuses(&NamesRon);
     refuses(&Dlg::<NoDirective>::new());
     refuses(&map_text());
+    refuses(&terrain_tiles());
     refuses(&KeymapRon::<sample::Action>::new());
     refuses(&CinematicRon::<Shot>::new());
     refuses(&lang_pack());
@@ -1295,11 +1407,11 @@ fn one_bit((flags, styles, size, source, exact, body): OneBitParts) -> Vec<u8> {
     bytes
 }
 
-/// Decodes `bytes` at `path` with `format`, alone and beside
-/// [`fixtures`]: neither may panic.
+/// Decodes `bytes` at `path` with `format`, alone and beside the fuzz
+/// drivers' fixtures ([`crate::fuzz::fixtures`]): neither may panic.
 fn decodes<F: Format>(format: &F, path: &str, bytes: &[u8]) {
     let _ = alone(format, path, bytes);
-    let cx = DecodeCx::in_bundle(fixtures());
+    let cx = DecodeCx::in_bundle(crate::fuzz::fixtures());
     let _ = format.decode(&AssetPath::new(path), bytes, &cx);
 }
 
@@ -1338,7 +1450,7 @@ proptest! {
         for bytes in [&random, &riff, &fmt, &oggs, &pages] {
             decodes(&Wav, "a.wav", bytes);
             decodes(&OggVorbis, "a.ogg", bytes);
-            decodes(&OggVorbisTrack, "a.ogg", bytes);
+            decodes(&OggVorbisTrack::default(), "a.ogg", bytes);
         }
     }
 
@@ -1365,9 +1477,9 @@ proptest! {
             decodes(&JpegXlInfo, "a.jxl", bytes);
             decodes(&JpegXl, "a.jxl", bytes);
             decodes(&Flac, "a.flac", bytes);
-            decodes(&FlacTrack, "a.flac", bytes);
+            decodes(&FlacTrack::default(), "a.flac", bytes);
             decodes(&Mp3, "a.mp3", bytes);
-            decodes(&Mp3Track, "a.mp3", bytes);
+            decodes(&Mp3Track::default(), "a.mp3", bytes);
             let file = AssetPath::new("a");
             let _ = standard.decode::<Image>(&file, bytes, &cx);
             let _ = standard.decode::<MusicTrack>(&file, bytes, &cx);
@@ -1445,6 +1557,37 @@ proptest! {
     ) {
         for bytes in [random.as_slice(), text.as_bytes(), map.as_bytes(), shaped.as_bytes()] {
             decodes(&map_text(), "maps/a.map", bytes);
+        }
+    }
+
+    #[test]
+    fn no_bytes_panic_the_terrain_tiles_format(
+        random in bytes(),
+        text in TEXT,
+        tiles in edited(TERRAIN_TILES),
+    ) {
+        let terrains = tile_terrains();
+        for bytes in [random.as_slice(), text.as_bytes(), tiles.as_bytes()] {
+            // What the file alone passes resolves without a panic too.
+            if let Ok(def) = alone(&terrain_tiles(), "tiles/farm.ron", bytes) {
+                let _ = def.resolve("tiles/farm.ron", &terrain_tiles_images(), &terrains);
+            }
+        }
+    }
+
+    #[test]
+    fn no_bytes_panic_the_picture_set_format(
+        random in bytes(),
+        text in TEXT,
+        set in edited(PICTURE_SET),
+    ) {
+        let images = ImageTable::new([("cards/back.png", ImageInfo::new(64, 96))].into());
+        for bytes in [random.as_slice(), text.as_bytes(), set.as_bytes()] {
+            decodes(&picture_set(), "cards/fox.ron", bytes);
+            // What the file alone passes resolves without a panic too.
+            if let Ok(def) = alone(&picture_set(), "cards/fox.ron", bytes) {
+                let _ = def.resolve("cards/fox.ron", "cards", &images, None, &PICTURE_RULES);
+            }
         }
     }
 

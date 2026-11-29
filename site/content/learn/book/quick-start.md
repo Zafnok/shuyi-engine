@@ -12,7 +12,7 @@ This chapter installs what you need, makes a game, and runs it, both in a window
 and with no window at all. Then it reads the code a new game starts with, so that
 nothing in the later chapters comes from nowhere.
 
-The game this book talks about is **Moon Garden**: you walk along a row of plots
+The game this book talks about is *Moon Garden*: you walk along a row of plots
 and plant seeds, some of which grow. When every plot grows you win, and when the
 seeds run out you lose. It looks like this:
 
@@ -47,7 +47,7 @@ Codespace of its own: [open the book's project in a
 Codespace](https://codespaces.new/Zafnok/shuyi-engine?devcontainer_path=.devcontainer/book/devcontainer.json&machine=basicLinux32gb).
 It opens this book in the editor's preview, beside the project's folder, and each
 step's game there is your own build of that step, built again each time you save a
-change to its files. If the preview isn't open, the editor's **Ports** tab opens
+change to its files. If the preview isn't open, the editor's *Ports* tab opens
 the book in a tab of your browser, on port 4000. [The project's first
 page](@/learn/book/box-pusher/_index.md) says how to use it.
 
@@ -107,14 +107,25 @@ cd moon-garden
 ```
 
 `shuyi new` writes a new game in a new folder, and `cd` moves your terminal into
-it. In a terminal it first asks whether to include the engine skills' **worked
-examples**, files that show each skill at work (`bots.rs`, `playtest.ron`…): yes keeps
-them for you and your coding agent to read, no leaves only the skills, and the game runs
-the same either way (`--examples` or `--no-examples` answers it). Then it asks whether to
-put the game on GitHub too: each question says what pressing Enter picks, or answer no
-and do it later ([On GitHub](#on-github), below). A **template** is what the game starts from. `blank` is one screen, a title.
+it. In a terminal it asks what the flags don't say, each question a list to pick from
+with its default already picked, so Enter alone takes it: the game's id, the folder its
+saves are kept in (the id, typed in for you), how its rules are written, which targets it ships on, and whether to include the engine skills'
+*worked examples*, files that show each skill at work (`bots.rs`, `playtest.ron`…).
+Yes keeps them for you and your coding agent to read, no leaves only the skills, and
+the game runs the same either way (`--examples` or `--no-examples` answers it). Answers
+that aren't built yet are shown greyed under a list, with the tickets that build them.
+Then it asks whether to put the game on GitHub too: answer no and do it later ([On
+GitHub](#on-github), below). A **template** is what the game starts from. `blank` is one screen, a title.
 `grid` adds a turn-based grid game with its rules in a crate of their own, a bot and
 records. [Chapter 5](@/learn/book/rules-as-commands.md) explains the rules.
+
+Without `--template`, the flags pick the parts: `--perspective top-down-grid`, `--targets
+desktop,web`, `--id io.github.<you>.moon-garden`, the game's unique id, and `--storage`,
+the name of the folder your players' saves are kept in (the id without). An answer that isn't built yet is refused, with the tickets that build it.
+`shuyi new moon-garden --questions` lists every question with its flag and what it takes
+now, and makes nothing. At the end, `shuyi new` prints the one command that makes the
+same game again with nothing asked, and keeps your answers in `shuyi.ron` under
+`created_with`.
 
 The game depends on the engine's repository at its latest commit, and `shuyi new`
 says so. `--engine-rev <commit>` pins your game to one, so the engine can't change
@@ -133,6 +144,9 @@ file in place of the public one at its path. Without access, the game still buil
 and runs on its public files. The game's `AGENTS.md` says the rest, and its
 `shuyi-private-files` skill the steps of a change to them: a pull request in the
 private repository first, then one in the game's moving the commit it builds with.
+`cargo shuyi check-leaks`, which the game's CI runs, fails on a public file that
+quotes a line of the private scripts or a row of the private maps, naming the
+places but never the text.
 
 On Linux, run the setup script the game came with before its first build. It
 installs the C linker, `pkg-config`, the system libraries the window and sound
@@ -282,7 +296,8 @@ compiler or its tools, and this one tells the code formatter to leave the line
 alone.
 {% end %}
 
-The player's settings are kept under the id. A new game's is a placeholder,
+The player's settings are kept under the id, unless `shuyi.ron`'s `app` names another
+folder (`storage`, which `shuyi new --storage` sets). A new game's id is a placeholder,
 `com.example.moon-garden`, which `check --target` warns of. Set your own before you
 hand out a build, since two games with one id share their saves.
 
@@ -347,10 +362,10 @@ The rest of the folder:
 
 ## When it goes wrong
 
-- **``error: no such command: `shuyi` ``** after `cargo shuyi`: you aren't in your
+- *``error: no such command: `shuyi` ``* after `cargo shuyi`: you aren't in your
   game's folder. `cd` into it. `cargo shuyi` is defined by the game's own
   `.cargo/config.toml`, so it only works there.
-- **``linker `cc` not found``**, or a linker error full of `.a` or `.lib` files: the
+- *``linker `cc` not found``*, or a linker error full of `.a` or `.lib` files: the
   C linker is missing or isn't on your `PATH`. [Install Rust](#install-rust) again,
   then run `shuyi doctor`.
 - **A red `error[E0425]` or the like from `cargo run`:** that's Rust's compiler, and
@@ -377,7 +392,9 @@ python -m http.server --directory dist/web
 
 and open `http://localhost:8000`. [Chapter 9](@/learn/book/targets-and-export.md#the-web-build)
 says how it works and how to hand it out. [Hello, Grid](@/examples/hello-grid.md), the
-engine's example, plays in your browser on this site.
+engine's example, plays in your browser on this site. This is its title:
+
+{{ shot(example="hello-grid", name="title", alt="Hello, Grid's title: the game's name in a box, a line saying it is a small game made with Shuyi Engine, a menu of Play, Options, Profiles and Quit with Play picked, and a line at the bottom naming the keys that choose and pick") }}
 
 ## On GitHub
 

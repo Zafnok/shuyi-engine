@@ -1,11 +1,12 @@
 ---
 id: "3035"
-title: "Parked: Screen reader output: the accessibility tree sent to Windows, macOS and Linux screen readers through AccessKit, in the winit backend"
+title: "Screen reader output: the accessibility tree sent to Windows, macOS and Linux screen readers through AccessKit, in the winit backend"
 type: feature
 milestone: "Engine: accessibility"
+tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: blocked
+status: todo
 blocked_by: ["2322", "3034", "3326"]
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 3035 — Screen reader output through AccessKit
 
-> **Parked** (Nick, 2026-10-19, chose "Park until MVP" for the in-house platform layer, `docs/decisions.md`): it needs the winit backend that 3034's research plans, and the accessibility tree (2322), which is parked too. Nobody starts it until Nick unparks it. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): accessibility moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 

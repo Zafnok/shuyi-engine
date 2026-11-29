@@ -1,11 +1,12 @@
 ---
 id: "2751"
-title: "Parked: Encounters and drops: encounter tables per area, fixed encounters by mark, and drop tables"
+title: "Encounters and drops: encounter tables per area, fixed encounters by mark, and drop tables"
 type: feature
 milestone: "Engine: dungeon crawlers"
+tier: 2
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
-status: blocked
+status: todo
 blocked_by: ["2748", "2746", "2114"]
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 2751 — Encounters and drops
 
-> **Parked** (Nick, 2026-10-22: "if we can have tickets to add support for this type of game too"): like the other kinds of game, this waits until after Visions of Shuyi launches. Nobody starts it until Nick unparks it. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`: "our next example game I want is a MUD type game, but first person and with graphics"): delve (3601–3609) needs it, after trails. It is tier 2 (`docs/decisions.md`, 2026-11-28, *the tiers*).
 
 ## Context
 
@@ -74,6 +75,11 @@ None.
   (the crawler template's chest, 2754);
 - affix tables and rolling an item's affixes (ADR-0034, 2758);
 - encounters that walk on the map (a game's things, 2742's things list).
+
+**Either order with 2119:** if 2119 is done, hold its
+`shuyi_core::WeightedTable<Entry>` and drop this ticket's own weight
+checks. If not, write `WeightedTable` in `shuyi-core` beside `rng.rs`
+as 2119's Scope says, and 2119 uses it.
 
 ## Implementation steps
 

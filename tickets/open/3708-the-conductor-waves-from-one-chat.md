@@ -1,0 +1,126 @@
+---
+id: "3708"
+title: "The conductor: one chat runs waves of tickets with fresh workers, reloads itself from status after a compaction, and lands what passes"
+type: feature
+milestone: "Engine: studio"
+tier: 2
+model: opus-5.5 / gpt-6.1-sol
+effort: high
+status: todo
+blocked_by: ["3704", "3706"]
+nick_input: none
+completed:
+---
+
+# 3708 — The conductor
+
+## Context
+
+Nick's answers of 2026-11-28 (`docs/decisions.md`, *the north star*)
+shape this ticket, and where its text below says otherwise they win:
+
+- **The studio is for games, not for the engine.** It is for every game
+  made with Shuyi, and Nick tries it first on Visions of Shuyi's work.
+  The engine's own ticket tools (3564–3573) are separate repository
+  work.
+- **Harnesses first, at tier 2.** It rides on the agent tools people
+  already use (Claude Code, Codex, Cursor), through skills, MCP, and
+  plugins and mods that change the harness's own UI and behaviour
+  (3721). A Shuyi app of our own, Shuyi Studio (a working name), is the
+  tier 3 north star (3718).
+- **Four control levels:** `engineer`, `designer`, `director` (approves
+  the vision at milestones, not each feel choice) and `one-shot`.
+- **The floor**, at every level: money, accounts, publishing, licenses,
+  and anything that leaves the machine (an upload, a push, a message).
+- **Rule 1 holds per worker:** each worker works one ticket or item, one
+  branch, one PR; one chat may conduct several at once, up to the
+  user's agent count.
+- **No token budget to ask about:** the runs use Nick's subscription.
+
+This is the first real test of the north star, on Nick's own tickets.
+The user's chat is the orchestrator: it loops `status` → `plan` → one
+fresh worker per item through the harness's own sub-agents → structured
+reports → `land`. In Claude Code the loop can be a workflow script, so
+waves run as code and the chat sees only summaries. Hooks re-inject
+`status` after a compaction; where a harness has no hooks, the charter
+refusal (3705) does the same job.
+
+## Nick input
+
+None, beyond Q10 of the study (one chat conducting several tickets, each
+worker still one ticket, one branch and one PR), recorded in
+`docs/decisions.md` before this starts. Nick's agent count is a hard cap;
+the conductor takes it as `Params::cap`.
+
+## Scope
+
+**In:**
+- An engine skill `.claude/skills/conduct/` (with its loader) and a pack
+  skill `skills/shuyi-conduct/`: the loop, the worker's instructions (its
+  pack, its worktree, its report), what to do on each journal event (a
+  conflict pauses the later run; a `blocked_on` adds a discovered edge),
+  and the questions channel at the engine's fixed level (Nick: product
+  classes and the floor; the agent: technical).
+- A worker report schema (`work-report/v1`): changed resources,
+  acceptance results with refs, new questions, proposed items, the
+  actual footprint. At most 4,096 bytes.
+- An example Claude Code workflow script under the skill, and hooks for
+  `PreCompact` (`shuyi work journal --handoff`) and `SessionStart` on
+  compaction (`shuyi work status --brief`) in this repository's
+  `.claude/settings.json`; Codex gets the ritual in `AGENTS.md`. A game's
+  copy is 3719's (the template has no `.claude/` today).
+- **Fresh workers instead of long ones.** A worker writes its ticket's
+  `## Progress` (3573) after each step. A worker that reports a
+  compaction, or passes a tool-call or byte budget in `harnesses.ron`, is
+  stopped at its next step and a fresh worker continues from the progress
+  note and its branch. The user never compacts a worker.
+- `AGENTS.md` hard rule 1 and the `work-ticket` skill say how a conducted
+  run keeps "one ticket = one branch = one PR", in the words of Nick's
+  answer to Q10.
+- The capability matrix of 2923 as data in the skill
+  (`harnesses.ron`).
+- One run on the engine with a cap of 3 over at least six tickets,
+  recorded in the completion notes: tickets landed, conflicts, renumbers,
+  compactions and their refusals.
+
+**Out (do not do):**
+- Launching workers itself: the harness does.
+- Games: 3719 (on 3709 to 3714).
+
+**Estimated size:** about 1,200 lines (skills 500, schema and code 350,
+tests 250, docs 100).
+
+**Split:** past 1,000 lines, split off the hooks, the workflow script and
+the worker replacement into a new ticket.
+
+## Implementation steps
+
+1. The report schema and its check in `shuyi work`.
+2. The two skills; `sync-agent-skills.ps1 -Check`.
+3. The hooks and the script.
+4. The recorded run.
+
+## Acceptance criteria
+
+- [ ] A worker report over 4,096 bytes is refused by `shuyi work report`.
+- [ ] After a forced `/compact` in the recorded run, the next
+      state-changing call is refused once, then succeeds after the
+      charter is read.
+- [ ] The recorded run lands at least six tickets with no renumber commit.
+- [ ] In the recorded run, a worker replaced mid-ticket finishes from its
+      progress note with no step done twice (the journal shows it).
+- [ ] The recorded run's notes give its wall-clock time and the same
+      tickets' summed worker time, so the speed-up is known.
+- [ ] The user typed no `/compact` or `/clear` in the recorded run.
+- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
+- [ ] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).
+- [ ] All gates in the `run-gates` skill pass.
+
+## Tests required
+
+- Unit: the report schema.
+- Integration: the skill examples run by `cargo xtask` skill-example
+  checks.
+
+## Completion notes

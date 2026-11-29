@@ -8,6 +8,7 @@ use alloc::format;
 use alloc::rc::Rc;
 use core::cell::RefCell;
 
+use shuyi_assets::lang::LangCode;
 use shuyi_assets::target::TargetProfile;
 use shuyi_ui::audio::Gain;
 use shuyi_ui::frame::console::ScaleMode;
@@ -16,12 +17,13 @@ use shuyi_ui::input::{Chord, Key};
 use shuyi_ui::log::{LogCategory, LogFilter, LogLevel};
 use shuyi_ui::perf::{FrameRecord, HeapCounts, PerfClock};
 use shuyi_ui::screen::{FrameInput, Screen, Transition};
-use shuyi_ui::storage::MemoryStorage;
+use shuyi_ui::storage::{FaultyStorage, MemoryStorage};
 use shuyi_ui::system_keyboard::TextAsk;
 use shuyi_ui::toy::{self, Action, Toy, ToyCtx};
 use shuyi_ui::{GameHooks, IdleMotion, Keyboard};
 
 use super::*;
+use crate::audio::CopyId;
 use crate::headless::{HeadlessPlatform, Presented, ScriptedKeyboard};
 
 /// What a [`Steps`] screen saw in one update.
@@ -115,7 +117,7 @@ fn a_frame_takes_input_then_acts_steps_plays_and_presents() {
     assert_eq!((first.dt, first.ticks), (0.0, 0));
     // Its click went to the device, and the frame drawn after the update
     // to the display.
-    let click = SoundRequest::sound("click", 1.0);
+    let click = SoundRequest::sound("click", 1.0).with_copy(CopyId::new(1));
     assert_eq!(p.speaker().requests(), [click]);
     assert_eq!(app.audio().len(), 1);
     assert_eq!(p.presented(), 1);
@@ -323,20 +325,20 @@ fn the_game_is_shown_with_its_look_and_its_background() {
         |setup| Ok(toy::game_on(setup.ctx(toy::ctx()))),
     );
     let mut app = App::new(start);
-    let mut p = RecordLook::default();
-    let _ = app.frame(&mut p.headless, Millis(0));
+    let (mut p, looks) = record_look();
+    let _ = app.frame(&mut p, Millis(0));
     let _ = app.frame(&mut p, Millis(16));
-    assert_eq!(p.looked, Some(true));
+    assert_eq!(looks.borrow().looked, Some(true));
     let ctx = running(&app).ctx();
     let background = ctx.game.blank_cell(&ctx.palette).bg;
     assert!(matches!(
-        p.headless.last_frame(),
+        p.last_frame(),
         Some(Presented::Game { background: shown, .. }) if *shown == background
     ));
     // A running App a test made has no look.
     let mut app = App::running(toy::game());
     let _ = app.frame(&mut p, Millis(0));
-    assert_eq!(p.looked, Some(false));
+    assert_eq!(looks.borrow().looked, Some(false));
 }
 
 #[test]
@@ -347,64 +349,37 @@ fn the_card_and_the_game_ask_for_the_games_scale() {
         |setup| Ok(toy::game_on(setup.ctx(toy::ctx()))),
     );
     let mut app = App::new(start);
-    let mut p = RecordLook::default();
+    let (mut p, looks) = record_look();
     let _ = app.frame(&mut p, Millis(0));
     // The card, before the player's settings are read: the toy's default.
-    assert!(matches!(p.headless.last_frame(), Some(Presented::Card(_))));
-    assert_eq!(p.scales, [ScaleMode::Fit]);
+    assert!(matches!(p.last_frame(), Some(Presented::Card(_))));
+    assert_eq!(looks.borrow().scales, [ScaleMode::Fit]);
     let _ = app.frame(&mut p, Millis(16));
-    assert!(matches!(
-        p.headless.last_frame(),
-        Some(Presented::Game { .. })
-    ));
-    assert_eq!(p.scales.last(), Some(&ScaleMode::Fit));
+    assert!(matches!(p.last_frame(), Some(Presented::Game { .. })));
+    assert_eq!(looks.borrow().scales.last(), Some(&ScaleMode::Fit));
 }
 
-/// A headless backend that notes whether the game's frames came with
-/// their look, and each frame's scale.
-#[derive(Default)]
-struct RecordLook {
-    headless: HeadlessPlatform,
+/// Whether the game's frames came with their look, and each frame's
+/// scale.
+#[derive(Debug, Default)]
+struct Looks {
     looked: Option<bool>,
     scales: Vec<ScaleMode>,
 }
 
-impl Platform for RecordLook {
-    fn display(&self) -> DisplayInfo {
-        self.headless.display()
-    }
-
-    fn present(&mut self, frame: &Frame<'_>) {
+/// A headless backend that notes the [`Looks`] of the frames it is shown.
+fn record_look() -> (HeadlessPlatform, Rc<RefCell<Looks>>) {
+    let looks = Rc::new(RefCell::new(Looks::default()));
+    let kept = Rc::clone(&looks);
+    let mut p = HeadlessPlatform::new();
+    p.set_present_hook(Some(Box::new(move |frame: &Frame<'_>| {
+        let mut looks = kept.borrow_mut();
         if let Show::Game { look, .. } = frame.show {
-            self.looked = Some(look.is_some());
+            looks.looked = Some(look.is_some());
         }
-        self.scales.push(frame.scale);
-        self.headless.present(frame);
-    }
-
-    fn poll_input(&mut self, out: &mut Vec<RawInputEvent>) {
-        self.headless.poll_input(out);
-    }
-
-    fn system_events(&mut self, out: &mut Vec<SystemEvent>) {
-        self.headless.system_events(out);
-    }
-
-    fn storage(&mut self) -> Box<dyn Storage> {
-        self.headless.storage()
-    }
-
-    fn facts(&self) -> PlatformFacts {
-        self.headless.facts()
-    }
-
-    fn audio(&mut self) -> &mut dyn crate::audio::Audio {
-        self.headless.audio()
-    }
-
-    fn text_input(&mut self) -> Option<&mut dyn TextInput> {
-        self.headless.text_input()
-    }
+        looks.scales.push(frame.scale);
+    })));
+    (p, looks)
 }
 
 #[test]
@@ -501,27 +476,8 @@ fn by_default_the_setup_waits_for_a_key_on_a_keyboard() {
     assert_eq!(ctx.key_prompt, KeyPrompt::Waiting);
 }
 
-/// A storage two games share, one after the other.
-#[derive(Debug, Clone, Default)]
-struct Shared(Rc<RefCell<MemoryStorage>>);
-
-impl Storage for Shared {
-    fn read(&self, key: &str) -> Result<Option<String>, shuyi_ui::storage::StorageError> {
-        self.0.borrow().read(key)
-    }
-    fn write(&mut self, key: &str, value: &str) -> Result<(), shuyi_ui::storage::StorageError> {
-        self.0.borrow_mut().write(key, value)
-    }
-    fn delete(&mut self, key: &str) -> Result<(), shuyi_ui::storage::StorageError> {
-        self.0.borrow_mut().delete(key)
-    }
-    fn list(&self) -> Result<Vec<String>, shuyi_ui::storage::StorageError> {
-        self.0.borrow().list()
-    }
-}
-
 /// A game loaded on `storage`: the last crash its setup gave, and the app.
-fn loaded_on(storage: &Shared) -> (Option<crash::LastCrash>, App<Toy>) {
+fn loaded_on(storage: &FaultyStorage) -> (Option<crash::LastCrash>, App<Toy>) {
     let heard = Rc::new(RefCell::new(None));
     let kept = Rc::clone(&heard);
     let start = Start::new(
@@ -544,11 +500,12 @@ fn loaded_on(storage: &Shared) -> (Option<crash::LastCrash>, App<Toy>) {
 
 #[test]
 fn the_newer_crash_is_offered_at_the_first_load_and_not_again() {
-    let storage = Shared::default();
+    // A storage two games share, one after the other.
+    let storage = FaultyStorage::new();
     for (when, message) in [(100, "older"), (200, "newer")] {
         let text = crash::CrashReport::new(when, message).to_text();
         let key = crash::crash_key(when);
-        storage.0.borrow_mut().write(&key, &text).unwrap();
+        storage.clone().write(&key, &text).unwrap();
     }
     let (last, app) = loaded_on(&storage);
     let last = last.unwrap();
@@ -588,6 +545,38 @@ fn the_load_hands_the_platforms_facts_to_the_game() {
     assert_eq!(ctx.platform.target, "steam-deck");
     assert_eq!(ctx.platform.keyboard, Keyboard::Absent);
     assert!(!ctx.platform.windowed);
+}
+
+/// The system's languages reach the game's context before its settings
+/// load, and pick the language it starts in: never the debug language.
+#[test]
+fn the_load_picks_the_language_from_the_systems() {
+    let start_on = |system: &[&str]| {
+        let start = Start::new(
+            Card::text("A toy"),
+            |toy: &Toy| toy.look(),
+            |setup| Ok(toy::game_on(setup.ctx(toy::ctx()))),
+        );
+        let mut app = App::new(start);
+        let facts = PlatformFacts::default().with_languages(system);
+        let mut p = HeadlessPlatform::new().with_facts(facts);
+        let _ = app.frame(&mut p, Millis(0));
+        let _ = app.frame(&mut p, Millis(16));
+        let ctx = running(&app).ctx();
+        let system: Vec<&str> = ctx
+            .platform
+            .languages
+            .iter()
+            .map(LangCode::as_str)
+            .collect();
+        (system.join(" "), ctx.lang.as_str().to_owned())
+    };
+    assert_eq!(
+        start_on(&["en_GB.UTF-8", "de"]),
+        ("en-GB de".into(), "en".into())
+    );
+    assert_eq!(start_on(&[toy::DEBUG_LANG]), ("dbg".into(), "en".into()));
+    assert_eq!(start_on(&[]), (String::new(), "en".into()));
 }
 
 /// The window's shortcut flips the Fullscreen setting in a window, and
@@ -813,6 +802,34 @@ fn quitting_while_paused_quits() {
     assert!(app.has_quit() && !app.is_paused());
 }
 
+/// A start's background policy stands in for the settings': the toy's say
+/// keep running, and its start says pause.
+#[test]
+fn a_starts_background_policy_takes_the_place_of_the_settings() {
+    let keep = Background::KEEP_RUNNING;
+    assert_eq!(
+        <<Toy as GameData>::Settings as GameSettings>::BACKGROUND,
+        keep
+    );
+    let start = || {
+        Start::new(
+            Card::text("A toy"),
+            |toy: &Toy| toy.look(),
+            |_| Ok(toy::game()),
+        )
+    };
+    assert_eq!(App::new(start()).background(), keep);
+    let mut app = App::new(start().background(keep.paused()));
+    assert_eq!(app.background(), keep.paused());
+    let mut p = HeadlessPlatform::new();
+    let _ = app.frame(&mut p, Millis(0));
+    let _ = app.frame(&mut p, Millis(17));
+    assert!(app.game().is_some() && !app.is_paused());
+    p.push_system(SystemEvent::FocusLost);
+    let _ = app.frame(&mut p, Millis(34));
+    assert!(app.is_paused());
+}
+
 /// Whether every sound group the device heard of last has a gain.
 fn sounding(p: &HeadlessPlatform) -> bool {
     let gains = p.speaker().gains();
@@ -841,7 +858,7 @@ fn muted_without_focus_the_audio_goes_on_at_volume_zero() {
     let _ = app.frame(&mut p, Millis(17));
     assert!(!app.is_paused());
     assert_eq!(log.borrow().len(), 2);
-    let click = SoundRequest::sound("click", 1.0);
+    let click = SoundRequest::sound("click", 1.0).with_copy(CopyId::new(1));
     assert_eq!(p.speaker().requests(), [click]);
     assert!(silenced(&p), "{:?}", p.speaker().gains());
     p.push_system(SystemEvent::FocusGained);
@@ -1373,8 +1390,8 @@ fn a_record_has_the_memory_read_at_its_frames_end() {
     assert_eq!(
         heaps,
         [
-            Some(HeapCounts::new(1_064_960, 1_064_960, 1)),
-            Some(HeapCounts::new(1_081_344, 1_081_344, 2)),
+            Some(HeapCounts::new(1_064_960).with_allocs(1)),
+            Some(HeapCounts::new(1_081_344).with_allocs(2)),
         ]
     );
     assert_eq!(p.memory_calls(), 2);

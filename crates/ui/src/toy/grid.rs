@@ -1,4 +1,4 @@
-//! The toy game's grid map (ticket 1115): four terrains, pieces that are a
+//! The toy game's grid map: four terrains, pieces that are a
 //! letter each, the map's colors in the toy's palette, terrain tiles for
 //! the sprite skin, both skins, a painter of the pieces for each, and a
 //! stage: a 10 × 8 [`Field`] with two pieces, yours to move and one in the
@@ -99,7 +99,7 @@ pub const MAP_PALETTE: [(&str, [u8; 3]); 15] = [
 /// The pieces' color, the palette's `piece`.
 const PIECE_RGB: [u8; 3] = [240, 240, 255];
 
-/// [`PIECE_RGB`]: what the toy's painters paint its pieces in.
+/// The palette's `piece`: what the toy's painters paint its pieces in.
 pub const PIECE: Rgb = Rgb::new(PIECE_RGB[0], PIECE_RGB[1], PIECE_RGB[2]);
 
 /// The range of tiles a selected piece can move to.
@@ -159,12 +159,12 @@ pub const fn mix_rect(m: u8) -> ImageRect {
 /// A look of each terrain's tile on `row` of [`TILES`], in id order, with
 /// no layers.
 fn row_look(row: u32) -> Look {
-    Look {
-        tiles: (0..4u16)
+    Look::new(
+        (0..4u16)
             .map(|i| (TerrainId(i), tile_at(u32::from(i), row)))
             .collect(),
-        layers: Vec::new(),
-    }
+        Vec::new(),
+    )
 }
 
 /// The toy's terrain tiles in `image`: each terrain's tile on row 0, in id
@@ -188,10 +188,7 @@ pub fn layered(image: ImageId) -> TerrainTiles {
     for m in 1..16u8 {
         shore[usize::from(m)] = Some(mix_rect(m));
     }
-    let shore = CornerLayer {
-        of: BTreeSet::from([WATER, BRIDGE]),
-        tiles: shore,
-    };
+    let shore = CornerLayer::new(BTreeSet::from([WATER, BRIDGE]), shore);
     let mut sides = [None; MIXES];
     sides[0b0101] = Some(mix_rect(0));
     let bridge = TileLayer {
@@ -446,6 +443,10 @@ pub struct Walk {
 /// foe `f` in the way. Confirm on your piece shows where it can go; moving
 /// the cursor steers its path; Confirm on a tile it can reach walks it
 /// there at the skin's pace; Cancel puts it down.
+///
+/// `#[non_exhaustive]` (ADR-0039): its fields change (3206 gives it a
+/// `Viewport`), so it is built with [`Field::new`] or [`Field::glyphs`].
+#[non_exhaustive]
 pub struct Field {
     /// The skin it is painted with.
     pub skin: Rc<dyn GridSkin<Piece>>,
@@ -486,7 +487,7 @@ impl Field {
         ];
         let cursor = Cursor::new(pieces[0].pos);
         let view = skin.view_tiles(AREA);
-        let camera = Camera::centred_on(cursor.pos, FIELD.0, FIELD.1, view);
+        let camera = Camera::centered_on(cursor.pos, FIELD.0, FIELD.1, view);
         Self {
             skin,
             painter,
@@ -705,6 +706,26 @@ impl Screen<Toy> for Field {
         let scene = self.scene();
         let grid = self.skin.grid(&scene, AREA);
         layout_gizmos(&scene, &grid, out);
+    }
+
+    /// The cursor's tile, then your piece's, picked up or walking, and the
+    /// clock: `cursor 4,7`, `piece 2,3 picked up`, `clock 250 ms`.
+    fn debug_readout(&self, _: &ToyCtx) -> Vec<String> {
+        let at = |p: Pos| format!("{},{}", p.x, p.y);
+        let mut lines = vec![format!("cursor {}", at(self.cursor.pos))];
+        if let Some(piece) = self.pieces.first() {
+            // check-text: not player text (debug tools are English only)
+            let doing = if self.walking.is_some() {
+                " walking"
+            } else if self.selected.is_some() {
+                " picked up"
+            } else {
+                ""
+            };
+            lines.push(format!("piece {}{doing}", at(piece.pos)));
+        }
+        lines.push(format!("clock {} ms", self.clock_ms));
+        lines
     }
 
     /// The pieces, the cursor, the camera, the path picked and the walk

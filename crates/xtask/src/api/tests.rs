@@ -167,8 +167,9 @@ fn resolve_json(members: &[&str], deps: &[(&str, &[&str])]) -> String {
 /// A fake [`Runner`]. Each command is written `<where>: <program> <args>`,
 /// `<where>` being `head` (the root) or `base` (the base's tree); the last
 /// answer given whose key starts the command answers it, and any other
-/// command succeeds and prints nothing. It records every command, and the
-/// variables each command run with some was given.
+/// command succeeds and prints nothing, but `git show`, which fails as for a
+/// file the base doesn't have. It records every command, and the variables
+/// each command run with some was given.
 struct Fake {
     root: PathBuf,
     answers: Vec<(String, Result<Ran, String>)>,
@@ -180,7 +181,10 @@ impl Fake {
     fn new(root: &Path) -> Self {
         Self {
             root: root.to_path_buf(),
-            answers: Vec::new(),
+            answers: vec![(
+                "head: git show ".to_string(),
+                Ok(failed("fatal: path does not exist")),
+            )],
             ran: RefCell::new(Vec::new()),
             envs: RefCell::new(Vec::new()),
         }
@@ -1276,6 +1280,48 @@ fn a_break_without_its_line_fails() {
 }
 
 #[test]
+fn a_break_of_the_contracts_schemas_needs_a_line_naming_shuyi_cli() {
+    let root = temp_root("contract-break");
+    let schemas = root.join("crates/cli/schemas");
+    fs::create_dir_all(&schemas).unwrap();
+    fs::write(
+        schemas.join("scene.output.json"),
+        r#"{"type":"object","properties":{}}"#,
+    )
+    .unwrap();
+    fs::write(
+        root.join("tickets/done/2100-a.md"),
+        "## Completion notes\n\nBreaking: shuyi-core: state_hash: gone\n\nBook: none, a test\n",
+    )
+    .unwrap();
+    let options = Options {
+        base: Some("abc123".to_string()),
+        pr_branch: Some("t2100-a".to_string()),
+        ..Options::default()
+    };
+    let fake = breaking_run(&root)
+        .answer(
+            "head: git ls-tree --name-only abc123:crates/cli/schemas",
+            Ok(ok("scene.output.json\nversions.json\n")),
+        )
+        .answer(
+            "head: git show abc123:crates/cli/schemas/scene.output.json",
+            Ok(ok(
+                r#"{"type":"object","properties":{"frames":{"type":"integer"}}}"#,
+            )),
+        );
+    let outcome = run(&root, &options, &fake);
+    assert_eq!(outcome.errors.len(), 1, "{:?}", outcome.errors);
+    let error = &outcome.errors[0];
+    assert!(
+        error.contains("no `Breaking:` line naming shuyi-cli"),
+        "{error}"
+    );
+    assert!(error.contains("frames: the field is gone"), "{error}");
+    let _ = fs::remove_dir_all(&root);
+}
+
+#[test]
 fn a_run_reads_the_books_change_from_git() {
     let root = temp_root("book-changed");
     fs::write(
@@ -1579,15 +1625,15 @@ fn the_catalog_is_the_real_workspaces_engine_crates() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let real = packages(&root, &System).unwrap().into_keys().collect();
     assert_eq!(check_catalog(&real, API_CRATES), Ok(()));
-    assert_eq!(API_CRATES.len(), 14);
+    assert_eq!(API_CRATES.len(), 15);
 }
 
 #[test]
 fn an_engine_member_left_out_is_named() {
     let mut names = catalog_names();
-    names.extend(["shuyi-net", "shuyi-gba"]);
+    names.extend(["shuyi-physics", "shuyi-gba"]);
     let error = check_catalog(&members(&names), API_CRATES).unwrap_err();
-    assert!(error.contains(": shuyi-gba, shuyi-net."), "{error}");
+    assert!(error.contains(": shuyi-gba, shuyi-physics."), "{error}");
 }
 
 #[test]
@@ -1611,7 +1657,7 @@ fn an_entry_that_is_no_member_is_named() {
 fn a_run_on_an_engine_member_left_out_fails_before_any_listing() {
     let root = temp_root("left-out");
     let mut names = catalog_names();
-    names.push("shuyi-net");
+    names.push("shuyi-physics");
     let fake = Fake::new(&root)
         .with_tools()
         .with_base("abc123")
@@ -1620,7 +1666,7 @@ fn a_run_on_an_engine_member_left_out_fails_before_any_listing() {
     let outcome = run(&root, &Options::default(), &fake);
     assert_eq!(outcome.errors.len(), 1, "{:?}", outcome.errors);
     assert!(
-        outcome.errors[0].contains("shuyi-net"),
+        outcome.errors[0].contains("shuyi-physics"),
         "{:?}",
         outcome.errors
     );
@@ -1760,7 +1806,7 @@ const CORE_SEMVER: &str =
     " --only-explicit-features --features std --features schema --features toy";
 const UI_LISTING: &str = " --no-default-features --features std --features debug-tools \
      --features storage-conformance --features onebit-reference --features raster \
-     --features toy --features schema";
+     --features toy --features schema --features parts";
 
 /// Each crate of the catalog and the features it is checked with (ticket
 /// 2041), spelled out here rather than read from [`API_CRATES`].
@@ -1780,6 +1826,10 @@ const CONFIGURATIONS: &[(&str, &[&str])] = &[
             "jpeg-xl",
             "flac",
             "mp3",
+            "sfx",
+            "corners",
+            "parts",
+            "fuzz",
         ],
     ),
     (
@@ -1792,15 +1842,22 @@ const CONFIGURATIONS: &[(&str, &[&str])] = &[
             "raster",
             "toy",
             "schema",
+            "parts",
         ],
     ),
     (
         "shuyi-platform",
         &["std", "harness", "link", "heap", "capture", "schema"],
     ),
-    ("shuyi-app", &["link", "capture", "sound-probe"]),
-    ("shuyi-cli", &["toy", "jis"]),
-    ("shuyi", &["std", "app", "schema", "script"]),
+    (
+        "shuyi-app",
+        &["link", "capture", "sound-probe", "system-languages"],
+    ),
+    ("shuyi-cli", &["toy", "jis", "corners"]),
+    (
+        "shuyi",
+        &["std", "app", "schema", "script", "net", "system-languages"],
+    ),
     ("shuyi-sound", &["std", "wav", "vorbis"]),
     ("shuyi-sound-out", &[]),
     ("shuyi-playdate", &[]),
@@ -1808,6 +1865,7 @@ const CONFIGURATIONS: &[(&str, &[&str])] = &[
     ("shuyi-embed", &[]),
     ("shuyi-embed-macros", &[]),
     ("shuyi-script", &[]),
+    ("shuyi-net", &["testing"]),
 ];
 
 /// The features a crate's manifest has that its check leaves out, each for
@@ -1916,6 +1974,59 @@ fn every_feature_of_each_crates_manifest_is_chosen_or_left_out() {
         covered.sort_unstable();
         assert_eq!(covered, declared, "{}", krate.name);
     }
+}
+
+/// Each crate's `[package.metadata.docs.rs]` lists the features its entry
+/// checks, with the same `rustdoc-args` and target (ticket 2872): docs.rs
+/// shows what this check judges.
+#[test]
+fn each_crates_docs_rs_list_is_its_entry() {
+    let crates = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+    let mut tables = std::collections::HashMap::new();
+    for entry in fs::read_dir(&crates).unwrap() {
+        let path = entry.unwrap().path().join("Cargo.toml");
+        let Ok(text) = fs::read_to_string(&path) else {
+            continue;
+        };
+        let manifest: toml::Table = toml::from_str(&text).unwrap();
+        let name = manifest["package"]["name"].as_str().unwrap().to_string();
+        tables.insert(name, crate::docs_rs::table(&text).unwrap());
+    }
+    for krate in API_CRATES {
+        let table = tables[krate.name]
+            .as_ref()
+            .unwrap_or_else(|| panic!("{}: no `[package.metadata.docs.rs]`", krate.name));
+        let Features::Only(chosen) = krate.features;
+        assert_eq!(
+            table.features,
+            chosen.to_vec(),
+            "{}'s docs.rs features",
+            krate.name
+        );
+        assert_eq!(
+            table.rustdoc_args,
+            crate::docs_rs::RUSTDOC_ARGS.to_vec(),
+            "{}'s docs.rs rustdoc-args",
+            krate.name
+        );
+        assert_eq!(
+            table.targets,
+            crate::docs_rs::TARGETS.to_vec(),
+            "{}'s docs.rs targets",
+            krate.name
+        );
+    }
+}
+
+/// What the docs.rs imitation leaves out of a crate's copy is what this
+/// check leaves out (ticket 2872).
+#[test]
+fn the_docs_rs_imitation_leaves_out_what_the_check_does() {
+    let imitation: Vec<(&str, &str)> = crate::docs_rs::LEFT_OUT
+        .iter()
+        .map(|(krate, feature, _)| (*krate, *feature))
+        .collect();
+    assert_eq!(imitation, LEFT_OUT.to_vec());
 }
 
 /// `UNCHECKED` is exactly the workspace's proc-macro crates, each in the
@@ -2601,5 +2712,199 @@ fn unreadable_metadata_with_dependencies_is_an_error() {
         "{:?}",
         outcome.errors
     );
+    let _ = fs::remove_dir_all(&root);
+}
+
+// -- constructors that take two neighbouring numbers (ticket 3503) --
+
+/// A run in which the head's `shuyi-assets` has `MusicSwitch::new(u32, u32,
+/// bool)` on a `#[non_exhaustive]` type, as the base has, and an exhaustive
+/// type's constructor of two numbers.
+/// Lists [`constructor_run`]'s exhaustive `ImageRect` in the root's
+/// [`exhaustive::FILE`], which only [`exhaustive`]'s check reads.
+fn list_image_rect(root: &Path) {
+    fs::create_dir_all(root.join("tools")).unwrap();
+    fs::write(
+        root.join(exhaustive::FILE),
+        "(crates: {\"shuyi-assets\": (plain: [\"shuyi_assets::ImageRect\"])})",
+    )
+    .unwrap();
+}
+
+fn constructor_run(root: &Path) -> Fake {
+    let listing = "pub mod shuyi_assets\n\
+                   #[non_exhaustive] pub struct shuyi_assets::audio::MusicSwitch\n\
+                   pub const fn shuyi_assets::audio::MusicSwitch::new(u32, u32, bool) -> Self\n\
+                   pub const fn shuyi_assets::audio::MusicSwitch::with_overlap(self, bool) -> Self\n\
+                   pub struct shuyi_assets::ImageRect\n\
+                   pub const fn shuyi_assets::ImageRect::new(u32, u32, u32, u32) -> Self\n";
+    Fake::new(root)
+        .with_tools()
+        .with_base("abc123")
+        .with_base_packages(&catalog_names())
+        .with_listing("base", "shuyi-assets", listing)
+        .with_listing("head", "shuyi-assets", listing)
+}
+
+#[test]
+fn a_run_with_a_constructor_of_two_neighbouring_numbers_fails_and_names_it() {
+    let root = temp_root("constructors");
+    list_image_rect(&root);
+    let outcome = run(&root, &Options::default(), &constructor_run(&root));
+    assert_eq!(outcome.errors.len(), 1, "{:?}", outcome.errors);
+    let error = &outcome.errors[0];
+    assert!(
+        error.contains("`shuyi_assets::audio::MusicSwitch::new` takes two neighbouring integers"),
+        "{error}"
+    );
+    assert!(!error.contains("ImageRect"), "{error}");
+    assert!(
+        outcome.summary.contains(
+            "**Constructors, fail:**\n\n- shuyi-assets: `shuyi_assets::audio::MusicSwitch::new`"
+        ),
+        "{}",
+        outcome.summary
+    );
+    // The listing didn't change: this is no break, and the label says so.
+    assert_eq!(outcome.label, Some(Label::None));
+    let _ = fs::remove_dir_all(&root);
+}
+
+#[test]
+fn a_run_passes_once_the_file_lists_the_constructor() {
+    let root = temp_root("constructors-listed");
+    list_image_rect(&root);
+    fs::write(
+        root.join(constructors::FILE),
+        "(allowed: [(path: \"shuyi_assets::audio::MusicSwitch::new\", why: \"a fade out, \
+         then a fade in\")])",
+    )
+    .unwrap();
+    let outcome = run(&root, &Options::default(), &constructor_run(&root));
+    assert!(outcome.errors.is_empty(), "{:?}", outcome.errors);
+    assert!(
+        !outcome.summary.contains("Constructors, fail"),
+        "{}",
+        outcome.summary
+    );
+    let _ = fs::remove_dir_all(&root);
+}
+
+#[test]
+fn a_run_fails_a_stale_entry() {
+    let root = temp_root("constructors-stale");
+    list_image_rect(&root);
+    fs::write(
+        root.join(constructors::FILE),
+        "(allowed: [\n\
+         (path: \"shuyi_assets::audio::MusicSwitch::new\", why: \"fades\"),\n\
+         (path: \"shuyi_assets::ImageRect::new\", why: \"exhaustive: never a constructor here\"),\n\
+         ])",
+    )
+    .unwrap();
+    let outcome = run(&root, &Options::default(), &constructor_run(&root));
+    assert_eq!(outcome.errors.len(), 1, "{:?}", outcome.errors);
+    assert!(
+        outcome.errors[0].contains("`shuyi_assets::ImageRect::new` is listed in"),
+        "{:?}",
+        outcome.errors
+    );
+    let _ = fs::remove_dir_all(&root);
+}
+
+// -- exhaustive types (ticket 2096) --
+
+/// A run in which the head's `shuyi-core` has the exhaustive `Pos` and a new
+/// exhaustive `Gauge`, and the `#[non_exhaustive]` `PlanSettings`.
+fn exhaustive_run(root: &Path) -> Fake {
+    let listing = "pub mod shuyi_core\n\
+                   pub struct shuyi_core::grid::Pos\n\
+                   pub shuyi_core::grid::Pos::x: i32\n\
+                   #[non_exhaustive] pub struct shuyi_core::bots::plan::PlanSettings\n\
+                   pub struct shuyi_core::gauge::Gauge(pub u8)\n";
+    Fake::new(root)
+        .with_tools()
+        .with_base("abc123")
+        .with_base_packages(&catalog_names())
+        .with_listing("base", "shuyi-core", listing)
+        .with_listing("head", "shuyi-core", listing)
+}
+
+fn write_exhaustive(root: &Path, text: &str) {
+    fs::create_dir_all(root.join("tools")).unwrap();
+    fs::write(root.join(exhaustive::FILE), text).unwrap();
+}
+
+#[test]
+fn a_run_with_a_new_unlisted_exhaustive_type_fails_and_shows_its_path() {
+    let root = temp_root("exhaustive");
+    write_exhaustive(
+        &root,
+        r#"(crates: {"shuyi-core": (plain: ["shuyi_core::grid::Pos"])})"#,
+    );
+    let fake = exhaustive_run(&root);
+    let outcome = run(&root, &Options::default(), &fake);
+    assert_eq!(outcome.errors.len(), 1, "{:?}", outcome.errors);
+    assert!(
+        outcome.errors[0]
+            .contains("shuyi-core: `shuyi_core::gauge::Gauge` is an exhaustive public type"),
+        "{:?}",
+        outcome.errors
+    );
+    assert!(
+        outcome
+            .summary
+            .contains("**Exhaustive types, fail:**\n\n- shuyi-core: `shuyi_core::gauge::Gauge`"),
+        "{}",
+        outcome.summary
+    );
+    // The base's file was asked of git, at the base.
+    assert!(
+        fake.ran()
+            .contains(&"head: git show abc123:tools/exhaustive.ron".to_string())
+    );
+    let _ = fs::remove_dir_all(&root);
+}
+
+#[test]
+fn a_run_passes_with_every_exhaustive_type_listed() {
+    let root = temp_root("exhaustive-listed");
+    write_exhaustive(
+        &root,
+        r#"(crates: {"shuyi-core": (plain: ["shuyi_core::grid::Pos", "shuyi_core::gauge::Gauge"])})"#,
+    );
+    let outcome = run(&root, &Options::default(), &exhaustive_run(&root));
+    assert!(outcome.errors.is_empty(), "{:?}", outcome.errors);
+    assert!(
+        !outcome.summary.contains("Exhaustive types, fail"),
+        "{}",
+        outcome.summary
+    );
+    let _ = fs::remove_dir_all(&root);
+}
+
+#[test]
+fn a_run_fails_an_open_path_the_bases_file_lacks() {
+    let root = temp_root("exhaustive-open");
+    let head = r#"(crates: {"shuyi-core": (
+        plain: ["shuyi_core::grid::Pos"],
+        open: ["shuyi_core::gauge::Gauge"],
+    )})"#;
+    write_exhaustive(&root, head);
+    let base = r#"(crates: {"shuyi-core": (plain: ["shuyi_core::grid::Pos"])})"#;
+    let fake = exhaustive_run(&root).answer("head: git show abc123:", Ok(ok(base)));
+    let outcome = run(&root, &Options::default(), &fake);
+    assert_eq!(outcome.errors.len(), 1, "{:?}", outcome.errors);
+    assert!(
+        outcome.errors[0].contains(
+            "`shuyi_core::gauge::Gauge` is `open` in tools/exhaustive.ron, and the base's file"
+        ),
+        "{:?}",
+        outcome.errors
+    );
+    // The base had it open: it may stay so.
+    let fake = exhaustive_run(&root).answer("head: git show abc123:", Ok(ok(head)));
+    let outcome = run(&root, &Options::default(), &fake);
+    assert!(outcome.errors.is_empty(), "{:?}", outcome.errors);
     let _ = fs::remove_dir_all(&root);
 }

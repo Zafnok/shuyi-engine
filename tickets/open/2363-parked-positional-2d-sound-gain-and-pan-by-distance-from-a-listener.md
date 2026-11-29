@@ -1,11 +1,12 @@
 ---
 id: "2363"
-title: "Parked: Positional 2D sound: a world position on the request, a listener the screen sets, and gain and pan by distance"
+title: "Positional 2D sound: a world position on the request, a listener the screen sets, and gain and pan by distance"
 type: feature
 milestone: "Engine: real time"
+tier: 2
 model: sonnet-5 / gpt-6.1-terra
 effort: high
-status: blocked
+status: todo
 blocked_by: ["2109"]
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 2363 — Positional 2D sound: gain and pan by distance from a listener
 
-> **Parked** (Nick, 2026-10-20: "unless these real-time work tickets overlap with visions of shuyi they should be parked until visions of shuyi is complete"): this is real-time work, so it waits until Visions of Shuyi launches, unless the game needs it first (the game asks, through its `engine-change` skill, for sounds on a battle map bigger than the screen to fade and pan by where they happen; the grid listener here works over today's tile camera, so this ticket is then unparked whole, with nothing parked under it). Nobody starts it until Nick unparks it. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): real-time core moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 
@@ -265,12 +266,13 @@ None.
   file, and the new `AudioRequest` variant follows its rule for enums.
 - **The contract:** `run`'s `Sound` (`crates/cli/src/contract/session.rs`)
   gains `volume` and `pan`, read from the `PlaySound`, and loses `Eq`
-  with them. Raise `VERSION` (`crates/cli/src/contract.rs`) to the next
-  number, regenerate the schemas with `cargo shuyi schema --out
+  with them. Regenerate the schemas with `cargo shuyi schema --out
   crates/cli/schemas`, add the new fingerprint to
   `crates/cli/schemas/versions.json`, and update the fake session
   (`crates/cli/src/contract/fake.rs`). `docs/contract.md`'s `run` row
-  says the sounds come with their volume and pan.
+  says the sounds come with their volume and pan. Fields added to an
+  answer break no client, so `VERSION` (`crates/cli/src/contract.rs`)
+  stays (ADR-0150).
 - **The toy game** (`crates/ui/src/toy.rs`) gets a sound cue `door`
   with a falloff, for the tests.
 - **An ADR** (the `write-adr` skill, the next free number): positioned
@@ -286,7 +288,8 @@ None.
   `#[non_exhaustive]` variants, built with `AudioRequest::play_sound`
   and `SoundRequest::sound`, which set a `pan` of 0. `AudioRequest`
   gains a variant (it is `#[non_exhaustive]`), `SoundCue` gains a
-  field (built with `SoundCue::new`), and `run`'s `Sound` gains two.
+  field (built with `SoundCue::new`), and `run`'s `Sound` gains two
+  (**from 2096 (done)** it is `#[non_exhaustive]`).
   `Backend` is public, and a provided method breaks no game. No
   `Breaking:` line is planned; the game's PR that moves the pin follows this one. The game's
   own manifest reads unchanged; a pack baked before is refused and
@@ -336,8 +339,9 @@ None.
    3027 is done, to the in-house one (3031's), and `Pan` to
    their profiles if 3017 is done.
 6. Add the grid listener, and 1120's if 1120 is done.
-7. Add `volume` and `pan` to the contract's `Sound`, raise `VERSION`,
-   regenerate the schemas and update `docs/contract.md`.
+7. Add `volume` and `pan` to the contract's `Sound`, regenerate the
+   schemas, add their line to `versions.json` and update
+   `docs/contract.md`.
 8. Write the ADR and run the gates. Expect about 600 changed lines, not
    counting the `pan: 0.0` added to existing tests, the schemas and the
    pack snapshot. If the diff goes well past
@@ -377,8 +381,9 @@ None.
 - [ ] With the player's fake backend, a positioned sound's pan reaches
       `play` on a backend that can pan; on one that can't, the volume
       does and the warning comes once in a run of several such sounds.
-- [ ] `shuyi run`'s answer lists each sound's volume and pan, under the
-      raised contract version, and the schemas test passes.
+- [ ] `shuyi run`'s answer lists each sound's volume and pan, the
+      schemas have their line in `versions.json`, and
+      `cargo xtask contract` passes.
 - [ ] `Cues` passes a positioned sound's pan into
       `SoundRequest::Sound`, and a sound past `silent` starts no gap.
 - [ ] The Playdate backend's fake SDK gets the left and right volumes

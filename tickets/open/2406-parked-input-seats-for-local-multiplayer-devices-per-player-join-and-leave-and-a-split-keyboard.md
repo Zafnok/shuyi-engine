@@ -1,11 +1,12 @@
 ---
 id: "2406"
-title: "Parked: Input seats for local multiplayer: devices per player, join and leave, a split keyboard, keymaps and Harness scripts per seat, and controls checked per player count"
+title: "Input seats for local multiplayer: devices per player, join and leave, a split keyboard, keymaps and Harness scripts per seat, and controls checked per player count"
 type: feature
 milestone: "Engine: real time"
+tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: xhigh
-status: blocked
+status: todo
 blocked_by: ["2010", "2013", "2412", "2082", "2083", "2085"]
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 2406 — Input seats for local multiplayer
 
-> **Parked** (Nick, 2026-10-20: "unless these real-time work tickets overlap with visions of shuyi they should be parked until visions of shuyi is complete"): this is real-time work, so it waits until Visions of Shuyi launches, unless the game needs it first (its ticket 0053, which picks the multiplayer modes after the single-player launch, chooses hotseat played over Steam Remote Play Together, or co-op skirmishes, and wants each player's pad to act only for that player; hotseat with one shared pad works today and needs nothing here). Nobody starts it until Nick unparks it. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): split screen moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 
@@ -88,7 +89,8 @@ What is planned:
   1120), which 2362 already points at.
 - 1144 leaves Remote Play Together out as needing no code. That holds
   only while every pad drives one player (an edit to 1144 says so).
-- 2402: the in-house pads crate keeps "a stable id while plugged in".
+- 2402: SDL3's source (ADR-0147) keeps an id stable while the pad stays
+  plugged in, and gives a pad plugged back a new one.
 
 Turn-based hotseat already works: one shared input, and `TurnRules`
 sides (ADR-0006: Nick's first reaction was "hotseat yes"). It stays the
@@ -280,9 +282,10 @@ online)?
     and `Script::check` refuse `x:South` and `9:South` before the game
     starts, not with a panic. The usage text in `frame_png.rs` and
     `contract/run.rs` shows it. `Step::Pad`'s doc comment names the
-    prefix, which changes the schemas' text: raise `contract::VERSION`,
-    regenerate `crates/cli/schemas/` and add the version's line to
-    `versions.json` (ADR-0022 §5). The fake session
+    prefix, which changes the schemas' text: regenerate
+    `crates/cli/schemas/` and add their line to `versions.json`. A
+    reworded description breaks no client, so `contract::VERSION`
+    stays (ADR-0150). The fake session
     (`crates/cli/src/contract/fake.rs`) and whatever else plays a
     `Script` (1133's session `step`) get the prefix with no
     change of their own.
@@ -369,8 +372,8 @@ online)?
   and camera feel per view (2362);
 - online play (1140–1147): Remote Play Together needs nothing beyond
   this;
-- our own pad code and its stable ids (2402, parked): gilrs and the
-  browser give stable ids today;
+- the SDL3 pad source and its ids (2402, parked): gilrs and the browser
+  give stable ids today, and SDL3 does too while a pad stays plugged in;
 - a second physical screen (3023): a surface is not a seat;
 - each seat's own hold or toggle and timings: every seat plays with
   the current profile's (2404, the clause above), as with its bindings;
@@ -431,7 +434,7 @@ online)?
       from seat 1).
 - [ ] `frame-png --pad "1:South"` works; `--pad "x:South"` and
       `--pad "9:South"` are errors before the game starts; the schema
-      test passes with the new contract version's line.
+      test passes with the schemas' new line in `versions.json`.
 - [ ] A keymap file whose `split_keyboard` names an unknown layout, the
       same layout twice, or two layouts sharing a chord fails with one
       error each; a baked keymap with the field equals its source.

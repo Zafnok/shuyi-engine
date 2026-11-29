@@ -1,11 +1,12 @@
 ---
 id: "3109"
-title: "Parked: Examples: a top-down 3D yard, and the town-and-battle example drawn in HD-2D with unchanged rules; the top-down-3d and hd-2d templates and their guides"
+title: "Examples: a top-down 3D yard, and the town-and-battle example drawn in HD-2D with unchanged rules; the top-down-3d and hd-2d templates and their guides"
 type: feature
-milestone: "Parked: 3D"
+milestone: "Engine: 3D"
+tier: 2
 model: sonnet-5 / gpt-6.1-terra
 effort: high
-status: blocked
+status: todo
 blocked_by: ["3106", "3107", "1125", "1129", "2004"]
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 3109 — Examples and templates: top-down 3D and HD-2D
 
-> **Parked** (Nick, 2026-10-17: "I want to expand on this and add true 3D support (all kinds, first person, third, top down with 3D models), and HD-2D"): after the engine reaches parity with the game (the MVP in `docs/ROADMAP.md`) and after the 2D work already planned (`docs/decisions.md`, 2026-10-17). Nobody starts it until Nick unparks it. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): 3D moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 
@@ -40,7 +41,7 @@ town-and-battle example), 1129 (`shuyi new` and `templates/`) and 2004
 new`. If 3108 is done, add the two templates to its menu and to its
 tests; if not, nothing to do (3108 lists them when it lands).
 
-**From 2501 (done), and either order with 2502** (the wizard,
+**From 2501 and 2502 (done)** (the wizard,
 [ADR-0013](../../docs/adr/0013-starting-a-game-a-wizard-over-the-catalog-and-templates-made-of-parts.md)):
 - write the two templates as parts of the built-in template
   (`templates/shuyi-default`, `docs/templates.md`), not as folders:
@@ -48,12 +49,12 @@ tests; if not, nothing to do (3108 lists them when it lands).
   that applies when the *World drawing* answer `diorama` is picked over
   a grid, top-down or isometric stage. Keep `top-down-3d` and `hd-2d`
   as short names;
-- if 2502 is done, there is no menu: the wizard's perspective and
-  *World drawing* questions offer them. If 2502 isn't done, the menu
-  lists the short names (the paragraph above), and 2502 replaces it
-  (its clause says so).
+- there is no menu: the wizard's perspective question offers
+  `top-down-3d`, and its *World drawing* question (asked once one of
+  its answers other than `flat` is ready or planned) offers `diorama`
+  (HD-2D).
 
-Either way, set both answers in `docs/modules.ron` to ready.
+Set both answers in `docs/modules.ron` to ready.
 
 Copy nothing from Square Enix's games (`docs/decisions.md`,
 2026-10-17): no names, art or assets.

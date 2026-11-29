@@ -29,7 +29,7 @@ use std::time::{Duration, Instant};
 
 use serde_norway::Value;
 
-use crate::{exercises, tries};
+use crate::{exercises, tries, tutorial_steps};
 
 /// Which of CI's filters a gate's job runs under: the output of
 /// `changes.yml` its `if:` reads, or none. The output is named, not a
@@ -159,12 +159,24 @@ impl Gate {
 pub const NOT_GATES: &[&str] = &["changes", "api-label", "ci-result"];
 
 /// Whether a changed path can make a tutorial step's lock stale: a
-/// manifest or lock of the engine's crates, the root's, or the steps.
+/// manifest or lock of the engine's crates, the root's, or the steps and
+/// their source (their locks are kept there).
 fn touches_tutorial_locks(path: &str) -> bool {
     let file = path.rsplit('/').next().unwrap_or(path);
     let manifest = file == "Cargo.toml" || file == "Cargo.lock";
     (manifest && (path.starts_with("crates/") || !path.contains('/')))
         || path.starts_with("site/tutorial/")
+        || under(path, tutorial_steps::SOURCE)
+}
+
+/// Whether a changed path can change what `cargo xtask tutorial-steps
+/// --check` finds (ticket 2858): a step's folder, its source (the patches
+/// and the locks), or the tool.
+fn touches_tutorial_steps(path: &str) -> bool {
+    [tutorial_steps::STEPS, tutorial_steps::SOURCE]
+        .iter()
+        .any(|dir| under(path, dir))
+        || xtask_module(path, &["tutorial_steps"])
 }
 
 /// What [`builds_a_game`] looks for, in words, for the summary's reasons.
@@ -289,8 +301,29 @@ pub const GATES: &[Gate] = &[
     gate("engine lint", "test", CODE)
         .fast(Fast::IfChanged(".rs"))
         .steps(&["cargo run -q -p shuyi-cli --locked -- lint"]),
+    // The template's, the examples', the snippets' and the skills' imports
+    // through the preludes (ADR-0161).
+    gate("imports", "layers", CODE)
+        .fast(Fast::Yes)
+        .steps(&["cargo xtask check-imports"]),
     gate("skill loaders", "tickets", Filter::Always)
         .steps(&["pwsh -File scripts/sync-agent-skills.ps1 -Check"]),
+    // The book's project's steps as their source makes them (ticket 2858,
+    // ADR-0168): a few seconds of `git apply`.
+    gate("tutorial steps", "tickets", Filter::Always)
+        .fast(Fast::Yes)
+        .local(Local::When(
+            "nothing changed under site/tutorial/ or site/tutorial-steps/, nor the tool (xtask's tutorial_steps)",
+            touches_tutorial_steps,
+        ))
+        .hint(
+            "record a step's edit: cargo xtask tutorial-steps --record NN, or make the steps from the source again: --write (the run-gates skill, \"The tutorial's steps\")",
+        )
+        .steps(&["cargo xtask tutorial-steps --check"]),
+    // A crate's copy of the workspace's lints (ticket 3261).
+    gate("lint copy", "layers", CODE)
+        .fast(Fast::Yes)
+        .steps(&["cargo xtask lint-copy"]),
     gate("tickets' checks", "tickets", Filter::Always).steps(&[
         "cargo xtask check-links",
         "cargo xtask changelog >null",
@@ -300,23 +333,30 @@ pub const GATES: &[Gate] = &[
         "cargo xtask check-docs",
         "cargo xtask check-paths",
         "cargo xtask check-merges",
+        "cargo xtask docs-rules",
     ]),
-    gate("layers", "layers", CODE).steps(&["cargo xtask check-layers"]),
+    // `check-publish --index` needs the network: CI's `layers` job runs it.
+    gate("layers", "layers", CODE).steps(&["cargo xtask check-layers", "cargo xtask check-publish"]),
     // CI runs it on every pull request; it reads the site, the problem
-    // codes, Hello, Grid's files and the tickets (the feature cards).
-    // As CI: the codes' pages and the playground's files are written
-    // before `zola check` reads them.
+    // codes, the examples (Hello, Grid's files, each one's preview.png and
+    // shots/), the tickets (the feature cards) and the guides (the book's,
+    // copied by `site-data`).
+    // As CI: the codes' pages, the playground's files, the previews and the
+    // shots are written before `zola check` reads them (ticket 3540).
     gate("site", "site", Filter::Always)
         .local(Local::Under(&[
             "site/",
             "crates/cli/errors/",
-            "examples/hello-grid/",
+            "examples/",
             "tickets/",
+            "docs/guides/",
         ]))
         .steps(&[
             "bash site/errors.sh",
             "cargo xtask site-data --site site",
             "bash site/copy-playground.sh",
+            "bash site/copy-previews.sh",
+            "bash site/copy-shots.sh",
             "site: zola check --skip-external-links",
             "cargo xtask check-book",
             "bash site/check-build.sh",
@@ -326,11 +366,11 @@ pub const GATES: &[Gate] = &[
     // would have to change (ticket 2073).
     gate("tutorial locks", "tutorial", CODE)
         .local(Local::When(
-            "nothing changed: no Cargo.toml or Cargo.lock under crates/, no root Cargo.toml or Cargo.lock, nothing under site/tutorial/",
+            "nothing changed: no Cargo.toml or Cargo.lock under crates/, no root Cargo.toml or Cargo.lock, nothing under site/tutorial/ or site/tutorial-steps/",
             touches_tutorial_locks,
         ))
         .hint(
-            "refresh the locks: for step in site/tutorial/*/; do (cd \"$step\" && cargo metadata --format-version 1 > /dev/null); done (the run-gates skill, \"The tutorial's steps\")",
+            "refresh the locks: for step in site/tutorial/*/; do (cd \"$step\" && cargo metadata --format-version 1 > /dev/null); done; cargo xtask tutorial-steps --locks (the run-gates skill, \"The tutorial's steps\")",
         )
         .steps(&[
         "site/tutorial/01-new: cargo metadata --locked --format-version 1 >null",
@@ -347,8 +387,10 @@ pub const GATES: &[Gate] = &[
     gate("clippy", "clippy", CODE).steps(&[
         "cargo clippy --workspace --all-targets --features shuyi-app/capture,hello-grid/capture --locked -- -D warnings",
     ]),
-    gate("docs", "docs", CODE)
-        .steps(&["RUSTDOCFLAGS=\"-D warnings\" cargo doc --workspace --no-deps --locked"]),
+    gate("docs", "docs", CODE).steps(&[
+        "RUSTDOCFLAGS=\"-D warnings\" cargo doc --workspace --no-deps --locked",
+        "cargo xtask check-doc-examples",
+    ]),
     gate("deny", "deny", CODE).steps(&["cargo deny check"]),
     // `cargo-machete` itself: started by cargo under `cargo xtask`, it
     // reads its subcommand's name as a folder to check.
@@ -361,7 +403,8 @@ pub const GATES: &[Gate] = &[
     gate("no-std", "no-std", CODE).steps(&[
         "cargo build -p shuyi-core -p shuyi-ui -p shuyi-platform -p shuyi-alloc-count --no-default-features --target thumbv7em-none-eabihf --locked",
         "cargo build -p shuyi-assets --no-default-features --target thumbv7em-none-eabihf --locked",
-        "cargo build -p shuyi-ui --no-default-features --features raster --target thumbv7em-none-eabihf --locked",
+        "cargo build -p shuyi-assets --no-default-features --features sfx,corners,parts --target thumbv7em-none-eabihf --locked",
+        "cargo build -p shuyi-ui --no-default-features --features raster,parts --target thumbv7em-none-eabihf --locked",
         "cargo build -p shuyi-platform --no-default-features --features capture --target thumbv7em-none-eabihf --locked",
         "RUSTFLAGS=\"--cfg shuyi_playdate_sdk\" cargo build -p shuyi-playdate --target thumbv7em-none-eabihf --locked",
         "cargo build -p hello-grid --lib --no-default-features --features playdate --target thumbv7em-none-eabihf --locked",
@@ -375,9 +418,11 @@ pub const GATES: &[Gate] = &[
     ]),
     gate("wasm", "wasm", CODE).steps(&[
         "examples/hello-grid: cargo shuyi check --target all",
+        "examples/snake: cargo shuyi check --target all",
         "cargo clippy --target wasm32-unknown-unknown -p shuyi-app --features capture --lib --examples --locked -- -D warnings",
         "cargo clippy --target wasm32-unknown-unknown -p shuyi-script --lib --locked -- -D warnings",
         "examples/hello-grid: cargo shuyi web --release",
+        "examples/snake: cargo shuyi web --release",
     ]),
     // The demo games are made fresh each run and never edited, so their
     // one target folder keeps no incremental cache: half its disk, and no
@@ -417,6 +462,8 @@ pub const GATES: &[Gate] = &[
     // local run holds the crates' count alone.
     gate("compile-times (crates)", "compile-times", CODE)
         .steps(&["cargo xtask compile-times --budget tools/compile-budget.ron --count-only"]),
+    gate("compile-messages", "compile-messages", CODE)
+        .steps(&["cargo xtask compile-messages"]),
     gate("skill examples", "skills", CODE)
         .local(Local::When(
             concat!(
@@ -455,6 +502,9 @@ pub const GATES: &[Gate] = &[
         .ci_only("the tests on wasm32 under wasmtime; natively, `test` runs the golden tables"),
     gate("export", "export", CODE)
         .ci_only("exports on each OS's runner and the Steam runtime"),
+    gate("eval", "eval", CODE).ci_only(
+        "grades the eval's references in the Steam runtime's image, where `Export(\"linux\")` builds; `cargo xtask eval-reference <id>` grades one here",
+    ),
     gate("render", "render", CODE).ci_only("needs Xvfb and Mesa"),
     gate("web-render", "web-render", CODE)
         .ci_only("needs headless Chromium and Playwright"),
@@ -463,6 +513,7 @@ pub const GATES: &[Gate] = &[
         .ci_only("cargo llvm-cov and the SonarCloud scan"),
     gate("zizmor", "zizmor", CODE).ci_only("the zizmor action audits the workflows"),
     gate("api", "api", CRATES).ci_only("needs a nightly and two tools"),
+    gate("docs.rs", "docs-rs", CODE).ci_only("needs a nightly"),
     gate("sound parity", "sound-parity", Filter::Output("sound")).ci_only(
         "records the backend's output from PulseAudio, Chromium and a Windows runner",
     ),
@@ -496,6 +547,30 @@ impl Options {
             }
         }
         Some(options)
+    }
+}
+
+/// What a run of the gates does about the trim of the idle worktrees at
+/// its end ([`crate::trim`]), before `CI` and `SHUYI_NO_TRIM` are read.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TrimAfter {
+    /// No trim: `--list`, or a gate failed.
+    No,
+    /// A full run: the trim, waited for.
+    Now,
+    /// `--fast` (the pre-push hook's): started in the background at most
+    /// once a day, never waited for (ticket 3545, ADR-0167).
+    Daily,
+}
+
+/// What a run with `options` does about the trim, `failed` or not.
+pub fn trim_after(options: &Options, failed: bool) -> TrimAfter {
+    if options.list || failed {
+        TrimAfter::No
+    } else if options.fast {
+        TrimAfter::Daily
+    } else {
+        TrimAfter::Now
     }
 }
 
@@ -904,10 +979,12 @@ pub fn run(root: &Path, options: &Options) -> Result<(String, bool), String> {
             failed = matches!(ran, Outcome::Failed(..));
             *outcome = Some(ran);
         }
-        // A passing full run frees the disk of the idle worktrees' builds
-        // (ticket 2076); this one's own target/ is never touched.
-        if !options.fast && !failed {
-            crate::trim::after_gates(root);
+        // A passing run frees the disk of the idle worktrees' builds
+        // (tickets 2076 and 3545); this one's own target/ is never touched.
+        match trim_after(options, failed) {
+            TrimAfter::Now => crate::trim::after_gates(root),
+            TrimAfter::Daily => crate::trim::after_fast_gates(root),
+            TrimAfter::No => {}
         }
     }
     let short_base = merge_base.get(..12).unwrap_or(&merge_base);
@@ -1041,6 +1118,23 @@ mod tests {
         (classify(&script, &paths).unwrap(), paths)
     }
 
+    /// A passing run trims, `--fast` once a day in the background; `--list`
+    /// and a failure never do (tickets 2076 and 3545).
+    #[test]
+    fn a_passing_run_trims_and_a_list_never_does() {
+        let options = |fast, list| Options {
+            base: None,
+            fast,
+            list,
+        };
+        assert_eq!(trim_after(&options(false, false), false), TrimAfter::Now);
+        assert_eq!(trim_after(&options(true, false), false), TrimAfter::Daily);
+        assert_eq!(trim_after(&options(false, true), false), TrimAfter::No);
+        assert_eq!(trim_after(&options(true, true), false), TrimAfter::No);
+        assert_eq!(trim_after(&options(false, false), true), TrimAfter::No);
+        assert_eq!(trim_after(&options(true, false), true), TrimAfter::No);
+    }
+
     /// The gates that would run for `paths`, by name.
     fn running(paths: &[&str], fast: bool) -> Vec<&'static str> {
         let (outputs, paths) = outputs_for(paths);
@@ -1049,6 +1143,51 @@ mod tests {
             .filter(|g| plan(g, &outputs, &paths, fast) == Plan::Run)
             .map(|g| g.name)
             .collect()
+    }
+
+    /// Every `site/copy-*.sh` script runs in the site gate before `zola
+    /// check`, which fails on a page whose copied file is missing (ticket
+    /// 3540).
+    #[test]
+    fn the_site_gate_runs_every_copy_script_before_zola_check() {
+        let site = GATES.iter().find(|g| g.name == "site").unwrap();
+        let check = site
+            .steps
+            .iter()
+            .position(|s| s.contains("zola check"))
+            .expect("the site gate runs zola check");
+        let before = &site.steps[..check];
+        let mut scripts: Vec<String> = std::fs::read_dir(repo().join("site"))
+            .unwrap()
+            .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+            .filter(|n| {
+                n.starts_with("copy-")
+                    && Path::new(n)
+                        .extension()
+                        .is_some_and(|ext| ext.eq_ignore_ascii_case("sh"))
+            })
+            .collect();
+        scripts.sort();
+        assert!(scripts.len() >= 3, "too few copy scripts: {scripts:?}");
+        for script in scripts {
+            let step = format!("bash site/{script}");
+            assert!(
+                before.contains(&step.as_str()),
+                "{step} missing before zola check"
+            );
+        }
+    }
+
+    /// A change to any example's preview or shots runs the site gate,
+    /// whose copies read them (ticket 3540).
+    #[test]
+    fn an_examples_pictures_run_the_site_gate() {
+        for path in [
+            "examples/snake/preview.png",
+            "examples/snake/shots/stage.png",
+        ] {
+            assert!(running(&[path], false).contains(&"site"), "{path}");
+        }
     }
 
     #[test]
@@ -1409,13 +1548,31 @@ mod tests {
     fn fast_runs_the_quick_gates_and_the_lint_only_on_rust() {
         assert_eq!(
             running(&["crates/core/src/lib.rs"], true),
-            ["fmt", "typos", "ticket-lint", "engine lint"]
+            [
+                "fmt",
+                "typos",
+                "ticket-lint",
+                "engine lint",
+                "imports",
+                "lint copy"
+            ]
         );
         assert_eq!(
             running(&["crates/core/Cargo.toml"], true),
-            ["fmt", "typos", "ticket-lint"]
+            ["fmt", "typos", "ticket-lint", "imports", "lint copy"]
         );
         assert_eq!(running(&["docs/x.md"], true), ["typos", "ticket-lint"]);
+    }
+
+    /// The fast set (the pre-push hook's) checks the imports of the code a
+    /// game learns from, and of the list (ticket 3438).
+    #[test]
+    fn the_fast_set_runs_check_imports() {
+        let imports = GATES.iter().find(|g| g.name == "imports").unwrap();
+        assert_eq!(imports.steps, ["cargo xtask check-imports"]);
+        for path in ["examples/hello-grid/src/lib.rs", "tools/imports.ron"] {
+            assert!(running(&[path], true).contains(&"imports"), "{path}");
+        }
     }
 
     #[test]
@@ -1620,7 +1777,7 @@ done
             text.ends_with(
                 "|
 
-CI only (`cargo xtask gates --list` gives each reason): skill loaders, tickets' checks.
+CI only (`cargo xtask gates --list` gives each reason): imports, skill loaders.
 "
             ),
             "{text}"
@@ -1635,7 +1792,7 @@ CI only (`cargo xtask gates --list` gives each reason): skill loaders, tickets' 
         );
         assert!(listed.contains("(`cargo xtask gates --list`)"), "{listed}");
         assert!(
-            listed.contains("| skill loaders | `tickets` | CI only: needs Xvfb |"),
+            listed.contains("| imports | `layers` | CI only: needs Xvfb |"),
             "{listed}"
         );
         assert!(listed.contains("CI only: needs Chromium"), "{listed}");

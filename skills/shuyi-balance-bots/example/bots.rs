@@ -4,13 +4,13 @@
 //! not a screen: `shuyi.ron`'s `check_text` skips this file.
 
 use rules::{Command, Event, Feature, Outcome, Player, Stage};
-use shuyi::assets::grid_map::GridMap;
-use shuyi::core::bots::playtest::{Check, Entrant, Measure, Measures, play_try};
-use shuyi::core::{
+use shuyi::core::prelude::{
     Bot, Determinize, Horizon, Pos, RandomBot, Report, Rollout, RolloutSettings, TerrainId,
     TurnRules, Unordered,
 };
-use shuyi_cli::PlaytestPlan;
+use shuyi::prelude::grid::GridMap;
+use shuyi::prelude::test::{Check, Entrant, Measure, Measures, play_try};
+use shuyi_cli::prelude::PlaytestPlan;
 
 /// How a try is measured: `won` (1 if your piece reached the goal, else
 /// 0) and `turns` (the turn it stopped on).
@@ -41,7 +41,10 @@ fn score(_: &Stage, end: &Stage, _: Player) -> i32 {
 
 /// How the rollout bot thinks: its first 4 commands, each played out on
 /// 8 copies for 6 turns, at most 30 commands a copy, always the best.
-pub const ROLLOUT: RolloutSettings = RolloutSettings::new(4, 8, Horizon::Turns(6), 30, 0);
+pub const ROLLOUT: RolloutSettings = RolloutSettings::new(Horizon::Turns(6))
+    .with_candidates(4)
+    .with_samples(8)
+    .with_commands(30);
 
 /// A named bot for your piece: an entrant of the playtest.
 #[derive(Debug, Clone, Copy)]

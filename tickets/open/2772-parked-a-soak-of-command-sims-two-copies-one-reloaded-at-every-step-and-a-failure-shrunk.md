@@ -1,11 +1,12 @@
 ---
 id: "2772"
-title: "Parked: A soak of command sims: a CommandSim stepped as two copies, one saved and reloaded at every step, and a failure shrunk to a short record"
+title: "A soak of command sims: a CommandSim stepped as two copies, one saved and reloaded at every step, and a failure shrunk to a short record"
 type: feature
 milestone: "Engine: real-time strategy"
+tier: 2
 model: sonnet-5 / gpt-6.1-terra
 effort: high
-status: blocked
+status: todo
 blocked_by: ["2706", "2527"]
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 2772 — A soak of command sims: reloaded every step, a failure shrunk
 
-> **Parked** (Nick, 2026-10-18: "make tickets parked for after visions of shuyi launches for all of these"): a follow-up of parked work is parked, and this one follows 2706. It waits until after Visions of Shuyi launches, which is later than the MVP in `docs/ROADMAP.md`. Nobody starts it until Nick unparks it. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): genre packs moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 

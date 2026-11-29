@@ -4,7 +4,8 @@
 //! - a Markdown twin of every Learn page (`site/content/learn/`, drafts
 //!   aside) at its URL with `index.md` on the end: its title, a `Source:`
 //!   line, then its text with each `snippet` shortcode replaced by the code
-//!   it shows and its links made absolute;
+//!   it shows, each `try_it` and `shot` by its pictures as images,
+//!   `engine_terms` by appendix A's table, and its links made absolute;
 //! - `llms.txt`: `site/llms-header.md`, the version and the commit, then the
 //!   links, a list per Learn section, the contract, the API docs, the
 //!   released versions' copies and the optional reading;
@@ -25,7 +26,7 @@ use std::process::Command;
 
 use pulldown_cmark::{Event, LinkType, Options as Extensions, Parser, Tag, TagEnd};
 
-use crate::{book, tries};
+use crate::{api_text, book, tries};
 
 #[cfg(test)]
 mod tests;
@@ -312,15 +313,20 @@ fn write_site(root: &Path, public: &Path, written: &Written, out: &mut Outcome) 
         released: &released(public),
     });
     out.errors.extend(write(&public.join("llms.txt"), &llms));
-    let api_built = public.join("api").is_dir();
-    if !api_built {
+    // pages.yml puts cargo doc's in api/, and the change feed in changes/
+    // (ticket 3455).
+    let unbuilt: Vec<&str> = ["api/", "changes/"]
+        .into_iter()
+        .filter(|dir| !public.join(dir).is_dir())
+        .collect();
+    for dir in &unbuilt {
         out.notes.push(format!(
-            "llms.txt: the API links weren't checked, since {} has no api/ (pages.yml puts cargo doc's there)",
+            "llms.txt: the links into {dir} weren't checked, since {} has no {dir} (pages.yml writes it)",
             public.display()
         ));
     }
     out.errors
-        .extend(check_links(&llms, facts, root, public, api_built));
+        .extend(check_links(&llms, facts, root, public, &unbuilt));
 }
 
 /// What `llms.txt` and `llms-full.txt` say they document.
@@ -867,11 +873,14 @@ fn expand(shown: &str, body: &str, first_line: usize, snippets: &Path) -> (Strin
             }
             Some(Ok(call)) => {
                 at = open + 2 + call.len;
-                if opener == "{{" && matches!(call.name, "snippet" | "try_it") {
-                    let expanded = if call.name == "snippet" {
-                        snippet(call.args, snippets)
-                    } else {
-                        try_it(call.args, snippets)
+                if opener == "{{"
+                    && matches!(call.name, "snippet" | "try_it" | "shot" | "engine_terms")
+                {
+                    let expanded = match call.name {
+                        "snippet" => snippet(call.args, snippets),
+                        "try_it" => try_it(call.args, snippets),
+                        "engine_terms" => engine_terms(call.args, snippets),
+                        _ => shot(call.args, snippets),
                     };
                     match expanded {
                         Ok(code) => out.push_str(&code),
@@ -1013,6 +1022,23 @@ fn snippet(args: &str, snippets: &Path) -> Result<String, String> {
     Ok(format!("```{language}\n{}\n```", lines.join("\n")))
 }
 
+/// The `engine_terms` shortcode (`site/templates/shortcodes/engine_terms.md`,
+/// ticket 3413): appendix A's table, from `site/data/engine-terms.toml`
+/// beside `site/snippets`. It takes no argument.
+fn engine_terms(args: &str, snippets: &Path) -> Result<String, String> {
+    if !args.trim().is_empty() {
+        return Err(format!(
+            "engine_terms: it takes no argument, and was given `{args}`"
+        ));
+    }
+    let path = snippets.with_file_name("data").join("engine-terms.toml");
+    let text =
+        fs::read_to_string(&path).map_err(|e| format!("engine_terms: {}: {e}", api_text::TERMS))?;
+    Ok(api_text::table(&api_text::read_terms(&text)?)
+        .trim_end()
+        .to_owned())
+}
+
 /// The `try_it` shortcode (`site/templates/shortcodes/try_it.md`, ticket
 /// 2818): the try `name` of `site/tutorial/tries.toml`, each edit as a diff
 /// and each picture as an image, from `site/static/tutorial-tries/<name>/`,
@@ -1059,6 +1085,45 @@ fn try_it(args: &str, snippets: &Path) -> Result<String, String> {
         out.push_str(TRY_RUST);
     }
     Ok(out.trim_end().to_owned())
+}
+
+/// The `shot` shortcode (`site/templates/shortcodes/shot.html`, ticket
+/// 2813): shot `name` of `example` as an image with its `alt`, from
+/// `site/static/shots/<example>/<name>.png`, which must be there (as the
+/// build has it), and its `caption`, if any, a line in italics under it.
+fn shot(args: &str, snippets: &Path) -> Result<String, String> {
+    let (mut example, mut name, mut alt, mut caption) = (None, None, None, None);
+    for (key, value) in arguments(args).map_err(|e| format!("shot: {e}"))? {
+        match key {
+            "example" => example = Some(value),
+            "name" => name = Some(value),
+            "alt" => alt = Some(value),
+            "caption" => caption = Some(value),
+            _ => {
+                return Err(format!(
+                    "shot: no argument `{key}` (it takes `example`, `name`, `alt` and `caption`)"
+                ));
+            }
+        }
+    }
+    let example = example.ok_or("shot: no `example`")?;
+    let name = name.ok_or("shot: no `name`")?;
+    let alt = alt
+        .filter(|alt| !alt.is_empty())
+        .ok_or_else(|| format!("shot: `{example}/{name}` has no `alt`"))?;
+    let path = format!("shots/{example}/{name}.png");
+    let site = snippets.parent().unwrap_or(snippets);
+    if !site.join("static").join(&path).is_file() {
+        return Err(format!(
+            "shot: site/static/{path} isn't there: run `bash site/copy-shots.sh`, and `cargo shuyi \
+             frame-png --shot {name}` in examples/{example}/ if it has no shots/{name}.png"
+        ));
+    }
+    let mut out = format!("![{alt}](/{path})");
+    if let Some(caption) = caption.filter(|caption| !caption.is_empty()) {
+        let _ = write!(out, "\n\n*{caption}*");
+    }
+    Ok(out)
 }
 
 /// What a try of the Rust code says under its pictures, as the shortcode
@@ -1496,12 +1561,22 @@ fn llms_txt(listing: &Listing) -> String {
          on a game, each with a typed input and a typed answer, on the command line or over MCP\n\
          - [Its schemas, version {version}]({base}contract/schemas/v{version}/index.md): the JSON \
          Schema of each operation's input and answer\n\
-         \n## API\n\n"
+         \n## Changes\n\n\
+         - [The change feed]({base}changes/index.md): what a game sees change, as it lands on \
+         `main`, newest first: each signature changed, removed or added, each `Breaking:` and \
+         `Behaviour:` line, and how a game's code moves over a break; search it for your \
+         `Cargo.lock`'s engine commit\n\
+         - [The same as JSON]({base}changes/changes.json): every entry, with each commit and field\n\
+         \n## API\n\n\
+         Each crate's API is rustdoc's HTML, and its items as text: a line each, its signature, \
+         its first doc sentence and the names other engines use for it (its doc aliases), to read \
+         or search whole.\n\n"
     );
     for krate in listing.crates {
         let _ = writeln!(
             out,
-            "- [`{0}`]({base}api/{0}/index.html): rustdoc's HTML. {1}",
+            "- [`{0}`]({base}api/{0}/index.html): rustdoc's HTML, and [its items as \
+             text]({base}api/{0}.txt). {1}",
             krate.lib, krate.description
         );
     }
@@ -1525,14 +1600,14 @@ fn llms_txt(listing: &Listing) -> String {
 }
 
 /// Every link of `llms` that names no file: one to the site, in `public`
-/// (one to the API docs only when `api_built`), and one to the repository
+/// (but one into a folder of `unbuilt`), and one to the repository
 /// at the commit, in the checkout at `root`.
 fn check_links(
     llms: &str,
     facts: &Facts,
     root: &Path,
     public: &Path,
-    api_built: bool,
+    unbuilt: &[&str],
 ) -> Vec<String> {
     let at_commit = [
         raw_url(facts),
@@ -1551,7 +1626,8 @@ fn check_links(
             if path.is_empty() || path.ends_with('/') {
                 path.push_str("index.html");
             }
-            if (api_built || !path.starts_with("api/")) && !public.join(&path).is_file() {
+            let unchecked = unbuilt.iter().any(|dir| path.starts_with(dir));
+            if !unchecked && !public.join(&path).is_file() {
                 errors.push(format!(
                     "llms.txt:{line}: {dest_url} names no file in {}",
                     public.display()

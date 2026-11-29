@@ -44,8 +44,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::made::{Made, Mismatch};
 
-/// The most seats a [`TickInput`] holds: four players at one machine.
-pub const MAX_SEATS: usize = 4;
+/// The most seats a [`TickInput`] holds: eight riders in a room, a couch
+/// of four, or a room of humans and bots online.
+pub const MAX_SEATS: usize = 8;
 
 /// An action, by its place in the game's list of actions (`ActionSet::ALL`
 /// in `shuyi-assets`): 0 is the first. The core names no game's actions,
@@ -118,14 +119,32 @@ impl SeatInput {
 
 /// What one step of a [`TickSim`] is given: one [`SeatInput`] per seat,
 /// indexed by seat number from 0, at most [`MAX_SEATS`]. A game with one
-/// player has seat 0 alone.
+/// player has seat 0 alone. Its text (in a [`TickRecord`]) with more seats
+/// than that is refused, naming the limit; its byte form, for a wire, is
+/// [`TickInput::encode`]'s.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 // It may grow (ADR-0039): built with `new` or `one`.
 #[non_exhaustive]
 pub struct TickInput {
     /// Each seat's input, by seat number.
+    #[serde(deserialize_with = "at_most_max_seats")]
     pub seats: Vec<SeatInput>,
+}
+
+/// Reads a step's seats, refusing more than [`MAX_SEATS`].
+fn at_most_max_seats<'de, D>(deserializer: D) -> Result<Vec<SeatInput>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let seats = Vec::<SeatInput>::deserialize(deserializer)?;
+    if seats.len() > MAX_SEATS {
+        return Err(serde::de::Error::custom(format_args!(
+            "a step holds {} seats; at most {MAX_SEATS}",
+            seats.len()
+        )));
+    }
+    Ok(seats)
 }
 
 impl TickInput {
@@ -164,9 +183,9 @@ impl TickInput {
     }
 }
 
-/// A game's rules that step in time: 60 fixed steps a second
-/// ([`STEPS_PER_SECOND`](crate::STEPS_PER_SECOND)), each given the players'
-/// input for it.
+/// A fixed update, or physics process: a game's rules that step in time,
+/// 60 fixed steps a second ([`STEPS_PER_SECOND`](crate::STEPS_PER_SECOND)),
+/// each given the players' input for it.
 ///
 /// # Contract
 ///
@@ -184,6 +203,59 @@ impl TickInput {
 /// - [`hash`](Self::hash) changes when the state does and is the same on
 ///   every platform: most simply `state_hash(self)`'s
 ///   ([`state_hash`](crate::state_hash)).
+///
+/// # Example
+///
+/// A counter that adds one each step its first action is pressed, stepped
+/// with inputs as they are recorded ([`TickRecord`]), then [`replay`]ed from
+/// the record's seed to the same hash at every step:
+///
+/// ```
+/// use shuyi_core::tick::{ActionId, SeatInput, TickInput, TickRecord, TickSim, replay};
+/// use shuyi_core::{ContentHash, Made};
+///
+/// /// The rules' state: the presses counted.
+/// struct Counter(u32);
+///
+/// /// The first action of the game's list (`ActionSet::ALL`).
+/// const ADD: ActionId = ActionId(0);
+///
+/// impl TickSim for Counter {
+///     /// The new count.
+///     type Event = u32;
+///
+///     fn step(&mut self, input: &TickInput) -> Vec<u32> {
+///         if input.is_pressed(0, ADD) {
+///             self.0 += 1;
+///             vec![self.0]
+///         } else {
+///             Vec::new()
+///         }
+///     }
+///
+///     fn hash(&self) -> u64 {
+///         u64::from(self.0)
+///     }
+/// }
+///
+/// let made = Made::new("counter 0.1.0", ContentHash::default());
+/// let mut record = TickRecord::new(made.clone(), 7);
+/// let mut sim = Counter(0);
+/// let press = TickInput::one(SeatInput::new(vec![ADD], vec![ADD], vec![]));
+/// let mut hashes = Vec::new();
+/// for input in [press.clone(), TickInput::default(), press] {
+///     sim.step(&input);
+///     hashes.push(sim.hash());
+///     record.push(input);
+/// }
+/// assert_eq!(sim.0, 2);
+///
+/// // The same seed and inputs step the same: a replay finds no change.
+/// let mut again = Counter(0);
+/// assert_eq!(replay(&mut again, &record, &made), Ok(hashes));
+/// ```
+#[doc(alias = "physics_process")]
+#[doc(alias = "FixedUpdate")]
 pub trait TickSim {
     /// What happened in a step.
     type Event;
@@ -320,6 +392,10 @@ pub fn replay<S: TickSim>(
         })
         .collect())
 }
+
+mod bytes;
+
+pub use bytes::TooManyActions;
 
 #[cfg(test)]
 mod tests;

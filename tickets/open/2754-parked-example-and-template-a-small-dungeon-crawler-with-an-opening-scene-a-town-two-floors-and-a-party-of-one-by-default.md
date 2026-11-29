@@ -1,11 +1,12 @@
 ---
 id: "2754"
-title: "Parked: Example and template: a small dungeon crawler with an opening scene, a town, two floors, and a party of one by default"
+title: "Example and template: a small dungeon crawler with an opening scene, a town, two floors, and a party of one by default"
 type: feature
 milestone: "Engine: dungeon crawlers"
+tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: xhigh
-status: blocked
+status: todo
 blocked_by: ["2743", "2744", "2747", "2749", "2750", "2751", "2752", "2501", "2511", "2004"]
 nick_input: sign-off
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 2754 — Example and template: a small dungeon crawler
 
-> **Parked** (Nick, 2026-10-22: "if we can have tickets to add support for this type of game too"): like the other kinds of game, this waits until after Visions of Shuyi launches. Nobody starts it until Nick unparks it. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): genre packs moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 
@@ -119,8 +120,8 @@ he likes. His comments become tickets.
     (ADR-0033 §17);
   - a game made with it builds and its test walks to the stairs; add it
     to CI's `templates` job;
-  - if 2502 is done, `shuyi new demo --kind dungeon-crawler` makes it;
-    if not, `shuyi new demo --set kind=dungeon-crawler` does.
+  - **from 2502 (done):** `shuyi new demo --kind dungeon-crawler
+    --no-input` makes it; the guide and CI name `--kind`.
 - **The guide** `docs/guides/dungeon-crawler.md`, in 2004's order:
   which template part starts it; the modules (`shuyi-crawl`,
   `shuyi-rpg`) and the kits; what looks related but isn't for it (3D

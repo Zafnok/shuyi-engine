@@ -6,7 +6,7 @@ milestone: After MVP
 model: sonnet-5 / gpt-6.1-terra
 effort: high
 status: todo
-blocked_by: ["2226", "2349", "3004"]
+blocked_by: ["2226", "2349", "2278", "3004"]
 nick_input: none
 completed:
 ---
@@ -21,8 +21,8 @@ completed:
   starting in its language. Its bundle per language "uses the engine's
   language layers". It isn't a blocker: the game's ticket waits for
   this one.
-- **The promise.** 2349 (the player's language) gives a pack's folder
-  its own copies of files (`lang/<tag>/files/<path>`), and
+- **The promise.** 2278 gives a pack's folder its own copies of files
+  (`lang/<tag>/files/<path>`), and 2349 (the player's language, done)
   `FirstLanguage::Fixed` for a build that ships one language. It says a
   one-language build "ships a layer without the other packs' folders".
   Its Out left making that layer (a `--lang` flag on `shuyi bake`, or a
@@ -185,10 +185,11 @@ in a store, are the game's.
   side by side on one device, and each keeps its saves in its own data
   folder. A unit test reads the `pdxinfo` of a `--lang ja` export, and
   `docs/targets/playdate.md` says how to make one build per language.
-- **The schemas.** `bake`'s and `export`'s input and answer change in
-  one contract version: `cargo shuyi schema --out crates/cli/schemas`,
-  `contract::VERSION` up by one, and its line in `versions.json`
-  (`docs/contract.md`, *The schemas*).
+- **The schemas.** `bake`'s and `export`'s input and answer change
+  together: `cargo shuyi schema --out crates/cli/schemas`, and their
+  line in `versions.json` (`docs/contract.md`, *The schemas*).
+  `contract::VERSION` rises only if `cargo xtask contract` finds a
+  break (ADR-0150).
 - **Docs.**
   - `docs/formats.md`, *The pack*: the language in the info, the new
     `pack::VERSION`, and a one-language pack: what it keeps, its
@@ -232,7 +233,7 @@ in a store, are the game's.
 ## Implementation steps
 
 1. Read 2349's result (`FirstLanguage`, `GameData::first_language`,
-   `languages_offered`, a pack's `files/`); 2226's `Lang::chain`,
+   `languages_offered`) and 2278's (a pack's `files/`); 2226's `Lang::chain`,
    `Lang::source_lang` and `LangCode::parse`; and 3004's `export`
    operation, its `Exporter` trait (only the Playdate's `prepare`
    bakes a pack into a package). Read `crates/cli/src/contract/bake.rs`,
@@ -251,7 +252,7 @@ in a store, are the game's.
    `pt` and `pt-BR`, a `files/` copy in `ja`, and a `lang()` that loads
    them.
 6. Add `--lang` to `export` as above.
-7. Regenerate the schemas and raise `contract::VERSION`.
+7. Regenerate the schemas and add their line to `versions.json`.
 8. Write the docs. Run the gates.
 
 ## Acceptance criteria
@@ -290,8 +291,9 @@ in a store, are the game's.
       pack in it, and writes `lang` in `export-report.json`. Through
       one that ships loose files it refuses with the `language` code
       (unit tests).
-- [ ] The schemas are regenerated and `contract::VERSION` is one
-      higher (the schema test passes).
+- [ ] The schemas have their line in `versions.json`, and
+      `contract::VERSION` rose only for a break (`cargo xtask contract`
+      passes).
 - [ ] All gates in the `run-gates` skill pass.
 
 ## Tests required

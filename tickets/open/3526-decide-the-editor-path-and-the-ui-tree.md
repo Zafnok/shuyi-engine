@@ -30,8 +30,8 @@ What exists today:
   (2026-10-19).
 - **Most of the editor's groundwork is done.** 2506 is blocked by
   1129, 2316, 2521 and 2907. 1129 (the tool contract), 2521 (the live
-  link) and 2907 (one description of a game's types) are done. Only
-  2316 (the debug view in real time, `todo`) is left.
+  link), 2907 (one description of a game's types) and 2316 (the debug
+  view in real time) are done.
 - **What the editor is built with is still open, while the in-game
   layout is designed now.** 2329 (layout) and 2330 (`.ui.ron`) are
   `todo`. If the editor were built on the engine's own UI, both would
@@ -89,6 +89,8 @@ What exists today:
   visible text, and the contract has no answer about the UI. 2340
   (reduced motion and flashing) is open; text size is not.
 
+Shuyi Studio, an app of our own, is the north star's tier 3 (Nick, 2026-11-28, `docs/decisions.md`, *the north star*): its research, 3718 (parked), blocks on this ticket, because question 1's answer may host it. Nothing in this ticket's questions changes for it.
+
 ## Nick input
 
 **Decision:** four questions, asked with the `ask-nick` skill, one at a
@@ -103,8 +105,8 @@ time, in the words below. None is technical.
    downloads. It uses the usual desktop shortcuts (Ctrl+Z, Ctrl+C),
    not the game's rebindable controls, and is offered as a ready-made
    download.
-   - **Yes, the whole research (2506).** It starts when the real-time
-     debug view (2316) lands. This unparks 2506 only; 2507 and 2508 stay
+   - **Yes, the whole research (2506).** It can start now: the real-time
+     debug view (2316) has landed. This unparks 2506 only; 2507 and 2508 stay
      parked.
    - **Yes, only "where it runs and what it is built with", now.** That
      part becomes a ticket of its own that needs nothing first. The rest
@@ -193,10 +195,8 @@ time, in the words below. None is technical.
     needs. It settles each shape as ADR-0039 says: the path model
     (JSON Pointer), the reserved schema-hint keys and the frame item's
     optional `source` field. The six tickets stay `After MVP`.
-  - **Either order with 3528:** if 3528 is done, skip any of the six
-    tickets its answer already moved into the MVP, and say so when
-    asking; if not, ask as written, and 3528 leaves these six to this
-    ticket.
+  - **From 3528 (done):** its answer moved none of the six into the
+    MVP, so ask about all six as written.
 - **Question 4:**
   - 2322 (if unparked): add to its scope a contract answer that lists
     the tree as JSON, and harness steps that find a node by its id.

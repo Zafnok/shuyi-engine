@@ -49,19 +49,28 @@ use core::fmt;
 
 use once_cell::race::OnceBox;
 
-use crate::bundle::Bundle;
+use crate::bundle::{Bundle, LayerCopy};
 use crate::error::{ContentError, codes};
 use crate::import_settings::{
     self, CheckSection, ImportSettings, SETTINGS_EXTENSION, is_settings_file, settings_chain,
 };
 
+mod several;
+pub use several::Kinds;
+
 /// A kind of asset: the plain type a [`Format`] reads into. The engine's
 /// kinds are its own types (`ImageInfo`, `PaletteDef`, `DialogueFile`…);
 /// a game makes one of each of its data tables.
+#[diagnostic::on_unimplemented(
+    message = "`{Self}` is not a kind of asset: it doesn't implement `AssetKind`",
+    label = "write `impl AssetKind for {Self}`",
+    note = "an asset kind holds one constant, `NAME`: what messages call it, in lowercase words",
+    note = "the book's chapter: https://zafnok.github.io/shuyi-engine/learn/book/assets-and-formats/"
+)]
 pub trait AssetKind: Sized + 'static {
     /// What messages call the kind, in lowercase words: `"image"`,
     /// `"palette"`.
-    const NAME: &'static str;
+    const NAME: &str;
 }
 
 /// The most bytes a format reads unless it says otherwise
@@ -76,6 +85,12 @@ pub const TEXT_MAX_BYTES: usize = 4 << 20;
 pub const NOT_FOUND: &str = "file not found in asset bundle";
 
 /// A file format: reads one [`AssetKind`] from a file's bytes.
+#[diagnostic::on_unimplemented(
+    message = "`{Self}` is not a file format: it doesn't implement `Format`",
+    label = "write `impl Format for {Self}`",
+    note = "a format names its `Asset` kind and writes `id`, `extensions` and `decode`",
+    note = "the book's chapter: https://zafnok.github.io/shuyi-engine/learn/book/assets-and-formats/"
+)]
 pub trait Format: Send + Sync + 'static {
     /// The kind it reads.
     type Asset: AssetKind;
@@ -110,6 +125,116 @@ pub trait Format: Send + Sync + 'static {
         bytes: &[u8],
         cx: &DecodeCx<'_>,
     ) -> Result<Self::Asset, Vec<ContentError>>;
+}
+
+/// A text file format: a [`Format`] whose file is UTF-8 text. It says its
+/// id and reads the text; the [`Format`] it is checks the bytes are UTF-8
+/// first (a file that isn't gets [`codes::NOT_TEXT`]). Its extensions are
+/// `ron` and its limit [`TEXT_MAX_BYTES`] unless it says otherwise.
+///
+/// These are methods, not constants, so a format can choose them when it
+/// is made ([`Ron`](crate::ron::Ron) takes its id and extensions).
+///
+/// ```
+/// use shuyi_assets::format::{AssetKind, AssetPath, DecodeCx, Format, TextFormat};
+/// use shuyi_assets::ContentError;
+///
+/// /// A file of words, one a line.
+/// #[derive(Debug, PartialEq)]
+/// struct Words(Vec<String>);
+///
+/// impl AssetKind for Words {
+///     const NAME: &str = "words";
+/// }
+///
+/// /// Words in a `.txt` file (`words`).
+/// struct WordsTxt;
+///
+/// impl TextFormat for WordsTxt {
+///     type Asset = Words;
+///
+///     fn id(&self) -> &'static str {
+///         "words"
+///     }
+///
+///     fn extensions(&self) -> &'static [&'static str] {
+///         &["txt"]
+///     }
+///
+///     fn read(
+///         &self,
+///         _file: &AssetPath,
+///         text: &str,
+///         _cx: &DecodeCx<'_>,
+///     ) -> Result<Words, Vec<ContentError>> {
+///         Ok(Words(text.lines().map(str::to_owned).collect()))
+///     }
+/// }
+///
+/// let file = AssetPath::new("words.txt");
+/// let cx = DecodeCx::default();
+/// let words = WordsTxt.decode(&file, b"one\ntwo", &cx);
+/// assert_eq!(words, Ok(Words(vec!["one".into(), "two".into()])));
+/// assert!(WordsTxt.decode(&file, b"\xff", &cx).is_err());
+/// ```
+#[diagnostic::on_unimplemented(
+    message = "`{Self}` is not a text format: it doesn't implement `TextFormat`",
+    label = "write `impl TextFormat for {Self}`",
+    note = "a text format names its `Asset` kind and writes `id` and `read`",
+    note = "the book's chapter: https://zafnok.github.io/shuyi-engine/learn/book/assets-and-formats/"
+)]
+pub trait TextFormat: Send + Sync + 'static {
+    /// The kind it reads.
+    type Asset: AssetKind;
+
+    /// Stable id, as [`Format::id`].
+    fn id(&self) -> &'static str;
+
+    /// File extensions it claims, as [`Format::extensions`]: `ron` unless
+    /// it says.
+    fn extensions(&self) -> &'static [&'static str] {
+        &["ron"]
+    }
+
+    /// The most bytes it reads, as [`Format::max_bytes`]:
+    /// [`TEXT_MAX_BYTES`] unless it says.
+    fn max_bytes(&self) -> usize {
+        TEXT_MAX_BYTES
+    }
+
+    /// The asset in `text`, the file `file`'s UTF-8 text. Every problem
+    /// found, each with file and place; never a panic.
+    fn read(
+        &self,
+        file: &AssetPath,
+        text: &str,
+        cx: &DecodeCx<'_>,
+    ) -> Result<Self::Asset, Vec<ContentError>>;
+}
+
+impl<T: TextFormat> Format for T {
+    type Asset = T::Asset;
+
+    fn id(&self) -> &'static str {
+        TextFormat::id(self)
+    }
+
+    fn extensions(&self) -> &'static [&'static str] {
+        TextFormat::extensions(self)
+    }
+
+    fn max_bytes(&self) -> usize {
+        TextFormat::max_bytes(self)
+    }
+
+    fn decode(
+        &self,
+        file: &AssetPath,
+        bytes: &[u8],
+        cx: &DecodeCx<'_>,
+    ) -> Result<T::Asset, Vec<ContentError>> {
+        self.read(file, text(file, bytes)?, cx)
+    }
 }
 
 /// A format that can also write its kind: what tools and an optimized
@@ -523,6 +648,33 @@ trait Kind: Any + Send + Sync {
 
     /// Its formats' ids, in order.
     fn ids(&self) -> Vec<&'static str>;
+
+    /// Each of its formats, in order, run on `bytes` through [`decode_with`]
+    /// (so the limits hold) at the path `path` gives it, or skipped when
+    /// `path` gives none: what the fuzz driver compares (`crate::fuzz`).
+    #[cfg(feature = "fuzz")]
+    fn walk(&self, bytes: &[u8], cx: &DecodeCx<'_>, path: PathFor<'_>) -> Vec<Outcome>;
+}
+
+/// Where the fuzz walk decodes a format, from its id and its extensions:
+/// `None` skips it.
+#[cfg(feature = "fuzz")]
+pub(crate) type PathFor<'a> = &'a dyn Fn(&'static str, &'static [&'static str]) -> Option<String>;
+
+/// What one format made of the bytes in the fuzz walk ([`Formats::walk`]):
+/// whether it sniffed them, and whether it decoded them or its errors. The
+/// asset is dropped, since a kind needn't be `PartialEq`.
+#[cfg(feature = "fuzz")]
+#[derive(Debug, PartialEq)]
+pub(crate) struct Outcome {
+    /// The kind's name.
+    pub(crate) kind: &'static str,
+    /// The format's id.
+    pub(crate) format: &'static str,
+    /// What its [`sniff`](Format::sniff) said.
+    pub(crate) sniffed: bool,
+    /// Whether it decoded, or its errors.
+    pub(crate) result: Result<(), Vec<ContentError>>,
 }
 
 impl<K: AssetKind> Kind for KindList<K> {
@@ -532,6 +684,27 @@ impl<K: AssetKind> Kind for KindList<K> {
 
     fn ids(&self) -> Vec<&'static str> {
         self.formats.iter().map(|format| format.id()).collect()
+    }
+
+    #[cfg(feature = "fuzz")]
+    fn walk(&self, bytes: &[u8], cx: &DecodeCx<'_>, path: PathFor<'_>) -> Vec<Outcome> {
+        let mut outcomes = Vec::new();
+        for format in &self.formats {
+            let Some(at) = path(format.id(), format.extensions()) else {
+                continue;
+            };
+            let file = cx.bundle.map_or_else(
+                || AssetPath::new(at.as_str()),
+                |bundle| AssetPath::in_bundle(bundle, &at),
+            );
+            outcomes.push(Outcome {
+                kind: K::NAME,
+                format: format.id(),
+                sniffed: format.sniff(bytes),
+                result: decode_with(&**format, &file, bytes, cx).map(drop),
+            });
+        }
+        outcomes
     }
 }
 
@@ -595,8 +768,11 @@ fn reserved<F: Format>(format: &F) -> Option<RegisterError> {
         })
 }
 
-/// The formats of every kind ([module docs](self)).
+/// The asset server's importers: the formats of every kind ([module
+/// docs](self)).
 #[derive(Default)]
+#[doc(alias = "AssetServer")]
+#[doc(alias = "Importer")]
 pub struct Formats {
     /// One [`KindList`] per kind that has a format.
     kinds: Vec<Box<dyn Kind>>,
@@ -609,13 +785,8 @@ pub struct Formats {
 
 impl fmt::Debug for Formats {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let kinds: Vec<(&str, Vec<&str>)> = self
-            .kinds
-            .iter()
-            .map(|kind| (kind.name(), kind.ids()))
-            .collect();
         f.debug_struct("Formats")
-            .field("kinds", &kinds)
+            .field("kinds", &self.kind_ids())
             .field("sections", &self.import_settings_sections())
             .field("limits", &self.limits)
             .finish()
@@ -656,7 +827,7 @@ impl Formats {
         self.register(bitmap::dither::Dithered)?;
         self.register(audio::Wav)?;
         self.register(audio::OggVorbis)?;
-        self.register(audio::OggVorbisTrack)?;
+        self.register(audio::OggVorbisTrack::default())?;
         // The picture and sound formats whose feature is on (ticket 2203).
         #[cfg(feature = "jpeg")]
         {
@@ -681,12 +852,19 @@ impl Formats {
         #[cfg(feature = "flac")]
         {
             self.register(crate::audio::Flac)?;
-            self.register(crate::audio::FlacTrack)?;
+            self.register(crate::audio::FlacTrack::default())?;
         }
         #[cfg(feature = "mp3")]
         {
             self.register(crate::audio::Mp3)?;
-            self.register(crate::audio::Mp3Track)?;
+            self.register(crate::audio::Mp3Track::default())?;
+        }
+        // Sound effects, as numbers and as the sound they render to (ticket
+        // 2225).
+        #[cfg(feature = "sfx")]
+        {
+            self.register(crate::sfx::SfxRon)?;
+            self.register(crate::sfx::SfxDefRon)?;
         }
         self.register(audio::AudioManifestRon)?;
         self.register(credits::CreditsRon::default())?;
@@ -697,6 +875,7 @@ impl Formats {
         self.register(names::NamesRon)?;
         self.register(dialogue::Dlg::<dialogue::NoDirective>::new())?;
         self.register(target::TargetRon)?;
+        self.register(crate::atlas::AtlasRon::new())?;
         self.register_import_settings::<bitmap::dither::OneBitSettings>()?;
         Ok(())
     }
@@ -843,6 +1022,26 @@ impl Formats {
         section.error(shown, message).with_code(codes::UNKNOWN_NAME)
     }
 
+    /// Each kind's name and its formats' ids, in the order they were
+    /// registered.
+    pub(crate) fn kind_ids(&self) -> Vec<(&'static str, Vec<&'static str>)> {
+        self.kinds
+            .iter()
+            .map(|kind| (kind.name(), kind.ids()))
+            .collect()
+    }
+
+    /// Every format of every kind, in the order they were registered, run
+    /// on `bytes` at the path `path` gives it ([`Kind::walk`]): the fuzz
+    /// driver's pass over the registry (`crate::fuzz`).
+    #[cfg(feature = "fuzz")]
+    pub(crate) fn walk(&self, bytes: &[u8], cx: &DecodeCx<'_>, path: PathFor<'_>) -> Vec<Outcome> {
+        self.kinds
+            .iter()
+            .flat_map(|kind| kind.walk(bytes, cx, path))
+            .collect()
+    }
+
     /// The ids of kind `K`'s formats, in the order they are tried.
     pub fn ids<K: AssetKind>(&self) -> Vec<&'static str> {
         self.list::<K>().iter().map(|format| format.id()).collect()
@@ -971,10 +1170,61 @@ impl Formats {
     }
 
     /// The asset of kind `K` with id `id` in `bundle` ([`Formats::find`]),
-    /// decoded with the registry's [`limits`](Self::limits).
+    /// decoded with the registry's [`limits`](Self::limits). Several files
+    /// of different kinds, with every file's errors at once:
+    /// [`Formats::load_all`].
     pub fn load<K: AssetKind>(&self, bundle: &Bundle, id: &str) -> Result<K, Vec<ContentError>> {
         let path = self.find::<K>(bundle, id).map_err(|e| vec![e])?;
         self.read(bundle, &path)
+    }
+
+    /// Every layer's copy of the asset of kind `K` with id `id` in `bundle`,
+    /// each decoded with the registry's [`limits`](Self::limits), in the
+    /// order [`Bundle::versions`] gives them: the copy [`Formats::load`]
+    /// reads first, the game's last. A loader that merges entries (mods or
+    /// DLC adding to a data table) folds them walking `.iter().rev()`; the
+    /// merge rules are the game's.
+    ///
+    /// The path is found as [`Formats::load`] finds it ([`Formats::find`]:
+    /// the extension may be left out). A file a format names besides its own
+    /// (a sidecar's picture, through [`DecodeCx`]) is read from the whole
+    /// bundle, as for [`Formats::load`], not from the copy's layer.
+    ///
+    /// # Errors
+    ///
+    /// [`Formats::find`]'s error for a missing or ambiguous id; or every
+    /// error of every copy that doesn't decode, each under that copy's shown
+    /// name (`mods/more/data/crops.ron`), all or nothing as
+    /// [`Formats::load_under`]; or a missing file when a layer that has it
+    /// can't read it now ([`Bundle::versions`]).
+    pub fn load_versions<K: AssetKind>(
+        &self,
+        bundle: &Bundle,
+        id: &str,
+    ) -> Result<Vec<(LayerCopy, K)>, Vec<ContentError>> {
+        let path = self.find::<K>(bundle, id).map_err(|e| vec![e])?;
+        let copies = bundle.versions(&path);
+        if copies.is_empty() {
+            let message = format!("{NOT_FOUND}: a layer has it but can't read it now");
+            let error = ContentError::new(bundle.display_path(&path), message)
+                .with_code(codes::MISSING_FILE);
+            return Err(vec![error]);
+        }
+        let cx = DecodeCx::in_bundle(bundle).with_limits(self.limits);
+        let mut assets = Vec::with_capacity(copies.len());
+        let mut errors = Vec::new();
+        for copy in copies {
+            let file = AssetPath::new(path.as_str()).shown_as(copy.shown.as_str());
+            match self.decode::<K>(&file, &copy.bytes, &cx) {
+                Ok(asset) => assets.push((copy, asset)),
+                Err(e) => errors.extend(e),
+            }
+        }
+        if errors.is_empty() {
+            Ok(assets)
+        } else {
+            Err(errors)
+        }
     }
 
     /// The file at `path` of `bundle`, decoded as kind `K`.

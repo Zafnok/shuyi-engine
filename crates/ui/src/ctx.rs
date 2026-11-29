@@ -1,6 +1,6 @@
 //! [`Ctx`]: what every screen shares, passed `&mut` to
-//! [`Screen::update`](crate::Screen::update) and `&` to
-//! [`Screen::draw`](crate::Screen::draw). The engine's services (text by
+//! [`Screen::update`] and `&` to
+//! [`Screen::draw`]. The engine's services (text by
 //! key in the player's language, the keys and the names help text gives
 //! them, the player's settings and profiles, sounds, music and voices,
 //! storage) and the game's own part, [`Ctx::game`], whose type says what
@@ -22,7 +22,7 @@ use shuyi_assets::dialogue::LineId;
 use shuyi_assets::font::CellWidths;
 use shuyi_assets::hot::Reload;
 use shuyi_assets::keymap::{ActionSet, KeymapDef, Layout};
-use shuyi_assets::lang::{Lang, LangCode};
+use shuyi_assets::lang::{Lang, LangCode, best_match};
 use shuyi_assets::message;
 use shuyi_assets::palette::PaletteDef;
 use shuyi_assets::voice::{ClipVariant, Playable};
@@ -44,7 +44,8 @@ use crate::perf::{FrameRecord, MemoryScopes, PerfClock, PerfState, TagClass};
 use crate::platform_facts::{PlatformFacts, ScreenColor};
 use crate::player_files::{FileRequest, Folder};
 use crate::profiles::{self, ProfileError, ProfileId, ProfileStore, Profiles};
-use crate::settings::{GameSettings, SETTINGS_KEY, Settings};
+use crate::screen::Screen;
+use crate::settings::{FirstLanguage, GameSettings, SETTINGS_KEY, Settings};
 use crate::storage::{Storage, StorageError};
 use crate::system_keyboard::SystemKeyboard;
 use crate::text::{Args, StyledText, ToArg};
@@ -79,6 +80,13 @@ pub const DEFAULT_MUSIC_SEED: u64 = 0;
 /// The game's part of the [`Ctx`], and what the engine reads from the
 /// game's data through it: its actions, colors, text, keys, audio
 /// manifest and palettes, and the hooks where the game has a say.
+#[diagnostic::on_unimplemented(
+    message = "`{Self}` is not a game's data: it doesn't implement `GameData`",
+    label = "write `impl GameData for {Self}`, or use the engine's `BasicData`",
+    note = "a game's data names four types (`Action`, `Colors`, `Voice`, `Settings`) and gives its `lang`, `keymap_def`, `audio_manifest`, `palette_def` and `console`; `theme_def`, `voice_variant` and the rest have defaults",
+    note = "`BasicData<UiAction>` is a whole one, read from the game's files, as the template's `Data` is (ADR-0036)",
+    note = "the book's chapter: https://zafnok.github.io/shuyi-engine/learn/book/games-and-screens/"
+)]
 pub trait GameData: Debug + Sized + 'static {
     /// The game's input actions.
     type Action: ActionSet;
@@ -124,6 +132,15 @@ pub trait GameData: Debug + Sized + 'static {
     /// the game has one: without debug tools it is English.
     fn debug_lang(&self) -> Option<&str> {
         None
+    }
+
+    /// Which language a start shows while the player hasn't picked one
+    /// ([`Settings::language`] is `None`): by default the game's language
+    /// that fits the system's ([`FirstLanguage::System`]). A game that asks
+    /// at first launch opens its own screen while the setting is `None`,
+    /// and saves the answer with [`Ctx::change_settings`].
+    fn first_language(&self) -> FirstLanguage {
+        FirstLanguage::System
     }
 
     /// The text of a `{name}` placeholder that names a key
@@ -183,7 +200,7 @@ pub trait GameData: Debug + Sized + 'static {
     ) {
     }
 
-    /// How a key's name in styled text is drawn (ticket 3215, ADR-0124):
+    /// How a key's name in styled text is drawn (ADR-0124):
     /// as a key cap in this style, in the palette's
     /// [`KEY`](crate::frame::color::KEY),
     /// [`KEY_BG`](crate::frame::color::KEY_BG) and
@@ -261,9 +278,47 @@ struct SessionState {
     save: bool,
 }
 
-/// Resources shared by every screen: the engine's, and the game's in
-/// [`game`](Self::game).
+/// The autoload, or singleton: resources shared by every screen, the
+/// engine's, and the game's in [`game`](Self::game).
+///
+/// # Example
+///
+/// A game's context made from its files, and what a screen reads from it:
+/// a line of text in the player's language, a colour of the palette, and
+/// the console it draws on.
+///
+/// ```
+/// use shuyi_assets::bundle::{Bundle, Layer};
+/// use shuyi_assets::keymap::UiAction;
+/// use shuyi_ui::frame::{ConsoleSpec, EngineColor};
+/// use shuyi_ui::{BasicData, Ctx};
+///
+/// # const EN: &[u8] = include_bytes!("../../../templates/shuyi-default/base/crates/game/files/en.ron");
+/// # const ATLAS_PNG: &[u8] = include_bytes!("../../../templates/shuyi-default/base/crates/game/files/font/atlas.png");
+/// # const ATLAS_RON: &[u8] = include_bytes!("../../../templates/shuyi-default/base/crates/game/files/font/atlas.ron");
+/// # const KEYMAP: &[u8] = include_bytes!("../../../templates/shuyi-default/base/crates/game/files/keymap.ron");
+/// # const PALETTE: &[u8] = include_bytes!("../../../templates/shuyi-default/base/crates/game/files/palette.ron");
+/// // The game's files, by path: its English, font, keys and palette.
+/// static TABLE: &[(&str, &[u8])] = &[
+///     ("en.ron", EN),
+///     ("font/atlas.png", ATLAS_PNG),
+///     ("font/atlas.ron", ATLAS_RON),
+///     ("keymap.ron", KEYMAP),
+///     ("palette.ron", PALETTE),
+/// ];
+/// let files = Bundle::new(vec![Layer::table("files", TABLE)]);
+/// // A game of the six moves, with no part of its own: `()`.
+/// let data = BasicData::<UiAction>::load(files, ConsoleSpec::text(48, 24), |_| Ok(())).unwrap();
+/// let ctx = Ctx::new(data).unwrap();
+///
+/// assert_eq!(ctx.text("title.subtitle"), "made with Shuyi Engine");
+/// let ink = ctx.palette.engine(EngineColor::Text);
+/// assert_ne!(ink, ctx.palette.engine(EngineColor::Panel));
+/// assert_eq!(ctx.console, ConsoleSpec::text(48, 24));
+/// ```
 #[derive(Debug)]
+#[doc(alias = "autoload")]
+#[doc(alias = "Singleton")]
 pub struct Ctx<G: GameData> {
     /// The game's data and state, which its screens share.
     pub game: G,
@@ -411,8 +466,14 @@ pub struct Ctx<G: GameData> {
     /// the Steam Deck), if the platform has one: absent here, and the
     /// platform's `App` says so before every frame.
     pub system_keyboard: SystemKeyboard,
-    /// The language screen text is shown in: the game's source language
-    /// ([`Lang::source_lang`]) until the player picks another. The game's
+    /// The language screen text is shown in: the one the player picked
+    /// ([`Settings::language`]), else the game's pick at start
+    /// ([`GameData::first_language`]: by default the game's language that
+    /// fits the system's, [`PlatformFacts::languages`], else the source,
+    /// [`Lang::source_lang`]). It is set again when the settings load,
+    /// when the language in them changes and when the system's languages
+    /// arrive ([`set_system_languages`](Self::set_system_languages)); a
+    /// change to another setting leaves it as a tool set it. The game's
     /// debug language ([`GameData::debug_lang`]) counts only with
     /// [`debug_tools`](Self::debug_tools) on; anywhere else it is the
     /// source.
@@ -421,7 +482,13 @@ pub struct Ctx<G: GameData> {
     pub(crate) modules: module::States<G>,
     /// The hot reloads that failed ([`note_reload`](Self::note_reload)).
     reload_errors: module::ReloadErrors,
+    /// The first screen the game starts over at, if a module asked
+    /// ([`restart`](Self::restart)).
+    restart: Option<FirstScreen<G>>,
 }
+
+/// What makes the screen a game starts over at ([`Ctx::restart`]).
+type FirstScreen<G> = fn(&mut Ctx<G>) -> Box<dyn Screen<G>>;
 
 impl<G: GameData> Ctx<G> {
     /// The shared context over the game's part. Fails with the names of
@@ -476,6 +543,7 @@ impl<G: GameData> Ctx<G> {
             lang,
             modules: module::States::default(),
             reload_errors: module::ReloadErrors::default(),
+            restart: None,
         })
     }
 
@@ -490,8 +558,14 @@ impl<G: GameData> Ctx<G> {
     ///
     /// [`effective_lang`]: Self::effective_lang
     pub fn widths(&self) -> &CellWidths {
+        let lang = self.effective_lang();
         self.lang_widths
-            .get(self.effective_lang())
+            .get(lang)
+            .or_else(|| {
+                // A language with no pack of its own: its chain's.
+                let chain = self.game.lang().chain(lang);
+                chain.iter().find_map(|code| self.lang_widths.get(code))
+            })
             .unwrap_or(&self.widths)
     }
 
@@ -519,6 +593,26 @@ impl<G: GameData> Ctx<G> {
     pub(crate) fn set_widths(&mut self, widths: CellWidths) {
         self.lang_widths = lang_widths(self.game.lang(), &widths);
         self.widths = widths;
+    }
+
+    /// Asks the game to start over at the screen `first` makes, on this
+    /// context: every screen is dropped, with its sounds, and `first`'s is
+    /// the only one; the settings, the profile, the layout and the
+    /// player's bindings stay. For a module whose data changed under the
+    /// screens (a reloaded map, which no screen built from the old one can
+    /// follow). Asked from [`Module::reloaded`](module::Module::reloaded),
+    /// it is honoured once every module's hook has run
+    /// ([`Game::reloaded`](crate::Game::reloaded)); asked anywhere else, at
+    /// the start of the next frame. Asked twice before then, the game
+    /// starts over once, at the last one's screen.
+    pub fn restart(&mut self, first: fn(&mut Self) -> Box<dyn Screen<G>>) {
+        self.restart = Some(first);
+    }
+
+    /// The restart asked for ([`restart`](Self::restart)), if one was: it
+    /// is asked no more.
+    pub(crate) fn take_restart(&mut self) -> Option<FirstScreen<G>> {
+        self.restart.take()
     }
 
     /// Takes how the asset `id` reloaded (`Hot::refresh`'s answer): a
@@ -687,11 +781,83 @@ impl<G: GameData> Ctx<G> {
     /// game's source language for its debug language without
     /// [`debug_tools`](Self::debug_tools).
     pub fn effective_lang(&self) -> &LangCode {
-        let debug = self.game.debug_lang();
-        if debug == Some(self.lang.as_str()) && !self.debug_tools {
+        if self.is_debug_lang(&self.lang) && !self.debug_tools {
             return &self.game.lang().source_lang().code;
         }
         &self.lang
+    }
+
+    /// Where the game's file at `path` is read in the language text is
+    /// shown in ([`effective_lang`](Self::effective_lang)): the first copy
+    /// of it along that language's fallback chain, in the folder
+    /// `languages` (`lang/pt/files/<path>`), that `has`, else `path`
+    /// ([`localized_path`]). A screen asks each time it draws, so a change
+    /// of language shows at once:
+    ///
+    /// ```ignore
+    /// let path = ctx.localized("lang", "title/end.png", |p| images.id(p).is_some());
+    /// let end = images.id(&path);
+    /// ```
+    ///
+    /// [`localized_path`]: shuyi_assets::lang::localized_path
+    pub fn localized(&self, languages: &str, path: &str, has: impl Fn(&str) -> bool) -> String {
+        let chain = self.game.lang().chain(self.effective_lang());
+        shuyi_assets::lang::localized_path(languages, &chain, path, has)
+    }
+
+    /// Whether `code` is the game's debug language ([`GameData::debug_lang`]).
+    fn is_debug_lang(&self, code: &LangCode) -> bool {
+        self.game.debug_lang() == Some(code.as_str())
+    }
+
+    /// The languages a language row offers, each with its own name: the
+    /// source ([`SourceLang::name`](shuyi_assets::lang::SourceLang::name)),
+    /// then every pack in tag order
+    /// ([`LangInfo::name`](shuyi_assets::lang::LangInfo::name)). The
+    /// debug language only with [`debug_tools`](Self::debug_tools). A game
+    /// that labels a machine translation builds its own row on it
+    /// ([`RowValue::names`](crate::screens::options::RowValue::names)).
+    pub fn languages_offered(&self) -> Vec<(LangCode, String)> {
+        let lang = self.game.lang();
+        let source = lang.source_lang();
+        let packs = lang
+            .codes()
+            .filter(|code| self.debug_tools || !self.is_debug_lang(code))
+            .filter_map(|code| Some((code.clone(), lang.pack(code)?.info.name.clone())));
+        core::iter::once((source.code.clone(), source.name.clone()))
+            .chain(packs)
+            .collect()
+    }
+
+    /// Takes the system's preferred languages, most preferred first
+    /// ([`PlatformFacts::languages`]), and sets the language in use again
+    /// ([`lang`](Self::lang)): while the player hasn't picked one, the
+    /// game's pick follows them.
+    pub fn set_system_languages(&mut self, languages: Vec<LangCode>) {
+        self.platform.languages = languages;
+        self.pick_lang();
+    }
+
+    /// Sets [`lang`](Self::lang): the language the player picked, else the
+    /// game's pick at start ([`GameData::first_language`]).
+    fn pick_lang(&mut self) {
+        if let Some(picked) = &self.settings.language {
+            self.lang = picked.clone();
+            return;
+        }
+        let lang = self.game.lang();
+        let source = &lang.source_lang().code;
+        self.lang = match self.game.first_language() {
+            FirstLanguage::System => {
+                // Never the debug language: only a developer picks it.
+                let packs = lang.codes().filter(|code| !self.is_debug_lang(code));
+                let offered: Vec<LangCode> =
+                    core::iter::once(source).chain(packs).cloned().collect();
+                best_match(&self.platform.languages, &offered).unwrap_or_else(|| source.clone())
+            }
+            FirstLanguage::Fixed(code) => code,
+            FirstLanguage::Source => source.clone(),
+        };
     }
 
     /// What help text names keys from: the active bindings on the device
@@ -1184,6 +1350,9 @@ impl<G: GameData> Ctx<G> {
         if before.voices && !self.settings.voices {
             self.stop_voice();
         }
+        if self.settings.language != before.language {
+            self.pick_lang();
+        }
         self.game.apply_settings(&self.settings, Some(&before));
         if self.settings.theme != before.theme {
             self.apply_theme();
@@ -1375,6 +1544,7 @@ impl<G: GameData> Ctx<G> {
     /// or (with a warning) if they can't be read. A volume saved at its
     /// group's default is dropped, so it is the default. A layout saved under the
     /// game's old key is taken over ([`saved_layout`](Self::saved_layout)).
+    /// The language in use is set from them ([`lang`](Self::lang)).
     fn load_settings(&mut self) {
         let cap_before = self.settings.frame_cap;
         let loaded = match self.storage.read(SETTINGS_KEY) {
@@ -1403,6 +1573,7 @@ impl<G: GameData> Ctx<G> {
         if self.settings.frame_cap != cap_before {
             self.next_frame_cap_serial();
         }
+        self.pick_lang();
         self.game.apply_settings(&self.settings, None);
         self.apply_theme();
     }
@@ -1555,5 +1726,7 @@ fn numbered_profile(lang: &Lang, n: u32) -> String {
     crate::text::fill_values(text, code, &[("n", &n)])
 }
 
+#[cfg(test)]
+mod lang_tests;
 #[cfg(test)]
 mod tests;

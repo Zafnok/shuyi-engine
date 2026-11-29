@@ -252,16 +252,18 @@ not parked.
   carry a `Behaviour:` line: a game's `_` arm now also meets
   `Item::Shape`. No game snapshot changes.
 
+- **Either order with 2299 (sprite recipes):** the pixel rule lives once. If 2299 is done, move its integer coverage tests into the same module as this ticket's runs, so `shuyi_assets::raster` holds both and `frame::shape::Shape::for_each_run` calls it. The pixels of 2299's golden recipes don't change. If 2299 is not done, write this ticket's line, circle and polygon runs in `crates/assets/src/raster.rs` (`no_std`, no float, no allocation), with `frame::shape` calling them, so that 2299 rasterizes with the same rule. `shuyi-ui` already depends on `shuyi-assets`, so the layers don't change.
+
 **Out (do not do):**
 - anti-aliased edges and points between pixels;
 - outlines wider than one pixel: a thick polygon outline is its edges
   drawn as wide lines; a thick ring is a follow-up if a game asks;
-- textured polygons and triangles (2217 adds textured triangles, on
-  this rule, if it needs them);
-- curves, arcs, ellipses and rounded rectangles (a curve is drawn as
-  lines);
+- textured polygons and triangles (3262 adds textured triangles, on
+  this rule);
+- curves, arcs, ellipses and rounded rectangles (3263; a curve is drawn
+  as lines);
 - line joins and caps other than the round ends, and dashed lines;
-- opacity and blend modes on shapes (rectangles have neither; 2337 adds
+- opacity and blend modes on shapes (3263 adds opacity; 2337 adds
   blend modes to sprites and rectangles);
 - more than 16 points (a skin splits a bigger polygon);
 - rotated sprites (2335);
@@ -341,6 +343,7 @@ not parked.
 - [ ] `shuyi-ui` still builds for `thumbv7em-none-eabihf`.
 - [ ] If step 8 splits polygons off, their criteria move to the new
       ticket, and 2703, 2217 and 2743 are blocked by it.
+- [ ] One pixel rule: `crates/assets/src/raster.rs` holds the runs, and `frame::shape` holds no copy of them (a test draws one circle through both paths and compares).
 - [ ] All gates in the `run-gates` skill pass.
 
 ## Tests required

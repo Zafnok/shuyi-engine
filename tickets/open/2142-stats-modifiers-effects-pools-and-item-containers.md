@@ -158,11 +158,26 @@ None.
   *Time in rules*; a row in `from-another-engine.md`'s table (Unreal's
   attributes and gameplay effects, Godot's and Unity's stat patterns).
 
-**Either order with 3413:** if 3413 is done, write the stats row of
-appendix A in `site/data/engine-terms.toml` (the page's table is drawn
-from it, and `cargo xtask api-text --check` checks its paths); if not,
-add it to the page's table in `from-another-engine.md`, and 3413 moves
-it into the data file.
+Appendix A's table is drawn from `site/data/engine-terms.toml` (3413,
+done): write the stats row there, with the paths it names; `cargo xtask
+api-text --check` checks the paths.
+
+- **Invariants for the soak** (Vitric's modules declare their own
+  assertions, `testAssertions`):
+  - `Stats::invariants(&self, defs: &StatDefs) -> Vec<String>`: each
+    pool whose current is below 0 or above its most, and each stack
+    count over its effect's `Stack { most }`.
+  - `Container::invariants(&self, kinds: &ItemKinds) -> Vec<String>`: a
+    slot over its kind's stack size, an empty stack kept in a slot, and
+    more slots used than its `Capacity`.
+
+  Each line names the stat, effect, slot or kind. A game calls them from
+  its own invariants function.
+- **Either order with 2527:** if 2527 is done, a test soaks a fixture
+  game holding a `Stats` and a `Container` through
+  `shuyi_core::soak::play`, with `Checks::with_invariants` calling both,
+  and a deliberately broken `take` is found and shrunk. If not, nothing
+  to do (2527 names these functions in its skill line when it lands).
 
 **Out (do not do):**
 - Any stat, pool, effect, item or slot named in engine code, and any
@@ -255,6 +270,9 @@ it too.
 - [ ] A `grep` finds no stat, pool, effect or item name of any game in
       `crates/core/src/stats*` or `crates/core/src/items*` beyond test
       fixtures.
+- [ ] `Stats::invariants` and `Container::invariants` give an empty list
+      for every state the other acceptance cases build, and one line each
+      for a hand-broken pool and slot.
 - [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
 - [ ] All gates in the `run-gates` skill pass.
 

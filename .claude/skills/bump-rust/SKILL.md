@@ -64,11 +64,23 @@ every `rust-version` follow it, and `cargo xtask check-toolchain`
      move `SEMVER_CHECKS` to the release that reads it.
 
    Run `cargo xtask api` once with the new pins.
-4. **Run the `run-gates` skill on Windows with the GNU host and MSYS2**,
-   as Nick's machine builds. CI's Windows leg builds with MSVC, so only
+4. **Run the full `cargo xtask gates` on Windows with the GNU host and
+   MSYS2**, as Nick's machine builds: the one change where the full run
+   is local (`run-gates`, *Before a push*). CI's Windows leg builds with MSVC, so only
    this run checks that the GNU link still works. The no-std build and the
    web build are part of it. A session that can't run on the GNU host says
    so in the PR, and the PR waits for that run.
+   Then check the code that reads cargo's own folders, which no
+   release note covers, against a real build of the new pin. That code
+   is `crates/cli/src/mcp/aside.rs` (the twin moved aside) and
+   `crates/cli/src/worktrees/` (`layout.rs`, `seed.rs`, `trim/`). Build a
+   game, `start` its MCP session, and then build again while the
+   session is running: the build must relink with no "Access is
+   denied" and no warning from `move_aside` that a twin is missing. Run
+   `cargo xtask trim-targets --dry-run` and check that it names this
+   worktree as built. Until ticket 3577 makes this a test, this run is
+   the check. Why: Rust 1.100 moved cargo to the build-dir layout and
+   broke all three readers without a test failing (3420, 3457, 3461).
 5. **Tell the game, for a new minor.** The PR body says: "The game needs
    Rust X.Y at its next pin bump." Write the game ticket that moves the
    game's `rust-toolchain.toml` (and its `rust-version`) in that pin bump,
@@ -80,7 +92,8 @@ every `rust-version` follow it, and `cargo xtask check-toolchain`
 7. **Merge on today's main.** Right before merging, if main moved since
    the branch's last CI run, merge main into the branch and wait for CI
    again. A PR merged meanwhile brings code the new lints were never run
-   on: main's ruleset doesn't require an up-to-date branch, and #83
+   on: main's ruleset doesn't require an up-to-date branch (Nick's
+   decision of 2026-11-28), and #83
    (Rust 1.99) merged 23 seconds after #84, whose tests clippy 1.99
    failed on main (ticket 2026).
 
@@ -99,6 +112,8 @@ pin, in the same PR:
 ## Don'ts
 
 - No nightly for the workspace.
+- Not the fuzz nightly (`FUZZ_TOOLCHAIN` in `.github/workflows/fuzz.yml`):
+  it moves on its own, as its comment there says.
 - No other work in the bump PR.
 - No `[workspace.lints]` change to pass a new lint. Turning a lint off for
   the whole workspace is a ticket of its own that says why.

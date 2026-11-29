@@ -105,7 +105,7 @@ numbers:
 His answers go in `docs/decisions.md` and in `evals/budget.ron`. If he
 says no money, record it in `docs/decisions.md`, move this ticket to
 `tickets/done/` with that in its completion notes, and the eval stays
-the graded references of 2524.
+the graded references of 2524 and 3421.
 
 **Setup**, after the decision. These are Nick's alone:
 
@@ -324,6 +324,10 @@ so in the PR.
   (2512);
 - acting on what the runs show, such as 2808's follow-up on docs agents
   can't find: a ticket each.
+
+- the long-horizon brief (30 items, planted traps, forced compactions)
+  and its two arms: 3716 and 3717, which run on this ticket's
+  run code and budget.
 
 ## Implementation steps
 

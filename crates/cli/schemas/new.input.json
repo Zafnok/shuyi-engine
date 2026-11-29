@@ -5,7 +5,7 @@
   "type": "object",
   "properties": {
     "answers": {
-      "description": "An answers file (`answers.ron`), from the working folder: its\nanswers in place of the short name's.",
+      "description": "An answers file (`answers.ron`), from the working folder (through\nMCP, the session's folder): its answers in place of the short\nname's.",
       "type": [
         "string",
         "null"
@@ -13,7 +13,7 @@
       "default": null
     },
     "dir": {
-      "description": "The new game's folder, from the working folder: made if missing,\nand refused unless empty (or `force`).",
+      "description": "The new game's folder, from the working folder (through MCP, the\nsession's folder): made if missing, and refused unless empty (or\n`force`).",
       "type": "string"
     },
     "engine": {
@@ -27,6 +27,14 @@
       "description": "Write into a folder that isn't empty, over the files there.",
       "type": "boolean",
       "default": false
+    },
+    "id": {
+      "description": "The game's reverse-DNS id (`org.example.moon-garden`), checked as\n`app-info` checks it; `com.example.<crate name>` if none.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "default": null
     },
     "name": {
       "description": "The game's name; the folder's name if none.",
@@ -44,10 +52,23 @@
       ],
       "default": null
     },
+    "questions": {
+      "description": "Make nothing, and answer the wizard's questions instead, for the\nanswers given so far (`new --questions`; `new.questions.json` in\nthe schemas): each with who asks it, its answers, its default, its\nflag and why it is skipped.",
+      "type": "boolean",
+      "default": false
+    },
     "set": {
       "description": "Answers by question, in place of the short name's and the file's\n(`--set perspective=top-down-grid`).",
       "$ref": "#/$defs/Answers",
       "default": {}
+    },
+    "storage": {
+      "description": "The name of the folder its saves are kept in (`shuyi.ron`'s\n`app.storage`), checked as `app-info` checks it; the id if none, and\nnone if the same as the id.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "default": null
     },
     "template": {
       "description": "A short name of the template's for a set of answers (`grid`,\n`blank`); none for none.",

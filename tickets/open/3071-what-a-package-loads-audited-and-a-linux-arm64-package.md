@@ -68,12 +68,12 @@ None.
   - `export-report.json` gains `loads` (what each program loads) and,
     on Linux, `glibc` (the newest version it asks for). The contract's
     version goes up by one.
-  - `object` 0.37 is Apache-2.0 OR MIT, both on `deny.toml`'s allow
+  - `object` is Apache-2.0 OR MIT, both on `deny.toml`'s allow
     list. Use it with `default-features = false` and only the features
     `std`, `read_core`, `elf`, `macho` and `pe` (no `compression`).
-    **Either order with 2520:** if 2520 is done, use the `object` version
-    it brought, so `Cargo.lock` holds one; if not, nothing to do (2520
-    uses this one).
+    **From 3441 (done):** `shuyi-cli`'s `addr2line` 0.27 brought
+    `object` 0.40 into `Cargo.lock` (and as a dev-dependency of
+    `shuyi-cli`); use 0.40, so `Cargo.lock` holds one.
   - **From 3032 (done):** CPAL links ALSA; it doesn't open it with
     `dlopen`. Built in the sniper SDK, the sound probe of each backend
     needs `libasound.so.2`, `libc.so.6`, `libdl.so.2`, `libgcc_s.so.1`,
@@ -107,9 +107,12 @@ None.
   `debian:bullseye` pinned by digest (record the image and how it was
   checked in the job's comment), with the `-dev` packages that
   `scripts/setup-linux.sh` installs, and `tools/export-check/` gets its
-  file list. **Either order with 3049:** if 3049 is done, `linux-arm64`
-  carries 3049's identity files as `linux` does; if not, nothing to do
-  (3049 gives them to every desktop package). **From 3050
+  file list. **From 3049 (done):** `desktop::pack` writes the desktop
+  entry and the hicolor icons (`identity::linux_files`) into every
+  `System::Linux` package, so `linux-arm64` carries them as `linux`
+  does, and its file list names hello-grid's
+  `{base}/share/applications/io.github.zafnok.shuyi-engine.hello-grid.desktop`
+  as `linux.txt` does. **From 3050
   (done):** `linux-arm64` fills `host()` (`Host::LinuxArm64`),
   `container()` and `ci()` (`InCi::Build`), which the trait requires;
   the tests `every_registered_exporter_says_where_ci_builds_it` and the
@@ -148,8 +151,10 @@ None.
    macOS packing after the path search.
 3. Add the problem code, its row in `contract::codes::TABLE` and its page
    in `crates/cli/errors/`.
-4. Add `loads` and `glibc` to `ExportOutput`, regenerate the schemas,
-   raise `contract::VERSION` and add its fingerprint.
+4. Add `loads` and `glibc` to `ExportOutput` (additive: **from 2096
+   (done)** it is `#[non_exhaustive]`), regenerate the schemas and add
+   their fingerprint to `versions.json` (added answer fields keep
+   `contract::VERSION`, ADR-0150).
 5. Add the `linux-arm64` exporter and its CI leg.
 6. Update `tools/export-check/check.sh`, `docs/targets/desktop.md`,
    `docs/contract.md`'s `export` row and the skill.

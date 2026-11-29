@@ -7,7 +7,8 @@
 #                                       (errors.sh), copies the playground's
 #                                       files (copy-playground.sh) and the
 #                                       examples' previews
-#                                       (copy-previews.sh), builds
+#                                       (copy-previews.sh) and shots
+#                                       (copy-shots.sh), builds
 #                                       the site twice, with two base URLs,
 #                                       and checks both outputs
 #   site/check-build.sh hosts DIR BASE  checks a built site in DIR, served
@@ -61,8 +62,11 @@ fi
 
 # Every code block of the book comes from site/snippets/, which CI builds
 # and tests, through the `snippet` shortcode: no fenced Rust of its own.
+# The guides are the exception (ticket 2004): `cargo xtask site-data`
+# copies them from docs/guides/, read on GitHub too, where no shortcode
+# runs, and their Rust is the `shuyi` crate's doc test.
 book="$site_dir/content/learn/book"
-if grep -rnE '^[[:space:]]*(```|~~~)[[:space:]]*(rust|rs)([^[:alnum:]_-]|$)' "$book"; then
+if grep -rnE --exclude-dir=guides '^[[:space:]]*(```|~~~)[[:space:]]*(rust|rs)([^[:alnum:]_-]|$)' "$book"; then
   fail "the book has a fenced Rust block: write it in site/snippets/ and show it with the snippet shortcode"
 fi
 
@@ -94,6 +98,7 @@ done
 bash "$site_dir/errors.sh"
 bash "$site_dir/copy-playground.sh"
 bash "$site_dir/copy-previews.sh"
+bash "$site_dir/copy-shots.sh"
 
 out="$(mktemp -d)"
 trap 'rm -rf "$out"' EXIT
@@ -119,6 +124,27 @@ for page in index.html learn/index.html news/index.html news/atom.xml examples/i
   learn/book/index.html learn/errors/index.html learn/errors/sh0001/index.html; do
   [ -f "$out/one/$page" ] || fail "the build has no $page"
 done
+# News's drafts (ticket 2805): the example post, `draft = true`, is left out
+# of the build, its tag page and every feed; built with `--drafts`, as
+# `zola serve --drafts` shows it, it is on News, in the feed, on its tag's
+# page and in its tag's feed, as a post with `draft = false` would be. The
+# file a post is copied from is never a page.
+example="an-example-post"
+[ -f "$site_dir/content/news/2026-11-27-$example/index.md" ] || fail "site/content/news/ has no draft example post"
+if grep -rlF "/news/$example/" "$out/one"; then
+  fail "the build names the draft post news/$example/: drafts must stay off the live site"
+fi
+[ -e "$out/one/news/$example" ] && fail "the build has the draft post news/$example/"
+[ -e "$out/one/news/template" ] && fail "the build has news/template/: _template.md must never be a page"
+(cd "$site_dir" && zola build --drafts --base-url "$one" --output-dir "$out/drafts" --force) >/dev/null
+for page in news/index.html news/atom.xml tags/devlog/index.html tags/devlog/atom.xml; do
+  grep -qF "${one}news/$example/" "$out/drafts/$page" 2>/dev/null ||
+    fail "built with --drafts, $page doesn't list news/$example/"
+done
+grep -qF "<name>Nick</name>" "$out/drafts/news/atom.xml" || fail "the feed doesn't name the example post's author"
+[ -f "$out/drafts/news/$example/cover.png" ] || fail "built with --drafts, news/$example/ has no cover.png"
+[ -e "$out/drafts/news/template" ] && fail "built with --drafts, the build has news/template/"
+
 for chapter in "$book"/*.md; do
   name="$(basename "$chapter" .md)"
   [ "$name" = _index ] && continue
@@ -264,6 +290,28 @@ for preview in "$site_dir"/../examples/*/preview.png; do
   grep -qF "src=\"${one}previews/$name.png\"" "$out/one/examples/index.html" ||
     fail "the Examples page doesn't show previews/$name.png in $name's card"
 done
+
+# The book's shots (ticket 2813): the build holds each as its example has
+# it, and each page of the book that shows one has its picture, with the
+# text that says what is on screen.
+for shot in "$site_dir"/../examples/*/shots/*.png; do
+  [ -f "$shot" ] || continue
+  example="$(basename "$(dirname "$(dirname "$shot")")")"
+  file="$(basename "$shot")"
+  cmp -s "$shot" "$out/one/shots/$example/$file" ||
+    fail "the build's shots/$example/$file isn't examples/$example/shots/$file"
+done
+while IFS= read -r source; do
+  page="${source#"$book"/}"
+  page="$out/one/learn/book/${page%.md}/index.html"
+  while IFS= read -r found; do
+    example="$(sed -nE 's/.*example="([^"]*)".*/\1/p' <<<"$found")"
+    name="$(sed -nE 's/.*name="([^"]*)".*/\1/p' <<<"$found")"
+    grep -qE "<img src=\"${one}shots/$example/$name\.png\"[^>]* alt=\"[^\"]+\"" "$page" 2>/dev/null ||
+      fail "${source#"$site_dir"/} shows the shot $example/$name, and its page has no picture of it with alt text"
+  done < <(grep -oE 'shot\(example="[^"]*", name="[^"]*"' "$source")
+done < <(grep -rlE 'shot\(example=' "$book" --include=*.md)
+grep -rqF "${one}shots/hello-grid/" "$out/one/learn/book" || fail "no chapter of the book shows a shot of Hello, Grid"
 
 check_hosts "$out/one" "$one"
 check_hosts "$out/two" "$two"

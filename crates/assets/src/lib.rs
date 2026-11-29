@@ -1,6 +1,7 @@
 //! Shuyi Engine's assets: the bundle of files a game embeds, laid in layers
 //! the game gives ([`bundle`]), errors that name a file, line and column
-//! ([`error`]), and RON files read with those errors ([`ron`]). On top of
+//! ([`error`]), RON files read with those errors ([`ron`]), and RON text
+//! edited keeping its comments and layout ([`ron_text`]). On top of
 //! them, the kinds of file every game has: images ([`image`]) and their
 //! one-bit versions ([`bitmap`]), a font atlas
 //! ([`font`]), named colours ([`palette`]) and their one-bit
@@ -13,7 +14,13 @@
 //! ([`dialogue`]), voice clips by line ([`voice`]), tips ([`tip`]) and
 //! word wrap for text boxes ([`text`]); and
 //! cinematics, timed shots of a game's own kinds ([`cinematic`]); and
-//! export targets' profiles ([`target`]). Each
+//! export targets' profiles ([`target`]); and sprite atlases, images
+//! packed into pages ([`atlas`]); and named pictures per id
+//! ([`picture_set`]). With the `sfx` feature, sound
+//! effects written as a few numbers (`sfx`); with the `corners` feature, a
+//! terrain's corner pictures made from its one tile, for a tool
+//! (`corners`); with the `parts` feature, part sets, pictures made of
+//! grey-keyed parts and a look rolled from a seed (`parts`). Each
 //! is a pure parser; the game names its files, says what its own rules add,
 //! and reads them from its bundle.
 //!
@@ -28,6 +35,7 @@
 //!
 //! For tests, behind the `golden` feature: golden tables (`golden`),
 //! values a build gives pinned in a file, the same on every platform.
+#![cfg_attr(docsrs, feature(doc_cfg))]
 #![cfg_attr(not(feature = "std"), no_std)]
 
 extern crate alloc;
@@ -41,16 +49,23 @@ mod prelude {
     pub use alloc::{format, vec};
 }
 
+pub mod atlas;
 pub mod audio;
 pub mod bitmap;
 pub mod bundle;
 pub mod cinematic;
+#[cfg(feature = "corners")]
+pub mod corners;
 pub mod credits;
 pub mod dialogue;
 pub mod error;
 pub mod fnv;
 pub mod font;
 pub mod format;
+// The engine's own fuzz driver (ticket 2020): semver doesn't cover them.
+#[cfg(feature = "fuzz")]
+#[doc(hidden)]
+pub mod fuzz;
 #[cfg(feature = "golden")]
 pub mod golden;
 pub mod grid_map;
@@ -62,13 +77,20 @@ pub mod lang;
 pub mod lighting;
 pub mod message;
 pub mod names;
+pub mod nine_slice;
 pub mod onebit;
 pub mod pack;
 pub mod palette;
+#[cfg(feature = "parts")]
+pub mod parts;
+pub mod picture_set;
 // The engine's own: semver doesn't cover it (its doc, ADR-0119).
 #[doc(hidden)]
 pub mod recipient;
 pub mod ron;
+pub mod ron_text;
+#[cfg(feature = "sfx")]
+pub mod sfx;
 pub mod target;
 pub mod text;
 pub mod tileset;
@@ -84,6 +106,6 @@ pub mod __embed {
     pub use shuyi_embed_macros::table;
 }
 pub use error::{ContentError, ContentErrors, line_of};
-pub use format::{AssetKind, AssetPath, DecodeCx, Encode, Format, Formats, Limits};
+pub use format::{AssetKind, AssetPath, DecodeCx, Encode, Format, Formats, Limits, TextFormat};
 pub use grid_map::{GridMap, MapFeature, MapFormat, MapLook};
 pub use ron::parse_ron;

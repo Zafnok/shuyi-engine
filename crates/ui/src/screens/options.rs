@@ -2,11 +2,15 @@
 //! cursor's left and right keys, and rows that do something (open a
 //! screen, ask a question). The game gives the rows ([`OptionRow`]), each
 //! a label key and a typed value: on or off ([`RowValue::Toggle`]), one of
-//! several ([`RowValue::Choice`]), a volume ([`RowValue::Volume`]), or
-//! something Confirm does ([`RowValue::Action`]). The engine's own
-//! settings come as rows ready made ([`OptionRow::text_speed`],
-//! [`OptionRow::fullscreen`], [`OptionRow::frame_cap`], a volume per sound
-//! group ([`OptionRow::volumes`]), [`OptionRow::restore_defaults`]).
+//! several text keys ([`RowValue::Choice`]) or of several names shown as
+//! written ([`RowValue::Names`]: the languages, each by its own name), a
+//! volume ([`RowValue::Volume`]), or something Confirm does
+//! ([`RowValue::Action`]). The engine's own settings come as rows ready
+//! made ([`OptionRow::text_speed`], [`OptionRow::fullscreen`],
+//! [`OptionRow::frame_cap`], a volume per sound group
+//! ([`OptionRow::volumes`]), [`OptionRow::language`],
+//! [`OptionRow::restore_defaults`]). A change of the language shows on
+//! every screen at once, and Discard puts it back.
 //!
 //! A change shows at once but is saved only when the player keeps it:
 //! leaving with anything changed asks whether to keep it, throw it away or
@@ -24,6 +28,15 @@
 //! bought UI pack, another device's screen) is another painter of the same
 //! view. Tests of what happened read the view or the settings; only the
 //! painters' tests read cells.
+//!
+//! **The pointer** works beside the keys, never instead of them
+//! (ADR-0134): hover moves the focus to a row, a click on a row does what
+//! Confirm does there, and a click on the `◄` or `►` round a focused
+//! value does what Left or Right does. The question asked on leaving
+//! takes it too ([`Ask::point`]); the yes/no questions and the volume box
+//! are answered with their keys. [`glyph::paint`] records the rows' hit
+//! areas (its module says which, and under which key), and a game's own
+//! painter records the same.
 
 pub mod glyph;
 pub mod view;
@@ -40,7 +53,9 @@ use crate::audio::MenuSound;
 use crate::audio::groups::{MASTER, MUSIC, SFX, UI, VOICE};
 use crate::ctx::{Ctx, GameData};
 use crate::frame::glyph_buffer::GlyphBuffer;
+use crate::frame::hit::{Hit, WidgetKey, grid_cell};
 use crate::input::fixed::{TextKey, text_key};
+use crate::input::pointer::PointerInput;
 use crate::screen::{FrameInput, Screen, Transition};
 use crate::settings::{GameSettings, MAX_VOLUME, TextSpeed};
 use crate::widgets::{Ask, ListCursor};
@@ -75,12 +90,19 @@ pub const HELP_LEAVE: &str = "options.help.leave";
 pub const HELP_OPEN: &str = "options.help.open";
 /// Text key of the Frame rate row's label ([`OptionRow::frame_cap`]).
 pub const FRAME_CAP_ROW: &str = "options.row.frame_cap";
+/// Text key of the Language row's label ([`OptionRow::language`]).
+pub const LANGUAGE_ROW: &str = "options.row.language";
 
 /// How far the cursor's left and right keys move a volume's slider.
 /// *Tunable.*
 pub const VOLUME_STEP: u8 = 5;
 /// The most digits the volume box takes.
 const MAX_DIGITS: usize = 3;
+/// The widget key of the rows' hit areas: the default one.
+const ROWS_WIDGET: WidgetKey = WidgetKey(0);
+/// The widget key of the question asked on leaving ([`LeaveChoice::ask`]):
+/// another than the rows'.
+pub const LEAVE_WIDGET: WidgetKey = WidgetKey(1);
 
 /// One row of an options screen, as the game gives it.
 pub struct OptionRow<G: GameData> {
@@ -97,7 +119,8 @@ pub struct OptionRow<G: GameData> {
 
 /// What a row shows beside its label, and what changes it. Build it with
 /// [`RowValue::toggle`], [`choice`](RowValue::choice),
-/// [`volume`](RowValue::volume) or [`action`](RowValue::action): kinds of
+/// [`names`](RowValue::names), [`volume`](RowValue::volume) or
+/// [`action`](RowValue::action): kinds of
 /// row and their fields may come, and never break a game (ADR-0039).
 #[non_exhaustive]
 pub enum RowValue<G: GameData> {
@@ -123,6 +146,19 @@ pub enum RowValue<G: GameData> {
         /// What the row shows, if not the text of its value's key: a value
         /// with a number in it (the frame cap's "60 FPS").
         shown: Option<fn(&Ctx<G>) -> String>,
+    },
+    /// One of several names, shown as written rather than looked up as
+    /// text keys (ADR-0020: a label that is text, not a key): a language's
+    /// own name. It steps, previews and is put back as a
+    /// [`Choice`](Self::Choice) is.
+    #[non_exhaustive]
+    Names {
+        /// The names offered, in the order they step.
+        values: fn(&Ctx<G>) -> Vec<String>,
+        /// Which of them the row shows.
+        get: fn(&Ctx<G>) -> usize,
+        /// Puts value `i` in; whether anything changed.
+        set: fn(&mut Ctx<G>, usize) -> bool,
     },
     /// A volume, 0 to [`MAX_VOLUME`]: the keys move its slider by
     /// [`VOLUME_STEP`], Confirm opens a box to type the number.
@@ -183,6 +219,18 @@ impl<G: GameData> RowValue<G> {
             set,
             shown: Some(shown),
         }
+    }
+
+    /// A row of one of the names `values` gives, shown as written: `get`
+    /// says which it shows, `set` puts one in. A game that labels a
+    /// machine translation builds its own language row with it, on
+    /// [`Ctx::languages_offered`].
+    pub const fn names(
+        values: fn(&Ctx<G>) -> Vec<String>,
+        get: fn(&Ctx<G>) -> usize,
+        set: fn(&mut Ctx<G>, usize) -> bool,
+    ) -> Self {
+        RowValue::Names { values, get, set }
     }
 
     /// A volume row: `get` reads the volume, `set` sets it.
@@ -321,6 +369,40 @@ impl<G: GameData> OptionRow<G> {
                     ctx.preview_settings(|s| s.frame_cap = cap.unwrap_or(s.frame_cap))
                 },
                 |ctx| ctx.settings().frame_cap.name(ctx),
+            ),
+        )
+    }
+
+    /// The language screen text is shown in (in the settings), labelled
+    /// Language ([`LANGUAGE_ROW`]): it steps through the languages the
+    /// game offers, each by its own name ([`Ctx::languages_offered`]: the
+    /// source, then the packs; the debug language only with debug tools),
+    /// shows the language in use (the first tag of its chain that is
+    /// offered), and sets [`Settings::language`](crate::settings::Settings::language)
+    /// as a preview: every screen changes at once, and Discard puts it
+    /// back.
+    pub fn language() -> Self {
+        Self::new(
+            LANGUAGE_ROW,
+            RowValue::names(
+                |ctx| {
+                    let offered = ctx.languages_offered().into_iter();
+                    offered.map(|(_, name)| name).collect()
+                },
+                |ctx| {
+                    let offered = ctx.languages_offered();
+                    let chain = ctx.game.lang().chain(&ctx.lang);
+                    chain
+                        .iter()
+                        .find_map(|tag| offered.iter().position(|(code, _)| code == tag))
+                        .unwrap_or(0)
+                },
+                |ctx, i| {
+                    let Some((code, _)) = ctx.languages_offered().into_iter().nth(i) else {
+                        return false;
+                    };
+                    ctx.preview_settings(|s| s.language = Some(code))
+                },
             ),
         )
     }
@@ -464,7 +546,9 @@ impl<G: GameData> OptionRow<G> {
     /// The text key of the help line while it has the focus.
     fn help(&self, ctx: &Ctx<G>) -> &'static str {
         match &self.value {
-            RowValue::Toggle { .. } | RowValue::Choice { .. } => HELP_CHANGE,
+            RowValue::Toggle { .. } | RowValue::Choice { .. } | RowValue::Names { .. } => {
+                HELP_CHANGE
+            }
             RowValue::Volume { .. } => HELP_VOLUME,
             RowValue::Action { help, .. } => help(ctx),
         }
@@ -475,7 +559,7 @@ impl<G: GameData> OptionRow<G> {
     fn index(&self, ctx: &Ctx<G>) -> Option<usize> {
         match &self.value {
             RowValue::Toggle { get, .. } => Some(usize::from(get(ctx))),
-            RowValue::Choice { get, .. } => Some(get(ctx)),
+            RowValue::Choice { get, .. } | RowValue::Names { get, .. } => Some(get(ctx)),
             RowValue::Volume { get, .. } => Some(usize::from(get(ctx))),
             RowValue::Action { .. } => None,
         }
@@ -487,7 +571,7 @@ impl<G: GameData> OptionRow<G> {
             RowValue::Toggle { set, .. } => {
                 set(ctx, index == 1);
             }
-            RowValue::Choice { set, .. } => {
+            RowValue::Choice { set, .. } | RowValue::Names { set, .. } => {
                 set(ctx, index);
             }
             RowValue::Volume { set, .. } => {
@@ -496,6 +580,21 @@ impl<G: GameData> OptionRow<G> {
             RowValue::Action { .. } => {}
         }
     }
+}
+
+/// Steps a row of `n` values (a [`RowValue::Choice`] or
+/// [`RowValue::Names`]) whose `get` and `set` these are, one on
+/// (`forward`) or back, `wrap` going round: whether anything changed.
+fn step_values<G: GameData>(
+    ctx: &mut Ctx<G>,
+    n: usize,
+    get: fn(&Ctx<G>) -> usize,
+    set: fn(&mut Ctx<G>, usize) -> bool,
+    forward: bool,
+    wrap: bool,
+) -> bool {
+    let to = stepped_index(n, get(ctx), forward, wrap);
+    set(ctx, to)
 }
 
 /// `n` values' index one step after (`forward`) or before `current`,
@@ -579,12 +678,14 @@ impl LeaveChoice {
     }
 
     /// The question asked on leaving with changes ([`LEAVE_QUESTION`]):
-    /// every answer, focused on staying, which Cancel answers too.
+    /// every answer, focused on staying, which Cancel answers too, keyed
+    /// [`LEAVE_WIDGET`].
     pub fn ask() -> Ask<LeaveChoice> {
         let answers = LeaveChoice::ALL.map(|choice| (choice, choice.key()));
         Ask::new(LEAVE_QUESTION, answers)
             .focused_on(LeaveChoice::Back)
             .cancelled_by(LeaveChoice::Back)
+            .keyed(LEAVE_WIDGET)
     }
 }
 
@@ -635,7 +736,7 @@ impl<G: GameData> fmt::Debug for OptionsScreen<G> {
 
 impl<G: GameData> OptionsScreen<G> {
     /// Name reported by [`Screen::name`].
-    pub const NAME: &'static str = "options";
+    pub const NAME: &str = "options";
 
     /// The screen of `rows`, its first row focused.
     pub fn new(rows: Rows<G>) -> Self {
@@ -761,6 +862,12 @@ impl<G: GameData> OptionsScreen<G> {
                     None => ValueView::None,
                 }
             }
+            RowValue::Names { values, get, .. } => {
+                let values = values(ctx);
+                // A name it says it has no such value of: its first.
+                let name = values.get(get(ctx)).or(values.first()).cloned();
+                name.map_or(ValueView::None, words)
+            }
             RowValue::Volume { get, .. } => ValueView::Volume {
                 level: get(ctx),
                 max: MAX_VOLUME,
@@ -826,8 +933,11 @@ impl<G: GameData> OptionsScreen<G> {
                 values, get, set, ..
             } => {
                 let n = values(ctx).len();
-                let to = stepped_index(n, get(ctx), forward, wrap);
-                set(ctx, to)
+                step_values(ctx, n, get, set, forward, wrap)
+            }
+            RowValue::Names { values, get, set } => {
+                let n = values(ctx).len();
+                step_values(ctx, n, get, set, forward, wrap)
             }
             RowValue::Volume { get, set } => {
                 let to = stepped_volume(get(ctx), forward);
@@ -944,7 +1054,9 @@ impl<G: GameData> OptionsScreen<G> {
                     ctx.audio.menu(MenuSound::Denied);
                 }
             },
-            RowValue::Toggle { .. } | RowValue::Choice { .. } => self.change(ctx, true, true),
+            RowValue::Toggle { .. } | RowValue::Choice { .. } | RowValue::Names { .. } => {
+                self.change(ctx, true, true);
+            }
         }
         Transition::None
     }
@@ -988,16 +1100,22 @@ impl<G: GameData> OptionsScreen<G> {
         let Some(choice) = ask.handle(action, &mut ctx.audio) else {
             return (Transition::None, false);
         };
+        (self.leave_with(ctx, choice), true)
+    }
+
+    /// `choice`, answered to the question asked on leaving (by a key or
+    /// the pointer), which closes.
+    fn leave_with(&mut self, ctx: &mut Ctx<G>, choice: LeaveChoice) -> Transition<G> {
         self.leaving = None;
         match choice {
             LeaveChoice::Keep => {
                 if ctx.keep_settings().is_err() {
                     self.message = Some(NOT_SAVED_MESSAGE);
                     ctx.audio.menu(MenuSound::Denied);
-                    return (Transition::None, true);
+                    return Transition::None;
                 }
                 ctx.audio.menu(MenuSound::Select);
-                (Transition::Pop, true)
+                Transition::Pop
             }
             LeaveChoice::Discard => {
                 if let Some(opened) = self.opened_with.clone() {
@@ -1007,13 +1125,61 @@ impl<G: GameData> OptionsScreen<G> {
                     self.put_back_unsaved(ctx);
                 }
                 ctx.audio.menu(MenuSound::Cancel);
-                (Transition::Pop, true)
+                Transition::Pop
             }
             LeaveChoice::Back => {
                 ctx.audio.menu(MenuSound::Cancel);
-                (Transition::None, true)
+                Transition::None
             }
         }
+    }
+
+    /// This frame's pointer, before its actions: the question asked on
+    /// leaving takes it while it is open; with no box or question open,
+    /// hover focuses a row, a click on a row does what Confirm does on it
+    /// (as from the keys), and one on its arrows what Left or Right does.
+    /// Returns the transition when what it did ends the frame's input (an
+    /// answer, or a click that opened a box, a question or a screen).
+    fn point(&mut self, ctx: &mut Ctx<G>, pointer: Option<&PointerInput>) -> Option<Transition<G>> {
+        let pointer = pointer?;
+        if let Some(ask) = &mut self.leaving {
+            let choice = ask.point(Some(pointer), &mut ctx.audio)?;
+            return Some(self.leave_with(ctx, choice));
+        }
+        // (The volume box takes the frame before the pointer: `update`.)
+        if self.asking.is_some() {
+            return None;
+        }
+        let keys: Vec<_> = self.rows(ctx).iter().map(|r| r.key).collect();
+        let at = |hit: Option<Hit>| {
+            let hit = hit.filter(|h| h.widget == ROWS_WIDGET)?;
+            let (i, part) = grid_cell(hit.item)?;
+            Some((*keys.get(i)?, part))
+        };
+        if let Some((key, part)) = at(pointer.clicked) {
+            self.row = Some(key);
+            match part {
+                0 => {
+                    let transition = self.confirm(ctx, false);
+                    let opened = self.asking.is_some() || self.typing.is_some();
+                    if opened || !matches!(transition, Transition::None) {
+                        return Some(transition);
+                    }
+                }
+                1 | 2 => self.change(ctx, part == 2, false),
+                _ => {}
+            }
+            return None;
+        }
+        if pointer.moved
+            && let Some((key, _)) = at(pointer.over)
+            && key != self.focus(ctx)
+        {
+            self.row = Some(key);
+            self.message = None;
+            ctx.audio.menu(MenuSound::Move);
+        }
+        None
     }
 
     /// Puts each row that isn't a setting back as it was when the screen
@@ -1078,6 +1244,9 @@ impl<G: GameData> Screen<G> for OptionsScreen<G> {
             self.type_number(ctx, input);
             return Transition::None;
         }
+        if let Some(transition) = self.point(ctx, input.pointer()) {
+            return transition;
+        }
         for &action in &input.actions {
             if self.leaving.is_some() {
                 let (transition, closed) = self.answer_leave(ctx, action);
@@ -1135,3 +1304,6 @@ impl<G: GameData> Screen<G> for OptionsScreen<G> {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod pointer_tests;

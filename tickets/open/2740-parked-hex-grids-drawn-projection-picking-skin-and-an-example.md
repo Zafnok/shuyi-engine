@@ -1,11 +1,12 @@
 ---
 id: "2740"
-title: "Parked: Hex grids drawn: a hex projection with picking, the glyph skin in offset rows, and a small hex example with its guide"
+title: "Hex grids drawn: a hex projection with picking, the glyph skin in offset rows, and a small hex example with its guide"
 type: feature
 milestone: "Engine: hex grids"
+tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: blocked
+status: todo
 blocked_by: ["2121", "2511", "3039"]
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 2740 — Hex grids drawn: projection, picking, skin and an example
 
-> **Parked** (Nick, 2026-10-20, choosing hex grids as a kind of game the engine serves; Visions of Shuyi is "the first game I want to be launched with the engine"): like real-time strategy, visual novels and detective games, this waits until after Visions of Shuyi launches. Nobody starts it until Nick unparks it. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): grids and generation moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 
@@ -228,16 +229,14 @@ None.
     its font's license (3039); the font atlas copied from
     `examples/hello-grid/files/font` with its license file; a short
     `README.md` like Hello, Grid's;
-  - **CI and Pages.** Either order with 2735, 2736, 2737, 2738 and
-    2739 (the other examples): if the `wasm` job of
-    `.github/workflows/ci.yml` and `pages.yml` already loop over every
-    `examples/*/shuyi.ron` that has a `web` section, hello-hex is
-    picked up with no workflow change. If not, CI's `wasm` job gets its
-    two steps (`cargo shuyi check --target all` and `cargo shuyi web
-    --release`, from its folder), the `run-gates` skill names it beside
-    Hello, Grid, and Pages publishes it beside Hello, Grid with a link,
-    as Hello, Grid is linked: its card on the website's Examples page,
-    `site/content/examples/hello-hex.md` (2801, done);
+  - **CI and Pages.** Either order with 2735, 2736, 2737 and 2738 (the
+    other examples). **From 2739 (done):** the `wasm` job of
+    `.github/workflows/ci.yml`, `pages.yml` and `web-render` loop over
+    every `examples/*/shuyi.ron` that has a `web` section, so hello-hex
+    is picked up with no workflow change; it needs its card on the
+    website's Examples page, `site/content/examples/hello-hex.md` (2801,
+    done), and the gates' `wasm` gate (`crates/xtask/src/gates.rs`) its
+    two lines;
   - nothing from an existing hex game, and nothing from Visions of
     Shuyi (`AGENTS.md` rule 4);
   - tests: a Harness playthrough to the goal through actions only
@@ -257,11 +256,11 @@ None.
     (this example; 2771 adds a template part); the kits it uses (the
     grid kit with `Topology::Hex`, the glyph skin with `with_hex_rows`);
     what looks related but isn't for it (isometric, 1126; square maps
-    drawn in bricks); the example to read first. **Either order with
-    2004:** if 2004 is done, replace its planned page and its check
-    passes. If not, write the file, and change 2004's scope in this PR
-    so it lists `hex-grid.md` as written by 2740, not as a planned
-    page;
+    drawn in bricks); the example to read first. **From 2004 (done):**
+    replace its planned page, with its facts under the title
+    (`docs/guides/README.md`, *Each guide*) set to `- **Status:**
+    ready`, and move it under *Built* in the README; `cargo xtask
+    check-modules` checks it;
   - **the catalog:** set the `hex-grid` answer in `docs/modules.ron`
     to ready (2003 wrote it parked).
 - **What changes for the game:** additive. `Projection` gains a
@@ -327,8 +326,8 @@ None.
 - [ ] The example's playthrough, bot, replay and `frame-png` pictures
       pass in CI, and CI's `wasm` job builds its web build and runs its
       `check --target all`.
-- [ ] `docs/guides/hex-grid.md` exists, and 2004's guide check passes
-      if 2004 is done.
+- [ ] `docs/guides/hex-grid.md` is written in full, and `cargo xtask
+      check-modules` (2004's guide check) passes.
 - [ ] `shuyi-ui` still builds for `thumbv7em-none-eabihf`.
 - [ ] All gates in the `run-gates` skill pass.
 

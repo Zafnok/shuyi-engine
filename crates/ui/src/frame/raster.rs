@@ -1,6 +1,6 @@
 //! The raster: a frame painted in software, the reference picture of a
 //! [`GlyphBuffer`] that every backend must match. `shuyi-app`'s GPU
-//! renderer is held to it (ticket 2018), and [`compare`] is the one
+//! renderer is held to it, and [`compare`] is the one
 //! comparison every backend's pixels go through. `frame-png`, the tool
 //! contract and a game's PNG snapshots paint with it; a game may too, at
 //! run time (a save's thumbnail, a photo mode). It takes decoded pictures:
@@ -167,7 +167,7 @@ impl Painter {
     }
 
     /// Draws `buf` with each console pixel `scale` × `scale` pixels big.
-    /// With a backdrop (game ADR-0048): the clear colour, the scene inside its
+    /// With a backdrop: the clear colour, the scene inside its
     /// window, then the console over it, as in `app`.
     pub fn render(&self, buf: &GlyphBuffer, scale: u32) -> Image {
         let s = i64::from(scale);
@@ -349,7 +349,9 @@ impl Painter {
         wide: bool,
         set: Option<&str>,
     ) -> Option<(AtlasRect, Rgb, i64)> {
-        if let Some(rect) = self.atlas.wide_rect_in(set, glyph).filter(|_| wide) {
+        // A narrow glyph is never looked up in the wide sets: most cells
+        // are narrow, and a lookup costs a search of every set (3244).
+        if wide && let Some(rect) = self.atlas.wide_rect_in(set, glyph) {
             return Some((rect, fg, 2));
         }
         if let Some(rect) = self.atlas.glyph_rect(glyph) {
@@ -424,7 +426,8 @@ fn blit(
 /// takes its default.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
-// Built with `Tolerance::new` or `default()`: it may grow (ADR-0039).
+// Built with `Tolerance::new` and `with_pixels`, or `default()`: it may grow
+// (ADR-0039), and no constructor takes both numbers (ADR-0151).
 #[non_exhaustive]
 pub struct Tolerance {
     /// The most a colour channel of a pixel may differ (0 to 255) before
@@ -435,17 +438,24 @@ pub struct Tolerance {
 }
 
 impl Tolerance {
-    /// Up to `channel` in each colour channel, and up to `pixels` pixels
-    /// past that.
-    pub const fn new(channel: u8, pixels: u32) -> Self {
-        Self { channel, pixels }
+    /// Up to `channel` in each colour channel, and no pixel past that.
+    #[must_use]
+    pub const fn new(channel: u8) -> Self {
+        Self { channel, pixels: 0 }
+    }
+
+    /// The same tolerance, with up to `pixels` pixels past the channel's.
+    #[must_use]
+    pub const fn with_pixels(mut self, pixels: u32) -> Self {
+        self.pixels = pixels;
+        self
     }
 }
 
 impl Default for Tolerance {
     /// 2 in each channel (a GPU's rounding), and no pixel past that.
     fn default() -> Self {
-        Self::new(2, 0)
+        Self::new(2)
     }
 }
 

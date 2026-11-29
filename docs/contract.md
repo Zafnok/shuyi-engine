@@ -11,29 +11,34 @@ is another way to reach them.
 
 ## The operations
 
+Each op's details are in its section under
+[Each operation](#each-operation); every op also takes `--json`, which
+answers JSON ([The answer](#the-answer)).
+
 | Op | Does | Needs |
 | -- | ---- | ----- |
-| `new <dir>` | A new game in `dir` from the engine's template ([`templates.md`](templates.md)), its parts picked by the answers: `--template grid` or `--template blank` (a short name), `--answers <file.ron>`, `--set <question>=<answer[,answer]>`, and `--private-url https://github.com/<owner>/<repo>.git` for a game with private files (`--set private-files=yes`, [ADR-0111](adr/0111-a-games-private-files-a-second-repository-laid-over-its-files-whenever-checked-out.md)), needed with that answer and refused without it; it lists the files made, the parts, the modules turned on, the stages and the engine's skills it copied into `.claude/skills/`, and `--force` writes into a folder that isn't empty, listing what it wrote over. The CLI's `new` in a terminal also asks whether to put the game on GitHub and runs `shuyi repos` after it ([`templates.md`](templates.md#making-a-game)); that part is never the contract's: `--json` and the MCP `new` tool ask nothing, make no repository and refuse `--github`, and `--private <kinds>` adds the private part only with `--private-url` | nothing |
-| `check [--baked]` | Loads the game's content through every validator: every error, with file, line and message. With `--baked`, bakes the game's pack too, and every asset read from it must equal the one read from its source. Once the content loads without errors, every character of the game's text (`GameTools::lang`) its font atlas (`GameTools::font_atlas`) can't draw is an error too, one per language and character: its file under the languages' folder (`ru/ui.ron`, `ch01.dlg`; `en` for English's screen and data text), no line, and a message naming the character, its code point, the first key using it and how many more keys do; a combining mark (U+0300 to U+036F) always is. A game whose tools don't offer the atlas, or whose content has errors, gets a line in `limits` instead; an atlas or a text that doesn't load fails the answer | the game |
-| `check --target <id \| all>` | Whether the game's frame at its scale fits a target's display inside its safe area, and its smallest text is as tall as the target asks (ADR-0008 §1; a `fit` scale placed as the window places it, ADR-0140): each problem with its target, its setting in `shuyi.ron`'s `targets` and the numbers; with the game's tools, that each screen's required actions fit the target's inputs (ADR-0025), and on a one-bit target that every palette role has patterns and the roles of a `distinct` group stay apart (ADR-0026, each problem with its `roles`); and on every target, who the game is, `shuyi.ron`'s `app` (ADR-0059): its name, id, version, build and storage's name by their rules, its `icon` a PNG file, square and 512 pixels a side or more (ADR-0061), `window_icons` set when the icon and `code` are, and the files `app-info` writes (the Rust file, and the window's 16, 32 and 64 pixel icons downscaled from the icon) up to date, each problem with its setting `app.<field>` and the check `app`. An id under `com.example.` is a warning, and a project with no `app` gets a line in `limits` instead; a warning doesn't fail it | the project file; the game for the controls and the patterns |
-| `lint` | Everything wrong with the shape of the game's code, each finding with its file, line, problem code and what to do: `check-keys`' findings (`SH2101`), `check-text`'s (`SH2102`: every literal when there are more than `check_text.max_literals`, and every data name a screen reads), and the rules crate's fence ([ADR-0032](adr/0032-the-layers-as-data-checked-over-cargo-metadata-a-float-ban-in-the-simulations-and-a-new-games-rules-crate-kept-pure.md) §4) on each package `shuyi.ron`'s `rules` names (one name or a list): `cargo clippy` read for `disallowed_types`, `disallowed_methods` and `float_arithmetic`, with clippy's reason (`SH2103`, with the column), and `cargo tree` for a screen, device or tool crate or outside luck under it (`SH2104`, with the `cargo tree -i` that shows the way in). A part `shuyi.ron` lacks is a limit | the project file and cargo |
-| `modules` | The catalog of the engine the game builds with ([`modules.md`](modules.md)), by concern: each answer, who gives it (`default` or a module's crate), its status and its tickets; every module the engine builds, with its feature of `shuyi` and its metadata (what it answers, serves and sits beside); and the modules the game has on, from its `Cargo.toml` | the game's `Cargo.toml` and its engine |
-| `add <module>` | Turns a module of the engine on (`physics` or `shuyi-physics`): its feature of `shuyi` in the game's `Cargo.toml`, its layout kept; its skill copied into `.claude/skills/` if the game keeps one; its README's first paragraph. It warns of an alternative already on, with the README's section on using both; gives the line to add if the game's code never installs `shuyi::enabled_modules`, and the line for its `formats()` if the module adds formats. A second run changes nothing (`changed: false`); a name that isn't built fails with `SH0003` and the names that are | the game's `Cargo.toml` and its engine |
-| `run [steps] [--frames N] [--perf] [--perf-out <file.jsonl>] [--session <file> [--any-stamp]]` | Starts the game headless, plays the steps, runs N frames more: the top screen, the screens, the scene, the frame as text, what happened, the sounds, the plays the cue rules dropped (`dropped`, each one's frame, cue and why: `gap`, less than its cue's `min_gap_ms` after its last play that sounded, [ADR-0139](adr/0139-cue-rules-decided-once-in-app-before-every-backend.md); each is under the sounds too, as the game asked for it; left out when there are none), the sounds the game added at run time and hadn't removed at the end (`sounds_added`, in cue order: each one's cue, rate, channels, frames and milliseconds, never its samples; left out when there are none), the [log](#the-log), and the modules the game installed with the hooks each declared (`before_update`, `draw_over`, `reloaded`), its state's types and its debug menu entries. `--perf` measures each frame and answers a summary of the times, `perf`; `--perf-out` also writes every kept frame as a JSON line, from the project's folder, and implies `--perf` ([Perf traces](#perf-traces)). `--session` starts from a session record instead of the game's start options ([Session records](#session-records)). `run --watch`, alone, is no operation of the contract: it starts the game's program in its window in a debug build, the folder `shuyi.ron`'s `assets` names (`assets` until it says) laid over its embedded files, and a file changed there reloads ([`formats.md`](formats.md#hot-reload)); it answers nothing, `--json` is refused, and it ends with the window | the game |
-| `scene [steps] [--path <pointer>] [--shape]` | The same, answering with the scene or stage on screen and the log. `--path` answers one value of the scene's data instead, `--shape` its data's JSON Schema ([The scene's data](#the-scenes-data)) | the game |
-| `replay <record> [<other>] [--any-stamp]` | Re-runs a record by the game's rules: a state hash per step, and the first step where two runs differ. A record stamped with what made it (`made`: the engine's version, the game's word for its build, the fingerprint of its content) by another build is refused with `SH3007`, naming each part that differs, before anything is compared; `--any-stamp` runs it anyway, with a limit that a difference may come from the stamp. A record with no stamp, or a game whose tools give none, runs with a limit saying so. The text shows each record's stamp | the game |
-| `playtest [--stage <id> \| --every-stage] [--entrant <name>]... [--tries N] [--seed N] [--turns N] [--threads N] [--report <file>] [--history <dir> \| --no-history] [--brief]` | Each of the game's named bots (its entrants) plays N tries from the same seeds; the game's checks say per bot whether it succeeded as often as its band wants (✓, ✗ too hard, ⚠ too easy) and compare medians between bots. The tries run on every core (`--threads`), each timed: every entrant's answer has its seconds per try, to the microsecond, the one number that changes with the machine. The report never depends on the thread count. `--stage` picks one of the game's stages (needed when it has several), `--every-stage` plays each in turn, a report each; `--entrant` picks entrants or a group of them (the game's choice by default, all of them if it has none); a number not given is the game's default (100 tries from seed 0, to turn 200, unless it says). `--report` also writes the JSON answer to a file. Each entrant's line carries the plan's summary items (`won 83/100 · turns median 12`, its `summary`). Every run is kept as a JSON line in a history file per stage, entrants and game options (`<stage>-<entrants joined by +>[-<options>].jsonl` in `target/playtest-history/` under the project, or `--history`'s folder; `--no-history` keeps none, and a folder that can't be written fails the answer with `SH3004`), and the next run says what the last one found: after each entrant's line `· was 47/100 succeed` (its first rate check, else its first summary item; `was` in JSON) and a line `previous <date> · commit <hash>` (`previous`). `--brief` leaves out the line per try. It fails only when a bot falls under a check's floor. A plan with no checks is a plain bot run (the grid template's, one bot): it judges nothing, passes when every try played, and its text adds each bot's outcomes counted and the spread of its turns and measures after the line per try. In JSON each entrant has `outcomes` (its tries counted by the outcome's name, its `Debug` up to its fields, `unfinished` for those the turn limit stopped), `turns` and `measures` (each a `min`, `max`, `total` and `mean`), and `tries`: each try's `seed`, `commands` (how many were applied) and `record`, in the game's record format for `replay`, left out when the game's plan keeps none. The history keeps no try's `commands` or `record` | the game |
-| `autobalance [--stage <id>] [--entrant <name>]... [--tries N] [--quick N] [--budget N] [--time <seconds>] [--seed N] [--turns N] [--threads N] [--apply]` | The game's knobs change one of its stages, never its bots, until each of its entrants succeeds as often as its checks' bands want (`shuyi_core::autobalance_by`): the smallest change the search finds, each in the knob's own words, why it stopped, and the reports before and after. The stage as authored and the one found play `--tries` tries; the search's own runs play `--quick` (a fifth of them). Each setting's tries run on every core and are judged once in seed order, so what it finds never depends on `--threads`. It stops at `--budget` evaluations (100) or, with `--time`, after that many seconds, with the best setting seen: a limit says so, since that depends on the machine. `--apply` has the game write the changed stage to its files, and the answer lists them. The answer's `seconds` is the search's wall time, to the millisecond. It fails while a rate is outside its band | the game |
-| `import <file> [--kind K] [--print]` | Reads a file through the format registry as every kind that knows it, or gives its errors | the game's kinds, or the engine's |
-| `bake [--target <id>] [--out <file>] [--sheet <file>] [--content <folder>] [--audio <folder>] [--check]` | Bakes the game's sources into one pack ([`formats.md`](formats.md#the-pack)): what went in, the sizes, how long baking and loading took; refuses sources with errors. For a one-bit target, the pictures it dithered (`dithered`, for an artist to check) and those the target's own files replaced (`replaced`); `--sheet` writes a PNG of each dithered picture beside its source. `spans` names each folder the game lays first (`Bake::first`), in the order named, with where its bytes start in the pack and how many they take ([`formats.md`](formats.md#the-pack)). `--content` bakes a folder of the project (an edition's content root) in place of the files the game's tools embed: the game's tool program (`shuyi.ron`'s `game`) is built with it as `SHUYI_CONTENT`, in the Cargo profile `shuyi-content`, and bakes; its answer is the answer, with a line in `limits` naming the folder (ADR-0101). A folder that isn't one of the project answers `SH3004`, a project with no `game` part `SH1002`, and a program that gives no answer `SH3005`. `--audio` (with `--target`, else `SH0001`) empties a folder of the project and writes there the sounds and music the game ships on the target (`GameTools::audio`), baked as the Playdate plays them, under `audio/` and `music/`, and `audio_files` counts them; no folder is made when the game's tools offer no audio, and a sound that can't be read or decoded answers `SH3004`. With `--content`, the program built with the folder writes them (ADR-0102). `--check` bakes nothing: it reads the pack at `--out` (or the default file) and proves it equal to the sources, every asset it bakes read equal from both and every other file the same bytes (`Bake::check`); each difference is an error naming its file (`SH2007`), the answer isn't `ok`, and no pack is made; a file that isn't there or isn't a pack of the game's stamp answers `SH3004`. With `--content`, against that folder's files | the game; with `--content`, the game's tool program and cargo |
-| `export <target> [--out <dir>] [--release] [--run] [--edition <name>] [--without <feature>] [--with <feature>]` | Runs `check --target` with the target's profile (`desktop` for `windows`, `linux` and `macos`, `web` for `web`, `playdate` for `playdate`) and refuses on any error (`SH3008`, listing them); then builds the game's program with the target's Rust triple and `shuyi.ron`'s `export.features` but those `--without` names, plus those `--with` names that the package has (never a debug feature in the arguments, `link`, `debug-tools`, `capture` or the sound gates' probe, which answers `SH1002` naming it; nor however else it is reached: before anything is prepared or built, each build is resolved by Cargo (`cargo tree`, its package, target and feature flags, normal and build dependencies) and refused (`SH1002`, naming each feature, what it is and how it was reached) if one of the package's debug features is on, or the engine's (`shuyi-app/link`, `shuyi-platform/link`, `shuyi-ui/debug-tools`, `shuyi-app/capture`, `shuyi-platform/capture` and `shuyi-app`'s probe), by the arguments, a `default` list, a feature listing it or a dependency, and a resolution that fails refuses it too; `export.targets.<target>` replaces the package and the features for one target, and is all the `playdate` target reads of the part; an id with no exporter, a `--with` the package lacks or a `--without` the list lacks answers `SH1002`), and writes its package into `--out` (from the game's folder; `dist/export/<target>` by default): `windows` a zip, `linux` a `tar.gz`, `macos` a folder with one universal `.app` signed ad hoc, `web` the web build's folder and its zip with `index.html` at the root, refusing a file the build didn't make (`SH3011`, by its path) and an export folder inside `web.dist` (`SH1002`). `--edition <name>` builds one of `shuyi.ron`'s `editions` instead, on any target: its `package` and `bin`, its `features` in place of the part's and the target's list (`--without` leaves out one of those), `--no-default-features` unless it says `default_features: true` (it always says), its `content` folder handed to the build as `SHUYI_CONTENT` (a build of no such edition runs without the variable), its `beside` and its `disclosure` in place of the project's; into `dist/export/<edition>/<target>` by default, named `<program>-<version>-<edition>-<target>`. An edition it doesn't have, a content root that isn't a folder of the project, a `bin` the package lacks or a feature it both turns on and lists in `never_features` answers `SH1002`; so does a build in which Cargo turns on one of its `never_features`, by a default, a feature or a dependency, naming it and how it was reached, before anything is built; and `playdate`, whose library never keeps its default features, refuses an edition with `default_features: true` (`SH1002`); an edition's `content` there is the folder its pack is baked from (`bake --content`). Every package carries `NOTICES.txt`, the `windows` and `macos` ones `HOW-TO-OPEN.txt` for players, and each but `playdate`'s what `export.beside` names (`SH1002` for one missing, by its path, unless `optional`). `export-report.json` beside it holds the answer's result: the target, the profile, the version (`shuyi.ron`'s `app.version`, else the package's), the sizes, what `export.beside` copied, the check's warnings, the signing (`none`, or `ad-hoc` for `macos`), the debug file and the edition. `exposure-report.json` beside it (its shape is `export.exposure.json` in the schemas) lists what the final package holds, read back after every copy: each file with its kind, source, size and SHA-256, each file of each pack, the debug file, whatever else is beside the package, the features and what it was built from (the edition and its content root among it), with whether the shipped program has no symbol table (`stripped`) and what a panic does in it (`panic`: `unwind`, or `abort` on `playdate`). A game with a `disclosure` part in `shuyi.ron` is held to it: a file or a pack's file the part doesn't allow, a path it forbids, one of its canaries, or a file beside the package that this export didn't make refuses the export (`SH3012`, naming each with its source) and removes the package, and a line of the part that can't match refuses it before any build (`SH1002`). A `--release` export of `windows`, `linux`, `macos` or `web` whose package has a `packed` feature ships the game's files baked into one pack beside the program, `<package>.pack` (ADR-0110): before the build it bakes the pack for the target's profile with the game's tools (`bake --target <profile>`, of the edition's `content` if it has one; a project with no `game` part answers `SH1002`, a bake that fails `SH3011`), proves it equal to its sources (`bake --check`: `SH3011` naming the first difference and how many there are), and builds the program with `packed` on, which reads the pack in place of embedding the files; the pack goes beside the program (in a `.app`, in `Contents/Resources`; on `web`, beside `index.html`, which fetches it before the game starts), `export-report.json`'s `pack` names it with its size, and the exposure report lists it as one file of kind `pack` with each of its files, each held to `disclosure` as a pack's file is. A debug export turns `packed` on, and so bakes, only when its features name it. `--release` remaps the build's paths and refuses a program that still holds one of the build machine's (`SH3009`), and a pack whose index or any file it unpacks to holds one; on `windows` and `linux` it keeps `<package>.debug` beside the package, its symbols and line tables, and ships a copy stripped of both (`objcopy --strip-all`); on `macos` and `web` the program is built stripped. A release `web` export runs `wasm-opt` and refuses a binary that still holds a `name` or `producers` section (`SH3011`); without `wasm-opt` it answers `SH1003` with how to install it, unless `export.wasm_opt` is `optional`. A missing Rust target or tool answers how to install it (`SH1003`); a desktop target builds on its own system. `--run` runs the package after writing it, on its own system; a target with no run step answers `SH3010`, as a target with no exporter does ([`targets-and-export`](../site/content/learn/book/targets-and-export.md)) | the project file and cargo; the game for the check's controls |
-| `export --plan [--tag <tag>]` | Builds nothing: the packages a release of the game makes, and where CI builds them ([ADR-0114](adr/0114-a-games-release-from-a-tag-one-plan-one-export-workflow.md)). `version` is the version the packages carry (`shuyi.ron`'s `app.version`, else the package's, as `export-report.json`) and `prerelease` whether it has a pre-release part (`1.2.0-beta.1`). `exports` lists, for each target of `shuyi.ron`'s `targets` sorted by id, each exporter that checks it in the order they are registered: its `exporter`, its `profile`, the `host` it builds on in CI (`linux`, `linux-arm64`, `windows`, `macos`), its `container` image or `null` (the Steam Linux Runtime's for `linux`), and `ci`, `build` or `check-only` with `why` (`playdate`: its SDK's license keeps it out of CI). A target no exporter builds (`switch`) is a line in `limits`, not an error. With `--tag`, the answer fails (`SH0001`) unless the tag is `v` and the version, naming both; a version that isn't semantic answers `SH1002`. It takes no target and no other option, and runs no check. The templates' `release.yml` reads its `build` entries as its matrix | the project file; cargo when `app.version` isn't set |
-| `export <target> --release --recipient <id> [--label <text>] [--signing-key <file>]` | A closed build's copy for one recipient ([ADR-0118](adr/0118-a-closed-builds-recipient-overlay-three-marks-a-signed-ledger-never-proof.md)): a deterrent with circumstantial evidence, never proof. Before anything is built it refuses (`SH1002`) a build that isn't `--release` or isn't packed (a `packed` feature), a target other than `windows`, `linux`, `macos` and `web`, a project whose `export` part names no `overlay_picture` (a picture in the pack, with at least seven colors), an id that isn't 1 to 64 letters, digits, `.`, `_` and `-`, a signing key that isn't there (`--signing-key`, from the game's folder, else `SHUYI_SIGNING_KEY`), and a reveal kit (its `reveal` part's `out`, else `dist/reveal`) that doesn't verify; `--label` or `--signing-key` without `--recipient` is refused too. The package is made and checked as without it; then it is copied into `dist/recipients/<id>/<target>` (`<edition>/<target>` for an edition) and the recipient's code (8 characters of Crockford's base 32: 32 bits drawn from the key's SSH signature over the id and the package's SHA-256, and a CRC-8) is written into the program's reserved field (`shuyi::app::recipient`), the pack's layout (its files' order and the bytes between them) and the picture's two lowest bits of each color, keeping its palette (too few colors answers `SH1002`); the copy is packaged again (on `macos`, signed again there: elsewhere `SH1003`), held to `disclosure` as the package is, with its own `export-report.json` and `exposure-report.json`, and an entry is added to `recipients.ron` beside the kit, signed with the key in `recipients.ron.sig` (`ssh-keygen -Y sign -n shuyi-recipients`; no `ssh-keygen` answers `SH1003`, a ledger that doesn't verify or that another key signed `SH1002`). The answer's `recipient` names the id, the code, the copy's folder and package, the SHA-256 of the package (`build`) and of the copy (`overlay`), the marks, the ledger and a `note` that a mark is circumstantial evidence | the project file, cargo, the reveal kit, `ssh-keygen` |
-| `export --detect-recipient <file>` | Builds nothing: reads a file from the game's folder (a package's zip, `tar.gz` or folder, a program, a pack or a PNG) for a recipient's marks. `marks` lists each it read (`mark`: `program`, `pack` or `picture`; `file`; `code`, or `null`; `said`); a picture whose pixels are the game's own (`assets`/`overlay_picture`) holds none. `codes` are the codes they name, `recipients` the ledger's entries for them, `ledger` the ledger read, `signed` whether its signature verifies against its `signer` (`null` with no signature), `verdict` "no mark found" or the code the marks name (or that they name several), and `note` that a match is circumstantial evidence, never proof. It takes no target and no other option | the project file, the ledger, `ssh-keygen` to check its signature |
-| `doctor` | Checks Rust, Cargo, rustup's targets, MSYS2's linker and `objcopy` (for `export --release`) on the Windows GNU toolchain, on Linux the C linker, `pkg-config` and the system libraries the backend links and opens, and the web target, and says how to fix each; and, as optional checks (`optional`) that never fail it, `gh`, which only `shuyi repos` needs, `ssh-keygen`, which it and `export --recipient` need, and, in a git checkout, the disk its worktrees take: `git-hooks`, whether `core.hooksPath` names the checkout's `scripts/git-hooks` when it has one, and on Windows `target-compression`, whether its `target/` carries NTFS compression (it reads the attribute and compresses nothing; the help is the `compact` line the template's `post-checkout` hook runs) | nothing |
-| `explain [<code>]` | Every problem code, or one code's page: what it means and how to fix it ([below](#problem-codes)) | nothing |
-| `attach <host:port> --token <t> [steps] [--frames N] [--screenshot <file.png>] [--log-since N] [--perf-since N] [--perf-follow <file.jsonl> [--for S]] [--perf-snapshot]` | Reaches a debug build already running in its window ([below](#attaching-to-a-running-build)): plays the steps as a player's input, lets N frames pass, then answers with its frames, phase, screens, top screen, whether it is suspended, focused or quit, its frame as text, its [log](#the-log) lines numbered N or more, each with its `seq`, and `log_next`, the next `--log-since`; `--screenshot` writes the window's picture; `--perf-since` adds its frames' records numbered N or more, `perf`, with `perf_next` and `perf_summary`; `--perf-follow` writes each new frame's record to the file as the build runs, for S seconds (10), and answers their summary ([Perf traces](#perf-traces)) | a running build |
-| `schema [<name> \| --out <dir>]` | The contract's JSON schemas | nothing |
+| `new` | Makes a game from the engine's template ([more](#new)). | nothing |
+| `check` | Validates the game's content, or its fit to a target ([more](#check)). | the game; with `--target`, the project file, and the game for the controls and the patterns |
+| `lint` | Finds what is wrong with the shape of the game's code ([more](#lint)). | the project file and cargo |
+| `modules` | The engine's catalog, and the modules the game has on ([more](#modules)). | the game's `Cargo.toml` and its engine |
+| `add` | Turns a module of the engine on ([more](#add)). | the game's `Cargo.toml` and its engine |
+| `run` | Plays the game headless and answers what happened ([more](#run)). | the game |
+| `scene` | Plays the game headless and answers its scene ([more](#scene)). | the game |
+| `replay` | Re-runs a record, or a crash report's ([more](#replay)). | the game |
+| `playtest` | The game's bots play, and its checks judge them ([more](#playtest)). | the game |
+| `autobalance` | Changes a stage's knobs until each bot meets its checks ([more](#autobalance)). | the game |
+| `import` | Reads a file as every kind that knows it ([more](#import)). | the game's kinds, or the engine's |
+| `bake` | Bakes the game's sources into one pack, or checks one ([more](#bake)). | the game; with `--content`, the game's tool program and cargo |
+| `export` | Packages the game for a target, or plans or marks a release ([more](#export)). | the project file and cargo; the game for the check's controls ([more](#export)) |
+| `crash` | Reads a crash report and names its frames ([more](#crash)). | nothing |
+| `doctor` | Checks the tools the engine builds with ([more](#doctor)). | nothing |
+| `sfx` | A sound effect from a preset or a file ([more](#sfx)). | nothing |
+| `explain` | Every problem code, or one code's page ([more](#explain)). | nothing |
+| `docs` | Searches the engine's docs ([more](#docs)). | nothing |
+| `attach` | Plays and reads a debug build running in its window ([more](#attach)). | a running build |
+| `schema` | The contract's JSON schemas ([more](#schema)). | nothing |
+
+### Steps
 
 A step is `--script "Enter Up"` (or `--keys`: each key chord pressed and
 released in turn), `--pad "South"` (controller buttons, by position),
@@ -82,13 +87,17 @@ worktrees of the game's git repository, each with `--json` (an answer
   (no build in N days, 3 by default): in `debug`, `release`, a triple's
   `<triple>/<profile>` and the web build's, never in a folder holding
   cargo's `.rustc_info.json` (another build's target folder).
-  `--stale-hashes` also deletes the older hashes of a crate in `deps/`,
-  and `--merged` all of `target/` of a merged branch's worktree.
+  `--stale-hashes` also deletes the older hashes of a crate (in `deps/`,
+  or its units' folders `build/<package>/<hash>/` of cargo 1.100's
+  build-dir layout), and `--merged` all of `target/` of a merged
+  branch's worktree. A profile folder of either layout is read, and its
+  last build is its newest fingerprint (ticket 3457).
   `result` is a line per worktree (`worktrees`), the counts (`idle`,
   `kept`, `freed` in bytes, `skipped`, `stale`), `dry_run`, `notes` and
   `summary` ([ADR-0121](adr/0121-a-worktrees-build-output-kept-compressed-and-trimmed.md)).
 - `seed-target --into <worktree>`, run in the warm checkout, starts the
-  new worktree's `target/debug/` from this one's (ticket 2078): `result`
+  new worktree's `target/debug/` from this one's (ticket 2078), in the
+  layout this one was last built in (ticket 3461): `result`
   names the `donor` and `into`, and counts what was `linked`, `copied`,
   `rewritten` and `kept`, with the units left to rebuild (`rebuilt`).
   It refuses a folder that is no worktree of the repository (`SH0007`),
@@ -97,13 +106,860 @@ worktrees of the game's git repository, each with `--json` (an answer
 
 Both refuse a game in no git repository of its own (`SH1010`).
 
+## Each operation
+
+### `new`
+
+```text
+shuyi new <dir> [flags]
+```
+
+A new game in `dir` from the engine's template
+([`templates.md`](templates.md)), its parts picked by the answers. It
+keeps the template, its version and every answer in the game's
+`shuyi.ron` under `created_with`.
+
+Flags:
+
+- `--template grid` or `--template blank`: the template, by its short name.
+- `--answers <file.ron>`: a file of answers.
+- `--set <question>=<answer[,answer]>`: one question's answer.
+- `--perspective`, `--bodies`, `--online`, `--world-drawing`, `--kind`,
+  `--scripting` and `--targets`: the wizard's questions.
+- `--examples` and `--no-examples`: the engine skills' worked examples,
+  as `--set examples=yes|no` does.
+- `--name`: the game's name.
+- `--id`: the game's reverse-DNS id.
+- `--storage`: the name of the folder its saves are kept in.
+- `--engine-rev <commit>` or `--engine-path <dir>`: the engine the game
+  depends on, at that commit or that checkout (`main` without either).
+- `--private-url https://github.com/<owner>/<repo>.git`: for a game with
+  private files (`--set private-files=yes`,
+  [ADR-0111](adr/0111-a-games-private-files-a-second-repository-laid-over-its-files-whenever-checked-out.md)).
+- `--questions` (the input's `questions`, so the MCP `new` tool's too):
+  makes nothing and answers the questions instead, for the answers given
+  so far.
+- `--force`: writes into a folder that isn't empty, listing what it
+  wrote over.
+- The terminal's own, never the contract's: `--no-input`, `--github`,
+  `--no-github`, `--owner`, `--visibility`, `--assets-visibility`,
+  `--private <kinds>` and `--private-folder`. The CLI's `new` in a
+  terminal also asks whether to put the game on GitHub and runs `shuyi
+  repos` after it ([`templates.md`](templates.md#making-a-game)); `--json`
+  and the MCP `new` tool ask nothing and make no repository, and `--private <kinds>` adds the private part only with
+  `--private-url`.
+
+Answers: the files made, the parts, the modules turned on, the stages,
+the engine's skills it copied into `.claude/skills/` and `command`, the
+one command that makes the same game again with nothing asked (each word
+quoted for PowerShell and a POSIX shell alike). With `--questions`
+(`new.questions.json` in the schemas; through MCP the GitHub questions
+come at their defaults, `github` at `no`): each question with who asks
+it, what it takes, its answers with their status and tickets, its
+default, its flag and why it is `skipped` if it isn't asked
+([`templates.md`](templates.md#the-wizards-questions)).
+
+Refuses:
+
+- a planned or parked answer, with its tickets;
+- `--set private-files=yes` without `--private-url`, and `--private-url`
+  without it;
+- `--github` with `--json` or through MCP.
+
+### `check`
+
+```text
+shuyi check [--baked | --target <id | all>]
+```
+
+Loads the game's content through every validator. Once the content
+loads without errors, every character of the game's text
+(`GameTools::lang`) its font atlas (`GameTools::font_atlas`) can't draw
+is an error too, one per language and character; a combining mark
+(U+0300 to U+036F) always is.
+
+Flags:
+
+- `--baked`: bakes the game's pack too, and every asset read from it
+  must equal the one read from its source.
+- `--target <id | all>`: whether the game fits a target instead
+  ([below](#check---target)).
+
+Answers: every error, with file, line and message. An error for a
+character names its file under the languages' folder (`ru/ui.ron`,
+`ch01.dlg`; `en` for English's screen and data text), no line, and a
+message naming the character, its code point, the first key using it
+and how many more keys do. A game whose tools don't offer the atlas, or
+whose content has errors, gets a line in `limits` instead.
+
+Refuses:
+
+- an atlas or a text that doesn't load.
+
+#### `check --target`
+
+Whether the game's frame at its scale fits a target's display inside its
+safe area, and its smallest text is as tall as the target asks (ADR-0008
+§1; a `fit` scale placed as the window places it, ADR-0140). With the
+game's tools, that each screen's required actions fit the target's inputs
+(ADR-0025), and on a one-bit target that every palette role has patterns
+and the roles of a `distinct` group stay apart (ADR-0026, each problem
+with its `roles`). On every target, who the game is, `shuyi.ron`'s `app`
+(ADR-0059): its name, id, version, build and storage's name by their
+rules, its `icon` a PNG file, square and 512 pixels a side or more
+(ADR-0061), `window_icons` set when the icon and `code` are, and the
+files `app-info` writes (the Rust file, and the window's 16, 32 and 64
+pixel icons downscaled from the icon) up to date, each problem with its
+setting `app.<field>` and the check `app`.
+
+Answers: each problem with its target, its setting in `shuyi.ron`'s
+`targets` and the numbers. An id under `com.example.` is a warning, and a
+project with no `app` gets a line in `limits` instead; a warning doesn't
+fail it.
+
+### `lint`
+
+```text
+shuyi lint
+```
+
+Everything wrong with the shape of the game's code, the rules crate's
+fence ([ADR-0032](adr/0032-the-layers-as-data-checked-over-cargo-metadata-a-float-ban-in-the-simulations-and-a-new-games-rules-crate-kept-pure.md)
+§4) on each package `shuyi.ron`'s `rules` names (one name or a list).
+
+Flags: none.
+
+Answers: each finding with its file, line, problem code and what to do. A
+part `shuyi.ron` lacks is a limit.
+
+Finds:
+
+- `SH2101`: `check-keys`' findings.
+- `SH2102`: `check-text`'s, every literal when there are more than
+  `check_text.max_literals`, and every data name a screen reads.
+- `SH2103`: `cargo clippy` read for `disallowed_types`,
+  `disallowed_methods` and `float_arithmetic`, with clippy's reason and
+  the column.
+- `SH2104`: `cargo tree` for a screen, device or tool crate or outside
+  luck under it, with the `cargo tree -i` that shows the way in.
+
+### `modules`
+
+```text
+shuyi modules
+```
+
+The catalog of the engine the game builds with
+([`modules.md`](modules.md)), by concern.
+
+Flags: none.
+
+Answers: each answer, who gives it (`default` or a module's crate), its
+status and its tickets; every module the engine builds, with its feature
+of `shuyi` and its metadata (what it answers, serves and sits beside);
+and the modules the game has on, from its `Cargo.toml`.
+
+Refuses: nothing.
+
+### `add`
+
+```text
+shuyi add <module>
+```
+
+Turns a module of the engine on (`physics` or `shuyi-physics`): its
+feature of `shuyi` in the game's `Cargo.toml`, its layout kept; its skill
+copied into `.claude/skills/` if the game keeps one.
+
+Flags: none.
+
+Answers: its README's first paragraph. It warns of an alternative already
+on, with the README's section on using both; gives the line to add if the
+game's code never installs `shuyi::enabled_modules`, and the line for its
+`formats()` if the module adds formats. A second run changes nothing
+(`changed: false`).
+
+Refuses:
+
+- `SH0003`: a name that isn't built, with the names that are.
+
+### `run`
+
+```text
+shuyi run [steps] [--frames N] [--perf] [--perf-out <file.jsonl>] [--session <file> [--any-stamp]] [options]
+```
+
+Starts the game headless, plays the steps, runs N frames more.
+
+Flags:
+
+- Steps: `--script` (or `--keys`), `--pad`, `--act`, `--wait` and
+  `--drop` ([steps](#steps)).
+- `--frames N`: then runs N frames (1/60 s each) with no input.
+- `--perf`: measures each frame and answers a summary of the times,
+  `perf`.
+- `--perf-out <file.jsonl>`: also writes every kept frame as a JSON line,
+  from the project's folder, and implies `--perf`
+  ([Perf traces](#perf-traces)).
+- `--session <file>`: starts from a session record instead of the game's
+  start options ([Session records](#session-records)).
+- `--any-stamp`: plays a record another build or other content made too.
+- `--watch`: `run --watch`, alone, is no operation of the contract: it
+  starts the game's program in its window in a debug build, the folder
+  `shuyi.ron`'s `assets` names (`assets` until it says) laid over its
+  embedded files, and a file changed there reloads
+  ([`formats.md`](formats.md#hot-reload)); it answers nothing and ends
+  with the window.
+
+Answers: the top screen, the screens, the scene, the frame as text, what
+happened, the sounds, and the [log](#the-log);
+
+- `dropped`: the plays the cue rules dropped, each one's frame, cue and
+  why: `gap`, less than its cue's `min_gap_ms` after its last play that
+  sounded; `copies`, while its cue's `max_copies` copies sounded;
+  `voices`, while the manifest's `max_voices` copies sounded, each of a
+  higher priority; `cut`, a copy that was sounding, stopped to make room
+  for another play, under the cut copy's cue
+  ([ADR-0139](adr/0139-cue-rules-decided-once-in-app-before-every-backend.md)).
+  Each is under the sounds too, as the game asked for it; left out when
+  there are none.
+- `sounds_added`: the sounds the game added at run time and hadn't
+  removed at the end, in cue order: each one's cue, rate, channels,
+  frames and milliseconds, never its samples; left out when there are
+  none.
+- The modules the game installed with the hooks each declared
+  (`before_update`, `draw_over`, `reloaded`), its state's types and its
+  debug menu entries.
+
+Refuses: `--json` with `--watch`.
+
+### `scene`
+
+```text
+shuyi scene [steps] [--frames N] [--path <pointer>] [--shape] [--session <file> [--any-stamp]] [options]
+```
+
+As `run`, with another answer.
+
+Flags:
+
+- Steps, `--frames`, `--session` and `--any-stamp`: as `run`'s
+  (`--script`, `--keys`, `--pad`, `--act`, `--wait`, `--drop`).
+- `--path <pointer>`: answers one value of the scene's data instead, at
+  that JSON Pointer (`/hero/x`).
+- `--shape`: answers its data's JSON Schema
+  ([The scene's data](#the-scenes-data)).
+
+Answers: the scene or stage on screen, and the log.
+
+Refuses: nothing.
+
+### `replay`
+
+```text
+shuyi replay <record> [<other>] [--any-stamp]
+shuyi replay --crash <report> [--any-stamp]
+```
+
+Re-runs a record by the game's rules. A record stamped with what made it
+(`made`: the engine's version, the game's word for its build, the
+fingerprint of its content) is checked against this build before
+anything is compared. A record with no stamp, or a game whose tools give
+none, runs with a limit saying so.
+
+Flags:
+
+- `--any-stamp`: runs a record another build stamped anyway, with a limit
+  that a difference may come from the stamp.
+- `--crash <report>`: replays a crash report's record instead
+  ([below](#replay---crash)).
+
+Answers: a state hash per step, and the first step where two runs
+differ. The text shows each record's stamp. A panic in the rules stops
+the run at its step instead of the program: the step has `panic` (its
+`message` and `location`, `file:line:column`), its hash is the state as
+the panic left it, the run has no `outcome`, and the answer is not ok,
+with a limit `the rules panicked at step N of <record>: <message>`.
+
+Refuses:
+
+- `SH3007`: a record stamped by another build, naming each part that
+  differs.
+
+#### `replay --crash`
+
+Replays the record of play a crash report holds
+([crash-reports.md](crash-reports.md), its `record`) once, by the same
+path and stamp check as `replay`: one run, no `first_difference`. `crash`
+sets the report's panic (`reported`) beside the replay's (`replayed`, at
+`step`), with `same_place`: the same line and column, in files whose
+paths agree in their last three parts (`\` read as `/`), so a report from
+a Windows build or a remapped one matches a replay on Linux. It is ok
+when the record plays to its end without a panic, with the limit that
+only the rules were replayed.
+
+Refuses:
+
+- `SH0001`: a second record, a wrong argument.
+- `SH3018`: a file that isn't a crash report.
+- `SH3019`: a report with no record.
+
+### `playtest`
+
+```text
+shuyi playtest [--stage <id> | --every-stage] [--entrant <name>]... [--tries N] [--seed N] [--turns N] [--threads N] [--report <file>] [--history <dir> | --no-history] [--brief] [options]
+```
+
+Each of the game's named bots (its entrants) plays N tries from the same
+seeds; the game's checks say per bot whether it succeeded as often as its
+band wants, judged with the share's 95% interval (`band 50–75% · 95%
+40–58%`; ✓, ✗ too hard or ⚠ too easy when the whole interval is out, ~
+maybe too hard or ~ maybe too easy when only the share is), compare
+medians between bots, and check that one bot's share is at most so many
+points over another's (a gap, ✓ or ✗, which never fails the run). The
+tries run on every core, each timed. The report never depends on the
+thread count. It fails only when a bot falls under a check's floor. A
+plan with no checks is a plain bot run (the grid template's, one bot): it
+judges nothing, passes when every try played, and its text adds each
+bot's outcomes counted and the spread of its turns and measures after the
+line per try.
+
+Flags (a number not given is the game's default: 100 tries from seed 0,
+to turn 200, unless it says):
+
+- `--stage <id>`: picks one of the game's stages (needed when it has
+  several).
+- `--every-stage`: plays each in turn, a report each.
+- `--entrant <name>`: picks entrants or a group of them (the game's
+  choice by default, all of them if it has none).
+- `--tries N`, `--seed N` and `--turns N`: the tries, the first seed and
+  the turn each stops at.
+- `--threads N`: the cores the tries run on.
+- `--report <file>`: also writes the JSON answer to a file.
+- `--history <dir>`: the history's folder.
+- `--no-history`: keeps none.
+- `--brief`: leaves out the line per try.
+
+Answers: every entrant's seconds per try, to the microsecond, the one
+number that changes with the machine. Each entrant's line carries the
+plan's summary items (`won 83/100 · turns median 12`, its `summary`).
+Every run is kept as a JSON line in a history file per stage, entrants
+and game options (`<stage>-<entrants joined by +>[-<options>].jsonl` in
+`target/playtest-history/` under the project, or `--history`'s folder),
+and the next run says what the last one found: after each entrant's line
+`· was 47/100 succeed` (its first rate check, else its first summary
+item; `was` in JSON) and a line `previous <date> · commit <hash>`
+(`previous`). In JSON each entrant has `outcomes` (its tries counted by
+the outcome's name, its `Debug` up to its fields, `unfinished` for those
+the turn limit stopped), `turns` and `measures` (each a `min`, `max`,
+`total` and `mean`), and `tries`: each try's `seed`, `commands` (how
+many were applied) and `record`, in the game's record format for
+`replay`, left out when the game's plan keeps none. The history keeps no
+try's `commands` or `record`.
+
+Refuses:
+
+- `SH3004`: a history folder that can't be written.
+
+### `autobalance`
+
+```text
+shuyi autobalance [--stage <id>] [--entrant <name>]... [--tries N] [--quick N] [--budget N] [--time <seconds>] [--seed N] [--turns N] [--threads N] [--apply] [options]
+```
+
+The game's knobs change one of its stages, never its bots, until each of
+its entrants succeeds as often as its checks' bands want
+(`shuyi_core::autobalance_by`). Each setting's tries run on every core and are judged once in seed order, so
+what it finds never depends on `--threads`. It fails while a rate is
+outside its band.
+
+Flags:
+
+- `--stage <id>`, `--entrant <name>`, `--seed N`, `--turns N` and
+  `--threads N`: as `playtest`'s.
+- `--tries N`: the tries of the stage as authored and the one found.
+- `--quick N`: the search's own runs (a fifth of `--tries`).
+- `--budget N`: stops at N evaluations (100).
+- `--time <seconds>`: stops after that many seconds, with the best
+  setting seen: a limit says so, since that depends on the machine.
+- `--apply`: has the game write the changed stage to its files.
+
+Answers: the smallest change the search finds, each in the knob's own
+words, why it stopped, and the reports before and after; with `--apply`,
+the files written. The answer's `seconds` is the search's wall time, to
+the millisecond.
+
+Refuses: nothing.
+
+### `import`
+
+```text
+shuyi import <file> [--kind K] [--print]
+```
+
+Reads a file through the format registry as every kind that knows it.
+
+Flags:
+
+- `--kind K`: reads it as that kind.
+- `--print`: prints it.
+
+Answers: what each kind read, or its errors.
+
+Refuses: nothing.
+
+### `bake`
+
+```text
+shuyi bake [--target <id>] [--out <file>] [--sheet <file>] [--content <folder>] [--audio <folder>] [--check]
+```
+
+Bakes the game's sources into one pack
+([`formats.md`](formats.md#the-pack)); refuses sources with errors.
+
+Flags:
+
+- `--target <id>`: bakes for a target's profile.
+- `--out <file>`: the pack's file.
+- `--sheet <file>`: writes a PNG of each dithered picture beside its
+  source.
+- `--content <folder>`: bakes a folder of the project (an edition's
+  content root) in place of the files the game's tools embed: the game's
+  tool program (`shuyi.ron`'s `game`) is built with it as
+  `SHUYI_CONTENT`, in the Cargo profile `shuyi-content`, and bakes; its
+  answer is the answer, with a line in `limits` naming the folder
+  (ADR-0101).
+- `--audio <folder>` (with `--target`): empties a folder of the project
+  and writes there the sounds and music the game ships on the target
+  (`GameTools::audio`), baked as the Playdate plays them, under `audio/`
+  and `music/`, and `audio_files` counts them; no folder is made when the
+  game's tools offer no audio. With `--content`, the program built with
+  the folder writes them (ADR-0102).
+- `--check`: bakes nothing: it reads the pack at `--out` (or the default
+  file) and proves it equal to the sources, every asset it bakes read
+  equal from both and every other file the same bytes (`Bake::check`);
+  with `--content`, against that folder's files.
+
+Answers: what went in, the sizes, how long baking and loading took. For a
+one-bit target, the pictures it dithered (`dithered`, for an artist to
+check) and those the target's own files replaced (`replaced`). `spans`
+names each folder the game lays first (`Bake::first`), in the order
+named, with where its bytes start in the pack and how many they take
+([`formats.md`](formats.md#the-pack)).
+
+Refuses:
+
+- `SH3004`: a `--content` folder that isn't one of the project; a sound
+  that can't be read or decoded; with `--check`, a file that isn't there
+  or isn't a pack of the game's stamp.
+- `SH1002`: `--content` in a project with no `game` part.
+- `SH3005`: a program that gives no answer.
+- `SH0001`: `--audio` without `--target`.
+- `SH2007`: with `--check`, each difference, an error naming its file:
+  the answer isn't `ok`, and no pack is made.
+
+### `export`
+
+```text
+shuyi export <windows | linux | macos | web | playdate> [--out <dir>] [--release] [--run] [--edition <name>] [--without <feature>] [--with <feature>] [--recipient <id> [--label <text>] [--signing-key <file>]]
+shuyi export --plan [--tag <tag>]
+shuyi export --detect-recipient <file>
+```
+
+`--plan` needs cargo only when `app.version` isn't set; `--recipient` also needs the reveal
+kit and `ssh-keygen`; `--detect-recipient` the ledger, and `ssh-keygen`
+to check its signature.
+
+#### Packaging
+
+Runs `check --target` with the target's profile (`desktop` for
+`windows`, `linux` and `macos`, `web` for `web`, `playdate` for
+`playdate`) and refuses on any error; then builds the game's program with
+the target's Rust triple and `shuyi.ron`'s `export.features`, and writes
+its package into `--out`: `windows` a zip, `linux` a `tar.gz`, `macos` a
+folder with one universal `.app` signed ad hoc, `web` the web build's
+folder and its zip with `index.html` at the root. `export.targets.<target>`
+replaces the package and the features for one target, and is all the
+`playdate` target reads of the part.
+
+Every package carries `NOTICES.txt`, the `windows` and `macos` ones
+`HOW-TO-OPEN.txt` for players, and each but `playdate`'s what
+`export.beside` names. The desktop packages say who the game is, from
+`shuyi.ron`'s `app` part: `windows` links the icon and a version resource
+into the program (compiled by `windres` in `target/shuyi-export/`, never
+shipped), the `.app` of `macos` is named after `app.name` and holds an
+`Info.plist` with the id, the versions and the icon, and
+`Contents/Resources/AppIcon.icns`, and `linux`'s `tar.gz` holds
+`share/applications/<id>.desktop` and the icon at
+`share/icons/hicolor/<n>x<n>/apps/<id>.png`. Without an `app` part they
+carry none of it, and the report warns "no identity: shuyi.ron has no
+`app`".
+
+Flags:
+
+- `--out <dir>`: from the game's folder; `dist/export/<target>` by
+  default.
+- `--without <feature>`: leaves out one of `export.features` (or of an
+  edition's list).
+- `--with <feature>`: adds one the package has.
+- `--edition <name>`: builds one of `shuyi.ron`'s `editions` instead, on
+  any target: its `package` and `bin`, its `features` in place of the
+  part's and the target's list, `--no-default-features` unless it says
+  `default_features: true` (it always says), its `content` folder handed
+  to the build as `SHUYI_CONTENT` (a build of no such edition runs
+  without the variable), its `beside` and its `disclosure` in place of
+  the project's; into `dist/export/<edition>/<target>` by default, named
+  `<program>-<version>-<edition>-<target>`. On `playdate` an edition's
+  `content` is the folder its pack is baked from (`bake --content`).
+- `--release`: packed, remapped and stripped (below).
+- `--run`: runs the package after writing it, on its own system.
+- `--recipient`, `--label` and `--signing-key`: a recipient's copy
+  ([below](#export---recipient)).
+
+A `--release` export of `windows`, `linux`, `macos` or
+`web` whose package has a `packed` feature ships the game's files baked
+into one pack beside the program, `<package>.pack` (ADR-0110): before the
+build it bakes the pack for the target's profile with the game's tools
+(`bake --target <profile>`, of the edition's `content` if it has one),
+proves it equal to its sources (`bake --check`), and builds the program
+with `packed` on, which reads the pack in place of embedding the files;
+the pack goes beside the program (in a `.app`, in `Contents/Resources`;
+on `web`, beside `index.html`, which fetches it before the game starts),
+`export-report.json`'s `pack` names it with its size, and the exposure
+report lists it as one file of kind `pack` with each of its files, each
+held to `disclosure` as a pack's file is. A debug export turns `packed`
+on, and so bakes, only when its features name it. `--release` remaps the
+build's paths; on `windows` and `linux` it keeps `<package>.debug` beside
+the package, its symbols and line tables, and ships a copy stripped of
+both (`objcopy --strip-all`); on `macos` and `web` the program is built
+stripped. A release `web` export runs `wasm-opt`, unless
+`export.wasm_opt` is `optional` and it isn't there. A desktop target
+builds on its own system.
+
+Answers: `export-report.json` beside the package holds the answer's
+result: the target, the profile, the version (`shuyi.ron`'s
+`app.version`, else the package's), the sizes, what `export.beside`
+copied, the check's warnings, the signing (`none`, or `ad-hoc` for
+`macos`), the debug file and the edition. `exposure-report.json` beside
+it (its shape is `export.exposure.json` in the schemas) lists what the
+final package holds, read back after every copy: each file with its
+kind, source, size and SHA-256, each file of each pack, the debug file,
+whatever else is beside the package, the features and what it was built
+from (the edition and its content root among it), with whether the
+shipped program has no symbol table (`stripped`) and what a panic does
+in it (`panic`: `unwind`, or `abort` on `playdate`).
+
+Refuses:
+
+- `SH3008`: an error of the check, listing them.
+- `SH1002`: a debug feature, the package's (`link`, `debug-tools`,
+  `capture`, the sound gates' probe) or the engine's (`shuyi-app/link`,
+  `shuyi-platform/link`, `shuyi-ui/debug-tools`, `shuyi-app/capture`,
+  `shuyi-platform/capture`, `shuyi-app`'s probe), in the arguments, or
+  on in the build Cargo resolves before anything is prepared (`cargo
+  tree`, its package, target and feature flags, normal and build
+  dependencies) by a `default` list, a feature or a dependency, naming
+  each, what it is and how it was reached; a resolution that fails; an
+  id with no exporter, a `--with` the package lacks or a `--without` the
+  list lacks; an export folder inside `web.dist`; a version number or
+  build over 65535 on `windows`, naming `app.version` or `app.build`; an
+  icon that can't be read, naming its file; a missing `export.beside`
+  file, by its path, unless `optional`; a line of `disclosure` that can't
+  match, before any build; with `--edition`, an edition it doesn't have,
+  a content root that isn't a folder of the project, a `bin` the package
+  lacks, a feature it both turns on and lists in `never_features`, or a
+  build in which Cargo turns on one of its `never_features` (by a
+  default, a feature or a dependency, naming it and how it was reached,
+  before anything is built), and on `playdate`, whose library never keeps
+  its default features, an edition with `default_features: true`; with
+  `--release` packed, a project with no `game` part.
+- `SH3011`: a file the build didn't make, by its path; with `--release`
+  packed, a bake that fails, or a pack not equal to its sources, naming
+  the first difference and how many there are; a release `web` binary
+  that still holds a `name` or `producers` section.
+- `SH3012`: with a `disclosure` part in `shuyi.ron`, a file or a pack's
+  file it doesn't allow, a path it forbids, one of its canaries, or a
+  file beside the package this export didn't make, naming each with its
+  source; the package is removed.
+- `SH3009`: with `--release`, a program that still holds one of the
+  build machine's paths, and a pack whose index or any file it unpacks to
+  holds one.
+- `SH1003`: a missing Rust target or tool, with how to install it;
+  without `wasm-opt`, with how to install it.
+- `SH3010`: `--run` on a target with no run step, as a target with no
+  exporter does
+  ([`targets-and-export`](../site/content/learn/book/targets-and-export.md)).
+
+#### `export --plan`
+
+Builds nothing: the packages a release of the game makes, and where CI
+builds them
+([ADR-0114](adr/0114-a-games-release-from-a-tag-one-plan-one-export-workflow.md)).
+It takes no target and no other option, and runs no check. The
+templates' `release.yml` reads its `build` entries as its matrix.
+
+Flags:
+
+- `--tag <tag>`: the release's tag.
+
+Answers: `version` is the version the packages carry (`shuyi.ron`'s
+`app.version`, else the package's, as `export-report.json`) and
+`prerelease` whether it has a pre-release part (`1.2.0-beta.1`).
+`exports` lists, for each target of `shuyi.ron`'s `targets` sorted by
+id, each exporter that checks it in the order they are registered: its
+`exporter`, its `profile`, the `host` it builds on in CI (`linux`,
+`linux-arm64`, `windows`, `macos`), its `container` image or `null` (the
+Steam Linux Runtime's for `linux`), and `ci`, `build` or `check-only`
+with `why` (`playdate`: its SDK's license keeps it out of CI). A target
+no exporter builds (`switch`) is a line in `limits`, not an error.
+
+Refuses:
+
+- `SH0001`: with `--tag`, a tag that isn't `v` and the version, naming
+  both.
+- `SH1002`: a version that isn't semantic.
+
+#### `export --recipient`
+
+A closed build's copy for one recipient
+([ADR-0118](adr/0118-a-closed-builds-recipient-overlay-three-marks-a-signed-ledger-never-proof.md)):
+a deterrent with circumstantial evidence, never proof. The package is
+made and checked as without it; then it is copied into
+`dist/recipients/<id>/<target>` (`<edition>/<target>` for an edition)
+and the recipient's code (8 characters of Crockford's base 32: 32 bits
+drawn from the key's SSH signature over the id and the package's
+SHA-256, and a CRC-8) is written into the program's reserved field
+(`shuyi::app::recipient`), the pack's layout (its files' order and the
+bytes between them) and the picture's two lowest bits of each color,
+keeping its palette. The copy is packaged again (on `macos`, signed
+again there), held to `disclosure` as the package is, with its own
+`export-report.json` and `exposure-report.json`, and an entry is added to
+`recipients.ron` beside the kit, signed with the key in
+`recipients.ron.sig` (`ssh-keygen -Y sign -n shuyi-recipients`).
+
+Flags:
+
+- `--recipient <id>`: the recipient.
+- `--label <text>`: the recipient's label in the ledger.
+- `--signing-key <file>`: from the game's folder, else
+  `SHUYI_SIGNING_KEY`.
+
+Answers: `recipient` names the id, the code, the copy's folder and
+package, the SHA-256 of the package (`build`) and of the copy
+(`overlay`), the marks, the ledger and a `note` that a mark is
+circumstantial evidence.
+
+Refuses:
+
+- `SH1002`, before anything is built: a build that isn't `--release` or isn't packed (a `packed`
+  feature); a target other than `windows`, `linux`, `macos` and `web`; a
+  project whose `export` part names no `overlay_picture` (a picture in
+  the pack, with at least seven colors); an id that isn't 1 to 64
+  letters, digits, `.`, `_` and `-`; a signing key that isn't there; a
+  reveal kit (its `reveal` part's `out`, else `dist/reveal`) that doesn't
+  verify; `--label` or `--signing-key` without `--recipient`; and
+  later a picture with too few colors, and a ledger that doesn't verify
+  or that another key signed.
+- `SH1003`: signing a `macos` copy elsewhere than on `macos`; no
+  `ssh-keygen`.
+
+#### `export --detect-recipient`
+
+Builds nothing: reads a file from the game's folder (a package's zip,
+`tar.gz` or folder, a program, a pack or a PNG) for a recipient's marks.
+It takes no target and no other option.
+
+Flags:
+
+- `--detect-recipient <file>`: the file to read.
+
+Answers: `marks` lists each it read (`mark`: `program`, `pack` or
+`picture`; `file`; `code`, or `null`; `said`); a picture whose pixels
+are the game's own (`assets`/`overlay_picture`) holds none. `codes` are
+the codes they name, `recipients` the ledger's entries for them,
+`ledger` the ledger read, `signed` whether its signature verifies
+against its `signer` (`null` with no signature), `verdict` "no mark
+found" or the code the marks name (or that they name several), and
+`note` that a match is circumstantial evidence, never proof.
+
+Refuses: nothing.
+
+### `crash`
+
+```text
+shuyi crash <report> [--symbols <file>]
+```
+
+Reads a crash report (the `crash-<when>.ron` a game's panic hook writes,
+[crash-reports.md](crash-reports.md)), in `shuyi` itself.
+
+Flags:
+
+- `--symbols <file>` (`symbols`): names the frames from the debug file of
+  the report's build (`<package>.debug`, from the same folder): each
+  frame's `function` (from its debug information, else its symbol
+  table), `file` (by the build's remapped names: `/cargo/registry/...`,
+  the package's name) and `line`, looked up 1 byte before its return
+  address, an inlined function a frame of its own before its caller at
+  the same offset.
+
+Answers: its message, place, thread, time, the engine's, the game's and
+the target's versions, the frame, the top screen, the log, std's
+backtrace, `has_record` (whether `replay --crash` can replay it), and
+`frames`, the stack innermost first, each an `offset` into the program
+(sixteen hex digits; none in another module). Ok when the report reads;
+`limits` says when there is no `--symbols` (the frames are offsets), how
+many frames fall outside every function (the debug file may be from
+another build), and when a report has no frames (macOS, the web, older
+than them).
+
+Refuses:
+
+- `SH3004`: a report or debug file that can't be read.
+- `SH3018`: a file that isn't a crash report.
+- `SH3020`: a debug file that isn't a program (PE or ELF).
+
+### `doctor`
+
+```text
+shuyi doctor
+```
+
+Checks Rust, Cargo, rustup's targets, MSYS2's linker, `windres` (for
+`export windows`, the program's icon and version resource;
+`x86_64-w64-mingw32-windres` if found, else `windres`) and `objcopy`
+(for `export --release`) on the Windows GNU toolchain, on Linux the C
+linker, `pkg-config` and the system libraries the backend links and
+opens, and the web target.
+
+Flags: none.
+
+Answers: how to fix each. As optional checks (`optional`)
+that never fail it: `gh`, which only `shuyi repos` needs, `ssh-keygen`,
+which it and `export --recipient` need, and, in a git checkout, the disk
+its worktrees take: `git-hooks`, whether `core.hooksPath` names the
+checkout's `scripts/git-hooks` when it has one, and on Windows
+`target-compression`, whether its `target/` carries NTFS compression (it
+reads the attribute and compresses nothing; the help is the `compact`
+line the template's `post-checkout` hook runs).
+
+Refuses: nothing.
+
+### `sfx`
+
+```text
+shuyi sfx <preset | file.sfx.ron> [--seed N] [--out <file.sfx.ron>] [--wav <file.wav>]
+```
+
+A sound effect (`.sfx.ron`, [formats](formats.md#sound-effects-sfxron))
+from one of the engine's presets, or read from a file.
+
+Flags:
+
+- `--seed N`: varies a preset.
+- `--out <file.sfx.ron>`: writes its text, making its folder.
+- `--wav <file.wav>`: writes its render, making its folder.
+
+Answers: its text (`text`, in the form the engine writes, a preset's with
+a line naming it), how long it plays (`length_ms`), its samples and its
+loudest one (`peak`), every preset's name, or a file's problems with
+their lines (`ok: false`, nothing written); what it wrote, in `written`.
+
+Refuses:
+
+- `SH0001`: an unknown name, listing the presets.
+
+### `explain`
+
+```text
+shuyi explain [<code>]
+```
+
+Every problem code, or one code's page: what it means and how to fix it
+([below](#problem-codes)).
+
+Flags: none.
+
+Refuses: nothing.
+
+### `docs`
+
+```text
+shuyi docs <words…> [--limit N] [--kind learn|skill|example|code]
+```
+
+Searches the engine's docs as this `shuyi` embeds them
+([below](#searching-the-docs)).
+
+Flags:
+
+- `--limit N`: the best N hits (8; at least 1, at most 50).
+- `--kind learn|skill|example|code`: only hits of those kinds.
+
+Answers: each hit with its `kind`, `title`, `path` in the engine's
+repository, `anchor`, the Learn page's twin `url`, an integer `score` and
+an `excerpt`, and the rows of the "how do I" table the query asks
+(`how`). No hit passes, with a limit line.
+
+Refuses:
+
+- `SH0001`: an empty query, or one of common words alone.
+
+### `attach`
+
+```text
+shuyi attach <host:port> --token <t> [steps] [--frames N] [--screenshot <file.png>] [--log-since N] [--perf-since N] [--perf-follow <file.jsonl> [--for S]] [--perf-snapshot]
+```
+
+Reaches a debug build already running in its window
+([below](#attaching-to-a-running-build)), its steps played as a
+player's input.
+
+Flags:
+
+- `--token <t>`: the build's token.
+- Steps: `--keys` (or `--script`), `--pad`, `--act`, `--wait` and
+  `--crank` ([steps](#steps)).
+- `--frames N`: then lets N frames pass.
+- `--screenshot <file.png>`: writes the window's picture.
+- `--log-since N`: its [log](#the-log) lines numbered N or more.
+- `--perf-since N`: adds its frames' records numbered N or more, `perf`,
+  with `perf_next` and `perf_summary`.
+- `--perf-follow <file.jsonl>`: writes each new frame's record to the
+  file as the build runs, and answers their summary
+  ([Perf traces](#perf-traces)).
+- `--for S`: follows for S seconds (10).
+- `--perf-snapshot`: a heap snapshot with the records.
+
+Answers: its frames, phase, screens, top screen, whether it is
+suspended, focused or quit, its frame as text, its log lines, each with
+its `seq`, and `log_next`, the next `--log-since`.
+
+Refuses: nothing.
+
+### `schema`
+
+```text
+shuyi schema [<name> | --out <dir>]
+```
+
+The contract's JSON schemas ([The schemas](#the-schemas)).
+
+Flags:
+
+- `--out <dir>`: writes them all to a folder.
+
+Answers: every schema, or the one named.
+
+Refuses: nothing.
+
 ## The answer
 
 Every operation answers with the same shape, `Answer<T>`:
 
 ```json
 {
-  "contract": 55,
+  "contract": 62,
   "op": "scene",
   "ok": false,
   "result": { "frames": 0, "top_screen": "title", "scene": null, "log": [], "session": null },
@@ -114,7 +970,8 @@ Every operation answers with the same shape, `Answer<T>`:
 }
 ```
 
-- `contract` is the contract's version.
+- `contract` is the contract's version: it rises only on a break
+  ([What the version promises](#what-the-version-promises)).
 - `ok` is the verdict: nothing found by `check`, two runs that agree, a
   game made, a toolchain complete, a scene found. `run` passes when it
   ran.
@@ -453,6 +1310,43 @@ its page. **A new error gets a new code, its row and its page in the
 same PR**; a test fails on a page with no row, a code twice, or a row no
 source uses.
 
+## Searching the docs
+
+`shuyi docs <query>` ([ADR-0154](adr/0154-the-docs-search-bm25-over-an-embedded-corpus-at-the-pinned-revision.md))
+searches the text this `shuyi` embeds, at the engine's revision it was
+built from, so a game's own `cargo shuyi docs` answers for the engine
+the game pins. Nothing goes over the network. The corpus is cut into
+chunks:
+
+- each Learn page (`site/content/learn/`), cut at its `##` and `###`
+  headings, read as its [Markdown twin](../site/content/learn/book/tools-for-agents.md)
+  is: a `snippet` is the code it shows, the bodies of `newcomer`,
+  `check` and `exercise` are kept, a `shot` is its picture's alt text
+  and caption, `try_it` is left out;
+- each skill's `SKILL.md`, cut the same way, its description at its
+  start, and each of its other Markdown files whole;
+- each example's `.rs` file, as its `//!` comment and the names after
+  `pub fn`, `pub struct`, `pub enum` and `impl`, and each `.md` file
+  whole;
+- each problem code's page (`crates/cli/errors/`).
+
+A query and a chunk are read as words: lowercased, split at anything but
+a letter, a digit or `_`, a `snake_case` or `CamelCase` word kept whole
+and split too (`add_sprite` is `add_sprite`, `add` and `sprite`), and
+`the`, `a`, `of`, `to`, `is`, `and`, `in` and `it` left out. A chunk is
+scored by BM25 (k1 = 1.2, b = 0.75), its title's words counted twice; a
+hit's `score` is that in thousandths, and ties go by path, then
+position, so the same query answers the same JSON on every machine. An
+`excerpt` is 400 bytes of the chunk, from the line where it first holds
+the query's rarest word when that is further in, with `…` where it was
+cut.
+
+`how` lists the rows of the "how do I" table,
+[`site/data/how-do-i.toml`](../site/data/how-do-i.toml), whose task the
+query asks: a row matches when the query holds every word of one of its
+phrases (`play a sound`). Its test fails a row whose place the corpus
+doesn't hold.
+
 ## Session records
 
 `run` and `scene` take `--session <file>`, from the project's folder (a file from
@@ -482,20 +1376,64 @@ types and checked in under
 [`crates/cli/schemas/`](../crates/cli/schemas/): `run.input.json`,
 `run.output.json` and so on. `shuyi schema run.output` prints one. Each output schema's `op` is a
 `const` of its own operation's name, so adding an operation changes no
-other operation's schema.
+other operation's schema. Two answers have a schema of their own beside
+them: `export.exposure.json`, the exposure report `export` writes, and
+`new.questions.json`, `new --questions`' answer.
 
-They change only with the contract's version. A test fails when the
-checked-in schemas are not what the types generate, and when their
-fingerprint is not the one
-[`versions.json`](../crates/cli/schemas/versions.json) lists for
-`contract::VERSION`. To change an input or an answer:
+Each set of them has its line in
+[`versions.json`](../crates/cli/schemas/versions.json): its fingerprint
+and the contract's version. A test fails when the checked-in schemas are
+not what the types generate, and when their fingerprint is not the last
+line's.
+
+### What the version promises
+
+`contract` rises by one only when a change breaks a client
+([ADR-0150](adr/0150-the-contracts-version-rises-only-on-a-break.md)).
+Between two engine versions whose answers carry the same `contract`:
+
+- an answer only gains: its fields stay, with their types, and a field
+  that was always there stays always there; it may gain fields, values
+  of a list (an event's `kind`, a verdict), tagged variants and
+  operations, and never renames a value;
+- an input only gains optional fields, values and variants: what a
+  client sent is still taken, and means what it meant;
+- a client ignores a field it doesn't know, and treats a value or a
+  variant it doesn't know as unknown, never as an error. The schemas say
+  `additionalProperties: false`: they describe one set exactly, so a
+  client meant to span engine versions validates only the fields it
+  reads.
+
+A changed default, an error's text or a new problem code is not shape:
+it is a `Behaviour:` line, not a raise. Nothing is promised across
+versions before 62.
+
+A break of the contract is a breaking release of `shuyi-cli`: its ticket
+has a `Breaking: shuyi-cli: contract: <operation>: <what a client
+changes>` line and its `migration` block (ADR-0038). Make a change
+additive when it can be: a field beside the old one, which stays until a
+break gathers several.
+
+### Changing an input or an answer
 
 1. change the type;
 2. `cargo shuyi schema --out crates/cli/schemas` from the repository's
    root;
-3. raise `contract::VERSION` by one over `main`'s, after merging `main`
-   last (CI's `api` job fails a PR that raises it by more, ticket 2052);
-4. add the line the test asks for to `versions.json`.
+3. `cargo xtask contract` lists what in the new schemas breaks a client
+   against `origin/main`'s: a field, value, variant or schema file gone;
+   in an answer, a field that may now be absent or a type it can now have
+   (`null` among them); in an input, a new required field or a type it no
+   longer takes;
+4. nothing breaks: keep `contract::VERSION`, and add the line the
+   schemas' test asks for to `versions.json`, with the same version;
+5. something breaks: raise `contract::VERSION` by one over `main`'s,
+   after merging `main` last, add the line with the new version, and
+   write the `Breaking:` line.
+
+CI's `api` job runs the same comparison against its base: it fails a
+break that keeps the version, a raise with no break and a raise of more
+than one (ticket 2052), and asks for the `Breaking:` line naming
+`shuyi-cli`.
 
 ## The MCP server
 
@@ -509,6 +1447,70 @@ game's folder from the session's folder (the session folder's own
 project if it is left out). `lint` runs in the server, not the game's
 tool program.
 
+**Two generations of the protocol**, chosen per request
+([ADR-0156](adr/0156-the-mcp-server-speaks-2026-07-28-beside-the-old-protocol.md)):
+
+- **The old protocol**, 2024-11-05 to 2025-11-25: a client that starts
+  with `initialize` (Codex, older Claude Code). `ping`, `tools/list` and
+  `tools/call`, as before.
+- **2026-07-28**: a request whose `params._meta` holds
+  `io.modelcontextprotocol/protocolVersion` `"2026-07-28"` (Claude Code
+  v2, which sends `server/discover` first to find out). No
+  `initialize`; `server/discover` answers `supportedVersions:
+  ["2026-07-28"]`, the capabilities (`tools: { listChanged: true }`),
+  the instructions, `ttlMs` (an hour) and `cacheScope: "public"`. Each
+  result carries `resultType` and `_meta["io.modelcontextprotocol/serverInfo"]`;
+  `tools/list` the same tools in the same order, with `ttlMs: 0` and
+  `cacheScope: "private"` where its list follows the session's folder
+  (an hour and `"public"` in a forwarded server). Another version in
+  `_meta` is `-32022`, its `data` saying `supported` and `requested`.
+  `ping` and `notifications/roots/list_changed` are gone.
+
+**Tasks** ([ADR-0159](adr/0159-the-mcp-servers-long-tools-run-as-tasks.md)):
+on 2026-07-28, `server/discover`'s capabilities hold `extensions:
+{ "io.modelcontextprotocol/tasks": {} }`, and a call of `start` (without
+`link`), `playtest`, `autobalance`, `bake` or `export` from a client
+whose `clientCapabilities.extensions` hold the same answers a task at
+once, `resultType: "task"`: `taskId` (`shuyi-1`, `shuyi-2`, … in the
+process), `status`, `createdAt` and `lastUpdatedAt` (ISO 8601, UTC),
+`ttlMs` (`null` while it works; once it ends, the time it ran and an
+hour) and `pollIntervalMs` (2,000 for `start`, 10,000 for the others).
+`tasks/get` (`{ taskId }`) answers it as it stands: `working`;
+`completed` with `result`, the result the call answers without tasks (a
+failed tool's error result too, its `code` kept); `failed` with
+`error`, a JSON-RPC error; or `cancelled`. `tasks/cancel` stops a
+working task (the game's tool program and its build are killed) and
+answers an empty result, also for a task that ended. An unknown task,
+or one an hour past its end, is `-32602`; `tasks/get` and
+`tasks/cancel` from a client without the extension `-32021`. A session
+tool called while `start`'s task works answers `SH0002`, its `error`
+naming the task, and a second `start` cancels the first. A call
+forwarded to another workspace's server is a task the same way
+([ADR-0162](adr/0162-forwarded-mcp-calls-run-as-tasks.md)): `working`
+while that server builds, its call sent once it is ready, and
+`completed` with the result the call answers without tasks; a `start`
+there makes the session that server's once it completes, and
+`tasks/cancel` stops that server and its build (the next call starts it
+again). A client without tasks, every other tool and a call on the old
+protocol answer as before: the client waits on the call.
+
+The session (`start` … `stop`) is the process's on both: one client has
+a server on stdio, so no tool takes a session handle.
+
+Every flag of an operation is a field of its input, the tool's too
+(`--any-stamp` is `any_stamp`; `--entrant` is `entrants`, a step such as
+`--keys` is one of `script`'s, a wizard's flag of `new` one of `set`'s),
+except the CLI's own flags, which MCP never gets:
+[`contract/flags.rs`](../crates/cli/src/contract/flags.rs) lists them
+with why, and its test fails on a flag that is in neither (ticket 3429).
+They are `--json` (an MCP tool always answers JSON); `playtest`'s
+`--report` and `--brief` (output only); `run --watch` (the game in its
+window, not headless); and `new`'s `--no-input` and its repository step (`--github`, `--no-github`, `--owner`, `--visibility`,
+`--assets-visibility`, `--private`, `--private-folder`), which MCP refuses.
+The `new` tool's `dir` and `answers` are from the session's folder, and
+its answer's `result` is the game made, or with `questions` the questions
+(its output schema names both).
+
 The **session's folder** is the client's first root: a client that
 declares `roots` in `initialize` gets a `roots/list` request after
 `notifications/initialized` (Claude Code lists the session's working
@@ -517,7 +1519,14 @@ server's working folder. When the client sends
 `notifications/roots/list_changed` the server asks again and takes the
 new first root as the folder, following that folder's server's tools (or
 its own, back in its own workspace); a session game keeps running where
-it runs.
+it runs. On 2026-07-28, where the server asks the client nothing itself,
+the first `tools/call` of a client whose `clientCapabilities` hold
+`roots` is answered `resultType: "input_required"`, `inputRequests: {
+"shuyi-roots": { "method": "roots/list" } }`; the client sends the call
+again with the roots in `inputResponses["shuyi-roots"]`, and it is
+answered from the first. That is asked once: a retry without the roots,
+and every later call, is answered from the folder the server has, and
+the roots are read again only if a request carries them.
 
 A **session** keeps one game running headless between calls:
 
@@ -584,7 +1593,11 @@ own program into `.shuyi-running/` beside it as they start, and leave a
 copy in its place, so a build while they run writes a fresh program
 instead of waiting for them to stop. The copy is one file under the
 program's name and its twin's, as cargo leaves them, so a `cargo run`
-that finds the program fresh touches neither.
+that finds the program fresh touches neither. The twin is found in
+either of cargo's layouts: `deps/`, or the build-dir layout of Rust 1.100
+(`build/<package>/<hash>/out/`). A cargo build whose twin isn't found
+(a `build-dir` outside the target folder) says so on stderr: its program
+stays held while the server runs.
 
 The entry builds the server from the project's own engine (a game's
 moves with its pin). `<command> mcp --ready` builds the server and the
@@ -618,7 +1631,15 @@ ends.
 true }`. Once the session folder's forwarded server is ready, the server
 fetches its `tools/list`; if it differs from its own, it sends
 `notifications/tools/list_changed` and from then lists those tools, and
-hands a tool it doesn't know itself to that server.
+hands a tool it doesn't know itself to that server. On 2026-07-28 the
+client hears it on `subscriptions/listen`: the server acknowledges each
+(`notifications/subscriptions/acknowledged`, agreeing to
+`toolsListChanged` only) and answers none while it lasts; the
+notification carries `_meta["io.modelcontextprotocol/subscriptionId"]`,
+the listen request's id, and a `notifications/cancelled` naming it ends
+the subscription. A forwarded server is spoken to on the old protocol
+whatever the client speaks, and its answers reach a 2026-07-28 client
+with `resultType` and `serverInfo` as the server's own do.
 
 **A stale server restarts.** When the game's engine speaks another
 contract than the server (the checkout moved under a running server), a
@@ -646,7 +1667,7 @@ doesn't offer it:
 | `font_atlas` | `check` | its loaded font atlas (`FontAtlasDef`), which `check` checks its text against |
 | `session` | `run`, `scene`, the MCP session | `Headless::new(harness)`, with `with_scene` (its stage's `MapScene` as text, and its state by `Scene::with_data`), `with_events` (its rules' events) and `with_picture` (its `frame-png` painter, for `frame_png`) |
 | `session_on` | `bench` on a one-bit target | its `Harness` on the target's console, with `set_present_hook` running `to_one_bit` on each frame presented, as the device's backend converts it; left out, `bench` measures `session` there and says so |
-| `replay` | `replay` | its record parsed, and `replay::turns(file, first_state, &commands)`, its `made` set to the record's stamp |
+| `replay` | `replay` | its record parsed, and for a turn game `replay::turns(file, first_state, &commands)`, its `made` set to the record's stamp; for a tick game (ADR-0148) `replay::ticks::<Action, _>(file, first_state, &tick_record, outcome)`, the state built from the record's seed and `outcome` saying how it ended in the game's words, which carries the record's stamp itself: each step's `command` is its input in words (`pressed Up`) |
 | `made` | `replay`, `playtest` | this build's stamp, `shuyi_core::Made::new(its word for its build, bundle.fingerprint())`: `replay` refuses a record stamped otherwise, and `playtest` keeps it in each line of its history. The records its playtest's tries keep carry it |
 | `playtest_plan`, `playtest_stages`, `playtest_defaults` | `playtest` | a `PlaytestPlan` for a stage: a title, its entrants by name (each with a label, a mode, if it has one), named groups of them (`"all"`), the default ones, its checks over the entrants that play (a data file of `shuyi_core::bots::playtest::Check`s, or a `playtest::Targets` file by tier whose `checks` gives a stage's, keeping those whose `Check::entrants` all play), a `Sync` function playing one try of one entrant from one seed and giving a `PlayedTry` (the try, the commands applied and its record for `replay`, if it keeps one), most simply `playtest::play_try`, whose entrant gives the record from the try's seed and commands (`Entrant::record`), and each entrant's `summary` items (`Sum`, `Spread`, `Most`, `Median`, `Max` over its measures, serde so they may live in a data file); its stages' ids, if it has several; and its own default tries, seed and turn limit, if not the engine's. A game's bot run is a plan with one entrant and no checks |
 | `autobalance_plan` | `autobalance` | an `AutobalancePlan` for a stage: a title, its entrants, groups, default entrants and checks as its `PlaytestPlan` has them, and the stage it may change, a boxed `Tunable` over the game's own stage type `S`: the stage as authored, its knobs (`shuyi_core::Knob<S>`, in the order the search tries them), a `Sync` function playing one try of one entrant from one seed on a given stage (most simply `playtest::play_try`), and one writing a changed stage to the game's files, giving the files it wrote. Its stages and tries are `playtest`'s |
@@ -746,7 +1767,13 @@ own gates as it is. Two short names stand for sets of answers:
   (`BasicData<UiAction, stages::Own>`), its title and its screens in a
   `BasicGame`; its `main` is one call (the
   prelude's `run_game`); its tool program gives `game::stages::tools()`,
-  the engine's `BasicTools`;
+  the engine's `BasicTools`. Its menus sound from the start: its
+  `files/audio.ron` names the four cues the engine's menus and cursors
+  play (`ui_move`, `ui_select`, `ui_cancel`, `ui_cursor`), each a sound
+  effect in `files/sfx/` written as a few numbers (`.sfx.ron`, the `sfx`
+  feature of `shuyi-assets`, which its game crate turns on;
+  [`formats.md`](formats.md#sound-effects-sfxron)), and a test checks
+  each plays;
 - `--template grid` (`--set perspective=top-down-grid`): `base` and the
   part `stage-top-down-grid`. The title's Confirm starts a top-down grid
   stage: a rules crate over `TurnRules` (walk to the goal while a
@@ -801,3 +1828,16 @@ on `shuyi-core` and `shuyi-assets` alone, which keeps it pure. The game
 depends on the engine's repository at `main`, at `--engine-rev
 <commit>`, or on the checkout at `--engine-path <dir>`. CI makes a game
 with each short name on every pull request and runs its gates.
+
+The lines a game's author owns are counted by `cargo xtask
+template-lines` (ticket 2512), in the game each short name makes (none
+written) and in each folder under `examples/`: the code (Rust outside
+`tests/` and outside `#[cfg(test)]` items), the tests, the data (text
+under `files/`) and the setup (`Cargo.toml`, `shuyi.ron`, the toolchain,
+`rustfmt`, `clippy` and Cargo settings, and the workflows). A line counts
+when it isn't blank or only a comment. Markdown, pictures, licenses,
+generated files, the builds and the engine's skill pack are left out.
+`--json` lists every file. A new `blank` game's code is capped in
+`tools/line-budget.ron`, which only goes down: CI's `tickets` job runs
+`--check`, which fails over the cap or 10 or more under it. A part every
+new game needs goes in the engine ([ADR-0036](adr/0036-the-short-path-ready-made-parts-beside-the-long-form.md)).

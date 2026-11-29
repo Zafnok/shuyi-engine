@@ -36,6 +36,15 @@ pub trait Source {
         let _ = frame;
         Err(Error::NoRewind)
     }
+
+    /// Told, after an [`Error::Underrun`], that a mix had nothing of it for
+    /// `frames` frames and is waiting where it is: a source that keeps count of
+    /// its own stalls adds them up, as a [`Feed`](crate::mix::stream::Feed) does
+    /// for its worker to read. Nothing, unless it is written otherwise. A mix
+    /// calls it, so it waits, allocates and frees nothing.
+    fn stalled(&mut self, frames: u64) {
+        let _ = frames;
+    }
 }
 
 impl<S: Source + ?Sized> Source for Box<S> {
@@ -53,6 +62,10 @@ impl<S: Source + ?Sized> Source for Box<S> {
 
     fn rewind_to(&mut self, frame: u64) -> Result<(), Error> {
         (**self).rewind_to(frame)
+    }
+
+    fn stalled(&mut self, frames: u64) {
+        (**self).stalled(frames);
     }
 }
 
@@ -292,7 +305,7 @@ mod tests {
 
     #[test]
     fn read_all_stops_at_the_limit_of_an_endless_source() {
-        let limits = Limits::new(8_000, 10_000);
+        let limits = Limits::DEFAULT.with_max_rate(8_000).with_max_frames(10_000);
         for (channels, chunk) in [(Channels::Mono, 8192), (Channels::Stereo, 4096)] {
             let Err(Error::TooLong { frames, limit }) =
                 read_all(&mut Endless(channels, 0), &limits)
@@ -309,7 +322,10 @@ mod tests {
     fn read_all_refuses_a_known_length_over_the_limit_before_reading() {
         let sound = pcm(Channels::Mono, vec![0; 5]);
         assert_eq!(
-            read_all(&mut sound.source(), &Limits::new(8_000, 4)),
+            read_all(
+                &mut sound.source(),
+                &Limits::DEFAULT.with_max_rate(8_000).with_max_frames(4)
+            ),
             Err(Error::TooLong {
                 frames: 5,
                 limit: 4
@@ -321,7 +337,11 @@ mod tests {
     fn read_all_takes_what_is_exactly_at_the_limit() {
         let sound = pcm(Channels::Mono, vec![3; 5]);
         assert_eq!(
-            read_all(&mut sound.source(), &Limits::new(8_000, 5)).as_ref(),
+            read_all(
+                &mut sound.source(),
+                &Limits::DEFAULT.with_max_rate(8_000).with_max_frames(5)
+            )
+            .as_ref(),
             Ok(&sound)
         );
     }

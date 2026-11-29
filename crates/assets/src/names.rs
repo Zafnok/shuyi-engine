@@ -15,7 +15,7 @@ use shuyi_core::text::{Part, split_tokens};
 use crate::dialogue::char_problem;
 use crate::error::{ContentError, line_of};
 use crate::font::CellWidths;
-use crate::format::{AssetKind, AssetPath, DecodeCx, Format, TEXT_MAX_BYTES, text};
+use crate::format::{AssetKind, AssetPath, DecodeCx, TextFormat};
 use crate::lang::text_width;
 use crate::ron::parse_ron;
 
@@ -27,35 +27,27 @@ pub struct Names {
 }
 
 impl AssetKind for Names {
-    const NAME: &'static str = "names table";
+    const NAME: &str = "names table";
 }
 
 /// A names table (`names`, `.ron`), checked as [`from_source`] says.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct NamesRon;
 
-impl Format for NamesRon {
+impl TextFormat for NamesRon {
     type Asset = Names;
 
     fn id(&self) -> &'static str {
         "names"
     }
 
-    fn extensions(&self) -> &'static [&'static str] {
-        &["ron"]
-    }
-
-    fn max_bytes(&self) -> usize {
-        TEXT_MAX_BYTES
-    }
-
-    fn decode(
+    fn read(
         &self,
         file: &AssetPath,
-        bytes: &[u8],
+        text: &str,
         _cx: &DecodeCx<'_>,
     ) -> Result<Names, Vec<ContentError>> {
-        from_source(file.shown(), text(file, bytes)?)
+        from_source(file.shown(), text)
     }
 }
 

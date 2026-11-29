@@ -1,11 +1,12 @@
 ---
 id: "1125"
-title: "Parked: Example: a walkable top-down town that starts a grid battle and comes back (moving between game styles)"
+title: "Example: a walkable top-down town that starts a grid battle and comes back (moving between game styles)"
 type: feature
 milestone: "Engine: real time"
+tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: xhigh
-status: blocked
+status: todo
 blocked_by: ["1120", "1121", "1122", "1123", "1124", "2360"]
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 1125 — Example: a walkable town that starts a grid battle
 
-> **Parked** (Nick, 2026-10-14: "document the parked (i.e. after MVP/parity) tickets for networking, styles for later"; 2026-10-20: "unless these real-time work tickets overlap with visions of shuyi they should be parked until visions of shuyi is complete"): after Visions of Shuyi launches, not only after the MVP (`docs/decisions.md`, 2026-10-20). Unparked early only if the game needs it: its ticket 0060 says the army walks around freely (then 1119–1125 become game work), or it asks for a piece of this through its `engine-change` skill, which is then split out and unparked alone. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): real-time core moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 
@@ -63,8 +64,11 @@ for him, not a sign-off.
 - Web build on Pages beside `hello-grid`.
 - Guides (ADR-0009 §5): write `docs/guides/top-down-free.md` in full,
   and the move guide `docs/guides/top-down-free-to-top-down-grid.md`
-  from this example. If 2004 is done, replace its planned pages. If not,
-  create the files, and 2004 adds them to its list.
+  from this example. **From 2004 (done):** both are planned pages
+  now: replace them, with their facts under the title
+  (`docs/guides/README.md`, *Each guide*) set to `- **Status:** ready`,
+  and move them under *Built* in `docs/guides/README.md`;
+  `cargo xtask check-modules` checks them.
 - The new-game wizard (ADR-0013 §4): if 2503 is done, add the move
   `top-down → top-down-grid` to the built-in template, as a small
   version of this example's touch-to-battle, with its steps in

@@ -1,5 +1,4 @@
-//! The keymap file format, generic over a game's [`ActionSet`] (game ADR-0015,
-//! game ADR-0031, game ADR-0034, tickets 1106 and 1107): [`Key`]s and [`Chord`]s,
+//! The keymap file format, generic over a game's [`ActionSet`]: [`Key`]s and [`Chord`]s,
 //! controller [`Button`]s and [`ButtonChord`]s (two buttons together), the
 //! named [`Layout`]s a file lists, and
 //! [`KeymapDef`], a validated keymap file: each layout's default keys, the
@@ -19,7 +18,7 @@ use core::str::FromStr;
 use serde::{Deserialize, Serialize};
 
 use crate::error::{ContentError, codes};
-use crate::format::{AssetKind, AssetPath, DecodeCx, Format, TEXT_MAX_BYTES, text};
+use crate::format::{AssetKind, AssetPath, DecodeCx, TextFormat};
 use crate::ron::parse_ron;
 
 pub mod action_set;
@@ -166,7 +165,7 @@ impl Key {
 
 /// Key slots per action: a layout lists at most this many chords for an
 /// action, and the player can give each action up to this many keys
-/// (`docs/design/controls.md`, *Rebinding keys*).
+/// (the `shuyi-input` skill, *The player's keys*).
 pub const SLOTS: usize = 3;
 
 impl fmt::Display for Key {
@@ -199,8 +198,8 @@ impl Chord {
         Self { key, shift: true }
     }
 
-    /// Whether this chord is fixed by the game and can never be bound
-    /// (`docs/design/controls.md`, *Rebinding keys*): plain `Escape` always
+    /// Whether this chord is fixed and can never be bound (ADR-0036, and
+    /// rule 5 of the `shuyi-input` skill's *The rules*): plain `Escape` always
     /// cancels and plain `Delete` empties a key slot. `Shift+Escape` and
     /// `Shift+Delete` are ordinary chords.
     pub fn is_reserved(self) -> bool {
@@ -258,9 +257,9 @@ impl fmt::Display for Chord {
 macro_rules! buttons {
     ($($variant:ident => $doc:literal,)+) => {
         /// A controller button, named by its **position** on an Xbox-shaped
-        /// pad, whatever is printed on it (game ADR-0034). Each stick's four
+        /// pad, whatever is printed on it. Each stick's four
         /// directions count as buttons too, and so does a crank wound one
-        /// notch either way (the Playdate's, ticket 1035: pressed and let go
+        /// notch either way (the Playdate's: pressed and let go
         /// once per notch), and so does an item of the game's own in the
         /// system's menu (pressed and let go when the player picks it,
         /// ADR-0008 §3). `app` translates what the platform reports to
@@ -399,7 +398,7 @@ impl fmt::Display for Button {
 }
 
 /// What a controller binding is: one [`Button`], or two pressed together
-/// (a *button chord*, ticket 1034), written `"South+East"` in keymap files
+/// (a *button chord*), written `"South+East"` in keymap files
 /// and saved bindings. The two are kept in [`Button::ALL`] order, so
 /// `"East+South"` is the same chord as `"South+East"` (and is shown as the
 /// latter). How a chord fires is the input's business
@@ -531,9 +530,10 @@ impl Default for RepeatDef {
 /// `release_percent` is below `press_percent`, so a stick resting near the
 /// edge of the dead zone doesn't flicker.
 ///
-/// Read from keymap files (ADR-0039, kind 5, built as kind 2): built with
-/// [`new`](Self::new) or [`Default`], and a field added later is
-/// `#[serde(default)]`, so keymap files keep loading.
+/// Read from keymap files (ADR-0039, kind 5, built as kind 2): built from
+/// [`DEFAULT`](Self::DEFAULT) with the `with_` methods (no constructor takes
+/// both percents, which a call could swap: ADR-0151), and a field added
+/// later is `#[serde(default)]`, so keymap files keep loading.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 #[non_exhaustive]
@@ -545,19 +545,32 @@ pub struct StickDef {
 }
 
 impl StickDef {
-    /// The thresholds: a direction starts at `press_percent` of the stick's
-    /// travel and ends below `release_percent`.
-    pub const fn new(press_percent: u8, release_percent: u8) -> Self {
-        Self {
-            press_percent,
-            release_percent,
-        }
+    /// A direction starts at half the stick's travel and ends below 35
+    /// percent of it. Equal to `StickDef::default()`, for a `const`.
+    pub const DEFAULT: Self = Self {
+        press_percent: 50,
+        release_percent: 35,
+    };
+
+    /// The same thresholds, a direction starting at `press_percent` of the
+    /// stick's travel.
+    #[must_use]
+    pub const fn with_press_percent(mut self, press_percent: u8) -> Self {
+        self.press_percent = press_percent;
+        self
+    }
+
+    /// The same thresholds, a held direction ending below `release_percent`.
+    #[must_use]
+    pub const fn with_release_percent(mut self, release_percent: u8) -> Self {
+        self.release_percent = release_percent;
+        self
     }
 }
 
 impl Default for StickDef {
     fn default() -> Self {
-        Self::new(50, 35)
+        Self::DEFAULT
     }
 }
 
@@ -737,7 +750,7 @@ pub struct KeymapDef<A: ActionSet> {
     /// layout picker. After [`from_source`](Self::from_source) every action
     /// is present.
     pub pad: PadKeys<A>,
-    /// The default buttons of a Playdate (game ADR-0070, ticket 1034), whose
+    /// The default buttons of a Playdate, whose
     /// only buttons are the D-pad, A and B: the file's `playdate` table, or
     /// a copy of [`pad`](Self::pad) for a file without one. A game running
     /// on a Playdate uses it in place of `pad`
@@ -779,7 +792,7 @@ impl<A: ActionSet> Default for KeymapDef<A> {
 }
 
 impl<A: ActionSet> AssetKind for KeymapDef<A> {
-    const NAME: &'static str = "keymap";
+    const NAME: &str = "keymap";
 }
 
 /// The keymap file (`keymap`, `.ron`) of a game whose actions are `A`,
@@ -805,28 +818,20 @@ impl<A> fmt::Debug for KeymapRon<A> {
     }
 }
 
-impl<A: ActionSet> Format for KeymapRon<A> {
+impl<A: ActionSet> TextFormat for KeymapRon<A> {
     type Asset = KeymapDef<A>;
 
     fn id(&self) -> &'static str {
         "keymap"
     }
 
-    fn extensions(&self) -> &'static [&'static str] {
-        &["ron"]
-    }
-
-    fn max_bytes(&self) -> usize {
-        TEXT_MAX_BYTES
-    }
-
-    fn decode(
+    fn read(
         &self,
         file: &AssetPath,
-        bytes: &[u8],
+        text: &str,
         _cx: &DecodeCx<'_>,
     ) -> Result<KeymapDef<A>, Vec<ContentError>> {
-        KeymapDef::from_source(file.shown(), text(file, bytes)?)
+        KeymapDef::from_source(file.shown(), text)
     }
 }
 
@@ -1195,9 +1200,9 @@ fn validate_pad<A: ActionSet>(
 /// [`ButtonChord`].
 trait Bound: Copy + Ord + fmt::Display {
     /// What one is called in error messages.
-    const NOUN: &'static str;
+    const NOUN: &str;
     /// What several are called in error messages.
-    const PLURAL: &'static str;
+    const PLURAL: &str;
 
     /// Parses its keymap-file name.
     fn parse_name(text: &str) -> Result<Self, String>;
@@ -1207,8 +1212,8 @@ trait Bound: Copy + Ord + fmt::Display {
 }
 
 impl Bound for Chord {
-    const NOUN: &'static str = "chord";
-    const PLURAL: &'static str = "keys";
+    const NOUN: &str = "chord";
+    const PLURAL: &str = "keys";
 
     fn parse_name(text: &str) -> Result<Self, String> {
         Self::parse(text)
@@ -1221,8 +1226,8 @@ impl Bound for Chord {
 }
 
 impl Bound for ButtonChord {
-    const NOUN: &'static str = "button";
-    const PLURAL: &'static str = "buttons";
+    const NOUN: &str = "button";
+    const PLURAL: &str = "buttons";
 
     fn parse_name(text: &str) -> Result<Self, String> {
         Self::parse(text)

@@ -143,12 +143,19 @@ His answers go in `docs/decisions.md` and in `evals/ab/maze-chase.ron`.
   and zizmor as every workflow.
 
 **Out (do not do):**
-- Other engines (Godot, Defold): a ticket each, after this one, if Nick
-  asks.
+- Other engines, a blind start from an empty folder, and follow-up
+  prompts: 3432 (Godot and an arm with no engine named, from one line and
+  a link) and 3433 (the follow-ups), after this one. Defold or others: a
+  ticket each, if Nick asks.
 - A Bevy game written by hand: both arms are an agent's.
 - Publishing the agents' transcripts (2026-10-26 rule).
 - Any engine change the A/B finds: a ticket each (`write-ticket`), with
   the friction it measured.
+
+**For 3432** (the redundancy sweep of 2026-11-28): write the stream counter, the line split,
+the judge and the rubric format as library functions in one module
+under `crates/xtask/src/eval/`, not inside `ab.rs`. 3432's blind
+benchmark calls them.
 
 ## Implementation steps
 

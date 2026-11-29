@@ -57,9 +57,9 @@ Shuyi today (checked 2026-10-21):
   them their words.
 - Each engine ticket that adds a row puts its English in two files
   (2321, 3240). The tickets that add engine keys have an either-order
-  clause with this ticket: 2340, 2346, 2349 and 3043, and the parked
-  2366, 2404, 2408 and 3054. So do 2226, 2353 and 2511. 2342 (done)
-  added three, below.
+  clause with this ticket: 2340, 2346 and 3043, and the parked
+  2366, 2404, 2408 and 3054. So do 2226, 2353 and 2511. 2342 and 2349
+  (done) added four, below.
 
 Why it matters:
 
@@ -98,7 +98,11 @@ None.
   it parsing. **Either order with 2383:** if 2383 is done, its talk
   screen's `talk.next` is one of the keys the engine's code names: give
   it its English here with the others. If not, nothing to do (2383 adds
-  it here once this is done, by its own clause).
+  it here once this is done, by its own clause). **Either order with
+  3275:** if 3275 is done, its overlays' keys (`pause.*`, `over.help`)
+  are among the keys the engine's code names: move their English here
+  from the `blank` template's `files/en.ron`. If not, nothing to do (3275
+  puts them here, by its own clause).
 - **Beneath the game's English, in `shuyi_assets::lang`:**
   - `merged_english(engine: &BTreeMap<String, String>, game:
     BTreeMap<String, String>) -> BTreeMap<String, String>`: every key
@@ -187,7 +191,10 @@ None.
     volume"), `options.row.ui_volume` ("Menu sounds") and
     `options.row.voice_volume` ("Voice volume") are in the toy's
     `en.ron`. This PR moves them into the engine's file with the rest.
-  - **3240, 2340, 2346, 2349 and 3043, and the parked
+  - **From 2349 (done):** `options.row.language` ("Language", the
+    label of `OptionRow::language`) is in the toy's `en.ron`. This PR
+    moves it into the engine's file with the rest.
+  - **3240, 2340, 2346 and 3043, and the parked
     2323** (each adds engine keys): any done first put its English in
     the toy's `en.ron`, and some in hello-grid's too. This PR moves
     those keys into the engine's file with the rest, and hello-grid
@@ -229,6 +236,8 @@ None.
     `#: engine` in place of the game's `ui.ron`; if not, nothing to do
     (2227's clause does it).
 
+- **Either order with 3276** (Save slots for every game; written 2026-11-28): 3276 builds beside this ticket and its scope says what it takes from here. If 3276 is done, build on what it added where the two touch the same code, and don't make a second copy of it; if not, nothing to do (3276 does its part when it lands).
+
 **Out (do not do):**
 - The engine's words in other languages (2352, parked).
 - Keys a game names, which stay the game's: `key_bindings.action.*` (a
@@ -253,7 +262,7 @@ None.
    `crates/assets/src/lang/formats.rs`, `crates/cli/src/lang_status.rs`,
    `crates/cli/src/lib.rs` (lines 60 to 70 and 239 to 260) and
    `crates/ui/src/toy.rs` (lines 339 to 478). Check which of
-   2226, 2330, 3240, 2340, 2346, 2349, 2353, 2511, 3218,
+   2226, 2330, 3240, 2340, 2346, 2353, 2511, 3218,
    and 3043 are done.
 2. In `shuyi_assets::lang`, write `merged_english`,
    `Lang::with_engine_english`, `Lang::is_engine`,

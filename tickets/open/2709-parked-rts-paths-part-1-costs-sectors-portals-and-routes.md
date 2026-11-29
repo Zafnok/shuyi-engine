@@ -1,11 +1,12 @@
 ---
 id: "2709"
-title: "Parked: RTS paths, part 1: costs per movement class, sectors and portals, and routes over the portal graph"
+title: "RTS paths, part 1: costs per movement class, sectors and portals, and routes over the portal graph"
 type: feature
 milestone: "Engine: real-time strategy"
+tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: xhigh
-status: blocked
+status: todo
 blocked_by: ["2707", "2116"]
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 2709 — RTS paths, part 1: costs, sectors, portals and routes
 
-> **Parked** (Nick, 2026-10-18: "make tickets parked for after visions of shuyi launches for all of these"): after Visions of Shuyi launches, which is later than the MVP in `docs/ROADMAP.md`. Nobody starts it until Nick unparks it. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): genre packs moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 
@@ -68,7 +69,7 @@ None.
 - **Moves between cells:** 8 directions, straight cost 10 and diagonal
   14, times the terrain cost. A diagonal is allowed only when both
   straight neighbours are open (no cutting corners). **Either order
-  with 2117:** if 2117 is done, take the eight directions, the step
+  with 2117:** if 2117 is done, run the portal-graph A* and the per-sector Dijkstra through its generic `shuyi_core::path::search`, take the eight directions, the step
   costs and the corner rule from `shuyi_core` (`Dir8`,
   `Topology::Square8(Diagonals::OCTILE)`, `Topology::steps` and
   `step_weight`), and use `Topology::distance` as `route`'s octile

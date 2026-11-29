@@ -73,12 +73,17 @@ None.
 - Additive, no API break. The game's PR that moves the pin follows this
   one (game#1224).
 
+- **Either order with 3487** (Common mistakes; written 2026-11-28): 3487 builds beside this ticket and its scope says what it takes from here. If 3487 is done, build on what it added where the two touch the same code, and don't make a second copy of it; if not, nothing to do (3487 does its part when it lands).
+
 **Out (do not do):**
 - Rewriting a game's code or files after a break (2517's and 2523's
   jobs); this keeps only the skill copy.
 - Adding `skills --check` to a new game's gates in the template.
 - Changing `shuyi new`, `shuyi add` or `check-skills`.
-- A contract operation or an MCP tool for it.
+- A contract operation or an MCP tool for it. (3434 serves the pack
+  itself over MCP's skills extension, at the engine revision the game
+  pins; the game's copy stays for clients without it, and this
+  ticket's `--check` keeps the two the same text.)
 
 ## Implementation steps
 

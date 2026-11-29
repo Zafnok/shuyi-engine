@@ -70,6 +70,11 @@ ADR that something amends, and regenerates the index. The macroquad
 research added ADR-0136 and amended ADR-0021 and ADR-0068; they get
 their lines like the rest.
 
+3705 and 3706 (parked, the north star in `docs/ROADMAP.md`) are
+blocked by this ticket: they read `docs/standing-rules.md` as the
+charter and the `Governs:` lines to choose which ADRs a context pack
+carries. Nothing here changes for them.
+
 ## Nick input
 
 None. Nick's words in `docs/decisions.md` stay exactly as they are. This
@@ -147,6 +152,12 @@ the `**Rules:**` bullets), which the agent writes.
   own format.
 - No public type of an engine crate changes. `xtask` is not published.
 
+**Either order with 3565:** if 3565 is done, keep its
+`merge=union` line for `docs/adr/README.md` in `.gitattributes`, and
+make the generated rows append-only so two PRs' rows still merge; if
+not, nothing to do (3565 adds the line and tests it against the
+generated index).
+
 **Out (do not do):**
 - Editing Nick's words in `docs/decisions.md`, or any heading there.
 - Consolidating ADRs (one new ADR that supersedes a long chain, such as
@@ -180,6 +191,13 @@ generated files and not counted.
 **Split:** past 1,000 lines, split off the decisions (steps 7–9: the
 rule ids, `standing-rules.md`, the ticket lint's id check and the
 `ask-nick` change) into a new ticket, blocked by this one.
+
+**Either order with 2099 and 3513** (the redundancy sweep of 2026-11-28): a block between
+marker comments is read, compared and rewritten by
+`crates/xtask/src/generated.rs`, with its CRLF handling, its missing or
+misordered markers, and its `--write`/check convention. If 2099 or 3513
+is done, use it. If neither is, write `generated.rs` as 3513's Scope
+says, and they use it.
 
 ## Implementation steps
 

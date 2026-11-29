@@ -16,12 +16,12 @@ use core::fmt;
 use serde::{Deserialize, Serialize};
 
 use crate::error::ContentError;
-use crate::format::{AssetKind, AssetPath, DecodeCx, Format, TEXT_MAX_BYTES, text};
+use crate::format::{AssetKind, AssetPath, DecodeCx, TextFormat};
 use crate::keymap::Button;
 use crate::ron::parse_ron_implicit_some;
 
 impl AssetKind for TargetProfile {
-    const NAME: &'static str = "target profile";
+    const NAME: &str = "target profile";
 }
 
 /// A target profile file (`target-ron`, `.ron`), read and checked as
@@ -29,36 +29,31 @@ impl AssetKind for TargetProfile {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct TargetRon;
 
-impl Format for TargetRon {
+impl TextFormat for TargetRon {
     type Asset = TargetProfile;
 
     fn id(&self) -> &'static str {
         "target-ron"
     }
 
-    fn extensions(&self) -> &'static [&'static str] {
-        &["ron"]
-    }
-
-    fn max_bytes(&self) -> usize {
-        TEXT_MAX_BYTES
-    }
-
-    fn decode(
+    fn read(
         &self,
         file: &AssetPath,
-        bytes: &[u8],
+        text: &str,
         _cx: &DecodeCx<'_>,
     ) -> Result<TargetProfile, Vec<ContentError>> {
-        TargetProfile::from_source(file.shown(), file.stem(), text(file, bytes)?)
+        TargetProfile::from_source(file.shown(), file.stem(), text)
     }
 }
 
-/// One export target: data read from a file (ADR-0039 kind 5). A field
+/// An export preset, or build profile: one export target, data read from a
+/// file (ADR-0039 kind 5). A field
 /// added later is `#[serde(default)]`, so every profile still loads.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 #[non_exhaustive]
+#[doc(alias = "ExportPreset")]
+#[doc(alias = "BuildProfile")]
 pub struct TargetProfile {
     /// Its id, which `shuyi check --target` and a game's `shuyi.ron` name
     /// it by: the file's name without `.ron`.
@@ -108,7 +103,7 @@ pub struct Display {
     #[serde(default)]
     pub sizes: Vec<Size>,
     /// How many colours it shows. ADR-0012 moves this into the target's
-    /// capabilities (ticket 3017).
+    /// capabilities.
     pub color: Color,
     /// Text shorter than this, in device pixels, is an error.
     pub min_text_px: u16,
@@ -122,6 +117,16 @@ pub struct Display {
     /// device that is always full screen.
     #[serde(default)]
     pub windowed: bool,
+    /// The longest side of a texture it takes, in pixels: an atlas's
+    /// pages are never bigger ([`crate::atlas`]). [`MAX_SIDE`](crate::image::MAX_SIDE)
+    /// (4096) unless said; 2048 on the web, WebGL 2's least (ADR-0136 §3).
+    #[serde(default = "max_texture_side")]
+    pub max_texture_side: u32,
+}
+
+/// [`Display::max_texture_side`] unless a profile says.
+const fn max_texture_side() -> u32 {
+    crate::image::MAX_SIDE
 }
 
 /// A screen's size, in device pixels.
@@ -306,16 +311,18 @@ pub struct Budgets {
 }
 
 impl Display {
-    /// A screen of any size (no `sizes`), in `color`, whose text is an
-    /// error under `min_text_px` and a warning under `good_text_px`, with
-    /// no safe area, always full screen. Assign the other fields.
+    /// A screen of any size (no `sizes`), in `color`, with no text size
+    /// checked (both at 0), no safe area, always full screen. Set the text
+    /// sizes with [`with_min_text_px`](Self::with_min_text_px) and
+    /// [`with_good_text_px`](Self::with_good_text_px), and assign the other
+    /// fields.
     #[must_use]
-    pub const fn new(color: Color, min_text_px: u16, good_text_px: u16) -> Self {
+    pub const fn new(color: Color) -> Self {
         Self {
             sizes: Vec::new(),
             color,
-            min_text_px,
-            good_text_px,
+            min_text_px: 0,
+            good_text_px: 0,
             safe_area: Insets {
                 top: 0,
                 right: 0,
@@ -323,7 +330,22 @@ impl Display {
                 left: 0,
             },
             windowed: false,
+            max_texture_side: crate::image::MAX_SIDE,
         }
+    }
+
+    /// The same screen, where text shorter than `min_text_px` is an error.
+    #[must_use]
+    pub const fn with_min_text_px(mut self, min_text_px: u16) -> Self {
+        self.min_text_px = min_text_px;
+        self
+    }
+
+    /// The same screen, where text shorter than `good_text_px` is a warning.
+    #[must_use]
+    pub const fn with_good_text_px(mut self, good_text_px: u16) -> Self {
+        self.good_text_px = good_text_px;
+        self
     }
 }
 
@@ -471,7 +493,7 @@ pub(crate) mod tests {
     use proptest::prelude::*;
 
     use super::*;
-    use crate::format::Formats;
+    use crate::format::{Format, Formats, TEXT_MAX_BYTES};
 
     /// A whole profile, with `extra` added to its display.
     pub(crate) fn profile(id: &str, display_extra: &str) -> String {
@@ -640,7 +662,7 @@ pub(crate) mod tests {
             &DecodeCx::new(),
         );
         assert_eq!(p.map(|p| p.id), Ok("small".to_owned()));
-        assert_eq!(TargetRon.max_bytes(), TEXT_MAX_BYTES);
+        assert_eq!(Format::max_bytes(&TargetRon), TEXT_MAX_BYTES);
     }
 
     proptest! {
@@ -671,8 +693,14 @@ pub(crate) mod tests {
             good_text_px: 10,
             safe_area: Insets::default(),
             windowed: false,
+            max_texture_side: 4096,
         };
-        assert_eq!(Display::new(Color::OneBit, 8, 10), display);
+        assert_eq!(
+            Display::new(Color::OneBit)
+                .with_min_text_px(8)
+                .with_good_text_px(10),
+            display
+        );
         let frame_rate = FrameRate {
             target: 30,
             floor: 30,

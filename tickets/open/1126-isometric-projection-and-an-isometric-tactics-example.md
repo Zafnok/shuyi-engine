@@ -1,11 +1,12 @@
 ---
 id: "1126"
-title: "Parked: Isometric: a projection for grid and free placement, depth sorting, picking, and a small isometric tactics example"
+title: "Isometric: a projection for grid and free placement, depth sorting, picking, and a small isometric tactics example"
 type: feature
 milestone: "Engine: more styles"
+tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: xhigh
-status: blocked
+status: todo
 blocked_by: ["1125"]
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 1126 — Isometric projection and example
 
-> **Parked** (Nick, 2026-10-14: "document the parked (i.e. after MVP/parity) tickets for networking, styles for later"; 2026-10-20: "unless these real-time work tickets overlap with visions of shuyi they should be parked until visions of shuyi is complete"): after Visions of Shuyi launches, not only after the MVP (`docs/decisions.md`, 2026-10-20). Unparked early only if the game needs it: its ticket 0060 says the army walks around freely (then 1119–1125 become game work), or it asks for a piece of this through its `engine-change` skill, which is then split out and unparked alone. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): grids and generation moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 
@@ -58,8 +59,11 @@ None.
   bots. It uses CC0 isometric art (for example Kenney's isometric packs).
 - The `Isometric` perspective marker (ADR-0009 §3), whose projection is
   `Projection::Isometric`. The grid kit takes any marker.
-- Guides (ADR-0009 §5): write `docs/guides/isometric.md` in full. If 2004
-  isn't done, create the file and 2004 adds it to its list.
+- Guides (ADR-0009 §5): write `docs/guides/isometric.md` in full.
+  **From 2004 (done):** it is a planned page now: replace it, with its
+  facts under the title (`docs/guides/README.md`, *Each guide*) set to
+  `- **Status:** ready`, and move it under *Built* in the README;
+  `cargo xtask check-modules` checks it.
 - The new-game wizard (ADR-0013 §3–§4): set the `isometric` answer in
   `docs/modules.ron` (2003 put it there, parked) to ready, as
   `top-down-grid` is: `status: ready`, `tickets: []`. If 2503 is done,

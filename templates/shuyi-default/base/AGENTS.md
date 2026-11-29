@@ -84,15 +84,17 @@ same command again; 1, it ran and found something wrong.
 | `cargo shuyi check` | every error in `files/`, with file and line, and every character of the text the font atlas lacks, with its file and key |
 | `cargo shuyi font-atlas files-src/ter-u16n.bdf crates/game/files/font` | remakes the font atlas from the font, with every character the text uses that the font has: run it when `check` names one |
 | `cargo shuyi run --act Confirm --frames 30` | the screens, what happened and the sounds, after pressing the game's `Confirm` action by its key (an action the game lacks is refused, with the list of the game's); `--keys`, `--pad` and `--wait` are the other steps |
-| `cargo shuyi run --watch` | the game in its window, its files on disk laid over the embedded ones; a module of the game's reloads what it keeps as a `Hot` value when one changes |
+| `cargo shuyi run --watch` | the game in its window, its files on disk laid over the embedded ones: a saved `en.ron`, `palette.ron` or `keymap.ron` shows on the next frame, and a saved file the stages' own part reads (`stage.map`) starts the game over at its title with its settings and keys kept; a broken file keeps the old value and shows its error over the frame. A new picture or font atlas needs a restart, and a module of the game's reloads what else it keeps as a `Hot` value |
 | `cargo shuyi frame-png title.png` | a picture of a frame, with no window |
 | `cargo shuyi import crates/game/files/palette.ron` | what a file reads as, or its errors |
 | `cargo shuyi modules` | the engine's modules by concern (perspective, bodies and motion, online play, kind of game), each with its status, and the ones this game has on |
 | `cargo shuyi add <module>` | turns a module on (its feature of `shuyi` in `Cargo.toml`), says what it is for, and warns of an alternative already on; the game already installs every module it turns on (`shuyi::enabled_modules`) |
 | `cargo shuyi doctor` | what your toolchain lacks and how to install it |
+| `cargo shuyi sfx coin --out crates/game/files/sfx/coin.sfx.ron` | a sound effect started from a preset (`blip`, `coin`, `jump`, `hit`, `explosion`…; `sfx nope` lists them), written for `files/audio.ron` to name as a cue's file; `--seed N` varies it, `--wav coin.wav` renders it to listen to, and `sfx <file.sfx.ron>` checks a file and says how long and loud it is |
 | `cargo shuyi seed-target --into <worktree>` | run in the main checkout: starts a new worktree's `target/` from its build, so the new one's first build compiles the game's own crates, not every dependency (the `shuyi-worktrees` skill) |
 | `cargo shuyi trim-targets` | deletes the incremental caches of the game's idle worktrees' `target/` (no build in 3 days), never a worktree; `--dry-run` says what it would delete |
 | `cargo shuyi explain SH2003` | what an error's code means and how to fix it; `explain` alone lists every code |
+| `cargo shuyi docs <query>` | searches the engine's book, skills, examples and problem codes, as the engine this game pins has them (`docs play a sound`, `docs Sprite`): run it before guessing a type's or a function's name |
 | `cargo shuyi mcp install` | registers the engine's MCP server with your coding agents (Claude Code's `.mcp.json` and others it finds): each command is a tool, and `start`, `step`, `scene` and `frame_png` play the game and look at it. The entry builds the server from the game's engine, and follows it: a worktree's calls go to a server built from that worktree, and a server whose engine moved under it hands its calls to a fresh one. The dev container runs it for you when it is created |
 
 `scene`, `replay` and `playtest` need a stage and rules: a stage's own
@@ -120,7 +122,9 @@ part), its first screen (the title) and every screen it can show in a
 on (`shuyi::enabled_modules`); `src/main.rs` runs it with the prelude's
 `run_game`; `examples/tools.rs` gives its tools, `game::stages::tools()`
 (the engine's `BasicTools`, or a stage's own on top of them). A screen
-names what it needs from `shuyi::prelude`.
+names what it needs from `shuyi::prelude` and its domains
+(`shuyi::prelude::grid`, `text`, `audio`, and `test` for the tests); the
+rules crate names `shuyi_core::prelude`, the tools `shuyi_cli::prelude`.
 
 Who the game is, its name, id and version, is `shuyi.ron`'s `app`.
 `cargo shuyi app-info` writes it into `crates/game/src/app_info.rs`,

@@ -9,25 +9,7 @@ use shuyi_ui::{Ctx, FrameInput, Screen, Transition};
 use super::*;
 use crate::frame_png::Step;
 
-const EN: &[u8] =
-    include_bytes!("../../../../templates/shuyi-default/base/crates/game/files/en.ron");
-const KEYMAP: &[u8] =
-    include_bytes!("../../../../templates/shuyi-default/base/crates/game/files/keymap.ron");
-const PALETTE: &[u8] =
-    include_bytes!("../../../../templates/shuyi-default/base/crates/game/files/palette.ron");
-const ATLAS_RON: &[u8] =
-    include_bytes!("../../../../templates/shuyi-default/base/crates/game/files/font/atlas.ron");
-const ATLAS_PNG: &[u8] =
-    include_bytes!("../../../../templates/shuyi-default/base/crates/game/files/font/atlas.png");
-
-/// The blank template's files.
-static GOOD: &[(&str, &[u8])] = &[
-    ("en.ron", EN),
-    ("font/atlas.png", ATLAS_PNG),
-    ("font/atlas.ron", ATLAS_RON),
-    ("keymap.ron", KEYMAP),
-    ("palette.ron", PALETTE),
-];
+include!("../../../ui/src/basic/template_files.rs");
 
 /// Its files with a palette that isn't RON.
 static BROKEN: &[(&str, &[u8])] = &[
@@ -155,6 +137,30 @@ fn a_session_plays_the_game_and_paints_it() {
     assert!(session.scene().is_err());
     session.play(&Script::new(vec![Step::Keys("Backspace".to_owned())]));
     assert_eq!(session.quit_frame(), Some(1));
+}
+
+#[test]
+fn its_harness_pauses_and_hears_the_system_as_the_game_says() {
+    use shuyi_platform::SystemEvent;
+    use shuyi_ui::settings::Background;
+
+    let files = Layer::table("files", GOOD);
+    let app = shuyi_platform::AppInfo::new("Demo", "com.example.demo", "0.1.0");
+    let game = BasicGame::new(app, files, |_| Box::new(Hello))
+        .background(Background::KEEP_RUNNING.paused())
+        .on_system(|game, event| {
+            if event == SystemEvent::FocusLost {
+                game.act(UiAction::Cancel);
+            }
+        });
+    let mut h = BasicTools::new(game)
+        .harness()
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(h.app().background(), Background::KEEP_RUNNING.paused());
+    h.system(SystemEvent::FocusLost);
+    assert!(h.app().is_paused());
+    // The hook handed Hello a Cancel, which quits it.
+    assert!(h.quit_requested());
 }
 
 #[test]

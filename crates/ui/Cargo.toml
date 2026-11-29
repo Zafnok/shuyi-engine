@@ -8,6 +8,23 @@ publish.workspace = true
 license.workspace = true
 repository.workspace = true
 
+# What docs.rs documents: the features the API gate checks, its entry
+# in `API_CRATES` (crates/xtask/src/api.rs), which a test holds this
+# list to (ticket 2872). `--cfg docsrs` labels each item with them.
+[package.metadata.docs.rs]
+features = [
+    "std",
+    "debug-tools",
+    "storage-conformance",
+    "onebit-reference",
+    "raster",
+    "toy",
+    "schema",
+    "parts",
+]
+rustdoc-args = ["--cfg", "docsrs"]
+targets = ["x86_64-unknown-linux-gnu"]
+
 [lints]
 workspace = true
 
@@ -31,6 +48,11 @@ onebit-reference = []
 # `shuyi-cli`'s `frame-png` and a game that paints a picture at run time.
 # The tests have it anyway.
 raster = []
+# `parts`: a part set's look painted into a painted picture (ticket 2284,
+# ADR-0165): `frame::parts::paint`, with `shuyi-assets`' `parts` feature, which
+# reads the set and rolls the look. No dependency and no `std`. A game that
+# makes its people's pictures from parts turns it on.
+parts = ["shuyi-assets/parts"]
 # `toy`: a toy game of a few screens over the sample game's actions, for
 # this crate's integration tests, with a stage stepping core's toy tick
 # simulation.
@@ -41,9 +63,9 @@ schema = ["dep:schemars"]
 
 [dependencies]
 # The tactics kit's grid: positions, directions, terrain ids and paths.
-shuyi-core = { path = "../core", default-features = false }
+shuyi-core = { workspace = true }
 # The keymap file format and `ActionSet`.
-shuyi-assets = { path = "../assets", default-features = false }
+shuyi-assets = { workspace = true }
 thiserror.workspace = true
 # The player's saved key bindings (game ADR-0031) and profiles.
 serde.workspace = true
@@ -54,13 +76,14 @@ schemars = { version = "1", optional = true, default-features = false, features 
 
 [dev-dependencies]
 # The toy game for the integration tests in tests/.
-shuyi-ui = { path = ".", default-features = false, features = ["toy"] }
+shuyi-ui = { path = ".", default-features = false, features = ["toy", "parts"] }
 # The Harness the integration tests drive the toy with (a dev-dependency
 # cycle Cargo allows: it is built on this crate as the tests see it).
 shuyi-platform = { path = "../platform", default-features = false, features = ["harness"] }
 # A sample game's actions and keymap file for the tests, and the golden
 # tables (the one-bit renderer's dithered pictures, `tests/golden/`), and
-# the count of parses, which no frame makes (ticket 2266).
-shuyi-assets = { path = "../assets", default-features = false, features = ["sample-actions", "golden", "parse-count"] }
+# the count of parses, which no frame makes (ticket 2266), and the part
+# sets' fixture, a PNG (ticket 2284).
+shuyi-assets = { path = "../assets", default-features = false, features = ["sample-actions", "golden", "parse-count", "png", "parts"] }
 proptest.workspace = true
 insta.workspace = true

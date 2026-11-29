@@ -32,6 +32,10 @@ const CONCERNS: &str = r#"(concerns: [
         (id: "procedural", name: "procedural animation", by: "shuyi-beta", status: ready, tickets: ["2"]),
         (id: "soft-body", name: "soft bodies", by: "shuyi-gamma", status: parked, tickets: ["3", "4"]),
     ]),
+    (id: "perspective", name: "Perspective", alternatives: true, pick: Many,
+     question: "Which perspectives?", answers: [
+        (id: "top-down-grid", name: "top-down grid", by: "default", status: ready, tickets: []),
+    ]),
 ])"#;
 
 /// An engine checkout at `dir`: its concerns, a default crate, and two
@@ -323,7 +327,7 @@ fn on_this_repository_the_catalog_is_its_own_with_the_modules_it_builds() {
         .iter()
         .map(|m| (m.name.as_str(), m.feature.as_str()))
         .collect();
-    assert_eq!(built, [("shuyi-script", "script")]);
+    assert_eq!(built, [("shuyi-net", "net"), ("shuyi-script", "script")]);
     assert_eq!(catalog.on, Vec::<String>::new());
     let answer = add(&project, &AddInput::new("physics"));
     assert_eq!(answer.code.as_deref(), Some("SH0003"));

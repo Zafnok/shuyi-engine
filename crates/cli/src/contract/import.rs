@@ -7,8 +7,7 @@
 //! ([`Importers::standard`]) and those the game adds with its own formats
 //! ([`GameTools::importers`](crate::GameTools::importers)). The importers
 //! of other tools' files (Tiled, `LDtk`, Aseprite) are formats of the
-//! registry too, when tickets 1123 and 1124 add them; `import` needs no
-//! change for them.
+//! registry too, once they exist; `import` needs no change for them.
 
 use std::collections::BTreeMap;
 use std::fmt::{Debug, Write as _};
@@ -28,6 +27,7 @@ use shuyi_assets::image::ImageInfo;
 use shuyi_assets::lighting::Lighting;
 use shuyi_assets::names::Names;
 use shuyi_assets::palette::PaletteDef;
+use shuyi_assets::sfx::{self, SfxDef};
 use shuyi_ui::storage::bundle::{SaveBundle, SaveBundleRon};
 
 use super::{Answer, Op, Problem, codes};
@@ -197,6 +197,13 @@ impl Importers {
                     m.channels, m.sample_rate, m.length_ms
                 )
             })
+            .kind_with_text::<SfxDef>(
+                |s| {
+                    let ms = s.length_ms();
+                    format!("{ms} ms, {} hz to {} hz", s.hz, s.to_hz)
+                },
+                sfx::to_text,
+            )
             .kind::<AudioManifest>(|a| {
                 format!(
                     "{}, {}",
@@ -401,6 +408,11 @@ pub fn import(importers: &Importers, root: &Path, input: &ImportInput) -> Answer
         errors,
     };
     Answer::new(Op::Import, ok, output, limits)
+}
+
+/// `import`'s usage, with `command` as the tool's name.
+pub fn usage(command: &str) -> String {
+    format!("usage: {command} import <file> [--kind KIND] [--print] [--json]")
 }
 
 /// Reads `import`'s arguments (not `--json`).

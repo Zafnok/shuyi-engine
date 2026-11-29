@@ -6,7 +6,7 @@ milestone: "Engine: real time"
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
 status: todo
-blocked_by: ["2776", "2524"]
+blocked_by: ["2776", "2524", "3421"]
 nick_input: none
 completed:
 ---
@@ -53,8 +53,10 @@ None.
     has (2739): the score goes up when the player eats a pellet, and a
     life goes when a chaser catches it;
   - `reference`: `Project("examples/maze-chase")`.
-- The `eval` job's `cargo xtask eval-reference --all` grades it, and
+- The `eval` job's `cargo xtask eval-reference --all` (3421) grades it, and
   `cargo xtask eval-reference maze-chase` passes.
+
+- **Either order with 2163** (Reach in a tick game; written 2026-11-28 from the analysis of other engines): 2163 builds beside this ticket and its scope says what it takes from here. If 2163 is done, build on what it added where the two touch the same code, and don't make a second copy of it; if not, nothing to do (2163 does its part when it lands).
 
 **Out (do not do):**
 - The example itself: 2776.

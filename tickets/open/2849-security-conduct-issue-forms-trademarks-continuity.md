@@ -1,6 +1,6 @@
 ---
 id: "2849"
-title: "The public repository has SECURITY.md, a code of conduct, issue forms, a trademark policy and a continuity plan"
+title: "The public repository has SECURITY.md, a code of conduct, issue forms and a trademark policy"
 type: infra
 milestone: After MVP
 model: sonnet-5 / gpt-6.1-terra
@@ -11,7 +11,7 @@ nick_input: sign-off
 completed:
 ---
 
-# 2849 — SECURITY.md, a code of conduct, issue forms, a trademark policy and a continuity plan
+# 2849 — SECURITY.md, a code of conduct, issue forms and a trademark policy
 
 ## Context
 
@@ -64,10 +64,12 @@ What is already planned, and what this ticket takes:
   set no policy: the code of conduct and the templates. The contribution
   policy, the DCO and the channel stay in 1132.
 - **2016** (parked: governance) plans `GOVERNANCE.md`, a backup person,
-  `docs/continuity.md` and `cargo xtask repo-settings`. This ticket
-  takes only the two parts that cost nothing: the account successor
-  (Nick's click, 2016's option B) and the plain list of accounts in
-  `docs/continuity.md`. The rest stays in 2016.
+  `docs/continuity.md` and `cargo xtask repo-settings`. **From 3528
+  (done):** on 2026-11-28 Nick named no account successor, and asked
+  for a list of the services only, with no username or email
+  (`docs/decisions.md`, *the first release's guards*). 2869 writes that
+  list in `docs/continuity.md`. This ticket takes neither; the rest
+  stays in 2016.
 
 Hard rule 3 keeps parked work parked. So this ticket waits for Nick:
 
@@ -75,7 +77,6 @@ Hard rule 3 keeps parked work parked. So this ticket waits for Nick:
   forms go up now is 3529's question 4, and whether a trademark/name
   policy is written (and registration revisited) is its question 5;
   this ticket writes what Nick chose there.
-- **3528** asks whether he names an account successor.
 
 Each part below is done only if his answer allows it. A part he refuses
 is left out and stays in the ticket that held it.
@@ -83,25 +84,22 @@ is left out and stays in the ticket that held it.
 ## Nick input
 
 **Sign-off:** before the PR merges, Nick reads `SECURITY.md`,
-`CODE_OF_CONDUCT.md`, `TRADEMARKS.md` and `docs/continuity.md`. He
+`CODE_OF_CONDUCT.md` and `TRADEMARKS.md`. He
 comments on anything that speaks for him. These are public promises in
-his name. The session lists the four files and a one-line summary of
+his name. The session lists the three files and a one-line summary of
 each in the PR body, and asks him in plain words (`ask-nick`).
 
 **Setup**, Nick's own clicks. An agent never changes the repository's
 settings or anyone's account. The session writes each step with its
 exact page and checks the result read-only with `gh api`:
 
-1. **Only if Nick's 3528 answer names a successor:** at
-   `https://github.com/settings/admin`, under "Successor settings", add
-   the person's GitHub login. The person accepts the invitation.
-2. **Only if Nick's 3529 answer says the checks bind now:** the two
+1. **Only if Nick's 3529 answer says the checks bind now:** the two
    clicks for the ruleset "protect main", copied from 2005's *Nick
    input* (require `ci-result` and `mutants (diff)` from GitHub
    Actions, require branches to be up to date, and empty the bypass
    list). Check them with
    `gh api repos/Zafnok/shuyi-engine/rulesets/25508665`.
-3. **Optional:** on the repository's main page, the gear beside
+2. **Optional:** on the repository's main page, the gear beside
    "About", add the topics `rust`, `game-engine`, `gamedev` and `2d`.
    They help people find it. Skip this if Nick says no.
 
@@ -122,9 +120,9 @@ exact page and checks the result read-only with `gh api`:
     check it against the list above and add only what is missing; if
     not, write it as above, and 2005 changes its *Supported versions*
     line to "the latest 0.x release" at the release.
-  - **Either order with 2020:** if 2020 is done, link
+  - **Either order with 3552:** if 3552 is done, link
     `docs/formats.md`, *Untrusted files*, from *What counts*; if not,
-    2020 adds the link when it lands.
+    3552 adds the link when it lands.
 - **`CODE_OF_CONDUCT.md`**: the Contributor Covenant, the newest
   version on its site on the day (2.1 or later). It is licensed
   CC BY 4.0, so keep its attribution section. Its enforcement contact
@@ -157,8 +155,12 @@ exact page and checks the result read-only with `gh api`:
   - "made with Shuyi Engine" and "for Shuyi Engine" are welcome;
   - a fork, a product, a course or a tutorial may not present itself as
     official or endorsed;
-  - there is no logo yet, so there are no logo terms (no `*logo*` file
-    exists under `site/`);
+  - **Either order with 2874:** if 2874 is done, the logo's terms: the
+    logo in `brand/` may be shown unchanged to say a game or a tool is
+    made with or for Shuyi Engine; it may not be altered, used as
+    another product's logo, or used to suggest the project endorses
+    something. If not, write that there is no logo yet, so there are no
+    logo terms, and 2874 adds them here when it draws the logo;
   - the rule for crate and module names.
   - **Either order with 2526:** if 2526 is done, state its naming rule
     from `docs/decisions.md` and link the README's "Naming your crate"
@@ -167,28 +169,6 @@ exact page and checks the result read-only with `gh api`:
     Nick's answer.
   - The README's *The name* section gets one sentence linking
     `TRADEMARKS.md`.
-- **`docs/continuity.md`**, public, a first version of 2016's list:
-  - one table, with a row per account or secret. Columns: what it
-    controls; where it is kept (a settings page, never a value); who
-    holds it; the second holder, or "none"; how to rotate or recover
-    it; and the ticket that made it;
-  - a row for each account that exists on the day. Read them with `gh
-    api` (Actions secrets, environments and their secrets, the
-    rulesets) and with the file `sonar-project.properties`. The rows
-    are at least those in *Context*. If 2806, 2525 or another ticket
-    has added an account by then, it gets a row too;
-  - a section, *If the owner can't act*: the successor if Nick named
-    one (his login only if he said so; otherwise "a successor the
-    owner has named"), or "none yet". What a successor can do is
-    GitHub's rule: archive or transfer the public repositories once
-    GitHub confirms the owner's death, and nothing while he is alive;
-  - never a secret's value, an email address, a phone number, or where
-    recovery codes are kept.
-  - **Either order with 2016:** if 2016 is done, `docs/continuity.md`
-    exists; add only the rows it lacks and the successor's line; if
-    not, write it as above, and 2016 adds its *The repository's
-    settings* section and `cargo xtask repo-settings`'s output when it
-    is unparked.
 - **Either order with 1132:** if 1132 is done, its code of conduct and
   templates exist; check them against this Scope and add only what is
   missing (the `extension-point.yml` form, the `shuyi doctor --json`
@@ -210,6 +190,8 @@ exact page and checks the result read-only with `gh api`:
 - How a security fix is released, advised and yanked, and its line in
   `SECURITY.md`: 3512.
 - A policy on agent-written code and a license scan of diffs: 2847.
+- `docs/continuity.md`, the list of services: 2869. An account
+  successor: none, Nick's answer to 3528 (2026-11-28).
 - 2809's `assets-entry.yml` form. It goes in the same folder, and this
   ticket's `config.yml` leaves it in place.
 - The README's restructure as a front door: 2843.
@@ -217,39 +199,37 @@ exact page and checks the result read-only with `gh api`:
 
 ## Implementation steps
 
-1. Read Nick's answers to 3528 and 3529 in `docs/decisions.md`. List
+1. Read Nick's answers to 3529 in `docs/decisions.md`. List
    which parts he allowed, and drop the others from this PR.
 2. Re-read the facts in *Context* with `gh api` (the community profile,
    private vulnerability reporting, the ruleset, the secrets and
    environments). Correct anything that changed.
 3. Write `SECURITY.md` (the two either-order clauses with 2005 and
-   2020).
+   3552).
 4. Write `CODE_OF_CONDUCT.md` from the Contributor Covenant's text, with
    Nick's contact.
 5. Write the three issue forms, `config.yml` and the PR template.
 6. Write `TRADEMARKS.md` (the clause with 2526), and add the README's
    sentence.
-7. Write `docs/continuity.md` from what step 2 read (the clause with
-   2016).
-8. Add the links to `site/content/community.md` and the rows to
+7. Add the links to `site/content/community.md` and the rows to
    `docs/README.md`.
-9. Add a test in `crates/xtask` that each file in
+8. Add a test in `crates/xtask` that each file in
    `.github/ISSUE_TEMPLATE/` parses as YAML with `serde_norway` (already
    an `xtask` dependency). The test checks that each form has `name`,
    `description` and `body`; that each `body` item has a known `type`
    and a unique `id`; and that `bug.yml` marks the version, target and
    `shuyi doctor --json` fields `required: true`.
-10. Hand Nick the setup steps and the sign-off (`ask-nick`). After he
-    says "done", check the result with `gh api` and write it in the
-    completion notes.
+9. Hand Nick the setup steps and the sign-off (`ask-nick`). After he
+   says "done", check the result with `gh api` and write it in the
+   completion notes.
 
 ## Acceptance criteria
 
-- [ ] `docs/decisions.md` holds Nick's 3528 and 3529 answers, and this
+- [ ] `docs/decisions.md` holds Nick's 3529 answers, and this
       PR contains only the parts they allow.
 - [ ] `SECURITY.md` names the supported versions, the private channel,
       best effort with no number, and what counts. It links *Untrusted
-      files* if 2020 is done.
+      files* if 3552 is done.
 - [ ] `CODE_OF_CONDUCT.md` is the Contributor Covenant with its
       attribution and the contact Nick named.
 - [ ] Opening a new issue on GitHub offers the bug, feature and
@@ -258,11 +238,6 @@ exact page and checks the result read-only with `gh api`:
       `health_percentage` 100 after the merge, or the completion notes
       say which part Nick refused.
 - [ ] `TRADEMARKS.md` exists, and the README's *The name* links it.
-- [ ] `docs/continuity.md` has a row for every Actions secret,
-      environment secret and ruleset that `gh api` lists, and no secret
-      value, email or phone number.
-- [ ] If Nick named a successor, `docs/continuity.md` says one is set,
-      and his click is recorded in the completion notes.
 - [ ] If Nick chose to bind the checks now, the ruleset lists
       `ci-result` and `mutants (diff)` as required and has an empty
       bypass list.

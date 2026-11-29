@@ -1,0 +1,73 @@
+---
+id: "3572"
+title: "A session claims its ticket with a git ref before it has a PR, and tickets ready and tickets conflicts treat a claimed ticket as running"
+type: infra
+milestone: After MVP
+tier: 2
+model: sonnet-5 / gpt-6.1-terra
+effort: medium
+status: todo
+blocked_by: ["3564", "3569"]
+nick_input: none
+completed:
+---
+
+# 3572 — Claims before a PR exists
+
+## Context
+
+Between choosing a ticket and opening its PR, a session is invisible:
+`status: in-progress` is never pushed (0 open tickets have it), and
+`tickets ready` (3514) and `tickets conflicts` (3568) see only open
+PRs. Two sessions can pick one ticket, or two that conflict. 3564
+writes `crates/xtask/src/refs.rs`, a compare-and-swap ref helper; a claim
+is `refs/shuyi/claims/NNNN` on `origin`.
+
+## Nick input
+
+None.
+
+## Scope
+
+**In:**
+- `cargo xtask tickets claim NNNN` (the ref at `HEAD`, refused when it
+  exists, naming the holder's branch from the ref's commit) and `tickets
+  release NNNN`.
+- `tickets ready` skips a claimed ticket; `--parallel` and `tickets
+  conflicts --open` treat a claimed ticket as running, with its predicted
+  footprint (3567) until its PR has a diff.
+- Stale claims: a claim whose ticket is in `done/` on `origin/main` is
+  deleted by the next `claim`; one older than three days with no PR is
+  listed as stale and not counted, with a warning.
+- The `work-ticket` skill: claim in §2 before the branch's first push;
+  release is not needed (done or stale claims are ignored).
+
+**Out (do not do):**
+- Claims on files during a run: 3703.
+
+## Implementation steps
+
+1. `claim`, `release` and `claims(root)` in a new
+   `crates/xtask/src/tickets/claims.rs` on `refs.rs`.
+2. `ready.rs` and `conflicts.rs` read `claims`.
+3. Staleness by the ref commit's date (`git log -1 --format=%ct`).
+4. `main.rs`; the skill; `sync-agent-skills.ps1 -Check`.
+
+## Acceptance criteria
+
+- [ ] A second `claim` of one ticket fails, naming the first's branch.
+- [ ] A claimed ticket is not listed by `tickets ready`.
+- [ ] A claimed ticket holds a conflicting ready ticket in `--parallel`.
+- [ ] A claim on a done ticket is deleted by the next `claim`.
+- [ ] A four-day-old claim with no PR is listed stale and not counted.
+- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
+- [ ] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).
+- [ ] All gates in the `run-gates` skill pass.
+
+## Tests required
+
+- Integration: a bare repository as the remote, two clones; each case
+  above, no network.
+
+## Completion notes

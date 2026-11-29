@@ -1,11 +1,12 @@
 ---
 id: "2771"
-title: "Parked: A hex-grid template part: shuyi new starts a hex game from Hello, Hex's stage"
+title: "A hex-grid template part: shuyi new starts a hex game from Hello, Hex's stage"
 type: feature
 milestone: "Engine: hex grids"
+tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: medium
-status: blocked
+status: todo
 blocked_by: ["2740", "2501"]
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 2771 — A hex-grid template part
 
-> **Parked** (Nick, 2026-10-20, choosing hex grids as a kind of game the engine serves; Visions of Shuyi is "the first game I want to be launched with the engine"): a follow-up of parked work is parked. This is 2740's template part, so like 2740 it waits until after Visions of Shuyi launches. Nobody starts it until Nick unparks it. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): grids and generation moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 
@@ -173,13 +174,12 @@ None.
     `shuyi new demo --template hex` (the part `stage-hex-grid`, also
     picked by `--set perspective=hex-grid`), and Hello, Hex stays the
     example to read first.
-- **Either order with 2502** (the wizard): if 2502 is done, its
-  prompts offer the `hex-grid` answer from the catalog with no change,
-  and `shuyi new demo --perspective hex-grid --no-input` picks this
-  part. The guide names that command beside `--template hex`, and a
-  test checks that the two make the same plan. If not, the guide names
-  `--template hex` and `--set perspective=hex-grid`, and 2502 adds the
-  `--perspective` command and its test (its clause with 2771 says so).
+- **From 2502 (done)** (the wizard's flags): `--perspective` takes the
+  catalog's `hex-grid` answer once it is ready, with no change, and
+  `shuyi new demo --perspective hex-grid --no-input` picks this part. A test checks
+  that it makes the same plan as `--template hex`, and
+  `docs/guides/hex-grid.md`'s *what starts it* names that command
+  beside `--template hex`.
 - **Either order with 2503** (several perspectives in one game): if
   2503 is done, its CI job makes and builds a game for every pair of
   ready perspectives, so the pairs with `hex-grid` must build and pass

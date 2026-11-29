@@ -8,6 +8,14 @@ publish.workspace = true
 license.workspace = true
 repository.workspace = true
 
+# What docs.rs documents: the features the API gate checks, its entry
+# in `API_CRATES` (crates/xtask/src/api.rs), which a test holds this
+# list to (ticket 2872). `--cfg docsrs` labels each item with them.
+[package.metadata.docs.rs]
+features = ["std", "harness", "link", "heap", "capture", "schema"]
+rustdoc-args = ["--cfg", "docsrs"]
+targets = ["x86_64-unknown-linux-gnu"]
+
 [lints]
 workspace = true
 
@@ -41,11 +49,11 @@ schema = ["dep:schemars"]
 [dependencies]
 # The step rate, which `tick` re-exports; the frame's hash and the build's
 # stamp in a session record.
-shuyi-core = { path = "../core", default-features = false }
+shuyi-core = { workspace = true }
 # The font atlas, the image table and the voice clips' file names.
-shuyi-assets = { path = "../assets", default-features = false }
+shuyi-assets = { workspace = true }
 # The game's frame loop (`Game`), its context and storage.
-shuyi-ui = { path = "../ui", default-features = false }
+shuyi-ui = { workspace = true }
 # A session record's file and what the frame's hash reads; the live link's
 # requests and answers (the `link` feature) and a plan's file (the `capture`
 # feature) use them too.
@@ -55,7 +63,7 @@ ron.workspace = true
 serde_json = { version = "1", optional = true }
 # The heap counter's counts and rows (the `heap` feature), never its
 # global static.
-shuyi-alloc-count = { path = "../alloc-count", default-features = false, optional = true }
+shuyi-alloc-count = { workspace = true, optional = true }
 # The JSON schemas of a script's steps (the `schema` feature).
 schemars = { version = "1", optional = true, default-features = false, features = ["derive"] }
 

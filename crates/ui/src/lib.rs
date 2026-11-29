@@ -1,4 +1,4 @@
-//! Shuyi Engine's UI, independent of any window or platform (game ADR-0004).
+//! Shuyi Engine's UI, independent of any window or platform.
 //! So far:
 //!
 //! - the [`frame`] every screen draws into (a console of glyph cells the
@@ -49,6 +49,7 @@
 //!   over the game's units, the glyph and sprite skins that paint it (the
 //!   game's units by its own painter), the tile camera, the virtual
 //!   cursor, a path that follows it and how long a walk is shown.
+#![cfg_attr(docsrs, feature(doc_cfg))]
 #![cfg_attr(not(feature = "std"), no_std)]
 
 extern crate alloc;
@@ -99,7 +100,7 @@ pub mod widgets;
 
 pub use basic::BasicData;
 pub use ctx::{Ctx, GameData, IdleMotion, KeyPrompt, Keyboard};
-pub use game::{FrameOutput, Game, GameHooks, RawInputEvent, ScreenHook};
+pub use game::{FrameOutput, Game, GameHooks, RawInputEvent, STEP_DT, ScreenHook};
 pub use hurry::HurryClock;
 pub use platform_facts::{
     FileDrops, FilePicker, GraphicsTier, PlatformFacts, ScreenColor, StoragePlace,

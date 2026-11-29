@@ -10,7 +10,7 @@ const PLACE: BoxPlace = BoxPlace {
     frame: Rect::new(0, 10, 40, 7),
     text_x: 3,
     text_y: 12,
-    narration: NarrationAlign::Centred,
+    narration: NarrationAlign::Centered,
 };
 
 fn text(lines: &[&str]) -> TextView {
@@ -214,4 +214,18 @@ fn left_narration_starts_at_text_x_and_a_lone_line_sits_on_the_first_row() {
     assert_eq!(cells(&buf, 12, 3, 4), "One.");
     assert_eq!(cells(&buf, 13, 3, 4), "Two.");
     assert_eq!(cells(&buf, 14, 3, 6), "Three.");
+}
+
+#[test]
+#[expect(deprecated)]
+fn centred_narration_is_centered_and_matches_as_one() {
+    assert_eq!(NarrationAlign::Centred, NarrationAlign::Centered);
+    let centered = |align: NarrationAlign| matches!(align, NarrationAlign::Centred);
+    assert!(centered(NarrationAlign::Centered));
+    assert!(!centered(NarrationAlign::Left));
+    let old = BoxPlace {
+        narration: NarrationAlign::Centred,
+        ..PLACE
+    };
+    assert_eq!(old, PLACE);
 }

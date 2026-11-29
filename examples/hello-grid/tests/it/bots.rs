@@ -6,7 +6,7 @@
 
 use hello_grid::Hello;
 use hello_grid::rules::{Chase, Outcome, Side, Stage, hero_order, playout, score};
-use shuyi::core::{
+use shuyi::core::prelude::{
     Bot, Determinize, Horizon, RandomBot, Report, Rollout, RolloutSettings, Sides, TurnRules, play,
 };
 
@@ -33,7 +33,10 @@ fn play_hero(seed: u64, hero: &mut dyn Bot<Stage>, foe: &mut dyn Bot<Stage>) -> 
 /// A rollout bot for your piece: 8 candidates nearest the goal, each
 /// played out on 4 copies for 3 turns, the best taken.
 fn rollout_hero(seed: u64) -> impl Bot<Stage> {
-    let settings = RolloutSettings::new(8, 4, Horizon::Turns(3), 12, 0);
+    let settings = RolloutSettings::new(Horizon::Turns(3))
+        .with_candidates(8)
+        .with_samples(4)
+        .with_commands(12);
     Rollout::new(hero_order, playout, score, settings, seed)
 }
 

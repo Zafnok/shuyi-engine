@@ -1,8 +1,9 @@
-//! Controllers (ticket 0219, game ADR-0034): from each connected pad's raw state
+//! Controllers: from each connected pad's raw state
 //! to the [`Button`] presses and releases [`InputState`] is fed. Pure:
 //! `app` fills a [`PadState`] per pad every frame (gilrs on native, the
 //! browser's Gamepad API on web) and [`Pads::update`] does the rest, so both
-//! platforms share these rules (`docs/design/controls.md`, *Controller*):
+//! platforms share these rules (rule 7 of the `shuyi-input` skill's *The
+//! rules*):
 //!
 //! - **Sticks are 4-way buttons.** A stick pushed far enough counts as one
 //!   held direction button, the direction it is pushed furthest, so it
@@ -31,12 +32,11 @@ const SONY: u16 = 0x054c;
 const NINTENDO: u16 = 0x057e;
 
 /// USB product ids of Sony's PS4 pad (the `DualShock` 4): its two models
-/// and its wireless adaptor. Every other Sony pad counts as a PS5 one
-/// (ticket 0229).
+/// and its wireless adaptor. Every other Sony pad counts as a PS5 one.
 const DUALSHOCK_4: [u16; 3] = [0x05c4, 0x09cc, 0x0ba0];
 
 /// Who made a pad, which decides the Confirm / Cancel swap here and the
-/// button names shown on screen (ticket 0220).
+/// button names shown on screen.
 ///
 /// A set that grows (ADR-0039, kind 6): a `match` on it has a `_` arm.
 #[derive(
@@ -63,7 +63,7 @@ pub enum PadKind {
     PlayStation4,
     /// A Nintendo pad (Switch Pro controller, Joy-Cons).
     Nintendo,
-    /// The Playdate's own buttons (game ADR-0070): the D-pad, A and B. Its
+    /// The Playdate's own buttons: the D-pad, A and B. Its
     /// backend reports A at the binding position `East` and B at `West`
     /// (`targets/playdate.ron`, ADR-0008 §1), with no swap, so a game binds
     /// them in its keymap's `targets."playdate"` table.
@@ -75,7 +75,7 @@ pub enum PadKind {
 
 impl PadKind {
     /// Every kind. A slice, so a new kind doesn't change its type.
-    pub const ALL: &'static [PadKind] = &[
+    pub const ALL: &[PadKind] = &[
         Self::Xbox,
         Self::PlayStation,
         Self::PlayStation4,
@@ -110,15 +110,13 @@ impl PadKind {
     }
 
     /// What help text calls the button at binding position `button` on
-    /// this kind of pad (`docs/design/controls.md`, *Button names on
-    /// screen*): Xbox letters (also on generic pads), Sony's shapes,
+    /// this kind of pad: Xbox letters (also on generic pads), Sony's shapes,
     /// or Nintendo's letters (a PS4 pad says `Share` where later Sony pads
     /// say `Create`). The Playdate's `A` is `East` and its `B` is `West`, as
     /// printed on it; every other name is the Xbox one, its D-pad's and its
     /// crank's among them, but `South`'s, which is the `X` that leaves free:
     /// `A` would name a button its A doesn't press. It has none of the other
-    /// buttons (their actions move to chords and menus in tickets 1034 and
-    /// 1035). The only place buttons get their names.
+    /// buttons (their actions move to chords and menus). The only place buttons get their names.
     // check-text: not player text (a button's name is what is printed on the pad)
     pub fn button_name(self, button: Button) -> &'static str {
         let [xbox, playstation, nintendo] = names(button);
@@ -146,7 +144,7 @@ impl PadKind {
 }
 
 /// A Sony pad's face buttons' shapes: glyphs of our own in the font
-/// (`assets-src/fonts/pad-shapes.bdf`, ticket 0220).
+/// (`assets-src/fonts/pad-shapes.bdf`).
 const CROSS: &str = "\u{2715}";
 const CIRCLE: &str = "\u{25ef}";
 const SQUARE: &str = "\u{25a1}";
@@ -260,8 +258,9 @@ const STANDARD_BUTTONS: u32 = 16;
 /// One pad's raw state in one frame, as the platform reports it.
 ///
 /// A view a backend fills in (ADR-0039, kind 3): built with
-/// [`new`](Self::new) (or [`Default`], nothing held), and its fields read
-/// and assigned.
+/// [`new`](Self::new) (or [`Default`], nothing held) and the `with_`
+/// methods, and its fields read and assigned. No constructor takes both
+/// sticks, which a call could swap (ADR-0151).
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 #[non_exhaustive]
 pub struct PadState {
@@ -276,14 +275,30 @@ pub struct PadState {
 }
 
 impl PadState {
-    /// A pad holding `buttons`, with its sticks at `left_stick` and
-    /// `right_stick` (each `(x, y)` from -1 to 1, `+y` down).
-    pub const fn new(buttons: ButtonSet, left_stick: (f32, f32), right_stick: (f32, f32)) -> Self {
+    /// A pad holding `buttons`, with both sticks at rest (`(0.0, 0.0)`).
+    #[must_use]
+    pub const fn new(buttons: ButtonSet) -> Self {
         Self {
             buttons,
-            left_stick,
-            right_stick,
+            left_stick: (0.0, 0.0),
+            right_stick: (0.0, 0.0),
         }
+    }
+
+    /// The same pad, with its left stick at `left_stick` (`(x, y)`, each
+    /// from -1 to 1, `+y` down).
+    #[must_use]
+    pub const fn with_left_stick(mut self, left_stick: (f32, f32)) -> Self {
+        self.left_stick = left_stick;
+        self
+    }
+
+    /// The same pad, with its right stick at `right_stick`, like
+    /// [`with_left_stick`](Self::with_left_stick).
+    #[must_use]
+    pub const fn with_right_stick(mut self, right_stick: (f32, f32)) -> Self {
+        self.right_stick = right_stick;
+        self
     }
 
     /// A pad the browser reports in the Gamepad API's "standard" mapping:
@@ -292,11 +307,11 @@ impl PadState {
     /// x, y, right stick x, y; down is positive).
     pub fn from_standard(buttons: u32, axes: [f32; 4]) -> Self {
         let [left_x, left_y, right_x, right_y] = axes;
-        Self::new(
-            ButtonSet(u64::from(buttons) & ((1 << STANDARD_BUTTONS) - 1)),
-            (left_x, left_y),
-            (right_x, right_y),
-        )
+        Self::new(ButtonSet(
+            u64::from(buttons) & ((1 << STANDARD_BUTTONS) - 1),
+        ))
+        .with_left_stick((left_x, left_y))
+        .with_right_stick((right_x, right_y))
     }
 }
 

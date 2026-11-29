@@ -8,12 +8,12 @@ use alloc::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 
 use crate::error::ContentError;
-use crate::format::{AssetKind, AssetPath, DecodeCx, Format, TEXT_MAX_BYTES, text};
+use crate::format::{AssetKind, AssetPath, DecodeCx, TextFormat};
 use crate::grid_map::DEFAULT_LIGHT;
 use crate::ron::parse_ron;
 
 impl AssetKind for Lighting {
-    const NAME: &'static str = "lights";
+    const NAME: &str = "lights";
 }
 
 /// A lights' file (`lights`, `.ron`), checked as [`from_source`] says,
@@ -39,28 +39,20 @@ impl Default for LightingRon {
     }
 }
 
-impl Format for LightingRon {
+impl TextFormat for LightingRon {
     type Asset = Lighting;
 
     fn id(&self) -> &'static str {
         "lights"
     }
 
-    fn extensions(&self) -> &'static [&'static str] {
-        &["ron"]
-    }
-
-    fn max_bytes(&self) -> usize {
-        TEXT_MAX_BYTES
-    }
-
-    fn decode(
+    fn read(
         &self,
         file: &AssetPath,
-        bytes: &[u8],
+        text: &str,
         _cx: &DecodeCx<'_>,
     ) -> Result<Lighting, Vec<ContentError>> {
-        from_source(file.shown(), text(file, bytes)?, &self.default)
+        from_source(file.shown(), text, &self.default)
     }
 }
 

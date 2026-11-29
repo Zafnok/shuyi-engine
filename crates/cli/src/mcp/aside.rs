@@ -1,5 +1,5 @@
 //! A running server's program moved aside, so the next build can write a
-//! fresh one (ticket 2545).
+//! fresh one.
 //!
 //! Windows won't let a running program's file be removed or rewritten,
 //! and cargo must do both to relink; it does let the file be renamed. So
@@ -7,27 +7,35 @@
 //! hard-linked twin cargo wrote first (in `deps/`, or beside an example),
 //! into `<exe dir>/.shuyi-running/`, and run on from there. A copy, with
 //! the program's modified time, takes both places, one file under both
-//! names as cargo left them (ticket 2599): no program runs from the copy,
+//! names as cargo left them: no program runs from the copy,
 //! so the next build can replace it, and until then the program is still
 //! there to run (another session's `cargo run`, a test's
 //! `CARGO_BIN_EXE_shuyi`), and cargo sees it fresh and already linked.
 //!
-//! The order of the moves never leaves the program's path empty (ticket
-//! 2561, ADR-0115): the running file is hard-linked into `.shuyi-running/`
+//! The order of the moves never leaves the program's path empty
+//! (ADR-0115): the running file is hard-linked into `.shuyi-running/`
 //! and the copy renamed over the old name, rather than the file renamed
 //! away and the copy renamed in after it. Windows lets a running
 //! program's name be replaced while another name keeps the file.
 //!
 //! That replacing is the one moment left, and it is the system's: on a busy
 //! machine a name being replaced can read as not there for tens of
-//! milliseconds (ticket 2564 saw it in about one move in 36,000, inside the
+//! milliseconds (about one move in 36,000 was seen to, inside the
 //! call, with `fs::rename`, a POSIX-semantics rename and a replacing hard
 //! link alike). No order of the moves avoids it, so the promise is what the
 //! system allows: no gap of the order's own, and rarely one of the
-//! system's (ticket 2574).
+//! system's.
+//!
+//! The twin is where cargo's layout puts it: before Rust
+//! 1.100, `<profile>/deps/<stem>-<hash>` (or beside an example); in the
+//! build-dir layout since, `<profile>/build/<package>/<hash>/out/<crate
+//! name>`, with no `deps/` at all. Finding none there once left every
+//! server on Windows holding its program, and the next `cargo run` that
+//! relinked it failed with `Access is denied`.
 //!
 //! Only a cargo build output has a twin: a `shuyi` installed with `cargo
-//! install` has none and is never moved.
+//! install` has none and is never moved. A cargo output (a `<stem>.d`
+//! beside it) whose twin isn't found says so on stderr.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -75,9 +83,12 @@ fn stamp(path: &Path) -> Option<(u64, SystemTime)> {
     Some((meta.len(), meta.modified().ok()?))
 }
 
-/// `exe`'s twins: each `<exe stem>-*` with `exe`'s extension, length and
-/// modified time, in `<exe dir>/deps/` (a binary) or beside it (an
-/// example).
+/// `exe`'s twins, each with `exe`'s extension, length and modified time:
+/// in cargo's old layout each `<exe stem>-*` in `<exe dir>/deps/` (a
+/// binary) or beside it (an example); in its build-dir layout (Rust 1.100)
+/// each `<profile>/build/<package>/<hash>/out/<name>`, where
+/// the profile folder is `exe`'s or, for an example, its parent, and
+/// `<name>` is the stem, or the crate name cargo makes of it (`_` for `-`).
 fn twins(exe: &Path, stem: &str) -> Vec<PathBuf> {
     let (Some(dir), Some(stamp_of_exe)) = (exe.parent(), stamp(exe)) else {
         return Vec::new();
@@ -98,8 +109,49 @@ fn twins(exe: &Path, stem: &str) -> Vec<PathBuf> {
                 && stamp(path) == Some(stamp_of_exe)
         })
         .collect();
+    twins.extend(
+        build_dir_candidates(exe, dir, stem)
+            .into_iter()
+            .filter(|path| stamp(path) == Some(stamp_of_exe)),
+    );
     twins.sort();
+    twins.dedup();
     twins
+}
+
+/// The paths where cargo's build-dir layout could keep `exe`'s twin: in
+/// each `<profile>/build/<package>/<hash>/out/`, only the one or two names
+/// it could have, so no `out/` is listed.
+fn build_dir_candidates(exe: &Path, dir: &Path, stem: &str) -> Vec<PathBuf> {
+    let profile = if dir.file_name().is_some_and(|name| name == "examples") {
+        dir.parent().unwrap_or(dir)
+    } else {
+        dir
+    };
+    let mut names = vec![stem.to_string()];
+    let crate_name = stem.replace('-', "_");
+    if crate_name != stem {
+        names.push(crate_name);
+    }
+    let names: Vec<String> = match exe.extension().and_then(|e| e.to_str()) {
+        Some(ext) => names.iter().map(|n| format!("{n}.{ext}")).collect(),
+        None => names,
+    };
+    let subfolders = |dir: &Path| -> Vec<PathBuf> {
+        fs::read_dir(dir)
+            .into_iter()
+            .flatten()
+            .filter_map(Result::ok)
+            .filter(|entry| entry.file_type().is_ok_and(|t| t.is_dir()))
+            .map(|entry| entry.path())
+            .collect()
+    };
+    subfolders(&profile.join("build"))
+        .iter()
+        .flat_map(|package| subfolders(package))
+        .flat_map(|hash| names.iter().map(move |name| hash.join("out").join(name)))
+        .filter(|path| path.is_file())
+        .collect()
 }
 
 /// Deletes every file in `dir` that can be deleted; a program still
@@ -117,7 +169,7 @@ pub fn sweep(dir: &Path) {
 /// `from`: the copy is no running program's, so a build can replace it,
 /// and until one does the program is still where cargo left it.
 ///
-/// The order leaves no moment without a program at `from` (ticket 2561):
+/// The order leaves no moment without a program at `from`:
 /// the copy is made first, the running file gains its second name `to`
 /// by a hard link, and the copy is renamed over `from`, which replaces
 /// that name in one step. Renaming `from` away first would leave nothing
@@ -126,13 +178,13 @@ pub fn sweep(dir: &Path) {
 /// can, rarely, read as missing for a moment on Windows: the system's,
 /// not the order's (ADR-0115).
 ///
-/// Each step after the copy is retried while the file is busy (ticket
-/// 2564): the copy is a new `.exe`, which a scan may hold just then, and a
+/// Each step after the copy is retried while the file is busy: the
+/// copy is a new `.exe`, which a scan may hold just then, and a
 /// busy machine refused the rename with `Access is denied`. A refusal that
 /// lasts is still returned.
 ///
 /// With `linked_to`, the copy is that file under one more name, not a new
-/// one: a twin's copy is the program's copy (ticket 2599), see
+/// one: a twin's copy is the program's copy, see
 /// [`move_aside`].
 fn put_aside(from: &Path, to: &Path, linked_to: Option<&Path>) -> Result<(), String> {
     let at = |path: &Path, e: std::io::Error| format!("{}: {e}", path.display());
@@ -163,7 +215,7 @@ fn put_aside(from: &Path, to: &Path, linked_to: Option<&Path>) -> Result<(), Str
 /// `exe` has no twin. Or why not.
 ///
 /// The copies left are one file under every name, as cargo left the
-/// program (ticket 2599). Cargo links a program's name to its twin on
+/// program. Cargo links a program's name to its twin on
 /// every build, a fresh one too, and when the two are separate files it
 /// first removes the program's name: on each `cargo run`, right after a
 /// copy was made, where a scan of the new `.exe` can refuse it
@@ -182,6 +234,17 @@ pub fn move_aside(exe: &Path, pid: u32) -> Result<Vec<PathBuf>, String> {
         .ok_or_else(|| format!("{}: no folder", exe.display()))?;
     let twins = twins(exe, stem);
     if twins.is_empty() {
+        if dir.join(format!("{stem}.d")).is_file() {
+            // A cargo build output whose twin is somewhere else (a
+            // `build-dir` outside the target folder): said, not silent
+            // (ticket 3420).
+            eprintln!(
+                "mcp: found no build twin of {}, so it stays where it is: \
+                 while this server runs, a build there may be refused \
+                 relinking it",
+                exe.display()
+            );
+        }
         return Ok(Vec::new());
     }
     let running = dir.join(RUNNING);

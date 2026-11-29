@@ -156,10 +156,14 @@ ADR-0039: `GridCursor` has private fields and constructors, as
   `ListCursor` is, and the screen draws.
 - Moves between widgets (2355). A grid at its edge without wrap leaves
   the direction unused, and 2355 hands it to the next widget.
-- The mouse and touch on a grid cursor's cells (`NameEntry`, the key
-  bindings table): 2409, 2405's follow-up for the engine's other
-  widgets, through 2405's hit areas. If 2409 is done first, this
-  ticket keeps their pointer working on the grid cursor.
+- The mouse and touch on a grid cursor's cells. **From 2409 (done):**
+  `NameEntry::point` sets `NameEntry`'s own `at` from a hit
+  (`grid_cell`); this ticket carries it onto `GridCursor::set_focus`
+  when it moves `NameEntry`, its pointer tests unchanged. **From 2418
+  (done):** the key bindings table's pointer (`KeyBindingsScreen::point`)
+  sets `row` and `slot` from a hit (`grid_cell`); this ticket moves it
+  onto `GridCursor::set_focus` with the rest, the pointer tests in
+  `crates/ui/tests/it/pointer_screens.rs` unchanged.
 - A window that scrolls columns sideways: the window is over rows.
 - A page action or shoulder buttons: `UiAction` has none (the
   `input-actions` skill).

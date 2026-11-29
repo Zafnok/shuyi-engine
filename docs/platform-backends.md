@@ -256,8 +256,8 @@ Add the input since the last call, in the order it happened:
   key's `Down`;
 - controller buttons by position: read every pad's state, with the
   platform's own number for the pad (`PadId`, stable while it is plugged
-  in; 0 on a device with one pad), as a `PadState::new(buttons,
-  left_stick, right_stick)`, and give it to
+  in; 0 on a device with one pad), as a `PadState::new(buttons)` with
+  `with_left_stick` and `with_right_stick`, and give it to
   `shuyi_ui::input::Pads`, then `RawInputEvent::from_pads`. It holds the
   rules (sticks as directions, the Switch-style swap) and gives each
   pad's own events with its id: every pad's releases, then
@@ -293,7 +293,7 @@ Add what the system said since the last call:
 | ----- | ---- | --------------- |
 | `Suspend` | the device sleeps or locks, the home menu opens, the app goes to the background | `audio().suspend()` holds the audio; the game's hook saves; no update and nothing presented until `Resume` |
 | `Resume` | the game runs again | `audio().resume()` brings the audio back; the time away is forgotten: the next frame counts none, so no catch-up steps; that frame lets go of every key and button held before the suspend, since one may have come up unheard |
-| `FocusLost`, `FocusGained` | the window loses the keyboard's focus to an overlay or another window, and gets it back | on `FocusLost` every key and button held is let go at once, since a window without focus hears no release; until `FocusGained`, `App` applies the game's `GameSettings::BACKGROUND` (ADR-0077): paused, no update and the last frame presented again, and the time away forgotten on `FocusGained`; muted, the audio at volume 0; the game's hook hears both after `App`'s part |
+| `FocusLost`, `FocusGained` | the window loses the keyboard's focus to an overlay or another window, and gets it back | on `FocusLost` every key and button held is let go at once, since a window without focus hears no release; until `FocusGained`, `App` applies the game's `GameSettings::BACKGROUND` (ADR-0077), or the policy its `Start::background` puts in its place: paused, no update and the last frame presented again, and the time away forgotten on `FocusGained`; muted, the audio at volume 0; the game's hook hears both after `App`'s part |
 | `QuitRequested` | the player closes the game (a window's close button) | the game's hook saves, then `FrameOutcome::Quit` |
 | `LowBattery` | the battery is nearly empty | the game's hook may save |
 | `ToggleFullscreen` | the window's own fullscreen shortcut (F11, Alt+Enter) | the Fullscreen setting flips |
@@ -413,6 +413,19 @@ same: a `SoundRequest::Sound` or `Start` already names its file (`variant`)
 and its volume (`cue_volume`), and a backend never picks. A sound the game
 added (`SoundRequest::Add`) plays at its own volume, full.
 
+**Stop one copy alone.** The cue rules count each play of a sound as a copy
+until its file's length has passed (ADR-0139 §4, ticket 2378), within a
+cue's `max_copies` and the manifest's `max_voices`, so a backend's own
+voice maximum never drops or steals a sound by a rule of its own. A
+`SoundRequest::Sound` names its copy (`copy`, a `CopyId`; `CopyId::NONE`
+for one no rules counted), and the rules cut one to make room with
+`SoundRequest::StopCopy { copy }`, just before the play that takes its
+place: stop that playback alone, and leave the other copies of its file
+playing. A copy that has ended already is no error. The shared `Player`
+does it for a backend that writes `Backend` (it keeps each copy's
+`Playing` until `StopCopy` names it or its length has passed, and calls
+`stop_playing`); a backend of a game's own does the same.
+
 **Don't write the rules of playing yourself.** A cue's files, handled
 sounds, fades and the music clock are
 `shuyi_platform::audio::player::Player`'s (ADR-0063). It keeps a slot for
@@ -474,7 +487,16 @@ the window reaches the game (`file_drops`: the backend's to say with
 prefix) and whether a file picker opens (`file_picker`, with
 `with_file_picker`: `Opens` on the web alone), and how much motion it shows
 (`graphics`, the profile's `GraphicsTier`; `shuyi-app` shows another in a
-debug build when `SHUYI_GRAPHICS` names one, with `with_graphics`). Read them from the target's
+debug build when `SHUYI_GRAPHICS` names one, with `with_graphics`), and the
+system's preferred languages, most preferred first (`languages`, with
+`with_languages`, as the system writes them: each read as a tag, what
+doesn't read dropped; a profile has none). A game picks its first language
+from them (`FirstLanguage::System`), so a backend that can ask the system
+says them: `shuyi-app` reads `sys-locale` on a desktop (its
+`system-languages` feature, on by default) and `navigator.languages` on the
+web (`languages.js`), and `shuyi-playdate` the device's `getLanguage`
+(`en` or `ja`). One that can't leaves them empty, and the game starts in
+its source language. Read them from the target's
 profile with `PlatformFacts::from_profile` (`targets/<id>.ron`,
 embedded: `shuyi-app` embeds its targets' with `include_str!`), or from
 what the backend reads of the system. They are constant for a run: `App`
@@ -519,9 +541,9 @@ only shows the card longer (a PC, the web).
 ### `memory(&mut self) -> Option<MemoryReading>` (has a default)
 
 The device's memory now, in debug builds (ADR-0046):
-`MemoryReading::new(HeapCounts::new(live_bytes, peak_bytes, allocs))`,
-the heap's live bytes, their peak, and the allocations and reallocations
-since the last call, in bytes asked for (never the allocator's own
+`MemoryReading::new(HeapCounts::new(live_bytes).with_peak_bytes(peak_bytes)
+.with_allocs(allocs))`, the heap's live bytes, their peak, and the
+allocations and reallocations since the last call, in bytes asked for (never the allocator's own
 overhead). `App` asks once a frame, at the end of a frame it keeps a
 record of (so only with a clock, and only while `debug_tools` is on),
 and puts the heap's counts in the record's `heap`. Count with
@@ -916,7 +938,9 @@ one side, the engine's types on the other.
       `shuyi-assets`), with the device's SDK behind it.
 - [ ] Each method above, and the loop calling `App::frame`.
 - [ ] `facts` from its target's profile: the profile's id, read with
-      `PlatformFacts::from_profile`, never the desktop's default.
+      `PlatformFacts::from_profile`, never the desktop's default; and the
+      system's languages with `with_languages`, where the device says
+      them.
 - [ ] The frame cap applied and reported (`App::set_pacing`), or the
       device's fixed rate reported as the cap applied.
 - [ ] Its storage passes the conformance suite.

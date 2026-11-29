@@ -188,9 +188,9 @@ None.
     The `Session` trait (`crates/cli/src/contract/session.rs`) gains
     `fn running(&self) -> Vec<String>`, defaulted to the last of
     `screens()` alone; `Headless` answers it from
-    `Harness::running_screens()`. Raise `contract::VERSION`
-    (`crates/cli/src/contract.rs`) by one, regenerate the schemas and add
-    the line to `crates/cli/schemas/versions.json` (ADR-0022 §5). The
+    `Harness::running_screens()`. Regenerate the schemas and add the
+    line to `crates/cli/schemas/versions.json`; a field added to an
+    answer keeps `contract::VERSION` (ADR-0150). The
     `run` row of `docs/contract.md` names the field.
 - **Controls that fit** (`crates/ui/src/input/fit.rs`):
   - `ScreenActions` gains `passes: Passes`, which `ScreenActions::of`
@@ -215,10 +215,9 @@ None.
     and `ScreenActions::undeclared(screen)` builds the one in
     `crates/cli/src/contract/fake.rs`. The new variant and fields are
     additive; `of`, `declared` and `undeclared` set the new fields.
-- **Either order with 2316** (the debug pause): if 2316 is done, add a
-  Harness test that its pause stops an `Everything` overlay's timer and
-  the screen under it alike. If not, 2316 adds that test (an edit to
-  2316 says so).
+- **From 2316 (done):** add a Harness test that its debug pause
+  (ADR-0153) stops an `Everything` overlay's timer and the screen under
+  it alike.
 - **From 2344 (done):** a sound's owner is the depth of the screen
   that started it (`AudioQueue::set_owner` and `release`, crate-private,
   in `crates/ui/src/audio/handles.rs`; `ScreenStack::own_top` and
