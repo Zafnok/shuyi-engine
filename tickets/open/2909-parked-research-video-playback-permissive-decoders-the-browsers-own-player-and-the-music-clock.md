@@ -235,9 +235,8 @@ skill), not a choice made here.
   - whether a baked form (a flipbook, a `.pdv`) is "the same asset"
     under ADR-0007 §4's rule for lossy formats;
   - ADR-0007 §5 for a decoder: its size limits, its fuzz target
-    (2020 fuzzes every registered format; either order: if 2020 is
-    done, say how a video format joins it; if not, say how it would
-    join the harness 2020's ticket plans), and determinism. A video's
+    (2020 fuzzes every registered format: say how a video format joins
+    it, by `docs/formats.md`'s *Fuzzing*), and determinism. A video's
     pixels reach only the screen, never the simulation, and the
     browser's own player can't promise the same pixels on every
     browser: say what that means for content hashes and look tests.

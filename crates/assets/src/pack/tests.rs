@@ -108,7 +108,7 @@ pub(super) fn formats() -> Formats {
 
 /// The tests' game's bake: every kind, each asset as its loader asks for
 /// it.
-pub(super) fn every_kind() -> Bake {
+pub(crate) fn every_kind() -> Bake {
     Bake::new(STAMP)
         .under::<ImageInfo>("images")
         .under::<Image>("images")

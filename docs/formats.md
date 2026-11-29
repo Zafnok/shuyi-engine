@@ -96,12 +96,56 @@ The code is `shuyi_assets::format` (`crates/assets/src/format.rs`).
   folder reads one as an asset.
 - **Never a panic.** Bytes may come from mods or downloads. Every
   built-in format has a property test that random bytes, and its own
-  fixtures with a few characters changed, never make it panic.
+  fixtures with a few characters changed, never make it panic, and every
+  registered format is fuzzed in CI too ([*Fuzzing*](#fuzzing)).
 - **Watched.** A front end may set one watch of every decode for the
   process, `format::watch_decodes`: told the kind before each decode,
   and its file, size and result after. A debug build of `shuyi-app` tags
   what each decode allocates with its kind this way, in the heap
   counter.
+
+## Fuzzing
+
+The fuzz job (`.github/workflows/fuzz.yml`,
+[ADR-0172](adr/0172-fuzzing-in-ci-every-registered-format-the-pack-and-the-script-sandbox.md))
+runs cargo-fuzz over the targets of the fuzz crate, `fuzz/`, outside the
+workspace, on a dated nightly, on Linux in CI only. Its target `formats`
+runs every format of `shuyi_assets::fuzz::registry()` on each input,
+alone (at `a.<its first extension>`), then, for the formats that read the
+files a file names (`font-atlas`, `audio-manifest`, `lang-pack`,
+`atlas`), inside `fuzz::fixtures()`, each at the path where it finds
+them. Every input goes through every format, so a kept input still
+reaches its format after another is registered. The driver makes its
+pass twice and fails when the two differ. A pull request that changes
+the crates fuzzed runs each target for 60 seconds.
+
+**A crash** fails the job, which uploads its input. It becomes a bug
+ticket, and its fix's PR keeps the input, minimized with `cargo fuzz
+tmin` when that works, in `crates/assets/tests/fuzz-regressions/formats/`:
+the folder's `README.md` says how a file is named. `cargo test
+--workspace` replays them on stable, everywhere. To replay a crash on
+your machine, put the input in that folder and run
+
+```bash
+cargo test -p shuyi-assets --test it fuzz
+```
+
+**A format joins the fuzz registry** with no fuzz code of its own:
+
+- a format in `Formats::standard()` is there already;
+- a format of a game's types gets a line in `fuzz::registry()`
+  (`crates/assets/src/fuzz.rs`, `register_games`), with a sample type of
+  that module's own;
+- an engine format behind a cargo feature adds that feature to `fuzz`'s
+  list in `crates/assets/Cargo.toml`;
+- a format that reads other files a file names joins `IN_FIXTURES`, the
+  walk inside `fixtures()`, and those files join `fixtures()`;
+- an engine kind the pack bakes (a line of `every_kind()` in
+  `crates/assets/src/pack/tests.rs`) adds its kind to the `baked!` list
+  of `fuzz.rs`.
+
+The fuzz module's tests fail when a standard format's feature or a baked
+kind is left out.
 
 ## The built-in formats
 
@@ -1045,7 +1089,9 @@ The toy's tests are the checklist for any format:
   no change to that code;
 - `encode` then `decode` gives the asset back (if it encodes);
 - a property test: random bytes, and text shaped like the format, never
-  panic.
+  panic. A registered format is also fuzzed in CI
+  ([*Fuzzing*](#fuzzing)): an engine format joins the fuzz registry as
+  that part says.
 
 ## Import settings
 
