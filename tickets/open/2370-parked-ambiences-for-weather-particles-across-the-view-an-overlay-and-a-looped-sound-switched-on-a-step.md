@@ -1,11 +1,12 @@
 ---
 id: "2370"
-title: "Parked: Ambiences for weather: particles across the view, a tinted overlay and a looped sound as one named preset, switched on a step with a fade"
+title: "Ambiences for weather: particles across the view, a tinted overlay and a looped sound as one named preset, switched on a step with a fade"
 type: feature
 milestone: "Engine: 2D effects"
+tier: 2
 model: sonnet-5 / gpt-6.1-terra
 effort: high
-status: blocked
+status: todo
 blocked_by: ["2103", "2337", "2344"]
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 2370 — Ambiences for weather: particles, an overlay and a loop as one preset
 
-> **Parked** (Nick, 2026-10-22: "some random thoughts I have are supporting weather system, day/night cycle, and proximity audio and voice chat"): Visions of Shuyi doesn't ask for weather, and particles (2103) are real-time work that waits until the game launches. Nobody starts it until Nick unparks it, or the game asks for weather through its `engine-change` skill, which unparks 2103 with it. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): visual effects moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 

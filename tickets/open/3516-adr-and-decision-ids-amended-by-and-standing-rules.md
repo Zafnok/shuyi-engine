@@ -70,6 +70,11 @@ ADR that something amends, and regenerates the index. The macroquad
 research added ADR-0136 and amended ADR-0021 and ADR-0068; they get
 their lines like the rest.
 
+3705 and 3706 (parked, the north star in `docs/ROADMAP.md`) are
+blocked by this ticket: they read `docs/standing-rules.md` as the
+charter and the `Governs:` lines to choose which ADRs a context pack
+carries. Nothing here changes for them.
+
 ## Nick input
 
 None. Nick's words in `docs/decisions.md` stay exactly as they are. This
@@ -146,6 +151,12 @@ the `**Rules:**` bullets), which the agent writes.
   ADR applies, and decisions have ids. It amends ADR-0001 and uses its
   own format.
 - No public type of an engine crate changes. `xtask` is not published.
+
+**Either order with 3565:** if 3565 is done, keep its
+`merge=union` line for `docs/adr/README.md` in `.gitattributes`, and
+make the generated rows append-only so two PRs' rows still merge; if
+not, nothing to do (3565 adds the line and tests it against the
+generated index).
 
 **Out (do not do):**
 - Editing Nick's words in `docs/decisions.md`, or any heading there.

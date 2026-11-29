@@ -1,11 +1,12 @@
 ---
 id: "2327"
-title: "Parked: A game's own shaders: WGSL effect passes and sprite materials as assets, with their parameters as data, and a per-sprite palette swap"
+title: "A game's own shaders: WGSL effect passes and sprite materials as assets, with their parameters as data, and a per-sprite palette swap"
 type: feature
 milestone: "Engine: 2D effects"
+tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: blocked
+status: todo
 blocked_by: ["2220", "2326", "2337"]
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 2327 — A game's own shaders and sprite materials
 
-> **Parked** (Nick, 2026-10-19, chose "Park until MVP" for the in-house platform layer, `docs/decisions.md`): a follow-up of the parked screen effects (2326), so it starts after 2326 is unparked and done. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): visual effects moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 

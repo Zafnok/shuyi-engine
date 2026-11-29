@@ -1,11 +1,12 @@
 ---
 id: "2363"
-title: "Parked: Positional 2D sound: a world position on the request, a listener the screen sets, and gain and pan by distance"
+title: "Positional 2D sound: a world position on the request, a listener the screen sets, and gain and pan by distance"
 type: feature
 milestone: "Engine: real time"
+tier: 2
 model: sonnet-5 / gpt-6.1-terra
 effort: high
-status: blocked
+status: todo
 blocked_by: ["2109"]
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 2363 — Positional 2D sound: gain and pan by distance from a listener
 
-> **Parked** (Nick, 2026-10-20: "unless these real-time work tickets overlap with visions of shuyi they should be parked until visions of shuyi is complete"): this is real-time work, so it waits until Visions of Shuyi launches, unless the game needs it first (the game asks, through its `engine-change` skill, for sounds on a battle map bigger than the screen to fade and pan by where they happen; the grid listener here works over today's tile camera, so this ticket is then unparked whole, with nothing parked under it). Nobody starts it until Nick unparks it. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): real-time core moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 

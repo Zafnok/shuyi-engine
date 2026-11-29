@@ -102,6 +102,8 @@ None.
 - A `Behaviour:` line: an `SH3005` from a failed build reads differently
   (the first error and its place, not the tail).
 
+- **Either order with 3484** (`shuyi test`; written 2026-11-28 from the analysis of other engines): 3484 builds beside this ticket and its scope says what it takes from here. If 3484 is done, build on what it added where the two touch the same code, and don't make a second copy of it; if not, nothing to do (3484 does its part when it lands).
+
 **Out (do not do):**
 - The forwarded server's own build (`crates/cli/src/mcp/forward.rs`, a
   project's own server built from another workspace): it keeps its tail.

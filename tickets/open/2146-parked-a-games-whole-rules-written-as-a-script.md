@@ -1,11 +1,12 @@
 ---
 id: "2146"
-title: "Parked: A game's whole rules can be a script: ScriptedTurnRules and ScriptedTickSim adapters in shuyi-script"
+title: "A game's whole rules can be a script: ScriptedTurnRules and ScriptedTickSim adapters in shuyi-script"
 type: feature
-milestone: "Parked: scripting"
+milestone: "Engine: scripting"
+tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: blocked
+status: todo
 blocked_by: ["3525"]
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 2146 — A game's whole rules can be a script
 
-> **Parked** (the blind-spot audit of 2026-11-23): it may start when Nick unparks it, in his answer to decision 3525 (what 1.0 is for, and whether people who write no Rust are an audience for gameplay). If he says no, the ticket is closed as not wanted, and the "Rust only" line in `crates/script/README.md` stays as it is. Nobody starts it until Nick says so. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): scripting moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 

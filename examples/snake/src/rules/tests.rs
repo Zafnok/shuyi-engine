@@ -40,7 +40,7 @@ fn run(rows: &str, seed: u64) -> Snake {
 
 /// A step's input pressing `actions`.
 fn press(actions: &[UiAction]) -> TickInput {
-    let ids = actions.iter().map(|&a| id(a)).collect();
+    let ids = actions.iter().map(|&a| a.id()).collect();
     TickInput::one(SeatInput::new(ids, Vec::new(), Vec::new()))
 }
 

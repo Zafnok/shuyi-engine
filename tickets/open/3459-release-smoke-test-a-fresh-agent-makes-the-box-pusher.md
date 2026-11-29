@@ -97,6 +97,13 @@ costs money beyond the usual plan.
 - The docs map (`docs/README.md`): a row for `evals/smoke/`, and the
   skill in the skills table (the `document` skill).
 
+**Either order with 3487:** if 3487 is done, each miss judged friction whose ticket won't
+land before this release also gets an entry in `docs/agent-mistakes.ron`, with `seen` naming
+this run's log and line; if not, nothing to do (3487 seeds its first entries from the logs
+under `evals/smoke/`).
+
+- **Either order with 3489** (The agent-evolve skill; written 2026-11-28): 3489 builds beside this ticket and its scope says what it takes from here. If 3489 is done, build on what it added where the two touch the same code, and don't make a second copy of it; if not, nothing to do (3489 does its part when it lands).
+
 **Out (do not do):**
 - Scheduled or paid runs, an API key, a budget: 2525.
 - The A/B or the blind race against other engines: 2562, 3432, 3433.

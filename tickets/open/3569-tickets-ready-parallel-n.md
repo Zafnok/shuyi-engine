@@ -1,0 +1,77 @@
+---
+id: "3569"
+title: "cargo xtask tickets ready --parallel N picks N ready tickets that may run together, and says why each other one waits"
+type: infra
+milestone: After MVP
+tier: 2
+model: sonnet-5 / gpt-6.1-terra
+effort: medium
+status: todo
+blocked_by: ["3514", "3568"]
+nick_input: none
+completed:
+---
+
+# 3569 — N ready tickets that may run together
+
+## Context
+
+3514 lists the ready tickets in order. 3568 says whether two tickets
+may run together. Nick starts several sessions at once and today chooses
+them by hand; by the study's count of what open tickets mention, about a
+third of the next ten ready tickets would race on `contract::VERSION` or
+`versions.json`. This ticket picks a wave: the first N ready tickets in
+3514's order that are together with each other and with every open PR,
+and prints each one it skipped with its reason (Kiro runs waves too; its
+docs don't say how it detects shared files or whether it says why).
+
+## Nick input
+
+None.
+
+## Scope
+
+**In:**
+- `--parallel N` on `tickets ready`: greedy in 3514's order; a ticket
+  joins when 3568's `pair` is together with every picked ticket and
+  every open PR's diff.
+- Under the wave, `held:` lines: `3561 held: apart from 3542 (both write
+  registry:pack-version)`.
+- `--json`.
+- The `work-ticket` skill's §1: with several sessions, each takes the
+  next of the wave; the line saying so.
+
+**Out (do not do):**
+- Claims that make a picked ticket visible before its PR: 3572.
+- A best wave over all orders: greedy in roadmap order is the rule;
+  a smarter choice is the planner's (3701).
+
+## Implementation steps
+
+1. In 3514's `crates/xtask/src/tickets/ready.rs`, a `wave(ready, open_prs,
+   resources, n) -> (Vec<Id>, Vec<Held>)`, pure (the `gh` read stays in
+   the caller), so 3701 moves it unchanged.
+2. `main.rs`: the flag and `--json`.
+3. The skill line; `pwsh -File scripts/sync-agent-skills.ps1 -Check`.
+
+## Acceptance criteria
+
+- [ ] With three ready tickets where the first two share an exclusive
+      resource, `--parallel 2` picks the first and third and holds the
+      second with the reason.
+- [ ] A ticket apart from an open PR is held, naming the PR number.
+- [ ] Two ready tickets that both say "sprite" are never in one wave; the
+      second is held with the word as its reason.
+- [ ] `--parallel 1` picks the first ready ticket that is together with
+      every open PR.
+- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
+- [ ] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).
+- [ ] All gates in the `run-gates` skill pass.
+
+## Tests required
+
+- Unit (`ready.rs`): each acceptance case on a faked tree and a fixed
+  open-PR list.
+
+## Completion notes

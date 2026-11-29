@@ -57,8 +57,9 @@ alsa-sys = { path = "tools/sound-parity/alsa-sys-held" }
 [workspace.lints.rust]
 unsafe_code = "forbid"
 missing_docs = "warn"
-# `cargo llvm-cov` sets `cfg(coverage)` (ticket 3070).
-unexpected_cfgs = { level = "warn", check-cfg = ['cfg(coverage)'] }
+# `cargo llvm-cov` sets `cfg(coverage)` (ticket 3070), and docs.rs
+# `cfg(docsrs)` (ticket 2872).
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(coverage)', 'cfg(docsrs)'] }
 
 [workspace.lints.clippy]
 all = { level = "warn", priority = -1 }

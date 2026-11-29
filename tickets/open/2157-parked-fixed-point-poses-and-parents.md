@@ -1,11 +1,12 @@
 ---
 id: "2157"
-title: "Parked: Poses and parents in fixed point: Pose2 composed and inverted, and a parent table resolved in order, for things carried by other things"
+title: "Poses and parents in fixed point: Pose2 composed and inverted, and a parent table resolved in order, for things carried by other things"
 type: feature
 milestone: "Engine: real time"
+tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: medium
-status: blocked
+status: todo
 blocked_by: ["2139", "2335"]
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 2157 — Poses and parents in fixed point
 
-> **Parked** (Nick, 2026-10-20: "unless these real-time work tickets overlap with visions of shuyi they should be parked until visions of shuyi is complete"): free placement is real-time work, and this builds on the parked fixed-point numbers (2139), so it starts only after Nick unparks them. Nobody starts it until Nick unparks it. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): real-time core moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 

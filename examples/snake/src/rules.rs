@@ -15,8 +15,9 @@ use shuyi::assets::format::AssetKind;
 use shuyi::core::prelude::{
     ActionId, Dir, Every, Grid, Pos, RandomSource, SimRng, TerrainId, TickInput, TickSim,
 };
+use shuyi::prelude::UiAction;
 use shuyi::prelude::grid::{GridMap, MapFeature, MapFormat, grid_map};
-use shuyi::prelude::{ActionSet, UiAction};
+use shuyi::ui::tick::ActionIds;
 
 /// Floor: the snake moves on it, and food lands on it.
 pub const FLOOR: TerrainId = TerrainId(0);
@@ -72,34 +73,14 @@ impl AssetKind for Tuning {
     const NAME: &'static str = "tuning";
 }
 
-/// The id a step's input gives `action` (its place in [`UiAction::ALL`]).
-fn id(action: UiAction) -> ActionId {
-    let place = UiAction::ALL.iter().position(|&a| a == action);
-    ActionId(
-        place
-            .and_then(|p| u16::try_from(p).ok())
-            .unwrap_or(u16::MAX),
-    )
-}
-
 /// The four direction actions and their directions.
 fn turns_of() -> [(ActionId, Dir); 4] {
     [
-        (id(UiAction::Up), Dir::Up),
-        (id(UiAction::Down), Dir::Down),
-        (id(UiAction::Left), Dir::Left),
-        (id(UiAction::Right), Dir::Right),
+        (UiAction::Up.id(), Dir::Up),
+        (UiAction::Down.id(), Dir::Down),
+        (UiAction::Left.id(), Dir::Left),
+        (UiAction::Right.id(), Dir::Right),
     ]
-}
-
-/// The way back.
-pub const fn opposite(dir: Dir) -> Dir {
-    match dir {
-        Dir::Right => Dir::Left,
-        Dir::Left => Dir::Right,
-        Dir::Up => Dir::Down,
-        Dir::Down => Dir::Up,
-    }
 }
 
 /// What happened in a step.
@@ -295,7 +276,7 @@ impl Snake {
                 continue;
             };
             let last = self.turns.last().copied().unwrap_or(self.heading);
-            if self.turns.len() < MAX_TURNS && dir != last && dir != opposite(last) {
+            if self.turns.len() < MAX_TURNS && dir != last && dir != last.opposite() {
                 self.turns.push(dir);
             }
         }

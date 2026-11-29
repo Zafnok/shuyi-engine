@@ -9,7 +9,9 @@
 //! deletes the `incremental` folder of every cargo profile folder under one
 //! of [`Options::roots`]: cargo still finds the build Fresh, and only the
 //! first edit there is slower. With [`Options::merged`], it deletes the
-//! whole content of `target/` of a worktree whose branch is merged. With
+//! whole content of `target/` of a worktree whose branch is merged: it has
+//! commits of its own, and they are on [`Options::base`] or in a merged pull
+//! request (a branch made a moment ago, with none yet, never is). With
 //! [`Options::stale_hashes`], it also deletes the older hashes of a crate
 //! in those profile folders that no build read in days (ADR-0123): files
 //! of `deps/`, and units' folders `build/<package>/<hash>/`.
@@ -75,8 +77,9 @@ pub struct Options {
     /// Say what would be deleted, with each `target/`'s size, and delete
     /// nothing.
     pub dry_run: bool,
-    /// Also delete all of `target/` of a worktree whose branch is merged
-    /// into [`Options::base`], or whose pull request is merged (`gh`).
+    /// Also delete all of `target/` of a worktree whose branch has commits
+    /// of its own merged into [`Options::base`], or whose pull request is
+    /// merged (`gh`). A branch with no commit of its own is never merged.
     pub merged: bool,
     /// The branch [`Options::merged`] compares with.
     pub base: String,
@@ -620,23 +623,56 @@ fn tree_size(dir: &Path) -> u64 {
     freed.bytes
 }
 
-/// Whether `branch` is merged: an ancestor of `base`, or the head of a
-/// merged pull request (`gh pr list`). `base`'s own branch is never.
+/// Whether `branch` is merged: its own work landed. `base`'s own branch
+/// never is.
+///
+/// The branch's reflog says where it was made: its oldest entry, when that
+/// is its creation (`branch: Created from …`). A branch whose tip is still
+/// that commit has no commits of its own and is never merged, without
+/// asking `gh`: a worktree made a moment ago from `base` is an ancestor of
+/// `base`, but its work hasn't begun. A branch that moved on is merged when
+/// its tip is an ancestor of `base`, or the head of a merged pull request
+/// (`gh pr list`). When the reflog doesn't reach the creation (expired, or
+/// a clone's), an ancestor of `base` can't be told from a fresh branch, so
+/// only a merged pull request counts.
 fn merged(repo: &Path, branch: &str, base: &str, gh_missing: &mut bool) -> bool {
     if base.rsplit('/').next() == Some(branch) {
         return false;
     }
     let local = format!("refs/heads/{branch}");
-    let ancestor = Command::new("git")
+    match commits_of_its_own(repo, &local) {
+        Some(false) => false,
+        Some(true) => is_ancestor(repo, &local, base) || merged_pr(repo, branch, gh_missing),
+        None => merged_pr(repo, branch, gh_missing),
+    }
+}
+
+/// Whether the branch `local` (`refs/heads/…`) has moved on from the commit
+/// its reflog says it was created at; `None` when the reflog doesn't go
+/// back to its creation.
+fn commits_of_its_own(repo: &Path, local: &str) -> Option<bool> {
+    let tip = git(repo, &["rev-parse", "--verify", "--quiet", local]).ok()?;
+    let reflog = git(repo, &["reflog", "show", "--format=%H %gs", local]).ok()?;
+    let (created, subject) = reflog.lines().last()?.split_once(' ')?;
+    subject
+        .starts_with("branch: Created from")
+        .then(|| created != tip.trim())
+}
+
+/// Whether `commit` is an ancestor of `base` (or is it).
+fn is_ancestor(repo: &Path, commit: &str, base: &str) -> bool {
+    Command::new("git")
         .current_dir(repo)
-        .args(["merge-base", "--is-ancestor", &local, base])
+        .args(["merge-base", "--is-ancestor", commit, base])
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .status()
-        .is_ok_and(|status| status.success());
-    if ancestor {
-        return true;
-    }
+        .is_ok_and(|status| status.success())
+}
+
+/// Whether `gh` lists a merged pull request with `branch` as its head; sets
+/// `gh_missing` when `gh` doesn't answer.
+fn merged_pr(repo: &Path, branch: &str, gh_missing: &mut bool) -> bool {
     let output = Command::new("gh")
         .current_dir(repo)
         .args(["pr", "list", "--state", "merged", "--head", branch])

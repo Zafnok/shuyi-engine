@@ -145,7 +145,7 @@ deleting `shuyi-trim/stamp` there makes the next run start it again.
 `SHUYI_NO_TRIM=1` turns both off; `--list` never trims. Run it alone with
 `--dry-run` to see each worktree's `target/` size and what it would
 delete, `--idle-days N`, `--merged` to empty all of `target/` of an
-idle worktree whose branch or PR is merged, and `--stale-hashes` to
+idle worktree whose branch (with commits of its own) or PR is merged, and `--stale-hashes` to
 delete, in those profile folders (`deps/`, or a unit's folder in
 `build/<package>/`), the older hashes of a crate
 not read in the N days before the worktree's last build (ticket 2092,
@@ -711,7 +711,10 @@ the same in both tools, but where an entry says why it leaves one out.
 and the arms of `main!` are not. A feature added to an engine crate goes
 in its entry, or in the test's `LEFT_OUT` with the reason in the entry:
 a test fails on one in neither. A side whose manifest lacks the feature
-yet builds without it. That file's docs say the same.
+yet builds without it. That file's docs say the same. A feature added to
+an entry goes in its crate's `[package.metadata.docs.rs]` list too: docs.rs
+shows what this check judges, and a test fails on a list that differs
+(ticket 2872, the next section).
 
 A proc-macro crate (`shuyi-embed-macros`) is in `UNCHECKED` there, with
 its reason: `cargo-semver-checks` reads library targets only, and fails
@@ -730,6 +733,40 @@ It runs from a worktree under `.claude/worktrees/` on Windows, too
 build script's path there reached 260 characters from a long worktree's
 name, and Windows starts no program at such a path ("could not execute
 process … (never executed)"), even with long paths on.
+
+## The docs as docs.rs builds them (CI's `docs-rs` job, CI only)
+
+Not a local gate: it needs the api check's nightly (`NIGHTLY` in
+`crates/xtask/src/api.rs`). docs.rs builds each crate as the root of its
+own build, offline, on a nightly, with the features of its manifest's
+`[package.metadata.docs.rs]`, which are its `API_CRATES` entry's, and
+`--cfg docsrs`, which with `#![cfg_attr(docsrs, feature(doc_cfg))]` in its
+root labels each item with the features it needs. The `docs` gate builds
+only the default features, so a broken intra-doc link behind a feature
+shows here alone (ticket 2872). To reproduce a failure, from the
+repository root:
+
+```bash
+rustup toolchain install nightly-2026-08-16 --profile minimal   # once
+cargo xtask docs-rs shuyi-ui   # one crate; without a name, every crate of API_CRATES
+```
+
+It copies the workspace's files to `target/docs-rs/tree`, drops the
+root's `[patch.crates-io]`, makes each crate's copy the root of a
+workspace of its own with the repository's `Cargo.lock` beside it, then
+runs `cargo fetch` and `cargo +<nightly> rustdoc --lib --offline --locked`
+with `RUSTDOCFLAGS="--cfg docsrs -D warnings"` and no `RUSTFLAGS`, all in
+`target/docs-rs/target`. A failure names the crate and rustdoc's first
+error. After `shuyi-platform` it checks that `Harness`'s page carries the
+`harness` feature's label. A feature of `LEFT_OUT` in
+`crates/xtask/src/docs_rs.rs` is emptied in its crate's copy, with the
+optional dependencies only it names, for the reason written there.
+
+On Windows it documents for the host, not docs.rs's
+`x86_64-unknown-linux-gnu`: the links are the same, and CI's runner is
+that target. The website's `/api/` is built with the same lists, on
+stable and so without the labels: `cargo xtask docs-rs --features-flag`
+prints them as one `--features` value (`pages.yml`).
 
 ## The game at the next pin
 

@@ -6,7 +6,7 @@ milestone: MVP
 model: opus-5.5 / gpt-6.1-sol
 effort: high
 status: todo
-blocked_by: ["2002", "2919", "1129", "1133", "1134", "2801", "2804", "2010", "2011", "2012", "2013", "2509", "2513", "2808", "2812", "2041", "3085", "2577", "2250", "2251", "2823", "2824", "2825", "2826", "2827", "3069", "2814", "2820", "2828", "2817", "2822", "2777", "2576", "2544", "2391", "2388", "2389", "2082", "2083", "2084", "2085", "2086", "2087", "2088", "2089", "2412", "2906", "2347", "2348", "3218", "2405", "2409", "2133", "2136", "2239", "3041", "3044", "2262", "2090", "2095", "2096", "3503", "3537", "3539", "2098", "3406", "3407", "3504", "3510", "3511", "3512", "3442", "3518", "3520", "2020", "2035", "2847", "2842", "2872", "2843", "2786", "3459", "3551"]
+blocked_by: ["2002", "2919", "1129", "1133", "1134", "2801", "2804", "2010", "2011", "2012", "2013", "2509", "2513", "2808", "2812", "2041", "3085", "2577", "2250", "2251", "2823", "2824", "2825", "2826", "2827", "3069", "2814", "2820", "2828", "2817", "2822", "2777", "2576", "2544", "2391", "2388", "2389", "2082", "2083", "2084", "2085", "2086", "2087", "2088", "2089", "2412", "2906", "2347", "2348", "3218", "2405", "2409", "2133", "2136", "2239", "3041", "3044", "2262", "2090", "2095", "2096", "3503", "3537", "3539", "2098", "3406", "3407", "3504", "3510", "3511", "3512", "3442", "3518", "3520", "2020", "2035", "2847", "2842", "2872", "2843", "2786", "3459", "3551", "3467", "3471", "3562"]
 nick_input: sign-off
 completed:
 ---
@@ -348,7 +348,13 @@ The sign-off also:
     the published `shuyi-app` no `in-house-sound` until 3084 or 3079
     removes the conflict, or publish with `--no-verify` once CI's
     `cargo package` (with verification) has built the packages. Record
-    the choice in the version ADR.
+    the choice in the version ADR. **From 2872 (done):** docs.rs builds
+    each crate as the root of its own build too, so a `shuyi-app`
+    published with `in-house-sound`'s dependencies gets no docs.rs page
+    either, whatever its `[package.metadata.docs.rs]` turns on. CI's
+    `docs-rs` job documents it with that feature emptied and those
+    dependencies removed (`LEFT_OUT` in `crates/xtask/src/docs_rs.rs`):
+    the package published needs the same.
   - **The workspace's `publish` turns on here.** Cargo checks a package
     against the others of the same run only when they may be published,
     so CI's `layers` job turns the workspace's `publish` on in its own checkout
@@ -444,13 +450,21 @@ The sign-off also:
   how the game finds what an engine change breaks (2014, a build of the
   game here, was dropped on 2026-10-26: `docs/decisions.md`).
 
+- **The one-command install (3562, a blocker since 2026-11-28):** the
+  release workflow calls its reusable `.github/workflows/binaries.yml`
+  after the publish step, so each release's GitHub Release carries the
+  `shuyi` archives, and the quick start's install line is 3562's.
+- **The MCP session's cost (3467 and 3471, blockers since 2026-11-28):**
+  the session answers only what is new, and the tool list is small and
+  marks each tool's access, before strangers' agents arrive.
+
 **Out (do not do):**
 - The MVP tickets themselves.
 - The docs.rs metadata, feature labels and the CI job that imitates a
-  docs.rs build: 2872 (split from 2842). **Either order with 2872:** if
-  2872 is done, after the publish open each crate's docs.rs page and
-  check that its build passed; if not, nothing to do (2872 does it, and
-  the next release carries it).
+  docs.rs build: 2872 (done, split from 2842). **From 2872 (done):**
+  after the publish, open each crate's docs.rs page, check that its
+  build passed and that `shuyi_platform::harness::Harness` shows a
+  `harness` label, and write what you saw in the completion notes.
 - `shuyi upgrade` and the warnings in `shuyi check` that rest on the
   formats' rule (2517, after this release).
 - Checking a release against the last version on crates.io (`cargo

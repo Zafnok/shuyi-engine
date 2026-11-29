@@ -235,6 +235,8 @@ grows past that, its painter goes in a ticket of its own.
    - **Sign-off:** Nick plays Hello, Grid on his phone, opened from the
      QR code.
 
+- **Either order with 3052:** if 3052 is done, the web-touch target hides its `controls` line; if not, nothing to do (3052 reads the target when it lands).
+
 **Out (do not do):**
 - any code in this PR;
 - a tap on a tile or a menu row (2405);

@@ -1975,6 +1975,59 @@ fn every_feature_of_each_crates_manifest_is_chosen_or_left_out() {
     }
 }
 
+/// Each crate's `[package.metadata.docs.rs]` lists the features its entry
+/// checks, with the same `rustdoc-args` and target (ticket 2872): docs.rs
+/// shows what this check judges.
+#[test]
+fn each_crates_docs_rs_list_is_its_entry() {
+    let crates = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+    let mut tables = std::collections::HashMap::new();
+    for entry in fs::read_dir(&crates).unwrap() {
+        let path = entry.unwrap().path().join("Cargo.toml");
+        let Ok(text) = fs::read_to_string(&path) else {
+            continue;
+        };
+        let manifest: toml::Table = toml::from_str(&text).unwrap();
+        let name = manifest["package"]["name"].as_str().unwrap().to_string();
+        tables.insert(name, crate::docs_rs::table(&text).unwrap());
+    }
+    for krate in API_CRATES {
+        let table = tables[krate.name]
+            .as_ref()
+            .unwrap_or_else(|| panic!("{}: no `[package.metadata.docs.rs]`", krate.name));
+        let Features::Only(chosen) = krate.features;
+        assert_eq!(
+            table.features,
+            chosen.to_vec(),
+            "{}'s docs.rs features",
+            krate.name
+        );
+        assert_eq!(
+            table.rustdoc_args,
+            crate::docs_rs::RUSTDOC_ARGS.to_vec(),
+            "{}'s docs.rs rustdoc-args",
+            krate.name
+        );
+        assert_eq!(
+            table.targets,
+            crate::docs_rs::TARGETS.to_vec(),
+            "{}'s docs.rs targets",
+            krate.name
+        );
+    }
+}
+
+/// What the docs.rs imitation leaves out of a crate's copy is what this
+/// check leaves out (ticket 2872).
+#[test]
+fn the_docs_rs_imitation_leaves_out_what_the_check_does() {
+    let imitation: Vec<(&str, &str)> = crate::docs_rs::LEFT_OUT
+        .iter()
+        .map(|(krate, feature, _)| (*krate, *feature))
+        .collect();
+    assert_eq!(imitation, LEFT_OUT.to_vec());
+}
+
 /// `UNCHECKED` is exactly the workspace's proc-macro crates, each in the
 /// catalog with a reason (ticket 3506): `cargo-semver-checks` reads no
 /// other kind of target, and refuses a proc-macro.

@@ -1,11 +1,12 @@
 ---
 id: "3115"
-title: "Parked: glTF scenes as 3D levels and meshes a game builds: the node tree flattened with extras as placements, shape primitives and a mesh builder in Fx12, and 3D lines"
+title: "glTF scenes as 3D levels and meshes a game builds: the node tree flattened with extras as placements, shape primitives and a mesh builder in Fx12, and 3D lines"
 type: feature
-milestone: "Parked: 3D"
+milestone: "Engine: 3D"
+tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: blocked
+status: todo
 blocked_by: ["3102", "3103"]
 nick_input: none
 completed:
@@ -13,7 +14,7 @@ completed:
 
 # 3115 — glTF scenes and meshes a game builds
 
-> **Parked** (Nick, 2026-10-17: "I want to expand on this and add true 3D support (all kinds, first person, third, top down with 3D models), and HD-2D"): after the engine reaches parity with the game (the MVP in `docs/ROADMAP.md`) and after the 2D work already planned (`docs/decisions.md`, 2026-10-17). Nobody starts it until Nick unparks it. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): 3D moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
 
 ## Context
 
