@@ -91,6 +91,11 @@ UNDERRUN = "Underrun occured"
 
 # How the sink's monitor is read.
 RECORD = ["parec", f"--device={SINK}.monitor", "--format=s16le", f"--rate={RATE}", "--channels=2", "--latency-msec=10"]
+# The sink the device-loss scenario keeps while it takes the other away, and its
+# recording, which runs from before the loss.
+SPARE = "shuyi_parity_spare"
+SPARE_SINK = ["module-null-sink", f"sink_name={SPARE}", f"rate={RATE}", "channels=2", "format=s16le"]
+SPARE_RECORD = ["parec", f"--device={SPARE}.monitor", "--format=s16le", f"--rate={RATE}", "--channels=2", "--latency-msec=10"]
 
 
 @dataclass
@@ -755,10 +760,17 @@ def native(args: argparse.Namespace) -> int:
 
 
 def write_native_device_loss(player: Native, target: Sink, base: Path) -> None:
-    """`write_device_loss` on Linux: the sink is taken away while the probe plays, so
-    that its stream ends with an error, as a card's does when it goes, then made again;
-    and the time is how long the sound takes to be heard from when it is back. What
-    goes wrong is in the report, which the gate fails: evidence missing is never a pass."""
+    """`write_device_loss` on Linux: the sink the probe plays on is taken away while a
+    second one stays, as a computer's speakers do when headphones come out. Its stream
+    ends with an error, and the backend must build it again on the device left, the
+    server's default once the first is gone. The time is how long the sound takes to
+    be heard there from the loss, read off a recording of that sink that has run since
+    before the loss: a sink made anew renders its first block at its largest, about 2
+    seconds, before its monitor gives anything, so a recording started after the moment
+    it measures from can't see what the backend took, and its frames would say 0.
+    The gate refuses a report whose recording didn't run before the loss (`lead_ms`).
+    What goes wrong is in the report, which the gate fails: evidence missing is never
+    a pass."""
 
     def pactl(*words: str) -> str:
         ran = subprocess.run(["pactl", *words], env=target.env, capture_output=True, text=True, check=False)
@@ -767,57 +779,75 @@ def write_native_device_loss(player: Native, target: Sink, base: Path) -> None:
         return ran.stdout
 
     (player.stage / "probe.txt").write_text("scenario device_loss\n", encoding="utf-8", newline="\n")
-    report: dict[str, object] = {}
-    process = subprocess.Popen([str(player.probe)], cwd=player.stage, env=player.env, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+    report: dict[str, object] = {"clock": "recording"}
+    # The probe follows the server's default device, as a player's game does, not the
+    # sink the other scenarios name.
+    env = {k: v for k, v in player.env.items() if k != "PULSE_SINK"}
+    chunks: list[bytes] = []
+    spare = recording = process = None
     try:
+        spare = pactl("load-module", *SPARE_SINK).strip()
+        pactl("set-sink-volume", SPARE, "100%")
+        recording = subprocess.Popen(SPARE_RECORD, env=target.env, stdout=subprocess.PIPE)
+        out = recording.stdout
+        assert out is not None
+
+        # A thread of its own reads the recording, so that nothing here waits on a
+        # read past its deadline; it ends when the recorder does, in `finally`.
+        def read() -> None:
+            while block := os.read(out.fileno(), 4096):
+                chunks.append(block)
+
+        threading.Thread(target=read, daemon=True).start()
+        process = subprocess.Popen([str(player.probe)], cwd=player.stage, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
         time.sleep(2.5)
         modules = [line.split("\t") for line in pactl("list", "short", "modules").splitlines()]
         module = next((row[0] for row in modules if len(row) > 2 and row[1] == "module-null-sink" and f"sink_name={SINK}" in row[2]), None)
         if module is None:
             raise RuntimeError("no null sink to take away")
         pactl("unload-module", module)
-        time.sleep(1.5)
-        report["still_running"] = process.poll() is None
-        pactl("load-module", *NULL_SINK)
-        pactl("set-default-sink", SINK)
-        pactl("set-sink-volume", SINK, "100%")
-        back = time.monotonic()
-        recording = subprocess.Popen(RECORD, env=target.env, stdout=subprocess.PIPE)
-        # A null sink made anew renders its first block at its largest, about 2
-        # seconds, before its monitor gives anything: the wall clock measures that, not
-        # the backend. So the time is the sink's own, the frames recorded before the
-        # first sound, and the wall clock's is in the report beside it.
+        lost = time.monotonic()
+        # The frames the spare had rendered by the loss, less the recorder's latency:
+        # counting from a little early only makes the time longer.
+        recorded = b"".join(chunks)
+        at = len(recorded) // 4
+        report["lead_ms"] = at / RATE * 1000
         heard = None
-        frames = 0
-        try:
-            while heard is None and time.monotonic() < back + 8:
-                chunk = recording.stdout.read1(4096)
-                if not chunk:
-                    break
-                samples = array.array("h")
-                samples.frombytes(chunk[: len(chunk) // 4 * 4])
-                loud = next((i for i, s in enumerate(samples) if s), None)
-                if loud is None:
-                    frames += len(samples) // 2
-                else:
-                    heard = (frames + loud // 2) / RATE
-                    report["wall_ms"] = (time.monotonic() - back) * 1000
-        finally:
-            recording.terminate()
-            recording.wait(10)
+        while heard is None and time.monotonic() < lost + 8:
+            time.sleep(0.01)
+            samples = array.array("h")
+            recorded = b"".join(chunks)
+            samples.frombytes(recorded[at * 4 : len(recorded) // 4 * 4])
+            loud = next((i for i, s in enumerate(samples) if s), None)
+            if loud is not None:
+                heard = loud // 2 / RATE
+                report["wall_ms"] = (time.monotonic() - lost) * 1000
+        report["still_running"] = process.poll() is None
         report["heard_ms"] = None if heard is None else heard * 1000
     except (OSError, RuntimeError) as error:
         report["error"] = str(error)
     finally:
+        if recording is not None:
+            recording.terminate()
+            recording.wait(10)
         # The scenario plays on to its end, and the output says what it went through.
-        try:
-            _, said = process.communicate(timeout=TIMEOUT)
-        except subprocess.TimeoutExpired:
-            process.kill()
-            _, said = process.communicate()
-        for line in said.splitlines():
-            if line.startswith(PREFIX) and '"output"' in line:
-                report["output"] = json.loads(line[len(PREFIX):])
+        if process is not None:
+            try:
+                _, said = process.communicate(timeout=TIMEOUT)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                _, said = process.communicate()
+            for line in said.splitlines():
+                if line.startswith(PREFIX) and '"output"' in line:
+                    report["output"] = json.loads(line[len(PREFIX):])
+        # The session's sink back as it was, and the spare gone.
+        with contextlib.suppress(RuntimeError):
+            if not any(f"sink_name={SINK}" in line for line in pactl("list", "short", "modules").splitlines()):
+                pactl("load-module", *NULL_SINK)
+            pactl("set-default-sink", SINK)
+            pactl("set-sink-volume", SINK, "100%")
+            if spare:
+                pactl("unload-module", spare)
     (base / "device-loss.json").write_text(json.dumps(report) + "\n", encoding="utf-8", newline="\n")
 
 
@@ -836,7 +866,7 @@ def write_device_loss(player: Windows, base: Path) -> None:
         return ran.stdout.strip()
 
     (player.stage / "probe.txt").write_text("scenario device_loss\n", encoding="utf-8", newline="\n")
-    report: dict[str, object] = {}
+    report: dict[str, object] = {"clock": "wall"}
     process = subprocess.Popen([str(player.probe)], cwd=player.stage, stderr=subprocess.DEVNULL)
     try:
         endpoint = powershell("(Get-PnpDevice -Class AudioEndpoint -Status OK | Select-Object -First 1).InstanceId")

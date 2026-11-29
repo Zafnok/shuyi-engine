@@ -145,7 +145,9 @@ listening/recovery as above, in addition to automated correctness and speed.
 - **Linux's evidence.** `capture.py native --new-probe --take-device` records the
   in-house probe beside quad-snd on the same null sink: `linux-in-house` is a
   `NewBackend` in `budget.ron`, every cell mandatory, with `old-new` cells and a
-  `device-loss` cell (the sink unloaded while the probe plays, then loaded again).
+  `device-loss` cell (the sink the probe plays on unloaded, with a second sink left
+  that the backend must play on, timed on a recording of it that ran before the
+  loss).
   Its limits are from the 20 runs of calibration run 45215695721, by the file's rule.
 - **The Linux floor and what a package needs.** CI's `sound-linux-floor` builds both
   probes in the sniper SDK: each needs `libasound.so.2`, `libc.so.6`, `libdl.so.2`,
@@ -167,8 +169,7 @@ listening/recovery as above, in addition to automated correctness and speed.
 **What the gate says of Linux's new backend**, over 20 calibration runs (45215695721):
 every `linux-in-house` cell passed in all 20. Against quad-snd on the same runners: CPU
 0.49 to 0.64 of its own, latency 0.42 to 0.51 (12 to 19 ms against 27 to 39), memory
-0.56 to 0.58; no gap. Device loss: heard from the first frame the sink rendered after
-it came back, in every run. The one cell that failed in those runs was quad-snd's own
+0.56 to 0.58; no gap. The one cell that failed in those runs was quad-snd's own
 `windows perf:underruns`, once.
 
 **What 3320 asks of Linux and macOS.** 3320 landed after that calibration, so its
@@ -199,8 +200,18 @@ lacks (an `RLIMIT_NICE` above zero, `CAP_SYS_NICE`, or a grant from rtkit), and
   streams that play on; rebuilding for it cut 17 ms out of 11 of 20 runs in the first
   calibration (45194312657). Such an error now passes on Linux, and the stall rule
   catches a stream that did end.
-- A null sink made anew renders its first block at its largest, about 2 seconds, so
-  device loss is timed on the sink's own clock; the wall clock's is in the report.
+- **The first device-loss time was blind, and is fixed** (CodeRabbit's review of
+  the PR). It unloaded the sink, loaded it again, and counted frames from a recording
+  started after: a null sink made anew renders its first block, about 2 seconds,
+  before its monitor gives anything, so the recording began already sounding and said
+  0 ms whatever the backend took (CI run 46301060422: `heard_ms` 0, the wall clock
+  1,980 ms), and the cell passed on nothing. Now a second sink stays, recorded from
+  before the loss, and the backend must build its stream again on it: the time counts
+  from the loss on that recording. The gate fails a report that doesn't say its clock
+  or whose recording didn't run 500 ms before the moment it counts from
+  (`a_device_loss_time_counts_only_on_a_clock_that_saw_the_loss`), and Windows' says
+  `wall`. So the 20 calibration runs' device-loss passes prove the backend came back
+  within 8 seconds, not within the second; the new measure's first result is below.
 
 **Deviations**
 
@@ -241,7 +252,7 @@ Follow-ups: 3348, 3349, 3350, 3351
 3351 is Linux without `libasound`, 3348 macOS capture, 3349 macOS before 14.2, 3350
 `PULSE_LATENCY_MSEC`. 3084 waits on all four.
 
-Size: 1,270 counted lines, past the 1,000 planned: the CI evidence needed each fix
+Size: 1,430 counted lines, past the 1,000 planned: the CI evidence needed each fix
 above. A split would put macOS's job and `mac-floor.sh` (about 150 lines) apart.
 
 Game: game#1241 turns `in-house-sound` on, and now names `quad-alsa-sys`'s patch

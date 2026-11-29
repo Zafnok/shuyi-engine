@@ -24,7 +24,14 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 status=0
 for program in "$@"; do
-  for arch in $(lipo -archs "$program"); do
+  # A program lipo can't read (missing, not Mach-O) fails: an empty list would
+  # check no slice and pass.
+  if ! archs=$(lipo -archs "$program" 2> "$work/said") || [ -z "$archs" ]; then
+    echo "mac-floor: $program: lipo can't read its slices: $(cat "$work/said")"
+    status=1
+    continue
+  fi
+  for arch in $archs; do
     # `LC_BUILD_VERSION`'s `minos`, or on an older target (rustc's x86_64 default)
     # `LC_VERSION_MIN_MACOSX`'s `version`.
     minos=$(otool -arch "$arch" -l "$program" | awk '

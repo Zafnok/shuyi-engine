@@ -392,6 +392,9 @@ fn run(
                     // A device that can't pause is one whose voices the player holds.
                     let _ = if on { stream.pause() } else { stream.play() };
                 }
+                if !on {
+                    stall.resumed(stats.callbacks.load(Ordering::Relaxed), Instant::now());
+                }
             }
             Err(RecvTimeoutError::Timeout) => {}
         }

@@ -66,6 +66,13 @@ impl Stall {
         }
         now.duration_since(self.since) >= STALLED
     }
+
+    /// The stream was let go at `now`, its callbacks numbering `calls`: the wait
+    /// starts here, not at the last look while it was held, which a busy thread
+    /// may have taken long before.
+    pub(super) const fn resumed(&mut self, calls: u32, now: Instant) {
+        *self = Self::new(calls, now);
+    }
 }
 
 /// The audio thread's priority, raised on Windows alone: on Linux and macOS it is
@@ -133,6 +140,26 @@ mod tests {
             "the wait starts when let go"
         );
         assert!(stall.stalled(1, false, at(5_500)));
+    }
+
+    /// A stream let go long after its last look while held isn't stalled at once:
+    /// the half second starts when it is let go.
+    #[test]
+    fn a_stream_let_go_late_gets_its_half_second() {
+        let start = Instant::now();
+        let at = |ms| start + Duration::from_millis(ms);
+        let mut stall = Stall::new(0, start);
+        assert!(
+            !stall.stalled(0, true, at(1_000)),
+            "the last look while held"
+        );
+        stall.resumed(0, at(1_600));
+        assert!(!stall.stalled(0, false, at(1_600)), "let go just now");
+        assert!(!stall.stalled(0, false, at(2_099)));
+        assert!(
+            stall.stalled(0, false, at(2_100)),
+            "half a second with none"
+        );
     }
 
     /// Linux asks for about 20 ms, inside what the device allows; elsewhere the

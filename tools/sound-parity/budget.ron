@@ -253,9 +253,11 @@
             "latency_ms": (max_ratio: 2.46, max_spread: 0.95, slows: false),
         },
     },
-    // How long a new backend may take to be heard again, from when an endpoint is back
-    // after the one it played on went away: the second the ticket gives a player whose
-    // headphones came out, in milliseconds.
+    // How long a new backend may take to be heard again after the device it played on
+    // went away, in milliseconds: the second the ticket gives a player whose headphones
+    // came out. On Windows from when its one endpoint is back, on the wall clock; on
+    // Linux from the loss, with a second sink there, on a recording of it that ran
+    // before the loss. A report on a clock that can't see the time fails.
     device_loss_ms: {
         "windows-in-house": 1000,
         "linux-in-house": 1000,

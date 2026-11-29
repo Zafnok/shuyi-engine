@@ -542,8 +542,16 @@ fn platform_cells(
     cells
 }
 
+/// The least a recording must have run before the moment a device-loss time counts
+/// from, in milliseconds: a sink's first block is late, so a recording that starts at
+/// or after that moment can't see the time the backend took.
+const DEVICE_LOSS_LEAD_MS: f64 = 500.0;
+
 /// Whether a backend came back when its device did, from `base/device-loss.json`: none
-/// for a platform with no device to lose. Evidence that isn't there fails.
+/// for a platform with no device to lose. Evidence that isn't there fails, and so does
+/// a time on a clock that can't see it: the wall clock's (`clock: "wall"`), or a
+/// recording's that ran [`DEVICE_LOSS_LEAD_MS`] before the moment it counts from
+/// (`clock: "recording"`, `lead_ms`).
 fn device_loss_cell(platform: &str, base: &Path, budget: &Budget) -> Option<Value> {
     let limit = budget.device_loss_ms.get(platform)?;
     let path = base.join("device-loss.json");
@@ -553,7 +561,14 @@ fn device_loss_cell(platform: &str, base: &Path, budget: &Budget) -> Option<Valu
         .unwrap_or_default();
     let alive = report["still_running"] == json!(true);
     let heard = report["heard_ms"].as_f64();
-    let status = if alive && heard.is_some_and(|ms| ms <= *limit) {
+    let seen = match report["clock"].as_str() {
+        Some("wall") => true,
+        Some("recording") => report["lead_ms"]
+            .as_f64()
+            .is_some_and(|ms| ms >= DEVICE_LOSS_LEAD_MS),
+        _ => false,
+    };
+    let status = if alive && seen && heard.is_some_and(|ms| ms <= *limit) {
         "passed"
     } else {
         "failed"
