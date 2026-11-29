@@ -1,7 +1,7 @@
 //! `changes`: what changed in the engine since a game's pin, read from the
-//! change feed the engine's site publishes (`changes/changes.json`, ticket
-//! 3455, ADR-0169; its fields are in `docs/change-feed.md`), and where the
-//! game's code holds what a migration renames (ticket 3456, ADR-0171).
+//! change feed the engine's site publishes (`changes/changes.json`,
+//! ADR-0169; its fields are in `docs/change-feed.md`), and where the game's
+//! code holds what a migration renames (ADR-0171).
 //!
 //! It needs no game program: it reads the game's `Cargo.lock` (the first
 //! folder up from the working folder that has one) for the engine's pin, a
@@ -199,7 +199,7 @@ pub struct ChangesOutput {
     pub entries: Vec<Entry>,
 }
 
-// --- The feed, as 3455 writes it ----------------------------------------
+// --- The feed, as `cargo xtask changes` writes it ----------------------
 
 /// `changes.json`, as `cargo xtask changes` writes it (its `Entry` and
 /// kin, `crates/xtask/src/changes.rs`). Fields it gains are skipped; a
