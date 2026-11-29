@@ -186,9 +186,10 @@ impl Answers {
         ron::from_str(text).map_err(|e| format!("{file}: {e}"))
     }
 
-    /// As `answers.ron` writes them.
+    /// As `answers.ron` writes them, its lines ended by `\n` on every
+    /// system.
     pub fn to_ron(&self) -> String {
-        let pretty = ron::ser::PrettyConfig::new();
+        let pretty = shuyi_assets::ron::pretty_config();
         ron::ser::to_string_pretty(self, pretty).unwrap_or_default()
     }
 

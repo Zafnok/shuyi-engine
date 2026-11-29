@@ -126,9 +126,8 @@ impl SaveBundle {
     /// laid out over lines, under `entries`; any other as a string, under
     /// `texts`. The same bundle always gives the same text.
     pub fn to_text(&self) -> String {
-        let config = ron::ser::PrettyConfig::new()
+        let config = shuyi_assets::ron::pretty_config()
             .struct_names(true)
-            .new_line("\n")
             .indentor("    ");
         // Strings, a number, RON values ron checked, and maps of them,
         // always serialize.

@@ -47,6 +47,19 @@ fn entry(recipient: &str) -> Entry {
 }
 
 #[test]
+fn the_ledgers_lines_end_in_lf_on_every_system() {
+    // The ledger is committed (ticket 3575).
+    let ledger = Ledger {
+        about: ABOUT.to_owned(),
+        signer: "ssh-ed25519 AAAA".to_owned(),
+        entries: vec![entry("jane"), entry("joan")],
+    };
+    let text = text(&ledger);
+    assert!(text.lines().count() > 3, "{text}");
+    assert!(!text.contains('\r'), "{text:?}");
+}
+
+#[test]
 fn a_saved_ledger_reads_back_and_verifies_until_it_changes() {
     let (dir, key) = new_key("saved");
     let path = dir.join(FILE);

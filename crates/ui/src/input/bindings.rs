@@ -491,7 +491,7 @@ impl<A: ActionSet> PlayerKeys<A> {
             layouts,
             pad: self.pad.as_ref().map(|pad| pad.table.saved()),
         };
-        let config = ron::ser::PrettyConfig::new()
+        let config = shuyi_assets::ron::pretty_config()
             .struct_names(true)
             .compact_arrays(true);
         // Strings, maps and options always serialise.

@@ -494,7 +494,7 @@ fn check_url(url: &str) -> Result<(), Failed> {
 
 /// The manifest as RON, its lines ended by `\n` on every system.
 fn to_ron(manifest: &Manifest) -> Result<String, Failed> {
-    let pretty = ron::ser::PrettyConfig::default().new_line("\n");
+    let pretty = shuyi_assets::ron::pretty_config();
     let mut text = ron::ser::to_string_pretty(manifest, pretty)
         .map_err(|e| Failed::new(codes::FILE, format!("can't write the manifest: {e}")))?;
     text.push('\n');

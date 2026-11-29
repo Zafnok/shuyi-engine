@@ -1,2 +1,14 @@
 allow-unwrap-in-tests = true
 allow-expect-in-tests = true
+
+# `ron`'s own pretty configs end lines with the system's line end, CRLF on
+# Windows: every RON writer starts from `shuyi_assets::ron::pretty_config`,
+# the one place that builds one (ticket 3575). `PrettyConfig::default` is a
+# trait's method, which `disallowed-methods` can't name: the type's entry
+# refuses it, a struct literal and a `use` of the type.
+disallowed-methods = [
+    { path = "ron::ser::PrettyConfig::new", reason = "ends lines with CRLF on Windows: use `shuyi_assets::ron::pretty_config()` (ticket 3575)" },
+]
+disallowed-types = [
+    { path = "ron::ser::PrettyConfig", reason = "its own configs end lines with CRLF on Windows: use `shuyi_assets::ron::pretty_config()` (ticket 3575)" },
+]

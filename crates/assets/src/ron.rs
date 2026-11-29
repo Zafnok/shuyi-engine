@@ -111,6 +111,29 @@ pub fn parse_ron_seed<'de, S: DeserializeSeed<'de>>(
         .map_err(|e| error(file, &e))
 }
 
+/// RON's pretty form with its lines ended by `\n` on every system: the one
+/// config every RON writer of the engine starts from, and of a game
+/// should (ticket 3575). `ron`'s own `PrettyConfig::new()` ends lines
+/// with the system's line end, so a file written on Windows would have
+/// CRLF; clippy refuses it everywhere but here (`clippy.toml`).
+///
+/// A writer adds its own settings to it:
+///
+/// ```
+/// let config = shuyi_assets::ron::pretty_config().struct_names(true);
+/// let text = ron::ser::to_string_pretty(&(1, 2), config).unwrap_or_default();
+/// assert!(!text.contains('\r'));
+/// ```
+#[must_use]
+#[expect(
+    clippy::disallowed_methods,
+    clippy::disallowed_types,
+    reason = "the one place that builds it, LF-pinned (ticket 3575)"
+)]
+pub fn pretty_config() -> ::ron::ser::PrettyConfig {
+    ::ron::ser::PrettyConfig::new().new_line("\n")
+}
+
 /// `e` as an error of `file`.
 pub(crate) fn error(file: &str, e: &::ron::error::SpannedError) -> ContentError {
     // `span.end` is the offending token; `span.start` can be the
@@ -160,6 +183,16 @@ mod tests {
             .err()
             .unwrap_or_else(|| ContentError::new("", "expected an error"));
         assert_eq!(err.line, Some(2));
+    }
+
+    #[test]
+    fn the_pretty_config_ends_lines_with_lf_on_every_system() {
+        let mut m = BTreeMap::new();
+        m.insert("a", vec![1, 2]);
+        m.insert("b", vec![3]);
+        let text = ::ron::ser::to_string_pretty(&m, pretty_config()).unwrap_or_default();
+        assert!(text.contains('\n'), "laid out over lines: {text:?}");
+        assert!(!text.contains('\r'), "no CR: {text:?}");
     }
 
     #[test]

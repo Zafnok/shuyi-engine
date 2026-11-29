@@ -692,9 +692,7 @@ pub fn atlas_ron(
 ) -> Result<String, String> {
     // LF on every OS, so regenerating never churns line endings.
     // A glyph's ink columns on one line each (`'W': (0, 6),`).
-    let config = ron::ser::PrettyConfig::default()
-        .new_line("\n")
-        .compact_arrays(true);
+    let config = shuyi_assets::ron::pretty_config().compact_arrays(true);
     let body = AtlasRonBody {
         cell_w: def.cell_w,
         cell_h: def.cell_h,

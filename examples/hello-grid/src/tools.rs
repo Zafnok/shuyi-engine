@@ -723,10 +723,8 @@ pub fn balance() -> Result<Balance, String> {
 
 /// `balance` as `balance.ron` holds it: its comment, then its RON.
 pub fn balance_text(balance: &Balance) -> Result<String, String> {
-    // The same file on every machine: RON's own new line is the system's.
-    let config = ron::ser::PrettyConfig::new()
-        .indentor("    ")
-        .new_line("\n");
+    // The same file on every machine: its lines end in `\n`.
+    let config = shuyi_assets::ron::pretty_config().indentor("    ");
     let ron = ron::ser::to_string_pretty(balance, config).map_err(|e| e.to_string())?;
     Ok(format!("{BALANCE_HEADER}{ron}\n"))
 }
