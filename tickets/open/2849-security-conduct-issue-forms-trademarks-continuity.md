@@ -120,9 +120,9 @@ exact page and checks the result read-only with `gh api`:
     check it against the list above and add only what is missing; if
     not, write it as above, and 2005 changes its *Supported versions*
     line to "the latest 0.x release" at the release.
-  - **Either order with 2020:** if 2020 is done, link
+  - **Either order with 3552:** if 3552 is done, link
     `docs/formats.md`, *Untrusted files*, from *What counts*; if not,
-    2020 adds the link when it lands.
+    3552 adds the link when it lands.
 - **`CODE_OF_CONDUCT.md`**: the Contributor Covenant, the newest
   version on its site on the day (2.1 or later). It is licensed
   CC BY 4.0, so keep its attribution section. Its enforcement contact
@@ -155,8 +155,12 @@ exact page and checks the result read-only with `gh api`:
   - "made with Shuyi Engine" and "for Shuyi Engine" are welcome;
   - a fork, a product, a course or a tutorial may not present itself as
     official or endorsed;
-  - there is no logo yet, so there are no logo terms (no `*logo*` file
-    exists under `site/`);
+  - **Either order with 2874:** if 2874 is done, the logo's terms: the
+    logo in `brand/` may be shown unchanged to say a game or a tool is
+    made with or for Shuyi Engine; it may not be altered, used as
+    another product's logo, or used to suggest the project endorses
+    something. If not, write that there is no logo yet, so there are no
+    logo terms, and 2874 adds them here when it draws the logo;
   - the rule for crate and module names.
   - **Either order with 2526:** if 2526 is done, state its naming rule
     from `docs/decisions.md` and link the README's "Naming your crate"
@@ -201,7 +205,7 @@ exact page and checks the result read-only with `gh api`:
    private vulnerability reporting, the ruleset, the secrets and
    environments). Correct anything that changed.
 3. Write `SECURITY.md` (the two either-order clauses with 2005 and
-   2020).
+   3552).
 4. Write `CODE_OF_CONDUCT.md` from the Contributor Covenant's text, with
    Nick's contact.
 5. Write the three issue forms, `config.yml` and the PR template.
@@ -225,7 +229,7 @@ exact page and checks the result read-only with `gh api`:
       PR contains only the parts they allow.
 - [ ] `SECURITY.md` names the supported versions, the private channel,
       best effort with no number, and what counts. It links *Untrusted
-      files* if 2020 is done.
+      files* if 3552 is done.
 - [ ] `CODE_OF_CONDUCT.md` is the Contributor Covenant with its
       attribution and the contact Nick named.
 - [ ] Opening a new issue on GitHub offers the bug, feature and

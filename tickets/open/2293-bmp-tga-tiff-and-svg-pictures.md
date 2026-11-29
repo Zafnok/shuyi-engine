@@ -50,10 +50,11 @@ None.
   by default; the ticket's completion notes give each one's added size
   in a release web `.wasm` (rule 13).
 - Each format has a golden row in `crates/assets/tests/golden/formats.ron`
-  (`image: <format id>`), equal on wasm32 (2116), and a fuzz target.
-  **Either order with 2020:** if 2020 is done, add each format to its
-  fuzz list; if not, nothing to do (2020 fuzzes every registered
-  format).
+  (`image: <format id>`), equal on wasm32 (2116), and is fuzzed.
+  **From 2020 (done):** a format in `Formats::standard()` is in the fuzz
+  registry already; add each format's feature to the `fuzz` feature's
+  list in `crates/assets/Cargo.toml` (the fuzz module's test fails until
+  it is).
 
 **Out (do not do):**
 - HDR and EXR (they need 3227's colour space and a GPU renderer);

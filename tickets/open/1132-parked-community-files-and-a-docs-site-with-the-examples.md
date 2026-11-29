@@ -95,11 +95,11 @@ take it out of *Still open*.
   - the response time: best effort with no number, unless Nick chose one
     in 2016 (`docs/decisions.md`);
   - a link to the threat model for untrusted files (`docs/formats.md`,
-    *Untrusted files*, from 2020). It says that, for a file the engine
+    *Untrusted files*, from 3552). It says that, for a file the engine
     reads, a panic, memory or time without bound, or two different
     results from the same bytes is a security bug to report privately.
-    **Either order with 2020:** if 2020 isn't done, `SECURITY.md` leaves
-    this out, and 2020 adds the link when it lands.
+    **Either order with 3552:** if 3552 isn't done, `SECURITY.md` leaves
+    this out, and 3552 adds the link when it lands.
 - **If 2016 is done:** `CONTRIBUTING.md` and `SECURITY.md` link
   `GOVERNANCE.md`, and
   `GOVERNANCE.md`'s line on security reports gets a link to
@@ -139,7 +139,7 @@ take it out of *Still open*.
       open* no longer lists it.
 - [ ] `SECURITY.md` has the supported versions, the private channel and
       the response time, and the link to *Untrusted files* if
-      2020 is done.
+      3552 is done.
 - [ ] The repository shows the community files in GitHub's community
       profile.
 - [ ] All gates pass.
