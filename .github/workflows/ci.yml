@@ -739,6 +739,8 @@ jobs:
             exit 1
           fi
           grep -qF -- '--from' path.txt
+          # Ticket 3722: the game keeps an engine-changes issue each week.
+          test -f .github/workflows/engine-changes.yml
       # Ticket 3050: the game's workflows (ci.yml, export.yml, release.yml)
       # pass actionlint (MIT; its release, pinned by the tarball's SHA-256,
       # which the release's checksums file lists), and its release plan

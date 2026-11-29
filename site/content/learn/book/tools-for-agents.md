@@ -87,7 +87,9 @@ network, and answers each change past the pin, oldest first: the API's signature
 each `Breaking:` and `Behaviour:` line, and each migration's code before and after, with every place
 your code holds what it renames, by file, line and column. Run it before moving the pin: its answer is
 the plan, and the compiler finds the rest once the pin moves. `--feed <file>` reads a feed saved
-before, with no network.
+before, with no network. A game made by `shuyi new` runs it each Monday in
+`.github/workflows/engine-changes.yml`, with its own `GITHUB_TOKEN`, and keeps one open issue labelled
+`engine-changes` holding the answer, closed once the pin is current; delete the file to turn it off.
 
 A game gives the tools what they need of it in its tool program
 ([chapter 1](@/learn/book/quick-start.md#what-it-is-made-of)). On the short path that is `BasicTools`:

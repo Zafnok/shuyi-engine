@@ -597,6 +597,7 @@ fn every_games_workflows_are_the_same_and_the_engines_export_is_theirs() {
         names,
         [
             ".github/workflows/ci.yml",
+            ".github/workflows/engine-changes.yml",
             EXPORT_WORKFLOW,
             RELEASE_WORKFLOW
         ]

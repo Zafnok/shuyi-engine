@@ -66,7 +66,7 @@ What there was:
 5. **API lines carry no call sites.** The compiler finds those once the
    pin moves; a search for a removed item's name would guess. The answer
    says so once, as a limit.
-6. **A new game watches its own pin** (ticket 3722 builds it).
+6. **A new game watches its own pin** (ticket 3722).
    `templates/shuyi-default/base/.github/workflows/engine-changes.yml`
    runs `cargo shuyi changes` each Monday (06:17 UTC) and on demand, and
    with the game's own `GITHUB_TOKEN` (`issues: write`) keeps one open

@@ -1,0 +1,89 @@
+name: Engine changes
+
+# Once a week, what changed in the engine since this game's pin, the
+# engine's commit or release in Cargo.lock (`cargo shuyi changes`, the
+# engine's ADR-0171): each change past it, and where the game's code holds
+# what a migration renames. While there is something, one open issue
+# labelled `engine-changes` holds it, edited each week; once the pin is
+# current, the issue is closed. An agent or a person moves the pin from it:
+# the answer is the plan.
+#
+# It reads only the engine's public site
+# (https://zafnok.github.io/shuyi-engine/changes/changes.json), and writes
+# the issue with this repository's own token: the engine holds none of
+# yours. Delete this file to turn it off.
+
+on:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  changes:
+    name: engine changes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup show
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - name: Set up Linux
+        run: bash scripts/setup-linux.sh
+      # `--json` says whether it ran and whether the pin is current; the
+      # text is the issue's body. An error (no network, a feed this game's
+      # tools can't read) fails the run and leaves the issue as it was.
+      - name: What changed since the pin
+        id: changes
+        run: |
+          cargo shuyi changes --json > "$RUNNER_TEMP/changes.json" || true
+          if ! jq -e '.error == null' "$RUNNER_TEMP/changes.json" > /dev/null; then
+            cat "$RUNNER_TEMP/changes.json"
+            echo "::error::cargo shuyi changes didn't run"
+            exit 1
+          fi
+          current=$(jq -r '.ok' "$RUNNER_TEMP/changes.json")
+          echo "current=$current" >> "$GITHUB_OUTPUT"
+          if [ "$current" != true ]; then
+            {
+              echo "What changed in the engine since this game's pin, from \`cargo shuyi changes\`"
+              echo "(\`.github/workflows/engine-changes.yml\`, edited each week)."
+              echo
+              cargo shuyi changes || true
+            } > "$RUNNER_TEMP/body.md"
+            # An issue's body holds at most 65 536 characters.
+            if [ "$(wc -c < "$RUNNER_TEMP/body.md")" -gt 60000 ]; then
+              head -c 60000 "$RUNNER_TEMP/body.md" > "$RUNNER_TEMP/cut.md"
+              printf '\n\n…cut here: run `cargo shuyi changes` for the rest.\n' >> "$RUNNER_TEMP/cut.md"
+              mv "$RUNNER_TEMP/cut.md" "$RUNNER_TEMP/body.md"
+            fi
+            cat "$RUNNER_TEMP/body.md"
+          fi
+      - name: Keep the engine-changes issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          CURRENT: ${{ steps.changes.outputs.current }}
+        run: |
+          issue=$(gh issue list --label engine-changes --state open --json number --jq '.[0].number // empty')
+          if [ "$CURRENT" = true ]; then
+            if [ -n "$issue" ]; then
+              gh issue close "$issue" --comment "the engine pin is current"
+            fi
+            exit 0
+          fi
+          gh label create engine-changes --force --color 0e8a16 \
+            --description "What changed in the engine since this game's pin"
+          if [ -n "$issue" ]; then
+            gh issue edit "$issue" --body-file "$RUNNER_TEMP/body.md"
+          else
+            gh issue create --title "Engine changes since this game's pin" \
+              --label engine-changes --body-file "$RUNNER_TEMP/body.md"
+          fi
