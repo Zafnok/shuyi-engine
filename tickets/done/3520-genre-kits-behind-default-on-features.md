@@ -311,8 +311,15 @@ test still holds them equal.
 - `shuyi-platform`: `grid`, `dialogue` and `bots`, on by default (see
   the deviations). `shuyi`: `grid`, `dialogue`, `cinematic` and `bots`,
   forwarding to the crates, in its `default`.
-- `shuyi-app` names `shuyi-ui/dialogue` and `shuyi-platform/dialogue`;
-  `shuyi-cli` names `shuyi-core/bots`.
+- `shuyi-app` has a `dialogue` feature, on by default, over
+  `run_dialogue_preview`, and asks `shuyi-ui` and `shuyi-platform` for
+  `std` alone, so a game with `app` builds only the kits it names;
+  `shuyi`'s `dialogue` forwards to it. Through `default`, the backend had
+  turned every kit back on for every desktop game (CodeRabbit's review of
+  the PR found it): `cargo tree -e features,normal -i shuyi-ui` of
+  `hello-grid` now shows `grid` and `dialogue`, of `snake` `grid`.
+  `shuyi-cli` names `shuyi-core/bots` and keeps the crates' defaults,
+  every kit: a game's tools build has them, never its shipped one.
 - `examples/hello-grid` names `grid`, `dialogue` and `bots`;
   `examples/snake` names `grid`.
 - xtask: the features in `API_CRATES` and the `api` tests' listings;
@@ -321,8 +328,9 @@ test still holds them equal.
   `shuyi-core --features bots` and `shuyi-ui --features
   grid,dialogue,cinematic` for thumbv7em, and `shuyi-platform` with
   `capture,grid,dialogue,bots`; the `modules` gate checks, warnings
-  denied, `shuyi-ui` with no kit and with each off in turn, and
-  `shuyi-core`, `shuyi-platform` and `shuyi` with `std` alone; a gates
+  denied, `shuyi-ui` with no kit and with each off in turn,
+  `shuyi-core`, `shuyi-platform` and `shuyi` with `std` alone, and `shuyi`
+  with `std,app` (the backend without a kit); a gates
   test pins those steps. CI's `no-std` and `modules` jobs and the
   `run-gates` skill match.
 - ADR-0173 amends ADR-0009 §1; ADR-0009's status line and the index
@@ -438,6 +446,19 @@ before: |
   shuyi-platform = { workspace = true, default-features = false, features = ["std"] }
 after: |
   shuyi-platform = { workspace = true, default-features = false, features = ["std", "grid", "dialogue", "bots"] }
+```
+
+Breaking: shuyi-app: `run_dialogue_preview`: behind the new `dialogue` feature, on by default; a crate that names `shuyi-app` with `default-features = false` adds `"dialogue"` to keep it (a game through `shuyi` gets it with `shuyi`'s `dialogue`).
+
+```migration
+since: 0.1.0
+what: run_dialogue_preview is behind shuyi-app's dialogue feature, on by default; shuyi's dialogue feature turns it on.
+old: shuyi-app = { default-features = false }
+new: shuyi-app = { default-features = false, features = ["dialogue"] }
+before: |
+  shuyi-app = { workspace = true, default-features = false }
+after: |
+  shuyi-app = { workspace = true, default-features = false, features = ["dialogue"] }
 ```
 
 Breaking: shuyi: `ui::grid`, `ui::dialogue`, `ui::cinematic`, `core::bots`, `core::threat`, `prelude::grid`, the bots in `prelude::test` and `core::prelude`, and the dialogue preview: behind the new `grid`, `dialogue`, `cinematic` and `bots` features, in `default`; a game that keeps `shuyi`'s defaults changes nothing, and one with `default-features = false` names the kits it uses.

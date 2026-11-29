@@ -1332,6 +1332,7 @@ jobs:
           cargo check -p shuyi-core --no-default-features --features std --locked
           cargo check -p shuyi-platform --no-default-features --features std --locked
           cargo check -p shuyi --no-default-features --features std --locked
+          cargo check -p shuyi --no-default-features --features std,app --locked
       - name: The default engine, each module alone, and every module together
         run: |
           cargo build -p shuyi --locked

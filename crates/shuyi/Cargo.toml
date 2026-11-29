@@ -59,7 +59,7 @@ grid = ["shuyi-ui/grid", "shuyi-platform/grid"]
 # `dialogue`: a `.dlg` scene played one text box at a time (`ui::dialogue`)
 # and the writer's dialogue preview (`BasicGame::preview_start`,
 # `run_dialogue_preview`).
-dialogue = ["shuyi-ui/dialogue", "shuyi-platform/dialogue"]
+dialogue = ["shuyi-ui/dialogue", "shuyi-platform/dialogue", "shuyi-app?/dialogue"]
 # `cinematic`: a timeline of shots drawn from the time alone
 # (`ui::cinematic`) and the debug screens' scene camera.
 cinematic = ["shuyi-ui/cinematic"]

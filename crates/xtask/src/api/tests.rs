@@ -1857,7 +1857,13 @@ const CONFIGURATIONS: &[(&str, &[&str])] = &[
     ),
     (
         "shuyi-app",
-        &["link", "capture", "sound-probe", "system-languages"],
+        &[
+            "link",
+            "capture",
+            "sound-probe",
+            "system-languages",
+            "dialogue",
+        ],
     ),
     ("shuyi-cli", &["toy", "jis", "corners"]),
     (

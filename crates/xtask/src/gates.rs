@@ -416,8 +416,9 @@ pub const GATES: &[Gate] = &[
         "cargo xtask check-no-std",
         "CARGO_BUILD_WARNINGS=deny cargo test -p shuyi-core -p shuyi-ui -p shuyi-platform -p shuyi-sound --no-default-features --locked --no-fail-fast",
     ]),
-    // The default engine without its kits, and `shuyi-ui` with each kit off
-    // in turn (ADR-0173): a part of one that another part names fails here.
+    // The default engine without its kits, the macroquad backend's too, and
+    // `shuyi-ui` with each kit off in turn (ADR-0173): a part of one that
+    // another part names fails here.
     gate("modules", "modules", CODE).steps(&[
         "cargo xtask check-modules",
         "CARGO_BUILD_WARNINGS=deny cargo check -p shuyi-ui --no-default-features --features std --locked",
@@ -427,6 +428,7 @@ pub const GATES: &[Gate] = &[
         "CARGO_BUILD_WARNINGS=deny cargo check -p shuyi-core --no-default-features --features std --locked",
         "CARGO_BUILD_WARNINGS=deny cargo check -p shuyi-platform --no-default-features --features std --locked",
         "CARGO_BUILD_WARNINGS=deny cargo check -p shuyi --no-default-features --features std --locked",
+        "CARGO_BUILD_WARNINGS=deny cargo check -p shuyi --no-default-features --features std,app --locked",
         "cargo build -p shuyi --locked",
         "cargo test -p shuyi --all-features --locked",
     ]),
@@ -1270,6 +1272,7 @@ mod tests {
             ("shuyi-core", "std"),
             ("shuyi-platform", "std"),
             ("shuyi", "std"),
+            ("shuyi", "std,app"),
         ];
         for (krate, features) in checks {
             let step = format!(

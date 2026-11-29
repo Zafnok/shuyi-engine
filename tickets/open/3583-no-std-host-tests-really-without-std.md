@@ -48,6 +48,13 @@ None.
 - The gate's host test runs each crate on its own, so no package's
   dev-dependencies turn `std` on for another: one `cargo test -p <crate>
   --no-default-features` per crate, in the gate and in CI's job.
+- `shuyi-ui`'s own run still builds `shuyi-assets` and `shuyi-core` with
+  `std`: its dev-dependency on `shuyi-assets` names `png` and
+  `parse-count`, and both turn on `shuyi-assets/std`, which turns on
+  `shuyi-core/std`. That run tests `shuyi-ui`'s own code without `std`;
+  `shuyi-core`'s run, whose dev-dependency on `shuyi-assets` names no
+  feature that needs `std`, tests the core without it. The gate's comment
+  and the `run-gates` skill say so.
 - `shuyi-platform`'s own run: its dev-dependency names `link`, which
   needs `std`, so its run has `std` whatever the flags say. Either it
   stays as it is and the gate says so in its comment, or the `link`
@@ -90,6 +97,7 @@ None.
 - [ ] The same for `shuyi-core` and `shuyi-sound`.
 - [ ] The gate and CI's job run each crate's tests in a run of its own.
 - [ ] `cargo tree -p shuyi-ui --no-default-features -e features,normal,dev -i shuyi-ui` shows no `std` feature of `shuyi-ui`.
+- [ ] `cargo tree -p shuyi-core --no-default-features -e features,normal,dev -i shuyi-core` shows no `std` feature of `shuyi-core`.
 - [ ] The gates test passes with the new lines.
 - [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
 - [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).

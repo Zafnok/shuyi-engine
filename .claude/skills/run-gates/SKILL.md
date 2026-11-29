@@ -301,6 +301,7 @@ CARGO_BUILD_WARNINGS=deny cargo check -p shuyi-ui --no-default-features --featur
 CARGO_BUILD_WARNINGS=deny cargo check -p shuyi-core --no-default-features --features std --locked
 CARGO_BUILD_WARNINGS=deny cargo check -p shuyi-platform --no-default-features --features std --locked
 CARGO_BUILD_WARNINGS=deny cargo check -p shuyi --no-default-features --features std --locked
+CARGO_BUILD_WARNINGS=deny cargo check -p shuyi --no-default-features --features std,app --locked
 cargo build -p shuyi --locked
 cargo test -p shuyi --all-features --locked
 ```

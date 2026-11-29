@@ -168,7 +168,13 @@ pub const API_CRATES: &[ApiCrate] = &[
     // which is what the semver check's own choice comes to without it.
     ApiCrate {
         name: "shuyi-app",
-        features: Features::Only(&["link", "capture", "sound-probe", "system-languages"]),
+        features: Features::Only(&[
+            "link",
+            "capture",
+            "sound-probe",
+            "system-languages",
+            "dialogue",
+        ]),
     },
     ApiCrate {
         name: "shuyi-cli",
