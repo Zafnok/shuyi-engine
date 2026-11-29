@@ -161,8 +161,7 @@ pub fn workflow(text: &str) -> Vec<String> {
     let jobs = yaml
         .get("jobs")
         .and_then(serde_norway::Value::as_mapping)
-        .map(|jobs| jobs.iter().collect::<Vec<_>>())
-        .unwrap_or_default();
+        .map_or_default(|jobs| jobs.iter().collect::<Vec<_>>());
     let writers: Vec<&str> = jobs
         .iter()
         .filter(|(_, job)| {

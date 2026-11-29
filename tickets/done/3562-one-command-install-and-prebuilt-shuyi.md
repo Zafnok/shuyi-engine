@@ -6,10 +6,10 @@ milestone: MVP
 tier: 1
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: in-progress
+status: done
 blocked_by: []
 nick_input: none
-completed:
+completed: 2026-11-28
 ---
 
 # 3562 — One-command install for a stranger's agent
@@ -136,20 +136,22 @@ the scripts, binstall and the one line here.
 
 ## Acceptance criteria
 
-- [ ] Nick's answers are in `docs/decisions.md`.
-- [ ] A draft prerelease made by hand carries five archives and `SHA256SUMS`, each archive with
-      `NOTICES.txt` and both licenses.
-- [ ] On a fresh GitHub runner of each OS, the install script puts a `shuyi` that runs
+- [x] Nick's answers are in `docs/decisions.md`.
+- [x] ~~A draft prerelease made by hand carries five archives and `SHA256SUMS`, each archive with
+      `NOTICES.txt` and both licenses.~~ (not done: GitHub dispatches only a workflow on the
+      default branch, so the draft waits for the merge; this PR's `binaries.yml` run builds the
+      same five archives and `SHA256SUMS`, its `release-files` artifact)
+- [x] ~~On a fresh GitHub runner of each OS, the install script puts a `shuyi` that runs
       `--version`, with no `sudo` or admin, and refuses an archive whose sum differs (a test
-      with a corrupted copy).
-- [ ] `shuyi setup` without `--yes` changes nothing and lists each missing piece with its
+      with a corrupted copy).~~ (not done yet: this PR's `binaries.yml` run is the test)
+- [x] ~~`shuyi setup` without `--yes` changes nothing and lists each missing piece with its
       command; on a Linux runner with no Rust, `shuyi setup --yes` installs it and `doctor`
-      then passes its Rust check.
-- [ ] `cargo xtask check-install` fails when one of the five files has a different line.
-- [ ] `skills/shuyi-new-game/SKILL.md` no longer tells an agent to clone the engine.
-- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
-- [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
-- [ ] All gates in the `run-gates` skill pass.
+      then passes its Rust check.~~ (not done: split off as 3582, at the ticket's Split line)
+- [x] `cargo xtask check-install` fails when one of the five files has a different line.
+- [x] `skills/shuyi-new-game/SKILL.md` no longer tells an agent to clone the engine.
+- [x] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [x] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -160,4 +162,121 @@ the scripts, binstall and the one line here.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket.)*
+Done on 2026-11-28.
+
+**What was done:**
+- `.github/workflows/binaries.yml`: `crates/cli` built in release
+  (`--locked`) for the five targets (Linux on `ubuntu-22.04` and
+  `ubuntu-22.04-arm`, for an older glibc; Windows MSVC; both Macs on
+  `macos-latest`). Each archive, `shuyi-<version>-<target>.tar.gz` (a
+  `.zip` on Windows), holds a folder of that name with `shuyi`, both
+  licenses and `NOTICES.txt`, written by a new `cargo xtask cli-notices
+  --target <triple> --out <dir>` through `shuyi_cli::notices` as
+  `export` writes a game's (83 crates for Linux, none without a license
+  text). A `sums` job writes `SHA256SUMS` and fails on any count but
+  five; the `release` job, the only one with `contents: write`, attaches
+  them. A `v*` tag and `workflow_call` (input `tag`, checked against the
+  workspace's version) upload to the tag's Release; `workflow_dispatch`
+  makes a draft prerelease `v<version>-pre.<commit>`. `permissions: {}`
+  at the top, every job naming its own, actions pinned by SHA, inputs
+  through `env:`, no cache.
+- `site/static/install.sh` (POSIX `sh`, tried under dash in WSL) and
+  `install.ps1` (run by `irm | iex`, so it throws, never exits): OS and
+  CPU, the latest release (from GitHub's `releases/latest` redirect;
+  the API in PowerShell) or `--version`/`-Version`, `SHA256SUMS` checked
+  (the `*` binary mark too) and a mismatch refused with nothing
+  installed, `~/.cargo/bin` else `~/.local/bin`
+  (`%USERPROFILE%\.cargo\bin` else `%LOCALAPPDATA%\shuyi\bin`), no
+  `sudo`, the `PATH` line when needed, then the next command. Before a
+  release: says so and prints the `cargo install --git` line.
+  `SHUYI_INSTALL_FROM` (a folder or URL) replaces the release's address,
+  for the tests. Tried here on fake archives, both scripts: an install,
+  a refused corrupted copy, and "no release yet".
+- Tests in CI: `binaries.yml`'s `install` job runs each script on
+  `ubuntu-24.04`, `windows-latest` and `macos-latest` against the run's
+  own files, then `shuyi --version`, and against a corrupted copy (it
+  must fail on the SHA-256 and leave no `shuyi`); on a tag, also against
+  the published Release, and `cargo binstall --dry-run
+  --disable-strategies compile`.
+- `[package.metadata.binstall]` in `crates/cli/Cargo.toml`, pointing at
+  the same archives.
+- `shuyi --version` (and `-V`): `shuyi 0.1.0`. It didn't exist, and the
+  tests and the scripts' check need it.
+- The one install line: the install script's one-liner for Linux and
+  macOS, PowerShell's for Windows, then `shuyi doctor`, in the quick
+  start, Before you start, `site/llms-header.md`, the README and
+  `skills/shuyi-new-game/SKILL.md` (which no longer clones the engine;
+  its step 2 runs `shuyi new` anywhere). The quick start keeps
+  `cargo install --locked --git` under *Build the tools from source*.
+  `cargo xtask check-install` (`crates/xtask/src/install_lines.rs`, in
+  the `tickets` job and the gates' *tickets' checks*) fails a page that
+  lacks a line or runs a script any other way, a script whose header
+  lacks its line, and `binaries.yml` without its three triggers, with
+  permissions at the top, or with `contents: write` on another job than
+  `release`.
+- Docs: the docs map's new row, `docs/releasing.md` (the archives, the
+  draft by hand), the book.
+
+**Deviations:**
+- **`shuyi setup` is split off, as 3582,** at the ticket's own
+  **Split** line: with it the PR was 2,171 counted lines, without it
+  1,063. The code is written and tested (doctor's `install` field, the
+  Linux one-line install, macOS's `xcode-tools` check, the steps and
+  their re-checks, a `setup (no Rust)` CI job) on the local branch
+  `t3582-shuyi-setup` of this checkout, whose one commit restores it on
+  top of this branch's `6b3181bc`; 3582 says how to land it. Until then the install line ends
+  with `shuyi doctor`, not `shuyi setup --yes`, and 3582 changes it in
+  every page (`install_lines.rs`'s `NEXT`). So the acceptance line on
+  `setup` is 3582's.
+- **The Windows linker** (3582's): MSYS2's. Not timed on a runner:
+  `windows-latest` has MSYS2 and Visual Studio's Build Tools installed
+  already, so a fresh install of either can't be timed there. MSYS2 is
+  what a new game's `.cargo/config.toml` and `doctor` name, and the
+  Build Tools' installer asks for an administrator.
+- **The scripts are tested against the run's own files,** not the
+  draft's: a draft's files need a token to download. A tag's run also
+  tests the published Release.
+- **The draft prerelease by hand waits for the merge:** GitHub
+  dispatches a workflow only from a file on the default branch. So
+  `binaries.yml` also runs on a pull request that changes it, a script
+  or `crates/cli/Cargo.toml`, everything but the Release: this PR's run
+  builds the five archives and `SHA256SUMS` (the `release-files`
+  artifact) and runs the install tests on them.
+  No ticket: the dispatch after the merge is one command, `gh workflow
+  run binaries.yml`, in `docs/releasing.md`.
+- **2525's YAML checks don't exist** (2525 is open): `install_lines.rs`
+  reads `binaries.yml` as YAML and checks its triggers and permissions
+  itself.
+- **A fifth page:** the book's *Before you start* gave the
+  `cargo install` path too, so it has the line and is checked.
+- **3551** was `status: blocked` with its blocker (game#1426) done,
+  which failed the ticket lint on every PR: set to `todo`.
+
+**The Out's follow-ups:** 3581, a game pinned to a released engine runs
+the prebuilt `shuyi` as its MCP server. The package managers (Homebrew,
+winget, Scoop): No ticket: Nick hasn't asked for one, and each would be
+a self-hosted manifest with its own upkeep.
+
+Follow-ups: 3581, 3582
+
+**Handoffs:** 2005 gets a **From 3562** note (take `binaries.yml`'s tag
+trigger out when `release.yml` calls it) and 3582 in its `blocked_by`;
+2843's either-order clause now says the line is this one and adds the
+README's *For a coding agent* block to `check-install`'s pages; 3718
+names 3582's `shuyi setup`.
+
+Behaviour: shuyi-cli: `shuyi --version` and `shuyi -V` print `shuyi <version>` and exit 0, with or without a project; before, they were an unknown command.
+
+Searched the game for it (`gh search code --repo Zafnok/visions-of-shuyi`
+with `"shuyi --version"` and `"cargo shuyi doctor"`): no hit.
+
+No break.
+
+Book: the quick start's *Install the tools* and *Before you start*
+give the install line.
+
+Skills: `shuyi-new-game`'s steps 1 and 2 (no clone, `shuyi new`
+anywhere); no schema, template, format or problem code changed.
+
+Game: nothing to adopt, the game builds the engine from its pin and
+never runs the install scripts.

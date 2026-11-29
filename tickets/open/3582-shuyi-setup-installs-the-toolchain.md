@@ -24,17 +24,19 @@ install line ends with `shuyi doctor`, which says how to install each
 missing piece in prose, and the agent works out the commands from it.
 The blind race (3432) counts those minutes (`minutes_to_engine`).
 
-**From 3562 (done):** the code is written and tested, on the branch
-`t3582-shuyi-setup` (pushed with 3562's PR). Its last commit restores
-it on top of 3562's branch, so after 3562 merges:
+**From 3562 (done):** the code is written and tested, on the local
+branch `t3582-shuyi-setup` of Nick's checkout (not pushed: the pre-push
+hook's ticket lint refuses a `t3582-` branch before 3582 is done). Its
+one commit of its own restores it on top of 3562's commit `6b3181bc`,
+so after 3562 merges:
 
 ```bash
 git fetch origin
-git switch -c t3582-shuyi-setup origin/t3582-shuyi-setup
-git rebase --onto origin/main t3562-one-command-install
+git rebase --onto origin/main 6b3181bc t3582-shuyi-setup
 ```
 
-replays only that commit. What it holds:
+replays only that commit. Without the branch, `git diff 6b3181bc
+27145482` is the same change. What it holds:
 
 - `crates/cli/src/contract/doctor/install.rs`: each failed check that
   isn't optional gets an `install` field on `doctor`'s `Check`, the one
