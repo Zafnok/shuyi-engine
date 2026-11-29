@@ -55,8 +55,9 @@ try {
             Write-Host "--- $what (exit $code)"
             Write-Host $said
             if ($code -eq 0) { $failures += "$what installed through a redirect to plain HTTP" }
-            # A child's error may be wrapped at its window's width: joined.
-            elseif (($said -replace '\r?\n', '') -notmatch "/$([regex]::Escape($case.File))\S* was sent on to http://.*not over HTTPS") {
+            # A child's error is wrapped at its window's width, 7's with a
+            # `|` before each line: read with no space and no `|` at all.
+            elseif (($said -replace '[\s|]', '') -notmatch "/$([regex]::Escape($case.File))\S*?wassentontohttp://.*?notoverHTTPS") {
                 $failures += "$what failed, but not on $($case.File)'s redirect to plain HTTP"
             }
             if (Test-Path contacted) {
