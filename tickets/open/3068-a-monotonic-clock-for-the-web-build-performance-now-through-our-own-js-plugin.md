@@ -98,6 +98,18 @@ None.
   are the loader's). The game's web build gets `clock.js` from
   `shuyi web` at its next pin bump, with no code change. No `Breaking:`
   line (ADR-0038 §6).
+- **From 3576 (done):** the root `clippy.toml` refuses
+  `miniquad::date::now` and `macroquad::time::get_time`. Two frame
+  clocks still read the page's `Date.now()` under an
+  `#[allow(clippy::disallowed_methods)]` naming this ticket:
+  `pacing::seconds()`'s web branch, and `seconds()` in
+  `crates/app/examples/sound_probe.rs` (an example can't reach the
+  crate-private `pacing`). Both move to `performance.now()` and drop
+  their allow. The three wall-time stamps keep theirs: `now_ms` in
+  `crates/app/src/crash.rs`, `unix_ms` in
+  `crates/app/src/sessions/web.rs`, and the probe's `wall_seconds()`
+  (a step's `"wall"`, which `capture.py` sets against `time.time()`)
+  want the system's time.
 - **Either order with 3346:** if 3346 is done, `clock.js` gets a row in
   `crates/app/WORKAROUNDS.md`'s plugin table (`cargo xtask check-pins`
   fails without one), and it passes strings and bytes at a pointer and
@@ -105,9 +117,10 @@ None.
   (3346 lists the plugins that exist then).
 
 **Out (do not do):**
-- **The audio's random seed** (`miniquad::date::now().to_bits()`,
-  `crates/app/src/backend.rs`): it should differ each launch, which the
-  system's time does. It stays (3067 keeps it too).
+- **The wall-time stamps** (Scope's *From 3576*): `crash.rs`'s
+  `now_ms`, `sessions/web.rs`'s `unix_ms` and the probe's
+  `wall_seconds()` keep the system's time. (The audio seed that read it
+  once is gone since 2345.)
 - macroquad's own `get_time()` and `miniquad::date::now()`: the engine
   stops reading them for frame time (3067), and the bundle stays as it
   is vendored.
@@ -141,8 +154,11 @@ them into a row.
 
 ## Acceptance criteria
 
-- [ ] `grep -rn "date::now" crates/app/src` finds only the audio seed
-      (`backend.rs`, `.to_bits()`).
+- [ ] `grep -rn "date::now" crates/app` finds only the three wall-time
+      stamps (`crash.rs`'s `now_ms`, `sessions/web.rs`'s `unix_ms`, the
+      probe's `wall_seconds()`), and
+      the wasm32 clippy gate passes with no other
+      `clippy::disallowed_methods` allow.
 - [ ] `clock.js` provides exactly the `shuyi_clock_*` functions
       `pacing/web.rs` declares, with the same version, and `index.html`
       loads it between `mq_js_bundle.js` and the game (tests in
