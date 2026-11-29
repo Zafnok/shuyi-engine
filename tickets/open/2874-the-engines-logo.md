@@ -23,7 +23,7 @@ nothing under `site/` or anywhere else is one, and 2849 writes
 `TRADEMARKS.md` saying so.
 
 This ticket makes the logo and the pictures the card is painted from.
-3276 builds the card itself and waits for this one.
+3279 builds the card itself and waits for this one.
 
 The name decision (`docs/decisions.md`, *2026-10-14*, the name) holds:
 the name is "Shuyi Engine", it is not registered, and "made with Shuyi
@@ -88,7 +88,7 @@ about the logo is his to decide; the drawing is the agent's work.
 
 **Out (do not do):**
 - The card in the engine: painting it, when it shows, turning it off
-  (3276).
+  (3279).
 - The card in the game (`game#1430`).
 - A sound or a jingle with the card, or an animated logo: still pictures
   only.
