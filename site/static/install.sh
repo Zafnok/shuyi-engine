@@ -158,7 +158,8 @@ case ":$PATH:" in
     # default); for bash, .bashrc (a terminal that isn't a login shell)
     # and the login shell's file, the first of .bash_profile, .bash_login
     # and .profile that is there, as bash reads them (making a new one
-    # would hide .profile); else .profile.
+    # would hide .profile); else .profile. scripts/install-path-test.sh
+    # holds it.
     case "${SHELL:-}" in
       */zsh) files="~/.zshrc" ;;
       */bash)

@@ -282,6 +282,11 @@ jobs:
             echo "::error::install.sh left a shuyi from the corrupted archive"
             exit 1
           fi
+      # The PATH line names the startup files each shell reads: bash's
+      # login file the first of .bash_profile, .bash_login and .profile.
+      - name: The POSIX script's PATH line follows the shell
+        if: runner.os != 'Windows'
+        run: bash scripts/install-path-test.sh "$GITHUB_WORKSPACE/site/static/install.sh" "$RUNNER_TEMP/release" "$VERSION"
       - name: The POSIX script refuses a plain HTTP source
         if: runner.os != 'Windows'
         run: |
