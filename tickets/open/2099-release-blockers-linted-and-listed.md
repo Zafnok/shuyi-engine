@@ -2,7 +2,7 @@
 id: "2099"
 title: "The ticket lint fails an open MVP ticket the first release doesn't wait for, and the roadmap lists what is left before the release"
 type: infra
-milestone: After MVP
+milestone: MVP
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
 status: todo
@@ -56,8 +56,20 @@ where Nick reads the plan and where a session choosing a ticket looks
 first.
 
 **Worth doing only before the release.** After the release, with 2005 in
-`done/`, both checks have nothing to check. The milestone is After MVP
-because the release doesn't need it, not because it should wait.
+`done/`, both checks have nothing to check.
+
+**MVP since 2026-11-28.** The retro of PRs #489–#680 found the second
+error's case live: 2847, which 2005 waits for, waited for decision 3529,
+which was After MVP and outside 2005's list. That retro's ticket-only PR
+moved 3529 to MVP and into 2005 by hand. The 2005 list then grew from
+65 to 82 ids in the window, 13 of them in one PR (#678), so a list
+nobody has to write by hand is worth having before the release, and
+2005 waits for this ticket.
+
+**Not a rule for ticket order.** Nick picks the tickets himself and runs
+release blockers beside other tracks on purpose (`docs/decisions.md`,
+2026-11-28). The list says what is left; it doesn't tell a session to
+pick from it first.
 
 ## Nick input
 
@@ -100,8 +112,9 @@ and leaves this walk as it is).
 **Out (do not do):**
 - The `(done)` marks and the order of phase 2's table: they stay
   hand-written here; 3514 generates the marks after this ticket.
-- Whether work after the MVP waits for the release: a question for Nick
-  (the retro's question 2), asked with `ask-nick` by whoever takes it up.
+- Whether work after the MVP waits for the release: Nick answered on
+  2026-11-28 that it doesn't (`docs/decisions.md`). No skill or doc this
+  ticket edits ranks the list's tickets above others.
 - Checking the game's tickets that 2005's blockers name.
 - Any other release than 2005.
 - Changing any ticket's milestone or 2005's `blocked_by`: the retro's
@@ -114,9 +127,9 @@ and leaves this walk as it is).
 one after the other without the second being brought up to date leave
 `main`'s list one change behind, and the lint then fails every PR until
 one runs `cargo xtask roadmap`. That is a one-command fix any PR may
-carry, since the command changes only the block. Once Nick's click in
-2005 ("Require branches to be up to date before merging") is on, it
-can't happen. The error says so in one clause.
+carry, since the command changes only the block. `main` requires no
+up-to-date branch (`docs/decisions.md`, 2026-11-28), so it can happen at
+any time. The error names the command.
 
 **Either order with 3513:** if 3513 is done, use its
 `crates/xtask/src/generated.rs` (the read, compare and rewrite of a block
@@ -166,11 +179,8 @@ marker-block splice onto `generated.rs`. If not, nothing to do (they use
    - `docs/README.md`: the row *The order tickets are done in* says the
      list *Left before the release* is written by `cargo xtask roadmap`
      and checked by the ticket lint;
-   - `tickets/README.md`, *Picking the next ticket*: a ready ticket of
-     that list is the first to look at;
-   - the `work-ticket` skill, §1: read that list first, and say in the
-     one sentence about the pick why it isn't one of its ready rows
-     when it isn't;
+   - `tickets/README.md`, *Picking the next ticket*: where the list is,
+     as one place to see what the release still needs (not an order);
    - the `write-ticket` skill, *Check the dependency chain*: an MVP
      ticket goes in 2005's `blocked_by`, and the lint fails it
      otherwise;

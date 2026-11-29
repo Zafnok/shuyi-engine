@@ -2,7 +2,7 @@
 id: "3529"
 title: "Nick decides the project's legal stance: the EU Cyber Resilience Act, agent-written code, the starter code's license, the community files now, a trademark and the DCO"
 type: decision
-milestone: After MVP
+milestone: MVP
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
 status: todo
@@ -14,6 +14,11 @@ completed:
 # 3529 — Nick decides the project's legal stance
 
 ## Context
+
+**MVP since 2026-11-28.** 2847 (agent-written code's provenance policy),
+which 2005 waits for, waits for this decision. So the first release
+waits for it too, and 2005 names it (the retro of PRs #489–#680, which
+2099's check would have caught).
 
 A blind-spot audit of the engine (2026-11-23) found the legal basics
 strong:

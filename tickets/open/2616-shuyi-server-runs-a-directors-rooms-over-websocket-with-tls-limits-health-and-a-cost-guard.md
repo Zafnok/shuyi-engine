@@ -6,7 +6,7 @@ milestone: "Engine: networking"
 model: opus-5.5 / gpt-6.1-sol
 effort: xhigh
 status: todo
-blocked_by: ["2615"]
+blocked_by: ["2615", "2623"]
 nick_input: setup
 completed:
 ---
@@ -37,6 +37,14 @@ completed:
 - **The exposure:** the server is reached by a raw IP, so its own limits
   on connections, addresses and messages are the defence (2618's caveat
   (i)).
+- **2623 (needed first)** bounds what a room sends a peer: at most one
+  catch-up (a whole round's log) per `HASH_EVERY` steps and `CATCH_UPS`
+  a round, after which the room lets the peer go through
+  `Outbox::drop`. Before it, one `Resync` a step cost the server a
+  round's history a step. This server closes those peers as it closes
+  the outbox's other `drop` peers, and `/stats` shows them in
+  `DirectorStats::refused.desynced` with the rest of `DirectorStats`:
+  nothing else to do here.
 - What exists, checked on 2026-11-25: no tokio, tungstenite or rustls
   in `Cargo.lock`; `deny.toml` allows MIT, Apache-2.0, ISC, BSD and the
   rest (ring is Apache-2.0 AND ISC; rustls and tokio-rustls are
@@ -131,9 +139,21 @@ binary (2789's `trails-server`); the library parses no command line.
   - `max_conns` 200; `per_ip` 4; `max_msg_bytes` 512;
   - the director's settings (2615's `DirectorConfig`: `rooms_max` 10,
     `rooms_warm` 1, messages a second, and the rest), passed through;
-  - `behind_proxy: bool` (default false): when true, `per_ip` counts the
-    first address in `CF-Connecting-IP` or `X-Forwarded-For` instead of
-    the socket's, which is the tunnel's own;
+  - `behind_proxy: Option<Proxy>` (default `None`), where `Proxy` names
+    the proxy's own addresses (`from: Vec<IpAddr>`, the tunnel's
+    `cloudflared` on `127.0.0.1` or `::1` by default) and its header
+    (`header: ProxyHeader`, `CfConnectingIp` or `XForwardedFor`). A
+    client writes any header it likes, and the first address of
+    `X-Forwarded-For` is the one a client wrote, so it is never read.
+    When the socket's peer is one of `from`, `per_ip` counts
+    `CF-Connecting-IP`'s one address, or the right-most address of
+    `X-Forwarded-For` (the one the configured proxy appended); a
+    request from any other peer, or one without the header or whose
+    address doesn't parse, counts the socket's address and its headers
+    are ignored;
+  - the crate's docs and `ServerConfig::behind_proxy`'s say that behind
+    a proxy without this every visitor has the proxy's one address, so
+    `per_ip` 4 would let four players in all;
   - addresses are kept in memory only, for the count, and never logged
     or written.
 - **The cost guard:**
@@ -203,7 +223,8 @@ with the `write-ticket` skill, blocked by this one, and add it to the
    `/stats` or `404`.
 3. Connection tasks, their channels, the `Transport` over them, and the
    director task with the tick loop.
-4. Limits: `max_conns`, `per_ip` (with `behind_proxy`), message size,
+4. Limits: `max_conns`, `per_ip` (with `behind_proxy` and its trusted
+   peers), message size,
    the outbound cap, pings and timeouts.
 5. TLS: load, serve, reload on SIGHUP; the `[bans]` entries.
 6. The cost guard: the counter, the state file, the monthly reset, the
@@ -222,6 +243,14 @@ with the `write-ticket` skill, blocked by this one, and add it to the
       (read from the other client's `Roster`).
 - [ ] The 5th connection from one address is refused; the 201st
       connection overall is refused.
+- [ ] With `behind_proxy` set to trust `127.0.0.1` and
+      `X-Forwarded-For`: five connections from `127.0.0.1` whose
+      header's right-most address is `203.0.113.7` and whose left-most
+      addresses all differ (forged) count as one address, and the 5th is
+      refused; five with different right-most addresses are all let in.
+      With `behind_proxy` off, or from a peer not in `from`, a forged
+      `X-Forwarded-For` or `CF-Connecting-IP` changes nothing: the
+      socket's address counts.
 - [ ] A message over `max_msg_bytes` and a peer over the message budget
       are cut, and the others play on.
 - [ ] A client that stops reading is cut once its queue is full, and its
@@ -251,7 +280,9 @@ with the `write-ticket` skill, blocked by this one, and add it to the
 ## Tests required
 
 - Unit: `ServerConfig` parse (defaults, every field, an unknown field
-  refused); the month function over leap years and the turn of a year;
+  refused); the address a request counts as, over every case of
+  `behind_proxy` (trusted peer or not, each header, a missing or bad
+  header, several `X-Forwarded-For` hops); the month function over leap years and the turn of a year;
   the egress counter's arithmetic; the request-head router.
 - Integration, in `crates/server/tests/`: one test per criterion above,
   each on `127.0.0.1:0`.
