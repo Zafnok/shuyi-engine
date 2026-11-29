@@ -5,7 +5,7 @@ type: infra
 milestone: MVP
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
-status: blocked
+status: todo
 blocked_by: ["game#1426"]
 nick_input: none
 completed:
