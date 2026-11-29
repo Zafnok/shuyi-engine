@@ -649,16 +649,20 @@ struct Forwarded {
 
 impl Forwarded {
     /// Its result for the tool call of `params`: `ok` but for a `start`
-    /// of `"fail"`.
+    /// of `"fail"`, which has no result, and of `"differs"`, a session
+    /// record that played differently: not `ok`, its game kept.
     fn called(&self, params: &Value) -> Value {
         let name = params["name"].as_str().unwrap().to_owned();
         self.asked
             .called
             .borrow_mut()
             .push((name.clone(), params["arguments"].clone()));
-        let ok = !(name == "start" && params["arguments"]["start"] == "fail");
+        let start = (name == "start").then(|| params["arguments"]["start"].clone());
+        let failed = start.as_ref().is_some_and(|s| s == "fail");
+        let ok = !failed && start.as_ref().is_none_or(|s| s != "differs");
+        let result = (!failed).then(|| json!({ "frames": 0, "run": 1 }));
         let answer = json!({ "ok": ok, "op": name, "by": "forwarded", "limits": [],
-                             "result": { "frames": 0, "run": 1 } });
+                             "result": result });
         tool_result(&answer, None)
     }
 }
@@ -894,6 +898,21 @@ fn runs_there_are_counted_here(server: &mut Server<'_>, asked: &Asked, started: 
     let stale = called(server, "step", &expect);
     assert_eq!(stale["structuredContent"]["code"], "SH0009", "{stale}");
     assert_eq!(asked.called.borrow().len(), before, "not sent");
+    // A start there whose record played differently keeps its game: a
+    // run of its own too.
+    let differs = called(server, "start", &json!({ "start": "differs" }));
+    assert_eq!(differs["isError"], true, "{differs}");
+    assert_eq!(run(&differs), 3, "{differs}");
+    let before = asked.called.borrow().len();
+    for tool in ["step", "frame_png"] {
+        let expect = json!({ "expect": { "run": 2, "frame": 0 } });
+        let stale = called(server, tool, &expect);
+        assert_eq!(
+            stale["structuredContent"]["code"], "SH0009",
+            "{tool}: {stale}"
+        );
+    }
+    assert_eq!(asked.called.borrow().len(), before, "not sent");
 }
 
 #[test]
@@ -992,7 +1011,7 @@ fn a_call_in_another_workspace_is_answered_by_its_own_server() {
     );
     assert_eq!(result["isError"], false, "{result}");
     assert_eq!(
-        result["structuredContent"]["result"]["run"], 3,
+        result["structuredContent"]["result"]["run"], 4,
         "the next run: {result}"
     );
     assert_eq!(last().0, "stop");

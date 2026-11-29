@@ -851,7 +851,7 @@ impl<'a> Server<'a> {
                 if away.fallback.is_some() && self.follow.is_none() && self.listing.is_none() {
                     self.follow = Some(away.workspace.clone());
                 }
-                if away.op == Op::Start && is_ok(&answered) {
+                if away.op == Op::Start && kept_a_game(&answered) {
                     self.session_at = Some(away.workspace);
                     self.run += 1;
                     self.stamp_forwarded(Op::Start, &mut answered);
@@ -1446,6 +1446,13 @@ fn without_run(mut arguments: Value) -> Value {
         expect.remove("run");
     }
     arguments
+}
+
+/// Whether the response `answered` to a `start` kept a game there, as
+/// [`Server::finish`] keeps one here: `ok`, or a result all the same (a
+/// session record that played differently stands on that frame).
+fn kept_a_game(answered: &Value) -> bool {
+    is_ok(answered) || !answered["result"]["structuredContent"]["result"].is_null()
 }
 
 /// Whether the response `answered` holds a tool result that isn't an
