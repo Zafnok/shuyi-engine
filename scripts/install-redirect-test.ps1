@@ -74,3 +74,6 @@ try {
 }
 if ($failures) { throw ($failures -join "`n") }
 Write-Host 'refused under 5.1 and 7, for SHA256SUMS and for the archive, and the plain HTTP address was never contacted'
+# GitHub's pwsh step exits with the last program's code, here the last
+# refused install's 1: the test passed, so say so.
+exit 0
