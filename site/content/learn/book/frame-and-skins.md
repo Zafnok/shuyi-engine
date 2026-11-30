@@ -178,6 +178,13 @@ across, three, and all four. The other 10 are their quarter turns. A recipe of
 them into the sheet (`shuyi_assets::corners::rotated` in code). The turns are baked into the
 sheet, so the painter draws it as any other.
 
+A bought kit has the 15 pictures already, laid out its own way, and a recipe cuts them into
+the same sheet. A Tiled tileset whose terrains, or a Wang set of corners, tag each tile's
+corners: `make: Tiled(tsx: "tiles/farm.tsx", terrain: "soil", outside: Some("grass"))`
+takes each mix's tile of soil on grass (`pick: 1` the second, where a mix has more than one),
+from older Tiled's `terrain` tags or newer Tiled's Wang tiles alike. A terrain, a mix or a
+tile the kit doesn't have fails naming the recipe's line and the file.
+
 A few things no terrain says, a lamp at a gate or a signpost at a crossing, a map
 places by hand in its file's `look`:
 `look: (props: { (19, 5): "lamp" })`. The tileset's look says what each name is drawn as
