@@ -57,12 +57,7 @@ pub fn rect<T>(view: &AskView<T>, buf: &GlyphBuffer) -> Rect {
     };
     let widest = text_width(&view.text, widths).max(under);
     let w = i32::try_from(widest).unwrap_or(0) + 4;
-    Rect::new(
-        (i32::from(buf.width()) - w) / 2,
-        (i32::from(buf.height()) - HEIGHT) / 2,
-        w,
-        HEIGHT,
-    )
+    Rect::centered_in(buf.bounds(), w, HEIGHT)
 }
 
 /// The look [`paint`] gives the box: double lines in the palette's focus
@@ -115,7 +110,7 @@ fn paint_looking<T>(palette: &Palette, view: &AskView<T>, buf: &mut GlyphBuffer,
         let w = buf.text_cells(&shown);
         buf.hit_cells(Rect::new(x, y + 1, w, 1), view.widget, i);
         if answer.focused {
-            buf.print(x, y + 1, &shown, bg, bar);
+            buf.bar_label(x, y + 1, &answer.label, bg, bar);
         } else {
             buf.print(x, y + 1, &shown, text, bg);
         }

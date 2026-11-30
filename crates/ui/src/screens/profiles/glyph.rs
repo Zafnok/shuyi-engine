@@ -50,21 +50,25 @@ fn panel(rows: usize, buf: &GlyphBuffer) -> Rect {
 }
 
 /// A rect `w` wide (no wider than `buf`) and `h` tall in the middle of
-/// `buf`.
+/// `buf`, its top no higher than the buffer's.
 fn middle(buf: &GlyphBuffer, w: i32, h: i32) -> Rect {
-    let w = w.min(i32::from(buf.width()));
-    Rect::new(
-        (i32::from(buf.width()) - w) / 2,
-        ((i32::from(buf.height()) - h) / 2).max(0),
-        w,
-        h,
-    )
+    let rect = Rect::centered_in(buf.bounds(), w.min(i32::from(buf.width())), h);
+    Rect::new(rect.x, rect.y.max(0), rect.w, rect.h)
+}
+
+/// The look of the profiles' panel, in `style` with its border in
+/// `border`.
+fn look<G: GameData>(ctx: &Ctx<G>, style: BoxStyle, border: EngineColor) -> PanelLook {
+    let c = |e| ctx.palette.engine(e);
+    PanelLook::new(style, c(EngineColor::Text), c(EngineColor::Panel))
+        .with_border(c(border))
+        .with_title(c(EngineColor::Highlight))
 }
 
 /// Paints `view` over the whole of `buf`.
 pub fn paint<G: GameData>(ctx: &Ctx<G>, view: &ProfilesView, buf: &mut GlyphBuffer) {
     let c = |e| ctx.palette.engine(e);
-    let (black, bg) = (c(EngineColor::Background), c(EngineColor::Panel));
+    let black = c(EngineColor::Background);
     let (text, dim) = (c(EngineColor::Text), c(EngineColor::TextDim));
     let panel = panel(view.rows.len(), buf);
     buf.fill_rect(buf.bounds(), Cell::new(' ', text, black));
@@ -134,8 +138,7 @@ fn paint_row<G: GameData>(
     };
     let label_x = x + LABEL_DX;
     if row.focused {
-        let bar = c(EngineColor::Focus);
-        buf.print(label_x - 1, y, &format!(" {} ", row.label), bg, bar);
+        buf.bar_label(label_x - 1, y, &row.label, bg, c(EngineColor::Focus));
     } else {
         buf.print(label_x, y, &row.label, fg, bg);
     }
@@ -169,8 +172,7 @@ fn paint_actions<G: GameData>(ctx: &Ctx<G>, buf: &mut GlyphBuffer, actions: &Act
     for (i, ((item, label), y)) in (0..).zip(items.iter().zip(&labels).zip(rect.y + 2..)) {
         buf.hit_cells(Rect::new(rect.x + 1, y, rect.w - 2, 1), widget, i);
         if item.focused {
-            let bar = c(EngineColor::Focus);
-            buf.print(rect.x + 2, y, &format!(" {label} "), bg, bar);
+            buf.bar_label(rect.x + 2, y, label, bg, c(EngineColor::Focus));
         } else {
             buf.print(rect.x + 3, y, label, text, bg);
         }

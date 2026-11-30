@@ -352,7 +352,11 @@ pub fn stages_rs(stages: &[String]) -> String {
              pub fn screens(_: &mut Ctx<Data>) -> Vec<Box<dyn Screen<Data>>> {\n    Vec::new()\n}\n\n\
              /// The game's record of its play for a crash report: none.\n\
              pub fn crash_record() -> Option<shuyi::platform::CrashRecord<Data>> {\n    None\n}\n\n\
-             /// The game's tools: the engine's, for a game on the short path.\n\
+             /// The game's tools: the engine's, for a game on the short path. A\n\
+             /// stage adds what it has with `BasicTools`' builder: its scene\n\
+             /// (`with_scene`), its events (`with_events`), a `--seed` (`with_seed`),\n\
+             /// the replay of its `TickRecord` (`with_replay`) and its look on a\n\
+             /// one-bit screen (`with_one_bit`).\n\
              #[cfg(feature = \"tools\")]\n\
              pub fn tools() -> shuyi_cli::BasicTools<UiAction, Own> {\n    \
              shuyi_cli::BasicTools::new(crate::game())\n}\n",

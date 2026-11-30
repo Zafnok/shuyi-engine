@@ -110,11 +110,10 @@ None.
   `crates/app/src/sessions/web.rs`, and the probe's `wall_seconds()`
   (a step's `"wall"`, which `capture.py` sets against `time.time()`)
   want the system's time.
-- **Either order with 3346:** if 3346 is done, `clock.js` gets a row in
+- **From 3346 (done):** `clock.js` gets a row in
   `crates/app/WORKAROUNDS.md`'s plugin table (`cargo xtask check-pins`
   fails without one), and it passes strings and bytes at a pointer and
-  a length, never as `sapp_jsutils` objects; if not, nothing to do
-  (3346 lists the plugins that exist then).
+  a length, never as `sapp_jsutils` objects.
 
 **Out (do not do):**
 - **The wall-time stamps** (Scope's *From 3576*): `crash.rs`'s

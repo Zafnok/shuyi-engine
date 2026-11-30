@@ -289,13 +289,12 @@ None.
     `"error":<code>` from `data-shuyi-error` under `error`), and 3052's
     `file` message names `shuyi web --serve`, as its table says. If not,
     3052 does both (its own clause says so);
-  - **with 3346:** if 3346 is done, and `dev.js` calls
+  - **From 3346 (done):** if `dev.js` calls
     `miniquad_add_plugin`, it gets a row in `crates/app/WORKAROUNDS.md`'s
     plugin table (`cargo xtask check-pins` fails without one), and it
     passes strings and bytes at a pointer and a length, never as
     `sapp_jsutils` objects. As planned here, `dev.js` is a page script
-    that sends with `fetch` and is no plugin, so it needs no row. If
-    not, nothing to do (3346 lists the plugins that exist then);
+    that sends with `fetch` and is no plugin, so it needs no row;
   - **Either order with 2611:** if 2611 is done, its `proptest` of the
     reader (`crates/cli/src/preview/http/tests.rs`) moves with the
     module to `crates/cli/src/http/tests.rs` and runs with the

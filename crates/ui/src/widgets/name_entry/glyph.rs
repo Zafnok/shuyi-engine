@@ -22,8 +22,8 @@ use crate::prelude::*;
 pub const TYPING_HEIGHT: i32 = 7;
 
 /// The x that centres `text` in `rect` of `buf`.
-fn centred_in(buf: &GlyphBuffer, rect: Rect, text: &str) -> i32 {
-    rect.x + (rect.w - buf.text_cells(text)) / 2
+fn text_x(buf: &GlyphBuffer, rect: Rect, text: &str) -> i32 {
+    Rect::centered_in(rect, buf.text_cells(text), 1).x
 }
 
 /// The look of the name entry's boxes: double lines in the palette's
@@ -75,10 +75,10 @@ fn paint_typing_looking(
     let bg = look.bg;
     paint_box(buf, rect, &typing.title, look);
     let shown = format!("{}_", typing.typed);
-    let x = centred_in(buf, rect, &shown);
+    let x = text_x(buf, rect, &shown);
     buf.print(x, rect.y + 2, &shown, c(EngineColor::Text), bg);
     let hint = &typing.hint;
-    let x = centred_in(buf, rect, hint);
+    let x = text_x(buf, rect, hint);
     buf.print(x, rect.y + 4, hint, c(EngineColor::TextDim), bg);
 }
 
@@ -122,21 +122,21 @@ fn paint_grid_looking(
     paint_box(buf, rect, &grid.title, look);
     buf.hit_cells(rect, grid.widget, Hit::AREA);
     let shown = format!("{}_", grid.spelled);
-    let x = centred_in(buf, rect, &shown);
+    let x = text_x(buf, rect, &shown);
     buf.print(x, rect.y + 2, &shown, c(EngineColor::Text), bg);
     for (r, labels) in grid.rows.iter().enumerate() {
         let y = rect.y + 4 + i32::try_from(r * 2).unwrap_or(0);
         // Each cell is its label with a space either side.
         let widths: Vec<i32> = labels.iter().map(|l| buf.text_cells(l) + 2).collect();
         let total: i32 = widths.iter().sum();
-        let mut x = rect.x + (rect.w - total) / 2;
+        let mut x = Rect::centered_in(rect, total, 1).x;
         for (col, (label, w)) in labels.iter().zip(&widths).enumerate() {
             let (fg, cell_bg) = if grid.focus == (r, col) {
                 (bg, c(EngineColor::Focus))
             } else {
                 (c(EngineColor::Text), bg)
             };
-            buf.print(x, y, &format!(" {label} "), fg, cell_bg);
+            buf.bar_label(x, y, label, fg, cell_bg);
             buf.hit_cells(Rect::new(x, y, *w, 1), grid.widget, grid_item(r, col));
             x += w;
         }

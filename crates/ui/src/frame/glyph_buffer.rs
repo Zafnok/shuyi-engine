@@ -144,6 +144,27 @@ impl Rect {
         Self { x, y, w, h }
     }
 
+    /// A rectangle `w` wide and `h` tall in the middle of `outer`: the
+    /// cells left over split evenly, an odd one going right and below. One
+    /// larger than `outer` hangs out of it on each side in the same way (an
+    /// odd cell right and below), so a caller that wants it inside clamps
+    /// the size or the result.
+    ///
+    /// ```
+    /// use shuyi_ui::frame::Rect;
+    /// let screen = Rect::new(0, 0, 40, 20);
+    /// assert_eq!(Rect::centered_in(screen, 10, 5), Rect::new(15, 7, 10, 5));
+    /// ```
+    #[must_use]
+    pub const fn centered_in(outer: Rect, w: i32, h: i32) -> Rect {
+        Rect::new(
+            outer.x.saturating_add(outer.w.saturating_sub(w) / 2),
+            outer.y.saturating_add(outer.h.saturating_sub(h) / 2),
+            w,
+            h,
+        )
+    }
+
     /// Whether the rectangle has no cells.
     pub const fn is_empty(&self) -> bool {
         self.w <= 0 || self.h <= 0
@@ -1464,6 +1485,20 @@ mod tests {
         assert!(found.is_empty(), "{found:?}");
         let found = Rect::new(0, 0, 1, 1);
         assert!(!found.is_empty(), "{found:?}");
+    }
+
+    #[test]
+    fn centered_in_splits_what_is_left_the_odd_cell_right_and_below() {
+        let outer = Rect::new(3, 2, 10, 8);
+        // Even room left: as much each side.
+        assert_eq!(Rect::centered_in(outer, 4, 2), Rect::new(6, 5, 4, 2));
+        // Odd room left: the odd cell to the right and below.
+        assert_eq!(Rect::centered_in(outer, 5, 3), Rect::new(5, 4, 5, 3));
+        // The whole of it.
+        assert_eq!(Rect::centered_in(outer, 10, 8), outer);
+        // Larger: it hangs out on each side.
+        assert_eq!(Rect::centered_in(outer, 14, 12), Rect::new(1, 0, 14, 12));
+        assert_eq!(Rect::centered_in(outer, 11, 9), Rect::new(3, 2, 11, 9));
     }
 
     #[test]

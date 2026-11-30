@@ -1,6 +1,6 @@
 ---
 id: "2409"
-title: "Mouse and touch on the engine's other widgets and screens, and wheel scrolling: questions, the options rows, the key bindings table, the name grid, the profiles screen, the layout picker and the grid template's stage"
+title: "Mouse and touch on the engine's other widgets and screens, and wheel scrolling: questions, the options rows, the name grid and the layout picker"
 type: feature
 milestone: MVP
 model: sonnet-5 / gpt-6.1-terra
@@ -401,27 +401,27 @@ planned, and 3260 moves them onto the helpers.
 - [x] A click on the options' layout row, then on the second layout's
       panel, leaves the second layout in use, as `Down Enter` in the
       picker does.
-- [x] ~~On the key bindings screen, a click on an action's second slot,
+- [ ] ~~On the key bindings screen, a click on an action's second slot,
       then a key, puts the key in that slot, as moving there and
       `Enter` then the key do. A click on the switch's controller side
       shows it.~~ (not done: moved to 2418)
-- [x] ~~On the profiles screen (a Harness started on it), a click on a
+- [ ] ~~On the profiles screen (a Harness started on it), a click on a
       profile opens its actions, a click on Delete opens the question,
       and a click on Yes deletes the profile, as the keys do.~~ (not done: moved to 2418)
 - [x] A still pointer never takes a focus back from the keys: with the
       pointer still over an answer, a row or a cell, a key moves the
       focus and it stays there (for `Ask`, `NameEntry` and the options
       rows).
-- [x] ~~With a box open over the profiles list, a click outside the box
+- [ ] ~~With a box open over the profiles list, a click outside the box
       does nothing, and a click on a row under it doesn't reach the
       row.~~ (not done: moved to 2418)
 - [x] "Al" spelled by clicks on A, l and Done gives `NameEvent::Done`
       with the name "Al".
-- [x] ~~The grid template: a stage played by clicks on the tiles beside
+- [ ] ~~The grid template: a stage played by clicks on the tiles beside
       your piece gives the same commands and the same state as one
       played by keys, and a click on the map once it is over starts the
       next stage.~~ (not done: moved to 2418)
-- [x] ~~Hello, Grid: a turn played with the pointer (click your piece,
+- [ ] ~~Hello, Grid: a turn played with the pointer (click your piece,
       then a tile of its reach) sends the same commands and leaves the
       stage in the same state as `walk_to` by keys. A whole stage
       played out with the pointer gives the same commands as one played

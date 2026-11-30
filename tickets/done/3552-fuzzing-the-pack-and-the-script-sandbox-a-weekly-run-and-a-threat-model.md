@@ -155,7 +155,7 @@ None.
 - [x] `fuzz.yml` has the weekly `schedule` and `workflow_dispatch`; the
       weekly run differs from the PR run only in its time, `cmin` and
       the saved cache.
-- [x] ~~a `workflow_dispatch` run saved a corpus (link).~~ (not done:
+- [ ] ~~a `workflow_dispatch` run saved a corpus (link).~~ (not done:
       GitHub dispatches only a workflow the default branch has, so it
       runs after the merge: `gh workflow run fuzz.yml`)
 - [x] `docs/formats.md` has *Untrusted files* with the four lists.
