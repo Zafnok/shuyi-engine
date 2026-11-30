@@ -272,6 +272,6 @@
         "windows-in-house": NewBackend,
         "linux-in-house": NewBackend,
         "browser-in-house": NewBackend,
-        "macos": Blocked("3348: no hosted Mac capture route works yet (3032 built and tested the in-house backend there)"),
+        "macos": Blocked("3360: the route works (3348: Shuyi Loopback gives a known signal back sample for sample), but nothing records the backends through it yet"),
     },
 )
