@@ -85,6 +85,16 @@ fn tags_are_read_with_their_parents_and_lines() {
     assert_eq!(tags[0].get("y"), Some("two & <3>"));
     assert_eq!(tags[2].get("z"), Some("a>b"));
     assert_eq!(tags[1].get("x"), None);
+    // A skip ends past its whole `-->`, `?>` or `]]>`: a `<` just before
+    // one is still skipped.
+    for xml in ["<!--<a--><b/>", "<?<a?><b/>", "<![CDATA[<a]]><b/>"] {
+        let names: Vec<_> = tsx::tags(xml)
+            .unwrap()
+            .into_iter()
+            .map(|t| t.name)
+            .collect();
+        assert_eq!(names, ["b"], "{xml}");
+    }
 }
 
 #[test]
@@ -267,6 +277,9 @@ fn a_tsx_that_cant_be_read_says_why() {
     assert!(e.contains("tile 9's wangid \"0,2,0,2\" isn't 8"), "{e}");
     let e = problem(&older.replace("trans=\"ff00ff\"", "trans=\"pink\""));
     assert_eq!(e, "k.tsx:3: <image>'s trans \"pink\" isn't a colour");
+    // Six digits exactly: eight, which start as a colour, are not one.
+    let e = problem(&older.replace("trans=\"ff00ff\"", "trans=\"ff00ff00\""));
+    assert_eq!(e, "k.tsx:3: <image>'s trans \"ff00ff00\" isn't a colour");
 }
 
 #[test]
