@@ -75,7 +75,7 @@ jobs:
             gh issue comment "$number" --body "The long run failed again: $RUN_URL"
           else
             gh issue create --label long-run \
-              --title "Long run: a leak or a difference in Hello, Grid" \
+              --title "Long run: a leak or a difference in an example" \
               --body "The weekly long run failed: $RUN_URL
 
           Its report (the \`long-report\` artifact) names the scenario, the heap or sound counts of the first and last quarters, the memory tags that grew most, or the frame where the second run differed. Fix it with a ticket of its own (the \`write-ticket\` skill)."
