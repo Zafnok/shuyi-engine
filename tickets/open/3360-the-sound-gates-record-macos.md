@@ -30,12 +30,13 @@ still `Blocked` in `tools/sound-parity/budget.ron`, naming this ticket, and
 `cargo xtask sound-parity port-ready macos` refuses. 3084 can't make the in-house
 backend macOS's default until it passes.
 
-**What was tried on the way** (3348's scratch branch, `scratch/3348-mac-tap`, never
-merged): a `macos` mode of `capture.py` with a `Mac` player that reads the probe's CPU
+**What is written already.** A split keeps finished work (3554), so the branch
+`stack/3360-the-sound-gates-record-macos`, stacked on 3348's, holds, unchanged from the run below, a
+`macos` mode of `capture.py` with a `Mac` player that reads the probe's CPU
 and peak memory from outside (`proc_pid_rusage` with `RUSAGE_INFO_V4`, its times made
 nanoseconds with `mach_timebase_info`, as Windows' are read with
 `QueryProcessCycleTime`), and one loop shared by `native`, `windows` and `macos`
-(`write_backends`). Its scratch run 46377844321 (commit 12d83567) recorded both probes
+(`write_backends`). 3348's scratch run 46377844321 (commit 12d83567) recorded both probes
 through the loopback, and the gate, run on them by hand with `budget.ron` marking
 macOS recorded and Linux's limits borrowed, passed 94 of their 119 cells:
 
@@ -111,8 +112,8 @@ cells, so the platform lands `Blocked` naming it until it does).
 
 ## Implementation steps
 
-1. Bring the `macos` mode from `scratch/3348-mac-tap` (its `Mac` player, `mac_usage`,
-   `write_backends`), and record in CI on the branch.
+1. Rename `stack/3360-the-sound-gates-record-macos` to `t3360-<slug>`, merge `main`
+   into it once 3348 is there, open its PR, and record in CI on it.
 2. Make every scenario and fault cell pass on both platforms, then add the budget's
    rows from 20 calibration runs.
 3. `--take-device`, or the note why not.

@@ -1,6 +1,6 @@
 ---
 id: "3348"
-title: "Record macOS's sound on a hosted runner, so the in-house backend's macOS cells can pass"
+title: "A route to record macOS's sound on a hosted runner: a loopback device of our own, proven sample for sample in CI"
 type: infra
 milestone: "Engine: in-house platform"
 model: opus-5.5 / gpt-6.1-sol
@@ -11,7 +11,7 @@ nick_input: none
 completed: 2026-11-30
 ---
 
-# 3348 — macOS's sound recorded in CI
+# 3348 — A route to record macOS's sound in CI
 
 ## Context
 
@@ -101,13 +101,13 @@ proving a tone played to it comes back, and the harness's `macos` platform secon
 
 ## Acceptance criteria
 
-- [x] ~~quad-snd's and the in-house backend's real output on macOS are recorded in CI and
-      every `macos` and `macos-in-house` cell is mandatory and passes.~~ (moved to 3360 at
-      the ticket's split: the route is here, proven in CI; both backends were recorded
-      through it on the scratch branch, below, and 3360 records them in CI.)
-- [x] ~~`cargo xtask sound-parity port-ready macos` passes, and CI's step that expected it
-      to fail is gone.~~ (moved to 3360 with the recordings; `macos` stays `Blocked`,
-      naming 3360.)
+- [ ] ~~quad-snd's and the in-house backend's real output on macOS are recorded in CI and
+      every `macos` and `macos-in-house` cell is mandatory and passes.~~ (not done: moved
+      to 3360 at the ticket's split: the route is here, proven in CI; both backends were
+      recorded through it on the scratch branch, below, and 3360 records them in CI.)
+- [ ] ~~`cargo xtask sound-parity port-ready macos` passes, and CI's step that expected it
+      to fail is gone.~~ (not done: moved to 3360 with the recordings; `macos` stays
+      `Blocked`, naming 3360.)
 - [x] No denied or paid driver is installed. (Shuyi Loopback is our own, MIT OR
       Apache-2.0, built in the job; nothing of a third party's.)
 - [x] All gates in the `run-gates` skill pass.
@@ -167,7 +167,9 @@ passed but `ogg_44k`, whose oracle the hand-run lacked; the in-house backend's a
 `ogg_48k` and both `underruns` cells, which its feeder's stalls fail (music stalled
 512 to 1,024 frames in most timed plays, the output's buffer never dry). Six
 recordings lost frames to an overload of the loopback's I/O and were made again. 3360
-has all of it, and the harness's code to start from.
+has all of it, and that `macos` mode, finished and tested in that run, is on the branch
+`stack/3360-the-sound-gates-record-macos`, stacked on this one, unchanged, for 3360's PR (a split keeps
+finished work, 3554).
 
 **Deviations**
 
@@ -175,7 +177,8 @@ has all of it, and the harness's code to start from.
   and the harness's `macos` mode, its CI and the budget's rows add about 500 more on
   the scratch branch, past the 1,000 the line names, so the plug-in, its install and
   the CI step proving a tone comes back land here, and the harness's `macos`
-  platform, its budget and its calibration are 3360. The first two acceptance boxes went with them, struck above. 3084 now waits on
+  platform, its budget and its calibration are 3360. The first two acceptance boxes
+  went with them, struck above, and the title says the route alone. 3084 now waits on
   3360 too. `budget.ron`'s `macos` stays `Blocked`, naming 3360, and CI's step that
   expects `port-ready macos` to fail stays until 3360 records.
 - **No `capture.py macos` here.** Only the recorder it will use (`DeviceRecorder`) and
