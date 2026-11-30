@@ -324,17 +324,17 @@ None.
 
 ## Acceptance criteria
 
-- [x] ~~A `shuyi-cli` test finds an `#[inline(never)]` function of its
+- [ ] ~~A `shuyi-cli` test finds an `#[inline(never)]` function of its
       own test binary in the symbol table, and `crash --symbols <the test
       binary>` names an offset a few bytes into it with the function, its
       file and a line inside it.~~ (not done: `--symbols` moved to 3441 by
       **Size**, with this criterion)
-- [x] ~~An offset outside every function is counted in `limits`, not an
+- [ ] ~~An offset outside every function is counted in `limits`, not an
       error.~~ (not done: moved to 3441 with `--symbols`)
-- [x] ~~A report with no `frames` reads, and `limits` says why there are
+- [ ] ~~A report with no `frames` reads, and `limits` says why there are
       none.~~ (not done: moved to 3441 with `CrashOutput.frames`; a report
       older than its fields reads here)
-- [x] ~~On Linux and Windows GNU, a `shuyi-cli` test names a frame of a
+- [ ] ~~On Linux and Windows GNU, a `shuyi-cli` test names a frame of a
       report the hook wrote in a test binary (2598's frames) with
       `addr2line`'s `Loader` over that binary.~~ (not done: moved to 3441
       with `--symbols`)

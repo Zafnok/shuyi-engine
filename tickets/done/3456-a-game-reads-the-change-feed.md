@@ -225,7 +225,7 @@ templates' `AGENTS.md` line into a new ticket blocked by this one.
       answers as the CLI does (an MCP test).
 - [x] The schemas have their line in `versions.json`, and
       `contract::VERSION` didn't rise (`cargo xtask contract` passes).
-- [x] ~~A game made by CI's `templates` job has
+- [ ] ~~A game made by CI's `templates` job has
       `.github/workflows/engine-changes.yml`~~ (not done: split to 3722,
       at the ticket's Split: point), and `cargo shuyi changes --feed <a
       fixture>` runs green in it (CI's step "changes over a fixture feed").

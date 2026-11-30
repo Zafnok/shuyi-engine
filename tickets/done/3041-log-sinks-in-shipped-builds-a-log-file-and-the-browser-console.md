@@ -306,7 +306,7 @@ None.
       `previous-3.log`, oldest last (test).
 - [x] Past the cap, a `Warn` line is not written and an `Error` line is,
       up to the second limit (test).
-- [x] ~~`LogFilter::parse` takes `info`, `warn,audio=debug` and
+- [ ] ~~`LogFilter::parse` takes `info`, `warn,audio=debug` and
       `gilrs=warn`, and refuses `loud` and `audio=loud` with a reason
       (test).~~ (not done: moved to 3324 by the **Size** rule)
 - [x] With no filter, a `Debug` line with target `gilrs` is not allowed

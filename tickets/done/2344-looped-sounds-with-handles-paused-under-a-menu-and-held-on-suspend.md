@@ -377,14 +377,14 @@ points the tickets that name 2344 for them (2316, 2408, 3029, 3031,
       frame sends its `StopSound`, and `sounds_playing()` is empty
       after. A replace does the same. A loop started by the screen under
       a pushed menu keeps playing.
-- [x] ~~Harness: a menu pushed over a screen with a loop calls
+- [ ] ~~Harness: a menu pushed over a screen with a loop calls
       `pause_sounds`; the loop is paused, a loop the menu starts after
       that plays unpaused, and popping the menu stops the menu's loop
       and resumes the first with no `resume_sounds` call.~~ (not done:
       the pauses moved to 2394 by the size rule)
-- [x] ~~Harness: two pauses send one `PauseSounds`, and one `ResumeSounds`
+- [ ] ~~Harness: two pauses send one `PauseSounds`, and one `ResumeSounds`
       when the last ends.~~ (not done: moved to 2394)
-- [x] ~~Harness: `system(SystemEvent::Suspend)` leaves the `Speaker`
+- [ ] ~~Harness: `system(SystemEvent::Suspend)` leaves the `Speaker`
       suspended and `system(SystemEvent::Resume)` brings it back; a
       second `Suspend` changes nothing.~~ (not done: moved to 2394)
 - [x] In a debug build, `play_sound` of a looped cue panics in

@@ -302,7 +302,7 @@ only user. The completion notes say so.
       in `crates/ui/src/ctx/tests.rs`).
 - [x] A folder `pt-br` is refused by both readers with a message naming
       `pt-BR`, and a folder `x1` with `TagError`'s words (unit tests).
-- [x] ~~`best_match` gives `pt` for `[pt-BR]` over `[en, pt]`, `zh-Hans`
+- [ ] ~~`best_match` gives `pt` for `[pt-BR]` over `[en, pt]`, `zh-Hans`
       for `[zh-CN]` over `[en, zh-Hans]`, `None` for `[zh-TW]` over
       `[en, zh-Hans]`, and `fr` for `[de, fr-CA]` over `[en, fr]` (unit
       tests).~~ (not done: moved to 2253, as the size rule says)

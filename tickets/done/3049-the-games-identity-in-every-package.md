@@ -301,7 +301,7 @@ None.
       `.icns`.
 - [x] On CI's Linux runner `desktop-file-validate` passes on the
       `.desktop` file, and the icons are at their hicolor paths.
-- [x] ~~`shuyi web` on the fixture writes `favicon.ico` and
+- [ ] ~~`shuyi web` on the fixture writes `favicon.ico` and
       `apple-touch-icon.png` and links them. Without an icon it writes
       neither, and no `<link>`. Without `web.title` the page's title is
       `app.name`, escaped; with neither, `web` fails with the message

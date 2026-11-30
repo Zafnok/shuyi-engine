@@ -403,15 +403,15 @@ None.
 - [x] `cargo shuyi check`, `check --target all` (`desktop`, `web`,
       `steam-deck` and `playdate`) and `check-keys` pass on the example,
       and its `frame-png` pictures are checked in.
-- [x] ~~Pages publishes the web build at `/examples/snake/`, and `/snake/`
+- [ ] ~~Pages publishes the web build at `/examples/snake/`, and `/snake/`
       redirects there.~~ (not done: Pages runs on `main` after the merge;
       the card and `pages.yml`'s loop are in place)
-- [x] ~~`shuyi new` with the `arcade` short name makes a game whose gates
+- [ ] ~~`shuyi new` with the `arcade` short name makes a game whose gates
       pass in the `templates` job, and its test passes at 30 and 60
       frames a second.~~ (not done: moved to 2787, deviation 3)
 - [x] The example's README states its own lines, and the engine's README
       claims the style.
-- [x] ~~The skill is in `skills/shuyi-stage-arcade/`, passing
+- [ ] ~~The skill is in `skills/shuyi-stage-arcade/`, passing
       `check-skills`, and CI's `skills` job runs its worked example~~ (not
       done: moved to 2787, deviation 3); the eval's snake task has
       `examples/snake` as its reference.

@@ -180,10 +180,10 @@ None.
 - [x] A player started at text box 3 shows the same view (portraits,
       caption, text) as one advanced twice from the start, and has the
       same pending music (property test over generated scenes).
-- [x] ~~On Hello, Grid's preview, with a character switched off, the
+- [ ] ~~On Hello, Grid's preview, with a character switched off, the
       scene plays its `@else` line (Harness test reading the view).~~
       (not done: moved to 2586 with the screen, the split of step 2)
-- [x] ~~A changed file, through the headless backend's script, is played
+- [ ] ~~A changed file, through the headless backend's script, is played
       on the next frame from the same text box; a broken one keeps the
       last good scene and lists its problem with file and line (Harness
       tests).~~ (not done: moved to 2586 with the screen; the headless

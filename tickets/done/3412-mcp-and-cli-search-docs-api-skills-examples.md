@@ -238,7 +238,7 @@ new ticket, blocked by this one.
       and Windows CI.
 - [x] The MCP `tools/list` lists `docs`; `tools/call` of `docs` answers
       what the CLI answers.
-- [x] ~~`initialize` declares `resources`; `resources/list` lists all 18
+- [ ] ~~`initialize` declares `resources`; `resources/list` lists all 18
       skills' `SKILL.md` and every Learn page; `resources/read` of
       `shuyi://skills/shuyi-input/SKILL.md` returns that file's text;
       an unknown URI is `-32002`; `prompts/list` is still `-32601`.~~

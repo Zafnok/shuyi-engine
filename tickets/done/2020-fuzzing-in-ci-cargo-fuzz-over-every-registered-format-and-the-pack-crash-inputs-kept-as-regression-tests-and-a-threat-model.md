@@ -518,13 +518,13 @@ regression folder here.
 - [x] Every file in `crates/assets/tests/fuzz-regressions/` runs through
       its driver in `cargo test --workspace`, on stable. The script's
       folder: moved to 3552.
-- [x] ~~`fuzz::script` gives a value or a `ScriptError`, the same twice,
+- [ ] ~~`fuzz::script` gives a value or a `ScriptError`, the same twice,
       for a script that hits each of `Limits`' seven limits (unit
       tests).~~ (not done: moved to 3552)
 - [x] `fuzz/` is outside the workspace (its own `[workspace]` table),
       with its `Cargo.lock` committed, and nothing in the gates builds
       it.
-- [x] ~~`fuzz.yml` has the weekly `schedule` and `workflow_dispatch`;
+- [ ] ~~`fuzz.yml` has the weekly `schedule` and `workflow_dispatch`;
       the weekly run differs from the PR run only in its time, `cmin`
       and the saved cache.~~ (not done: moved to 3552)
 - [x] cargo-deny over `fuzz/Cargo.toml` passes in the job, with the

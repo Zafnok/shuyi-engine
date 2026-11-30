@@ -161,7 +161,7 @@ a ticket of its own.
       tile on), and it has no `modules` (they are empty: see the notes).
 - [x] A `step` of no frames after a `step` answers `scene_unchanged:
       true` and `frame_unchanged: true`.
-- [x] ~~Applying each answer's `scene_patch` to the data of the first
+- [ ] ~~Applying each answer's `scene_patch` to the data of the first
       answer, in order, gives the data a `scene` with `answer: "all"`
       answers (a test over 20 seeded steps).~~ (not done: moved to 3723
       with the patch)

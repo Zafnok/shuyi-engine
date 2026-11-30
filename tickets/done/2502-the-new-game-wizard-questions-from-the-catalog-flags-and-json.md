@@ -191,12 +191,12 @@ off too, as 3424.
 
 - [x] `shuyi new demo --no-input` makes the same game as `shuyi new
       demo --template grid`.
-- [x] ~~`shuyi new demo --questions --json` lists every catalog concern
+- [ ] ~~`shuyi new demo --questions --json` lists every catalog concern
       with each answer's status, and matches its schema.~~ (not done:
       split off to 3424, whose acceptance has it)
 - [x] A parked answer by flag (for example `--bodies procedural`)
       fails, naming its status and ticket 2701.
-- [x] ~~Running the printed command with `--no-input` into another
+- [ ] ~~Running the printed command with `--no-input` into another
       folder gives the same bytes.~~ (not done: split off to 3424, whose
       acceptance has it)
 - [x] With every ready answer picked, the new game builds and passes its

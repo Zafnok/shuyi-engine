@@ -456,10 +456,10 @@ number, which adds them.
       gets the message that names the feature (a unit test).
 - [x] `shuyi import x.sfx.ron --kind "sound effect" --print` prints the
       file's text.
-- [x] ~~Hello, Grid's `src/sound.rs` has no float and no `#[allow]`; its
+- [ ] ~~Hello, Grid's `src/sound.rs` has no float and no `#[allow]`; its
       tests, `check --baked` and its web build pass.~~ (not done: split
       off to 2277, step 7)
-- [x] ~~`shuyi sfx coin --out x.sfx.ron --wav x.wav --json` matches its
+- [ ] ~~`shuyi sfx coin --out x.sfx.ron --wav x.wav --json` matches its
       schema and writes both files; `x.sfx.ron` reads back to the same
       `SfxDef`; `shuyi sfx nope` answers an error that lists the
       presets.~~ (not done: split off to 2277, step 8)
