@@ -17,7 +17,7 @@ use shuyi_cli::serde_json::json;
 use shuyi_cli::{BasicTools, GameArg, GameLang, GameOption, GameTools, PlaytestPlan};
 
 use crate::action::Action;
-use crate::board::{Board, Terrain};
+use crate::board::{Board, TERRAINS};
 use crate::rules::{Command, Puzzle};
 use crate::stages::Own;
 use crate::{Data, made};
@@ -95,7 +95,7 @@ pub fn scene(h: &Harness<Data>) -> Result<Scene, String> {
         .screen::<Board>()
         .ok_or_else(|| format!("no level is open (the top screen is `{}`)", h.top_screen()))?;
     let map = board.scene(Board::view_tiles());
-    let mut scene = Scene::new("board", "grid map", map.to_text(&Terrain));
+    let mut scene = Scene::new("board", "grid map", map.to_text(&TERRAINS));
     scene.data = json!({
         "level": board.level,
         "moves": board.history.len(),

@@ -37,8 +37,8 @@ Missing mandatory automated evidence still blocks removal.
 ## Scope
 
 **In:**
-- Fresh complete 2573 matrix for Windows GNU, Linux, both Mac architectures
-  and the actual current browser loader, with all required playback,
+- Fresh complete 2573 matrix for Windows GNU, Linux, Apple silicon Macs (no
+  Intel Macs: decision of 2026-11-29) and the actual current browser loader, with all required playback,
   decoder/format, clock, copy/admission, pause/rate, two-stream/fade and
   region-loop scenarios. 2234 and 2275 supply optional-format playback; 2378
   supplies the single App admission policy. No stale, unsupported, noisy

@@ -21,7 +21,7 @@ use shuyi_assets::audio::{AudioManifest, MusicTrack, Sound};
 use shuyi_assets::bundle::{Bundle, Layer};
 use shuyi_assets::credits::CreditsFile;
 use shuyi_assets::dialogue::{DialogueFile, NoDirective};
-use shuyi_assets::font::FontAtlasDef;
+use shuyi_assets::font::{FontAtlasDef, ProportionalFont};
 use shuyi_assets::format::{AssetKind, AssetPath, DecodeCx, Formats};
 use shuyi_assets::image::ImageInfo;
 use shuyi_assets::lighting::Lighting;
@@ -220,6 +220,17 @@ impl Importers {
                     f.cell_h
                 )
             })
+            .kind_with_text::<ProportionalFont>(
+                |f| {
+                    format!(
+                        "{}, {} pixels a line, {}",
+                        count(f.glyphs.len(), "glyph", "glyphs"),
+                        f.line_height,
+                        count(f.pages.len(), "page", "pages")
+                    )
+                },
+                crate::text_font::font_ron,
+            )
             .kind::<PaletteDef>(|p| count(p.colors.len(), "color", "colors"))
             .kind::<Lighting>(|l| count(l.lights.len(), "light", "lights"))
             .kind::<Names>(|n| count(n.names.len(), "name", "names"))

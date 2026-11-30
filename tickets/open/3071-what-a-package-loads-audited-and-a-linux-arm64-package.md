@@ -59,9 +59,11 @@ None.
     libraries, `libgcc_s.so.1`, `libasound.so.2` and `libudev.so.1`. The
     version needs (`SectionTable::gnu_verneed`) ask for no `GLIBC_`
     version above the list's floor (2.31).
-  - `macos`: each slice of the universal binary (`MachOFatFile`) loads
-    only from `/System/Library/` and `/usr/lib/`, and both slices are
-    there.
+  - `macos`: the program loads only from `/System/Library/` and
+    `/usr/lib/`, and it has an `arm64` slice. Macs are Apple silicon
+    alone (decision of 2026-11-29), so no Intel slice is asked for:
+    read one `MachOFile` once 3359 is done, or each slice of the
+    `MachOFatFile` while the export still joins two.
   - A library the package itself carries beside the executable passes.
   - A failure refuses the package with a new problem code (the next free
     `SH30nn`, its row and its page) and names the library and the rule.

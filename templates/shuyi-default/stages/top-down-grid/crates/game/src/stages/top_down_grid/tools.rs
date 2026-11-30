@@ -24,7 +24,7 @@ use shuyi_cli::prelude::{
     PlaytestInput, PlaytestPlan, Record, ReplayRun, Scene, Script, Session, Shot, turns,
 };
 
-use super::{MAP, Own, StageRecord, StageScreen, Terrain};
+use super::{MAP, Own, StageRecord, StageScreen, TERRAINS};
 use crate::Data;
 
 /// The game's own options, for `frame-png`, `run` and `scene`.
@@ -72,7 +72,7 @@ pub fn scene(h: &Harness<Data>) -> Result<Scene, String> {
         seed: screen.seed,
         commands: screen.commands.len(),
     };
-    Scene::new("stage", "grid map", map.to_text(&Terrain)).with_data(&data)
+    Scene::new("stage", "grid map", map.to_text(&TERRAINS)).with_data(&data)
 }
 
 /// What happened in the rules of the stage in `h`.
@@ -285,7 +285,8 @@ impl GameTools for Tools {
         let mut importers = Importers::standard();
         // The standard registry has no map format, so this is never
         // refused.
-        let map = MapText::<TerrainId, Feature>::new(rules::FORMAT, rules::terrain_named);
+        let map =
+            MapText::<TerrainId, Feature>::new(rules::FORMAT, |n| rules::TERRAIN_NAMES.named(n));
         let _ = importers.formats.register(map);
         importers.kind::<GridMap<TerrainId, Feature>>(|map| {
             format!(

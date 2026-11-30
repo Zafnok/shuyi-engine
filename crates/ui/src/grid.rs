@@ -53,7 +53,8 @@ pub use scene::{
     TileView, Tints,
 };
 pub use skin::{
-    GridSkin, Looks, MapColors, NoUnits, TerrainGlyphs, Terrains, UnitPainter, WalkSpeeds,
+    GridSkin, Looks, MapColors, NoUnits, TerrainGlyphs, TerrainLooks, Terrains, UnitPainter,
+    WalkSpeeds,
 };
 pub use sprite::SpriteSkin;
 pub use steer::steer;

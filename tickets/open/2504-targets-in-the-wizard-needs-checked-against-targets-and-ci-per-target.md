@@ -86,7 +86,7 @@ and drop the entry.
   and `shuyi export <id>` (3004). For `desktop`, the export entries are
   3004's desktop exporters, each on the runner the engine's own CI
   uses: `windows`, `linux` inside the Steam Linux Runtime ("sniper")
-  SDK container, and `macos` (the universal app) on `macos-latest`.
+  SDK container, and `macos` (the Apple silicon app) on `macos-latest`.
   Copy the container line from the engine's `.github/workflows/ci.yml`
   (its `export` job), so a game's Linux package has the engine's glibc
   floor. **Either order with 3071:** if 3071 is done, the matrix also
