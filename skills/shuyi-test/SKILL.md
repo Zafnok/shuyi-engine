@@ -188,12 +188,26 @@ accepts (the state must be `Clone + Eq + Serialize`). It answers:
 - `Solve::Exhausted`: every listed line was tried and none wins. A proof
   the level can't be won only when `legal_commands` lists every command
   the game allows; otherwise "not found among the listed ones".
-- `Solve::LimitReached`: the search stopped first. Never a pass. A state
-  that keeps its turn number (or an undo history) never repeats, so a
-  level a piece can walk forever ends here rather than in `Exhausted`.
+- `Solve::LimitReached`: the search stopped first. It proves nothing
+  either way. A state that keeps its turn number (or an undo history)
+  never repeats, so a level a piece can walk forever ends here rather
+  than in `Exhausted`.
 
-For `Exhausted` and `LimitReached`, `check` returns a `ContentError` on
-the level's file, saying which, and how many states were tried. An
+A state with a turn number and no luck gets a key: implement
+`shuyi::core::SearchKey` (`type Key: Serialize + Eq`, ordered maps and
+sets only; `fn search_key(&self) -> Self::Key`) with everything
+`legal_commands`, `apply` and `outcome` read and nothing they don't, and
+call `solve_keyed` with the same arguments. Each place is searched once,
+and the line is still a shortest one. Two states with equal keys must
+have the same legal commands, children and outcome: a turn limit
+`outcome` reads is in the key, and so is an RNG the rules draw from. A
+game whose luck moves every turn keeps `solve`: its key would differ at
+every step.
+
+For `Exhausted`, `check` returns a `ContentError` on the level's file,
+saying how many states were tried. For `LimitReached`, it returns one
+marked `.as_warning()`: `shuyi check` lists it under `warnings` and
+still answers `ok`, since the search proved nothing. An
 `Err(SolveError)` is a bug in the rules (a listed command `apply`
 refused): return it as the tool's error, not as a `ContentError`. The
 search plays luck as the state holds it, so a line is a line for that

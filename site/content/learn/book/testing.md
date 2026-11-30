@@ -209,10 +209,19 @@ an outcome you ask for:
   applied to the start, win, so it doubles as a replay.
 - `Solve::Exhausted`: every line was tried, and none wins. That proves the level can't be won,
   but only if `legal_commands` lists every command the game allows.
-- `Solve::LimitReached`: the search stopped at its limit first. It is never a pass. A state that
-  counts its turns, as the garden's does, is never the same as one of another turn, so a player
-  who can walk forever never runs out of new states, and a level with no win ends here, not in
-  `Exhausted`.
+- `Solve::LimitReached`: the search stopped at its limit first. It proves nothing either way. A
+  state that counts its turns, as the garden's does, is never the same as one of another turn,
+  so a player who can walk forever never runs out of new states, and a level with no win ends
+  here, not in `Exhausted`.
+
+`solve` compares whole states. A game with no luck whose state counts its turns says what to
+compare instead: it implements `SearchKey`, whose `search_key` gives everything its rules read
+and nothing they don't (not the turn), and calls `solve_keyed` with the same arguments. Each
+place is then searched once, and the line found is still a shortest one. Two states with equal
+keys must have the same legal commands, children and outcome, since the search keeps only the
+first: a turn limit `outcome` reads belongs in the key, and so does an RNG the rules draw from.
+The book's box pusher does this ([chapter 9](@/learn/book/box-pusher/09-test.md)). The garden
+draws luck every turn, so its key would differ at every step, and it is searched with `solve`.
 
 An `Err` is a bug in the game, not in the level: a command its own `legal_commands` listed that
 `apply` refused.
@@ -224,7 +233,9 @@ right for a puzzle and its seed, and it says nothing about other seeds.
 {{ snippet(file="src/testing.rs", anchor="test_solve") }}
 
 A game proves its levels in its tools' `check`, so `cargo shuyi check` fails on a level that
-can't be won: a `grid` game's tools do, with a `ContentError` on the stage's map.
+can't be won: a `grid` game's tools do, with a `ContentError` on the stage's map. A search that
+stops at its limit is a warning there instead (`ContentError::as_warning`): `check` lists it
+under `warnings` and still passes, since nothing in the files is shown wrong.
 
 ## Records and replays
 

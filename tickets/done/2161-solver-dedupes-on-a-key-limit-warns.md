@@ -5,10 +5,10 @@ type: feature
 milestone: MVP
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: todo
+status: done
 blocked_by: []
 nick_input: none
-completed:
+completed: 2026-11-29
 ---
 
 # 2161 — The solver dedupes on a key; a limit warns
@@ -176,34 +176,34 @@ ticket, with `prove_stage` keeping its error until it lands.
 
 ## Acceptance criteria
 
-- [ ] A fixture with no luck whose state counts its turn, on an open
+- [x] A fixture with no luck whose state counts its turn, on an open
       map of at least 20 × 20 free cells with its goal 30 steps away:
       `solve` with `Limits::DEFAULT` answers `LimitReached`, and
       `solve_keyed` answers `Solved` with a 30-command line in at most
       as many states as the map has free cells.
-- [ ] `solve_keyed`'s line is the same as `solve`'s on every existing
+- [x] `solve_keyed`'s line is the same as `solve`'s on every existing
       solver fixture that has no turn in its state, and its `states`
       count is no larger.
-- [ ] Two states with equal keys and different turns are kept once:
+- [x] Two states with equal keys and different turns are kept once:
       `states` counts one.
-- [ ] The book's puzzle's level 5 is solved by `LineBot::new` within
+- [x] The book's puzzle's level 5 is solved by `LineBot::new` within
       `Limits::DEFAULT`; no step of `site/tutorial/` calls `with_states`.
-- [ ] The grid template's shipped stage still proves winnable within
+- [x] The grid template's shipped stage still proves winnable within
       `Limits::default()`, as `the_shipped_stage_is_proved_winnable`
       says.
-- [ ] A stage whose search stops at its limit (the walled-off test with
+- [x] A stage whose search stops at its limit (the walled-off test with
       `with_states(200)`, and a reachable stage with
       `with_states(200)`) gives a warning: `shuyi check` on a new grid
       game with that map answers `ok`, `warnings` holds the message on
       `files/stage.map`, and `errors` is empty.
-- [ ] A stage that can't be won (`a_piece_walled_in_alone_can_never_win`)
+- [x] A stage that can't be won (`a_piece_walled_in_alone_can_never_win`)
       still fails `check` with its error.
-- [ ] `check`'s JSON for a game with no warnings has `"warnings": []`,
+- [x] `check`'s JSON for a game with no warnings has `"warnings": []`,
       and an answer without the field still parses.
-- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
-- [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
-- [ ] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).
-- [ ] All gates in the `run-gates` skill pass.
+- [x] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [x] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
+- [x] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -220,6 +220,84 @@ ticket, with `prove_stage` keeping its error until it lands.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done,
-deviations, notes for Nick, and always a `Follow-ups:` line naming the
-tickets it leaves or saying `Follow-ups: none`.)*
+What was done:
+
+- `shuyi_core::search`: `SearchKey` (`type Key: Serialize + Eq`,
+  `search_key`), `Solver::keyed` and `solve_keyed`. `Solver` holds a
+  second `fn` pointer, `same`, beside `hash`, so `Solver<R, G>` keeps its
+  parameters; `Solver::new` and `solve` keep the whole-state dedupe. The
+  stepping methods now need only `R: TurnRules + Clone` (the `Eq +
+  Serialize` bound moved to `new`), so a keyed state needn't be `Eq` or
+  `Serialize` itself. `SearchKey` and `solve_keyed` are at the crate's
+  root and in its `prelude`, beside `solve`. The module docs say the key's contract, that a
+  part that never changes in one search (a level's tiles) may be left
+  out, and that breadth first keeps the first, shortest, arrival.
+- Tests (`search/tests.rs`): a `Walker` fixture with a turn and no luck;
+  the existing `both` helper now also checks `solve_keyed` (and keyed
+  with one hash for every state) equal to `solve` on every Counter and
+  Maze case and the maze property; equal keys kept once; slicing a keyed
+  solver by 1, 7 and `u32::MAX`, and in the maze property.
+- `ContentError::warning` and `as_warning`; `CheckOutput::warnings`
+  (`#[serde(default)]`), the text's `check: OK, N warning(s)` and
+  `warning: <problem>` lines; the schema regenerated. `cargo xtask
+  contract` finds no client break, so `contract::VERSION` stays 62 with a
+  new fingerprint line.
+- The grid template: `prove_stage` keeps `solve`, and `LimitReached` is a
+  warning; its doc comment says why (the turn and the wanderer's luck).
+  Its `tests/stage.rs`: the walled-off and a reachable 16 × 8 stage at
+  `with_states(200)` give the warning, `check` on the game with the
+  walled-off map laid over its files answers `ok` with the warning, and
+  the walled-in piece still fails `check`.
+- The book: the puzzle implements `SearchKey` (where the player stands
+  and the boxes), `LineBot::new` calls `solve_keyed` with
+  `Limits::DEFAULT`; edited in `09-test` and `10-ship` alike, recorded
+  with `--record 09` and `--record 10` (`10-ship.patch` is unchanged).
+  The chapter, `testing.md`, the `shuyi-test` skill, `docs/contract.md`
+  and ADR-0175.
+
+Deviations:
+
+- **The first criterion's fixture can't hit 100 000 states.** One walker
+  whose state counts its turn keeps at most the cells it can reach at
+  each turn, so a goal 30 steps away on an open 20 × 20 map is found by
+  `solve` in a few thousand states, under `Limits::DEFAULT`. The test
+  shows the same fact at a lower limit: `solve` with
+  `with_states(10 × cells)` answers `LimitReached`, `solve` at the
+  default needs over ten times the keyed search's states, and
+  `solve_keyed` answers `Solved` with a 30-command line in at most 400
+  states (the same line as `solve`'s). The default limit itself is shown
+  on the same walker with its goal out of reach: `solve` answers
+  `LimitReached { states: 100 000 }`, `solve_keyed`
+  `Exhausted { states: 400 }`; and on the book's level 5, which `solve`
+  took 165 280 states for and `LineBot` now proves at the default.
+- **No other reader of `GameTools::check`'s list.** The ticket's grep
+  for `.check()` in `crates/cli/src` matches script and input checks
+  (`bench.rs`, `bench/long.rs`, `run.rs`); the bake reads its own load
+  errors and the export calls `check::targets`. Only `contract::check`
+  reads the game's list, so nothing else changed.
+- **The warning's file is `stage.map`**, the template's `MAP`, as its
+  error was; not `files/stage.map`.
+- The `check` test runs the real `Tools` on the map laid over the game's
+  files (`BasicGame::over`), through `shuyi_cli`'s `check`, the operation
+  `shuyi check` calls, rather than the binary on a new folder; the
+  reachable stage passes `check` at the default limits, so only the
+  walled-off one shows the warning there.
+
+Search of the game: `gh search code --repo Zafnok/visions-of-shuyi`
+for `shuyi_core::search`, `CheckOutput` and `ContentError`: the game
+uses neither the solver nor `CheckOutput`, and builds `ContentError`s
+with its constructors, which set `warning` false. Nothing in the game
+must change.
+
+No break: `SearchKey`, `solve_keyed`, `Solver::keyed`, the new field of
+the `#[non_exhaustive]` `ContentError` and `CheckOutput` are additions.
+
+Behaviour: shuyi-cli: `check` answers `ok` with a warning a game's `check` marks with `ContentError::as_warning`; it lists it in `warnings` (`[]` when there is none), and the text says `check: OK, N warning(s)` and prints a `warning: <file>: <message>` line after the errors
+Behaviour: the grid template: a stage the level search can't finish within its limit is a warning on `stage.map`, not an error; a stage that can't be won is still an error
+
+Book: the box pusher's chapter 9 (`09-test.md`) teaches the key in place of `with_states(1_000_000)`, and `testing.md` the key and the warning.
+Skills: `skills/shuyi-test/SKILL.md` says the key, and that a limit is a warning.
+
+Nick input: none.
+
+Follow-ups: none
