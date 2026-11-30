@@ -571,14 +571,14 @@ pub fn framed() -> ToyCtx {
     ctx
 }
 
-/// The background [`recoloured`] gives every engine box.
-pub const RECOLOURED: crate::frame::color::Rgb = crate::frame::color::Rgb::new(10, 20, 30);
+/// The background [`recolored`] gives every engine box.
+pub const RECOLORED: crate::frame::color::Rgb = crate::frame::color::Rgb::new(10, 20, 30);
 
-/// Every engine box on the background [`RECOLOURED`], its lines kept: a
+/// Every engine box on the background [`RECOLORED`], its lines kept: a
 /// hook for [`Toy::with_panel_look`].
-pub fn recoloured(_: &Toy, _: PanelKind, look: PanelLook) -> PanelLook {
+pub fn recolored(_: &Toy, _: PanelKind, look: PanelLook) -> PanelLook {
     PanelLook {
-        bg: RECOLOURED,
+        bg: RECOLORED,
         ..look
     }
 }

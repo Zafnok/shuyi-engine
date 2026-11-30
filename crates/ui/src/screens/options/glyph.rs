@@ -808,7 +808,7 @@ mod tests {
     fn the_rows_print_on_the_background_the_hook_gives() {
         let mut c = ctx();
         let game = core::mem::take(&mut c.game);
-        c.game = game.with_panel_look(crate::toy::recoloured);
+        c.game = game.with_panel_look(crate::toy::recolored);
         let v = view(vec![
             row("Speed", words("Fast", true), true),
             row("Music", words("On", true), false),
@@ -822,7 +822,7 @@ mod tests {
             for x in at.x..at.x + at.w {
                 let bg = buf.get(x, y).unwrap().bg;
                 assert!(
-                    bg == crate::toy::RECOLOURED || bg == focus,
+                    bg == crate::toy::RECOLORED || bg == focus,
                     "({x}, {y}) on {bg:?}"
                 );
             }

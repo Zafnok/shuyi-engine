@@ -271,7 +271,7 @@ fn the_games_hook_frames_the_text_box_and_plates_its_speaker() {
 fn the_text_prints_on_the_background_the_hook_gives() {
     let mut c = crate::toy::ctx();
     let game = core::mem::take(&mut c.game);
-    c.game = game.with_panel_look(crate::toy::recoloured);
+    c.game = game.with_panel_look(crate::toy::recolored);
     let black = c.palette.engine(EngineColor::Background);
     let mut buf = GlyphBuffer::new(40, 20, Cell::new('x', black, black));
     let mut view = text(&["Hello.", "Again."]);
@@ -281,7 +281,7 @@ fn the_text_prints_on_the_background_the_hook_gives() {
     for y in frame.y..frame.y + frame.h {
         for x in frame.x..frame.x + frame.w {
             let bg = buf.get(x, y).unwrap().bg;
-            assert_eq!(bg, crate::toy::RECOLOURED, "({x}, {y})");
+            assert_eq!(bg, crate::toy::RECOLORED, "({x}, {y})");
         }
     }
 }
