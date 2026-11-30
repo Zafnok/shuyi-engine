@@ -31,6 +31,7 @@ use crate::audio::{AudioConfig, AudioQueue, MusicClock, SoundGroups, pick_from_p
 use crate::debug::gizmo::DebugView;
 use crate::frame::color::{ColorSet, EngineColor, Palette};
 use crate::frame::console::ConsoleSpec;
+use crate::frame::draw::{PanelKind, PanelLook};
 use crate::frame::glyph_buffer::Cell;
 use crate::frame::key_cap::{KeyCapStyle, KeyCaps};
 use crate::frame_cap::{CapRequest, CapStatus, FrameCap, Pacing};
@@ -230,6 +231,17 @@ pub trait GameData: Debug + Sized + 'static {
     /// name none, never written.
     fn old_layout_key(&self) -> Option<&'static str> {
         None
+    }
+
+    /// The look the engine's box of `kind` is drawn in, given the `look`
+    /// its skin built (the engine's lines and colours): the same look
+    /// with a [`PanelFrame`](crate::frame::draw::PanelFrame) for a picture
+    /// frame, a [`TitlePlate`](crate::frame::draw::TitlePlate) behind its
+    /// title, or other colours. By default `look` unchanged, so a game
+    /// that sets nothing draws the engine's lines.
+    fn panel_look(&self, kind: PanelKind, look: PanelLook) -> PanelLook {
+        let _ = kind;
+        look
     }
 }
 
@@ -567,6 +579,22 @@ impl<G: GameData> Ctx<G> {
                 chain.iter().find_map(|code| self.lang_widths.get(code))
             })
             .unwrap_or(&self.widths)
+    }
+
+    /// The look the engine's box of `kind` is drawn in, from the `look`
+    /// its skin built: the game's say ([`GameData::panel_look`]). Every
+    /// engine skin that draws a box asks this first.
+    ///
+    /// ```
+    /// use shuyi_ui::frame::draw::{PanelKind, PanelLook};
+    /// use shuyi_ui::frame::{BoxStyle, Rgb};
+    /// let ctx = shuyi_ui::toy::ctx();
+    /// let look = PanelLook::new(BoxStyle::Single, Rgb::new(255, 255, 255), Rgb::new(0, 0, 0));
+    /// // A game that sets nothing keeps the engine's look.
+    /// assert_eq!(ctx.panel_look(PanelKind::Options, look), look);
+    /// ```
+    pub fn panel_look(&self, kind: PanelKind, look: PanelLook) -> PanelLook {
+        self.game.panel_look(kind, look)
     }
 
     /// How the frame draws a key's name in styled text: as the game's key

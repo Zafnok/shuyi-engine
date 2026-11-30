@@ -256,7 +256,7 @@ impl Renderer {
         } else {
             Fills::NotClear
         };
-        self.draw_layers((buf, pictures), (offset_x, offset_y), scale, fills);
+        self.draw_layers((buf, pictures), (offset_x, offset_y), (scale, dpi), fills);
     }
 
     /// Draws `backdrop`'s scene in its window: every scene pixel
@@ -301,7 +301,7 @@ impl Renderer {
         self.draw_layers(
             (backdrop.scene(), pictures),
             (dx as f32, dy as f32),
-            scene_scale,
+            (scene_scale, 1.0),
             Fills::NotClear,
         );
         match surface {
@@ -311,14 +311,15 @@ impl Renderer {
     }
 
     /// Draws `buf`'s cells and items with its top-left corner at `origin`
-    /// and each of its pixels `scale` big: cell backgrounds (`fills` says
-    /// which; never a see-through cell's), `Under` items, glyphs, `Over`
-    /// items. Its painted items show `pictures`, the frame's.
+    /// and each of its pixels `scale` big, `unit` physical pixels to the
+    /// camera's one: cell backgrounds (`fills` says which; never a
+    /// see-through cell's), `Under` items, glyphs, `Over` items. Its
+    /// painted items show `pictures`, the frame's.
     fn draw_layers(
         &mut self,
         (buf, pictures): (&GlyphBuffer, &PaintedTable),
         origin: (f32, f32),
-        scale: f32,
+        (scale, unit): (f32, f32),
         fills: Fills,
     ) {
         let (offset_x, offset_y) = origin;
@@ -338,7 +339,7 @@ impl Renderer {
                 draw_rectangle(px, py, cell_w, cell_h, color(cell.bg));
             }
         }
-        self.draw_items((buf, pictures), Layer::Under, origin, scale);
+        self.draw_items((buf, pictures), Layer::Under, origin, (scale, unit));
         for (x, y, cell, wide) in buf.glyphs() {
             if cell.glyph == ' ' {
                 continue;
@@ -371,18 +372,20 @@ impl Renderer {
                 );
             }
         }
-        self.draw_items((buf, pictures), Layer::Over, origin, scale);
+        self.draw_items((buf, pictures), Layer::Over, origin, (scale, unit));
     }
 
     /// Draws `buf`'s items of `layer`, in order, its painted items from
     /// `pictures`. `origin` is the buffer's top-left corner and `scale` the
-    /// size of one of its pixels.
+    /// size of one of its pixels, `unit` physical pixels to the camera's
+    /// one. A half-step nine-slice's part is laid out in whole physical
+    /// pixels ([`Sprite::on_screen`]), as `frame-png` lays it out.
     fn draw_items(
         &mut self,
         (buf, pictures): (&GlyphBuffer, &PaintedTable),
         layer: Layer,
         origin: (f32, f32),
-        scale: f32,
+        (scale, unit): (f32, f32),
     ) {
         for item in buf.items().iter().filter(|item| item.layer() == layer) {
             let visible = item.visible();
@@ -394,6 +397,22 @@ impl Renderer {
             );
             match item {
                 Item::Rect(rect) => draw_rectangle(x, y, size.x, size.y, color(rect.color)),
+                Item::Sprite(sprite) if sprite.band.is_some() => {
+                    // Whole physical pixels a console pixel: the placement's
+                    // scale.
+                    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+                    let whole = (scale * unit).round().max(1.0) as u32;
+                    for part in sprite.on_screen(whole) {
+                        let c = part.clip;
+                        #[allow(clippy::cast_precision_loss)] // physical pixels < 2^21
+                        let (x, y, size) = (
+                            origin.0 + c.x as f32 / unit,
+                            origin.1 + c.y as f32 / unit,
+                            vec2(c.w as f32, c.h as f32) / unit,
+                        );
+                        self.draw_sprite(&part, x, y, size);
+                    }
+                }
                 Item::Sprite(sprite) => self.draw_sprite(sprite, x, y, size),
                 Item::Painted(painted) => self.draw_painted(painted, pictures, x, y, size),
                 // One rectangle a run of whole console pixels, by

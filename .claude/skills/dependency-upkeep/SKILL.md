@@ -57,6 +57,33 @@ the bot (`AGENTS.md` rule 11). An `ignore` entry in
      `deny.toml` that no longer matches anything;
    - build Hello, Grid for the web (`cd examples/hello-grid && cargo shuyi
      web --release`) and open it.
+
+   **The `jxl` group** (`jxl-oxide` and the `jxl-*` crates
+   `crates/assets/Cargo.toml` names itself): when `jxl-frame` moves in
+   `Cargo.lock`, run the ignored test that hands the 2285 regression
+   input to `jxl-oxide` with no walk first, natively and on wasm32 (the
+   `run-gates` skill's *Golden tables* says how to install the target
+   and wasmtime, and sets the runner):
+
+   ```bash
+   cargo test -p shuyi-assets --lib -- --ignored jxl_oxide_alone_refuses_sections_past_4_gib
+   cargo test --target wasm32-wasip1 -p shuyi-assets --lib -- --ignored jxl_oxide_alone_refuses_sections_past_4_gib
+   ```
+
+   - It traps or fails on either: the walk stays. Nothing else to do.
+     With `jxl-frame` 0.13.3 wasm32 traps and a 64-bit target accepts
+     the file in `try_init`.
+   - It passes on both (`try_init` returns an error, no trap): remove the walk,
+     `sections_fit` and its `sections` module in
+     `crates/assets/src/image/codecs.rs`, the four crates beside
+     `jxl-oxide` in `crates/assets/Cargo.toml` (and from its `jpeg-xl`
+     feature) and their row in `docs/formats.md`. Keep
+     `a_jpeg_xl_whose_sections_add_past_4_gib_is_refused_on_every_target`
+     refusing the file from `JpegXlInfo`, `JpegXl` and the standard
+     formats alike, only its expected text changed to the error
+     `jxl-oxide` now gives, and run it on wasm32 too. If any of them now
+     reads the file, the walk stays. Drop the ignored test. No ADR names
+     the walk: supersede nothing.
 3. **A requirement change:**
    - make the template's requirement follow (every `Cargo.toml.tmpl` under
      `templates/shuyi-default/`, the parts' pieces too: the grid part's

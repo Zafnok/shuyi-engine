@@ -96,12 +96,12 @@ None.
   for its `crawl-ron` format (`CrawlMap`, in `shuyi-crawl`), with its
   round-trip test (read, write, read gives the same map and the same
   text); if not, nothing to do (2741 writes it, its clause says so).
-- **Either order with 2297:** if 2297 is done, each writer's
-  `PrettyConfig` sets `.new_line("\n")` (RON writes `\r\n` on Windows
-  otherwise), and each round-trip test runs the text through
-  `shuyi_assets::golden::assert_lf`. If not, set `.new_line("\n")` the
-  same, and nothing more to do (2297 runs these writers through its
-  check).
+- **From 2297 (done):** each writer writes through
+  `shuyi_assets::ron::to_string_pretty`, from
+  `shuyi_assets::ron::pretty_config()` (3575), which ends its lines with
+  `\n` on every system; `clippy.toml` refuses `ron`'s own pretty
+  writers. Each round-trip test also asserts that the text has no `\r`,
+  as 3575's writer tests do.
 
 **Out (do not do):**
 - Writers for `.dlg`, `.map`, keymaps and cinematics (their files hold

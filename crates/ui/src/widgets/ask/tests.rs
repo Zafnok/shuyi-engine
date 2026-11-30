@@ -188,3 +188,18 @@ fn the_widget_alone_snapshot() {
     let buf = painted(&ask.view(&c), ConsoleSpec::text(30, 8));
     insta::assert_snapshot!(buf.to_snapshot(&c.palette));
 }
+
+#[test]
+fn the_games_hook_frames_the_question_by_its_kind() {
+    let c = crate::toy::framed();
+    let view = Ask::yes_no("options.question.restore", "options.question.answers").view(&c);
+    let black = c.palette.engine(EngineColor::Background);
+    let mut buf = GlyphBuffer::with_spec(ConsoleSpec::text(60, 20), Cell::new('x', black, black));
+    glyph::paint_in(&c, &view, &mut buf);
+    let kind = crate::toy::kind_tile(crate::frame::draw::PanelKind::Question);
+    assert_eq!(crate::toy::framed_tiles(&buf), [kind].into());
+    // The palette's `paint` asks no one: the engine's lines.
+    let mut plain = GlyphBuffer::with_spec(ConsoleSpec::text(60, 20), Cell::new('x', black, black));
+    glyph::paint(&c.palette, &view, &mut plain);
+    assert!(crate::toy::framed_tiles(&plain).is_empty());
+}

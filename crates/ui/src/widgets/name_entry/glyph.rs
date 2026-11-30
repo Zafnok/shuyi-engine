@@ -10,8 +10,9 @@
 //! typing box records none.
 
 use super::{GridView, TypingView};
+use crate::ctx::{Ctx, GameData};
 use crate::frame::color::{EngineColor, Palette};
-use crate::frame::draw::PanelLook;
+use crate::frame::draw::{PanelKind, PanelLook};
 use crate::frame::glyph_buffer::{BoxStyle, GlyphBuffer, Rect};
 use crate::frame::hit::{Hit, grid_item};
 use crate::prelude::*;
@@ -25,25 +26,54 @@ fn text_x(buf: &GlyphBuffer, rect: Rect, text: &str) -> i32 {
     Rect::centered_in(rect, buf.text_cells(text), 1).x
 }
 
-/// A double-bordered box at `rect` with `title` in its top border.
-fn paint_box(palette: &Palette, buf: &mut GlyphBuffer, rect: Rect, title: &str) {
+/// The look of the name entry's boxes: double lines in the palette's
+/// border colour, the title highlighted, its text colour on its panel
+/// colour.
+pub fn look(palette: &Palette) -> PanelLook {
     let c = |e| palette.engine(e);
-    let look = PanelLook::new(
+    PanelLook::new(
         BoxStyle::Double,
         c(EngineColor::Text),
         c(EngineColor::Panel),
     )
     .with_border(c(EngineColor::Border))
-    .with_title(c(EngineColor::Highlight));
-    buf.panel(rect, &look, Some(title));
+    .with_title(c(EngineColor::Highlight))
+}
+
+/// A box at `rect` in `look` with `title` in its top border.
+fn paint_box(buf: &mut GlyphBuffer, rect: Rect, title: &str, look: &PanelLook) {
+    buf.panel(rect, look, Some(title));
 }
 
 /// The typing box at `rect` ([`TYPING_HEIGHT`] tall): the name so far
-/// with a cursor, and the hint to type.
+/// with a cursor, and the hint to type, in [`look`]. The engine's screens
+/// paint with [`paint_typing_in`], which asks the game.
 pub fn paint_typing(palette: &Palette, buf: &mut GlyphBuffer, rect: Rect, typing: &TypingView) {
+    paint_typing_looking(palette, buf, (rect, &look(palette)), typing);
+}
+
+/// [`paint_typing`] in the look the game gives a [`PanelKind::NameEntry`]
+/// from [`look`] ([`Ctx::panel_look`]).
+pub fn paint_typing_in<G: GameData>(
+    ctx: &Ctx<G>,
+    buf: &mut GlyphBuffer,
+    rect: Rect,
+    typing: &TypingView,
+) {
+    let look = ctx.panel_look(PanelKind::NameEntry, look(&ctx.palette));
+    paint_typing_looking(&ctx.palette, buf, (rect, &look), typing);
+}
+
+/// [`paint_typing`] at `rect` in `look`.
+fn paint_typing_looking(
+    palette: &Palette,
+    buf: &mut GlyphBuffer,
+    (rect, look): (Rect, &PanelLook),
+    typing: &TypingView,
+) {
     let c = |e| palette.engine(e);
-    let bg = c(EngineColor::Panel);
-    paint_box(palette, buf, rect, &typing.title);
+    let bg = look.bg;
+    paint_box(buf, rect, &typing.title, look);
     let shown = format!("{}_", typing.typed);
     let x = text_x(buf, rect, &shown);
     buf.print(x, rect.y + 2, &shown, c(EngineColor::Text), bg);
@@ -61,12 +91,35 @@ pub fn grid_height(grid: &GridView) -> i32 {
 /// The name grid's box from `rect`'s top left, `rect.w` wide and as tall
 /// as [`grid_height`]: the name so far with a cursor, then the grid, the
 /// focused cell as a lit bar. Records its hit areas (the module's docs
-/// say which).
+/// say which). Its box is in [`look`]: the engine's screens paint with
+/// [`paint_grid_in`], which asks the game.
 pub fn paint_grid(palette: &Palette, buf: &mut GlyphBuffer, rect: Rect, grid: &GridView) {
+    paint_grid_looking(palette, buf, (rect, &look(palette)), grid);
+}
+
+/// [`paint_grid`] in the look the game gives a [`PanelKind::NameEntry`]
+/// from [`look`] ([`Ctx::panel_look`]).
+pub fn paint_grid_in<G: GameData>(
+    ctx: &Ctx<G>,
+    buf: &mut GlyphBuffer,
+    rect: Rect,
+    grid: &GridView,
+) {
+    let look = ctx.panel_look(PanelKind::NameEntry, look(&ctx.palette));
+    paint_grid_looking(&ctx.palette, buf, (rect, &look), grid);
+}
+
+/// [`paint_grid`] from `rect` in `look`.
+fn paint_grid_looking(
+    palette: &Palette,
+    buf: &mut GlyphBuffer,
+    (rect, look): (Rect, &PanelLook),
+    grid: &GridView,
+) {
     let c = |e| palette.engine(e);
-    let bg = c(EngineColor::Panel);
+    let bg = look.bg;
     let rect = Rect::new(rect.x, rect.y, rect.w, grid_height(grid));
-    paint_box(palette, buf, rect, &grid.title);
+    paint_box(buf, rect, &grid.title, look);
     buf.hit_cells(rect, grid.widget, Hit::AREA);
     let shown = format!("{}_", grid.spelled);
     let x = text_x(buf, rect, &shown);

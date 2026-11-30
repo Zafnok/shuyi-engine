@@ -19,7 +19,7 @@ pub mod plasma;
 pub mod tick;
 
 use crate::prelude::*;
-use alloc::collections::BTreeMap;
+use alloc::collections::{BTreeMap, BTreeSet};
 use core::any::Any;
 
 use serde::{Deserialize, Serialize};
@@ -27,7 +27,7 @@ use shuyi_assets::audio::{AudioManifest, CreditRef, MusicCue, SoundCue};
 use shuyi_assets::dialogue::{
     DialogueLimits, DialogueTable, LineId, NoDirective, NoTokens, parse_dlg,
 };
-use shuyi_assets::image::{ImageId, ImageInfo, ImageTable};
+use shuyi_assets::image::{ImageId, ImageInfo, ImageRect, ImageTable, Picture};
 use shuyi_assets::keymap::{KeymapDef, Layout};
 use shuyi_assets::lang::{Lang, LangCode, PackRules, pack_from_sources};
 use shuyi_assets::lighting::Lighting;
@@ -42,8 +42,10 @@ use crate::dialogue::text_box::{
 use crate::dialogue::{DialoguePlayer, Plain, Step, TextBox, TextView, WaitView};
 use crate::frame::color::EngineColor;
 use crate::frame::console::{ConsoleSpec, ScaleMode};
-use crate::frame::glyph_buffer::{Cell, GlyphBuffer, Layer, Rect, Sprite};
+use crate::frame::draw::{PanelFrame, PanelKind, PanelLook, TitlePlate};
+use crate::frame::glyph_buffer::{Cell, GlyphBuffer, Item, Layer, Rect, Sprite};
 use crate::frame::key_cap::KeyCapStyle;
+use crate::frame::slice::{Borders, NineSlice};
 use crate::frame_cap::FrameCap;
 use crate::game::{Game, GameHooks, ScreenHook};
 use crate::input::help_keys::HelpKeys;
@@ -503,10 +505,88 @@ pub struct Toy {
     /// What a key's name in its text says ([`GameData::key_text`]): the
     /// engine's [`key_text`](crate::text::key_text).
     key_text: KeyText,
+    /// The look of each engine box ([`GameData::panel_look`]): the
+    /// engine's, unless [`with_panel_look`](Toy::with_panel_look) says.
+    panel_look: PanelLookHook,
 }
 
 /// What [`GameData::key_text`] gives for the toy.
 type KeyText = fn(&str, HelpKeys<'_, Action>) -> Option<String>;
+
+/// What [`GameData::panel_look`] gives for the toy.
+pub type PanelLookHook = fn(&Toy, PanelKind, PanelLook) -> PanelLook;
+
+/// The toy's boxes, each kind told apart: every engine box in a frame
+/// of [`CARD`] ([`Toy::card_frame`]), and the text box's speaker on a
+/// plate of it too. A hook for [`Toy::with_panel_look`].
+pub fn framed_by_kind(toy: &Toy, kind: PanelKind, look: PanelLook) -> PanelLook {
+    let framed = look.with_frame(Some(toy.card_frame(kind)));
+    if kind == PanelKind::TextBox {
+        let plate = TitlePlate::new(toy.card_frame(kind).slice);
+        framed.with_plate(Some(plate))
+    } else {
+        framed
+    }
+}
+
+/// Which tile of [`CARD`] the frame of `kind` is cut from
+/// ([`Toy::card_frame`]): 0 to 7, one a kind. The card is two columns of
+/// four tiles, each 8 by 4 pixels, tile `t` at `(t % 2 × 8, t / 2 × 4)`.
+pub const fn kind_tile(kind: PanelKind) -> u32 {
+    match kind {
+        PanelKind::Options => 0,
+        PanelKind::KeyBindings => 1,
+        PanelKind::LayoutPicker => 2,
+        PanelKind::Profiles => 3,
+        PanelKind::TextBox => 4,
+        PanelKind::Question => 5,
+        PanelKind::NameEntry => 6,
+        PanelKind::Menu => 7,
+    }
+}
+
+/// The tiles of [`CARD`] ([`kind_tile`]) that `buf`'s sprites of the
+/// card are cut from, each once: which kinds of box were framed
+/// ([`framed_by_kind`]).
+pub fn framed_tiles(buf: &GlyphBuffer) -> BTreeSet<u32> {
+    let tile = |s: &Sprite| {
+        let (x, y) = (u32::try_from(s.src.x).ok()?, u32::try_from(s.src.y).ok()?);
+        Some(y / 4 * 2 + x / 8)
+    };
+    buf.items()
+        .iter()
+        .filter_map(|item| match item {
+            Item::Sprite(s) if s.image.path() == CARD => tile(s),
+            _ => None,
+        })
+        .collect()
+}
+
+/// The toy's context ([`ctx`]) with every engine box framed by its kind
+/// ([`framed_by_kind`]).
+pub fn framed() -> ToyCtx {
+    let mut ctx = ctx();
+    let game = core::mem::take(&mut ctx.game);
+    ctx.game = game.with_panel_look(framed_by_kind);
+    ctx
+}
+
+/// The background [`recolored`] gives every engine box.
+pub const RECOLORED: crate::frame::color::Rgb = crate::frame::color::Rgb::new(10, 20, 30);
+
+/// Every engine box on the background [`RECOLORED`], its lines kept: a
+/// hook for [`Toy::with_panel_look`].
+pub fn recolored(_: &Toy, _: PanelKind, look: PanelLook) -> PanelLook {
+    PanelLook {
+        bg: RECOLORED,
+        ..look
+    }
+}
+
+/// The identity hook: the engine's look.
+const fn engine_look(_: &Toy, _: PanelKind, look: PanelLook) -> PanelLook {
+    look
+}
 
 impl Toy {
     /// The toy game.
@@ -607,7 +687,36 @@ impl Toy {
             themes: true,
             key_caps: None,
             key_text: crate::text::key_text,
+            panel_look: engine_look,
         }
+    }
+
+    /// The toy game giving its engine boxes the looks `hook` gives
+    /// ([`GameData::panel_look`]); [`framed_by_kind`] frames them all.
+    #[must_use]
+    pub fn with_panel_look(self, hook: PanelLookHook) -> Self {
+        Self {
+            panel_look: hook,
+            ..self
+        }
+    }
+
+    /// A frame of [`CARD`] for `kind`: its tile [`kind_tile`]`(kind)`,
+    /// its borders 1 pixel, so each kind's sprites show which it is by
+    /// their `src` ([`framed_tiles`]).
+    pub fn card_frame(&self, kind: PanelKind) -> PanelFrame {
+        let tile = kind_tile(kind);
+        let rect = ImageRect {
+            x: tile % 2 * 8,
+            y: tile / 2 * 4,
+            w: 8,
+            h: 4,
+        };
+        let picture = Picture {
+            image: self.card(),
+            rect,
+        };
+        PanelFrame::new(NineSlice::new(picture, Borders::uniform(1)))
     }
 
     /// The toy game on the palette `day`, as its day theme too.
@@ -719,6 +828,10 @@ impl GameData for Toy {
 
     fn key_caps(&self) -> Option<KeyCapStyle> {
         self.key_caps
+    }
+
+    fn panel_look(&self, kind: PanelKind, look: PanelLook) -> PanelLook {
+        (self.panel_look)(self, kind, look)
     }
 
     fn key_text(&self, name: &str, keys: HelpKeys<'_, Action>) -> Option<String> {

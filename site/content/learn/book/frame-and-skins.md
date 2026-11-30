@@ -79,6 +79,17 @@ picture behind the title. The frame may reach a few pixels past the panel
 text stays on its cells and the frame moves out. `buf.nine_slice` lays the same
 slices over any rectangle of pixels.
 
+The engine's own boxes (the options, key bindings, profiles and layout picker
+screens, the dialogue text box, the question and name entry widgets and the menu)
+ask the game how to look: `GameData::panel_look(kind, look)` gets which box it is (a
+`PanelKind`) and the look the engine built, and gives back the look to draw. Give back
+`look.with_frame(..)` to frame the options in your picture, and a `TitlePlate` on the
+`PanelKind::TextBox` to put the speaker's name on a plate. By default it gives `look`
+back, and the engine's lines stay. A frame drawn at one and a half times its picture is
+`NineSlice::with_half_step(true)`: each picture pixel is a whole number of screen pixels
+at every window scale (3 at scale 2, 4 at scale 3), and the frame still meets its
+panel's edge.
+
 The engine's own screens use three more helpers, and a game's skin can use them too.
 `Rect::centered_in(outer, w, h)` places a box `w` by `h` in the middle of another, for
 example a question in the middle of `buf.bounds()`. `buf.bar_label(x, y, label, fg, bar)`

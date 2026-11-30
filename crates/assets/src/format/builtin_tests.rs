@@ -3,6 +3,7 @@
 //! the files it names from the bundle; and no bytes make one panic (§5),
 //! from random bytes to its own fixtures with a few characters changed.
 use proptest::prelude::*;
+use proptest::test_runner::RngSeed;
 use serde::{Deserialize, Serialize};
 
 use super::codec_tests;
@@ -1562,6 +1563,16 @@ fn decodes<F: Format>(format: &F, path: &str, bytes: &[u8]) {
 }
 
 proptest! {
+    // A fixed seed: the cases are the same on every run, so a failure is
+    // the PR's own (ticket 2297). Random search is the fuzz job's
+    // (ADR-0172), which keeps each crash it finds as a regression input
+    // in `crates/assets/tests/fuzz-regressions/formats/`. A seed that
+    // fails is a bug to fix, never a seed to swap.
+    #![proptest_config(ProptestConfig {
+        rng_seed: RngSeed::Fixed(2297),
+        ..ProptestConfig::default()
+    })]
+
     #[test]
     fn no_bytes_panic_an_image_format(
         random in bytes(),

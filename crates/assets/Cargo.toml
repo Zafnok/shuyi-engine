@@ -121,8 +121,11 @@ png = { version = "0.18", optional = true }
 postcard = { version = "1.1", default-features = false, features = ["alloc"] }
 lz4_flex = { version = "0.14", default-features = false, features = ["alloc", "safe-encode", "safe-decode", "checked-decode"] }
 # The decoders of the formats above (ticket 2203), each only with its
-# feature: no SIMD (`x86`, `neon`), no threads (`rayon`), no layers I and
-# II of MPEG audio.
+# feature: no SIMD in zune-jpeg (its `x86` and `neon`), no threads
+# (`rayon`), no layers I and II of MPEG audio. jxl-oxide has no SIMD
+# feature to leave off: its jxl-render picks AVX2 with FMA, SSE4.1 or NEON
+# as it runs, so a lossy JPEG XL may round a pixel apart on another CPU
+# (`docs/formats.md`, *The same pixels everywhere*; ticket 2297).
 zune-jpeg = { version = "0.5", optional = true, default-features = false }
 image-webp = { version = "0.2", optional = true, default-features = false }
 qoi = { version = "0.4", optional = true, default-features = false, features = ["alloc"] }
@@ -131,7 +134,9 @@ jxl-oxide = { version = "0.12", optional = true, default-features = false }
 # the JPEG XL format reads where each frame's sections end with them, before
 # jxl-oxide reads a file whose sections end past what wasm32 counts (ticket
 # 2285). Move them with jxl-oxide; they go once a release of jxl-frame
-# refuses such a file itself.
+# refuses such a file itself: the ignored test
+# `jxl_oxide_alone_refuses_sections_past_4_gib`, run natively and on wasm32, says when
+# (the `dependency-upkeep` skill, the `jxl` group).
 jxl-bitstream = { version = "1.1", optional = true, default-features = false }
 jxl-coding = { version = "1.0", optional = true, default-features = false }
 jxl-color = { version = "0.11", optional = true, default-features = false }
