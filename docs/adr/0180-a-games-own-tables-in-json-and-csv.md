@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-29
-- **Related tickets:** 2230 (this, and `Json<T>`); 3803 (`Csv<T, R>`,
+- **Related tickets:** 2230 (this, and `Json<T>`); 3805 (`Csv<T, R>`,
   split from 2230 for size); 2515 (each kind's schema, which gives these
   two theirs); 2227 (a language pack in CSV, parked, not this)
 - **Extends:** ADR-0019 §7 (what is standard: a game's own data table)
@@ -79,8 +79,8 @@ no JSON format decodes, and its doc says so.
 
 ### 4. `Csv<T, R>`
 
-`Csv<T, R>` lands with ticket 3803, split from 2230 for its size; it was
-written and tested with this decision, and 3803 ships it as this section
+`Csv<T, R>` lands with ticket 3805, split from 2230 for its size; it was
+written and tested with this decision, and 3805 ships it as this section
 says.
 
 - **The file:** a header row, then one row per record. Each row reads

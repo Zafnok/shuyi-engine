@@ -233,24 +233,24 @@ After MVP, and this PR ships `Json<T>`.
       kinds, and `docs/adr/README.md` lists it.
 - [x] One table kind reads the same value, written out in the test,
       from fixtures in RON and JSON.
-- [ ] ~~The same from a CSV fixture.~~ (not done: moved to 3803)
+- [ ] ~~The same from a CSV fixture.~~ (not done: moved to 3805)
 - [x] With `items.ron` and `items.json` both present, `Formats::find`
       gives one error that names both files.
 - [x] A JSON error names the file, the line and the column, and its
       message holds no second "at line".
 - [ ] ~~A CSV file with two bad rows gives two errors, each with its line
-      and the column's header.~~ (not done: moved to 3803)
+      and the column's header.~~ (not done: moved to 3805)
 - [ ] ~~A short row, a repeated header and a nested field each give their
-      own error with a line.~~ (not done: moved to 3803)
+      own error with a line.~~ (not done: moved to 3805)
 - [ ] ~~A CSV file saved by a spreadsheet (a byte-order mark, CRLF line
-      ends) reads.~~ (not done: moved to 3803)
+      ends) reads.~~ (not done: moved to 3805)
 - [x] `Json<T>`'s `Encode` round trip holds (property test).
 - [x] Random bytes, and text shaped like JSON, never panic the JSON
       format (property test).
-- [ ] ~~The same for the CSV format.~~ (not done: moved to 3803)
+- [ ] ~~The same for the CSV format.~~ (not done: moved to 3805)
 - [x] A table baked from JSON equals its source: `Bake::check`
       returns no error.
-- [ ] ~~A table baked from CSV equals its source.~~ (not done: moved to 3803)
+- [ ] ~~A table baked from CSV equals its source.~~ (not done: moved to 3805)
 - [x] `Formats::standard()` registers neither format (a test).
 - [x] `shuyi-assets` builds for `thumbv7em-none-eabihf` with
       `--no-default-features --features json`, and without default
@@ -259,7 +259,7 @@ After MVP, and this PR ships `Json<T>`.
 - [x] `docs/formats.md` has a row for the JSON format and the section
       "Tables in JSON".
 - [ ] ~~Its row for CSV, and the section named "Tables in JSON and
-      CSV".~~ (not done: moved to 3803)
+      CSV".~~ (not done: moved to 3805)
 - [x] `cargo deny check` and `cargo deny --all-features check licenses`
       pass.
 - [x] All gates in the `run-gates` skill pass.
@@ -282,7 +282,7 @@ After MVP, and this PR ships `Json<T>`.
 `json::Json<T>` ships: a game's own table read from a JSON file, behind
 the `json` feature (off by default, no `std`), and written back
 (`Encode`). ADR-0180 extends ADR-0019 §7 for JSON and CSV. `Csv<T, R>`
-was written and tested too, then split off to 3803 as the ticket's own
+was written and tested too, then split off to 3805 as the ticket's own
 **Size** line says (below).
 
 - `crates/assets/src/json.rs`: the format, 16 unit tests and two property
@@ -313,10 +313,10 @@ was written and tested too, then split off to 3803 as the ticket's own
 
 - **Split:** with CSV the PR was 1,903 counted lines (`pr-size`); the
   ticket's **Size** line sends `Csv<T, R>` to a follow-up past about 600,
-  so it is 3803. The CSV code, finished and tested, moved unchanged to
-  3803's stacked PR (branch `t3803-csv-tables-stacked`, on this one), as
+  so it is 3805. The CSV code, finished and tested, moved unchanged to
+  3805's stacked PR (branch `t3805-csv-tables`, on this one), as
   a split keeps finished work (the `work-ticket` skill, 3554). This PR is
-  866 counted lines. The CSV acceptance boxes below are 3803's.
+  866 counted lines. The CSV acceptance boxes below are 3805's.
 - **CSV's nested fields:** the ticket asked to map the `csv` crate's
   `DeserializeErrorKind` for a nested field. There is none: its
   deserializer reads a nested struct or list as the rest of the row. The
@@ -328,13 +328,13 @@ was written and tested too, then split off to 3803 as the ticket's own
   tests it after a mark, CRLF and a blank line. Worked around here, no
   upstream report (`AGENTS.md` rule 12).
 - **2515 is not done**, so the schema clause is 2515's: its text now says
-  `Json<T>` is there, and holds an either-order clause with 3803 for CSV.
+  `Json<T>` is there, and holds an either-order clause with 3805 for CSV.
 - **The ticket's line numbers** were stale (40 days old): it now names
   the places (`ci.yml`'s `no-std` job is near line 1190, not 175).
 - **The JSON property test** also edits the fixture (a character added),
   as `builtin_tests.rs`'s fuzz-style tests do.
 
-Follow-ups: 3803
+Follow-ups: 3805
 
 Game: nothing to adopt, the feature is off by default and the game keeps
 its RON tables (`gh search code --repo Zafnok/visions-of-shuyi

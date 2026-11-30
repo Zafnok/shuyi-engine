@@ -671,7 +671,7 @@ A game's own table may be read from RON (`ron::Ron<T>`) or JSON
 is off by default and needs no `std`. It is for a game's own kinds only:
 the engine's kinds keep RON as their text, and `Formats::standard()`
 doesn't register it. CSV, for a table kept in a spreadsheet, is
-ticket 3803.
+ticket 3805.
 
 One kind, read both ways:
 

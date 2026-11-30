@@ -1,5 +1,5 @@
 ---
-id: "3803"
+id: "3805"
 title: "CSV tables: Csv<T, R> as a format of a game's own data kinds, beside Ron<T> and Json<T>, behind a feature"
 type: feature
 milestone: After MVP
@@ -11,7 +11,7 @@ nick_input: none
 completed:
 ---
 
-# 3803 — CSV tables for a game's own kinds
+# 3805 — CSV tables for a game's own kinds
 
 ## Context
 
@@ -24,7 +24,7 @@ which saves CSV; Unreal imports Data Tables from CSV, and Bevy's
 `bevy_common_assets` reads CSV too (2230's Context).
 
 **The code is written**, and its PR is stacked on 2230's: branch
-`t3803-csv-tables-stacked`, on `t2230-json-csv-tables`. Branch
+`t3805-csv-tables`, on `t2230-json-csv-tables`. Branch
 `t3803-csv-tables` (commit `4fffd497`, on `be801065`) holds 2230's whole
 work before the split, CSV included, every test passing then: `crates/assets/src/csv.rs`, its tests in
 `crates/assets/src/csv/tests.rs`, and the CSV parts of `tests/it/tables.rs`,
