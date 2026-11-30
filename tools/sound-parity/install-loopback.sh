@@ -28,7 +28,9 @@ sudo cp -R "$bundle" /Library/Audio/Plug-Ins/HAL/
 # launchd starts the sound server again at once, and it loads every plug-in anew.
 sudo killall coreaudiod
 for _ in $(seq 60); do
-  if "$recorder" devices 2> /dev/null | grep -q '"name":"Shuyi Loopback"'; then
+  # The whole list read: `grep -q` would stop at the device, and the recorder's next
+  # line would end it with SIGPIPE, which `pipefail` reads as not found.
+  if "$recorder" devices 2> /dev/null | grep '"name":"Shuyi Loopback"' > /dev/null; then
     echo "install-loopback: Shuyi Loopback is there"
     exit 0
   fi

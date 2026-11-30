@@ -256,7 +256,8 @@ class DeviceRecorder(Recorder):
         self.frames = 0
         self.start = float("inf")
         self.losses: list[str] = []
-        self.process = subprocess.Popen([str(tool), "record", MAC_DEVICE], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        # Resolved: `./mac-record` would print as `mac-record`, which a search of PATH finds.
+        self.process = subprocess.Popen([str(tool.resolve()), "record", MAC_DEVICE], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         first = self.process.stderr.readline().decode(errors="replace")
         try:
             said = json.loads(first)
