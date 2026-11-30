@@ -1186,7 +1186,7 @@ parked below.
 | 2616 | `shuyi-server`: a director's rooms over WebSocket, with TLS, limits, health and a cost guard |
 | 2617 | A WebSocket client transport for native games, behind a `net` feature |
 | 1142 | WebSocket in the web build through our own JS plugin |
-| 2788 | Trails: the example, one player against bots, offline |
+| 2788 (done) | Trails: the example, one player against bots, offline |
 | 2789 | Trails' server binary, its room rules and Linux builds from CI |
 | 2790 | Trails online: quick play from the title screen on desktop and the web |
 | 2791 | The trails server measured at ten full rooms |

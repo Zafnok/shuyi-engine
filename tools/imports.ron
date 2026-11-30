@@ -39,6 +39,7 @@
                 "templates/shuyi-default/base/crates/game/src/app_info.rs",
                 "examples/hello-grid/src/app_info.rs",
                 "examples/snake/src/app_info.rs",
+                "examples/trails/src/app_info.rs",
             ],
             why: "`cargo shuyi app-info` writes these files and checks them equal: a new spelling there would mark every game's file out of date",
         ),
@@ -71,17 +72,17 @@
         ),
         (
             path: "shuyi::assets::format",
-            in: ["examples/hello-grid", "examples/snake", "site/snippets/src/assets.rs"],
+            in: ["examples/hello-grid", "examples/snake", "examples/trails", "site/snippets/src/assets.rs"],
             why: "the formats' registry and the asset kinds, named where a game loads its files and the assets chapter shows them",
         ),
         (
             path: "shuyi::assets::ron",
-            in: ["examples/hello-grid/src/lib.rs", "examples/snake/src/lib.rs", "site/snippets/src/assets.rs"],
+            in: ["examples/hello-grid/src/lib.rs", "examples/snake/src/lib.rs", "examples/trails/src/lib.rs", "site/snippets/src/assets.rs"],
             why: "the RON format a game's own file kind is read with, where it registers that kind",
         ),
         (
             path: "shuyi::assets::palette",
-            in: ["examples/hello-grid", "examples/snake/src/tools.rs", "site/snippets/src/screens.rs"],
+            in: ["examples/hello-grid", "examples/snake/src/tools.rs", "examples/trails/src/tools.rs", "site/snippets/src/screens.rs"],
             why: "the palette file, which a game's loading and its tools read: no screen names it",
         ),
         (
@@ -91,7 +92,7 @@
         ),
         (
             path: "shuyi::assets::onebit",
-            in: ["examples/hello-grid", "examples/snake/src/tools.rs"],
+            in: ["examples/hello-grid", "examples/snake/src/tools.rs", "examples/trails/src/tools.rs"],
             why: "the one-bit look's pattern file, which a one-bit target's loading and tools read",
         ),
         (
@@ -101,7 +102,7 @@
         ),
         (
             path: "shuyi::assets::image",
-            in: ["examples/hello-grid"],
+            in: ["examples/hello-grid", "examples/trails/src/screens.rs"],
             why: "the image table, which a game's loading and its asset tests build",
         ),
         (
@@ -136,17 +137,17 @@
         ),
         (
             path: "shuyi_assets::golden",
-            in: ["examples/hello-grid/tests/golden.rs", "examples/snake/tests/golden.rs"],
+            in: ["examples/hello-grid/tests/golden.rs", "examples/snake/tests/golden.rs", "examples/trails/tests/golden.rs"],
             why: "the golden table, behind the assets' `golden` feature a game's golden test turns on",
         ),
         (
             path: "shuyi_assets::ron::pretty_config",
-            in: ["examples/hello-grid/src/tools.rs", "examples/snake/tests/it/playthrough.rs"],
+            in: ["examples/hello-grid/src/tools.rs", "examples/snake/tests/it/playthrough.rs", "examples/trails/tests/it/playthrough.rs"],
             why: "the LF-pinned RON config a tool or a test that writes a committed RON file starts from (ticket 3575): clippy refuses `ron`'s own, and a game's runtime never writes one, so no prelude holds it",
         ),
         (
             path: "shuyi_assets::ron::to_string_pretty",
-            in: ["examples/hello-grid/src/tools.rs", "examples/snake/tests/it/playthrough.rs"],
+            in: ["examples/hello-grid/src/tools.rs", "examples/snake/tests/it/playthrough.rs", "examples/trails/tests/it/playthrough.rs"],
             why: "the LF-pinned RON writer those files write their committed RON with (ticket 3575): clippy refuses `ron`'s own, and a game's runtime never writes one, so no prelude holds it",
         ),
         (
@@ -205,6 +206,8 @@
             in: [
                 "examples/hello-grid",
                 "examples/snake/src/screens.rs",
+                "examples/trails/src/screens.rs",
+                "examples/trails/tests/it/snapshot.rs",
                 "site/snippets/src/frame.rs",
                 "templates/shuyi-default",
             ],
@@ -224,6 +227,7 @@
             in: [
                 "examples/hello-grid/src",
                 "examples/snake/src/tools.rs",
+                "examples/trails/src/tools.rs",
                 "site/snippets",
                 "templates/shuyi-default/stages/top-down-grid/crates/game/src/stages/top_down_grid/tools.rs",
             ],
@@ -231,8 +235,19 @@
         ),
         (
             path: "shuyi::ui::tick",
-            in: ["examples/snake/src/screens.rs", "examples/snake/src/rules.rs", "site/snippets/src/rules.rs"],
+            in: [
+                "examples/snake/src/screens.rs",
+                "examples/snake/src/rules.rs",
+                "examples/trails/src/screens.rs",
+                "examples/trails/src/rules.rs",
+                "site/snippets/src/rules.rs",
+            ],
             why: "the tick driver, which a tick game's one screen of play runs its steps through, and `ActionIds`, the id a step's input gives an action, which its rules read",
+        ),
+        (
+            path: "shuyi::core::STEPS_PER_SECOND",
+            in: ["examples/trails/src/rules.rs"],
+            why: "the platform's steps a second, at the core's root beside the timers: rules that run at a speed of their own (trails' moves a second) divide it, and no other game names it",
         ),
         (
             path: "shuyi::ui::frame_cap",
@@ -322,7 +337,7 @@
         // exercise.
         (
             path: "shuyi_cli::frame_png",
-            in: ["examples/hello-grid", "examples/snake/tests/it/files.rs"],
+            in: ["examples/hello-grid", "examples/snake/tests/it/files.rs", "examples/trails/tests/it/files.rs"],
             why: "`frame-png`'s own functions (its arguments and its run), which the tests of the tools call; its scripts and shots are in `shuyi_cli::prelude`",
         ),
         (

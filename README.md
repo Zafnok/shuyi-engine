@@ -253,6 +253,9 @@ and runs their tests, and the website plays them.
   few numbers each (`.sfx.ron`).
 - [Snake](examples/snake/README.md): a grid in real time, on the short
   path (`BasicGame` and `run_game`).
+- [Trails](examples/trails/README.md): a light-trail arena in real time,
+  you against seven bots, its rules in two speeds (a round a move a step,
+  and rounds on one machine at 60 steps a second).
 
 Run one from the repository's root, or build it for the web from its
 folder (the page goes to `dist/web/`; serve that folder over HTTP):

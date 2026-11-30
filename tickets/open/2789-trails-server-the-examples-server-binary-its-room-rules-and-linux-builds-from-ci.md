@@ -43,6 +43,14 @@ in and out, matched by a black-box director, hosted for free.
 at 15 steps a second (2615: "trails runs 15 steps a second"), and
 `bots::bot_input(&Round, seat, &mut SimRng)` is the bot.
 
+**From 2788 (done):** `Round::new(&Arena, &Tuning, seed)` builds a
+round from `Own`'s `arena` and `tuning` (`trails::own` reads and checks
+them); `Round::riding(seat)` is `seat_alive`, and `Round::seed()` gives
+back the seed a round was made with, for the room's bots' `SimRng`. A
+`Round` never says `Event::RoundStart`: only `Offline` does. A bot keeps
+straight on when that ties for the most room, and the RNG picks only
+between tied turns (2788's completion notes).
+
 ## Nick input
 
 None.

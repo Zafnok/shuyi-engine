@@ -5,10 +5,10 @@ type: feature
 milestone: "Engine: examples"
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: todo
+status: done
 blocked_by: ["2612"]
 nick_input: none
-completed:
+completed: 2026-11-30
 ---
 
 # 2788 — trails: a light-trail arena example on TickSim
@@ -230,36 +230,36 @@ random safe move only when blocked.
 
 ## Acceptance criteria
 
-- [ ] `cargo run -p trails` plays on desktop; `cargo shuyi web
+- [x] `cargo run -p trails` plays on desktop; `cargo shuyi web
       --release` in its folder builds, and the page plays in the
       browser pane; `cargo shuyi check --target all` passes, the
       Playdate's frame included.
-- [ ] Rules tests cover every crash case: a wall, another's trail, its
+- [x] Rules tests cover every crash case: a wall, another's trail, its
       own trail, another's head, two riders into one cell, a head-on
       swap; and a press straight back is ignored.
-- [ ] A round ends with one rider left (that seat wins), none (a draw)
+- [x] A round ends with one rider left (that seat wins), none (a draw)
       and at `max_round_steps` (a draw); a tuning with
       `moves_per_second: 7` is refused with an error.
-- [ ] A bot never moves into an immediate crash when a safe move exists
+- [x] A bot never moves into an immediate crash when a safe move exists
       (a property over seeded arenas).
-- [ ] `Offline` with 8 bots plays 10 rounds to a golden hash, in
+- [x] `Offline` with 8 bots plays 10 rounds to a golden hash, in
       `tests/golden/trails.ron`; CI's `determinism` job runs it on
       wasm32 too.
-- [ ] A `TickRecord` of a played round (seat 0 at 60 steps a second)
+- [x] A `TickRecord` of a played round (seat 0 at 60 steps a second)
       replays to the same hash through `Offline`.
-- [ ] Screens are tested through the scene and the state, never cells:
+- [x] Screens are tested through the scene and the state, never cells:
       title → arena → round over → next round, and the pause menu.
-- [ ] `cargo shuyi check-keys` and `check-text` pass: no key named in
+- [x] `cargo shuyi check-keys` and `check-text` pass: no key named in
       code or text.
-- [ ] Nothing in the game's name, text, files or look names or imitates
+- [x] Nothing in the game's name, text, files or look names or imitates
       a film or another game (a reviewer reads `en.ron`, the README, the
       site card and the preview).
-- [ ] `cargo xtask check-layers` passes, and `rules.rs` and `bots.rs`
+- [x] `cargo xtask check-layers` passes, and `rules.rs` and `bots.rs`
       deny float arithmetic.
-- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
-- [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
-- [ ] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).
-- [ ] All gates in the `run-gates` skill pass, `wasm` and `web-render`
+- [x] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [x] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
+- [x] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).
+- [x] All gates in the `run-gates` skill pass, `wasm` and `web-render`
       included.
 
 ## Tests required
@@ -281,5 +281,80 @@ random safe move only when blocked.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done,
-deviations, follow-up tickets created, notes for Nick.)*
+**Done.** `examples/trails`, a new workspace member laid out as snake's:
+
+- `src/rules.rs` (pure, floats denied): `Tuning` (checked: a
+  `moves_per_second` that doesn't divide 60 is refused, 7 included), the
+  map's `Spawn(u8)` feature, `Arena` (a checked map: 2 to 8 spawns, one
+  per seat, each facing the middle along the axis it is further from it
+  on), `Round` (each step moves every living rider a cell; a wall, any
+  trail or a head crashes it, two riders into one cell or head on both
+  crash; `winner() -> Option<Option<u8>>`, `riding(seat)`, `seed()`), and
+  `Offline` (latches each player's last turn that isn't straight back,
+  moves every `60 / moves_per_second` steps with the bots in the other
+  seats, waits `pause_steps` moves between rounds, counts the wins, says
+  `RoundStart`).
+- `src/bots.rs` (pure, floats denied): `bot_input(&Round, seat, &mut
+  SimRng)`, the safe moves, a flood fill's room up to `bot_look`, the
+  mistakes.
+- `src/screens.rs`: the title, the arena (`Stage`, screen id `arena`)
+  with the line of wins and the end of a round over it, the engine's pause
+  menu; the scene (`Scene`, from a `Round`) and the skin (`paint`), each
+  wall, trail and head a 6 × 6 picture cut from `files/tile.png` (12 × 6,
+  made here) and painted `Paint::Solid`. `add_sprite` did it: no glyph
+  cells were needed.
+- The files, `shuyi.ron` (with a `check_text` part, which snake lacks, so
+  `cargo shuyi check-text` runs), the tools, the tests the ticket lists
+  (29 unit, 2 golden, 35 integration), a preview, the long run, the CI
+  steps (`determinism`'s wasm32 golden step, `long-run.yml`), the `wasm`
+  gate's two steps, the README, the site card, the root README's list,
+  `THIRD_PARTY_ASSETS.md` (the font's copy), `tools/imports.ron` and the
+  top-down grid guide's real-time section.
+
+**Checked:** `cargo shuyi check --target all` (the Playdate's frame
+included), `check-keys`, `check-text`, `cargo xtask check-imports`,
+`check-layers`; the golden tables on wasm32 under wasmtime; `cargo shuyi
+web --release` built, and its page played in the browser pane (frames
+driven from JS, the pane being hidden): the title, then a round of eight
+riders. The desktop binary started and ran 15 seconds without a panic;
+playing it with the keys was done through the Harness, not by hand.
+`cargo shuyi bench --long --twice`: 1,001,560 frames a run, the live
+heap's most 458,115 bytes in the first quarter and 429,507 in the last,
+no sound alive, the same hashes twice: flat.
+
+**Deviations:**
+
+- A bot's tie: when keeping straight on ties for the most room, it keeps
+  on, and the RNG picks only between tied turns. In open floor every move
+  reaches `bot_look` cells, and picking among them at random made the bots
+  coil round themselves (seen in the first pictures). Mistakes still pick
+  any safe move at random.
+- No `Pause` action: Cancel opens the pause menu, as in snake (the
+  engine's `UiAction` set), and between two rounds Cancel leaves for the
+  title, as the ticket says.
+- The floor is one rectangle under the arena's pictures, not a picture a
+  cell: only walls, trails and heads are pictures (at most a few hundred a
+  frame, not 2,304).
+- The record's replay has a table of its own, `tests/golden/record.ron`
+  (every 60th step's hash and the outcome), beside `tests/golden/trails.ron`
+  (the ten bot rounds): a golden table asserts every row was checked, so
+  two tests can't share one. The record is written one run a line
+  (`pretty_config().depth_limit(2)`).
+- `palette.ron` has no contrast rule to check against (none exists): a
+  test (`the_seats_colours_are_told_apart_from_each_other_and_the_floor`)
+  holds the seats' colours apart from each other and from the floor.
+- `shuyi::core::STEPS_PER_SECOND` is past the preludes: allowed for
+  `src/rules.rs` in `tools/imports.ron`, with why.
+
+Size: 4,093 counted lines, the example is one game whose rules, bots, screens, tools and the tests this ticket requires land together, as snake's did (2739). The ticket's split, the bot's flood fill, is about 200 of them, so the PR would stay past 1,500 without it, and 2789 would wait on one more ticket for a bot this one already tests.
+
+Follow-ups: none
+
+No break: only a new example, its CI steps, the `wasm` gate's list, the
+import allow-list and docs change; no engine crate's code.
+
+Book: none, no engine API changed; the book's online chapter (2854) walks through trails once it is online.
+
+Skills: none, no schema, template, format or problem code changed; the skill pack's online tick games are 2855's.
+
+Nick input: none.
