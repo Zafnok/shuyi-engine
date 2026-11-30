@@ -349,6 +349,13 @@ None.
 - The game (pinned at `230080db`): `gh search code --repo
   Zafnok/visions-of-shuyi measure_sounds` finds nothing; `jxl` only its
   `docs/engine/pins.md`. Nothing in it changes.
+- ADR-0176 was renumbered ADR-0180 after merging `main`: open PRs #733
+  and #737 both hold an ADR-0176.
+- Outside this ticket: `main` failed the ticket lint after a merge race.
+  2224 (#738) merged with its four "moved to 3804" criteria ticked,
+  while the lint now asks for an unticked box. Every push was refused
+  on it, so this PR unticks those four boxes and changes nothing else
+  in 2224. No ticket: four characters, and the lint is the guard.
 - Gates: `cargo xtask gates --fast`; `cargo clippy -p shuyi-assets -p
   shuyi-cli -p shuyi-platform --all-targets --all-features -D warnings`;
   `cargo test -p shuyi-assets -p shuyi-platform`, `cargo test -p
