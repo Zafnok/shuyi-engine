@@ -37,11 +37,13 @@ use std::process::Command;
 
 use serde_norway::Value;
 
+mod criteria;
 mod guard;
 mod pr;
 mod size;
 pub use pr::{Pr, PrKind};
 pub(crate) use size::size_line;
+use criteria::check_done_boxes;
 
 const REQUIRED_KEYS: &[&str] = &[
     "id",
@@ -95,6 +97,8 @@ impl Folder {
 #[derive(Default)]
 struct TicketFields {
     id: Option<String>,
+    /// The title: the PR's done ticket's is compared with the base's (3554).
+    title: Option<String>,
     status: Option<String>,
     completed: Option<String>,
     /// `type` and `effort`: whether an open ticket needs an estimate
@@ -221,6 +225,11 @@ pub fn run(repo_root: &Path, pr: Option<Pr>, base: Option<&str>, game: &GameSour
                         .find(|t| t.folder == Folder::Done && t.fields.id.as_deref() == Some(id))
                 {
                     check_prs_done_ticket(done, &tickets, &mut report);
+                    let base_title = base_title(repo_root, base, done);
+                    report.warnings.extend(criteria::check_title_after_split(
+                        done,
+                        base_title.as_deref(),
+                    ));
                 }
                 let changed = match &kind {
                     PrKind::TicketsOnly(_) | PrKind::Post => changed_files(repo_root, base),
@@ -328,6 +337,7 @@ fn parse_ticket(display_path: String, folder: Folder, filename: &str, content: &
                 }
 
                 fields.id = scalar_string(map, "id");
+                fields.title = scalar_string(map, "title");
                 fields.status = scalar_string(map, "status");
                 fields.completed = scalar_string(map, "completed");
                 fields.kind = scalar_string(map, "type");
@@ -746,26 +756,6 @@ fn read_docs(repo_root: &Path) -> std::io::Result<Vec<Doc>> {
         .collect()
 }
 
-/// An error for each `- [ ]` line under `## Acceptance criteria` of a done
-/// ticket: tick it, or write `- [x] ~~…~~ (not done: why)`. `first_line` is
-/// the body's first line in the file.
-fn check_done_boxes(body: &str, first_line: usize) -> Vec<String> {
-    let mut in_criteria = false;
-    let mut errors = Vec::new();
-    for (n, line) in body.lines().enumerate() {
-        if let Some(heading) = line.strip_prefix("## ") {
-            in_criteria = heading.trim().eq_ignore_ascii_case("acceptance criteria");
-        } else if in_criteria && line.trim_start().starts_with("- [ ]") {
-            errors.push(format!(
-                "line {}: a done ticket has every acceptance box ticked; tick it, or write \
-                 `- [x] ~~…~~ (not done: why)`",
-                first_line + n
-            ));
-        }
-    }
-    errors
-}
-
 /// The ticket ids `body` names: each run of exactly four ASCII digits that
 /// isn't part of a longer word and doesn't follow `#` or `-` (`game#1131`,
 /// `ADR-0005`). "1134's" names 1134.
@@ -1126,8 +1116,8 @@ fn names_a_ticket(text: &str, known: &HashSet<&str>) -> bool {
 }
 
 /// The checks of the ticket a PR moves to `done/`: its follow-ups (2059,
-/// 3549), its game adopter (2059), a bug's guard (3574) and its size
-/// (2053).
+/// 3549), where its criteria not done went (3554), its game adopter (2059),
+/// a bug's guard (3574) and its size (2053).
 fn check_prs_done_ticket(done: &Ticket, tickets: &[Ticket], report: &mut Report) {
     let known = tickets
         .iter()
@@ -1135,6 +1125,9 @@ fn check_prs_done_ticket(done: &Ticket, tickets: &[Ticket], report: &mut Report)
         .collect();
     report.warnings.extend(check_prose_follow_ups(done, &known));
     report.errors.extend(check_follow_ups_line(done, &known));
+    report
+        .errors
+        .extend(criteria::check_not_done_targets(done, &known));
     report.errors.extend(check_game_adopter(done));
     report.errors.extend(guard::check_guard_line(done));
     if let Err(e) = size_line(&done.fields.body) {
@@ -1300,37 +1293,55 @@ fn ticket_ids_from_names(names: &[String]) -> HashSet<String> {
         .collect()
 }
 
+/// The output of `git <args>` run in `repo_root`, or why it failed.
+fn git(repo_root: &Path, args: &[&str]) -> Result<String, String> {
+    let output = Command::new("git")
+        .args(args)
+        .current_dir(repo_root)
+        .output()
+        .map_err(|e| format!("git doesn't run: {e}"))?;
+    if !output.status.success() {
+        return Err(format!(
+            "`git {}` failed: {}",
+            args.join(" "),
+            String::from_utf8_lossy(&output.stderr).trim()
+        ));
+    }
+    Ok(String::from_utf8_lossy(&output.stdout).into_owned())
+}
+
+/// `base`, or where the head left `origin/main`, else `main`.
+fn base_rev(repo_root: &Path, base: Option<&str>) -> Result<String, String> {
+    match base {
+        Some(base) => Ok(base.to_string()),
+        None => Ok(git(repo_root, &["merge-base", "HEAD", "origin/main"])
+            .or_else(|_| git(repo_root, &["merge-base", "HEAD", "main"]))?
+            .trim()
+            .to_string()),
+    }
+}
+
 /// The files the head changed from `base` (or from where it left
 /// `origin/main`, else `main`), the working tree's included.
 fn changed_files(repo_root: &Path, base: Option<&str>) -> Result<Vec<String>, String> {
-    let git = |args: &[&str]| -> Result<String, String> {
-        let output = Command::new("git")
-            .args(args)
-            .current_dir(repo_root)
-            .output()
-            .map_err(|e| format!("git doesn't run: {e}"))?;
-        if !output.status.success() {
-            return Err(format!(
-                "`git {}` failed: {}",
-                args.join(" "),
-                String::from_utf8_lossy(&output.stderr).trim()
-            ));
-        }
-        Ok(String::from_utf8_lossy(&output.stdout).into_owned())
-    };
-    let base = match base {
-        Some(base) => base.to_string(),
-        None => git(&["merge-base", "HEAD", "origin/main"])
-            .or_else(|_| git(&["merge-base", "HEAD", "main"]))?
-            .trim()
-            .to_string(),
-    };
-    Ok(git(&["diff", "--name-only", &base])?
+    let base = base_rev(repo_root, base)?;
+    Ok(git(repo_root, &["diff", "--name-only", &base])?
         .lines()
         .map(str::trim)
         .filter(|line| !line.is_empty())
         .map(str::to_string)
         .collect())
+}
+
+/// The title the PR's done ticket had on the base, in `tickets/open/`, or
+/// `None` when the base has no such file or git can't say (ticket 3554).
+fn base_title(repo_root: &Path, base: Option<&str>, done: &Ticket) -> Option<String> {
+    let filename = done.display_path.rsplit('/').next()?;
+    let rev = base_rev(repo_root, base).ok()?;
+    let content = git(repo_root, &["show", &format!("{rev}:tickets/open/{filename}")]).ok()?;
+    parse_ticket(String::new(), Folder::Open, filename, &content)
+        .fields
+        .title
 }
 
 /// The ticket a branch named `t<NNNN>-<slug>` is for, or `None` for any
@@ -2597,31 +2608,6 @@ ticket 2001 adds y
     }
 
     // -- a done ticket's boxes --
-
-    #[test]
-    fn a_done_ticket_has_every_box_ticked() {
-        let body = "
-## Acceptance criteria
-
-- [x] a
-- [x] ~~b~~ (not done: why)
-                    - [ ] c
-
-## Tests required
-
-- [ ] not criteria
-";
-        let errors = check_done_boxes(body, 12);
-        assert_eq!(errors.len(), 1, "{errors:?}");
-        assert!(errors[0].starts_with("line 17: "), "{errors:?}");
-        let ticked = check_done_boxes(
-            "## Acceptance criteria
-- [x] a
-",
-            1,
-        );
-        assert!(ticked.is_empty(), "{ticked:?}");
-    }
 
     #[test]
     fn parse_fails_a_done_ticket_with_an_unticked_box_only() {
