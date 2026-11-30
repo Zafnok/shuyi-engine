@@ -17,7 +17,7 @@
 use super::RowKind;
 use super::view::{ActionsView, ProfilesView, RowView};
 use crate::ctx::{Ctx, GameData};
-use crate::frame::color::EngineColor;
+use crate::frame::color::{EngineColor, Rgb};
 use crate::frame::draw::{PanelKind, PanelLook};
 use crate::frame::glyph_buffer::{BoxStyle, Cell, GlyphBuffer, Rect};
 use crate::frame::hit::{Hit, WidgetKey};
@@ -73,6 +73,8 @@ pub fn paint<G: GameData>(ctx: &Ctx<G>, view: &ProfilesView, buf: &mut GlyphBuff
         .with_title(c(EngineColor::Highlight));
     let look = ctx.panel_look(PanelKind::Profiles, look);
     buf.panel(panel, &look, Some(&view.title));
+    // What the box shows prints on the background the game gave it.
+    let bg = look.bg;
 
     let mut y = panel.y + 2;
     for (i, row) in (0..).zip(&view.rows) {
@@ -80,7 +82,7 @@ pub fn paint<G: GameData>(ctx: &Ctx<G>, view: &ProfilesView, buf: &mut GlyphBuff
             // A blank row between the profiles and the row that adds one.
             y += 1;
         }
-        paint_row(ctx, buf, row, &view.current_mark, panel.x, y);
+        paint_row(ctx, buf, (row, bg), &view.current_mark, panel.x, y);
         let width = Rect::new(panel.x + 1, y, panel.w - 2, 1);
         buf.hit_cells(width, WidgetKey::default(), i);
         y += 1;
@@ -115,17 +117,16 @@ pub fn paint<G: GameData>(ctx: &Ctx<G>, view: &ProfilesView, buf: &mut GlyphBuff
 
 /// Paints `row` on console row `y` of the panel at column `x`: the focused
 /// row's label is a highlight bar, the profile in use has `mark` beside
-/// it, a row that does nothing is dim.
+/// it, a row that does nothing is dim. It prints on `bg`, the panel's.
 fn paint_row<G: GameData>(
     ctx: &Ctx<G>,
     buf: &mut GlyphBuffer,
-    row: &RowView,
+    (row, bg): (&RowView, Rgb),
     mark: &str,
     x: i32,
     y: i32,
 ) {
     let c = |e| ctx.palette.engine(e);
-    let bg = c(EngineColor::Panel);
     let fg = if row.enabled {
         c(EngineColor::Text)
     } else {
@@ -161,6 +162,8 @@ fn paint_actions<G: GameData>(ctx: &Ctx<G>, buf: &mut GlyphBuffer, actions: &Act
         .with_title(c(EngineColor::Highlight));
     let look = ctx.panel_look(PanelKind::Profiles, look);
     buf.panel(rect, &look, Some(&actions.title));
+    // What the box shows prints on the background the game gave it.
+    let bg = look.bg;
     let widget = actions.menu.widget;
     buf.hit_cells(rect, widget, Hit::AREA);
     for (i, ((item, label), y)) in (0..).zip(items.iter().zip(&labels).zip(rect.y + 2..)) {

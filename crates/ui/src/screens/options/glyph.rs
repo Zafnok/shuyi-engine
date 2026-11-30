@@ -15,7 +15,7 @@
 
 use super::view::{OptionsView, RowView, ValueView};
 use crate::ctx::{Ctx, GameData};
-use crate::frame::color::EngineColor;
+use crate::frame::color::{EngineColor, Rgb};
 use crate::frame::draw::{PanelKind, PanelLook};
 use crate::frame::glyph_buffer::{BoxStyle, Cell, GlyphBuffer, Rect};
 use crate::frame::hit::{WidgetKey, grid_item};
@@ -140,6 +140,8 @@ pub fn paint<G: GameData>(ctx: &Ctx<G>, view: &OptionsView, buf: &mut GlyphBuffe
         .with_title(c(EngineColor::Highlight));
     let look = ctx.panel_look(PanelKind::Options, look);
     buf.panel(panel, &look, Some(&view.title));
+    // What the box shows prints on the background the game gave it.
+    let bg = look.bg;
 
     let lines = lines(view);
     let room = usize::try_from(panel.h - PANEL_FRAME_H).unwrap_or(0);
@@ -150,7 +152,7 @@ pub fn paint<G: GameData>(ctx: &Ctx<G>, view: &OptionsView, buf: &mut GlyphBuffe
         if let Some((i, row)) = line {
             let width = Rect::new(panel.x + 1, y, panel.w - 2, 1);
             buf.hit_cells(width, WidgetKey::default(), grid_item(*i, 0));
-            let arrows = paint_row(ctx, buf, row, (panel.x + LABEL_DX, value_x), y);
+            let arrows = paint_row(ctx, buf, (row, bg), (panel.x + LABEL_DX, value_x), y);
             if let Some((left, right)) = arrows {
                 buf.hit_cells(
                     Rect::new(left, y, 1, 1),
@@ -194,20 +196,16 @@ pub fn paint<G: GameData>(ctx: &Ctx<G>, view: &OptionsView, buf: &mut GlyphBuffe
 /// `(label_x, value_x)`: the focused row's label is a highlight bar; a
 /// value the cursor changes sits between two arrows; the number box is a
 /// highlight bar where the value was. Returns the columns of the arrows,
-/// when they are shown.
+/// when they are shown. It prints on `bg`, the panel's.
 fn paint_row<G: GameData>(
     ctx: &Ctx<G>,
     buf: &mut GlyphBuffer,
-    row: &RowView,
+    (row, bg): (&RowView, Rgb),
     (label_x, value_x): (i32, i32),
     y: i32,
 ) -> Option<(i32, i32)> {
     let c = |e| ctx.palette.engine(e);
-    let (bg, text, dim) = (
-        c(EngineColor::Panel),
-        c(EngineColor::Text),
-        c(EngineColor::TextDim),
-    );
+    let (text, dim) = (c(EngineColor::Text), c(EngineColor::TextDim));
     let bar = c(EngineColor::Focus);
     if row.focused {
         buf.print(label_x - 1, y, &format!(" {} ", row.label), bg, bar);
@@ -804,5 +802,30 @@ mod tests {
         );
         let options = crate::toy::kind_tile(PanelKind::Options);
         assert_eq!(crate::toy::framed_tiles(&buf), [options].into());
+    }
+
+    #[test]
+    fn the_rows_print_on_the_background_the_hook_gives() {
+        let mut c = ctx();
+        let game = core::mem::take(&mut c.game);
+        c.game = game.with_panel_look(crate::toy::recoloured);
+        let v = view(vec![
+            row("Speed", words("Fast", true), true),
+            row("Music", words("On", true), false),
+        ]);
+        let black = c.palette.engine(EngineColor::Background);
+        let mut buf = GlyphBuffer::with_spec(PC, Cell::new(' ', black, black));
+        paint(&c, &v, &mut buf);
+        let at = panel(&v, &buf);
+        let focus = c.palette.engine(EngineColor::Focus);
+        for y in at.y..at.y + at.h {
+            for x in at.x..at.x + at.w {
+                let bg = buf.get(x, y).unwrap().bg;
+                assert!(
+                    bg == crate::toy::RECOLOURED || bg == focus,
+                    "({x}, {y}) on {bg:?}"
+                );
+            }
+        }
     }
 }

@@ -266,3 +266,22 @@ fn the_games_hook_frames_the_text_box_and_plates_its_speaker() {
     paint(&c, &mut alone, PLACE, &text(&["Hello."]), None);
     assert!(alone.items().len() < buf.items().len());
 }
+
+#[test]
+fn the_text_prints_on_the_background_the_hook_gives() {
+    let mut c = crate::toy::ctx();
+    let game = core::mem::take(&mut c.game);
+    c.game = game.with_panel_look(crate::toy::recoloured);
+    let black = c.palette.engine(EngineColor::Background);
+    let mut buf = GlyphBuffer::new(40, 20, Cell::new('x', black, black));
+    let mut view = text(&["Hello.", "Again."]);
+    view.choices = Some(replies(&["Yes", "No"], 0));
+    paint(&c, &mut buf, PLACE, &view, Some("Ann"));
+    let (frame, _) = box_rect(PLACE, &view);
+    for y in frame.y..frame.y + frame.h {
+        for x in frame.x..frame.x + frame.w {
+            let bg = buf.get(x, y).unwrap().bg;
+            assert_eq!(bg, crate::toy::RECOLOURED, "({x}, {y})");
+        }
+    }
+}

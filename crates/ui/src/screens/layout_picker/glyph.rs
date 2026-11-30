@@ -156,6 +156,8 @@ fn paint_panel<G: GameData>(
         .with_title(title_fg);
     let look = ctx.panel_look(PanelKind::LayoutPicker, look);
     buf.panel(rect, &look, Some(&title));
+    // What the box shows prints on the background the game gave it.
+    let bg = look.bg;
 
     let cap_fg = |key| c(role_colour(layout.role(key)));
     let dim = c(EngineColor::TextDim);

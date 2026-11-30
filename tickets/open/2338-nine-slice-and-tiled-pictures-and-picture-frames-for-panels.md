@@ -341,8 +341,10 @@ planned, and 3260 moves them onto the helpers.
 4. Add `PanelLook::frame` and `panel_border`, and draw `panel` through
    it. `cells_to_px` and `subtract` in `glyph_buffer.rs` are private:
    make them `pub(crate)` for `panel_border`.
-5. Add `GameData::nine_slice`, `Ctx::panel_frame` and the toy's
-   `frames`, and move the painters listed above.
+5. Add `GameData::nine_slice` and the toy's `frames`, and frame the
+   engine's boxes from them through 3280's `GameData::panel_look` (the
+   painters already ask it): `Ctx::panel_frame`, or a default
+   `panel_look` that does its work.
 6. Write the look tests and the `frame-png` test.
 7. Write the ADR, the docs and the lines in other tickets.
 8. If `shuyi_assets::nine_slice`'s types came out other than this
@@ -386,9 +388,10 @@ planned, and 3260 moves them onto the helpers.
 - [ ] A frame thicker than a cell (6-pixel borders at zoom 3) shows no
       part over the inside cells of the menu widget or the question
       widget (a look test).
-- [ ] `Ctx::panel_frame(BoxStyle::Double)` gives `"focus"`, or
-      `"panel"` when the game has no `"focus"`, or `None` (a unit
-      test).
+- [ ] A double-lined box takes the game's `"focus"` frame, or
+      `"panel"` when the game has no `"focus"`, or none (a unit test of
+      `Ctx::panel_frame(BoxStyle::Double)`, or of the `panel_look` that
+      replaces it).
 - [ ] `panel_border` with a frame keeps a sprite that was already over
       the panel's inside cells (a unit test).
 - [ ] A panel framed with the test card

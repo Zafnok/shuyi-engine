@@ -189,6 +189,10 @@ What was done:
   question widget, the name boxes and the menu's `paint`. The boxes that
   called `draw_box` draw through `GlyphBuffer::panel` with the same lines
   and colours: no snapshot changed.
+- What each box shows (its rows, text, replies, headings, marks) prints
+  on the background of the look the game gave it, so a hook that
+  changes `bg` leaves no patches of the engine's panel colour; the
+  focus bar keeps its own.
 - The text box draws its box as a panel and prints the speaker's name
   where it always was (three cells in), with the look's `TitlePlate`
   behind it (`GlyphBuffer::title_plate`).

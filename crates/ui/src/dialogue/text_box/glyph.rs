@@ -7,7 +7,7 @@
 
 use super::{TextView, WaitView};
 use crate::ctx::{Ctx, GameData};
-use crate::frame::color::{EngineColor, Palette};
+use crate::frame::color::{EngineColor, Palette, Rgb};
 use crate::frame::draw::{PanelKind, PanelLook};
 use crate::frame::glyph_buffer::{BoxStyle, GlyphBuffer, Rect};
 use crate::prelude::*;
@@ -117,9 +117,9 @@ pub fn paint<G: GameData>(
 ) {
     let palette = &ctx.palette;
     let c = |e| palette.engine(e);
-    let bg = c(EngineColor::Panel);
     let (frame, text_y) = box_rect(place, text);
-    paint_frame(ctx, buf, speaker, frame);
+    // What the box shows prints on the background the game gave it.
+    let bg = paint_frame(ctx, buf, speaker, frame);
 
     if let Some(skip) = &text.skip {
         let (x, y) = (place.text_x, place.text_y);
@@ -132,14 +132,14 @@ pub fn paint<G: GameData>(
     // Narration isn't centred vertically above replies, which follow
     // right after.
     let alone = text.choices.is_none();
-    paint_lines(palette, buf, place, text, text_y, alone);
+    paint_lines((palette, bg), buf, place, text, text_y, alone);
     if let Some(choices) = &text.choices {
         let gap = i32::from(!text.lines.is_empty());
         let first = text_y + i32::try_from(text.lines.len()).unwrap_or(0) + gap;
-        paint_choices(ctx, buf, place.text_x, choices, first);
+        paint_choices((ctx, bg), buf, place.text_x, choices, first);
     }
     if let Some(waiting) = &text.waiting {
-        paint_waiting(palette, buf, place.frame, waiting);
+        paint_waiting((palette, bg), buf, place.frame, waiting);
     }
 }
 
@@ -147,13 +147,13 @@ pub fn paint<G: GameData>(
 /// look the game gives a [`PanelKind::TextBox`] ([`Ctx::panel_look`]):
 /// the name is the panel's title, three cells from its left, its
 /// [`TitlePlate`](crate::frame::draw::TitlePlate) behind it if the look
-/// has one.
+/// has one. Returns the look's background, which the text prints on.
 fn paint_frame<G: GameData>(
     ctx: &Ctx<G>,
     buf: &mut GlyphBuffer,
     speaker: Option<&str>,
     frame: Rect,
-) {
+) -> Rgb {
     let c = |e| ctx.palette.engine(e);
     let look = PanelLook::new(
         BoxStyle::Single,
@@ -172,14 +172,15 @@ fn paint_frame<G: GameData>(
             buf.title_plate(&plate, Rect::new(frame.x + 4, frame.y, cells, 1));
         }
     }
+    look.bg
 }
 
 /// The revealed part of the page from row `text_y`. Narration is dim and,
 /// unless `place.narration` is `Left`, centred; vertically too when `alone`
 /// (nothing follows it in the box): one line goes in the middle of the
-/// three rows (two or three fill them from the top).
+/// three rows (two or three fill them from the top). It prints on `bg`.
 fn paint_lines(
-    palette: &Palette,
+    (palette, bg): (&Palette, Rgb),
     buf: &mut GlyphBuffer,
     place: BoxPlace,
     text: &TextView,
@@ -187,7 +188,6 @@ fn paint_lines(
     alone: bool,
 ) {
     let c = |e| palette.engine(e);
-    let bg = c(EngineColor::Panel);
     let narration = text.narration;
     let fg = if narration {
         c(EngineColor::TextDim)
@@ -208,16 +208,15 @@ fn paint_lines(
 }
 
 /// The replies from row `first` at column `x`, the focused one marked and
-/// bright.
+/// bright, on `bg`.
 fn paint_choices<G: GameData>(
-    ctx: &Ctx<G>,
+    (ctx, bg): (&Ctx<G>, Rgb),
     buf: &mut GlyphBuffer,
     x: i32,
     choices: &MenuView,
     first: i32,
 ) {
     let c = |e| ctx.palette.engine(e);
-    let bg = c(EngineColor::Panel);
     for (y, item) in (first..).zip(&choices.items) {
         let (marker, fg) = if item.focused {
             ("> ", c(EngineColor::Highlight))
@@ -230,10 +229,14 @@ fn paint_choices<G: GameData>(
 }
 
 /// At the right of the box's last row: the log's hint, the key that goes
-/// on, and the `▼` while it is lit.
-fn paint_waiting(palette: &Palette, buf: &mut GlyphBuffer, frame: Rect, waiting: &WaitView) {
+/// on, and the `▼` while it is lit, on `bg`.
+fn paint_waiting(
+    (palette, bg): (&Palette, Rgb),
+    buf: &mut GlyphBuffer,
+    frame: Rect,
+    waiting: &WaitView,
+) {
     let c = |e| palette.engine(e);
-    let bg = c(EngineColor::Panel);
     let right = frame.x + frame.w - 4;
     let bottom = frame.y + frame.h - 2;
     let colors = palette.text_colors_on(c(EngineColor::TextDim), bg);
