@@ -276,6 +276,23 @@ impl GlyphBuffer {
         }
     }
 
+    /// `label` as a bar from column `x` of row `y`: a space either side of
+    /// it, in `fg` on `bar`. The focused row of a list, an answer or a tab
+    /// is one, the label itself a cell right of `x`. Returns how many cells
+    /// were written, as [`print`](Self::print) does.
+    ///
+    /// ```
+    /// use shuyi_ui::frame::{Cell, GlyphBuffer, Rgb};
+    /// let (white, blue) = (Rgb::new(255, 255, 255), Rgb::new(0, 0, 200));
+    /// let mut buf = GlyphBuffer::new(8, 1, Cell::new('.', white, white));
+    /// assert_eq!(buf.bar_label(1, 0, "Yes", white, blue), 5);
+    /// let row: String = (0..8).map(|x| buf.get(x, 0).unwrap().glyph).collect();
+    /// assert_eq!(row, ". Yes ..");
+    /// ```
+    pub fn bar_label(&mut self, x: i32, y: i32, label: &str, fg: Rgb, bar: Rgb) -> u16 {
+        self.print(x, y, &format!(" {label} "), fg, bar)
+    }
+
     /// The border of a panel on `rect`: [`draw_box`](Self::draw_box) in
     /// `look.style` and `look.border`, or, with `look.frame`, the frame's
     /// picture.

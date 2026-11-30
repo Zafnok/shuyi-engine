@@ -11,6 +11,8 @@ pub mod options;
 pub mod profiles;
 pub mod run;
 
+use core::ops::Range;
+
 use shuyi_assets::lang::text_width;
 
 pub use crate::frame::draw::cut;
@@ -61,6 +63,25 @@ pub fn print_centered_styled(
     let shown = text.cut(usize::from(buf.width()), buf.widths());
     let x = center_x(buf, shown.width(buf.widths()));
     buf.print_styled(x, y, &shown, colors);
+}
+
+/// The marks of a scrolled list on column `x`: `▲` on row `top` when rows
+/// are hidden above `shown` (the rows of `len` shown), `▼` on row `bottom`
+/// when rows are hidden below it, in `fg` on `bg`.
+pub(crate) fn paint_scroll_marks(
+    buf: &mut GlyphBuffer,
+    x: i32,
+    (top, bottom): (i32, i32),
+    shown: &Range<usize>,
+    len: usize,
+    (fg, bg): (Rgb, Rgb),
+) {
+    if shown.start > 0 {
+        buf.print(x, top, "▲", fg, bg);
+    }
+    if shown.end < len {
+        buf.print(x, bottom, "▼", fg, bg);
+    }
 }
 
 /// The old name of [`center_x`] (ADR-0170).

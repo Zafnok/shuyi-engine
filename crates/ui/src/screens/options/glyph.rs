@@ -20,8 +20,10 @@ use crate::frame::draw::PanelLook;
 use crate::frame::glyph_buffer::{BoxStyle, Cell, GlyphBuffer, Rect};
 use crate::frame::hit::{WidgetKey, grid_item};
 use crate::prelude::*;
-use crate::screens::{print_centered, print_centered_styled};
+use crate::screens::{paint_scroll_marks, print_centered, print_centered_styled};
 use crate::widgets::ask;
+use crate::widgets::list::{Scroll, window_for};
+use core::ops::Range;
 
 /// The panel, in cells, at its widest and smallest, on a 100-cell
 /// console: on another it is centred on the console's width, and as wide
@@ -69,7 +71,7 @@ pub fn volume_text(level: u8, max: u8) -> String {
 /// under it, unless its rows and the blank rows between their groups need
 /// more. A panel taller than that rises into the rows above [`PANEL`]'s
 /// top (to [`TOP_MIN`] at the highest), so the message still fits; at
-/// [`TOP_MIN`] it grows no more, and its rows scroll ([`first_shown`]).
+/// [`TOP_MIN`] it grows no more, and its rows scroll ([`shown`]).
 fn panel(view: &OptionsView, buf: &GlyphBuffer) -> Rect {
     let width = i32::from(buf.width());
     let w = PANEL.w.min(width);
@@ -103,14 +105,14 @@ fn lines(view: &OptionsView) -> Vec<Option<(usize, &RowView)>> {
     lines
 }
 
-/// The first of `lines` the panel shows, with `room` lines for them: the
-/// first line while the focused row fits under it, else the line that
-/// puts the focused row on the panel's last line (as the Key bindings
-/// screen scrolls).
-fn first_shown(lines: &[Option<(usize, &RowView)>], room: usize) -> usize {
+/// The `lines` the panel shows, with `room` lines for them: from the
+/// first line while the focused row fits under it, else from the line
+/// that puts the focused row on the panel's last line (as the Key
+/// bindings screen scrolls): [`window_for`], keeping no window.
+fn shown(lines: &[Option<(usize, &RowView)>], room: usize) -> Range<usize> {
     let focus = lines.iter().position(|l| l.is_some_and(|(_, r)| r.focused));
-    let last = lines.len().saturating_sub(room);
-    focus.map_or(0, |f| (f + 1).saturating_sub(room)).min(last)
+    let heights = vec![1; lines.len()];
+    window_for(&heights, focus.unwrap_or(0), room, Scroll::KeepInView, 0)
 }
 
 /// The values' column, from the panel's left edge: [`VALUE_DX`], or
@@ -142,10 +144,10 @@ pub fn paint<G: GameData>(ctx: &Ctx<G>, view: &OptionsView, buf: &mut GlyphBuffe
 
     let lines = lines(view);
     let room = usize::try_from(panel.h - PANEL_FRAME_H).unwrap_or(0);
-    let first = first_shown(&lines, room);
+    let shown = shown(&lines, room);
     let top = panel.y + 2;
     let value_x = panel.x + value_dx(view, buf);
-    for (y, line) in (top..).zip(lines.iter().skip(first).take(room)) {
+    for (y, line) in (top..).zip(&lines[shown.clone()]) {
         if let Some((i, row)) = line {
             let width = Rect::new(panel.x + 1, y, panel.w - 2, 1);
             buf.hit_cells(width, WidgetKey::default(), grid_item(*i, 0));
@@ -165,13 +167,9 @@ pub fn paint<G: GameData>(ctx: &Ctx<G>, view: &OptionsView, buf: &mut GlyphBuffe
         }
     }
     // A mark on the right border where rows are hidden above or below.
-    let (right, border) = (panel.x + panel.w - 1, c(EngineColor::Border));
-    if first > 0 {
-        buf.print(right, top, "▲", border, bg);
-    }
-    if first + room < lines.len() {
-        buf.print(right, panel.y + panel.h - 2, "▼", border, bg);
-    }
+    let (right, rows) = (panel.x + panel.w - 1, (top, panel.y + panel.h - 2));
+    let colors = (c(EngineColor::Border), bg);
+    paint_scroll_marks(buf, right, rows, &shown, lines.len(), colors);
 
     if let Some(message) = &view.message {
         // The row under the panel's.
@@ -209,7 +207,7 @@ fn paint_row<G: GameData>(
     );
     let bar = c(EngineColor::Focus);
     if row.focused {
-        buf.print(label_x - 1, y, &format!(" {} ", row.label), bg, bar);
+        buf.bar_label(label_x - 1, y, &row.label, bg, bar);
     } else {
         buf.print(label_x, y, &row.label, text, bg);
     }
@@ -629,7 +627,7 @@ mod tests {
     }
 
     #[test]
-    fn first_shown_keeps_the_focus_on_the_last_line_at_most() {
+    fn the_lines_shown_keep_the_focus_on_the_last_line_at_most() {
         let r = row("Row", ValueView::None, true);
         let other = row("Row", ValueView::None, false);
         let lines = |focus: usize, len: usize| -> Vec<Option<(usize, &RowView)>> {
@@ -637,13 +635,13 @@ mod tests {
                 .map(|i| Some((i, if i == focus { &r } else { &other })))
                 .collect()
         };
-        assert_eq!(first_shown(&lines(0, 10), 4), 0);
-        assert_eq!(first_shown(&lines(3, 10), 4), 0);
-        assert_eq!(first_shown(&lines(4, 10), 4), 1);
-        assert_eq!(first_shown(&lines(9, 10), 4), 6);
+        assert_eq!(shown(&lines(0, 10), 4), 0..4);
+        assert_eq!(shown(&lines(3, 10), 4), 0..4);
+        assert_eq!(shown(&lines(4, 10), 4), 1..5);
+        assert_eq!(shown(&lines(9, 10), 4), 6..10);
         // All of them fit, or none focused: from the first.
-        assert_eq!(first_shown(&lines(9, 10), 12), 0);
-        assert_eq!(first_shown(&lines(20, 10), 4), 0);
+        assert_eq!(shown(&lines(9, 10), 12), 0..10);
+        assert_eq!(shown(&lines(20, 10), 4), 0..4);
     }
 
     #[test]

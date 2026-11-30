@@ -235,39 +235,74 @@ impl ListCursor {
     /// a focused row taller than the box, placed by the [`Scroll`] rule,
     /// and as many rows as fit. `heights` has one entry per row.
     pub fn window_by_heights(&mut self, heights: &[usize], room: usize) -> Range<usize> {
-        if self.is_empty() {
-            self.first = 0;
-            return 0..0;
-        }
-        let (focus, len) = (self.focus, self.len);
-        // A run of rows is taller the further it reaches, so each search
-        // below takes the first row that fits.
-        let height = |r: Range<usize>| -> usize { heights[r].iter().sum() };
-        let first = match self.scroll {
-            Scroll::KeepInView => self.first.min(focus),
-            // As many rows above the focus as fill half the room left.
-            Scroll::Centered => {
-                let half = room.saturating_sub(heights[focus]) / 2;
-                (0..focus)
-                    .find(|&f| height(f..focus) <= half)
-                    .unwrap_or(focus)
-            }
-        };
-        // The focus in view: drop rows from the top until it fits.
-        let first = (first..focus)
-            .find(|&f| height(f..focus + 1) <= room)
-            .unwrap_or(focus);
-        // No empty room at the bottom while there are rows above to show.
-        let first = (0..first)
-            .find(|&f| height(f..len) <= room)
-            .unwrap_or(first);
-        // As many rows after the focus as fit.
-        let end = (focus + 1..len)
-            .find(|&e| height(first..e + 1) > room)
-            .unwrap_or(len);
-        self.first = first;
-        first..end
+        let shown = window_for(
+            &heights[..self.len],
+            self.focus,
+            room,
+            self.scroll,
+            self.first,
+        );
+        self.first = shown.start;
+        shown
     }
+}
+
+/// The rows a box `room` tall shows of rows `heights` tall, the focus on
+/// row `focus`, when the window's first row was `first` the last time:
+/// what [`ListCursor::window_by_heights`] gives, for a painter that keeps
+/// no cursor. Always the focus, even a focused row taller than the box,
+/// placed by `scroll`, and as many rows as fit; never empty room at the
+/// bottom while there are rows above to show.
+///
+/// A painter that keeps no window passes 0 as `first`: with
+/// [`Scroll::KeepInView`] the list then moves up just enough that the
+/// focus is on the box's last row. A `focus` past the last row is the
+/// last row. With no rows it is empty.
+///
+/// ```
+/// use shuyi_ui::widgets::list::{Scroll, window_for};
+/// // Ten rows one high in a box of four, the focus on row 6.
+/// assert_eq!(window_for(&[1; 10], 6, 4, Scroll::KeepInView, 0), 3..7);
+/// assert_eq!(window_for(&[1; 10], 6, 4, Scroll::Centered, 0), 5..9);
+/// ```
+pub fn window_for(
+    heights: &[usize],
+    focus: usize,
+    room: usize,
+    scroll: Scroll,
+    first: usize,
+) -> Range<usize> {
+    let len = heights.len();
+    if len == 0 {
+        return 0..0;
+    }
+    let focus = focus.min(len - 1);
+    // A run of rows is taller the further it reaches, so each search
+    // below takes the first row that fits.
+    let height = |r: Range<usize>| -> usize { heights[r].iter().sum() };
+    let first = match scroll {
+        Scroll::KeepInView => first.min(focus),
+        // As many rows above the focus as fill half the room left.
+        Scroll::Centered => {
+            let half = room.saturating_sub(heights[focus]) / 2;
+            (0..focus)
+                .find(|&f| height(f..focus) <= half)
+                .unwrap_or(focus)
+        }
+    };
+    // The focus in view: drop rows from the top until it fits.
+    let first = (first..focus)
+        .find(|&f| height(f..focus + 1) <= room)
+        .unwrap_or(focus);
+    // No empty room at the bottom while there are rows above to show.
+    let first = (0..first)
+        .find(|&f| height(f..len) <= room)
+        .unwrap_or(first);
+    // As many rows after the focus as fit.
+    let end = (focus + 1..len)
+        .find(|&e| height(first..e + 1) > room)
+        .unwrap_or(len);
+    first..end
 }
 
 #[cfg(test)]
@@ -458,6 +493,42 @@ mod tests {
         assert_eq!(c.window_by_heights(&heights, 7), 3..8);
         let mut c = c.at(0);
         assert_eq!(c.window_by_heights(&heights, 7), 0..5);
+    }
+
+    #[test]
+    fn window_for_is_window_by_heights_without_the_cursor() {
+        let heights = [1, 3, 2, 1, 4, 1, 1, 1, 1, 1, 3, 1];
+        for scroll in [Scroll::KeepInView, Scroll::Centered] {
+            for room in 0..20 {
+                // Each focus in turn, down and then up, as a cursor sees it.
+                let mut c = ListCursor::new(heights.len()).scrolling(scroll);
+                let order = (0..heights.len()).chain((0..heights.len()).rev());
+                for focus in order {
+                    let first = c.first_shown();
+                    c = c.at(focus);
+                    let expected = c.window_by_heights(&heights, room);
+                    let found = window_for(&heights, focus, room, scroll, first);
+                    assert_eq!(found, expected, "{scroll:?}, room {room}, focus {focus}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn window_for_with_no_window_kept_puts_the_focus_on_the_last_row() {
+        let ones = [1; 10];
+        let keep = Scroll::KeepInView;
+        assert_eq!(window_for(&ones, 0, 4, keep, 0), 0..4);
+        assert_eq!(window_for(&ones, 3, 4, keep, 0), 0..4);
+        assert_eq!(window_for(&ones, 4, 4, keep, 0), 1..5);
+        assert_eq!(window_for(&ones, 9, 4, keep, 0), 6..10);
+        assert_eq!(window_for(&ones, 9, 12, keep, 0), 0..10);
+        assert_eq!(
+            window_for(&ones, 20, 4, keep, 0),
+            6..10,
+            "past the end: the last row"
+        );
+        assert_eq!(window_for(&[], 3, 4, keep, 0), 0..0);
     }
 
     #[test]

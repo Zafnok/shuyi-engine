@@ -316,10 +316,9 @@ None.
   the visual novel's boxes (2722);
 - frames in the templates and the examples.
 
-**Either order with 3260:** if 3260 is done, paint through
-`GlyphBuffer::panel`, `bar_label`, `Rect::centred_in` and `window_for`
-rather than at each screen's own copy. If not, change the sites as
-planned, and 3260 moves them onto the helpers.
+**From 3260 (done):** paint through `GlyphBuffer::panel`,
+`GlyphBuffer::bar_label`, `Rect::centered_in` and
+`widgets::list::window_for` rather than at each screen's own copy.
 
 ## Implementation steps
 

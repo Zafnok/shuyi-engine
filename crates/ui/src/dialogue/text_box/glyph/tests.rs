@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::dialogue::{SkipView, TextView, WaitView};
+use crate::frame::Cell;
 use crate::frame::color::tests::engine_palette;
 use crate::widgets::menu::MenuItemView;
 
