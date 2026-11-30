@@ -227,6 +227,10 @@ Deviations:
   sets a title two cells in, and the text box has always set it three
   in, so it prints the name itself and puts the plate behind it as a
   panel would. Its snapshots stay unchanged.
+- Ticket 2224's four criteria moved to 3804 had ticked boxes, which
+  the ticket lint 3554 added (#730) refuses; the two merged into `main`
+  together, and every PR's `tickets` job failed on them. This PR
+  unticks them, its only change to 2224.
 - The palette-only widget painters got `_in` twins rather than a new
   signature, so nothing breaks.
 
