@@ -514,12 +514,12 @@ Each feature on bevy.org (read 2026-10-20), and where it lives:
 | Scenes: save and load worlds keeping ids, instances, live reload | 2221 | after MVP |
 | Sound | The player every backend shares (cues, variants, fades, streamed music; ADR-0063), on desktop, the web and the Playdate; 2341–2345, 2394 and 2225 (crossfades, groups and ducking, handles and pauses, cue rules, made sounds); 2363 (positional) and 2365 (a beat clock) | partial: the rest after MVP, 2363 and 2365 parked |
 | Hot reload of assets | 2220 (every asset kind), 2242 (pictures a backend uploaded), 1124's maps through it | partial: values of every kind (2220) and pictures (2242) done; the rest after MVP |
-| Hot reload of code (not on Bevy's homepage; Bevy has it experimentally) | 2905 (research) | after MVP |
+| Hot reload of code (not on Bevy's homepage; Bevy has it experimentally) | 2905 (researched: a rebuild that replays to the same moment, ADR-0177), 3724 (the desktop), 3725 (the web), 3726 (MCP), 3281 (a data reload that keeps the place), 2145 (scripts) | after MVP |
 | Fast compiles | 2009 (measured, gated, a fast setup in the templates; README.md, *Fast compiles*) | done |
 | Free and open source, MIT or Apache 2.0 | `LICENSE-MIT`, `LICENSE-APACHE` | done |
 
 The order, after the MVP: 2329 and 2222, then 2355, then 2904,
-2107, 2108 and 2221, then 2330 and 2905.
+2107, 2108 and 2221, then 2330, 3724 and 3725.
 
 These are not parked, but they come after the MVP:
 
@@ -1187,7 +1187,7 @@ parked below.
 | 2616 | `shuyi-server`: a director's rooms over WebSocket, with TLS, limits, health and a cost guard |
 | 2617 | A WebSocket client transport for native games, behind a `net` feature |
 | 1142 | WebSocket in the web build through our own JS plugin |
-| 2788 | Trails: the example, one player against bots, offline |
+| 2788 (done) | Trails: the example, one player against bots, offline |
 | 2789 | Trails' server binary, its room rules and Linux builds from CI |
 | 2790 | Trails online: quick play from the title screen on desktop and the web |
 | 2791 | The trails server measured at ten full rooms |
@@ -1374,7 +1374,7 @@ specifications, never copied. The order, when unparked:
   ([`decisions.md`](decisions.md)). It starts with a working native/browser
   baseline gate (2573), then PCM/decoder adapters (2210), mixer (3030),
   Windows/web (3031) and its headphones check (3087), Linux/macOS (3032; its
-  macOS capture route 3348, and whether Linux starts without ALSA's library 3351), loop
+  macOS capture route 3348 and its recordings 3360, and whether Linux starts without ALSA's library 3351), loop
   regions (2397), and the new default (3084). Each stage qualifies consumers while retaining the old path,
   and each can be backed out if a hurdle can't be climbed
   ([ADR-0068](adr/0068-the-sound-replacement-stays-reversible-at-every-stage.md)).

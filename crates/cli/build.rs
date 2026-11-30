@@ -6,7 +6,7 @@
 //!
 //! So are the corpus `docs` searches (ADR-0154): the Learn pages, the
 //! book's snippets, the tutorial's files the snippets show, and the
-//! examples' `.rs` and `.md` files.
+//! examples' `.rs` and `.md` files but their tests.
 
 /// What the examples' and the tutorial's tables leave out: everything but
 /// the text `docs` reads (`.rs` and `.md`, and the tutorial's files a
@@ -63,7 +63,10 @@ fn main() {
     for pattern in NOT_TEXT {
         examples = examples.skip(pattern);
     }
-    examples.skip("**/*.ron").write();
+    // Their tests too: the search reads only a Rust file's `//!` lines and
+    // public names, which a test file has few of, and every example's tests
+    // would fill the corpus's budget (`the_embedded_corpus_stays_small`).
+    examples.skip("**/*.ron").skip("*/tests/**").write();
     // The tutorial's steps: only the files a snippet shows (`step=`), its
     // crates' code, data and tests; not the builds, the art or the maps.
     let mut tutorial = shuyi_embed::Table::new("tutorial").dir("../../site/tutorial");

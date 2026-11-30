@@ -42,15 +42,16 @@ GDScript, Defold's Lua and LÖVE all reload scripts in a running game.
 
 The gap is named twice and was never ticketed:
 
-- 2905 (research, open), option 4: "No ticket makes that work yet …
+- 2905 (research, done), option 4: "No ticket makes that work yet …
   Say what it needs (a script `AssetKind` and `Format` in
   `shuyi-script`, say)".
 - `docs/research/2916-code-pad.md`, *What it needs that isn't there*:
   "a script asset kind and format, so a script is a file the registry
   decodes and 2220 reloads … Neither exists."
 
-This ticket builds it now. It doesn't wait for 2905, whose question is
-reloading Rust code. Found by the blind-spot audit of 2026-11-23
+This ticket builds it. 2905's question was reloading Rust code, and
+its [ADR-0177](../../docs/adr/0177-code-reload-a-rebuild-that-replays-the-session-to-the-same-moment.md)
+§7 names this ticket as the reload of scripts, as written. Found by the blind-spot audit of 2026-11-23
 (scripting, hot reload and modding).
 
 A Rhai `Script` is run "with the runtime that compiled it" (the doc on
@@ -120,11 +121,14 @@ None.
 - ADR-0093 is amended (the `write-adr` skill picks an amendment or a
   new ADR): the crate's new edge to `shuyi-assets` behind `assets`, and
   why the format keeps the text and the game compiles it.
-- **Either order with 2905:** if 2905 is done, read its ADR: if it
-  chose something else for scripts (a reload that keeps a script's
-  state, say), follow that and note it in the completion notes. If not,
-  nothing to do here. 2905's option 4 then measures this ticket's
-  reload and writes no new ticket for scripts.
+- **From 2905 (done):** ADR-0177 §7 keeps scripts reloading as files,
+  as this ticket builds them: a script reloads through `HotScript`, with
+  no rebuild and no replay. Nothing more to follow. 2905 answered its
+  option 4 from this ticket's text (`docs/research/2905-code-reload.md`,
+  *4. Scripts*); measure this ticket's reload (from a save to the new
+  rule, on 2102's example if it is done, else on the test's game) and
+  write the number in the completion notes and in `crates/script/README.md`'s
+  new section.
 - **Either order with 2102:** if 2102 is done, `examples/scripted-rule`
   loads its rule through `RhaiFormat` and keeps it in a `HotScript`
   module. Its integration test edits the script in the bundle
@@ -155,7 +159,7 @@ None.
 **Out (do not do):**
 - Keeping a script's own variables across a reload. A script holds no
   state between runs (ADR-0093 §4), so there is nothing to keep.
-- Reloading Rust code: that is 2905's research.
+- Reloading Rust code: ADR-0177 (2905), built by 3724.
 - A whole game's rules written as a script (`ScriptedTurnRules`,
   `ScriptedTickSim`): that is 2146, parked. Its adapters take a
   compiled `Script`, so a reload builds a new adapter.
@@ -185,7 +189,7 @@ None.
    `required-features` on the test target). Otherwise the new row is
    never checked.
 5. Write the docs and the ADR amendment. Apply the either-order clauses
-   for 2905, 2102 and 2144.
+   for 2102 and 2144, and time the reload (2905's note).
 
 ## Acceptance criteria
 

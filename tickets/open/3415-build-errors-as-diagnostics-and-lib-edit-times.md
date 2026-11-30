@@ -59,7 +59,8 @@ dependency count, so it can slow down unseen.
 
 Related: 2510 adds `#[diagnostic::on_unimplemented]` text to the traits a
 game implements; that text arrives in this ticket's diagnostics as any
-other message does. 2905 researches hot reload of code.
+other message does. Hot reload of code is ADR-0177 (2905), built by
+3724.
 
 ## Nick input
 
@@ -117,7 +118,7 @@ None.
 - A lighter `tools` feature or a separate tools crate so a library edit
   doesn't build `shuyi-cli` twice: this ticket measures it first. If the
   numbers call for it, write that ticket.
-- Hot reload of code: 2905.
+- Hot reload of code: 3724 (ADR-0177).
 - A timeout on the `compile-times` job: 3508 sets CI's timeouts.
 
 **Estimated size:** about 1,400 lines (code 650, tests 550, docs 200).
