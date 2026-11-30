@@ -199,7 +199,7 @@ fn both_spellings_read_the_same_corners() {
         assert_eq!(mixes[8], [8 * 7 % 16, 17]);
         assert_eq!(mixes[15], [15 * 7 % 16, 16]);
         assert_eq!(mixes[1], [7, 19]);
-        assert_eq!(mixes[0], []);
+        assert_eq!(mixes[0], Vec::<u32>::new());
         let grass = read.mixes(soil, Some("grass")).unwrap();
         assert_eq!((&grass[8][..], &grass[1][..]), (&[8][..], &[7][..]));
         // Grass's own mixes are soil's turned inside out.
