@@ -220,14 +220,18 @@ mod tests {
     #[test]
     fn boxes_outside_the_criteria_are_not_read() {
         let body = "## Tests required\n\n- [ ] a\n- [x] ~~b~~\n";
-        assert!(check_done_boxes(body, 1).is_empty());
+        assert_eq!(check_done_boxes(body, 1), Vec::<String>::new());
     }
 
     #[test]
     fn the_prs_not_done_criterion_names_where_it_went() {
-        assert!(targets("- [ ] ~~a~~ (not done: moved to 3441)").is_empty());
-        assert!(targets("- [ ] ~~a~~ (not done: moved to game#1245)").is_empty());
-        assert!(targets("- [ ] ~~a~~ (not done: dropped, the API moved)").is_empty());
+        let none = Vec::<String>::new();
+        assert_eq!(targets("- [ ] ~~a~~ (not done: moved to 3441)"), none);
+        assert_eq!(targets("- [ ] ~~a~~ (not done: moved to game#1245)"), none);
+        assert_eq!(
+            targets("- [ ] ~~a~~ (not done: dropped, the API moved)"),
+            none
+        );
         let later = targets("- [ ] ~~a~~ (not done: later) 3441");
         assert_eq!(later.len(), 1, "{later:?}");
         assert!(later[0].contains(":5: "), "{later:?}");
@@ -237,7 +241,10 @@ mod tests {
 
     #[test]
     fn the_why_ends_at_its_own_parenthesis() {
-        assert_eq!(why_not_done("a (not done: b (c) d) e 3441"), Some("b (c) d"));
+        assert_eq!(
+            why_not_done("a (not done: b (c) d) e 3441"),
+            Some("b (c) d")
+        );
         assert_eq!(why_not_done("a (not done: b"), Some("b"));
         assert_eq!(why_not_done("a"), None);
     }

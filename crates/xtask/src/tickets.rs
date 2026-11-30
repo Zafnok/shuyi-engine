@@ -41,9 +41,9 @@ mod criteria;
 mod guard;
 mod pr;
 mod size;
+use criteria::check_done_boxes;
 pub use pr::{Pr, PrKind};
 pub(crate) use size::size_line;
-use criteria::check_done_boxes;
 
 const REQUIRED_KEYS: &[&str] = &[
     "id",
@@ -1338,7 +1338,11 @@ fn changed_files(repo_root: &Path, base: Option<&str>) -> Result<Vec<String>, St
 fn base_title(repo_root: &Path, base: Option<&str>, done: &Ticket) -> Option<String> {
     let filename = done.display_path.rsplit('/').next()?;
     let rev = base_rev(repo_root, base).ok()?;
-    let content = git(repo_root, &["show", &format!("{rev}:tickets/open/{filename}")]).ok()?;
+    let content = git(
+        repo_root,
+        &["show", &format!("{rev}:tickets/open/{filename}")],
+    )
+    .ok()?;
     parse_ticket(String::new(), Folder::Open, filename, &content)
         .fields
         .title
