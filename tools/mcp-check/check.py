@@ -126,7 +126,8 @@ class Tasks(ClientExtension):
         deadline = time.monotonic() + POLL_FOR
         interval = (task.poll_interval_ms or 1000) / 1000
         while True:
-            await asyncio.sleep(interval)
+            # Never past the deadline, whatever interval the server asks for.
+            await asyncio.sleep(min(interval, max(deadline - time.monotonic(), 0)))
             # Each poll is bounded too: a server that stops answering fails
             # the call by the deadline, not the job's limit.
             try:
