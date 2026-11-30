@@ -708,7 +708,9 @@ same pixels on every target. `jxl-oxide` renders a lossy JPEG XL in
 floats with SIMD it picks at run time (AVX2 and FMA on x64, NEON on
 ARM64): the fixture's pixels are pinned on x64, ARM64 and wasm32, but
 another lossy picture could round a pixel apart on another machine. A
-modular lossless JPEG XL (`cjxl -d 0` from a PNG) is exact everywhere.
+modular lossless JPEG XL (`cjxl -d 0` from a PNG in sRGB) is exact
+everywhere. One whose colour is encoded otherwise (a PNG with a gamma
+of 1.0) is converted to sRGB in floats as it renders, so it is not.
 A JPEG transcoded losslessly to JPEG XL (`cjxl` from a `.jpg`) is not:
 its frame is VarDCT and decodes through the same float paths.
 

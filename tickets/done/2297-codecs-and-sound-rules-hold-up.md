@@ -317,7 +317,7 @@ None.
   "no SIMD" is zune-jpeg's, and that `jxl-render` picks AVX2 with FMA,
   SSE4.1 or NEON as it runs. **Lossless where pixels must be exact**
   (modular lossless JPEG XL, PNG or QOI; a JPEG transcoded to JPEG XL is
-  VarDCT, so not exact: from review) is
+  VarDCT, so not exact, and the source must be sRGB, since the decoder asks for sRGB: from review) is
   in `docs/formats.md`'s *The same pixels everywhere* and in
   `shuyi-import-art`'s picture row (which now names the feature-gated
   formats), and is ADR-0176, which refines ADR-0007 §5 (ADR-0007's

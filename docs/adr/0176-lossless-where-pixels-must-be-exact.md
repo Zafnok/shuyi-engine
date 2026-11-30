@@ -37,7 +37,10 @@ VarDCT, and decodes through the same float kernels as a lossy one.
    whose pixels a game's rules read (a map or a mask drawn as a
    picture, a collision shape), or that a capture or a golden test
    compares across machines, is a modular lossless JPEG XL (`cjxl -d 0`
-   from a PNG), a PNG or a QOI; never a JPEG transcoded to JPEG XL.
+   from an sRGB PNG), a PNG or a QOI; never a JPEG transcoded to JPEG
+   XL. The engine asks `jxl-oxide` for sRGB, so a JPEG XL whose colour
+   is encoded otherwise (a PNG with a gamma of 1.0, say) is converted in
+   floats as it renders, and is no more exact than a lossy one.
 3. A lossy or transcoded JPEG XL is fine for what is only looked at: a
    backdrop, a portrait, a photo.
 4. The rule is written where a game reads it: `docs/formats.md`'s *The
