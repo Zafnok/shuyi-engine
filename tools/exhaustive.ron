@@ -110,7 +110,7 @@
                 "shuyi_assets::atlas::Page", "shuyi_assets::bitmap::Bitmap", "shuyi_assets::bitmap::OneBitPicture",
                 "shuyi_assets::bitmap::convert::Rgba", "shuyi_assets::bundle::Bundle", "shuyi_assets::bundle::Embedded",
                 "shuyi_assets::bundle::OwnedFiles", "shuyi_assets::cinematic::CinematicRon",
-                "shuyi_assets::credits::CreditsRon",
+                "shuyi_assets::credits::CreditsRon", "shuyi_assets::csv::Csv",
                 "shuyi_assets::dialogue::Dlg", "shuyi_assets::dialogue::LineId",
                 "shuyi_assets::dialogue::ScriptsCheck", "shuyi_assets::fnv::Hasher", "shuyi_assets::font::CellWidths",
                 "shuyi_assets::font::FontAtlasRon", "shuyi_assets::font::GlyphRef",
