@@ -316,7 +316,8 @@ included), `check-keys`, `check-text`, `cargo xtask check-imports`,
 `check-layers`; the golden tables on wasm32 under wasmtime; `cargo shuyi
 web --release` built, and its page played in the browser pane (frames
 driven from JS, the pane being hidden): the title, then a round of eight
-riders. The desktop binary started and ran 15 seconds without a panic;
+riders, played on again to its last two; checked at `f3299a21`, after
+merging `main`. The long run below ran before that merge. The desktop binary started and ran 15 seconds without a panic;
 playing it with the keys was done through the Harness, not by hand.
 `cargo shuyi bench --long --twice`: 1,001,560 frames a run, the live
 heap's most 458,115 bytes in the first quarter and 429,507 in the last,
