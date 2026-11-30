@@ -6,7 +6,7 @@ milestone: After MVP
 model: opus-5.5 / gpt-6.1-sol
 effort: high
 status: todo
-blocked_by: ["3034"]
+blocked_by: ["3034", "3565"]
 nick_input: none
 completed:
 ---
@@ -106,9 +106,18 @@ the `**Rules:**` bullets), which the agent writes.
   `docs/adr/README.md`: number, title (the file's heading), and Status
   (the file's Status line, then the changed-by list in short form). The
   text above the table stays hand-written.
-- **The check.** `cargo xtask check-docs` runs `adrs` in check mode. It
-  fails: a generated block or index row that differs from what `--write`
-  would make; a forward line naming an ADR that doesn't exist; a
+- **Only the bot on `main` writes generated text** (3565). A PR never
+  runs `--write` on an old ADR's changed-by block or the index: it adds
+  its own ADR with its forward lines, and 3565's workflow runs
+  `adrs --write` after the merge. Two PRs that each extend ADR-0008 then
+  touch only their own new files, so they don't conflict in ADR-0008.
+- **The check.** `cargo xtask check-docs` runs `adrs` in check mode,
+  with 3565's modes: on a PR, and by hand on any branch but `main`, it
+  fails a generated block or index row that differs from the base's (in
+  CI the PR's base branch, by hand the merge base with `origin/main`: a
+  PR edited it); the bot's run on `main` fails one that differs from
+  what `--write` would make. In every mode it fails a forward line naming an
+  ADR that doesn't exist; a
   `Governs:` path that no tracked file is under; an ADR, not superseded
   whole, with no `Governs:` line.
 - **`cargo xtask adrs-for <path>...`:** prints each ADR whose `Governs:`
@@ -139,8 +148,8 @@ the `**Rules:**` bullets), which the agent writes.
   part replaces. Where Status and the index disagree, read both ADRs and
   write the forward line that is true (0020's is 0127, not 0129).
 - **The skills and the map.** `write-adr` step 4 and 5: write the
-  forward line and `Governs:` in the new ADR, then run `cargo xtask adrs
-  --write`; never hand-edit the old ADR or the index rows. `ask-nick`:
+  forward line and `Governs:` in the new ADR, and touch neither the old
+  ADR's block nor the index rows: the bot writes them after the merge. `ask-nick`:
   a new part's rule gets its id and topics, and a rule it replaces gets
   `Revised by:`. `work-ticket`: read `docs/standing-rules.md` first and
   the decision parts it links, and run `adrs-for` on the files the
@@ -152,11 +161,11 @@ the `**Rules:**` bullets), which the agent writes.
   own format.
 - No public type of an engine crate changes. `xtask` is not published.
 
-**Either order with 3565:** if 3565 is done, keep its
-`merge=union` line for `docs/adr/README.md` in `.gitattributes`, and
-make the generated rows append-only so two PRs' rows still merge; if
-not, nothing to do (3565 adds the line and tests it against the
-generated index).
+**After 3565** (`blocked_by`): only its bot on `main` writes generated
+text, so this ticket waits for it. `adrs --write` replaces its
+`adr-index` generator (keep the command as an alias or update the
+workflow), and the workflow also runs on forward-line changes and
+writes the changed-by blocks.
 
 **Out (do not do):**
 - Editing Nick's words in `docs/decisions.md`, or any heading there.
