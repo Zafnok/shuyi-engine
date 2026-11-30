@@ -76,8 +76,10 @@ then stop.
      --jq '.[] | "\(.number) \(.state)"'
    ```
 
-   A parent is never closed while a part is open: if one opened after
-   the merge, reopen the parent. Why: #656 had no
+   A parent is never closed while a part is open. If a triage run links
+   a new part after the merge, it reads only open issues, so it files the
+   parent again as a new issue and moves the open parts under it. Why:
+   #656 had no
    `Closes #648`, so #648 stayed open though fixed, and the parent #124
    was closed while two parts were open (ticket 3554). No
    bare `@word` anywhere (`AGENTS.md` rule 11). A Sonar PR never breaks

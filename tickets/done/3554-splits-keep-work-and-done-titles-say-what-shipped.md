@@ -374,6 +374,14 @@ No break. Nick input: none.
   the parts closed when a rule is kept whole get a comment saying they
   were regrouped, not fixed. `work-ticket`: the earlier `Size:` rule now
   names the exception for finished work.
+- Its second review: the lint reads `(not done:` only outside
+  `` `code` ``, in every check (`a_quoted_not_done_is_not_read`). In the
+  script, only an entry with `split` and no verdict is skipped for a
+  verdict; one with paths only is still a `fix` (checked: a paths-only
+  entry for `crates/core/**` before an `accept` of the rule keeps those
+  2 findings). A rule kept whole is a rule-wide batch in however few
+  files (checked with `-RuleBatchMinFiles 50`), and a part closed by the
+  regroup says so in its closing comment, not that its findings are gone.
 - An issue body with no bound, and one failed sync stopping the run, is
   3586's (a whole batch can now pass GitHub's 65,536 characters).
 

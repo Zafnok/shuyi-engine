@@ -254,7 +254,8 @@ function Get-PolicyVerdict {
     foreach ($entry in $Policy) {
         # An entry that only says how to batch (split, no verdict) decides no verdict, so it
         # never hides a later accept or defer for the same rule (ticket 3554).
-        if (-not $entry.HasVerdict) { continue }
+        # An entry with neither (paths only) is a fix, as it always was.
+        if (-not $entry.HasVerdict -and -not $entry.Split) { continue }
         if (Test-PolicyEntry $entry $Finding) { return $entry }
     }
     return $null
@@ -272,9 +273,10 @@ function Group-Finding {
     $batches = [System.Collections.Generic.List[object]]::new()
 
     # A rule spread across several files is one decision, so it becomes one batch and one PR.
+    # So is a rule the policy keeps whole, in however few files: a file batch would split.
     foreach ($group in ($Findings | Group-Object Rule)) {
         $fileCount = @($group.Group | Select-Object -ExpandProperty Path -Unique).Count
-        if ($fileCount -ge $RuleBatchMinFiles) {
+        if ($fileCount -ge $RuleBatchMinFiles -or $WholeRules -contains $group.Name) {
             $meta = Get-RuleMetadata $group.Name
             $shortRule = Split-Path -Leaf ($group.Name -replace ':', '/')
             $batches.Add([pscustomobject]@{
@@ -627,9 +629,16 @@ function Close-StaleIssue {
     foreach ($key in @($Existing.Keys | Where-Object { -not $liveKeys.Contains($_) })) {
         $issue = $Existing[$key]
         Write-Host "  close   #$($issue.number)  $($issue.title)" -ForegroundColor Cyan
+        # A part whose parent batch is still live was regrouped (a policy entry keeps its rule
+        # whole, ticket 3554), not fixed: its findings are in the parent's issue now.
+        $parentKey = ($key -split '@', 2)[0]
+        $whole = @($Batches | Where-Object { $_.Key -eq $parentKey -and $_.Kind -ne 'umbrella' })
+        $comment = if ($key.Contains('@') -and $whole.Count -gt 0) {
+            "Regrouped, not fixed: tools/sonar-triage/policy.jsonc keeps this rule whole, so its findings are in the issue of the batch ``$parentKey`` now. Closed by tools/sonar-triage."
+        }
+        else { 'SonarCloud no longer reports any finding in this batch. Closed by tools/sonar-triage.' }
         if ($Apply) {
-            Invoke-Gh @('issue', 'close', [string]$issue.number, '--comment',
-                'SonarCloud no longer reports any finding in this batch. Closed by tools/sonar-triage.') | Out-Null
+            Invoke-Gh @('issue', 'close', [string]$issue.number, '--comment', $comment) | Out-Null
         }
         $closed++
     }

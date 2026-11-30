@@ -36,11 +36,10 @@ Monday, so a manual run is for a new verdict or a check after a fix lands.
      parts only make more PRs: give it a `policy.jsonc` entry with
      `"split": false` and a `reason`, and its batch stays one issue,
      however many findings. `rust:S8863`'s split made three PRs and two
-     racing agents (ticket 3554). The next `-Apply` closes the rule's open
-     parts with the comment that Sonar reports none of their findings,
-     and files the findings as one issue under the parent's key: comment
-     on each closed part that it was regrouped into that issue, not
-     fixed.
+     racing agents (ticket 3554). The next `-Apply` files the findings as
+     one issue under the parent's key, and closes the rule's open parts
+     with a comment that they were regrouped into it, not fixed. Merge a
+     part's open PR, or close it, before that run.
 3. Settle any new verdict in `tools/sonar-triage/policy.jsonc` (a PR, like any
    change), then re-run the dry run.
 4. Sync: `./tools/sonar-triage/sonar-triage.ps1 -Apply`, or the **Sonar

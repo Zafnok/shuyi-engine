@@ -28,6 +28,14 @@ struct Criterion {
     text: String,
 }
 
+impl Criterion {
+    /// Its words without their `` `…` `` spans, where a `(not done:` is
+    /// read: one in code is quoted, not said.
+    fn plain(&self) -> String {
+        without_inline_code(&self.text)
+    }
+}
+
 /// The criteria of `body`, whose first line is `first_line` in the file:
 /// each `- [ ]` or `- [x]` line under `## Acceptance criteria`, with the
 /// more indented lines that follow it.
@@ -85,7 +93,7 @@ pub(super) fn check_done_boxes(body: &str, first_line: usize) -> Vec<String> {
     let mut errors = Vec::new();
     for c in criteria(body, first_line) {
         let line = c.line;
-        if !c.ticked && !c.text.contains(NOT_DONE) {
+        if !c.ticked && !c.plain().contains(NOT_DONE) {
             errors.push(format!(
                 "line {line}: a done ticket's unticked criterion says why: tick it if it was \
                  done, or write `- [ ] … {NOT_DONE} why)`"
@@ -93,7 +101,7 @@ pub(super) fn check_done_boxes(body: &str, first_line: usize) -> Vec<String> {
         } else if c.ticked
             && (c.text.starts_with("~~")
                 || c.text.starts_with("**Split off")
-                || without_inline_code(&c.text).contains(NOT_DONE))
+                || c.plain().contains(NOT_DONE))
         {
             errors.push(format!(
                 "line {line}: a criterion that wasn't done keeps its box unticked: write \
@@ -105,8 +113,8 @@ pub(super) fn check_done_boxes(body: &str, first_line: usize) -> Vec<String> {
     errors
 }
 
-/// The why of a not-done criterion: the words after `(not done:` up to its
-/// closing parenthesis, or to the end.
+/// The why of a not-done criterion's plain words: those after `(not done:`
+/// up to its closing parenthesis, or to the end.
 fn why_not_done(text: &str) -> Option<&str> {
     let at = text.find(NOT_DONE)? + NOT_DONE.len();
     let rest = &text[at..];
@@ -131,7 +139,8 @@ pub(super) fn check_not_done_targets(done: &Ticket, known: &HashSet<&str>) -> Ve
         .into_iter()
         .filter(|c| !c.ticked)
         .filter_map(|c| {
-            let why = why_not_done(&c.text)?;
+            let plain = c.plain();
+            let why = why_not_done(&plain)?;
             let dropped = why
                 .strip_prefix(DROPPED)
                 .is_some_and(|reason| !reason.trim().is_empty());
@@ -154,7 +163,7 @@ pub(super) fn check_not_done_targets(done: &Ticket, known: &HashSet<&str>) -> Ve
 pub(super) fn check_title_after_split(done: &Ticket, base_title: Option<&str>) -> Option<String> {
     let moved = criteria(&done.fields.body, done.fields.body_line)
         .iter()
-        .any(|c| !c.ticked && c.text.contains(NOT_DONE));
+        .any(|c| !c.ticked && c.plain().contains(NOT_DONE));
     (moved && base_title.is_some() && done.fields.title.as_deref() == base_title).then(|| {
         format!(
             "{}: a split moved scope out; does the title still say only what shipped? \
@@ -250,6 +259,15 @@ mod tests {
         assert!(later[0].contains(":5: "), "{later:?}");
         assert_eq!(targets("- [ ] a (not done: dropped,)").len(), 1);
         assert_eq!(targets("- [ ] a (not done: moved to 9999)").len(), 1);
+    }
+
+    #[test]
+    fn a_quoted_not_done_is_not_read() {
+        let real = "- [ ] Document `(not done: later)` lines (not done: dropped, obsolete)";
+        assert_eq!(targets(real), Vec::<String>::new());
+        assert_eq!(boxes(real), Vec::<String>::new());
+        let quoted_only = boxes("- [ ] Document `(not done: later)` lines");
+        assert_eq!(quoted_only.len(), 1, "{quoted_only:?}");
     }
 
     #[test]

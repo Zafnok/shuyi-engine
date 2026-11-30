@@ -63,8 +63,12 @@ unless `dry_run` is unticked.
 5. A rule whose `policy.jsonc` entry says **`"split": false`** (with a
    `reason`) keeps its rule-wide batch whole, past the cap: for a fix of
    one token or one line per finding, parts only make more PRs (ticket
-   3554). A `split` that isn't `true` or `false`, or `false` without a
-   `reason`, is an error.
+   3554). Such a rule is a rule-wide batch in however few files. A
+   `split` that isn't `true` or `false`, or `false` without a `reason`,
+   is an error. An entry with `split` and no `verdict` decides no
+   verdict: the other entries for the rule still apply, in any order.
+   When a rule is kept whole, its open parts close with a comment that
+   they were regrouped into the rule's issue, not fixed.
 
 Each issue body opens with `<!-- sonar-triage:v1 key=... -->`. That marker is
 the only state the script keeps: it re-reads open `sonar` issues, matches

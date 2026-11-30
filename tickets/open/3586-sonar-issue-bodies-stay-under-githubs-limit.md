@@ -37,8 +37,12 @@ None.
 
 - `Format-IssueBody` stays under GitHub's limit, with a margin. Past it,
   the table lists as many rows as fit and then one line: how many more
-  findings there are, with the SonarCloud link that lists them all (the
-  rule's link is in the body already).
+  findings there are, with a SonarCloud link that lists them all. A rule
+  batch has its rule's link in the body already. A file or long-tail
+  batch, which can hold several rules and has no such link, gets one
+  filtered by its files and rules (`files=` and `rules=` on
+  `/project/issues`), checked against SonarCloud's search before it is
+  used.
 - `Sync-GitHubIssue`: a batch whose create or edit fails is reported, by
   key and error, and the run goes on with the others. The run then exits
   nonzero, so the weekly workflow shows the failure.
