@@ -47,13 +47,12 @@ merge, so a PR never edits it. The considered alternative, no committed
 table and the index built only where it is read (the site,
 `llms.txt`), lost because the table on GitHub is wanted.
 
-**Either order with 3516:** 3516 generates the Status column's
-changed-by list and the changed-by blocks in old ADR files. If this
-ticket is done first, 3516 extends this ticket's generator and has the
-bot write those blocks too, so no PR edits an old ADR (that removes
-edit 2 inside the ADR files as well); if 3516 is done first, this ticket
-runs its `cargo xtask adrs --write` in the bot instead of writing a
-generator of its own.
+**3516 waits for this ticket** (its `blocked_by`): it generates the
+Status column's changed-by list and the changed-by blocks in old ADR
+files, and only this ticket's bot may write generated text. 3516 then
+extends this ticket's generator and has the bot write those blocks too,
+so no PR edits an old ADR (that removes edit 2 inside the ADR files as
+well).
 
 ## Nick input
 
@@ -99,11 +98,22 @@ Until it is set up, the workflow writes a notice and exits green, as
   tries again, three times at most, then fails the run. Pinned actions,
   `persist-credentials: false` until the push, least permissions:
   zizmor reads it.
-- **The PR guard.** `check-docs` on a PR runs `adr-index --untouched` against the
-  base branch, so a PR that edits a row fails and says the bot writes
-  them. On `main` and by hand it runs `--check`, which the bot's run
-  ends with too, so a stale table on `main` is a red run. This is the
+- **The PR guard.** `check-docs` picks its mode from where it runs:
+  - in CI on a PR, `--untouched` against the PR's base branch
+    (`GITHUB_BASE_REF`);
+  - by hand on any branch but `main`, `--untouched` against its merge
+    base with `origin/main`, so a new-ADR branch whose index is left
+    alone passes locally, though its row isn't there yet;
+  - on `main`, nothing: the freshness check, `--check`, is the bot's
+    run's last step, so it runs only where something can fix the table.
+    A stale table on `main` is a red bot run. Without Nick's setup the
+    run writes its notice instead, and `main` stays green.
+
+  A PR that edits a row fails and says the bot writes them. This is the
   guard of hard rule 14.
+- **The migration's own PR.** `--untouched` passes when the base's
+  index has no `adr-index` markers yet: the first PR adds them and
+  rewrites the rows, and the guard holds for every PR after it.
 - **The skills and the map.** `write-adr` step 4 becomes "don't touch
   the index; the bot adds the row after the merge", and step 5 changes
   only the old ADR's `Status:` line (no row). The docs map's row for the

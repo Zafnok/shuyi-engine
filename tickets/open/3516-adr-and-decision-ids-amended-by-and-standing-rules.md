@@ -6,7 +6,7 @@ milestone: After MVP
 model: opus-5.5 / gpt-6.1-sol
 effort: high
 status: todo
-blocked_by: ["3034"]
+blocked_by: ["3034", "3565"]
 nick_input: none
 completed:
 ---
@@ -159,11 +159,11 @@ the `**Rules:**` bullets), which the agent writes.
   own format.
 - No public type of an engine crate changes. `xtask` is not published.
 
-**Either order with 3565:** if 3565 is done, `adrs --write` replaces its
+**After 3565** (`blocked_by`): only its bot on `main` writes generated
+text, so this ticket waits for it. `adrs --write` replaces its
 `adr-index` generator (keep the command as an alias or update the
-workflow), and its workflow also runs on forward-line changes and writes
-the changed-by blocks; if not, nothing to do (3565 runs `adrs --write`
-in its workflow when it lands).
+workflow), and the workflow also runs on forward-line changes and
+writes the changed-by blocks.
 
 **Out (do not do):**
 - Editing Nick's words in `docs/decisions.md`, or any heading there.
