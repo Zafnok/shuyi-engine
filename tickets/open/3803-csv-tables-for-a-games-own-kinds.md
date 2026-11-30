@@ -23,9 +23,10 @@ whose §4 decides this format. Designers balance numbers in a spreadsheet,
 which saves CSV; Unreal imports Data Tables from CSV, and Bevy's
 `bevy_common_assets` reads CSV too (2230's Context).
 
-**The code is written.** Branch `t3803-csv-tables` (commit `4fffd497`,
-on `be801065`) holds 2230's whole work before the split, CSV included,
-every test passing then: `crates/assets/src/csv.rs`, its tests in
+**The code is written**, and its PR is stacked on 2230's: branch
+`t3803-csv-tables-stacked`, on `t2230-json-csv-tables`. Branch
+`t3803-csv-tables` (commit `4fffd497`, on `be801065`) holds 2230's whole
+work before the split, CSV included, every test passing then: `crates/assets/src/csv.rs`, its tests in
 `crates/assets/src/csv/tests.rs`, and the CSV parts of `tests/it/tables.rs`,
 `fuzz.rs`, `format/builtin_tests.rs`, `format/golden_tests.rs`,
 `tests/golden/formats.ron`, `Cargo.toml`, `tools/layers.ron`,

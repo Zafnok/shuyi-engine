@@ -313,10 +313,10 @@ was written and tested too, then split off to 3803 as the ticket's own
 
 - **Split:** with CSV the PR was 1,903 counted lines (`pr-size`); the
   ticket's **Size** line sends `Csv<T, R>` to a follow-up past about 600,
-  so it is 3803. The whole work, CSV included and passing, is kept as
-  commit `4fffd497` on the branch `t3803-csv-tables` (pushed), which 3803
-  names. This PR is 815 counted lines. The CSV acceptance boxes below are
-  3803's.
+  so it is 3803. The CSV code, finished and tested, moved unchanged to
+  3803's stacked PR (branch `t3803-csv-tables-stacked`, on this one), as
+  a split keeps finished work (the `work-ticket` skill, 3554). This PR is
+  866 counted lines. The CSV acceptance boxes below are 3803's.
 - **CSV's nested fields:** the ticket asked to map the `csv` crate's
   `DeserializeErrorKind` for a nested field. There is none: its
   deserializer reads a nested struct or list as the rest of the row. The
