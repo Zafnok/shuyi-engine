@@ -44,10 +44,11 @@
 "
 )]
 //!
-//! The level solver ([`search`]: [`solve`], a [`Solver`] stepped in
-//! slices, its [`Limits`], [`Solve`] and [`SolveError`], at the root): a
-//! breadth-first search over any [`TurnRules`] game's states, which proves
-//! a level can be won and gives its shortest line.
+//! The level solver ([`search`]: [`solve`], [`solve_keyed`] and the
+//! [`SearchKey`] it compares, a [`Solver`] stepped in slices, its
+//! [`Limits`], [`Solve`] and [`SolveError`], at the root): a breadth-first
+//! search over any [`TurnRules`] game's states, which proves a level can
+//! be won and gives its shortest line.
 //!
 //! Pure and deterministic: no I/O, no clock, no platform. A game's rules
 //! crate sits on it and keeps its own rules, turn loop and data.
@@ -96,7 +97,7 @@ pub use made::{ContentHash, Made};
 pub use path::{Reach, flow_field, reachable};
 pub use rng::{Bag, RandomSource, ScriptedRng, SimRng};
 pub use save::{SaveFormat, SaveHeader};
-pub use search::{Limits, Solve, SolveError, Solver, solve};
+pub use search::{Limits, SearchKey, Solve, SolveError, Solver, solve, solve_keyed};
 pub use text::{Part, split_tokens};
 #[cfg(feature = "bots")]
 pub use threat::{
@@ -122,9 +123,10 @@ pub mod prelude {
     pub use crate::tick;
     pub use crate::{
         ActionId, Bag, ContentHash, Countdown, Dir, Ease, Every, Family, Grid, History, Limits,
-        Made, Pos, RandomSource, Reach, SaveFormat, SaveHeader, ScriptedRng, SeatInput, SimRng,
-        Solve, SolveError, Solver, StateHash, TerrainId, TerrainNames, TickInput, TickRecord,
-        TickSim, TurnRules, Tween, flow_field, reachable, solve, state_hash,
+        Made, Pos, RandomSource, Reach, SaveFormat, SaveHeader, ScriptedRng, SearchKey, SeatInput,
+        SimRng, Solve, SolveError, Solver, StateHash, TerrainId, TerrainNames, TickInput,
+        TickRecord, TickSim, TurnRules, Tween, flow_field, reachable, solve, solve_keyed,
+        state_hash,
     };
     #[cfg(feature = "bots")]
     pub use crate::{

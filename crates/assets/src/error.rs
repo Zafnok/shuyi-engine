@@ -61,6 +61,11 @@ pub struct ContentError {
     pub message: String,
     /// Its problem code, if its class has one ([`codes`]).
     pub code: Option<Code>,
+    /// Whether it is a warning, not an error: a game's `check` marks one
+    /// with [`as_warning`](Self::as_warning) when it proves nothing either
+    /// way, and `shuyi check` lists it apart and still answers `ok`. False
+    /// from every constructor.
+    pub warning: bool,
 }
 
 impl ContentError {
@@ -72,6 +77,7 @@ impl ContentError {
             column: None,
             message: message.into(),
             code: None,
+            warning: false,
         }
     }
 
@@ -93,6 +99,14 @@ impl ContentError {
     #[must_use]
     pub fn with_code(mut self, code: Code) -> Self {
         self.code = Some(code);
+        self
+    }
+
+    /// Makes it a warning ([`warning`](Self::warning)): `shuyi check`
+    /// lists it apart and doesn't fail on it.
+    #[must_use]
+    pub fn as_warning(mut self) -> Self {
+        self.warning = true;
         self
     }
 }
@@ -182,6 +196,17 @@ mod tests {
         let missing = ContentError::not_found("b.png");
         assert_eq!(missing.to_string(), "b.png: file not found in asset bundle");
         assert_eq!(missing.code, Some(codes::MISSING_FILE));
+    }
+
+    #[test]
+    fn a_warning_is_marked_and_reads_as_an_error_does() {
+        let e = ContentError::new("a.ron", "bad").at(1, None);
+        assert!(!e.warning);
+        assert!(!ContentError::not_found("b.png").warning);
+        let warning = e.clone().as_warning();
+        assert!(warning.warning);
+        assert_eq!(warning.to_string(), e.to_string());
+        assert_ne!(warning, e);
     }
 
     #[test]

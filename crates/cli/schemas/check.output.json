@@ -85,6 +85,14 @@
           "items": {
             "$ref": "#/$defs/TargetReport"
           }
+        },
+        "warnings": {
+          "description": "Every warning of the game's content, in the order its `check`\nfound them: a problem it marked as one, which doesn't fail the\ncheck (none with a target).",
+          "type": "array",
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Problem"
+          }
         }
       },
       "additionalProperties": false,

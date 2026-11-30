@@ -177,6 +177,13 @@ None.
   skills): 3513 (`tools/context-budget.ron`, `cargo xtask
   check-context`).
 
+**Either order with 3553:** 3553 puts `crash --symbols` and its
+`addr2line` behind an off-by-default `symbols` feature. If 3553 is done,
+move the feature and the optional dependency with `crash.rs` into
+`shuyi-contract`, and keep `symbols = ["shuyi-contract/symbols"]` on
+`shuyi-cli` so a game names one crate; if not, nothing to do here (3553
+puts them in `shuyi-contract` and forwards them from `shuyi-cli`).
+
 **Either order with 2005:** if 2005 is done, give `shuyi-contract` its
 crates.io metadata and a place in the release workflow's publish order
 before `shuyi-cli`; if not, nothing to do here (2005 publishes

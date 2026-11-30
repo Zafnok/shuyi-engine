@@ -5,7 +5,7 @@
 use serde::{Deserialize, Serialize};
 use shuyi::core::bots::playtest::{Measures, PlayedTry, Tried};
 use shuyi::core::bots::{Bot, play};
-use shuyi::core::{Dir, Limits, Made, Solve, TurnRules, solve};
+use shuyi::core::{Dir, Limits, Made, Solve, TurnRules, solve_keyed};
 use shuyi::platform::harness::Harness;
 use shuyi::prelude::*;
 use shuyi::ui::input::fit::Controls;
@@ -41,10 +41,9 @@ impl LineBot {
     /// that is a proof), the search stopped at its limit, or the rules
     /// refused a step they listed.
     pub fn new(puzzle: &Puzzle) -> Result<Self, String> {
-        // The puzzle counts its turns, so no state repeats and the search
-        // keeps more than the default's 100 000: level 5 takes 165 280.
-        let limits = Limits::DEFAULT.with_states(1_000_000);
-        let found = solve(puzzle, |_| true, limits).map_err(|e| e.to_string())?;
+        // The puzzle counts its turns, so the search compares its key
+        // instead: each place and set of boxes is kept once.
+        let found = solve_keyed(puzzle, |_| true, Limits::DEFAULT).map_err(|e| e.to_string())?;
         match found {
             Solve::Solved { mut commands, .. } => {
                 commands.reverse();

@@ -84,10 +84,17 @@ pub fn events(h: &Harness<Data>) -> Vec<String> {
 /// Whether the stage of `map` can be won on seed 0 (the seed `--seed`
 /// defaults to, and the first stage's): the engine's level solver
 /// (`shuyi::core::search`) looks for a line of commands that wins it,
-/// within `limits`. No error when it finds one; else one on
-/// [`MAP`]. The stage lists every open step, so "can't be won" is a
-/// proof. The stage keeps its turn, so a goal walled off from a piece that
-/// can still walk runs into the limit instead: "isn't proved winnable".
+/// within `limits`. Nothing when it finds one. The stage lists every open
+/// step, so "can't be won" is a proof, and an error on [`MAP`]. A search
+/// that stops at its limit proves nothing either way, so it is a warning
+/// there ([`ContentError::as_warning`]): `check` still passes.
+///
+/// The search compares whole stages (`solve`, not `solve_keyed`): the
+/// stage keeps its turn, and the wanderer steps where the stage's luck
+/// picks, every turn, so two arrivals at one place have different luck to
+/// come and every state is new. A goal walled off from a piece that can
+/// still walk, or a stage too big to search, runs into the limit:
+/// "isn't proved winnable".
 ///
 /// # Errors
 ///
@@ -99,18 +106,21 @@ pub fn prove_stage(
 ) -> Result<Vec<ContentError>, String> {
     let stage = Stage::new(map, 0)?;
     let won = |outcome: &Outcome| matches!(outcome, Outcome::Won { .. });
-    let message = match solve(&stage, won, limits).map_err(|e| e.to_string())? {
+    let problem = match solve(&stage, won, limits).map_err(|e| e.to_string())? {
         Solve::Solved { .. } => return Ok(Vec::new()),
-        Solve::Exhausted { states } => {
-            format!("the stage can't be won on seed 0: every line among {states} states was tried")
-        }
-        Solve::LimitReached { states } => {
+        Solve::Exhausted { states } => ContentError::new(
+            MAP,
+            format!("the stage can't be won on seed 0: every line among {states} states was tried"),
+        ),
+        Solve::LimitReached { states } => ContentError::new(
+            MAP,
             format!(
                 "the stage isn't proved winnable on seed 0: the search stopped at {states} states"
-            )
-        }
+            ),
+        )
+        .as_warning(),
     };
-    Ok(vec![ContentError::new(MAP, message)])
+    Ok(vec![problem])
 }
 
 /// The stage's bot run for `playtest` (`cargo shuyi playtest --tries 20`):
@@ -221,7 +231,8 @@ impl GameTools for Tools {
     }
 
     /// The files' errors, or, when they load, whether the stage can be won
-    /// ([`prove_stage`]).
+    /// ([`prove_stage`]): an error when it can't, a warning when the
+    /// search stops at its limit.
     fn check(&self) -> Result<Vec<ContentError>, String> {
         let errors = self.basic().check()?;
         if !errors.is_empty() {

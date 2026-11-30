@@ -89,6 +89,15 @@ None.
 - checking steps 02–10 against the template file by file: each changes
   the game on purpose. The check covers step 1.
 
+**Either order with 3557:** if 3557 is done, it added a docs rule
+`template-tutorial` to `tools/docs-rules.ron` (the template's base asks
+for a change to `site/tutorial/01-new`) and gave step 1 the template's
+`use shuyi::core::prelude::Made;`: remove that rule when this check
+lands, since the check replaces it, and name the check in the docs map's
+row; if not, nothing to do (3557 then adds no rule and names this
+check). Either way, step 1's import is the template's when this ticket
+is done.
+
 **From 2858 (done):** steps 02–10 are made from `01-new` and a patch
 each (ADR-0168). Make this ticket's new-game files once in
 `site/tutorial/01-new`, run `cargo xtask tutorial-steps --write`, and

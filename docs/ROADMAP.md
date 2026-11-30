@@ -90,6 +90,17 @@ workspace, exact pins between the crates, and a runbook for a publish
 that stops part way), which the release's workflow runs on
 ([`decisions.md`](decisions.md)).
 
+On 2026-11-28 Nick put the release's guards in the phase (3528's
+answers: 3442, 3459, 3511, 3512, 3518, 3520, 2020, 2035, 2847, 2842,
+2843, 2786 and 3551), and dropped `main`'s required checks: a release
+checks its own commit's CI instead (3551). The same day a retro of PRs
+#489–#680 added five tickets: the growable types still exhaustive and
+the constructors the check can't read (3556), the level solver's
+dedupe and the template's check (2161), the files CI's path filter
+misses (3560), the list of what is left, written from the tickets
+(2099, moved up from phase 3), and decision 3529, which 2847 waits for
+([`decisions.md`](decisions.md)).
+
 These tickets, in order:
 
 | Ticket | What |
@@ -208,6 +219,24 @@ These tickets, in order:
 | 3504 (done) | A game with private files exports for Linux: the sniper image gets the ssh its private files' checkout needs |
 | 3407 (done) | Every template workflow job that checks out a game's private files caches no build and uploads none, checked over every workflow |
 | 3510 | The publish list comes from the workspace, internal pins are exact, and a half-finished publish has a runbook |
+| 3442 (done) | One spelling of identifiers: the US names beside deprecated UK ones, and a spelling check in api-text (3556 removes the aliases before the release) |
+| 3459 | Before every release, a fresh agent makes the box pusher from llms.txt and the MCP server alone, and each miss it hits becomes a ticket |
+| 3511 | The published minimum Rust trails the pinned toolchain, and CI's msrv job builds on it |
+| 3512 | Security releases, advisories and yanks follow a written runbook |
+| 3518 | A throwaway module built outside the workspace uses the extension API before it freezes, and an ADR decides how the extension traits are versioned |
+| 3520 | The grid kit, dialogue, cinematics and bots sit behind default-on features |
+| 2020 | Fuzzing in CI: cargo-fuzz over every registered format, the pack and the script sandbox, crash inputs kept as regression tests, and a threat model for untrusted files |
+| 2035 | cargo xtask golden --breaks: a changed or removed golden value fails CI's determinism job without a Breaking: line naming its table |
+| 3529 | Nick decides the project's legal stance: the EU Cyber Resilience Act, agent-written code, the starter code's license, the community files now, a trademark and the DCO |
+| 2847 | Agent-written code has a provenance policy, and a PR that adds license text outside a notice file fails |
+| 2842 (done) | Every entry-point type has a tested example, and docs.rs shows every public feature |
+| 2843 | The README is a front door, and the site has how-to pages and search |
+| 2786 | A cookbook of about 25 small tested examples, one task each, and shuyi-audio and shuyi-save skills in the pack |
+| 3551 | A release can't be tagged until Visions of Shuyi, pinned to that exact commit, has reported green and this repository's own CI passed on it: cargo xtask game-green reads both |
+| 3556 | Before the first release, every growable type is under ADR-0039: the exhaustive list's `open` types are moved or argued, and the constructor check reads `Result<Self>`, `Option<Self>` and private-field types |
+| 2161 (done) | The level solver dedupes on a key the game gives, and the template's check warns instead of failing when a search hits its limit |
+| 3560 | Every file a crate builds in counts as code, in CI's path filter and in the local gates, and each local gate runs its CI job's steps |
+| 2099 | The ticket lint fails an open MVP ticket the first release doesn't wait for, and the roadmap lists what is left before the release |
 | 2005 | The first release on crates.io, and the game on versions |
 
 ## Phase 3: after the MVP
@@ -418,13 +447,36 @@ tickets above and 2267 and 3220 under *Asset memory*:
 | 3222 | On Windows the backend finds miniquad's window once, not by listing the thread's windows every frame |
 | 3320 (done) | The in-house sound counts each track's underruns, and its music feeder keeps ahead on a busy machine (before 3084) |
 | 2097 | The engine's own matches on its non-exhaustive enums name every variant, checked on nightly |
-| 2099 | The ticket lint fails an open MVP ticket the first release doesn't wait for, and the roadmap lists what is left before the release |
 
 The game's half is its 0171: its workflows cache no build that embeds
 its private content.
 
 The method itself is now a skill, `/retro` (3408, done 2026-11-18). The
 next retro starts from it.
+
+### From the retro of PRs #489–#680
+
+A retro of PRs #489–#680 (2026-11-28) found these, besides the MVP
+tickets above and the amendments to open tickets its PR lists:
+- a room resends a whole round for any resync, and its tests' bad
+  network only delays;
+- CI's weekly mutation run never finished, and slow jobs grew;
+- done tickets claim the work their splits moved out, and the docs
+  rules miss most format files;
+- the codecs and the engine's written text have small holes.
+
+| Ticket | What |
+| ------ | ---- |
+| 2623 | A room bounds its catch-ups per peer, a client that keeps diverging or falls far behind says so and resyncs, and the fault network cuts and stalls reliable links |
+| 3553 | CI's weekly and slow jobs finish and stay in budget: the full mutation run, coverage outages, eval, fast gates' times, and `crash --symbols` off by default |
+| 3555 | The worktree tooling keeps up with cargo and writes clean commits: a Rust bump checks the target layout, and mend-merges' split commits read cleanly |
+| 3554 | A split keeps its finished work, and a done ticket's title says only what shipped, along with three skill fixes |
+| 3557 | The docs rules fire on every format's source, a waiver names its rule and its reason, and a change to the template's base reaches the book's project |
+| 2297 | The codecs and the sound rules hold up: the JPEG XL workaround is tracked and its pixels pinned, the codec property test is reproducible, the engine writes no CRLF, and the voice limit counts every copy |
+| 3462 | A real MCP client checks the server in CI, and the `new` tool's description is generated from the templates and the input |
+| 3463 | The eval's checks exercise each task's rules, not only its first frame |
+
+2623 is on the networking track and comes before 2616.
 
 ### Where a release publishes (Nick, 2026-11-18)
 
@@ -1319,7 +1371,8 @@ specifications, never copied. The order, when unparked:
   Nick unparked the whole chain on 2026-10-31, ahead of the MVP
   ([`decisions.md`](decisions.md)). It starts with a working native/browser
   baseline gate (2573), then PCM/decoder adapters (2210), mixer (3030),
-  Windows/web (3031) and its headphones check (3087), Linux/macOS (3032), loop
+  Windows/web (3031) and its headphones check (3087), Linux/macOS (3032; its
+  macOS capture route 3348, and whether Linux starts without ALSA's library 3351), loop
   regions (2397), and the new default (3084). Each stage qualifies consumers while retaining the old path,
   and each can be backed out if a hurdle can't be climbed
   ([ADR-0068](adr/0068-the-sound-replacement-stays-reversible-at-every-stage.md)).

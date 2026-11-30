@@ -186,6 +186,16 @@ Learn pages' shortcodes through `shuyi_cli::shortcodes`, not
 change the readers as planned, and 3450 moves the change into
 `shortcodes`.
 
+**From 3462 (done):** `tools/mcp-check/check.py` is the real MCP
+client in CI (the `mcp-client` job), on the MCP Python SDK 2.3.0, which
+speaks 2026-07-28. Add to it a `resources/list` on 2025-11-25 (its
+`handshake`) and a read of one `skill://` resource it lists; and on
+2026-07-28 (its `stateless`) a `resources/list` (a Learn page listed)
+and, if the pinned SDK speaks the skills extension, a `skills/list` and
+a read of one `skill://` URI it names. On 2026-07-28 `resources/list`
+lists no skill, so the skill URI comes from `skills/list`. A call the
+pinned SDK can't make goes to a new ticket (`write-ticket`).
+
 ## Implementation steps
 
 1. Read the skills extension's spec (its `skills/list` and `skills/get`

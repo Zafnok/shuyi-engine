@@ -114,6 +114,13 @@ None.
 its timeout and `save-if` in step 3 like every other job; if not, nothing
 to do here (`check-workflows` makes 3502's new job carry both).
 
+**Either order with 3553:** `mutants.yml`'s `weekly-baseline`, `weekly`
+and `weekly-adapters` jobs have no `timeout-minutes` today, and their
+scheduled runs never finish (3553's *Context*). If 3553 is done, they
+have timeouts of 1 to 120 minutes: keep them (step 3's "`mutants.yml`'s
+stay"). If not, give each a `timeout-minutes: 120` so `check-workflows`
+passes, and leave their sharding to 3553, which keeps or lowers them.
+
 **Estimated size:** about 1,400 lines (code 650, tests 500, docs 250).
 
 **Split:** past 1,100 lines, split off steps 6–8 (the `ci-budget`

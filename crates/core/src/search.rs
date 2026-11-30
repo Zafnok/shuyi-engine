@@ -1,6 +1,8 @@
 //! A level solver: a breadth-first search over any [`TurnRules`] game's
 //! states, which proves a level can be won and gives its shortest line
-//! ([`solve`], or a [`Solver`] stepped a slice at a time).
+//! ([`solve`], or a [`Solver`] stepped a slice at a time; [`solve_keyed`]
+//! and [`Solver::keyed`] compare a [`SearchKey`] instead of the whole
+//! state).
 //!
 //! A game calls it from its `check` to prove each level winnable, and the
 //! line it finds doubles as a replay: its commands, applied to the start,
@@ -14,7 +16,8 @@
 //!   the first in that order wins, every time.
 //! - **A state seen before is skipped.** Its [`state_hash`] finds it among
 //!   the states kept, and full equality (`Eq`) confirms it, so a hash
-//!   collision never drops a state.
+//!   collision never drops a state. A keyed search ([`solve_keyed`])
+//!   hashes and compares each state's [`SearchKey::search_key`] instead.
 //! - **`states` counts** the start and every distinct state made after
 //!   it. The search keeps every state it made (the `Eq` check needs
 //!   them), so [`Limits::states`] bounds its memory too. When a new
@@ -38,10 +41,22 @@
 //! - **Every command is the solver's.** It picks the commands of every
 //!   side. For a game with an opponent, `Solved` means "some line of play
 //!   reaches the goal", not "a side can force it".
-//! - **A state that keeps its turn number** is never equal to a state of
-//!   another turn, so the states kept grow with the depth, and a level
-//!   whose pieces can walk forever never runs out of states. [`Limits`]
-//!   bounds that, and the answer is then [`Solve::LimitReached`].
+//! - **A state that keeps its turn number: use [`solve_keyed`].** With
+//!   [`solve`] such a state is never equal to a state of another turn, so
+//!   the states kept grow with the depth, and a level whose pieces can
+//!   walk forever never runs out of states. The game's [`SearchKey`]
+//!   leaves the turn out, and the search finds each place once.
+//! - **A key holds everything the rules read.** Two states with equal
+//!   keys must have the same legal commands, the same children and the
+//!   same outcome: the search keeps the first and skips the other. So a
+//!   turn limit `outcome` reads must be in the key (the turns left, or the
+//!   turn itself), and so must a [`SimRng`](crate::SimRng) the rules draw
+//!   from. A part that never changes within one search, such as a
+//!   level's tiles, may be left out. A game whose luck moves every turn
+//!   gains nothing from a key: its key differs at every step, and it is
+//!   searched with [`solve`].
+//! - **Breadth first keeps the first arrival at each key**, a shortest
+//!   one, so the line a keyed search finds is still a shortest line.
 //! - **The game's own bugs are errors.** A command its `legal_commands`
 //!   listed that `apply` refuses is [`SolveError::Refused`], and a state
 //!   whose own `Serialize` fails is [`SolveError::Hash`].
@@ -61,6 +76,40 @@ use serde::Serialize;
 
 use crate::hash::{HashError, StateHash, state_hash};
 use crate::turn::TurnRules;
+
+/// What a keyed search ([`solve_keyed`], [`Solver::keyed`]) compares of a
+/// [`TurnRules`] game's state, in place of the whole state
+/// ([module docs](self)).
+///
+/// Two states with equal keys must have the same legal commands, children
+/// and outcome: the search keeps only the first.
+pub trait SearchKey: TurnRules {
+    /// What the search compares: everything `legal_commands`, `apply` and
+    /// `outcome` read, nothing they don't (a turn counter). A part that
+    /// never changes within one search (a level's tiles) may be left out.
+    /// Its maps and sets are ordered (`BTreeMap`, `BTreeSet`), as [`state_hash`]
+    /// needs: a `HashMap` or `HashSet` can compare equal and hash
+    /// differently.
+    type Key: Serialize + Eq;
+
+    /// This state's key.
+    fn search_key(&self) -> Self::Key;
+}
+
+/// A state's hash, by its [`SearchKey`].
+fn key_hash<R: SearchKey>(state: &R) -> Result<StateHash, HashError> {
+    state_hash(&state.search_key())
+}
+
+/// Whether two states have equal [`SearchKey`]s.
+fn same_key<R: SearchKey>(a: &R, b: &R) -> bool {
+    a.search_key() == b.search_key()
+}
+
+/// Whether two states are equal, whole.
+fn same_state<R: Eq>(a: &R, b: &R) -> bool {
+    a == b
+}
 
 /// How far a search may go: the most distinct states kept, and the
 /// longest line in commands. Build it with [`Limits::DEFAULT`] and its
@@ -187,8 +236,12 @@ pub struct Solver<R: TurnRules, G> {
     start: Option<R>,
     goal: G,
     limits: Limits,
-    /// How a state is hashed: [`state_hash`] (a test sets another).
+    /// How a state is hashed: [`state_hash`] of the state or of its key
+    /// (a test sets another).
     hash: fn(&R) -> Result<StateHash, HashError>,
+    /// Whether two states of one hash are the same: `==`, or of their
+    /// keys.
+    same: fn(&R, &R) -> bool,
     /// Every distinct state made, the start first.
     nodes: Vec<Node<R>>,
     /// The kept states' indexes, by their hash.
@@ -220,14 +273,48 @@ where
     G: Fn(&R::Outcome) -> bool,
 {
     /// A search from `start` for an outcome `goal` accepts, within
-    /// `limits`. It does no work: the first [`step`](Self::step) hashes
-    /// and checks the start.
+    /// `limits`, comparing whole states. It does no work: the first
+    /// [`step`](Self::step) hashes and checks the start.
     pub fn new(start: R, goal: G, limits: Limits) -> Self {
+        Self::with(start, goal, limits, state_hash::<R>, same_state::<R>)
+    }
+}
+
+impl<R, G> Solver<R, G>
+where
+    R: SearchKey + Clone,
+    R::Command: Clone,
+    G: Fn(&R::Outcome) -> bool,
+{
+    /// A search from `start` for an outcome `goal` accepts, within
+    /// `limits`, comparing each state's [`SearchKey`]: a state whose key
+    /// was seen before is skipped. It does no work, as [`Solver::new`].
+    pub fn keyed(start: R, goal: G, limits: Limits) -> Self {
+        Self::with(start, goal, limits, key_hash::<R>, same_key::<R>)
+    }
+}
+
+impl<R, G> Solver<R, G>
+where
+    R: TurnRules + Clone,
+    R::Command: Clone,
+    G: Fn(&R::Outcome) -> bool,
+{
+    /// A search that hashes states with `hash` and compares those of one
+    /// hash with `same`.
+    fn with(
+        start: R,
+        goal: G,
+        limits: Limits,
+        hash: fn(&R) -> Result<StateHash, HashError>,
+        same: fn(&R, &R) -> bool,
+    ) -> Self {
         Self {
             start: Some(start),
             goal,
             limits,
-            hash: state_hash::<R>,
+            hash,
+            same,
             nodes: Vec::new(),
             seen: BTreeMap::new(),
             queue: VecDeque::new(),
@@ -316,8 +403,12 @@ where
             Err(e) => return Some(Err(SolveError::Hash(e))),
         };
         let nodes = &self.nodes;
+        let is_same = self.same;
         let same = self.seen.entry(hash).or_default();
-        if same.iter().any(|&i| nodes[index(i)].state == state) {
+        if same
+            .iter()
+            .any(|&i| is_same(&nodes[index(i)].state, &state))
+        {
             return None;
         }
         let states = count(nodes);
@@ -387,7 +478,32 @@ where
     R::Command: Clone,
     G: Fn(&R::Outcome) -> bool,
 {
-    let mut solver = Solver::new(start.clone(), goal, limits);
+    to_the_end(Solver::new(start.clone(), goal, limits))
+}
+
+/// Searches from a clone of `start` for an outcome `goal` accepts, within
+/// `limits`, comparing each state's [`SearchKey`]: a [`Solver::keyed`]
+/// stepped to its end ([module docs](self)).
+///
+/// # Errors
+///
+/// The game's bugs ([`SolveError`]).
+pub fn solve_keyed<R, G>(start: &R, goal: G, limits: Limits) -> Answer<R::Command>
+where
+    R: SearchKey + Clone,
+    R::Command: Clone,
+    G: Fn(&R::Outcome) -> bool,
+{
+    to_the_end(Solver::keyed(start.clone(), goal, limits))
+}
+
+/// `solver`'s answer, stepped in one slice.
+fn to_the_end<R, G>(mut solver: Solver<R, G>) -> Answer<R::Command>
+where
+    R: TurnRules + Clone,
+    R::Command: Clone,
+    G: Fn(&R::Outcome) -> bool,
+{
     // One slice of `u32::MAX` units always answers ([`Solver::step`]), so
     // the arm after it is never taken; it answers as a limit would.
     let answer = solver.step(u32::MAX)?;

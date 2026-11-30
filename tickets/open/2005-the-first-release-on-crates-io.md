@@ -6,7 +6,7 @@ milestone: MVP
 model: opus-5.5 / gpt-6.1-sol
 effort: high
 status: todo
-blocked_by: ["2002", "2919", "1129", "1133", "1134", "2801", "2804", "2010", "2011", "2012", "2013", "2509", "2513", "2808", "2812", "2041", "3085", "2577", "2250", "2251", "2823", "2824", "2825", "2826", "2827", "3069", "2814", "2820", "2828", "2817", "2822", "2777", "2576", "2544", "2391", "2388", "2389", "2082", "2083", "2084", "2085", "2086", "2087", "2088", "2089", "2412", "2906", "2347", "2348", "3218", "2405", "2409", "2133", "2136", "2239", "3041", "3044", "2262", "2090", "2095", "2096", "3503", "3537", "3539", "2098", "3406", "3407", "3504", "3510", "3511", "3512", "3442", "3518", "3520", "2020", "2035", "2847", "2842", "2872", "2843", "2786", "3459", "3551", "3467", "3471", "3562", "3582"]
+blocked_by: ["2002", "2919", "1129", "1133", "1134", "2801", "2804", "2010", "2011", "2012", "2013", "2509", "2513", "2808", "2812", "2041", "3085", "2577", "2250", "2251", "2823", "2824", "2825", "2826", "2827", "3069", "2814", "2820", "2828", "2817", "2822", "2777", "2576", "2544", "2391", "2388", "2389", "2082", "2083", "2084", "2085", "2086", "2087", "2088", "2089", "2412", "2906", "2347", "2348", "3218", "2405", "2409", "2133", "2136", "2239", "3041", "3044", "2262", "2090", "2095", "2096", "3503", "3537", "3539", "2098", "3406", "3407", "3504", "3510", "3511", "3512", "3442", "3518", "3520", "2020", "2035", "2847", "2842", "2872", "2843", "2786", "3459", "3551", "3467", "3471", "3562", "3582", "2099", "2161", "3529", "3560", "3556"]
 nick_input: sign-off
 completed:
 ---
@@ -34,7 +34,10 @@ Rust), 2013 (public types that can grow), 2509
 (problem codes), 2513 (zero setup on Linux) and 2808 (docs agents can
 read). On 2026-11-01 Nick parked 2016 (governance) and 1132 (community
 files), and kept three small parts here: `main`'s required checks,
-private vulnerability reporting and a short `SECURITY.md`.
+private vulnerability reporting and a short `SECURITY.md`. On
+2026-11-28 Nick dropped the first (`docs/decisions.md`, *a green `main`
+only at a release*): `main` keeps no required check, and the release
+refuses a commit whose own CI isn't green instead (3551).
 
 Nick, 2026-11-05 (`docs/decisions.md`, *the first release waits for
 everything before going public*): the list above held the protections
@@ -115,7 +118,7 @@ them `cargo package` refuses every crate that depends on another.
 
 The release ships with quad-snd as the default sound backend. While
 quad-snd is in the graph, the in-house backend needs the root
-`Cargo.toml`'s `[patch.crates-io]` of `alsa-sys` (ADR-0075), which a
+`Cargo.toml`'s `[patch.crates-io]` of `quad-alsa-sys` (ADR-0142), which a
 published crate can't carry. Making the in-house backend the default
 later (3084) breaks no game's code (2084, ADR-0068).
 
@@ -141,20 +144,12 @@ The sign-off also:
   exist already (the 0.0.0 placeholders, below), so no token is made
   for this release: Nick adds this repository's `release.yml` and the
   `release` environment as the trusted publisher on the settings page
-  of each of the fourteen crates he holds on crates.io, and turns on the setting that refuses API
+  of each crate he holds that this release publishes (3510's publish list on the day, less `shuyi-net` while 2623 is open, below) on crates.io, and turns on the setting that refuses API
   tokens for the crate if crates.io offers it. The session writes the
   clicks here, checked against crates.io on the day, before it asks.
-  The setup also has two clicks on GitHub, which Nick may do at any
-  time before the release:
-  - **The gates bind on `main`.** At
-    `https://github.com/Zafnok/shuyi-engine/settings/rules`, in the
-    ruleset "protect main": keep "Restrict deletions" and "Block
-    force pushes"; turn on "Require a pull request before merging"
-    with 0 required approvals; turn on "Require status checks to
-    pass" with `ci-result` and `mutants (diff)` from GitHub Actions,
-    and "Require branches to be up to date before merging"; remove
-    every entry from "Bypass list", his own account included, since
-    agents push with his credentials.
+  The setup also has one click on GitHub, which Nick may do at any
+  time before the release (no status check is required on `main`,
+  2026-11-28: a release checks its own commit's CI instead, 3551):
   - **Private vulnerability reporting.** At
     `https://github.com/Zafnok/shuyi-engine/settings/security_analysis`,
     turn it on.
@@ -317,7 +312,23 @@ The sign-off also:
 - A release workflow (`.github/workflows/release.yml`): on a tag
   `vX.Y.Z`, a check that the tag is `v` and the workspace's `version`,
   the gates, then `cargo publish --workspace`, which publishes the
-  fourteen engine crates (3510's `cargo xtask check-publish --order`,
+  engine crates of 3510's `cargo xtask check-publish --order` (fifteen on
+  2026-11-28, `shuyi-net` among them, which 2613 added; one more if 3517
+  adds `shuyi-contract` first. The count is the list's on the day, never
+  a number written here. **`shuyi-net` publishes only if 2623 is
+  done** (`docs/decisions.md`, 2026-11-28: its rooms bound what a peer can
+  make them send). If 2623 is still open, one commit before the
+  tag takes `shuyi-net` off the list in the way 3510's check allows. An
+  engine crate can't set its own `publish`, and an engine crate can't
+  depend on a member that isn't published
+  (`crates/xtask/src/publish.rs`, checks 1 and 5). So the commit does
+  three things. `is_engine` stops naming `shuyi-net`, which then takes
+  `publish = false` as any other member does. The `shuyi` facade's
+  manifest drops its `net` feature and the optional `shuyi-net`
+  dependency, so the published facade names no crate that isn't on
+  crates.io (how its source then handles `net` is the session's call). And
+  `cargo xtask check-publish` passes on that commit. The session says
+  which way the release went in the sign-off;
   `shuyi-embed`, `shuyi-embed-macros`, `shuyi-script`, `shuyi-sound`
   and `shuyi-sound-out` among them) in dependency order; every other
   member is `publish = false` (3510). A run that stops part way follows
@@ -325,7 +336,7 @@ The sign-off also:
   in a `release` environment with `permissions: id-token: write`. It
   gets a short-lived token through crates.io trusted publishing
   (`rust-lang/crates-io-auth-action`, pinned by SHA). crates.io lets a
-  crate trust a workflow only once the crate exists. The fourteen crates
+  crate trust a workflow only once the crate exists. The crates
   exist since the 0.0.0 placeholders (the last five held on 2026-11-24;
   below), so the first real version goes out through the workflow too,
   with no publish by hand. Check this against crates.io's docs on the
@@ -485,9 +496,9 @@ The sign-off also:
 3. Write the release workflow with trusted publishing; dry-run it with
    `cargo publish --dry-run --workspace`.
 4. Read the settings with `gh api`, GET only: `rules/branches/main`
-   holds `pull_request` and `required_status_checks` naming `ci-result`
-   and `mutants (diff)`, and `private-vulnerability-reporting` is
-   enabled. Anything else goes to Nick with its click.
+   holds `pull_request`, and `private-vulnerability-reporting` is
+   enabled. `main`'s CI on the release commit is read by 3551's
+   `cargo xtask game-green`, not by a ruleset. Anything else goes to Nick with its click.
 5. Ask Nick for the sign-off, then tag and publish.
 6. Write the game's ticket for moving to versions.
 
@@ -497,13 +508,15 @@ game's ticket for the move waits for.
 
 ## Acceptance criteria
 
-- [ ] `shuyi` and every `shuyi-*` crate are on crates.io at the first
-      version, with their README, licenses and docs.
+- [ ] `shuyi` and every `shuyi-*` crate this release publishes are on
+      crates.io at the first version, with their README, licenses and
+      docs: 3510's publish list on the day, less `shuyi-net` while 2623 is
+      open.
 - [ ] A tag publishes a release through CI.
 - [ ] The game's follow-up ticket exists.
-- [ ] `SECURITY.md` exists, and on the day of the release `main` requires
-      `ci-result` and `mutants (diff)` and private vulnerability
-      reporting is on.
+- [ ] `SECURITY.md` exists, private vulnerability reporting is on, and
+      `cargo xtask game-green` passes on the release commit (the game's
+      report and this repository's CI, 3551).
 - [ ] After the release, `/v<x.y>/llms-full.txt` is live and
       `/llms.txt` links it.
 - [ ] All gates in the `run-gates` skill pass.
@@ -511,7 +524,9 @@ game's ticket for the move waits for.
 ## Tests required
 
 - `cargo package` (with verification) and `cargo publish --dry-run
-  --workspace` of the fourteen together, in CI; 3510's step runs
+  --workspace` of the crates this release publishes together (3510's
+  list, less `shuyi-net` while 2623 is open: then the facade's packaged
+  manifest names no `shuyi-net` either), in CI; 3510's step runs
   `--no-verify` until the templates, targets and skills move into the
   packages here.
 - Integration (2003's operations): `shuyi modules` and `shuyi add` on
