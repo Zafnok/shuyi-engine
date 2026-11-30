@@ -330,8 +330,8 @@ change. Each worker starts from a context pack with a byte budget
 (3706); an item too big for its pack is split.
 
 **The engine's own tickets** get the cheap half of this now, as
-repository work, not the studio: reserved ids (3564), the ADR index's
-union (3565), footprints and a conflict check that holds the sprite case
+repository work, not the studio: reserved ids (3564), the ADR index
+written by a bot on `main` (3565), footprints and a conflict check that holds the sprite case
 (3567, 3568), in the MVP; a cycle check, a parallel ready list, doubts,
 a weekly conflict report, claims and a progress note (3566, 3569–3573),
 tier 2.
