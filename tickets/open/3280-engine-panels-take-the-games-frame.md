@@ -49,9 +49,9 @@ completed:
      every game that sets nothing draws exactly as today.
    - `NineSlice::zoom` is whole console pixels per picture pixel
      (`scale()`, `u32`). A frame drawn at 1.5x has corners 1.5 times
-     their picture's size: whole console pixels for even borders (a
-     34-pixel border is 51), and exact screen pixels at a window scale
-     of 2 (3 screen pixels per picture pixel).
+     their picture's size at a window scale of 2: a 34-pixel border is
+     51 console pixels there (102 screen pixels); the size at other
+     scales is in Scope (3 screen pixels per picture pixel).
 5. **An example from a game that isn't tactics:** a farming game's
    options and its shopkeeper's text box in wooden frames, the text box's
    speaker on a brass plate, and the character portraits beside it in a
@@ -84,8 +84,8 @@ None.
   number of screen pixels `n`, the nearest to 1.5 times the window
   scale, a tie rounding down, and never less than 1: `n` is 1 at scale
   1 (the font's pixel), 3 at scale 2, 4 at scale 3 (4.5 rounds down), 6
-  at scale 4. "1.5x" is exact only at scale 2; at other scales the
-  frame is `n / scale` times its picture, not 1.5. So a border of `b`
+  at scale 4. The frame is `n / scale` times its picture: exactly 1.5 at
+  even scales (2, 4, …), 1 at scale 1 and 4/3 at scale 3. So a border of `b`
   picture pixels is `b × n` screen pixels at every scale (a 34-pixel
   border: 34 at scale 1, 102 at scale 2, 136 at scale 3), and no column
   of the picture is wider than another.
@@ -103,6 +103,13 @@ None.
   the corners leave, stretched or tiled as `EdgeFill` and `CenterFill`
   say, a cut last tile clipped as today, so the frame always meets the
   panel's outer edge (its outset) exactly.
+- **A panel narrower (or shorter) than its two corners:** the corners
+  are cut on their inner side as `nine_slice_sprites` cuts them today
+  (`kept`: the low corner keeps `min(its size, max(len − high, (len +
+  1) / 2))`, the high one the rest), at their `n`-pixel size, with no
+  edge or middle between them. Each corner stays anchored at its own
+  outer corner, so the frame still meets the outer edge exactly; a
+  corner never overlaps the other or reaches past the panel.
 - The toy game (`examples/` or the test `ToyCtx`) frames one engine
   panel through the hook, so the engine's tests show it.
 - A short ADR note, or an addition to ADR-0163: engine boxes ask the
@@ -154,7 +161,9 @@ notes. The game's PR that moves the pin (game#1433) follows this one.
       picture pixel is drawn the same whole width at each scale (a
       backend test at scales 1, 2, 3 and 4).
 - [ ] A 1.5x frame meets its panel's outer edge exactly at every scale:
-      the edges and the middle take what the corners leave (a test).
+      the edges and the middle take what the corners leave, and on a
+      panel narrower than its corners the corners are cut on their
+      inner side with nothing between them (a test, one cell wide too).
 - [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
 - [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
 - [ ] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).
