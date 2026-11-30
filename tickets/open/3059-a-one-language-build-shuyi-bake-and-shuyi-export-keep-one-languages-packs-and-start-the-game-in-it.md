@@ -16,7 +16,7 @@ completed:
 ## Context
 
 - **The game ticket.** game#1049
-  ([`1049-playdate-one-build-per-language.md`](https://github.com/Zafnok/visions-of-shuyi/blob/main/tickets/open/1049-playdate-one-build-per-language.md)):
+  ([`1049-playdate-one-build-per-language.md`](https://github.com/ibasho-corp/visions-of-shuyi/blob/main/tickets/open/1049-playdate-one-build-per-language.md)):
   one Playdate build per language, side by side on one device, each
   starting in its language. Its bundle per language "uses the engine's
   language layers". It isn't a blocker: the game's ticket waits for

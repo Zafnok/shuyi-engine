@@ -72,7 +72,7 @@ then stop.
    before the merge (a triage run may link a new part meanwhile):
 
    ```bash
-   gh api --paginate repos/Zafnok/shuyi-engine/issues/<parent>/sub_issues \
+   gh api --paginate repos/ibasho-corp/shuyi-engine/issues/<parent>/sub_issues \
      --jq '.[] | "\(.number) \(.state)"'
    ```
 

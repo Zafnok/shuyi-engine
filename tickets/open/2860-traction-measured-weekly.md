@@ -39,7 +39,7 @@ says in the PR):
 
 1. On github.com: Settings → Developer settings → Personal access tokens →
    Fine-grained tokens → Generate new token.
-2. Repository access: only `Zafnok/shuyi-engine`.
+2. Repository access: only `ibasho-corp/shuyi-engine`.
 3. Permissions: Repository → Administration: read-only. Nothing else.
 4. Expiration: 1 year. Generate, and copy it.
 5. In the repository: Settings → Secrets and variables → Actions → New

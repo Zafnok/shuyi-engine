@@ -44,7 +44,7 @@ fn lock(sources: &[(&str, Option<&str>)]) -> String {
 
 /// The git source of a lock at `sha`.
 fn git(sha: &str) -> String {
-    format!("git+https://github.com/Zafnok/shuyi-engine?branch=main#{sha}")
+    format!("git+https://github.com/ibasho-corp/shuyi-engine?branch=main#{sha}")
 }
 
 /// A scratch game with the fixture feed as `feed.json`, its engine crates

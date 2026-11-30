@@ -92,7 +92,7 @@ taught a deep one.
 - A glob of `shuyi::prelude` brings the four module names (`grid`,
   `text`, `audio`, `test`) into scope; a game's own module of that name
   shadows the glob, as Rust does for every glob.
-- The game (`Zafnok/visions-of-shuyi`) is outside the check: its own code
+- The game (`ibasho-corp/visions-of-shuyi`) is outside the check: its own code
   keeps its paths, all of which still resolve.
 
 ## Alternatives considered

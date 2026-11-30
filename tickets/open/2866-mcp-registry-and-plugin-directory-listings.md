@@ -45,7 +45,7 @@ here.
 
 1. Sign in at the directory's submission page the PR links
    (<https://claude.com/docs/plugins/submit> says where).
-2. Submit the plugin: repository `Zafnok/shuyi-engine`, the marketplace at
+2. Submit the plugin: repository `ibasho-corp/shuyi-engine`, the marketplace at
    its root, the plugin `shuyi`, at the release tag the PR names (not
    `main`).
 3. Data handling: no personal data, no outside service; it runs cargo on

@@ -19,7 +19,7 @@ A request from the game.
 
 1. **The game ticket:** game#1223, content loaders on the engine's error
    helpers
-   (`github.com/Zafnok/visions-of-shuyi/blob/main/tickets/open/1223-content-loaders-on-the-engines-error-helpers.md`).
+   (`github.com/ibasho-corp/visions-of-shuyi/blob/main/tickets/open/1223-content-loaders-on-the-engines-error-helpers.md`).
    It is not a blocker of this one.
 2. **The job in one sentence:** a loader of a hand-written data file
    fetches it, reports a problem at the entry it is about, and refuses a

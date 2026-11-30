@@ -22,7 +22,7 @@ land apart, so they are here. A request from the game.
 
 1. **The game ticket:** game#1405, the tileset importer's corner sheets
    from these recipes
-   (`github.com/Zafnok/visions-of-shuyi/blob/main/tickets/open/1405-corner-sheets-from-the-engines-recipes.md`).
+   (`github.com/ibasho-corp/visions-of-shuyi/blob/main/tickets/open/1405-corner-sheets-from-the-engines-recipes.md`).
    It is not a blocker of this one.
 2. **The job in one sentence:** turn a bought kit drawn as a 3×3 patch of
    edges round a centre, or as quarter tiles joined the RPG Maker way,

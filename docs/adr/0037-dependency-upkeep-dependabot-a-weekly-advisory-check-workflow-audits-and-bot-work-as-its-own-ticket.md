@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-10-23
 - **Related tickets:** 2011, 2005, 2012, 2016
-- **Adopts:** the supply-chain rows of [game ADR-0008](https://github.com/Zafnok/visions-of-shuyi/blob/main/docs/adr/0008-ci-quality-gates.md)
+- **Adopts:** the supply-chain rows of [game ADR-0008](https://github.com/ibasho-corp/visions-of-shuyi/blob/main/docs/adr/0008-ci-quality-gates.md)
 - **Extends:** [ADR-0017](0017-sonar-backlog-becomes-batched-github-issues.md) §3
 
 ## Context

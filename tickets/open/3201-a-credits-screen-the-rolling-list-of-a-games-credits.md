@@ -19,7 +19,7 @@ A request from the game.
 
 1. **The game ticket:** game#1211, which deletes the game's own credits
    screen once this lands
-   (`github.com/Zafnok/visions-of-shuyi/blob/main/tickets/open/1211-use-the-engines-credits-screen.md`).
+   (`github.com/ibasho-corp/visions-of-shuyi/blob/main/tickets/open/1211-use-the-engines-credits-screen.md`).
    It is not a blocker of this one.
 2. **The job in one sentence:** show every third-party work a game
    uses, grouped by kind, each with its title, author, license and

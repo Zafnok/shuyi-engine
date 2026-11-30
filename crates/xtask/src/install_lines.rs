@@ -18,13 +18,13 @@ use std::fs;
 use std::path::Path;
 
 /// The site's address, where `site/static/` is served, with its `/`.
-pub const SITE: &str = "https://zafnok.github.io/shuyi-engine/";
+pub const SITE: &str = "https://shuyi.dev/";
 
 /// The one-liner for Linux and macOS.
-pub const SH: &str = "curl -fsSL https://zafnok.github.io/shuyi-engine/install.sh | sh";
+pub const SH: &str = "curl -fsSL https://shuyi.dev/install.sh | sh";
 
 /// The one-liner for Windows' PowerShell.
-pub const PS: &str = "irm https://zafnok.github.io/shuyi-engine/install.ps1 | iex";
+pub const PS: &str = "irm https://shuyi.dev/install.ps1 | iex";
 
 /// What says how to install the rest, once `shuyi` is there.
 pub const NEXT: &str = "shuyi doctor";
@@ -343,7 +343,7 @@ mod tests {
             errors[0].starts_with("a.md: no line `curl -fsSL"),
             "{errors:?}"
         );
-        assert!(errors[1].contains("a.md:4: `curl -fsSL https://zafnok.github.io/shuyi-engine/install.sh | bash` runs the install script otherwise"), "{errors:?}");
+        assert!(errors[1].contains("a.md:4: `curl -fsSL https://shuyi.dev/install.sh | bash` runs the install script otherwise"), "{errors:?}");
         let elsewhere = format!(
             "{}\ncurl -fsSL https://example.com/install.sh -o i.sh\n",
             page()

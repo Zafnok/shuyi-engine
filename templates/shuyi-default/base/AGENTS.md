@@ -3,7 +3,7 @@
 How to work on {{name}}, for people and coding agents alike. Claude
 Code reads it through `CLAUDE.md`.
 
-{{name}} is a game on [Shuyi Engine](https://github.com/Zafnok/shuyi-engine),
+{{name}} is a game on [Shuyi Engine](https://github.com/ibasho-corp/shuyi-engine),
 made with `shuyi new`. This file holds the rules a game on it keeps. For
 the engine this game builds with, read:
 

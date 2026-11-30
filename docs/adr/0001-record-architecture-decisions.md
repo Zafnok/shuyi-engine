@@ -25,7 +25,7 @@ questions.
   parked) are Nick's and live in `docs/decisions.md`, not in ADRs.
 - In this repository "ADR-NNNN" means this repository's ADRs; "game
   ADR-NNNN" means the game repository's
-  (`github.com/Zafnok/visions-of-shuyi/tree/main/docs/adr`). The game's
+  (`github.com/ibasho-corp/visions-of-shuyi/tree/main/docs/adr`). The game's
   ADRs remain the background for most of the rules here (ADR-0002).
 - ADR-0003 to ADR-0006 were first proposed in the game repository as its
   ADR-0064 to ADR-0067 (game ticket 1101) and moved here when this

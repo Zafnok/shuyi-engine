@@ -21,7 +21,7 @@ completed:
 ADR-0003 §5. Today's frame places items on integer console pixels in two
 layers (Under, Over) with no sort key, cuts items where cells are
 replaced, and has one backdrop with whole zoom 1–4
-(the game repository's [boundary map](https://github.com/Zafnok/visions-of-shuyi/blob/main/docs/engine/boundary.md), *What other game styles would break*). A
+(the game repository's [boundary map](https://github.com/ibasho-corp/visions-of-shuyi/blob/main/docs/engine/boundary.md), *What other game styles would break*). A
 free-moving world needs layers placed in world pixels, a camera, and
 depth sorting.
 

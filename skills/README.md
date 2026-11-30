@@ -23,7 +23,7 @@ open [Agent Skills](https://agentskills.io) format. Each skill is a folder:
   (`.claude-plugin/marketplace.json`), and its plugin is this folder:
 
   ```text
-  /plugin marketplace add Zafnok/shuyi-engine
+  /plugin marketplace add ibasho-corp/shuyi-engine
   /plugin install shuyi@shuyi-engine
   ```
 

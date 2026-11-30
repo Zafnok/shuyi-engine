@@ -64,7 +64,7 @@ What Shuyi has and plans (checked 2026-11-23):
   ISC.
 - **The game:** Visions of Shuyi doesn't ask for either. Searched at its
   pin `50472bbcd3084555a61728a5d07518f720bd6514`:
-  `gh search code --repo Zafnok/visions-of-shuyi 'analytics'` and
+  `gh search code --repo ibasho-corp/visions-of-shuyi 'analytics'` and
   `'remote config'` find nothing. Nothing here changes it.
 
 Why it matters: without an engine path each game writes its own fetch,

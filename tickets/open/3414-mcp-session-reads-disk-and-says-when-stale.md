@@ -80,7 +80,7 @@ engine blind-spot audit of 2026-11-23 (agent experience, items 65 and
 69).
 
 The game (pinned at engine revision `50472bbc`) writes its own
-`GameTools` (`gh search code --repo Zafnok/visions-of-shuyi 'GameTools
+`GameTools` (`gh search code --repo ibasho-corp/visions-of-shuyi 'GameTools
 for'` finds `crates/tools/src/game_tools.rs` and
 `crates/tools/src/skirmish.rs`), so it builds its sessions itself. The
 disk layer reaches it only if it opts in (step 3). Nothing in the game

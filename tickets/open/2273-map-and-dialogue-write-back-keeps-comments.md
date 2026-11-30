@@ -57,7 +57,7 @@ What Shuyi has (checked 2026-11-23):
   shows an autobalance `--apply` that writes the stage with
   `grid_map::print`, and says it "doesn't keep the file's comments".
 - The game (pin `50472bbc`) wraps `grid_map::print` in its own
-  `print_map` (`gh search code --repo Zafnok/visions-of-shuyi
+  `print_map` (`gh search code --repo ibasho-corp/visions-of-shuyi
   'grid_map::print'` finds `crates/content/src/map.rs`) and uses
   `print_scene` in round-trip tests (`crates/content/src/dialogue.rs`).
   Nothing here changes either, so the game keeps building.

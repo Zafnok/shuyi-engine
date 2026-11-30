@@ -21,7 +21,7 @@
 
 set -eu
 
-REPO="Zafnok/shuyi-engine"
+REPO="ibasho-corp/shuyi-engine"
 FROM_SOURCE="cargo install --locked --git https://github.com/$REPO shuyi-cli"
 
 say() { printf 'shuyi-install: %s\n' "$*"; }

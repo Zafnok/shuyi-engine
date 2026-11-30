@@ -35,7 +35,7 @@ is most of what makes a game easy to change.
 | `crates/game/tests/board.rs` | New | A test of the board |
 
 Your project should end up like
-[this step's copy](https://github.com/Zafnok/shuyi-engine/tree/main/site/tutorial/02-board).
+[this step's copy](https://github.com/ibasho-corp/shuyi-engine/tree/main/site/tutorial/02-board).
 
 ## The level's file
 
@@ -434,7 +434,7 @@ many later messages. Fix the first and run it again.
 {% end %}
 
 Compare with
-[this step's copy](https://github.com/Zafnok/shuyi-engine/tree/main/site/tutorial/02-board)
+[this step's copy](https://github.com/ibasho-corp/shuyi-engine/tree/main/site/tutorial/02-board)
 when you're stuck.
 
 Press Enter on the title, and you'll see the picture from the top of this page. Note that

@@ -4,7 +4,7 @@ expression: text
 ---
 {
   "schema": 1,
-  "repo": "https://github.com/Zafnok/shuyi-engine",
+  "repo": "https://github.com/ibasho-corp/shuyi-engine",
   "entries": [
     {
       "from": "0000000000000000000000000000000000000000",

@@ -19,7 +19,7 @@ A request from the game.
 
 1. **The game ticket:** game#1420, which puts the game's threat planner
    on this once it lands
-   (`github.com/Zafnok/visions-of-shuyi/blob/main/tickets/open/1420-threat-planner-on-the-engines-threat-queries.md`).
+   (`github.com/ibasho-corp/visions-of-shuyi/blob/main/tickets/open/1420-threat-planner-on-the-engines-threat-queries.md`).
    It is not a blocker of this one.
 2. **The job in one sentence:** while the player hovers a move's
    destination, show which enemy pieces could strike the piece there,

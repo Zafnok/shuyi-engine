@@ -28,7 +28,7 @@ permissive code (`AGENTS.md` rule 7, ADR-0002 §8). So:
   platform gives it a few functions (`DG_Init`, `DG_DrawFrame`,
   `DG_SleepMs`, `DG_GetTicksMs`, `DG_GetKey`, `DG_SetWindowTitle`).
   Nothing of DOOM is rewritten.
-- **It lives in `github.com/Zafnok/shuyi-doom`**, public, under the
+- **It lives in `github.com/ibasho-corp/shuyi-doom`**, public, under the
   GPL. It depends on the engine by a pinned git revision, as the game
   does. The engine is taken under its MIT license. This repository gets
   no GPL code: only the generic pieces DOOM needs (2399, 2249), and
@@ -108,7 +108,7 @@ How DOOM fits the engine's rules (ADR-0002, ADR-0003 §2):
 
 ## Scope
 
-**In** (all in `Zafnok/shuyi-doom`, unless it says this repository):
+**In** (all in `ibasho-corp/shuyi-doom`, unless it says this repository):
 - **The repository**: `README.md` (what it is, how to build and play,
   the license section above, credits to id Software, doomgeneric,
   Chocolate Doom and Freedoom), `COPYING` (the GPL text), a
@@ -183,7 +183,7 @@ How DOOM fits the engine's rules (ADR-0002, ADR-0003 §2):
 
 ## Acceptance criteria
 
-- [ ] `Zafnok/shuyi-doom` builds on Windows (MinGW-w64), Linux and
+- [ ] `ibasho-corp/shuyi-doom` builds on Windows (MinGW-w64), Linux and
       CI's MSVC runner, and its CI passes.
 - [ ] Freedoom Phase 1 plays on the desktop: menus, the first map
       played through, sound effects, saving and loading a game.

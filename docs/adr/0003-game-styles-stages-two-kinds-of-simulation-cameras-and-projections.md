@@ -20,7 +20,7 @@ Nick, 2026-10-14: the engine should support, without 3D:
 5. moving between them as the game wants ("we ourselves might
    transition between 1 and 2 for open world section").
 
-The audit (the game repository's [boundary map](https://github.com/Zafnok/visions-of-shuyi/blob/main/docs/engine/boundary.md), *What other game styles would
+The audit (the game repository's [boundary map](https://github.com/ibasho-corp/visions-of-shuyi/blob/main/docs/engine/boundary.md), *What other game styles would
 break*) found the engine-to-be assumes turns, integer tiles, square
 orthogonal tiles, one unit per tile, a frame of integer console pixels
 with two layers and no sort key, one backdrop, and a variable `dt` loop.
@@ -172,7 +172,7 @@ rebindable through the game's `ActionSet` (game ADR-0063).
   keeps its turn rules, `dt` animation and current skins.
 - The styles beyond our game's (isometric, side view) are pure engine
   work. They cost what their tickets cost and are scheduled as engine
-  investment (the game repository's [feasibility report](https://github.com/Zafnok/visions-of-shuyi/blob/main/docs/engine/feasibility.md)), never inside game tickets.
+  investment (the game repository's [feasibility report](https://github.com/ibasho-corp/visions-of-shuyi/blob/main/docs/engine/feasibility.md)), never inside game tickets.
 
 ## Alternatives considered
 

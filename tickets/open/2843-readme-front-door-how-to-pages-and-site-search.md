@@ -174,7 +174,7 @@ ticket.
 3. **The README.** Rewrite it in the order of the Scope. The commands
    are the quick start's own (`site/content/learn/book/quick-start.md`:
    `cargo install --locked --git … shuyi-cli`, `shuyi new …`, `cargo
-   run`). Site links are absolute (`https://zafnok.github.io/shuyi-engine/…`),
+   run`). Site links are absolute (`https://shuyi.dev/…`),
    as line 216's is today. Keep the crates table, and its rule "adds a
    crate, or changes what one is for" in the docs map. Aim for under
    150 lines.

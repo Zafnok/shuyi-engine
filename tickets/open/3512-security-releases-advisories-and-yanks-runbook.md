@@ -158,7 +158,7 @@ and stars.
       with the ADR whether it counts; if not, say so to the reporter and
       write a normal ticket.
    2. Nick opens a draft GHSA and its temporary private fork (exact
-      clicks, `https://github.com/Zafnok/shuyi-engine/security/advisories`).
+      clicks, `https://github.com/ibasho-corp/shuyi-engine/security/advisories`).
    3. In the fork: `cargo xtask next-id`, the ticket, the fix, a
       regression test, a `Security:` line in its notes. If CI doesn't
       run there, run `cargo xtask gates` locally before the merge.

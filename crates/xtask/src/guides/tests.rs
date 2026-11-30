@@ -272,7 +272,7 @@ fn links_on_the_site() {
     );
     assert_eq!(
         site_target("../modules.md#how"),
-        "https://github.com/Zafnok/shuyi-engine/blob/main/docs/modules.md#how"
+        "https://github.com/ibasho-corp/shuyi-engine/blob/main/docs/modules.md#how"
     );
     assert_eq!(site_target("#here"), "#here");
     assert_eq!(site_target("https://example.com"), "https://example.com");
@@ -283,7 +283,9 @@ fn a_page_on_the_site_keeps_its_code() {
     let body = site_body(GRID_MD);
     assert!(!body.contains("# Top-down grid"), "{body}");
     assert!(body.starts_with("- **Covers:**"), "{body}");
-    assert!(body.contains("[tiles](https://github.com/Zafnok/shuyi-engine/blob/main/crates/core)"));
+    assert!(
+        body.contains("[tiles](https://github.com/ibasho-corp/shuyi-engine/blob/main/crates/core)")
+    );
     assert!(body.contains("let x = [1](2);"), "{body}");
     assert!(body.contains("`[not](a/link)`"), "{body}");
     assert!(body.contains("[side view](@/learn/book/guides/side-view.md#until-then)"));

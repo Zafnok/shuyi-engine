@@ -53,9 +53,9 @@ What is there today:
   ready or planned (`crates/cli/src/contract/new/wizard.rs`, around
   line 236). So a `ready` `server` answer makes every new game get the
   question.
-- **The game** (`Zafnok/visions-of-shuyi`, pinned at engine revision
+- **The game** (`ibasho-corp/visions-of-shuyi`, pinned at engine revision
   `b69585eee640ba3ba4963bc62ca5f6ec3db189d7`) copies the skill pack at
-  its pin (game ADR-0097). `gh search code --repo Zafnok/visions-of-shuyi
+  its pin (game ADR-0097). `gh search code --repo ibasho-corp/visions-of-shuyi
   'shuyi-net'` finds only that copy (`.claude/skills/shuyi-net/SKILL.md`,
   `.agents/skills/shuyi-net/SKILL.md`) and the tickets about copying it.
   The game gets the new text at its next pin bump, and nothing in it

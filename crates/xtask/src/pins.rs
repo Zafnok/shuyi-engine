@@ -168,7 +168,7 @@ fn has_pin(text: &str) -> bool {
 
 /// The engine's own reusable workflows, as a template calls them: `shuyi
 /// new` fills the ref.
-const ENGINE_CALL: &str = "Zafnok/shuyi-engine/.github/workflows/";
+const ENGINE_CALL: &str = "ibasho-corp/shuyi-engine/.github/workflows/";
 
 /// A template's ref for the engine's commit (`{{engine_ref}}`).
 const ENGINE_REF: &str = "@{{engine_ref}}";
@@ -446,7 +446,8 @@ mod tests {
 
     #[test]
     fn the_engines_workflow_at_the_templates_ref_is_skipped_and_moves_no_pin() {
-        let call = "Zafnok/shuyi-engine/.github/workflows/playtest.yml@{{engine_ref}} # the engine";
+        let call =
+            "ibasho-corp/shuyi-engine/.github/workflows/playtest.yml@{{engine_ref}} # the engine";
         assert_eq!(parse_uses(call), Ok(None));
         assert!(!has_pin(&format!("    uses: {call}\n")));
         assert!(has_pin(&format!("  - uses: actions/checkout@{SHA} # v7\n")));

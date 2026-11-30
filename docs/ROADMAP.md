@@ -15,7 +15,7 @@ Plans, tickets, skills, licenses and the README (ticket 2001). No code.
 
 ## Phase 1: the carve, in the game repository
 
-The game's tickets, worked in `github.com/Zafnok/visions-of-shuyi` after
+The game's tickets, worked in `github.com/ibasho-corp/visions-of-shuyi` after
 Nick's Chapter 1 playtest (game ticket 0804):
 
 - **1102**: the `engine/` folder and a gate that keeps game code out of
@@ -808,7 +808,7 @@ able to run DOOM". The order:
 2. 2779: the flipbook player, the Bad Apple test, on Pages and the
    Playdate;
 3. 2780: DOOM on the desktop, in its own GPL repository,
-   `Zafnok/shuyi-doom`, after 2137;
+   `ibasho-corp/shuyi-doom`, after 2137;
 4. 2781 (DOOM's demos replayed through the engine), 2782 (DOOM in the
    browser) and 2783 (DOOM on the Playdate). DOOM's music, 2784, is
    parked with MIDI.

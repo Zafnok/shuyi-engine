@@ -43,7 +43,7 @@ make each game with its own art redraw the engine's screens in code.
    copied menu skin because `widgets/menu/glyph.rs` hard-codes
    `BoxStyle::Single` and its roles (2371, Context item 3; game ADR-0091
    says the game's Options and Key bindings use `painted_by`, found with
-   `gh search code --repo Zafnok/visions-of-shuyi 'painted_by'`, game
+   `gh search code --repo ibasho-corp/visions-of-shuyi 'painted_by'`, game
    pinned at engine `50472bbc`). 2371 fixes the one-bit case in code.
    The next game with its own look pays the same again.
 

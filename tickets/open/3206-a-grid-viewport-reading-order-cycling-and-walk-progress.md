@@ -19,7 +19,7 @@ A request from the game.
 
 1. **The game ticket:** game#1217, which moves its battle screen, AI
    phase, flight and cinematic walks onto these once this lands
-   (`github.com/Zafnok/visions-of-shuyi/blob/main/tickets/open/1217-the-battles-cursor-camera-and-walks-on-the-kits-viewport.md`).
+   (`github.com/ibasho-corp/visions-of-shuyi/blob/main/tickets/open/1217-the-battles-cursor-camera-and-walks-on-the-kits-viewport.md`).
    It is not a blocker of this one.
 2. **The job in one sentence:** move a cursor over a grid map bigger
    than the screen with the camera keeping up, jump it to the next of a

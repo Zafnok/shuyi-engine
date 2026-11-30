@@ -19,7 +19,7 @@ A request from the game.
 
 1. **The game ticket:** game#1412, which deletes its own copies once this
    lands
-   (`github.com/Zafnok/visions-of-shuyi/blob/main/tickets/open/1412-help-bars-on-the-engines-styled-help.md`).
+   (`github.com/ibasho-corp/visions-of-shuyi/blob/main/tickets/open/1412-help-bars-on-the-engines-styled-help.md`).
    It is not a blocker of this one.
 2. **The job in one sentence:** build a screen's help line from the
    hints its state allows. Each key the line names is drawn as a key

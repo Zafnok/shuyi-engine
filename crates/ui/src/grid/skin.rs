@@ -115,7 +115,7 @@ impl<'a> TerrainGlyphs<'a> {
     message = "`{Self}` is not a game's terrains: it doesn't implement `Terrains`",
     label = "write `impl Terrains for {Self}`",
     note = "a game's terrains write `name` and `glyphs` for each terrain id",
-    note = "the book's chapter: https://zafnok.github.io/shuyi-engine/learn/book/frame-and-skins/"
+    note = "the book's chapter: https://shuyi.dev/learn/book/frame-and-skins/"
 )]
 pub trait Terrains {
     /// The name of terrain `id` (`"water"`), if the game has it.
@@ -360,7 +360,7 @@ impl WalkSpeeds {
     message = "`{Self}` doesn't paint units `{U}`: it doesn't implement `UnitPainter`",
     label = "write `impl UnitPainter<{U}> for {Self}`, or use the engine's `NoUnits`",
     note = "a unit painter writes `paint`; the engine's `NoUnits` paints none",
-    note = "the book's chapter: https://zafnok.github.io/shuyi-engine/learn/book/frame-and-skins/"
+    note = "the book's chapter: https://shuyi.dev/learn/book/frame-and-skins/"
 )]
 pub trait UnitPainter<U> {
     /// What lies on the ground under the units (a light square under a
@@ -396,7 +396,7 @@ impl<U> UnitPainter<U> for NoUnits {
     message = "`{Self}` is not a grid skin of `{U}`: it doesn't implement `GridSkin`",
     label = "write `impl GridSkin<{U}> for {Self}`, or use the engine's `GlyphSkin` or `SpriteSkin`",
     note = "a grid skin paints a map's scene; the engine's `GlyphSkin` and `SpriteSkin` are two",
-    note = "the book's chapter: https://zafnok.github.io/shuyi-engine/learn/book/frame-and-skins/"
+    note = "the book's chapter: https://shuyi.dev/learn/book/frame-and-skins/"
 )]
 pub trait GridSkin<U>: core::fmt::Debug {
     /// A stable `snake_case` name for the kind of skin, e.g. `"glyph"`.

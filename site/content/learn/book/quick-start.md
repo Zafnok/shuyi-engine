@@ -30,7 +30,7 @@ terminal is, if you have never opened one.
 ## Try it with nothing installed
 
 If you'd rather not install anything yet, [open the engine in GitHub
-Codespaces](https://codespaces.new/Zafnok/shuyi-engine?quickstart=1). That gives
+Codespaces](https://codespaces.new/ibasho-corp/shuyi-engine?quickstart=1). That gives
 you a computer in your browser, a **container**, with Rust, a C linker and the
 system libraries set up, and the engine's tools registered with the coding agents
 it finds. Codespaces bills whoever opens it, from their own GitHub account's free
@@ -44,7 +44,7 @@ running **headless**.
 
 The book's project, the box-pushing puzzle you build after this chapter, has a
 Codespace of its own: [open the book's project in a
-Codespace](https://codespaces.new/Zafnok/shuyi-engine?devcontainer_path=.devcontainer/book/devcontainer.json&machine=basicLinux32gb).
+Codespace](https://codespaces.new/ibasho-corp/shuyi-engine?devcontainer_path=.devcontainer/book/devcontainer.json&machine=basicLinux32gb).
 It opens this book in the editor's preview, beside the project's folder, and each
 step's game there is your own build of that step, built again each time you save a
 change to its files. If the preview isn't open, the editor's *Ports* tab opens
@@ -112,7 +112,7 @@ The engine isn't on crates.io, Rust's public list of crates, yet. With Rust and 
 C linker installed, you can also build its tools straight from its repository:
 
 ```bash
-cargo install --locked --git https://github.com/Zafnok/shuyi-engine shuyi-cli
+cargo install --locked --git https://github.com/ibasho-corp/shuyi-engine shuyi-cli
 ```
 
 This takes some minutes. If it stops with ``linker `cc` not found``, or a similar

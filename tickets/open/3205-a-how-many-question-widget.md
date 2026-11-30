@@ -19,7 +19,7 @@ A request from the game.
 
 1. **The game ticket:** game#1215, the game's shops ask how many with
    this widget
-   (`github.com/Zafnok/visions-of-shuyi/blob/main/tickets/open/1215-shops-ask-how-many-with-the-engines-question.md`).
+   (`github.com/ibasho-corp/visions-of-shuyi/blob/main/tickets/open/1215-shops-ask-how-many-with-the-engines-question.md`).
    It is not a blocker of this one.
 2. **The job in one sentence:** ask the player "how many?" over the
    screen, a number from 1 to a most that up and down change, Confirm

@@ -69,7 +69,7 @@ the stalls open), a platformer's sign post that opens a door the first
 time it is read, an adventure game's fetch quest, a visual novel's
 route flags, a tactics game's town between battles. The game, Visions
 of Shuyi, has side quests in its own code (game#1072, game#1074;
-`gh search code --repo Zafnok/visions-of-shuyi quest`, engine pin
+`gh search code --repo ibasho-corp/visions-of-shuyi quest`, engine pin
 `50472bbc`); this ticket only adds, and the game need not move to it.
 
 **Rules it keeps** (ADR-0002): the runner is pure and deterministic, has

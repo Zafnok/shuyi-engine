@@ -161,7 +161,7 @@ water) whose pictures it picks from the tiles around, so a map names its terrain
 A game writes them in a `terrain-tiles` file, reads it with `TerrainTilesRon`, and makes
 the skin's tiles with `TerrainTilesDef::resolve` once its pictures and terrains are
 known. The formats page lists [what the file is checked
-for](https://github.com/Zafnok/shuyi-engine/blob/main/docs/formats.md#the-built-in-formats).
+for](https://github.com/ibasho-corp/shuyi-engine/blob/main/docs/formats.md#the-built-in-formats).
 
 A shore is 15 pictures, one for each way the four tiles round a point can be water or not.
 A game may draw them, or make them from the water's one tile with a tool it opts into:
@@ -281,7 +281,7 @@ again only when the person changes. The same seed always gives the same
 face, on every machine, and each slot rolls on its own, so a mod that
 adds earrings leaves every other face of a saved game as it was. The
 formats page has [the whole
-file](https://github.com/Zafnok/shuyi-engine/blob/main/docs/formats.md#part-sets-the-parts-feature).
+file](https://github.com/ibasho-corp/shuyi-engine/blob/main/docs/formats.md#part-sets-the-parts-feature).
 
 ## Why tests read the view
 

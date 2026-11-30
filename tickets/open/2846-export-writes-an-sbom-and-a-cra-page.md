@@ -76,7 +76,7 @@ What exists, checked on 2026-11-23:
 
 The game, checked on 2026-11-23 at its pin
 `50472bbcd3084555a61728a5d07518f720bd6514`:
-`gh search code --repo Zafnok/visions-of-shuyi 'ExportOutput'` finds only
+`gh search code --repo ibasho-corp/visions-of-shuyi 'ExportOutput'` finds only
 `docs/engine/pins.md`, which says twice "the game builds none of them
 field by field". `scripts/check-release-package.sh` reads
 `export-report.json` and lists the files of the package itself, never

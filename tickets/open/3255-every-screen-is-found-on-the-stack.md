@@ -19,7 +19,7 @@ A request from the game.
 
 1. **The game ticket:** game#1416, which deletes the game's copies once
    this lands
-   (`github.com/Zafnok/visions-of-shuyi/blob/main/tickets/open/1416-screens-found-without-as-any.md`).
+   (`github.com/ibasho-corp/visions-of-shuyi/blob/main/tickets/open/1416-screens-found-without-as-any.md`).
    It is not a blocker of this one.
 2. **The job in one sentence:** a test or a system hook finds a screen of
    a given type on the stack (`ScreenStack::find::<T>()`,

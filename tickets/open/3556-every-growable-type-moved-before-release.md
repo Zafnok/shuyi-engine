@@ -93,7 +93,7 @@ when it is in a `#[non_exhaustive]` type's block (`constructors`,
   (`crates/core/src/grid.rs:100`).
 
 **The game** (pin `230080db`, `gh search code --repo
-Zafnok/visions-of-shuyi`, 2026-11-28): it names many `open` types, so
+ibasho-corp/visions-of-shuyi`, 2026-11-28): it names many `open` types, so
 each move is a break it sees. `LayerDef` in
 `crates/content/src/tileset.rs` (a field type, `Vec<LayerDef>`),
 `PlaytestReport` and a `Found::Rate { … }` pattern in
@@ -175,7 +175,7 @@ breaking versions; how the types meet it is technical.
   spelling too (`colour:`, `colours:`) stay, since a file isn't
   compiled. The game moves off the old names at its pin bump: its uses
   of `print_centred`, `centre_x` and `centred_on` are the `find`s
-  (`gh search code --repo Zafnok/visions-of-shuyi print_centred`).
+  (`gh search code --repo ibasho-corp/visions-of-shuyi print_centred`).
 
 **Out (do not do):**
 

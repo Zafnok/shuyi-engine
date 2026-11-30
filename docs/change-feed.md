@@ -31,7 +31,7 @@ current. By hand:
 
 A game made by `shuyi new` follows `main` by commit: its `Cargo.lock`
 names the engine's commit in each engine crate's `source`
-(`git+https://github.com/Zafnok/shuyi-engine…#<sha>`).
+(`git+https://github.com/ibasho-corp/shuyi-engine…#<sha>`).
 
 - In `index.md`, search for the first 12 characters of that sha. Every
   entry above the one holding it is new to the game.
@@ -53,7 +53,7 @@ changelog"): read the changelog up to the feed's first entry.
 ```json
 {
   "schema": 1,
-  "repo": "https://github.com/Zafnok/shuyi-engine",
+  "repo": "https://github.com/ibasho-corp/shuyi-engine",
   "entries": [ { "...": "newest first" } ]
 }
 ```

@@ -35,9 +35,9 @@ missing feature.
   same order and the same problem list. And a record says only that the
   content differs, never which mods it was made with.
 - **The game writes it first:** game#1014
-  ([`1014-mods-folder-manifest-and-load-order.md`](https://github.com/Zafnok/visions-of-shuyi/blob/main/tickets/open/1014-mods-folder-manifest-and-load-order.md)),
+  ([`1014-mods-folder-manifest-and-load-order.md`](https://github.com/ibasho-corp/visions-of-shuyi/blob/main/tickets/open/1014-mods-folder-manifest-and-load-order.md)),
   under the rules of game#1011's ADR
-  ([`1011-adr-how-mods-work.md`](https://github.com/Zafnok/visions-of-shuyi/blob/main/tickets/open/1011-adr-how-mods-work.md)).
+  ([`1011-adr-how-mods-work.md`](https://github.com/ibasho-corp/visions-of-shuyi/blob/main/tickets/open/1011-adr-how-mods-work.md)).
   It plans a `ModManifest` (id, name, version, author, `game_version`,
   `requires`, `conflicts`) and `parse_manifest` in `trpg-content`, a pure
   `resolve_order(manifests, enabled_ids) -> (Vec<id>, Vec<ModProblem>)`,
@@ -49,7 +49,7 @@ missing feature.
   rather than writing it and then moving it here (the redundancy sweep
   of 2026-11-28).
 - **The game today** (pin `50472bbcd3084555a61728a5d07518f720bd6514`):
-  `gh search code --repo Zafnok/visions-of-shuyi 'ModManifest'` finds
+  `gh search code --repo ibasho-corp/visions-of-shuyi 'ModManifest'` finds
   only `tickets/open/1014-…`; no code yet. `read_folder` is called by
   the game's hot reload (`crates/ui/src/hot.rs`, `crates/app/src/main.rs`),
   not by mods. game#1011, 1012, 1014 and 1015 are all open.

@@ -30,7 +30,7 @@ use super::{Answer, Op};
 use lock::Pin;
 
 /// The change feed on the engine's site ([`super::new::ENGINE_SITE`]).
-pub const FEED_URL: &str = "https://zafnok.github.io/shuyi-engine/changes/changes.json";
+pub const FEED_URL: &str = "https://shuyi.dev/changes/changes.json";
 
 /// The feed's shape this reads (`schema` in `changes.json`).
 pub const SCHEMA: u64 = 1;

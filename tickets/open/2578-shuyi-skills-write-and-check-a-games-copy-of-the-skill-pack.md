@@ -19,7 +19,7 @@ A request from the game.
 
 1. **The game ticket:** game#1224, which deletes the game's own copier
    once this lands
-   ([`1224-keep-the-skill-pack-with-shuyi-skills.md`](https://github.com/Zafnok/visions-of-shuyi/blob/main/tickets/open/1224-keep-the-skill-pack-with-shuyi-skills.md)).
+   ([`1224-keep-the-skill-pack-with-shuyi-skills.md`](https://github.com/ibasho-corp/visions-of-shuyi/blob/main/tickets/open/1224-keep-the-skill-pack-with-shuyi-skills.md)).
    It is not a blocker of this one.
 2. **The job in one sentence:** after moving to a newer engine, bring the
    game's `.claude/skills/shuyi-*` up to that engine's pack, and fail in

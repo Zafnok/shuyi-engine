@@ -87,7 +87,7 @@ parses each workflow with `serde_norway`, and applies §1 to every job
 with the action. The guard is one constant there. A job that calls a
 workflow and passes it the key (by name or `secrets: inherit`) must call
 one the test reads: one of its own game's (`./…`) or the engine's
-(`Zafnok/shuyi-engine/.github/workflows/…@…`). Every file under
+(`ibasho-corp/shuyi-engine/.github/workflows/…@…`). Every file under
 `templates/**/.github/workflows/` must come from a part of the template
 and be in a game the test composes, so a workflow of a part no short
 name picks fails until the test makes a game with it. Each rule has a

@@ -88,7 +88,7 @@ use alloc::vec::Vec;
     message = "`{Self}` is not a game's rules: it doesn't implement `TurnRules`",
     label = "write `impl TurnRules for {Self}`",
     note = "turn rules name four types (`Command`, `Event`, `Error`, `Outcome`) and write `check`, `apply`, `legal_commands` and `outcome`",
-    note = "the book's chapter: https://zafnok.github.io/shuyi-engine/learn/book/rules-as-commands/"
+    note = "the book's chapter: https://shuyi.dev/learn/book/rules-as-commands/"
 )]
 pub trait TurnRules {
     /// What a player (or an AI) asks for.

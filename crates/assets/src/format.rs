@@ -65,7 +65,7 @@ pub use several::Kinds;
     message = "`{Self}` is not a kind of asset: it doesn't implement `AssetKind`",
     label = "write `impl AssetKind for {Self}`",
     note = "an asset kind holds one constant, `NAME`: what messages call it, in lowercase words",
-    note = "the book's chapter: https://zafnok.github.io/shuyi-engine/learn/book/assets-and-formats/"
+    note = "the book's chapter: https://shuyi.dev/learn/book/assets-and-formats/"
 )]
 pub trait AssetKind: Sized + 'static {
     /// What messages call the kind, in lowercase words: `"image"`,
@@ -89,7 +89,7 @@ pub const NOT_FOUND: &str = "file not found in asset bundle";
     message = "`{Self}` is not a file format: it doesn't implement `Format`",
     label = "write `impl Format for {Self}`",
     note = "a format names its `Asset` kind and writes `id`, `extensions` and `decode`",
-    note = "the book's chapter: https://zafnok.github.io/shuyi-engine/learn/book/assets-and-formats/"
+    note = "the book's chapter: https://shuyi.dev/learn/book/assets-and-formats/"
 )]
 pub trait Format: Send + Sync + 'static {
     /// The kind it reads.
@@ -181,7 +181,7 @@ pub trait Format: Send + Sync + 'static {
     message = "`{Self}` is not a text format: it doesn't implement `TextFormat`",
     label = "write `impl TextFormat for {Self}`",
     note = "a text format names its `Asset` kind and writes `id` and `read`",
-    note = "the book's chapter: https://zafnok.github.io/shuyi-engine/learn/book/assets-and-formats/"
+    note = "the book's chapter: https://shuyi.dev/learn/book/assets-and-formats/"
 )]
 pub trait TextFormat: Send + Sync + 'static {
     /// The kind it reads.

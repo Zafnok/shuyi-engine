@@ -169,7 +169,7 @@ not this ticket's.
   `license = "MIT OR Apache-2.0"`):
   - the `grid` and `blank` templates, each with the targets in its
     `shuyi.ron`. Their `link` and `source` are
-    `https://github.com/Zafnok/shuyi-engine/tree/main/templates`, which
+    `https://github.com/ibasho-corp/shuyi-engine/tree/main/templates`, which
     holds them as short names of one template made of parts
     (`templates/shuyi-default`, 2501);
   - the `shuyi` command line (`crate = "shuyi-cli"`);
@@ -208,7 +208,7 @@ not this ticket's.
     rejects or can't read. A game may have any license, or none;
   - `by` is "Shuyi Engine" ignoring case and spaces, and either isn't
     written exactly so, or its `source` isn't
-    `https://github.com/Zafnok/shuyi-engine` (alone or followed by `/`
+    `https://github.com/ibasho-corp/shuyi-engine` (alone or followed by `/`
     or `#`), or its `link` is neither that nor
     `https://crates.io/crates/<name>` or `https://docs.rs/<name>` for a
     package of `crates/*/Cargo.toml`. Only the engine's own work may say
@@ -299,7 +299,7 @@ not this ticket's.
       a temporary entry for each rule, naming the file and the rule.
 - [ ] An entry with `by = "Shuyi Engine"` and a `source` outside the
       engine's repository fails, and so does one whose `source` is
-      `https://github.com/Zafnok/shuyi-engine-fork`.
+      `https://github.com/ibasho-corp/shuyi-engine-fork`.
 - [ ] A module entry under `GPL-3.0-only` fails, one under `MIT OR
       Apache-2.0` passes, and a game entry with no license passes (if
       games are listed).

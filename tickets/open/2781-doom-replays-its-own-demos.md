@@ -17,7 +17,7 @@ completed:
 
 Nick, 2026-11-03 ([`docs/decisions.md`](../../docs/decisions.md),
 *Bad Apple and DOOM*). 2780 runs DOOM's own code on the engine, in
-`github.com/Zafnok/shuyi-doom` (GPL). This ticket turns DOOM into a
+`github.com/ibasho-corp/shuyi-doom` (GPL). This ticket turns DOOM into a
 determinism test of the engine's path for real-time games, the claim
 ADR-0003 §2 makes: a tick game is its inputs per step, and replaying
 them gives the same game.
@@ -48,7 +48,7 @@ None.
 
 ## Scope
 
-**In** (in `Zafnok/shuyi-doom`, unless it says this repository):
+**In** (in `ibasho-corp/shuyi-doom`, unless it says this repository):
 - **A headless run**: the port on the engine's headless platform
   (`shuyi_platform::headless`), no window, no sound device, a WAD from
   a path. `cargo run -- --headless --iwad freedoom1.wad --playdemo

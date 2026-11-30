@@ -118,7 +118,7 @@ impl UiAction {
     message = "`{Self}` is not a set of actions: it doesn't implement `ActionSet`",
     label = "write `impl ActionSet for {Self}`, or use the engine's `UiAction`",
     note = "an action set is an enum of the game's actions, deriving `Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug`, which lists them in `ALL` and names each for the keymap file",
-    note = "the book's chapter: https://zafnok.github.io/shuyi-engine/learn/book/actions/"
+    note = "the book's chapter: https://shuyi.dev/learn/book/actions/"
 )]
 #[doc(alias = "InputMap")]
 #[doc(alias = "ButtonInput")]

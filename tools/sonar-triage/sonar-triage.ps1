@@ -24,8 +24,8 @@ param(
     # Also transition policy-accepted findings to Won't Fix in SonarCloud. Prompts first.
     [switch]$PushResolutions,
 
-    [string]$ProjectKey = 'Zafnok_shuyi-engine',
-    [string]$Organization = 'zafnok',
+    [string]$ProjectKey = 'ibasho-corp_shuyi-engine',
+    [string]$Organization = 'ibasho-corp',
     [string]$HostUrl = 'https://sonarcloud.io',
     # Resolved below: $PSScriptRoot is not bound yet while 5.1 binds parameters.
     [string]$PolicyPath,

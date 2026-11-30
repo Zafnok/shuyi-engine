@@ -54,7 +54,7 @@ const SECTION: &str = "content/learn/book/guides";
 pub const DOC_TESTS: &str = "crates/shuyi/src/lib.rs";
 
 /// Where a relative link that leaves the guides points on the site.
-const BLOB: &str = "https://github.com/Zafnok/shuyi-engine/blob/main/";
+const BLOB: &str = "https://github.com/ibasho-corp/shuyi-engine/blob/main/";
 
 /// The concerns every answer of which needs a direction guide, with the
 /// answers left out: `flat` is every 2D direction's drawing.

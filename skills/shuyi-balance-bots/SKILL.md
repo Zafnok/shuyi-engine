@@ -145,7 +145,7 @@ same report on every machine and every thread count.
    `was`. `--brief` leaves out the line per try.
 
    In CI, the engine's reusable workflow plays every stage when a lever
-   changed (`uses: Zafnok/shuyi-engine/.github/workflows/playtest.yml@<commit>`;
+   changed (`uses: ibasho-corp/shuyi-engine/.github/workflows/playtest.yml@<commit>`;
    a `grid` game has it in `.github/workflows/playtest.yml`). Its inputs:
    `paths` (patterns that play, `!pattern` that don't), or `levers`, a
    script of the game's that reads the changed paths and prints

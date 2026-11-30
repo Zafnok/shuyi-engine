@@ -332,7 +332,7 @@ its id and `read`, which gets the file as text already checked to be UTF-8, with
 extensions `ron` and the text formats' 4 MiB limit unless it says otherwise. It
 never panics on a broken file, says every problem rather than the first, and reads the
 same bytes into the same asset on every platform. The engine's [formats
-page](https://github.com/Zafnok/shuyi-engine/blob/main/docs/formats.md) walks through
+page](https://github.com/ibasho-corp/shuyi-engine/blob/main/docs/formats.md) walks through
 one, with its tests, and lists the built-in formats.
 
 ## Settings beside a file
@@ -343,7 +343,7 @@ whole folder in its `_folder.meta`. Each holds sections named after the step tha
 them, such as `(onebit: (dither: bayer))`, and the nearest file with a section wins. A
 format reads its section with `DecodeCx::import_settings`, and a typo in any settings
 file is an error with its line. The formats page says [how settings are
-found](https://github.com/Zafnok/shuyi-engine/blob/main/docs/formats.md#import-settings).
+found](https://github.com/ibasho-corp/shuyi-engine/blob/main/docs/formats.md#import-settings).
 
 ## Reloading while the game runs
 
@@ -389,7 +389,7 @@ A game may ship its files **baked** into one pack, a `.shuyipak` file indexed fo
 loading. `cargo shuyi bake` makes it, and `cargo shuyi check --baked` proves every asset
 read from the pack equal to the one read from its source, so the text files stay what
 the game is made of. The formats page says [how a pack is
-built](https://github.com/Zafnok/shuyi-engine/blob/main/docs/formats.md#the-pack).
+built](https://github.com/ibasho-corp/shuyi-engine/blob/main/docs/formats.md#the-pack).
 
 A group of assets is a **folder**. A game whose pack is big, as a web game's can be,
 names the folders its first frame reads in its bake, `.first("title/")`, and the bake
@@ -416,7 +416,7 @@ moves, `threshold(N)` for line art, or `none` for art already black and white, u
 the target's folder has its own. `cargo shuyi bake --target playdate --sheet sheet.png`
 names the pictures it dithered and draws each beside its source, so you see which ones
 are worth drawing by hand. The formats page says [what each dither
-does](https://github.com/Zafnok/shuyi-engine/blob/main/docs/formats.md#the-onebit-section).
+does](https://github.com/ibasho-corp/shuyi-engine/blob/main/docs/formats.md#the-onebit-section).
 
 ## A tool that edits a file
 
@@ -426,7 +426,7 @@ the designer's comments with `shuyi::assets::ron_text`. `append_to_list(text, &[
 &["crops", "wheat"], "price", "4")` sets one field, or adds it when it is missing. Each
 gives the new text, and every byte outside what it changed is the file's own: its
 comments, its blank lines and its layout. The formats page says [what each edit
-does](https://github.com/Zafnok/shuyi-engine/blob/main/docs/formats.md#editing-a-ron-file-keeping-its-comments).
+does](https://github.com/ibasho-corp/shuyi-engine/blob/main/docs/formats.md#editing-a-ron-file-keeping-its-comments).
 
 ## Check yourself
 

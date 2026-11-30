@@ -151,11 +151,11 @@ The sign-off also:
   time before the release (no status check is required on `main`,
   2026-11-28: a release checks its own commit's CI instead, 3551):
   - **Private vulnerability reporting.** At
-    `https://github.com/Zafnok/shuyi-engine/settings/security_analysis`,
+    `https://github.com/ibasho-corp/shuyi-engine/settings/security_analysis`,
     turn it on.
 
   Private vulnerability reporting was already on on 2026-11-23 (`gh api
-  repos/Zafnok/shuyi-engine/private-vulnerability-reporting`), so check
+  repos/ibasho-corp/shuyi-engine/private-vulnerability-reporting`), so check
   it only. If 2849 is done and Nick bound the checks there, check the
   ruleset read-only and skip that click.
 

@@ -25,7 +25,7 @@ use crate::format::{AssetKind, Encode, Formats, RegisterError};
     message = "`{Self}` can't be baked: it doesn't implement `Bakeable`",
     label = "implement or derive what `{Self}` lacks",
     note = "a kind is `Bakeable` once it has `AssetKind`, `Serialize`, `Deserialize`, `PartialEq` and `Debug`: implement or derive the missing ones",
-    note = "the book's chapter: https://zafnok.github.io/shuyi-engine/learn/book/assets-and-formats/"
+    note = "the book's chapter: https://shuyi.dev/learn/book/assets-and-formats/"
 )]
 pub trait Bakeable: AssetKind + Serialize + DeserializeOwned + PartialEq + fmt::Debug {}
 

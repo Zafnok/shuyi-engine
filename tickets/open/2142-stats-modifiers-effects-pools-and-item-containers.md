@@ -54,7 +54,7 @@ bookkeeping, never the numbers' meaning or a game's formula (as 2745
 already says for its sheets).
 
 **The game.** At the pin `50472bbcd3084555a61728a5d07518f720bd6514`,
-`gh search code --repo Zafnok/visions-of-shuyi 'modifier'` and `'buff'`
+`gh search code --repo ibasho-corp/visions-of-shuyi 'modifier'` and `'buff'`
 find the game's own versions in its crates (`crates/core/src/combat.rs`,
 `crates/core/src/skill.rs`, `crates/core/src/support.rs`,
 `crates/content/src/skill.rs`). This ticket only adds API, so nothing in

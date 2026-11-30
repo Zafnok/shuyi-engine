@@ -67,7 +67,7 @@ A test exporter in this repository keeps the seam working, so nothing
 private is needed to test it.
 
 The game is unaffected. It pins engine `50472bbc`, and
-`gh search code --repo Zafnok/visions-of-shuyi 'shuyi_cli::export'`
+`gh search code --repo ibasho-corp/visions-of-shuyi 'shuyi_cli::export'`
 finds only `shuyi_cli::export::playdate::audio`
 (`crates/tools/src/playdate_audio.rs`). It names neither `find`,
 `exporters` nor `Exporter`.

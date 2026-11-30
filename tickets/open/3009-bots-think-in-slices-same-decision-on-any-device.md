@@ -36,7 +36,7 @@ Two rules hold together:
   decision, only later.
 
 **Its first real user is the game's enemy AI on the Playdate**
-(game#1051, `github.com/Zafnok/visions-of-shuyi/blob/main/tickets/open/1051-enemy-ai-plans-once-per-phase.md`;
+(game#1051, `github.com/ibasho-corp/visions-of-shuyi/blob/main/tickets/open/1051-enemy-ai-plans-once-per-phase.md`;
 noted 2026-10-21). On Nick's Playdate a 14-enemy phase thinks for
 1.2 s in all (game#1026). game#1051 plans the phase once in the game
 and doesn't wait for this ticket; when this lands, the game's PR that

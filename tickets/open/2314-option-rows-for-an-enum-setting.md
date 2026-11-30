@@ -16,7 +16,7 @@ completed:
 ## Context
 
 - **The game ticket:** game#1168
-  ([`1168-options-rows-on-the-engines-enum-rows.md`](https://github.com/Zafnok/visions-of-shuyi/blob/main/tickets/open/1168-options-rows-on-the-engines-enum-rows.md))
+  ([`1168-options-rows-on-the-engines-enum-rows.md`](https://github.com/ibasho-corp/visions-of-shuyi/blob/main/tickets/open/1168-options-rows-on-the-engines-enum-rows.md))
   waits for this one. Found by the game's first engine-friction sweep,
   game#1153.
 - **The job:** "offer one of a setting's values on the options screen".

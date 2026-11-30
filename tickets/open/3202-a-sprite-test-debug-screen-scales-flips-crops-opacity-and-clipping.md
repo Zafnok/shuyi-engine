@@ -19,7 +19,7 @@ A request from the game.
 
 1. **The game ticket:** game#1212, which deletes the game's own sprite
    test once this lands
-   (`github.com/Zafnok/visions-of-shuyi/blob/main/tickets/open/1212-use-the-engines-sprite-test-screen.md`).
+   (`github.com/ibasho-corp/visions-of-shuyi/blob/main/tickets/open/1212-use-the-engines-sprite-test-screen.md`).
    It is not a blocker of this one.
 2. **The job in one sentence:** open a debug screen in a running build
    and see by eye that its renderer draws a picture right at 1×, 3× and

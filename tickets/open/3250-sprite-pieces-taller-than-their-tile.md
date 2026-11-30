@@ -19,7 +19,7 @@ A request from the game.
 
 1. **The game ticket:** game#1411, which moves its sprite skin's unit
    painting onto this once it lands
-   (`github.com/Zafnok/visions-of-shuyi/blob/main/tickets/open/1411-the-sprite-skins-units-on-the-kits-piece-painter.md`).
+   (`github.com/ibasho-corp/visions-of-shuyi/blob/main/tickets/open/1411-the-sprite-skins-units-on-the-kits-piece-painter.md`).
    It is not a blocker of this one.
 2. **The job in one sentence:** stand each piece's picture on its tile,
    with its feet on the tile's foot and its head over the tile above.

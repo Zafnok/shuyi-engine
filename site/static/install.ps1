@@ -64,7 +64,7 @@ function Save-OverHttps([string]$Url, [string]$Out) {
 }
 
 function Install-Shuyi([string]$Version) {
-    $repo = 'Zafnok/shuyi-engine'
+    $repo = 'ibasho-corp/shuyi-engine'
     $fromSource = "cargo install --locked --git https://github.com/$repo shuyi-cli"
     $Version = $Version.TrimStart('v')
 

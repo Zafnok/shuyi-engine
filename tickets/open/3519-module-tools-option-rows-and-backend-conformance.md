@@ -68,10 +68,10 @@ Exporters from outside are 3335's (a `shuyi-export-<id>` program on
 list and the conformance harness.
 
 The game is unaffected. It pins engine `50472bbc`.
-`gh search code --repo Zafnok/visions-of-shuyi 'impl GameTools'` finds
+`gh search code --repo ibasho-corp/visions-of-shuyi 'impl GameTools'` finds
 `crates/tools/src/game_tools.rs` and `crates/tools/src/skirmish.rs`:
 every addition here to `GameTools` is a defaulted method, so they keep
-building. `gh search code --repo Zafnok/visions-of-shuyi 'with_module'`
+building. `gh search code --repo ibasho-corp/visions-of-shuyi 'with_module'`
 finds `crates/ui/src/hot.rs` and `crates/ui/src/story_preview.rs`: those
 modules declare no option rows, so the game's options screen shows what
 it shows today.

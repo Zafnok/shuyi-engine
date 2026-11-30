@@ -31,7 +31,7 @@ new release.
 **The two halves, linked both ways:**
 
 - **game#1426** (the game repository,
-  `github.com/Zafnok/visions-of-shuyi/blob/main/tickets/open/1426-the-engine-hears-when-the-game-is-green-at-its-pin.md`):
+  `github.com/ibasho-corp/visions-of-shuyi/blob/main/tickets/open/1426-the-engine-hears-when-the-game-is-green-at-its-pin.md`):
   when the game's CI passes on its `main`, it sets a commit status with
   the context `visions-of-shuyi` and the state `success` on the engine
   commit the game pins, in this repository. A red `ci-result` sets
@@ -57,7 +57,7 @@ anything is published, and 2005's sign-off shows Nick the green status.
 **In:**
 - **`cargo xtask game-green <commit> [--repo <owner>/<name>]`**, in
   `crates/xtask/src/game_green.rs`. The repository defaults to
-  `Zafnok/shuyi-engine`. It reads the commit's statuses
+  `ibasho-corp/shuyi-engine`. It reads the commit's statuses
   (`gh api repos/<repo>/commits/<commit>/statuses`, GET only, which
   lists the newest first) and:
   - passes when the newest status with the context `visions-of-shuyi`
@@ -123,7 +123,7 @@ anything is published, and 2005's sign-off shows Nick the green status.
 4. Write *Before a release* in `docs/releasing.md` (the clause with
    3459), and the line in 2005's Scope.
 5. Run it on the commit the game pins today
-   (`gh api repos/Zafnok/visions-of-shuyi/contents/shuyi-engine.rev`),
+   (`gh api repos/ibasho-corp/visions-of-shuyi/contents/shuyi-engine.rev`),
    and paste its output in the completion notes.
 6. `cargo xtask ticket-lint`, then the `run-gates` skill.
 

@@ -18,7 +18,7 @@ completed:
 Found by the redundancy sweep of 2026-11-28. The game keeps its own
 forks of the engine's repository-process tools and has six open tickets
 that port more of them, one at a time. The game's pin is `230080db`
-(`gh api repos/Zafnok/visions-of-shuyi/contents/shuyi-engine.rev`).
+(`gh api repos/ibasho-corp/visions-of-shuyi/contents/shuyi-engine.rev`).
 
 **What the game has today**, in its light process crate (game#0188,
 done):

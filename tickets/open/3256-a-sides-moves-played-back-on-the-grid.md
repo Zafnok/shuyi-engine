@@ -19,7 +19,7 @@ A request from the game.
 
 1. **The game ticket:** game#1417, which puts the game's enemy-phase
    playback on this once it lands
-   (`github.com/Zafnok/visions-of-shuyi/blob/main/tickets/open/1417-enemy-phase-playback-from-the-grid-kit.md`).
+   (`github.com/ibasho-corp/visions-of-shuyi/blob/main/tickets/open/1417-enemy-phase-playback-from-the-grid-kit.md`).
    It is not a blocker of this one.
 2. **The job in one sentence:** when a computer-controlled side moves a
    piece, the screen slides the camera to it, marks it for a moment,

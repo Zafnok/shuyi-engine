@@ -48,7 +48,7 @@ so discipline here is the whole quality system.
   - A plain id is done when it is in this repository's `tickets/done/`.
   - A `game#NNNN` id is done when it is in the game repository's
     `tickets/done/`. Check with `gh api
-    repos/Zafnok/visions-of-shuyi/contents/tickets/done --jq '.[].name'`.
+    repos/ibasho-corp/visions-of-shuyi/contents/tickets/done --jq '.[].name'`.
 
   Prefer the order in `docs/ROADMAP.md`. Tell the user which one you
   picked and why, in one sentence.
@@ -265,7 +265,7 @@ the PR.
      Words in `` `code` `` and fenced blocks don't count.
    - **The game's adopter.** A ticket whose body names a game ticket
      (`game#NNNN`) has a `Game:` line naming the game PR that will move
-     the pin to this change (`Zafnok/visions-of-shuyi#N`), or the game
+     the pin to this change (`ibasho-corp/visions-of-shuyi#N`), or the game
      ticket that will (`game#NNNN`) if that PR doesn't exist yet, or
      `Game: nothing to adopt, <why>`. Without one the lint fails.
 
@@ -337,7 +337,7 @@ the PR.
    touches, and name the search in the notes:
 
    ```bash
-   gh search code --repo Zafnok/visions-of-shuyi '<the rule, type or text>'
+   gh search code --repo ibasho-corp/visions-of-shuyi '<the rule, type or text>'
    ```
 
    A hit becomes a `Behaviour:` line (or a `Breaking:` line) saying what

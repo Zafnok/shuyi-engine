@@ -50,7 +50,7 @@ engine agents lean on. The follow-up prompts (Nick's second number) are
 
 **Briefs name no existing game.** Nick's example was "Make Doom". The
 2026-10-26 rule ("a maze chase, not Pac-Man") and the 2026-11-03 one
-(DOOM itself runs from its GPL code in `Zafnok/shuyi-doom`, never here)
+(DOOM itself runs from its GPL code in `ibasho-corp/shuyi-doom`, never here)
 mean a brief describes an original game in a genre's words: "a
 first-person shooter in corridors" is the DOOM case. Nick may veto this,
 as he may the 2026-10-26 rule.
@@ -95,7 +95,7 @@ His answers go in `docs/decisions.md` and `evals/bench/bench.ron`.
   row is a finding, not a reason to drop it.
 - **The arms as data,** `evals/bench/bench.ron`: per arm its `id`, its
   engine's name and link as the prompt shows them (`Shuyi Engine` and
-  `https://github.com/Zafnok/shuyi-engine`, `Bevy` and
+  `https://github.com/ibasho-corp/shuyi-engine`, `Bevy` and
   `https://bevy.org`, `Godot` and `https://godotengine.org`, and `none`
   with no name or link), k, the agent and model (one of 2525's
   `agents`), and the judge's model.

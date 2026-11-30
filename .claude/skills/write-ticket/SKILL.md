@@ -117,8 +117,8 @@ wrong about the code.
   search of the game, cited in the ticket with the query and what it
   found:
   ```bash
-  gh api repos/Zafnok/visions-of-shuyi/contents/shuyi-engine.rev --jq .content | base64 -d
-  gh search code --repo Zafnok/visions-of-shuyi '<X>'
+  gh api repos/ibasho-corp/visions-of-shuyi/contents/shuyi-engine.rev --jq .content | base64 -d
+  gh search code --repo ibasho-corp/visions-of-shuyi '<X>'
   ```
   Name the engine revision the game pins beside it. Why: 2388 said "the
   game builds no `RolePatterns`", which one search disproves, and #307
@@ -132,7 +132,7 @@ wrong about the code.
   neither ticket named the other.
 - **A ticket that loosens or tightens a validator or a format** searches
   the game's ADRs for the rule
-  (`gh search code --repo Zafnok/visions-of-shuyi '<rule>' path:docs/adr`)
+  (`gh search code --repo ibasho-corp/visions-of-shuyi '<rule>' path:docs/adr`)
   and names the consequence for the game in its Scope. Why: 2350 said
   "nothing in the game must change", but game ADR-0045 keeps `.dlg`
   text ASCII.
@@ -155,7 +155,7 @@ that may know only the engine. So it must stand on its own. Its
 **Context** holds, in this order:
 
 1. **The game ticket**, as `game#NNNN`, with a link
-   (`github.com/Zafnok/visions-of-shuyi/blob/main/tickets/open/NNNN-….md`).
+   (`github.com/ibasho-corp/visions-of-shuyi/blob/main/tickets/open/NNNN-….md`).
    The game ticket is not a blocker: don't put it in `blocked_by`
    unless the engine change really needs it done first.
 2. **The job in one sentence**, as a player or a reader of the code

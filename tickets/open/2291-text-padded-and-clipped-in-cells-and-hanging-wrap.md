@@ -18,7 +18,7 @@ completed:
 A request from the game.
 
 1. **The game ticket:** game#1410, the game's menus and notes on these
-   (`github.com/Zafnok/visions-of-shuyi/blob/main/tickets/open/1410-cell-width-text-from-the-engine.md`).
+   (`github.com/ibasho-corp/visions-of-shuyi/blob/main/tickets/open/1410-cell-width-text-from-the-engine.md`).
    It is not a blocker of this one.
 2. **The job in one sentence:** lay text out in columns measured in
    cells (where a Chinese character is two), and wrap a bulleted or

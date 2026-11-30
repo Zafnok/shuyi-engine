@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-10-19
 - **Related tickets:** 2007
-- **Adopts:** [game ADR-0071](https://github.com/Zafnok/visions-of-shuyi/blob/main/docs/adr/0071-sonar-backlog-becomes-batched-github-issues.md)
+- **Adopts:** [game ADR-0071](https://github.com/ibasho-corp/visions-of-shuyi/blob/main/docs/adr/0071-sonar-backlog-becomes-batched-github-issues.md)
 
 ## Context
 
@@ -18,7 +18,7 @@ The engine's code came from the game (game ticket 1131) without any of
 this, and with no coverage job. Nick wants the same setup here as a
 copy, so both repositories keep running Sonar, each on its own
 SonarCloud project. He has created this repository's project
-(organization `zafnok`, key `Zafnok_shuyi-engine`; public, so reads are
+(organization `ibasho-corp`, key `ibasho-corp_shuyi-engine`; public, so reads are
 anonymous) and its `SONAR_TOKEN` secret.
 
 ## Decision

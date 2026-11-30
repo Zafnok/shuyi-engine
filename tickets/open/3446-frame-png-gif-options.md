@@ -16,7 +16,7 @@ completed:
 ## Context
 
 - **The game ticket:** game#1403
-  (`github.com/Zafnok/visions-of-shuyi/blob/main/tickets/open/1403-the-readme-gif-from-frame-png-alone.md`),
+  (`github.com/ibasho-corp/visions-of-shuyi/blob/main/tickets/open/1403-the-readme-gif-from-frame-png-alone.md`),
   from the game's third engine-friction sweep, game#1397 (row C7). It is
   not a blocker.
 - **The job:** make an animated picture of a game's own moments for a

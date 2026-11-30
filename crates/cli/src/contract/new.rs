@@ -50,10 +50,10 @@ use crate::catalog::Catalog;
 use crate::template::{self, Answers, ComposeError, Fill, Plan, TARGETS, Template};
 
 /// The engine's repository, which a new game depends on by git.
-pub const ENGINE_GIT: &str = "https://github.com/Zafnok/shuyi-engine";
+pub const ENGINE_GIT: &str = "https://github.com/ibasho-corp/shuyi-engine";
 
 /// The engine's website, whose docs for agents follow `main`.
-pub const ENGINE_SITE: &str = "https://zafnok.github.io/shuyi-engine";
+pub const ENGINE_SITE: &str = "https://shuyi.dev";
 
 /// The game's workflow that calls the engine's reusable playtest
 /// workflow, at `{{engine_ref}}` (the grid stage's part writes it).

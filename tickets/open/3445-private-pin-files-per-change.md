@@ -16,7 +16,7 @@ completed:
 ## Context
 
 - **The game ticket:** game#1402
-  (`github.com/Zafnok/visions-of-shuyi/blob/main/tickets/open/1402-private-pin-files-on-the-engines.md`),
+  (`github.com/ibasho-corp/visions-of-shuyi/blob/main/tickets/open/1402-private-pin-files-on-the-engines.md`),
   from the game's third engine-friction sweep, game#1397 (row C3). It is
   not a blocker.
 - **The job:** let several changes to a game's private files be in

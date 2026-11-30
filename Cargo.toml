@@ -9,7 +9,7 @@ rust-version = "1.100"
 # Not on crates.io yet: games depend on a git revision (README.md).
 publish = false
 license = "MIT OR Apache-2.0"
-repository = "https://github.com/Zafnok/shuyi-engine"
+repository = "https://github.com/ibasho-corp/shuyi-engine"
 
 [workspace.dependencies]
 # Each engine crate another depends on (cargo warns on an entry no member

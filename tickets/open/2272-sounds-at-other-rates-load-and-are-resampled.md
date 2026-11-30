@@ -154,10 +154,10 @@ None.
   (`crates/content/src/audio.rs`). It uses `SAMPLE_RATE` in its tools
   (`crates/tools/src/sfx.rs`, `playdate_audio.rs`, `voice_test.rs`). Both
   keep their meaning. Every one of its files is 44.1 kHz:
-  `gh search code --repo Zafnok/visions-of-shuyi "44.1 kHz"` finds that
+  `gh search code --repo ibasho-corp/visions-of-shuyi "44.1 kHz"` finds that
   rule in `assets/audio/README.md`, `docs/voice.md` and game ADR-0084.
   That rule is now the game's own convention, and the engine no longer
-  enforces it. `gh search code --repo Zafnok/visions-of-shuyi "must be
+  enforces it. `gh search code --repo ibasho-corp/visions-of-shuyi "must be
   44100"` finds nothing, so no game test reads the old message. The
   game's next pin bump needs nothing. The completion notes carry a
   `Behaviour:` line: the manifest check accepts 22.05, 32 and 48 kHz

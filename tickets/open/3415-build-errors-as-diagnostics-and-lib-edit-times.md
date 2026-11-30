@@ -97,7 +97,7 @@ None.
   JSON it is a field added to every answer, which breaks no client, so
   the contract's `VERSION` stays and the schemas add their line to
   `versions.json` (ADR-0150). A search of the
-  game (`gh search code --repo Zafnok/visions-of-shuyi 'Answer::failed'`,
+  game (`gh search code --repo ibasho-corp/visions-of-shuyi 'Answer::failed'`,
   at its pin 50472bbc) found no code that builds an `Answer`; its copies of
   the skill pack name `SH3005` and are refreshed at its next pin bump.
 - A `Behaviour:` line: an `SH3005` from a failed build reads differently

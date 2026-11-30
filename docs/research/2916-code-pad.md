@@ -232,7 +232,7 @@ Way 4, on a machine GitHub runs and the reader's own account pays for,
 opened from a link, with nothing installed. The repository has a dev
 container: `.devcontainer/devcontainer.json` runs `scripts/setup-linux.sh`
 and registers the MCP server. The book's quick start links one
-(`codespaces.new/Zafnok/shuyi-engine?quickstart=1`).
+(`codespaces.new/ibasho-corp/shuyi-engine?quickstart=1`).
 
 ### What it costs, and who pays
 

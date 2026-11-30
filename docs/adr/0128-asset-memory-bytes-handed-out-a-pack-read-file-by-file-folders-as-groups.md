@@ -65,7 +65,7 @@ and what only adds waits until a game needs it.
 
 Counted on 2026-11-16 in this repository (code, not tests, not doc
 comments), and in the game with `gh search code --repo
-Zafnok/visions-of-shuyi` (files):
+ibasho-corp/visions-of-shuyi` (files):
 
 | Option | Engine | The game |
 | ------ | ------ | -------- |

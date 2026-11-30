@@ -213,7 +213,7 @@ worked.
   - Takes the run id of a green `main` CI run, and finds the arch over
     SSH (`uname -m`).
   - Fetches the artifact `trails-server-<arch>` **by artifact id**
-    (`gh api repos/Zafnok/shuyi-engine/actions/runs/<run>/artifacts`,
+    (`gh api repos/ibasho-corp/shuyi-engine/actions/runs/<run>/artifacts`,
     then `.../actions/artifacts/<id>/zip`). `gh run download` can return
     an earlier attempt's artifact after a re-run.
   - Copies it over with `scp`, and keeps the running binary as

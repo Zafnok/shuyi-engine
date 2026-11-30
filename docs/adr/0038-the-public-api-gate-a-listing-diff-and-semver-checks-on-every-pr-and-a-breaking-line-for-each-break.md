@@ -156,7 +156,7 @@ Added after acceptance; the decision above is unchanged.
   the PR's code. A fork's PR has a read-only token and stays unlabelled.
 - **Why a label:** a job summary can't be read through GitHub's API from
   another repository, and a public PR's labels can, without a token
-  (`gh pr view <N> --json labels -R Zafnok/shuyi-engine`). It is for
+  (`gh pr view <N> --json labels -R ibasho-corp/shuyi-engine`). It is for
   readers outside CI: a game that depends on the engine by git revision
   and wants to know which merged PRs changed what it can call. The game's
   watcher (game#1190) reads it to decide when to move its pin, and falls

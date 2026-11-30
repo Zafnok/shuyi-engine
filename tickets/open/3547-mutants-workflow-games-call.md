@@ -36,7 +36,7 @@ Three open tickets each plan to change one of the copies:
 
 Games already call engine workflows this way. The grid template's
 `playtest.yml` calls
-`Zafnok/shuyi-engine/.github/workflows/playtest.yml@{{engine_ref}}`. The
+`ibasho-corp/shuyi-engine/.github/workflows/playtest.yml@{{engine_ref}}`. The
 engine's `changes`, `compile-times`, `export`, `playtest` and
 `sound-parity` workflows are `workflow_call`.
 

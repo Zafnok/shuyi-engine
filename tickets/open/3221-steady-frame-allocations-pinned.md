@@ -23,7 +23,7 @@ so a change that adds an allocation to every frame goes unseen until a
 game's bench catches it, as 3218's text fill did (3219). Key caps
 (3215, ADR-0124) are the newest per-frame drawing, and the game turns
 them on in every hint next (game#0254,
-`github.com/Zafnok/visions-of-shuyi/blob/main/tickets/open/0254-key-caps-in-every-hint.md`).
+`github.com/ibasho-corp/visions-of-shuyi/blob/main/tickets/open/0254-key-caps-in-every-hint.md`).
 A search of the game for `key_caps` and `KeyCapStyle` (game pinned at
 engine `e738ffc2`) finds only that ticket, its `docs/engine/pins.md`
 and its `shuyi-input` skill: the game draws no caps yet, so nothing in
@@ -130,7 +130,7 @@ checked against `main` at `b5f697ce`:
   `fill_values` and `fill_styled` (`crates/ui/src/text.rs`). The retro
   said 3219 had it; 3219 is done (#485) and doesn't. The game wants
   this: game#1299
-  (`github.com/Zafnok/visions-of-shuyi/blob/main/tickets/open/1299-the-games-text-fills-read-the-forms-its-languages-learned.md`)
+  (`github.com/ibasho-corp/visions-of-shuyi/blob/main/tickets/open/1299-the-games-text-fills-read-the-forms-its-languages-learned.md`)
   fills its tips through its own `tips::fill_text` and asks for an
   engine fill that reads the learned forms. It is not a blocker.
 
@@ -276,7 +276,7 @@ None.
   logged in one frame (`shuyi-app` already has `shuyi-alloc-count`) and
   checks the file holds them after the frame's flush.
 - **The game:** pinned at engine `230080db`; `gh search code --repo
-  Zafnok/visions-of-shuyi 'data_form_in'` finds only its pin ledger
+  ibasho-corp/visions-of-shuyi 'data_form_in'` finds only its pin ledger
   and game#1299, which can then fill its tips by key through
   `data_text_with` where it has a `Ctx`. It needs nothing else.
 
