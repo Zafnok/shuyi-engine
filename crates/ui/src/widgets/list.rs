@@ -278,8 +278,16 @@ pub fn window_for(
     }
     let focus = focus.min(len - 1);
     // A run of rows is taller the further it reaches, so each search
-    // below takes the first row that fits.
-    let height = |r: Range<usize>| -> usize { heights[r].iter().sum() };
+    // below takes the first row that fits. `before[i]` is the height of
+    // the rows above row `i`, so a run's height is one subtraction and the
+    // whole window takes time in proportion to the rows.
+    let before: Vec<usize> = core::iter::once(0)
+        .chain(heights.iter().scan(0, |sum: &mut usize, &h| {
+            *sum = sum.saturating_add(h);
+            Some(*sum)
+        }))
+        .collect();
+    let height = |r: Range<usize>| -> usize { before[r.end] - before[r.start] };
     let first = match scroll {
         Scroll::KeepInView => first.min(focus),
         // As many rows above the focus as fill half the room left.
