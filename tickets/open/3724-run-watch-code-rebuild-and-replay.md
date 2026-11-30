@@ -96,11 +96,16 @@ None.
 - **The watcher** (`shuyi-cli`, `crates/cli/src/watch.rs`): `run
   --watch-code` (it implies `--watch`'s folder layers):
   1. it builds the game's window program (`cargo build -p <package> --bin
-     <bin>`, as `run --watch`'s `plan`), moves the built program aside as
-     the MCP host moves its own (`crates/cli/src/mcp/aside.rs`, ADR-0115;
-     move what that module needs into a shared place rather than copy it),
-     and runs it from there with `SHUYI_WATCH`, `SHUYI_WATCH_PRIVATE` and
-     `SHUYI_HANDOFF` set;
+     <bin>`, as `run --watch`'s `plan`), copies the built program into
+     its own hand-over folder (below; a copy, not a hard link, so the
+     file cargo relinks is never the running one), and runs the copy
+     with `SHUYI_WATCH`, `SHUYI_WATCH_PRIVATE` and `SHUYI_HANDOFF` set.
+     It never moves programs into, or sweeps, the shared
+     `.shuyi-running/` folder the MCP host uses
+     (`crates/cli/src/mcp/aside.rs`), whose `sweep` deletes every file
+     it can, so one watcher's cleanup can't delete another's program
+     before it starts. It removes only the copies in its own folder
+     that no game of its runs;
   2. it watches the fingerprint of the game's code: the path, length and
      modified time of each `*.rs`, `Cargo.toml`, `Cargo.lock` and
      `.cargo/config.toml` under the project's cargo workspace, leaving out
@@ -111,7 +116,7 @@ None.
   4. after a good build, it removes any `session.ron` and `truncated`
      left in the hand-over folder by an earlier reload, writes `ask`, and
      waits up to 5 s for one of the two. On `session.ron` it starts the
-     new program with `SHUYI_RESUME` naming it, moved aside the same way.
+     new program with `SHUYI_RESUME` naming it, copied the same way.
      On `truncated` it leaves the old game running and prints that the
      record stopped at frame N, so the new build starts from its start
      when the player closes the game. A game that answers neither is
@@ -173,7 +178,7 @@ None.
 3. `RESUME_VAR` and its resume in `shuyi-app`'s `run`, before the loop's
    first frame; its line.
 4. `HANDOFF_VAR` and the hand-over in the loop.
-5. `run --watch-code` in `watch.rs`: the plan, the copy aside, the
+5. `run --watch-code` in `watch.rs`: the plan, the copy, the
    fingerprint (3414's clause), the build, the hand-over and the start.
 6. The docs.
 7. Time it once on a game from `shuyi new grid` with a minute and with
@@ -205,7 +210,8 @@ None.
       record, never from the `session.ron` the first one left.
 - [ ] Two watchers of one project: each game answers only its own
       watcher's `ask` (a test of two plans with fake games: distinct
-      folders, and neither's cleanup touches the other's).
+      folders, and neither's cleanup touches the other's hand-over files
+      or copied programs), and neither touches `.shuyi-running/`.
 - [ ] Closing the game stops the watcher; closing it while a new build
       waits after a truncated record starts that build instead.
 - [ ] `run --watch-code`'s plan and its fingerprint are unit-tested: a

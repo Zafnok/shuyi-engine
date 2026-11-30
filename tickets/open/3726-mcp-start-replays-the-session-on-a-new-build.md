@@ -51,15 +51,21 @@ None.
   running:
   1. the server asks the running host for what it played: the session's
      start (its options or its record, `Live::start` and
-     `Live::session`) and the steps of the branch the session is on, from
-     its start to the step the last answer ended on (after a `seek`, the
-     branch may keep steps past that point: they aren't replayed), with
+     `Live::session`), where the session is now (for a session from a
+     record that a `seek` put inside the record, the record's frame, with
+     no step after it), and the steps of the branch the session is on,
+     from its start to the step the last answer ended on (after a `seek`,
+     the branch may keep steps past that point: they aren't replayed),
+     with
      each step's frames and the hash of every frame it played (`App`'s
      frame hash, `App::hash_frames`, which 2518's records use; a new
      answer of the host, which keeps them beside each step it keeps for
      2357). A step can change the scene and change it back, so its end
-     alone would hide a difference. The server keeps what it got until
-     a replay succeeds;
+     alone would hide a difference. With 3414's disk layer, it also takes
+     the files the session started on and, for each step, the changed
+     files it applied before that step (path and bytes; 3414 keeps each
+     file's last loaded bytes), so the replay sees the data each step
+     saw. The server keeps what it got until a replay succeeds;
   2. it builds the game's tool program again *before* it stops that host
      (the running host is moved aside, ADR-0115, so cargo can relink). A
      build that fails answers as `start`'s failed build does, and the old
@@ -81,8 +87,13 @@ None.
   `reset` is there.
 - **The stale limit says it.** 3414's limit ("call `start` again") names
   `start` with `replay: true`.
+- The new host starts on the captured files, not the disk's, and the
+  captured changes are applied before their steps; the first `step`
+  after the replay then scans the disk as 3414's does, so the data
+  changed since reaches the game there, listed in its `reloads`.
 - A session started from a record (2519's `session`) replays its record
-  first with `Check::PlayOn` (3724), then the steps; the record's first
+  first with `Check::PlayOn` (3724), to the record's frame the session
+  was on (its end, unless a `seek` put it inside), then the steps; the record's first
   difference, if it has one, comes before any step's in
   `first_difference`.
 - The server's `run` (3467) rises as after a `start`, and the host's
@@ -130,6 +141,13 @@ schemas 150).
       the captured steps.
 - [ ] After a `seek` back to an earlier step's end, `replay: true` replays
       the steps to that step only, and answers its scene.
+- [ ] A session from a 1,000-frame record, `seek` to frame 300: `replay:
+      true` replays the record to frame 300 only, and answers frame 300's
+      scene.
+- [ ] A session that steps, then has a data file changed (3414's reload),
+      then steps again: `replay: true` on the same build replays with the
+      file as it was for the first step and changed for the second, and
+      answers `first_difference: null`.
 - [ ] A session from a record that differs at a frame of the record, with
       steps after it that don't: `first_difference` names that frame,
       with `step: null`.

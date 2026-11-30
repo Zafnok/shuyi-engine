@@ -66,8 +66,9 @@ and its record no longer replays.
    first difference is a fact the developer is told ("the new code first
    played differently at frame 318, 5.3 s in"), never a failure.
 3. **The desktop: `shuyi run --watch-code`** (3724). It runs the game's
-   window program from a copy moved aside (`crates/cli/src/mcp/aside.rs`,
-   ADR-0115), so cargo relinks while the game is on the screen, and lays
+   window program from a copy in a folder of the watcher's own (not the
+   MCP host's shared `.shuyi-running/`, ADR-0115), so cargo relinks while
+   the game is on the screen, and lays
    the files' folder over it as `run --watch` does. On a change to the
    game's Rust or manifests it builds; a failed build prints its errors
    and the game plays on. After a good build it asks the running game for

@@ -148,9 +148,11 @@ old program out of the way:
 
 - **Windows won't let cargo relink a running program.** The MCP host
   already moves its own program aside so the next build can write a new
-  one (`crates/cli/src/mcp/aside.rs`, ADR-0115). The watcher runs the
-  game the same way, so the rebuild runs while the old game is still on
-  the screen.
+  one (`crates/cli/src/mcp/aside.rs`, ADR-0115). The watcher runs a
+  copy of the game's program from a folder of its own, so the rebuild
+  runs while the old game is still on the screen; it stays out of the
+  shared `.shuyi-running/`, whose sweep deletes every file it can, so two
+  watchers never delete each other's programs.
 - **The hand-over** is a request and a file: the watcher asks the running
   game for its record, the game writes it and quits, and the new program
   starts from it. The replay to its last frame and the swap onto the
