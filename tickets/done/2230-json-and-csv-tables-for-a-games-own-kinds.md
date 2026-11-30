@@ -310,7 +310,7 @@ was written and tested too, then split off to 3803 as the ticket's own
 - **Split:** with CSV the PR was 1,903 counted lines (`pr-size`); the
   ticket's **Size** line sends `Csv<T, R>` to a follow-up past about 600,
   so it is 3803. The whole work, CSV included and passing, is kept as
-  commit `4fffd497` on the local branch `t3803-csv-tables`, which 3803
+  commit `4fffd497` on the branch `t3803-csv-tables` (pushed), which 3803
   names. This PR is 815 counted lines. The CSV acceptance boxes below are
   3803's.
 - **CSV's nested fields:** the ticket asked to map the `csv` crate's
