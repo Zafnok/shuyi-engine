@@ -5,10 +5,10 @@ type: infra
 milestone: After MVP
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
-status: todo
+status: done
 blocked_by: ["3034"]
 nick_input: none
-completed:
+completed: 2026-11-29
 ---
 
 # 3346 — macroquad pinned exactly, a register of its workarounds, and no new sapp_jsutils use
@@ -195,23 +195,23 @@ None.
 
 ## Acceptance criteria
 
-- [ ] The root `Cargo.toml` requires `macroquad = "=0.4.16"`, and
+- [x] The root `Cargo.toml` requires `macroquad = "=0.4.16"`, and
       `crates/app/Cargo.toml` requires `quad-snd = "=0.2.8"` and
       `sapp-jsutils = "=0.1.7"`; `Cargo.lock` is unchanged.
-- [ ] `cargo xtask check-pins` fails when the macroquad requirement is
+- [x] `cargo xtask check-pins` fails when the macroquad requirement is
       `"0.4"`, and when it is `"=0.4.17"` while the bundle's row says
       0.4.16.
-- [ ] `crates/app/WORKAROUNDS.md` has a row for each workaround listed
+- [x] `crates/app/WORKAROUNDS.md` has a row for each workaround listed
       in *Context*, each naming what removes it.
-- [ ] `check-pins` fails on a row whose marker is gone from its file, on
+- [x] `check-pins` fails on a row whose marker is gone from its file, on
       a new `crates/cli/web/*.js` that calls `miniquad_add_plugin` with
       no row, and on a new `.rs` file that names `sapp_jsutils`.
-- [ ] The register says how a blocking macroquad or miniquad bug is
+- [x] The register says how a blocking macroquad or miniquad bug is
       handled under rule 12, and why a `[patch]` here reaches no game.
-- [ ] The docs map has the register's row, and the `dependency-upkeep`
+- [x] The docs map has the register's row, and the `dependency-upkeep`
       skill's `backend` step points at it.
-- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
-- [ ] All gates in the `run-gates` skill pass.
+- [x] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -225,5 +225,69 @@ None.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done,
-deviations, follow-up tickets created, notes for Nick.)*
+- **Pins.** The root's `macroquad = { version = "=0.4.16", … }`, and
+  `crates/app/Cargo.toml`'s `quad-snd = "=0.2.8"` and
+  `sapp-jsutils = "=0.1.7"`, each with a comment naming the vendored JS.
+  `Cargo.lock` is unchanged, and `cargo update -p macroquad -p quad-snd
+  -p sapp-jsutils` locks 0 packages.
+- **The register**, `crates/app/WORKAROUNDS.md`: 17 workaround rows, a
+  plugin table of the 9 files of `crates/cli/web` that call
+  `miniquad_add_plugin`, and rule 12's way out (a workaround in
+  `shuyi-app` or a local patch to the vendored JS, never a `[patch]`,
+  which reaches no game).
+- **`check-pins` rules 5 and 6**, in `crates/xtask/src/pins/backend.rs`
+  (a submodule of `pins.rs`, whose module doc lists them). With the root's
+  requirement at `"0.4"`, `check-pins` fails naming `Cargo.toml:37`; at
+  `"=0.4.17"` it fails twice, against the README's line and `notices.rs`'s
+  row. Both checked on the repository by hand, then put back.
+- **Docs:** the docs map's row, the `dependency-upkeep` skill's `backend`
+  step (walk the register; the PR moves the pin, the vendored files and
+  the register together), and `crates/cli/web/README.md`'s pointer and
+  `Pinned:` lines.
+- **Handed over:** 2522, 2528, 3043, 3068 and 3052 had *Either order with
+  3346* clauses; each now says what holds (**From 3346 (done):** the new
+  plugin, or the moved workaround, gets its row).
+
+Deviations:
+
+- The vendored files' versions are in `crates/cli/src/notices.rs`'s
+  `FILES` (each row's `version`), not in `SHELL_NOTICES`, which only marks
+  a file engine or vendored. Rule 5 reads `notices.rs`.
+- The README's version lines were prose ("currently `0.4.16`"). They are
+  now `Pinned:` lines in the requirement's own form
+  (`` `macroquad = "=0.4.16"` ``), which rule 5 reads. quad-snd has no row
+  of its own in `notices.rs` (its plugin rides in the bundle), so its
+  `Pinned:` line in the bundle's section is the one rule 5 compares.
+- The plugin table has `languages.js`, which the ticket's step 3 missed,
+  and the two vendored files (`mq_js_bundle.js`, `sapp_jsutils.js`),
+  which call `miniquad_add_plugin` too.
+- "Names `sapp_jsutils`" is read as naming the crate (`sapp_jsutils::` or
+  `extern crate`): `crates/cli/src/web.rs`, `notices.rs` and
+  `export/tests.rs` name only the JS file `sapp_jsutils.js`.
+- The quad-snd rows are removed by 3079 (quad-snd removed), not by one of
+  3325–3333, which take out macroquad.
+
+Rows found beyond the list in *Context*:
+
+- `crates/app/src/window/win32.rs` reads the client area itself, as
+  miniquad 0.4.11's `update_dimensions` rounds the size down on a scaled
+  display (the ticket named the file only for finding the window).
+- `crates/app/src/backend.rs`'s `refresh_fullscreen`: miniquad's own
+  fullscreen flag after a fullscreen start on Windows.
+- `crates/app/src/focus.rs`: miniquad 0.4 reports focus as minimize and
+  restore, smoothed.
+- `crates/app/src/audio.rs` and `audio/native_music.rs`: quad-snd 0.2.8
+  `unwrap`s a decode (caught), decodes a whole OGG on the calling thread
+  (music on a worker), and never ends a mixer thread (a pool).
+
+Follow-ups: none
+
+No break. The game's `macroquad = { version = "0.4", … }` resolves to
+0.4.16 as before (`gh search code --repo Zafnok/visions-of-shuyi
+macroquad --filename Cargo.toml`).
+
+Behaviour: shuyi-app: requires `macroquad = "=0.4.16"`, `quad-snd = "=0.2.8"` and `sapp-jsutils = "=0.1.7"` exactly, so a game's `cargo update` no longer moves them alone; they move with an engine pin bump
+
+Book: none, no public item, schema or template changes; the register and the check are for engine developers.
+
+Skills: none, the shipped skill pack (`skills/`) is untouched; only the repository's `dependency-upkeep` skill changed.
