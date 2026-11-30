@@ -208,6 +208,38 @@ fn a_tile_is_placed_past_the_margin_and_spacing() {
     assert_eq!(read.place(7, 36), (7, 7));
 }
 
+proptest! {
+    /// Any grid a file writes places a tile without a panic, and a recipe
+    /// on it fails as a tile outside its picture, not by overflowing.
+    #[test]
+    fn any_grid_is_placed_without_a_panic(
+        side in 1..=u32::MAX,
+        spacing in any::<u32>(),
+        margin in any::<u32>(),
+        columns in proptest::option::of(1..=u32::MAX),
+        id in any::<u32>(),
+        width in any::<u32>(),
+    ) {
+        let mut read = tsx::parse(&older_tsx()).unwrap();
+        (read.tile, read.spacing, read.margin, read.columns) = ((side, side), spacing, margin, columns);
+        let _ = read.place(id, width);
+    }
+}
+
+#[test]
+fn a_grid_past_the_numbers_is_a_tile_outside_its_picture() {
+    let huge = || {
+        older_tsx()
+            .replace("spacing=\"2\"", "spacing=\"4294967295\"")
+            .replace(" columns=\"5\"", "")
+    };
+    let e = made(TILED, farm(huge), farm_picture).unwrap_err();
+    assert!(
+        e.starts_with("w.corners.ron:2: tile ") && e.contains("lies outside tiles/farm.png"),
+        "{e}"
+    );
+}
+
 #[test]
 fn a_tsx_that_cant_be_read_says_why() {
     let problem = |xml: &str| tsx::parse(xml).unwrap_err().in_file("k.tsx");

@@ -523,18 +523,26 @@ impl Tsx {
     }
 
     /// The top-left pixel of tile `id` in an image `width` pixels across.
+    ///
+    /// The file's numbers may be any `u32`: the sums are in `u64`, and a
+    /// place past `u32::MAX` is `u32::MAX`, outside any image, which the
+    /// recipe reports.
     pub fn place(&self, id: u32, width: u32) -> (u32, u32) {
-        let (w, h) = (self.tile.0 + self.spacing, self.tile.1 + self.spacing);
+        let spacing = u64::from(self.spacing);
+        let (w, h) = (
+            u64::from(self.tile.0) + spacing,
+            u64::from(self.tile.1) + spacing,
+        );
         // Tiled's own count when the file has none:
-        // `(width − margin + spacing) / (tile width + spacing)`.
-        let columns = self
-            .columns
-            .unwrap_or_else(|| (width.saturating_sub(self.margin) + self.spacing) / w)
-            .max(1);
-        let (column, row) = (id % columns, id / columns);
-        (
-            self.margin.saturating_add(column.saturating_mul(w)),
-            self.margin.saturating_add(row.saturating_mul(h)),
-        )
+        // `(width − margin + spacing) / (tile width + spacing)`. A tile is
+        // at least a pixel, so `w` is never 0.
+        let counted = || (u64::from(width.saturating_sub(self.margin)) + spacing) / w.max(1);
+        let columns = self.columns.map_or_else(counted, u64::from).max(1);
+        let (column, row) = (u64::from(id) % columns, u64::from(id) / columns);
+        let at = |n: u64, step: u64| {
+            let at = u64::from(self.margin).saturating_add(n.saturating_mul(step));
+            u32::try_from(at).unwrap_or(u32::MAX)
+        };
+        (at(column, w), at(row, h))
     }
 }
