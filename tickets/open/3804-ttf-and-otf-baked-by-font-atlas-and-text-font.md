@@ -100,16 +100,21 @@ None.
     `--glyphs`.
 - **Cells:** `read_font(path)` stays as it is, BDF only: Hello, Grid's
   test (`examples/hello-grid/tests/it/files.rs`) calls it, and the game
-  may. A new `font_atlas::read_any(path, outline: Option<OutlineSize>) ->
-  Result<(BitmapFont, Vec<char>), String>` reads by extension: `.bdf`
-  through `read_font`, `.ttf` and `.otf` through `rasterize`, anything
-  else refused naming the three it reads. The `Vec<char>` lists the
-  glyphs it cut. `OutlineSize { px: u16, cell: Option<(u32, u32)> }`
+  may. A new `font_atlas::read_any(path, outline: Option<OutlineSize>,
+  wants: &dyn Fn(char) -> bool) -> Result<(BitmapFont, Vec<char>),
+  String>` reads by extension: `.bdf` through `read_font` (`wants`
+  unused: a BDF is read whole, and `build_atlas` keeps what
+  `AtlasChars` wants, as today), `.ttf` and `.otf` through `rasterize`
+  with `wants` passed on, anything else refused naming the three it
+  reads. `run` passes `|c| chars.wants(c)` for the fonts, and for a
+  `--wide` font the characters `AtlasChars::wants_wide` keeps in its
+  set. The `Vec<char>` lists the glyphs it cut. `OutlineSize { px: u16, cell: Option<(u32, u32)> }`
   (`#[non_exhaustive]`, with a constructor that takes no two neighbouring
   numbers, ADR-0151) comes from `font-atlas <font>... <out-dir> --px <n>
   [--cell <w>x<h>]`. A TTF or OTF without `--px` is refused with a
-  message that asks for it. The cell is the widest advance by the line
-  height unless `--cell` says otherwise; each glyph sits at its `left`
+  message that asks for it. The cell is the widest advance of the glyphs
+  `rasterize` kept (those `wants` keeps, so the game's text can widen
+  it) by the line height, unless `--cell` says otherwise, which pins it; each glyph sits at its `left`
   and `top` in its cell. A glyph past its cell is cut, and the summary
   names it. It builds a `BitmapFont`, so `build_atlas`, `one_bit` and the
   RON header don't change (`one_bit` still refuses cells wider than 8

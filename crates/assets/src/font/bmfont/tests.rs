@@ -160,6 +160,16 @@ fn each_file_it_refuses_names_the_line() {
         ["a.fnt:4: it has no id", "a.fnt:5: it has no file"]
     );
     assert_eq!(refused("info face=x\n"), ["a.fnt: it has no common line"]);
+    let legacy = "info face=x charset=\"ANSI\" unicode=0\ncommon lineHeight=8 base=7\npage id=0 file=a.png\n";
+    assert_eq!(
+        refused(legacy),
+        [
+            "a.fnt:1: unicode=0: its ids are codes of the charset \"ANSI\", not Unicode; export \
+             it with Unicode on"
+        ]
+    );
+    // A file that doesn't say is read as Unicode, as BMFont writes it.
+    assert!(read(&with("")).is_ok());
 }
 
 #[test]

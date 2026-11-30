@@ -1,7 +1,6 @@
 //! The writer of a proportional font's RON form
 //! (`shuyi_assets::font::ProportionalFont`, ADR-0178): what `import
-//! --print` prints a `BMFont` as, and what `text-font` will write a TTF or
-//! OTF baked as (ticket 3804).
+//! --print` prints a `BMFont` as, and what a TTF or OTF will be baked as.
 
 use std::collections::BTreeMap;
 

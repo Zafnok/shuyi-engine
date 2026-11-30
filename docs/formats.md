@@ -486,6 +486,7 @@ What each one reads:
       pages: ["title_0.png"],
       glyphs: {
           'A': (page: 0, rect: (x: 0, y: 0, w: 5, h: 7), advance: 6),
+          'V': (page: 0, rect: (x: 11, y: 0, w: 5, h: 7), advance: 6),
           'g': (page: 0, rect: (x: 6, y: 0, w: 4, h: 8), offset: (0, 2), advance: 5),
       },
       kerning: {('A', 'V'): -1},
@@ -500,7 +501,8 @@ What each one reads:
   Generator, Hiero and Littera export it) is read as it is: `common`,
   `page`, `char` and `kerning`, every other tag and key skipped. A kerning
   pair naming a character with no `char` line is dropped. It refuses,
-  naming the line, `packed=1` (glyphs packed into colour channels), an
+  naming the line, `unicode=0` (ids in another charset), `packed=1`
+  (glyphs packed into colour channels), an
   `id` that isn't a Unicode scalar value, a page past `common`'s `pages`
   and a number that doesn't fit its field; the binary and XML forms are
   refused with a message saying to export the text form. `shuyi import

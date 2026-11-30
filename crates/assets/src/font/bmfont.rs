@@ -5,6 +5,7 @@
 //!
 //! Each line is a tag and `key=value` pairs. A value is a number, a comma
 //! list, or a quoted string that may hold spaces. [`BmFont`] reads
+//! `info` (`unicode`: a file whose ids aren't Unicode is refused),
 //! `common` (`lineHeight`, `base`, `pages`, `packed`), `page` (`id`,
 //! `file`), `char` (`id`, `x`, `y`, `width`, `height`, `xoffset`,
 //! `yoffset`, `xadvance`, `page`) and `kerning` (`first`, `second`,
@@ -177,6 +178,15 @@ impl Read {
     /// Takes in one line of tag `tag`, at line `n`.
     fn line(&mut self, tag: &str, line: &Line<'_>, n: u32) -> Result<(), String> {
         match tag {
+            "info" => {
+                if line.number::<i64>("unicode")? == Some(0) {
+                    let charset = line.value("charset").unwrap_or_default();
+                    return Err(format!(
+                        "unicode=0: its ids are codes of the charset {charset:?}, not Unicode; \
+                         export it with Unicode on"
+                    ));
+                }
+            }
             "common" => {
                 if self.common.is_some() {
                     return Err("a second common line".to_owned());

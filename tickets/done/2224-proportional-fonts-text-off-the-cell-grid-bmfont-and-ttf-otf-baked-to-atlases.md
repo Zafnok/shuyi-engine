@@ -491,7 +491,7 @@ clauses with 2350 and 2301. The completion notes say so.
   `Formats::register_standard`. Pages are found with
   `AssetPath::sibling` and checked from their PNG header; a missing page
   names the page's path, a glyph outside its page names the font file
-  and, in a `.fnt`, the glyph's line. BMFont refuses `packed=1`, an id
+  and, in a `.fnt`, the glyph's line. BMFont refuses `unicode=0`, `packed=1`, an id
   that isn't a Unicode scalar value, a page past `pages`, a number that
   doesn't fit, a second `char`, `page` or `common` line, a missing key,
   and the binary and XML forms (with what to export instead); it drops a

@@ -1,7 +1,7 @@
 //! A proportional font (ADR-0178): glyphs of their own widths, each a
 //! rectangle on one of the font's pages, placed from a pen that moves by
 //! each glyph's advance and the kerning between two glyphs. Text runs
-//! (ticket 2334) draw it anywhere in console pixels; the cell grid draws
+//! draw it anywhere in console pixels; the cell grid draws
 //! [`FontAtlasDef`](super::FontAtlasDef) instead.
 //!
 //! Its files: the engine's RON form ([`ProportionalFontRon`]) and
@@ -94,6 +94,26 @@ pub struct Glyph {
 }
 
 impl Glyph {
+    /// What is wrong if this glyph, drawing `c`, reaches past its page of
+    /// `width × height` pixels; `None` if it fits.
+    fn outside(&self, c: char, width: u32, height: u32) -> Option<String> {
+        let r = self.rect;
+        let fits = u64::from(r.x) + u64::from(r.w) <= u64::from(width)
+            && u64::from(r.y) + u64::from(r.h) <= u64::from(height);
+        (!fits).then(|| {
+            format!(
+                "glyph {}: its rect at ({}, {}), {}×{}, reaches past page {}, which is \
+                 {width}×{height} pixels",
+                describe(c),
+                r.x,
+                r.y,
+                r.w,
+                r.h,
+                self.page
+            )
+        })
+    }
+
     /// The glyph at `rect` on page `page`, drawn at the pen and the line's
     /// top (no offset), the pen moving `advance` pixels after it.
     pub const fn new(page: u16, rect: AtlasRect, advance: u16) -> Self {
@@ -194,37 +214,13 @@ impl ProportionalFont {
         out
     }
 
-    /// Each glyph of page `page` whose rectangle reaches past a page of
-    /// `width × height` pixels, with what is wrong.
-    fn outside(&self, page: u16, width: u32, height: u32) -> impl Iterator<Item = (char, String)> {
-        self.glyphs
-            .iter()
-            .filter(move |(_, glyph)| glyph.page == page)
-            .filter(move |(_, glyph)| {
-                let r = glyph.rect;
-                u64::from(r.x) + u64::from(r.w) > u64::from(width)
-                    || u64::from(r.y) + u64::from(r.h) > u64::from(height)
-            })
-            .map(move |(&c, glyph)| {
-                let r = glyph.rect;
-                let message = format!(
-                    "glyph {}: its rect at ({}, {}), {}×{}, reaches past page {page}, which is \
-                     {width}×{height} pixels",
-                    describe(c),
-                    r.x,
-                    r.y,
-                    r.w,
-                    r.h
-                );
-                (c, message)
-            })
-    }
-
     /// Problems fitting the glyphs of page `page` onto a picture of
     /// `width × height` pixels: a glyph's rectangle outside it.
     pub fn page_problems(&self, page: u16, width: u32, height: u32) -> Vec<String> {
-        self.outside(page, width, height)
-            .map(|(_, message)| message)
+        self.glyphs
+            .iter()
+            .filter(|(_, glyph)| glyph.page == page)
+            .filter_map(|(&c, glyph)| glyph.outside(c, width, height))
             .collect()
     }
 
@@ -232,7 +228,8 @@ impl ProportionalFont {
     /// [`problems`](Self::problems) against `required`, each page's PNG
     /// read through `cx` (a page missing or not a PNG names the page's
     /// path), and each glyph inside its page. A glyph's error is placed at
-    /// its line of `file` when `line_of` knows it.
+    /// its line of `file` when `line_of` knows it. Each glyph is checked
+    /// once, however many pages the font names.
     pub(crate) fn checked(
         self,
         file: &AssetPath,
@@ -245,26 +242,32 @@ impl ProportionalFont {
             .into_iter()
             .map(|m| ContentError::new(file.shown(), m))
             .collect();
-        for (page, name) in self.pages.iter().enumerate() {
+        // Each page's size, if it reads as a PNG.
+        let mut sizes = Vec::with_capacity(self.pages.len());
+        for name in &self.pages {
             let path = file.sibling(name);
-            let shown = cx.shown(&path);
             let size = cx.bytes(&path).map(|bytes| png_size(&bytes));
-            match size {
-                None => errors.push(ContentError::not_found(shown)),
-                Some(None) => errors.push(ContentError::new(shown, "not a valid PNG file")),
-                Some(Some((width, height))) => {
-                    // A page past `u16::MAX` holds no glyph: `problems` said so.
-                    let Ok(page) = u16::try_from(page) else {
-                        continue;
-                    };
-                    for (c, message) in self.outside(page, width, height) {
-                        let error = ContentError::new(file.shown(), format!("{message} ({name})"));
-                        errors.push(match line_of(c) {
-                            Some(line) => error.at(line, None),
-                            None => error,
-                        });
-                    }
-                }
+            let problem = match size {
+                None => Some(ContentError::not_found(cx.shown(&path))),
+                Some(None) => Some(ContentError::new(cx.shown(&path), "not a valid PNG file")),
+                Some(Some(_)) => None,
+            };
+            errors.extend(problem);
+            sizes.push(size.flatten());
+        }
+        for (&c, glyph) in &self.glyphs {
+            // A glyph on a page the font lacks: `problems` said so.
+            let page = usize::from(glyph.page);
+            let Some(&Some((width, height))) = sizes.get(page) else {
+                continue;
+            };
+            if let Some(message) = glyph.outside(c, width, height) {
+                let name = &self.pages[page];
+                let error = ContentError::new(file.shown(), format!("{message} ({name})"));
+                errors.push(match line_of(c) {
+                    Some(line) => error.at(line, None),
+                    None => error,
+                });
             }
         }
         if errors.is_empty() {
