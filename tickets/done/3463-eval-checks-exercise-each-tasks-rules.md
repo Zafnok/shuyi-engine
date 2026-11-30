@@ -182,10 +182,16 @@ nothing to do (2572 writes its task that way).
 - **box-pushing.** The prompt states level 1's layout and that a refused
   move changes nothing and isn't counted; four new `Scene` checks (a push,
   a push undone, a step into the wall, a win).
-- **Deviation:** box-pushing has a fifth new check, `Right`, `Undo`,
-  `Right`, `Right`: `/moves` `2`, `/won` `true` (from CodeRabbit's review).
-  `Right`, `Undo` alone reads only the counter; a game that undid the count
-  and left the box pushed would win in one move and refuse the second.
+- **Deviation:** box-pushing has two more checks than the ticket's four
+  (from CodeRabbit's review), since `Right`, `Undo` alone reads only the
+  counter:
+  - `Right`, `Undo`, `Right`, `Right`: `/moves` `2`, `/won` `true`. An undo
+    that leaves the player pushed wins in one move and is refused the
+    second (1);
+  - `Right`, `Undo`, `Up`, `Right`, `Down`, `Down`: `/moves` `3`, `/won`
+    `false`. An undo that leaves the box pushed lets both steps down walk
+    free (4), where the restored box is pushed into the bottom row and the
+    next push is refused.
 - **tic-tac-toe.** The prompt states that a mark on a taken cell changes
   nothing; three new `Scene` checks (a taken cell, a draw, a win for O),
   their `Act` steps worked out from the cursor rules (it starts on the

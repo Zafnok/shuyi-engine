@@ -23,9 +23,15 @@
         Scene(steps: [Act("Confirm"), Act("Confirm"), Act("Right")], has: [("/moves", Some("1")), ("/won", Some("false"))]),
         // The push undone.
         Scene(steps: [Act("Confirm"), Act("Confirm"), Act("Right"), Act("Undo")], has: [("/moves", Some("0"))]),
-        // The undo put the box back too: two pushes again to win. A box left
-        // where the push put it would win in one and refuse the second.
+        // The undo put the player and the box back. A player left where the
+        // push put it would push the box home at once and be refused the
+        // second push (1 move): here two are needed.
         Scene(steps: [Act("Confirm"), Act("Confirm"), Act("Right"), Act("Undo"), Act("Right"), Act("Right")], has: [("/moves", Some("2")), ("/won", Some("true"))]),
+        // The box back in the room's middle column: over it and down pushes
+        // it to the bottom row, and the next push, into the wall, is refused
+        // (3 moves). A box left where the push put it would let both steps
+        // down walk free (4).
+        Scene(steps: [Act("Confirm"), Act("Confirm"), Act("Right"), Act("Undo"), Act("Up"), Act("Right"), Act("Down"), Act("Down")], has: [("/moves", Some("3")), ("/won", Some("false"))]),
         // A step up, then one into the wall, which isn't counted.
         Scene(steps: [Act("Confirm"), Act("Confirm"), Act("Up"), Act("Up")], has: [("/moves", Some("1"))]),
         // Two pushes put the box on the target.
