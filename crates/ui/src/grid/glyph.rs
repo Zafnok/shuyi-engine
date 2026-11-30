@@ -275,7 +275,7 @@ pub(crate) mod tests {
     use crate::frame::glyph_buffer::{Layer, Overlay};
     use crate::grid::layout::px_rect;
     use crate::grid::scene::{CursorStyle, CursorView, RangeName, ThreatView};
-    use crate::grid::skin::{NoUnits, TerrainGlyphs, TerrainLooks};
+    use crate::grid::skin::{NoUnits, TerrainGlyphs, TerrainLooks, Terrains};
     use crate::grid::testing::{any_area, any_scene};
     use crate::prelude::*;
     use crate::toy::grid::{GLYPH, GRASS, Kit, Letters, Piece, SAND, WATER};
@@ -701,6 +701,21 @@ pub(crate) mod tests {
         let looks = Looks::new(&kit.palette, &TABLES, &kit.lights);
         GLYPH.paint(&looks, scene, area, &Letters, &mut buf);
         buf
+    }
+
+    #[test]
+    fn the_two_tables_name_each_terrain_as_the_hand_written_terrains_do() {
+        let hand_written: &dyn Terrains = &crate::toy::grid::Terrain;
+        for id in (0..6).map(TerrainId) {
+            assert_eq!(TABLES.name(id), hand_written.name(id), "{id:?}");
+            assert_eq!(TABLES.glyphs(id), hand_written.glyphs(id), "{id:?}");
+        }
+        assert_eq!(TABLES.name(WATER), Some("water"));
+        // The scene's text names each tile by its terrain's name.
+        let mut scene = MapScene::<Piece>::new(p(0, 0), (2, 1));
+        scene.tiles[0].terrain = Some(GRASS);
+        scene.tiles[1].terrain = Some(SAND);
+        assert_eq!(scene.to_text(&TABLES), scene.to_text(hand_written));
     }
 
     #[test]
