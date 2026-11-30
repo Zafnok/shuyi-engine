@@ -189,6 +189,7 @@ one's status to `Superseded by ADR-NNNN`. Use the `write-adr` skill.
 | [0174](0174-coderabbit-reviews-every-pr-as-advice.md) | CodeRabbit reviews every PR, quietly, and its comments are advice: no summary in the body, no replies of its own, no gate | Accepted |
 | [0175](0175-the-level-solver-compares-a-key-and-a-stopped-search-is-a-warning.md) | The level solver compares a key a game gives (`SearchKey`, `solve_keyed`), and a search stopped at its limit is a warning in `check` (`ContentError::as_warning`, `CheckOutput::warnings`) | Accepted |
 | [0176](0176-engine-boxes-ask-the-game-for-their-look-and-a-half-step-frame-is-laid-out-in-screen-pixels.md) | Engine boxes ask the game for their look by kind (`GameData::panel_look`, `PanelKind`), and a half-step frame (`NineSlice::half_step`, 1.5x) is laid out in screen pixels by each backend | Accepted; extends ADR-0163, amends its §5 |
+| [0177](0177-code-reload-a-rebuild-that-replays-the-session-to-the-same-moment.md) | Code reload is a rebuild that replays the session to the same moment, playing on past the first difference; scripts reload as files; no hot patching | Accepted |
 | [0178](0178-text-off-the-cell-grid-proportional-fonts-and-text-runs.md) | Text off the cell grid: proportional fonts as a kind of their own (`font::ProportionalFont`), BMFont read directly, TTF and OTF baked by the tools, and text runs of shaped glyphs | Accepted; extends ADR-0003 §5, ADR-0004 §2 and ADR-0007 §3 |
 
 Template: [`0000-template.md`](0000-template.md).
