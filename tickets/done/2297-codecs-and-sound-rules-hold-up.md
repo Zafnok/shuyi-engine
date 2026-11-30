@@ -5,10 +5,10 @@ type: infra
 milestone: After MVP
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
-status: todo
+status: done
 blocked_by: []
 nick_input: none
-completed:
+completed: 2026-11-29
 ---
 
 # 2297 — The codecs and the sound rules hold up
@@ -250,29 +250,33 @@ None.
 
 ## Acceptance criteria
 
-- [ ] The ignored JPEG XL test traps (or panics) on wasm32 with today's
+- [x] The ignored JPEG XL test traps (or panics) on wasm32 with today's
       `jxl-frame` 0.13.3, run by hand once with `--ignored`, and the PR
       says so; it is skipped in a normal run.
-- [ ] The `dependency-upkeep` skill's step 2 names the `jxl` group, the
+- [x] The `dependency-upkeep` skill's step 2 names the `jxl` group, the
       test and what to remove; `pwsh -File scripts/sync-agent-skills.ps1
       -Check` passes.
-- [ ] `docs/formats.md` and the skill pack say which pictures must be
+- [x] `docs/formats.md` and the skill pack say which pictures must be
       lossless, and the new ADR refines ADR-0007 §5.
-- [ ] Two runs of `cargo test -p shuyi-assets --lib builtin_tests`
+- [x] Two runs of `cargo test -p shuyi-assets --lib builtin_tests`
       draw the same cases (checked by hand once: a test that panics on a
       case it draws fails on the same case twice; then removed).
-- [ ] On Windows, `assert_lf` fails `PlayerKeys::to_ron` without its
+- [x] ~~On Windows, `assert_lf` fails `PlayerKeys::to_ron` without its
       `.new_line("\n")` (checked once by hand, or seen on the
-      `windows-latest` test job before the fix), and passes with it.
-- [ ] Each of the eleven writers has a test through `assert_lf`.
-- [ ] A ledger written with CRLF still checks (if its signature covers
+      `windows-latest` test job before the fix), and passes with it.~~
+      (not done: 3575 pinned every RON writer to LF and clippy refuses
+      the others; see the notes)
+- [x] ~~Each of the eleven writers has a test through `assert_lf`.~~
+      (not done: 3575's guard covers the class at compile time; see the
+      notes)
+- [x] A ledger written with CRLF still checks (if its signature covers
       its bytes).
-- [ ] `unmeasured_counted` lists a counted cue's unmeasured file, not an
+- [x] `unmeasured_counted` lists a counted cue's unmeasured file, not an
       uncounted cue's, and not a measured one.
-- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
-- [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
-- [ ] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).
-- [ ] The `run-gates` skill's fast gates pass, and the touched crates' clippy and tests; CI runs the rest.
+- [x] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [x] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
+- [x] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).
+- [x] The `run-gates` skill's fast gates pass, and the touched crates' clippy and tests; CI runs the rest.
 
 ## Tests required
 
@@ -285,6 +289,63 @@ None.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done,
-deviations, notes for Nick, and always a `Follow-ups:` line naming the
-tickets it leaves or saying `Follow-ups: none`.)*
+- **(b)** The `proptest!` block of `format/builtin_tests.rs` runs on
+  `RngSeed::Fixed(2297)`, with a comment pointing at the fuzz job
+  (ADR-0172) and `crates/assets/tests/fuzz-regressions/formats/`. The 256
+  cases a test stay. The block passed on the seed natively (Windows, GNU)
+  and on wasm32 (`wasm32-wasip1` under wasmtime), 39 tests each. Checked
+  by hand that two runs draw the same cases: a temporary test in the
+  block that printed each case and failed on one drew the identical 202
+  cases in two runs; then removed. ADR-0172's §1 now says the property
+  tests run on a fixed seed.
+- **(a)** `jxl_oxide_alone_refuses_sections_past_4_gib` (`format/codec_tests.rs`,
+  `#[ignore]` with its reason) hands `jpeg_xl_past_4_gib` to `jxl-oxide`
+  with no walk. Run with `--ignored`: it passes natively, and on wasm32
+  with `jxl-frame` 0.13.3 it traps (`wasm trap: unreachable`, in
+  `jxl_frame::data::toc::Toc::parse`, from `try_init`). The
+  `dependency-upkeep` skill's step 2 has a `jxl` group bullet beside the
+  `backend` one: the command, and what to remove when it passes; loaders
+  synced. The decoders' comment in `crates/assets/Cargo.toml` says the
+  "no SIMD" is zune-jpeg's, and that `jxl-render` picks AVX2 with FMA,
+  SSE4.1 or NEON as it runs. **Lossless where pixels must be exact** is
+  in `docs/formats.md`'s *The same pixels everywhere* and in
+  `shuyi-import-art`'s picture row (which now names the feature-gated
+  formats), and is ADR-0176, which refines ADR-0007 §5 (ADR-0007's
+  status line and its index row say so).
+- **(c) Deviation: done by 3575 before this ticket ran.** 3575 (merged
+  after this ticket was written) put every RON writer of the workspace,
+  the four CRLF ones included, on `shuyi_assets::ron::pretty_config()`
+  and `shuyi_assets::ron::to_string_pretty`, which pins `\n` whatever the
+  config says, and `clippy.toml`'s `disallowed-methods` refuses `ron`'s
+  own pretty writers and `PrettyConfig::new` everywhere else. The four
+  writers already have LF tests. That guard covers the whole class at
+  compile time, so `shuyi_assets::golden::assert_lf` and the eleven
+  per-writer tests were left out: they would test again what no writer
+  can now bypass, and no crate's `[dev-dependencies]` changed. What was
+  left was the signed ledger: `check` verifies `recipients.ron`'s bytes
+  as they are, so a ledger signed with CRLF lines before 3575 still
+  verifies. `a_ledger_signed_with_crlf_lines_still_reads_and_verifies`
+  says so, and that it is saved back as LF and verifies again. 2218's
+  "either order" clause, which named `assert_lf`, now says what holds.
+- **(d)** `AudioManifest::unmeasured_counted(&self) -> Vec<(&str, &str)>`
+  lists each counted cue's (by `max_copies`, or every cue under
+  `max_voices`) id and file whose length is unknown, in the manifest's
+  order. `measure_sounds`' doc, `Cues`' module doc and `docs/formats.md`
+  say that such a copy is never counted and that a manifest built in
+  code calls `measure_sounds`, then `unmeasured_counted`. `from_source`
+  and its text are unchanged. Tests: with `max_copies`, with
+  `max_voices`, with neither, never measured, and after `measure_sounds`
+  can't measure a file.
+- The game (pinned at `230080db`): `gh search code --repo
+  Zafnok/visions-of-shuyi measure_sounds` finds nothing; `jxl` only its
+  `docs/engine/pins.md`. Nothing in it changes.
+- Gates: `cargo xtask gates --fast`; `cargo clippy -p shuyi-assets -p
+  shuyi-cli -p shuyi-platform --all-targets --all-features -D warnings`;
+  `cargo test -p shuyi-assets -p shuyi-platform`, `cargo test -p
+  shuyi-cli --lib`.
+
+No break: one public method added (`AudioManifest::unmeasured_counted`).
+No behaviour change: the LF writers of the ticket's (c) changed in 3575, which has their `Behaviour:` lines; nothing else a game sees changes.
+Book: none, the book's sound chapter (`saves-and-settings.md`) covers a manifest read from its file, which the check refuses already; a manifest built in code is in `docs/formats.md` and the method's doc.
+Skills: `shuyi-import-art`'s picture row names the feature-gated picture formats and the rule for exact pixels.
+Follow-ups: none

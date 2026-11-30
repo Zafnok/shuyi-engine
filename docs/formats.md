@@ -403,7 +403,13 @@ What each one reads:
   samples it renders to. It is `None` for a file left out of the build or
   not found, a WAV with no `data` chunk or a block align or a rate of 0,
   and an OGG with no last page. A manifest built in code measures its
-  sounds with `AudioManifest::measure_sounds(read)`. The `Sound` kind has
+  sounds with `AudioManifest::measure_sounds(read)`; a file it can't
+  measure stays `None`, and a copy of it is never counted by
+  `max_copies` or `max_voices`. The check refuses such a file in a
+  counted cue; a manifest built in code calls
+  `AudioManifest::unmeasured_counted()` after measuring, which lists each
+  counted cue's id and file whose length is unknown, and refuses those
+  itself (ticket 2297). The `Sound` kind has
   the same `length_ms`. The cue rules end a copy of a sound at its start
   plus its file's length (ticket 2378, above); the lengths are measured,
   never written in the manifest.
@@ -697,7 +703,17 @@ same pixels on every target. `jxl-oxide` renders a lossy JPEG XL in
 floats with SIMD it picks at run time (AVX2 and FMA on x64, NEON on
 ARM64): the fixture's pixels are pinned on x64, ARM64 and wasm32, but
 another lossy picture could round a pixel apart on another machine. A
-lossless JPEG XL is exact everywhere. Each format's row in
+lossless JPEG XL is exact everywhere.
+
+**Lossless where pixels must be exact** (ADR-0176). A picture whose
+pixels a game's rules read (a map painted as a picture, a mask, a
+collision shape), or that a capture or a golden test compares across
+machines, is a lossless JPEG XL, a PNG or a QOI. A lossy JPEG XL is fine
+for what is only looked at: a backdrop, a portrait, a photo. The
+fixture proves the decoder on the fixture, not on every picture, for a
+decoder that picks its SIMD as it runs.
+
+Each format's row in
 `tests/golden/formats.ron` pins what it decodes from its fixture
 (`crates/assets/tests/fixtures/formats/`, our own files, CC0): the
 pixels of the lossy JPEG, WebP and JPEG XL, and of the QOI; the header

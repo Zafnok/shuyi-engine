@@ -311,6 +311,31 @@ fn a_jpeg_xl_whose_sections_add_past_4_gib_is_refused_on_every_target() {
     assert_eq!(shown(read), refused);
 }
 
+/// `jxl-oxide` alone, with no walk of [`JpegXl`]'s first, on
+/// [`jpeg_xl_past_4_gib`]: it must return an error, not panic. It passes
+/// natively today, where a `usize` holds the sum; on wasm32 `jxl-frame`
+/// 0.13.3 overflows. When a release of `jxl-frame` passes it on wasm32,
+/// the walk goes (the `dependency-upkeep` skill, the `jxl` group).
+#[test]
+#[ignore = "traps wasm32 until jxl-frame adds a frame's section sizes with a check (ticket 2285); run it there with --ignored after jxl-frame moves"]
+fn jxl_oxide_alone_refuses_sections_past_4_gib() {
+    let bytes = jpeg_xl_past_4_gib();
+    let read = std::panic::catch_unwind(|| {
+        let mut image = jxl_oxide::JxlImage::builder().build_uninit();
+        image.feed_bytes(&bytes).map_err(|e| e.to_string())?;
+        match image.try_init().map_err(|e| e.to_string())? {
+            jxl_oxide::InitializeResult::Initialized(image) => {
+                image.render_frame(0).map(|_| ()).map_err(|e| e.to_string())
+            }
+            jxl_oxide::InitializeResult::NeedMoreData(_) => Err("cut short".to_owned()),
+        }
+    });
+    assert!(
+        matches!(read, Ok(Err(_))),
+        "jxl-oxide alone must refuse the file with an error, not read it or panic"
+    );
+}
+
 #[test]
 fn flac_reads_a_sounds_header_and_a_tracks_length() {
     let sound = Sound::stereo(44_100).with_length_ms(Some(50));
