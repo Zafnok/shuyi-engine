@@ -14,8 +14,9 @@
 //!
 //! A catch-up holds the whole round so far, so the room bounds them per
 //! peer: at most one per [`HASH_EVERY`] steps (a resync sooner waits),
-//! and at most [`CATCH_UPS`] a round past the join's. The next resync in
-//! that round lets the peer go: the room can't tell a client whose sim
+//! and at most [`CATCH_UPS`] resyncs answered a round past the join's,
+//! each counted in the round it arrives in. The next resync in that round
+//! lets the peer go: the room can't tell a client whose sim
 //! isn't deterministic from one that asks to cost the server, and treats
 //! both alike. A client bounds its own queue at [`FAR_BEHIND`] steps and
 //! resyncs past it, and tells its game at its [`CATCH_UPS`]-th resync of
@@ -66,10 +67,13 @@ pub use host::{Outbox, Room, RoomStats};
 /// at most one catch-up per this many steps of its own.
 pub const HASH_EVERY: u32 = 15;
 
-/// The catch-ups a room sends a peer in a round past the one its join
-/// gets: at the next [`ClientMsg::Resync`](wire::ClientMsg::Resync) in
-/// the same round, the room lets the peer go. A client tells its game at
-/// the last one ([`Advance::Desynced`]).
+/// The resyncs ([`ClientMsg::Resync`](wire::ClientMsg::Resync)) a room
+/// answers a peer in a round with a catch-up, past the one its join
+/// gets: at the next in the same round, the room lets the peer go. A
+/// resync counts in the round it arrives in, even when its catch-up
+/// waits into the next round, so a peer may get one more catch-up in a
+/// round than this, never more than one per [`HASH_EVERY`] steps. A
+/// client tells its game at the last one ([`Advance::Desynced`]).
 pub const CATCH_UPS: u32 = 4;
 
 /// The most steps a [`RoomClient`] keeps waiting: past them it drops its
