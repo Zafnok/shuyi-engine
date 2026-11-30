@@ -282,11 +282,10 @@ None.
   over its border cells only, while its text and title stay glyph
   cells; nine-slice and tiled pictures are plain sprites made by
   helpers, not a new kind of item. ADR-0003's status line and its row
-  in `docs/adr/README.md` say "extended by ADR-NNNN". **Either order
-  with 2224:** if 2224's ADR (text and UI off the cell grid) is
-  accepted first, this ADR cites it and records only the helpers and
-  the panel's frame; if not, this one comes first and 2224's builds on
-  it.
+  in `docs/adr/README.md` say "extended by ADR-NNNN". **From 2224 (done):**
+  ADR-0178 (text and UI off the cell grid) replaced what ADR-0163 left
+  of ADR-0003 §5's last line: this ADR cites both, and records only the
+  helpers and the panel's frame.
 - **Docs:** module docs for `frame::slice` with a doc test of each
   helper; `GameData::nine_slice`'s doc names the two names; and,
   **from 2802 (done)**, a short section on nine-slice and tiled
@@ -325,10 +324,9 @@ None.
   the visual novel's boxes (2722);
 - frames in the templates and the examples.
 
-**Either order with 3260:** if 3260 is done, paint through
-`GlyphBuffer::panel`, `bar_label`, `Rect::centred_in` and `window_for`
-rather than at each screen's own copy. If not, change the sites as
-planned, and 3260 moves them onto the helpers.
+**From 3260 (done):** paint through `GlyphBuffer::panel`,
+`GlyphBuffer::bar_label`, `Rect::centered_in` and
+`widgets::list::window_for` rather than at each screen's own copy.
 
 ## Implementation steps
 

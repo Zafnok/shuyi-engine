@@ -1,7 +1,8 @@
 //! The snake's rules, pure and deterministic over the engine's [`TickSim`]
 //! (ADR-0148): a board of floor and walls, a snake that moves one tile each
-//! time its [`Every`] fires, and food on a free tile drawn from the seeded
-//! RNG kept in the state. A direction pressed in a step's [`TickInput`]
+//! time its [`Every`] fires, and food: the first on the tile right ahead of
+//! the head, each later one on a free tile drawn from the seeded RNG kept in
+//! the state. A direction pressed in a step's [`TickInput`]
 //! turns it at its next move; up to two turns wait, so two quick presses
 //! both count, and a turn back into its neck is ignored. Eating grows it by
 //! one at its next move and scores a point, and every few points it moves
@@ -13,7 +14,8 @@
 use serde::{Deserialize, Serialize};
 use shuyi::assets::format::AssetKind;
 use shuyi::core::prelude::{
-    ActionId, Dir, Every, Grid, Pos, RandomSource, SimRng, TerrainId, TickInput, TickSim,
+    ActionId, Dir, Every, Grid, Pos, RandomSource, SimRng, TerrainId, TerrainNames, TickInput,
+    TickSim,
 };
 use shuyi::prelude::UiAction;
 use shuyi::prelude::grid::{GridMap, MapFeature, MapFormat, grid_map};
@@ -25,18 +27,12 @@ pub const FLOOR: TerrainId = TerrainId(0);
 pub const WALL: TerrainId = TerrainId(1);
 
 /// Each terrain's id in a `.map` legend, by [`TerrainId`].
-pub const TERRAIN_NAMES: [&str; 2] = ["floor", "wall"];
+pub const TERRAIN_NAMES: TerrainNames = TerrainNames::new(&["floor", "wall"]);
 
 /// The widest board: a glyph tile is two cells across, on a console of 50.
 pub const MAX_WIDTH: u16 = 25;
 /// The tallest board: the console's 15 rows, less the score line.
 pub const MAX_HEIGHT: u16 = 14;
-
-/// The terrain a legend's id names.
-pub fn terrain_named(name: &str) -> Option<TerrainId> {
-    let index = TERRAIN_NAMES.iter().position(|&n| n == name)?;
-    u16::try_from(index).ok().map(TerrainId)
-}
 
 /// What a `.map` tile may hold besides its terrain.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -148,7 +144,8 @@ pub struct Snake {
 impl Snake {
     /// The run of `board` with `tuning`, its luck seeded with `seed`: the
     /// snake on the `Start` tile heading right, its body to the left, and
-    /// the first food. Fails unless the board fits [`MAX_WIDTH`] ×
+    /// the first food on the tile right ahead of its head (drawn like the
+    /// later food when that tile is a wall). Fails unless the board fits [`MAX_WIDTH`] ×
     /// [`MAX_HEIGHT`] and has one `Start`, with floor under the whole
     /// snake.
     pub fn new(board: &Board, tuning: Tuning, seed: u64) -> Result<Self, String> {
@@ -191,7 +188,7 @@ impl Snake {
             rng: SimRng::new(seed),
             outcome: None,
         };
-        snake.food = place_food(&snake.board, &snake.body, &mut snake.rng);
+        snake.food = first_food(&snake.board, &snake.body, &mut snake.rng);
         Ok(snake)
     }
 
@@ -326,6 +323,17 @@ impl Snake {
             self.mover = Every::new(period - 1);
         }
         self.food = place_food(&self.board, &self.body, &mut self.rng);
+    }
+}
+
+/// A run's first food: the tile right ahead of the head of `body` (heading
+/// right) when it is free floor, so the first move eats it; otherwise one
+/// drawn by [`place_food`].
+fn first_food(board: &Grid<TerrainId>, body: &[Pos], rng: &mut impl RandomSource) -> Option<Pos> {
+    let ahead = body.first().map(|head| head.step(Dir::Right));
+    match ahead {
+        Some(p) if board.get(p) == Some(&FLOOR) && !body.contains(&p) => Some(p),
+        _ => place_food(board, body, rng),
     }
 }
 

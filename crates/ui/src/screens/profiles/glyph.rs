@@ -18,6 +18,7 @@ use super::RowKind;
 use super::view::{ActionsView, ProfilesView, RowView};
 use crate::ctx::{Ctx, GameData};
 use crate::frame::color::EngineColor;
+use crate::frame::draw::PanelLook;
 use crate::frame::glyph_buffer::{BoxStyle, Cell, GlyphBuffer, Rect};
 use crate::frame::hit::{Hit, WidgetKey};
 use crate::prelude::*;
@@ -47,28 +48,30 @@ fn panel(rows: usize, buf: &GlyphBuffer) -> Rect {
 }
 
 /// A rect `w` wide (no wider than `buf`) and `h` tall in the middle of
-/// `buf`.
+/// `buf`, its top no higher than the buffer's.
 fn middle(buf: &GlyphBuffer, w: i32, h: i32) -> Rect {
-    let w = w.min(i32::from(buf.width()));
-    Rect::new(
-        (i32::from(buf.width()) - w) / 2,
-        ((i32::from(buf.height()) - h) / 2).max(0),
-        w,
-        h,
-    )
+    let rect = Rect::centered_in(buf.bounds(), w.min(i32::from(buf.width())), h);
+    Rect::new(rect.x, rect.y.max(0), rect.w, rect.h)
+}
+
+/// The look of the profiles' panel, in `style` with its border in
+/// `border`.
+fn look<G: GameData>(ctx: &Ctx<G>, style: BoxStyle, border: EngineColor) -> PanelLook {
+    let c = |e| ctx.palette.engine(e);
+    PanelLook::new(style, c(EngineColor::Text), c(EngineColor::Panel))
+        .with_border(c(border))
+        .with_title(c(EngineColor::Highlight))
 }
 
 /// Paints `view` over the whole of `buf`.
 pub fn paint<G: GameData>(ctx: &Ctx<G>, view: &ProfilesView, buf: &mut GlyphBuffer) {
     let c = |e| ctx.palette.engine(e);
-    let (black, bg) = (c(EngineColor::Background), c(EngineColor::Panel));
+    let black = c(EngineColor::Background);
     let (text, dim) = (c(EngineColor::Text), c(EngineColor::TextDim));
     let panel = panel(view.rows.len(), buf);
     buf.fill_rect(buf.bounds(), Cell::new(' ', text, black));
-    buf.fill_rect(panel, Cell::new(' ', text, bg));
-    buf.draw_box(panel, BoxStyle::Single, c(EngineColor::Border), bg);
-    let title = format!(" {} ", view.title);
-    buf.print(panel.x + 2, panel.y, &title, c(EngineColor::Highlight), bg);
+    let look = look(ctx, BoxStyle::Single, EngineColor::Border);
+    buf.panel(panel, &look, Some(&view.title));
 
     let mut y = panel.y + 2;
     for (i, row) in (0..).zip(&view.rows) {
@@ -129,8 +132,7 @@ fn paint_row<G: GameData>(
     };
     let label_x = x + LABEL_DX;
     if row.focused {
-        let bar = c(EngineColor::Focus);
-        buf.print(label_x - 1, y, &format!(" {} ", row.label), bg, bar);
+        buf.bar_label(label_x - 1, y, &row.label, bg, c(EngineColor::Focus));
     } else {
         buf.print(label_x, y, &row.label, fg, bg);
     }
@@ -152,17 +154,14 @@ fn paint_actions<G: GameData>(ctx: &Ctx<G>, buf: &mut GlyphBuffer, actions: &Act
     let w = widest.unwrap_or(0).max(buf.text_cells(&actions.title) + 2) + 6;
     let h = i32::try_from(items.len()).unwrap_or(0) + 4;
     let rect = middle(buf, w, h);
-    buf.fill_rect(rect, Cell::new(' ', text, bg));
-    buf.draw_box(rect, BoxStyle::Double, c(EngineColor::Focus), bg);
+    let look = look(ctx, BoxStyle::Double, EngineColor::Focus);
+    buf.panel(rect, &look, Some(&actions.title));
     let widget = actions.menu.widget;
     buf.hit_cells(rect, widget, Hit::AREA);
-    let title = format!(" {} ", actions.title);
-    buf.print(rect.x + 2, rect.y, &title, c(EngineColor::Highlight), bg);
     for (i, ((item, label), y)) in (0..).zip(items.iter().zip(&labels).zip(rect.y + 2..)) {
         buf.hit_cells(Rect::new(rect.x + 1, y, rect.w - 2, 1), widget, i);
         if item.focused {
-            let bar = c(EngineColor::Focus);
-            buf.print(rect.x + 2, y, &format!(" {label} "), bg, bar);
+            buf.bar_label(rect.x + 2, y, label, bg, c(EngineColor::Focus));
         } else {
             buf.print(rect.x + 3, y, label, text, bg);
         }

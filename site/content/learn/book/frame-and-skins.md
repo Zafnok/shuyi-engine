@@ -79,6 +79,14 @@ picture behind the title. The frame may reach a few pixels past the panel
 text stays on its cells and the frame moves out. `buf.nine_slice` lays the same
 slices over any rectangle of pixels.
 
+The engine's own screens use three more helpers, and a game's skin can use them too.
+`Rect::centered_in(outer, w, h)` places a box `w` by `h` in the middle of another, for
+example a question in the middle of `buf.bounds()`. `buf.bar_label(x, y, label, fg, bar)`
+prints the focused row of a list as a bar, with a space on each side of the label.
+`widgets::list::window_for(heights, focus, room, scroll, 0)` gives the rows a box can
+show with the focused one in view. A painter can call it without keeping a
+`ListCursor`.
+
 {% newcomer(to="programming", topic="a hex color") %}
 A color like `#7ad07a` is three pairs of digits in base 16, for how much red, green and
 blue it has, from `00` to `ff`.

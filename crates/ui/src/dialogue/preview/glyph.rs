@@ -75,7 +75,7 @@ fn paint_tabs<G: GameData>(ctx: &Ctx<G>, view: &PreviewView, buf: &mut GlyphBuff
         } else {
             (text, bg)
         };
-        x += i32::from(buf.print(x, 0, &format!(" {name} "), fg, under)) + 1;
+        x += i32::from(buf.bar_label(x, 0, name, fg, under)) + 1;
     }
     if let Some(playing) = &view.playing {
         let at = format!("{} · {}", playing.file, playing.scene);

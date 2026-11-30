@@ -48,6 +48,16 @@ Rules:
 - Nothing legal is advice. Say when a lawyer's look is worth it.
 - If he answers vaguely, take the recommendation, say exactly what you're
   recording, and let him veto.
+- **An outcome behind a parked chain: cutting the dependency comes
+  first.** When Nick wants an outcome that waits on parked tickets, the
+  first option is cutting the dependency: the outcome without the chain,
+  and what it loses. The second is unparking the chain, with its size:
+  the chain's tickets by id and their estimated lines, added up. Never
+  "costs nothing". Why: Nick unparked 2602, the hosted preview
+  (2026-11-23), to reach the removal of the research scripts (2093, after
+  3083, after 2602), told building it cost nothing. About 4,200 lines
+  later 2093 was cut loose from 3083 (2026-11-25), and the server has no
+  consumer.
 
 ## Recording the answer
 

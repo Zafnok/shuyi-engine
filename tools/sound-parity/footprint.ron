@@ -647,6 +647,14 @@ pub(crate) mod device {
             from: "## The engine's own `sound.js`",
             to: "## Building and running",
         ),
+        // Ticket 3346: `sound.js`'s row in the register of miniquad's plugins,
+        // which `check-pins` fails once the file is gone.
+        Replace(
+            file: "crates/app/WORKAROUNDS.md",
+            find: r##"| `crates/cli/web/sound.js` | `crates/sound-out/src/sys.rs` | no |
+"##,
+            with: "",
+        ),
         Replace(
             file: "crates/app/src/audio.rs",
             find: "    pub struct Macroquad {",

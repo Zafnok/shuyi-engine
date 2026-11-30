@@ -110,13 +110,15 @@ fn eat_first_food(h: &mut Harness<Data>) {
 }
 
 /// Seed 1 played from the title through actions only: Confirm, the snake
-/// steered to its first food and eaten ([`eat_first_food`]), then left to
-/// run into a wall. The Harness at the end of the run, and its record.
+/// steered to its first food and eaten ([`eat_first_food`]: right ahead,
+/// so no turn), then turned down and left to run into a wall. The Harness
+/// at the end of the run, and its record.
 fn playthrough() -> (Harness<Data>, TickRecord) {
     let mut h = at_title(1);
     h.act(UiAction::Confirm);
     assert_eq!(h.screens(), ["title", "stage"]);
     eat_first_food(&mut h);
+    h.act(UiAction::Down);
     for _ in 0..2_000 {
         if h.top_screen() == "over" {
             break;

@@ -38,7 +38,7 @@ None.
 
 **In:**
 - `StyledRun`: a list of spans, each with a font id (so bold and italic
-  are fonts a game bakes, as 2224 bakes weights), a colour role,
+  are fonts a game bakes, as 3804 bakes weights), a colour role,
   underline and strikethrough, an optional background rectangle, and an
   optional `HitId`.
 - **Inline pictures:** a span that is a sprite, measured as a box with

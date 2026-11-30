@@ -66,8 +66,27 @@ then stop.
    `[sonar #312] Drop redundant 'static lifetimes`.
 
 8. **PR:** title `[sonar #<n>] <issue title>`, body listing each acceptance
-   criterion with what proves it, `Closes #<n>` (and the parent too, if this
-   was its last open part), and any finding that no longer reproduced. No
+   criterion with what proves it, `Closes #<n>` always, and any finding
+   that no longer reproduced. For a **part**, add `Closes #<parent>` only
+   when the parent's sub-issues all show closed but this one, read just
+   before the merge (a triage run may link a new part meanwhile):
+
+   ```bash
+   gh api --paginate repos/Zafnok/shuyi-engine/issues/<parent>/sub_issues \
+     --jq '.[] | "\(.number) \(.state)"'
+   ```
+
+   And only while the parent is still split: its body has a `## Parts`
+   table. A parent whose rule `policy.jsonc` now keeps whole (`"split":
+   false`) is that rule's one issue, holding findings outside this part,
+   so this PR leaves it open, whatever its sub-issues show.
+
+   A parent is never closed while a part is open. If a triage run links
+   a new part after the merge, it reads only open issues, so it files the
+   parent again as a new issue and moves the open parts under it. Why:
+   #656 had no
+   `Closes #648`, so #648 stayed open though fixed, and the parent #124
+   was closed while two parts were open (ticket 3554). No
    bare `@word` anywhere (`AGENTS.md` rule 11). A Sonar PR never breaks
    the public API: CI's `api` job fails one that does (ADR-0038 §5).
    Revert that part and write a ticket for it (`write-ticket`). Then

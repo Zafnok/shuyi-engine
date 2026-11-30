@@ -36,8 +36,10 @@ use crate::frame::draw::PanelLook;
 use crate::frame::glyph_buffer::{BoxStyle, Cell, GlyphBuffer, Rect};
 use crate::frame::hit::{Hit, WidgetKey, grid_item};
 use crate::prelude::*;
-use crate::screens::{cut, print_centered, print_centered_styled};
+use crate::screens::{cut, paint_scroll_marks, print_centered, print_centered_styled};
 use crate::widgets::ask;
+use crate::widgets::list::{Scroll, window_for};
+use core::ops::Range;
 use shuyi_assets::font::CellWidths;
 use shuyi_assets::lang::text_width;
 
@@ -231,56 +233,45 @@ fn place<A>(view: &KeyBindingsView<A>) -> Rows {
     }
 }
 
-/// How far the rows are moved up so the focused one shows, and whether
-/// rows are hidden above or below the panel.
-#[derive(Debug, PartialEq, Eq)]
-struct Scroll {
-    /// Rows the list is moved up by.
-    by: i32,
-    /// Whether rows are hidden above the first one shown.
-    above: bool,
-    /// Whether rows are hidden below the last one shown.
-    below: bool,
-}
-
 /// The first console row the list may use: under the columns' headings.
 const FIRST_ROW: i32 = COLUMNS_Y + 1;
 
-/// The scroll of `placed` (`view`'s rows) on a panel whose last inner row
-/// is `last`: none while Restore defaults fits; else just enough that the
-/// focused action (or Restore defaults) is on row `last` or above.
-fn scroll<A: Copy + PartialEq>(view: &KeyBindingsView<A>, placed: &Rows, last: i32) -> Scroll {
-    let end = placed.restore;
-    if end <= last {
-        return Scroll {
-            by: 0,
-            above: false,
-            below: false,
-        };
-    }
+/// How many console rows `placed` takes, from [`FIRST_ROW`] to Restore
+/// defaults, the blank ones between the groups too.
+fn lines(placed: &Rows) -> usize {
+    to_usize(placed.restore - FIRST_ROW + 1)
+}
+
+/// The rows of `placed` (`view`'s rows, one a console row, counted from
+/// [`FIRST_ROW`]) shown on a panel whose last inner row is `last`: all of
+/// them while Restore defaults fits; else moved up just enough that the
+/// focused action (or Restore defaults) is on row `last` or above
+/// ([`window_for`], keeping no window).
+fn window<A: Copy + PartialEq>(
+    view: &KeyBindingsView<A>,
+    placed: &Rows,
+    last: i32,
+) -> Range<usize> {
     let focused = view
         .rows()
         .zip(&placed.actions)
         .find_map(|(row, &y)| row.focused().then_some(y))
-        .or_else(|| view.restore.focused.then_some(end));
-    // The focus is never below Restore defaults, so this never scrolls
-    // past it.
-    let by = focused.map_or(0, |y| y - last).max(0);
-    Scroll {
-        by,
-        above: by > 0,
-        below: end - by > last,
-    }
+        .or_else(|| view.restore.focused.then_some(placed.restore));
+    let focus = focused.map_or(0, |y| to_usize(y - FIRST_ROW));
+    let room = to_usize(last - FIRST_ROW + 1);
+    let heights = vec![1; lines(placed)];
+    window_for(&heights, focus, room, Scroll::KeepInView, 0)
 }
 
-/// `placed` moved up by `scroll`, its rows outside `FIRST_ROW..=last`
-/// marked with `None`.
+/// `placed` moved up by `window`'s first row, its rows outside
+/// `FIRST_ROW..=last` marked with `None`.
 fn shown(
     placed: &Rows,
-    scroll: &Scroll,
+    window: &Range<usize>,
     last: i32,
 ) -> (Vec<Option<i32>>, Vec<Option<i32>>, Option<i32>) {
-    let on = |y: i32| Some(y - scroll.by).filter(|y| (FIRST_ROW..=last).contains(y));
+    let by = to_i32(window.start);
+    let on = |y: i32| Some(y - by).filter(|y| (FIRST_ROW..=last).contains(y));
     (
         placed.headings.iter().map(|&y| on(y)).collect(),
         placed.actions.iter().map(|&y| on(y)).collect(),
@@ -312,8 +303,8 @@ pub fn paint<G: GameData>(ctx: &Ctx<G>, view: &KeyBindingsView<G::Action>, buf: 
     }
     let placed = place(view);
     let last = at.panel.y + at.panel.h - 2;
-    let scrolled = scroll(view, &placed, last);
-    let (headings, actions, restore) = shown(&placed, &scrolled, last);
+    let window = window(view, &placed, last);
+    let (headings, actions, restore) = shown(&placed, &window, last);
     let mut rows = view.rows().zip(&actions).enumerate();
     for (group, heading_y) in view.groups.iter().zip(&headings) {
         if let Some(y) = *heading_y {
@@ -336,21 +327,16 @@ pub fn paint<G: GameData>(ctx: &Ctx<G>, view: &KeyBindingsView<G::Action>, buf: 
     }
     match restore {
         Some(y) if view.restore.focused => {
-            let label = format!(" {} ", view.restore.label);
-            buf.print(at.label_x - 1, y, &label, bg, bar);
+            buf.bar_label(at.label_x - 1, y, &view.restore.label, bg, bar);
         }
         Some(y) => {
             buf.print(at.label_x, y, &view.restore.label, text, bg);
         }
         None => {}
     }
-    let border = c(EngineColor::Border);
-    if scrolled.above {
-        buf.print(at.right(), FIRST_ROW, "▲", border, bg);
-    }
-    if scrolled.below {
-        buf.print(at.right(), last, "▼", border, bg);
-    }
+    let colors = (c(EngineColor::Border), bg);
+    let rows = (FIRST_ROW, last);
+    paint_scroll_marks(buf, at.right(), rows, &window, lines(&placed), colors);
 
     if let Some(message) = &view.message {
         let row = at.message_row();
@@ -400,7 +386,7 @@ fn paint_switch<G: GameData>(
         if side != switch.shown {
             buf.print(x, SWITCH_Y, name, c(EngineColor::TextDim), bg);
         } else if switch.focused {
-            buf.print(x - 1, SWITCH_Y, &format!(" {name} "), bg, bar);
+            buf.bar_label(x - 1, SWITCH_Y, name, bg, bar);
         } else {
             buf.print(x, SWITCH_Y, name, c(EngineColor::Highlight), bg);
         }

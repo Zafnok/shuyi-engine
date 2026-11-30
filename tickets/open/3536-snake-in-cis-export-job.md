@@ -57,10 +57,8 @@ None.
 - **The job**: the `export` matrix gains a `game` dimension
   (`hello-grid`, `snake`), each leg exporting and checking its game.
   Say in the PR how many legs that adds per pull request.
-- **Either order with 2788:** if 2788 is done (`examples/trails`), add
-  `trails` to the matrix beside snake, with its own `packed` feature and
-  `disclosure` part; if not, nothing to do here (2788 then adds trails
-  beside snake).
+- **Trails** (2788, done: `examples/trails`): add `trails` to the matrix
+  beside snake, with its own `packed` feature and `disclosure` part.
 - **Either order with 3605:** if 3605 is done (`examples/delve`), add
   `delve` to the matrix beside snake the same way; if not, nothing to do
   here (3605 then adds delve beside snake).

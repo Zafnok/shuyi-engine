@@ -8,7 +8,8 @@
 use super::{TextView, WaitView};
 use crate::ctx::{Ctx, GameData};
 use crate::frame::color::{EngineColor, Palette};
-use crate::frame::glyph_buffer::{BoxStyle, Cell, GlyphBuffer, Rect};
+use crate::frame::draw::PanelLook;
+use crate::frame::glyph_buffer::{BoxStyle, GlyphBuffer, Rect};
 use crate::prelude::*;
 use crate::text::StyledText;
 use crate::widgets::menu::MenuView;
@@ -146,8 +147,10 @@ pub fn paint<G: GameData>(
 fn paint_frame(palette: &Palette, buf: &mut GlyphBuffer, speaker: Option<&str>, frame: Rect) {
     let c = |e| palette.engine(e);
     let bg = c(EngineColor::Panel);
-    buf.fill_rect(frame, Cell::new(' ', c(EngineColor::Text), bg));
-    buf.draw_box(frame, BoxStyle::Single, c(EngineColor::Border), bg);
+    let look = PanelLook::new(BoxStyle::Single, c(EngineColor::Text), bg)
+        .with_border(c(EngineColor::Border));
+    // The name sits a cell further in than a panel's title.
+    buf.panel(frame, &look, None);
     if let Some(speaker) = speaker {
         let name = format!(" {speaker} ");
         let fg = c(EngineColor::Highlight);

@@ -1,6 +1,6 @@
 ---
 id: "3455"
-title: "The change feed: every push to main publishes what a game sees change, its signatures before and after, its Breaking and Behaviour lines and its migration blocks, as JSON, Markdown and Atom on the site, found by commit"
+title: "The change feed: every push to main publishes what a game sees change, its signatures before and after, its Breaking and Behaviour lines and its migration blocks, as JSON and Markdown on the site, found by commit"
 type: feature
 milestone: After MVP
 model: opus-5.5 / gpt-6.1-sol
@@ -237,7 +237,7 @@ into a new ticket blocked by this one.
       in `index.md` and no `atom.xml` entry.
 - [x] `index.md` stays under `INDEX_BUDGET_BYTES` on 500 fake entries,
       keeps the newest, and ends with the line naming `changes.json`.
-- [x] ~~`atom.xml` parses as XML (a test with an entry whose text holds
+- [ ] ~~`atom.xml` parses as XML (a test with an entry whose text holds
       `<`, `&` and `"`) and has at most 50 entries.~~ (not done: split
       off to 3460 at the ticket's Split point)
 - [x] The Pages workflow fetches the previous files, fails on an error
@@ -246,7 +246,7 @@ into a new ticket blocked by this one.
       (3460's); `llms.txt` links the first and third (its existing check
       that each link names a file of the site passes). The steps first run
       on the push that merges this; each piece was run here (the notes).
-- [x] ~~After the first two deploys from `main`, the live
+- [ ] ~~After the first two deploys from `main`, the live
       `changes/changes.json` has two entries, the second's `from` the
       first's `to` (checked by hand once, in the completion notes).~~
       (not done: it needs two deploys after the merge; the same chain was

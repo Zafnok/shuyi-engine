@@ -11,8 +11,8 @@ use shuyi_core::state_hash;
 
 use super::builtin_tests::{
     ATLAS, CREDITS, FILM, LIGHTS, MANIFEST, MAP, NAMES, PALETTE, PATTERN_MAP, PICTURE_SET, SCRIPT,
-    Shot, TABLE, TERRAIN_TILES, Table, bundle, lang_pack, map_text, ogg, ogg_file, pack_files,
-    picture_set, png_file, terrain_tiles, wav,
+    Shot, TABLE, TERRAIN_TILES, TINY_FNT, TINY_RON, Table, bundle, lang_pack, map_text, ogg,
+    ogg_file, pack_files, picture_set, png_file, terrain_tiles, wav,
 };
 use super::codec_tests::{FLAC, JPEG, JPEG_XL, MP3, QOI, WEBP};
 use super::*;
@@ -27,7 +27,8 @@ use crate::cinematic::{CinematicFile, CinematicRon};
 use crate::credits::{CreditsFile, CreditsRon};
 use crate::dialogue::tests::Cue;
 use crate::dialogue::{DialogueFile, Dlg, NoDirective};
-use crate::font::{FontAtlasDef, FontAtlasRon};
+use crate::font::bmfont::BmFont;
+use crate::font::{FontAtlasDef, FontAtlasRon, ProportionalFont, ProportionalFontRon};
 use crate::golden::Golden;
 use crate::grid_map::{GridMap, NoFeature};
 use crate::image::{
@@ -102,6 +103,7 @@ fn missing_rows(formats: &Formats, rows: &BTreeSet<String>) -> Vec<String> {
     kind::<AudioManifest>(formats, rows, &mut missing);
     kind::<CreditsFile>(formats, rows, &mut missing);
     kind::<FontAtlasDef>(formats, rows, &mut missing);
+    kind::<ProportionalFont>(formats, rows, &mut missing);
     kind::<PaletteDef>(formats, rows, &mut missing);
     kind::<PatternMapDef>(formats, rows, &mut missing);
     kind::<Lighting>(formats, rows, &mut missing);
@@ -192,6 +194,11 @@ fn check_rows() -> Rows {
         ATLAS.as_bytes(),
         Some(font),
     );
+    let tiny = bundle(super::builtin_tests::tiny_font_files());
+    let (source, bmfont) = (TINY_RON.as_bytes(), TINY_FNT.as_bytes());
+    let proportional = ProportionalFontRon::default();
+    rows.format(&proportional, "fonts/tiny.ron", source, Some(tiny));
+    rows.format(&BmFont::default(), "fonts/tiny.fnt", bmfont, Some(tiny));
     rows.format(&PaletteRon::default(), "p.ron", PALETTE.as_bytes(), None);
     rows.format(&PatternMapRon, "p@onebit.ron", PATTERN_MAP.as_bytes(), None);
     rows.format(&LightingRon::default(), "l.ron", LIGHTS.as_bytes(), None);

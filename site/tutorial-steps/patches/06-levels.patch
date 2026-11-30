@@ -117,7 +117,7 @@ diff --git 05-undo/crates/game/src/board.rs 06-levels/crates/game/src/board.rs
  use crate::rules::{Command, Puzzle};
  
  // ANCHOR: skin
-@@ -138,6 +139,8 @@ pub struct BoardView {
+@@ -126,6 +127,8 @@ pub struct BoardView {
  /// The board screen.
  #[derive(Debug)]
  pub struct Board {
@@ -126,7 +126,7 @@ diff --git 05-undo/crates/game/src/board.rs 06-levels/crates/game/src/board.rs
      /// The level's name.
      name: String,
      /// The rules' state.
-@@ -148,20 +151,24 @@ pub struct Board {
+@@ -136,20 +139,24 @@ pub struct Board {
  // ANCHOR_END: board
  
  impl Board {
@@ -155,7 +155,7 @@ diff --git 05-undo/crates/game/src/board.rs 06-levels/crates/game/src/board.rs
  
      /// What the map shows, in a view of `view` tiles round the player.
      pub fn scene(&self, view: (i32, i32)) -> MapScene<Piece> {
-@@ -228,12 +235,10 @@ impl Screen<Data> for Board {
+@@ -216,12 +223,10 @@ impl Screen<Data> for Board {
          "board"
      }
  
@@ -168,7 +168,7 @@ diff --git 05-undo/crates/game/src/board.rs 06-levels/crates/game/src/board.rs
  
      // ANCHOR: update
      fn update(&mut self, _: &mut Ctx<Data>, input: &FrameInput<Action>) -> Transition<Data> {
-@@ -244,6 +249,11 @@ impl Screen<Data> for Board {
+@@ -232,6 +237,11 @@ impl Screen<Data> for Board {
                  Action::Left => self.send(Command::Step(Dir::Left)),
                  Action::Right => self.send(Command::Step(Dir::Right)),
                  Action::Undo => self.undo(),
@@ -190,20 +190,20 @@ diff --git 05-undo/crates/game/src/level.rs 06-levels/crates/game/src/level.rs
 +use shuyi::assets::format::AssetKind;
  use shuyi::assets::grid_map::{self, GridMap, MapFeature, MapFormat, MapText};
 +use shuyi::assets::ron::Ron;
- use shuyi::core::TerrainId;
+ use shuyi::core::{TerrainId, TerrainNames};
  use shuyi::prelude::*;
  
-@@ -51,6 +53,9 @@ pub fn formats() -> Formats {
-     let mut formats = Formats::standard();
+@@ -46,6 +48,9 @@ pub fn formats() -> Formats {
      // The first format of its kind: never refused.
-     let _ = formats.register(MapText::<TerrainId, Feature>::new(FORMAT, terrain_named));
+     let levels = MapText::<TerrainId, Feature>::new(FORMAT, |n| TERRAIN_NAMES.named(n));
+     let _ = formats.register(levels);
 +    // ANCHOR: register
 +    let _ = formats.register(Ron::<LevelList>::new());
 +    // ANCHOR_END: register
      formats
  }
  
-@@ -61,3 +66,33 @@ pub fn read(bundle: &Bundle, name: &str) -> Result<Level, Vec<ContentError>> {
+@@ -56,3 +61,33 @@ pub fn read(bundle: &Bundle, name: &str) -> Result<Level, Vec<ContentError>> {
      Ok(level)
  }
  // ANCHOR_END: read
