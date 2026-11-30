@@ -431,3 +431,43 @@ fn a_blit_moves_a_half_step_slices_frame_with_its_sprites() {
         assert_eq!(s.band.unwrap().frame, Rect::new(16, 16, 32, 32));
     }
 }
+
+#[test]
+fn a_half_step_corner_of_an_odd_border_covers_its_half_pixel() {
+    // A 3-pixel left border at 1.5x is 4.5 console pixels at scale 2: the
+    // sprite covers 5, and the screen draws all 9 of its screen pixels.
+    let got = parts(&slice().with_half_step(true), Rect::new(0, 0, 60, 40));
+    assert_eq!(got[0].clip.w, 5);
+    assert_eq!(got[0].on_screen(2)[0].clip.w, 9);
+}
+
+#[test]
+fn a_half_step_slice_with_an_empty_or_tiled_middle_keeps_its_corners() {
+    let dest = Rect::new(0, 0, 400, 300);
+    let empty = parts(&wide_borders().with_center(CenterFill::Empty), dest);
+    // Four corners and four edges, no middle.
+    assert_eq!(empty.len(), 8);
+    let tiled = parts(&wide_borders().with_center(CenterFill::Tile), dest);
+    let flags: Vec<bool> = tiled.iter().map(|s| s.band.unwrap().tiled).collect();
+    assert_eq!(
+        flags,
+        [false, false, false, false, true, false, false, false, false]
+    );
+}
+
+#[test]
+fn a_half_step_sprites_clip_is_cut_to_within_and_on_screen_drops_its_base() {
+    let dest = Rect::new(0, 0, 200, 160);
+    let within = Rect::new(0, 0, 20, 20);
+    let got = nine_slice_sprites(&wide_borders(), dest, within, Layer::Under);
+    assert_eq!(got.len(), 1);
+    assert_eq!(got[0].clip, within);
+    let based = Sprite {
+        base: Some(Rect::new(0, 0, 8, 8)),
+        ..got[0]
+    };
+    for part in based.on_screen(2) {
+        assert_eq!(part.base, None);
+        assert_eq!(part.clip, Rect::new(0, 0, 40, 40));
+    }
+}
