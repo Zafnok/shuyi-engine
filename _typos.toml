@@ -38,6 +38,9 @@ consistancy = "consistancy"
 # quad-snd's ALSA output's underrun line, "Underrun occured", misspelled in its
 # source, which the sound gate's recorder matches (ticket 2048).
 occured = "occured"
+# The numerator of macOS's `mach_timebase_info_data_t`, by its field's name, which
+# the sound gate's loopback device reads (ticket 3348).
+numer = "numer"
 
 [files]
 extend-exclude = [

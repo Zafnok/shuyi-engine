@@ -95,7 +95,7 @@ UNDERRUN = "Underrun occured"
 
 # The output a hosted macOS runner records on (ticket 3348): Apple's null device, at the
 # sink's rate. The runner's other device, its virtual machine's, runs at 48,000 Hz.
-MAC_DEVICE = "Null Audio Device"
+MAC_DEVICE = "Shuyi Loopback"
 
 
 # How the sink's monitor is read.

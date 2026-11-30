@@ -581,6 +581,9 @@ int main(int argc, const char **argv) {
             return use(argv[2], atof(argv[3]));
         }
         if (argc == 2 && strcmp(argv[1], "record") == 0) {
+            if (getenv("MAC_TAP_INPUT") != NULL) {
+                return input(getenv("MAC_TAP_INPUT"));
+            }
             return record();
         }
         if (argc == 3 && strcmp(argv[1], "play") == 0) {
