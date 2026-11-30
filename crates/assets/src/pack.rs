@@ -106,7 +106,7 @@ pub const MAGIC: [u8; 8] = *b"SHUYIPAK";
 /// (ADR-0157), version 26's audio manifest its volume curve
 /// (ADR-0158), version 27's sound cue its copy cap and priority and the
 /// audio manifest its voice limit (ADR-0139 §4), and version 28 holds the
-/// proportional font kind (ADR-0176).
+/// proportional font kind (ADR-0178).
 pub const VERSION: u32 = 28;
 
 /// The bytes a baked file in a pack starts with.

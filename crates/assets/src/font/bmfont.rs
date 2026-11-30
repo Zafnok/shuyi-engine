@@ -1,4 +1,4 @@
-//! `BMFont`'s text form (`.fnt`), read as a [`ProportionalFont`] (ADR-0176
+//! `BMFont`'s text form (`.fnt`), read as a [`ProportionalFont`] (ADR-0178
 //! §3): the file `AngelCode`'s Bitmap Font Generator, Hiero, Littera and
 //! most bitmap-font tools export
 //! (<https://www.angelcode.com/products/bmfont/doc/file_format.html>).

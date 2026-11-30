@@ -475,7 +475,7 @@ What each one reads:
   combining marks (write `é` as one character, U+00E9), no joining and
   no reordering. Right-to-left and shaped scripts (Arabic, Hebrew, Thai,
   Devanagari) aren't drawn.
-- **A proportional font** (ADR-0176) is text off the cell grid: each
+- **A proportional font** (ADR-0178) is text off the cell grid: each
   glyph a rectangle on one of its pages, an offset from the pen and the
   line's top, an advance, and kerning between pairs. Its RON form:
 
@@ -506,8 +506,8 @@ What each one reads:
   refused with a message saying to export the text form. `shuyi import
   <file>.fnt --print` prints a BMFont in the RON form. Layout reads a font
   through `ProportionalFont::glyph`, `get` and `kerning` alone, so a
-  shaper can come later (ADR-0176 §7). TTF and OTF are baked to it by the
-  tools (ticket 3803).
+  shaper can come later (ADR-0178 §7). TTF and OTF are baked to it by the
+  tools (ticket 3804).
 - **A language pack** is read from its `lang.ron`, in a folder named by
   its BCP 47 tag as BCP 47 writes it (`lang/fr/lang.ron`,
   `lang/pt-BR/lang.ron`, `lang/zh-Hans/lang.ron`; `lang::LangCode`):

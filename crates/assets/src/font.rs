@@ -1,4 +1,4 @@
-//! The engine's two kinds of font (ADR-0176): a cell font for the glyph
+//! The engine's two kinds of font (ADR-0178): a cell font for the glyph
 //! grid, below, and a proportional font for text off it
 //! ([`ProportionalFont`], read from the engine's RON form or from a `BMFont`
 //! file, [`bmfont`]).

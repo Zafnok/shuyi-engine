@@ -1,5 +1,5 @@
 ---
-id: "3803"
+id: "3804"
 title: "TTF and OTF baked by the font tools: `font-atlas --px` for cells, and `text-font` for proportional fonts"
 type: feature
 milestone: After MVP
@@ -11,12 +11,12 @@ nick_input: none
 completed:
 ---
 
-# 3803 — TTF and OTF baked by the font tools: `font-atlas --px` for cells, and `text-font` for proportional fonts
+# 3804 — TTF and OTF baked by the font tools: `font-atlas --px` for cells, and `text-font` for proportional fonts
 
 ## Context
 
 Split from 2224 at its size valve (steps 6 to 8 of its plan). 2224 wrote
-[ADR-0176](../../docs/adr/0176-text-off-the-cell-grid-proportional-fonts-and-text-runs.md)
+[ADR-0178](../../docs/adr/0178-text-off-the-cell-grid-proportional-fonts-and-text-runs.md)
 and the proportional font kind: `shuyi_assets::font::ProportionalFont`,
 its RON form (`ProportionalFontRon`, `proportional-font`) and BMFont's
 text form (`font::bmfont::BmFont`, `bmfont`), both standard formats, and
@@ -24,7 +24,7 @@ text form (`font::bmfont::BmFont`, `bmfont`), both standard formats, and
 `crate::text_font::font_ron` (`crates/cli/src/text_font.rs`), private
 to `shuyi-cli` until this ticket's command uses it.
 
-ADR-0176 §3 decides that TTF and OTF are read at tool time, never at
+ADR-0178 §3 decides that TTF and OTF are read at tool time, never at
 run time: `font-atlas` bakes one into cells, and a new `text-font`
 command into a proportional font, each written as the engine's RON and a
 PNG that the game checks in, as a BDF is today. §4 names the crates.
@@ -148,12 +148,12 @@ None.
     each square one whole pixel. No font file is committed;
   - `text-font`'s reference outputs for the fixture at `--px 8`,
     committed in `crates/cli/src/text_font/`.
-- `docs/formats.md`'s proportional-font paragraph and ADR-0176 §3
+- `docs/formats.md`'s proportional-font paragraph and ADR-0178 §3
   already name these commands: check they still match.
 
 **Out (do not do):**
 
-- TTF or OTF read at run time (ADR-0176 §3: a follow-up if a game needs
+- TTF or OTF read at run time (ADR-0178 §3: a follow-up if a game needs
   sizes chosen while it runs);
 - kerning from a TTF's `kern` or `GPOS` tables, hinting, SDF and MSDF;
 - text runs and fonts by id (2334);
@@ -168,7 +168,7 @@ crates, `rasterize`, `read_any` and `font-atlas --px`/`--cell` here.
 
 ## Implementation steps
 
-1. Read ADR-0176, `crates/cli/src/font_atlas.rs` (`RunOptions`, `run`,
+1. Read ADR-0178, `crates/cli/src/font_atlas.rs` (`RunOptions`, `run`,
    `read_font`, `build_atlas`, `one_bit`), `crates/cli/src/text_font.rs`,
    `crates/cli/src/lib.rs` (`font_atlas`, the usage text), and
    `crates/assets/src/font/proportional.rs`.

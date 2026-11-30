@@ -1,4 +1,4 @@
-//! A proportional font (ADR-0176): glyphs of their own widths, each a
+//! A proportional font (ADR-0178): glyphs of their own widths, each a
 //! rectangle on one of the font's pages, placed from a pen that moves by
 //! each glyph's advance and the kerning between two glyphs. Text runs
 //! (ticket 2334) draw it anywhere in console pixels; the cell grid draws
@@ -11,7 +11,7 @@
 //!
 //! Layout reads a font only through [`ProportionalFont::glyph`],
 //! [`ProportionalFont::get`] and [`ProportionalFont::kerning`], by
-//! [`GlyphRef`]: a shaper replaces that one step later (ADR-0176 §7).
+//! [`GlyphRef`]: a shaper replaces that one step later (ADR-0178 §7).
 use crate::prelude::*;
 
 use alloc::collections::BTreeMap;
@@ -108,7 +108,7 @@ impl Glyph {
 
 /// A glyph of a font, as layout names it: opaque, so a shaped font's glyph
 /// that draws no single character (a ligature) can be one later
-/// (ADR-0176 §7). Today it holds the character the glyph draws. Found with
+/// (ADR-0178 §7). Today it holds the character the glyph draws. Found with
 /// [`ProportionalFont::glyph`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct GlyphRef(char);

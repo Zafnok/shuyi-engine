@@ -31,10 +31,10 @@ scales the whole of it:
   `FilterMode::Nearest`.
 - 2333 (todo) adds `place(mode, frame, window) -> Placement`, integer or
   fit, still for the one frame.
-- 2224 (done) wrote ADR-0176 and the proportional font kind
+- 2224 (done) wrote ADR-0178 and the proportional font kind
   (`font::ProportionalFont`, read from its RON form or a BMFont);
-  3803 (todo) bakes TTF and OTF to it at one pixel size each
-  (`--px`). ADR-0176 §3 and §8 put rasterising at run time, SDF and
+  3804 (todo) bakes TTF and OTF to it at one pixel size each
+  (`--px`). ADR-0178 §3 and §8 put rasterising at run time, SDF and
   MSDF out.
 - 2334 (todo) lays text runs out as sprites. Its "pixel-placed UI" means
   pixels of the logical frame.
@@ -56,7 +56,7 @@ everything. The editor (2506, 2507, both parked) will want it too.
 What this ticket makes true: a screen may also paint a **window layer**,
 a second plain-data frame sized to the window's physical pixels, drawn
 over the scaled game frame. It holds rectangles, sprites and 2334's text
-runs, in whole pixels. Fonts stay baked (ADR-0176, 3803): a game bakes its UI font
+runs, in whole pixels. Fonts stay baked (ADR-0178, 3804): a game bakes its UI font
 at a few sizes, and the layer picks the one nearest the window's scale.
 
 The name is "window layer", not "overlay": `Overlay` is already the
@@ -67,7 +67,7 @@ ADRs: ADR-0002 (graphics are a skin; the core pure), ADR-0060 (screens
 read where they run, the rules never), ADR-0078 (painted pictures),
 ADR-0134 (pointing), ADR-0039 (types that grow). Tickets it builds on:
 2333 (the frame's placement), 2334 (fonts by id and text runs), 2224
-(the proportional font), 3803 (baked TTF), 2405 and 2413 (done: the pointer and its hits), 3053 (done:
+(the proportional font), 3804 (baked TTF), 2405 and 2413 (done: the pointer and its hits), 3053 (done:
 platform facts).
 
 ## Nick input
@@ -170,8 +170,8 @@ change, and the game's look stays its own choice.
   with the layer drawn into the frame.
 - **An example:** hello-grid's title screen draws its version line in
   the layer, anchored bottom right of the safe rectangle, in a font
-  baked at two sizes with 3803's `text-font` (a font whose license the
-  example already ships, or the engine's fixture TTF of 3803). Its frame
+  baked at two sizes with 3804's `text-font` (a font whose license the
+  example already ships, or the engine's fixture TTF of 3804). Its frame
   snapshots don't change: the layer is a new snapshot.
 - **Docs:** `docs/platform-backends.md` gets the layer and the event
   (a backend that shows its display 1:1 sends no `SystemEvent::Window`
@@ -190,7 +190,7 @@ this one; CI's `api` job shows the new items.
 **Out (do not do):**
 - run-time rasterising of TTF and OTF, SDF and MSDF text, filtered or
   rotated layer items, fractional zoom: 3236 (parked research, the
-  smooth 2D tier). The layer's fonts are baked by 3803;
+  smooth 2D tier). The layer's fonts are baked by 3804;
 - smooth (filtered, fractionally zoomed or rotated) drawing of the
   game's own images, and fonts at any size for the game frame: 3236
   researches that tier too (parked);

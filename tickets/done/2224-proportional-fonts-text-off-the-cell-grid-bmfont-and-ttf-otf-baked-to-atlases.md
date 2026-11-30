@@ -1,6 +1,6 @@
 ---
 id: "2224"
-title: "Proportional fonts: an ADR for text off the cell grid, a font kind of its own, and BMFont read directly (TTF and OTF split to 3803)"
+title: "Proportional fonts: an ADR for text off the cell grid, a font kind of its own, and BMFont read directly (TTF and OTF split to 3804)"
 type: feature
 milestone: After MVP
 model: opus-5.5 / gpt-6.1-sol
@@ -434,15 +434,15 @@ clauses with 2350 and 2301. The completion notes say so.
       `pack::VERSION` is the next number.
 - [x] ~~`text-font` on the fixture TTF writes a PNG and a RON byte-equal
       to the committed references. CI runs the tests on Windows, Linux
-      and macOS, so the output is the same on all three.~~ (not done: moved to 3803)
+      and macOS, so the output is the same on all three.~~ (not done: moved to 3804)
 - [x] ~~Each fixture glyph's opaque pixels are exactly the squares it was
-      drawn with (a test of a look, reading pixels).~~ (not done: moved to 3803)
+      drawn with (a test of a look, reading pixels).~~ (not done: moved to 3804)
 - [x] ~~`read_any` on the fixture TTF at `--px 8` gives 11 by 8 cells;
       with `--cell 8x8` it cuts `W` and lists it; a TTF without `--px`
-      is refused (tests).~~ (not done: moved to 3803)
+      is refused (tests).~~ (not done: moved to 3804)
 - [x] ~~`font-atlas <fixture.ttf> <out-dir> --px 8 --cell 8x8` writes an
       atlas that `FontAtlasDef::from_source` accepts, and its summary
-      names `W` as cut (test).~~ (not done: moved to 3803)
+      names `W` as cut (test).~~ (not done: moved to 3804)
 - [x] `read_font` keeps its signature, and every BDF test and output is
       unchanged (Hello, Grid's `files` test among them).
 - [x] `cargo deny check` passes, `cargo tree -i ttf-parser` shows only
@@ -471,7 +471,7 @@ clauses with 2350 and 2301. The completion notes say so.
 
 **Done (steps 1 to 5):**
 
-- **ADR-0176** (`docs/adr/0176-text-off-the-cell-grid-proportional-fonts-and-text-runs.md`):
+- **ADR-0178** (`docs/adr/0178-text-off-the-cell-grid-proportional-fonts-and-text-runs.md`):
   text and UI off the grid allowed (replacing what ADR-0163 left of
   ADR-0003 §5's last line), the proportional font a kind of its own, its
   formats (RON and BMFont read directly, TTF and OTF at tool time), the
@@ -499,7 +499,7 @@ clauses with 2350 and 2301. The completion notes say so.
 - **`shuyi import <file>.fnt --print`**: the `proportional font` kind
   joins `Importers::standard()` with a summary ("3 glyphs, 9 pixels a
   line, 1 page") and its text from `text_font::font_ron`
-  (`crates/cli/src/text_font.rs`, crate-private until 3803's command).
+  (`crates/cli/src/text_font.rs`, crate-private until 3804's command).
 - **Tests:** unit tests of the checks and of `glyph`/`get`/`kerning`
   (`font/proportional/tests.rs`), every BMFont tag and refusal
   (`font/bmfont/tests.rs`), the fixtures `TINY_FNT` and `TINY_RON` (two
@@ -516,24 +516,24 @@ clauses with 2350 and 2301. The completion notes say so.
   features.
 - Docs: `docs/formats.md` (both rows of the standard formats, `requiring`,
   what each reads with the RON form, the kinds of ADR-0007 §1, fuzzing,
-  and the pack's raw pictures), ADR-0176.
+  and the pack's raw pictures), ADR-0178.
 
 **Deviations:**
 
 - **Split at the ticket's size valve.** Steps 6 to 8 (`rasterize`,
   `read_any`, `OutlineSize`, `font-atlas --px`/`--cell`, `text-font`,
-  the three crates and the fixture TTF) moved to **3803**, which takes
+  the three crates and the fixture TTF) moved to **3804**, which takes
   the clauses of 2350, 2301 and 2391 as **From … (done)**. The ticket's
-  title now says so. Their acceptance boxes below are left for 3803.
+  title now says so. Their acceptance boxes below are left for 3804.
 - Checked against the code (the ticket was 40 days old): **2222 is
   done**, and an atlas page made in memory is a painted picture of the
-  frame (ADR-0157). So ADR-0176 §3 drops the reason "pixels made while
+  frame (ADR-0157). So ADR-0178 §3 drops the reason "pixels made while
   loading have nowhere to go until 2222", and its run-time TTF follow-up
   says its pages would be painted pictures. **2338's ADR** is ADR-0163
-  (written by 3249), already accepted, so ADR-0176 cites it and replaces
+  (written by 3249), already accepted, so ADR-0178 cites it and replaces
   what it left of the line.
 - `text_font` is a private module with `font_ron` alone (`pub(crate)`):
-  a public module without its command would be API for nothing. 3803
+  a public module without its command would be API for nothing. 3804
   makes it public with `text-font`.
 - `ProportionalFont::new(line_height)` sets the baseline at the line's
   bottom: `new(line_height, baseline)` would take two neighbouring
@@ -544,12 +544,12 @@ clauses with 2350 and 2301. The completion notes say so.
 - A rect outside its page is attributed to the font file (with the
   page's name), not to the page, so a `.fnt` can name the glyph's line.
 
-The acceptance boxes of 3803's half are left unticked above.
+The acceptance boxes of 3804's half are left unticked above.
 
 Size: 1,700 counted lines, the ticket's own valve keeps steps 1 to 5 in
 one PR: the ADR decides both formats together, and the BMFont reader is
 what the RON form and `import --print` are proven equal against; the TTF
-half (3803) is split off already.
+half (3804) is split off already.
 
 Breaking: shuyi-assets: `pack::VERSION`: a pack holds the proportional font kind, so a baked pack is of version 28; a pack baked before is refused, so a game bakes again with `shuyi bake`.
 
@@ -572,6 +572,6 @@ Book: none, nothing draws a proportional font until text runs (2334), whose tick
 
 Skills: none, a game can load a proportional font but not draw one until 2334, which adds it to the `shuyi-import-art` skill's table (its **From 2224 (done)** clause).
 
-Follow-ups: 3803
+Follow-ups: 3804
 
 Game: nothing to adopt, the game draws all glyph cells (game ADR-0038 §3), bakes no packs and imports `AtlasRect` only as a re-export (searched `gh search code --repo Zafnok/visions-of-shuyi` for `AtlasRect`, `pack::VERSION`, `Importers::standard`, `kind_ids` and `fnt` at pin 4a7b556f: `crates/content/src/font.rs` re-exports `AtlasRect`, which gains derives only).

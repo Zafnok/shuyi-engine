@@ -274,7 +274,7 @@ None.
   cells; nine-slice and tiled pictures are plain sprites made by
   helpers, not a new kind of item. ADR-0003's status line and its row
   in `docs/adr/README.md` say "extended by ADR-NNNN". **From 2224 (done):**
-  ADR-0176 (text and UI off the cell grid) replaced what ADR-0163 left
+  ADR-0178 (text and UI off the cell grid) replaced what ADR-0163 left
   of ADR-0003 §5's last line: this ADR cites both, and records only the
   helpers and the panel's frame.
 - **Docs:** module docs for `frame::slice` with a doc test of each

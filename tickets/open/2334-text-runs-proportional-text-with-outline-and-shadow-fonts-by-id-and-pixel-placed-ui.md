@@ -42,7 +42,7 @@ What Shuyi has today:
 (`crates/assets/src/font/proportional.rs`), with `Glyph`, `GlyphRef`
 and `glyph`, `get` and `kerning`, read from its RON form
 (`ProportionalFontRon`) or a BMFont (`font::bmfont::BmFont`), both
-standard formats; 3803 bakes TTF and OTF to it. Its ADR, ADR-0176,
+standard formats; 3804 bakes TTF and OTF to it. Its ADR, ADR-0178,
 decides how text sits in the frame: a run is ordinary sprites tagged
 with the run, plus a record the snapshot prints as one line. This ticket
 builds that, and fonts by id. The same ADR (its step 7) makes a run

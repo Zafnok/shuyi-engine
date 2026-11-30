@@ -1,9 +1,9 @@
-# ADR-0176: Text off the cell grid: proportional fonts as a kind of their own, BMFont read directly, TTF and OTF baked by the tools, and text runs of shaped glyphs
+# ADR-0178: Text off the cell grid: proportional fonts as a kind of their own, BMFont read directly, TTF and OTF baked by the tools, and text runs of shaped glyphs
 
 - **Status:** Accepted
 - **Date:** 2026-11-29
 - **Related tickets:** 2224 (this: the ADR, the kind and its formats),
-  3803 (TTF and OTF baked by `font-atlas` and `text-font`), 2334 (text
+  3804 (TTF and OTF baked by `font-atlas` and `text-font`), 2334 (text
   runs and fonts by id), 2908 (parked: right-to-left and shaped scripts),
   2350 (the characters an atlas keeps), 2301 and 2303 (wide cells)
 - **Extends:** [ADR-0003](0003-game-styles-stages-two-kinds-of-simulation-cameras-and-projections.md)
@@ -120,7 +120,7 @@ it as `FontAtlasDef`'s `problems` and `image_problems` do.
 ### 4. The crates of the tools
 
 In `shuyi-cli` only, each with `default-features = false` and only the
-features named (ADR-0004 §7). Ticket 3803 adds them:
+features named (ADR-0004 §7). Ticket 3804 adds them:
 
 - `skrifa` (`std`) for outlines, metrics and the character map, MIT OR
   Apache-2.0, with `read-fonts` and `font-types`;
