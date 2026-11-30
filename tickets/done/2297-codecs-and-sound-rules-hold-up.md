@@ -296,18 +296,28 @@ None.
   and on wasm32 (`wasm32-wasip1` under wasmtime), 39 tests each. Checked
   by hand that two runs draw the same cases: a temporary test in the
   block that printed each case and failed on one drew the identical 202
-  cases in two runs; then removed. ADR-0172's §1 now says the property
-  tests run on a fixed seed.
+  cases in two runs; then removed. Deviation: the ticket asked for a line
+  in ADR-0172, but an accepted ADR is never rewritten (review): the
+  fixed seed is written in `docs/formats.md`'s *Fuzzing* and in the
+  block's comment instead.
 - **(a)** `jxl_oxide_alone_refuses_sections_past_4_gib` (`format/codec_tests.rs`,
   `#[ignore]` with its reason) hands `jpeg_xl_past_4_gib` to `jxl-oxide`
-  with no walk. Run with `--ignored`: it passes natively, and on wasm32
-  with `jxl-frame` 0.13.3 it traps (`wasm trap: unreachable`, in
-  `jxl_frame::data::toc::Toc::parse`, from `try_init`). The
+  with no walk, and asks `try_init` (where `JpegXlInfo` reads a size) to
+  return an error. Run with `--ignored` with `jxl-frame` 0.13.3, it fails
+  on both: on wasm32 it traps (`wasm trap: unreachable`, in
+  `jxl_frame::data::toc::Toc::parse`, from `try_init`), and natively
+  `try_init` accepts the file, since only rendering finds its sections
+  missing. So the walk goes only when both refuse it there, and the file
+  is still refused alike on every target (deviation, from review: the
+  ticket's "an error instead of trapping" on wasm32 alone would have let
+  `JpegXlInfo` read the file natively). The
   `dependency-upkeep` skill's step 2 has a `jxl` group bullet beside the
   `backend` one: the command, and what to remove when it passes; loaders
   synced. The decoders' comment in `crates/assets/Cargo.toml` says the
   "no SIMD" is zune-jpeg's, and that `jxl-render` picks AVX2 with FMA,
-  SSE4.1 or NEON as it runs. **Lossless where pixels must be exact** is
+  SSE4.1 or NEON as it runs. **Lossless where pixels must be exact**
+  (modular lossless JPEG XL, PNG or QOI; a JPEG transcoded to JPEG XL is
+  VarDCT, so not exact: from review) is
   in `docs/formats.md`'s *The same pixels everywhere* and in
   `shuyi-import-art`'s picture row (which now names the feature-gated
   formats), and is ADR-0176, which refines ADR-0007 §5 (ADR-0007's

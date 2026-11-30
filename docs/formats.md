@@ -185,6 +185,11 @@ from the seeds and the corpus the weekly run kept. The weekly run
 (Sunday, or started by hand) runs each for 15 minutes, then minimizes
 the corpus (`cargo fuzz cmin`) and saves it for the next runs.
 
+The random search is this job's alone. The formats' property tests
+(`crates/assets/src/format/builtin_tests.rs`) run on a fixed seed
+(ticket 2297): their cases are the same on every run, so a failure there
+is its pull request's own.
+
 **A crash** fails the job, which uploads its input. It becomes a bug
 ticket, and its fix's PR keeps the input, minimized with `cargo fuzz
 tmin` when that works, in `crates/assets/tests/fuzz-regressions/formats/`
@@ -703,12 +708,15 @@ same pixels on every target. `jxl-oxide` renders a lossy JPEG XL in
 floats with SIMD it picks at run time (AVX2 and FMA on x64, NEON on
 ARM64): the fixture's pixels are pinned on x64, ARM64 and wasm32, but
 another lossy picture could round a pixel apart on another machine. A
-lossless JPEG XL is exact everywhere.
+modular lossless JPEG XL (`cjxl -d 0` from a PNG) is exact everywhere.
+A JPEG transcoded losslessly to JPEG XL (`cjxl` from a `.jpg`) is not:
+its frame is VarDCT and decodes through the same float paths.
 
 **Lossless where pixels must be exact** (ADR-0176). A picture whose
 pixels a game's rules read (a map painted as a picture, a mask, a
 collision shape), or that a capture or a golden test compares across
-machines, is a lossless JPEG XL, a PNG or a QOI. A lossy JPEG XL is fine
+machines, is a modular lossless JPEG XL, a PNG or a QOI, never a
+transcoded JPEG. A lossy JPEG XL is fine
 for what is only looked at: a backdrop, a portrait, a photo. The
 fixture proves the decoder on the fixture, not on every picture, for a
 decoder that picks its SIMD as it runs.

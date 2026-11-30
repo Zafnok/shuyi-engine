@@ -23,7 +23,9 @@ That proves the decoder on that fixture on those machines. A float path
 that rounds differently on a CPU the fixture never ran on, or on other
 pixels of another picture, can still put one channel one apart. Adding
 lossy fixtures proves no more than one does. The JPEG, WebP and QOI
-decoders work in integers, and a lossless JPEG XL is exact everywhere.
+decoders work in integers, and a modular lossless JPEG XL is exact
+everywhere. A JPEG transcoded losslessly to JPEG XL is not: its frame is
+VarDCT, and decodes through the same float kernels as a lossy one.
 
 ## Decision
 
@@ -34,9 +36,10 @@ decoders work in integers, and a lossless JPEG XL is exact everywhere.
 2. **A picture whose pixels must be exact is lossless.** A picture
    whose pixels a game's rules read (a map or a mask drawn as a
    picture, a collision shape), or that a capture or a golden test
-   compares across machines, is a lossless JPEG XL, a PNG or a QOI.
-3. A lossy JPEG XL is fine for what is only looked at: a backdrop, a
-   portrait, a photo.
+   compares across machines, is a modular lossless JPEG XL (`cjxl -d 0`
+   from a PNG), a PNG or a QOI; never a JPEG transcoded to JPEG XL.
+3. A lossy or transcoded JPEG XL is fine for what is only looked at: a
+   backdrop, a portrait, a photo.
 4. The rule is written where a game reads it: `docs/formats.md`'s *The
    same pixels everywhere* and the skill pack's `shuyi-import-art`.
 

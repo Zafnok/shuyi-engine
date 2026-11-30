@@ -124,7 +124,7 @@ jxl-oxide = { version = "0.12", optional = true, default-features = false }
 # jxl-oxide reads a file whose sections end past what wasm32 counts (ticket
 # 2285). Move them with jxl-oxide; they go once a release of jxl-frame
 # refuses such a file itself: the ignored test
-# `jxl_oxide_alone_refuses_sections_past_4_gib`, run on wasm32, says when
+# `jxl_oxide_alone_refuses_sections_past_4_gib`, run natively and on wasm32, says when
 # (the `dependency-upkeep` skill, the `jxl` group).
 jxl-bitstream = { version = "1.1", optional = true, default-features = false }
 jxl-coding = { version = "1.0", optional = true, default-features = false }

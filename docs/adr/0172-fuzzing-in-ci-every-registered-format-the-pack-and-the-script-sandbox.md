@@ -47,9 +47,7 @@ list for what ships. Nick's machine has the GNU toolchain and no MSVC.
    `image::MAX_SIDE`); more is a crash. The build keeps debug assertions
    and overflow checks. LeakSanitizer is off: the engine leaks a few
    names on purpose (an atlas's), and memory is bounded anyway. The
-   property tests stay required: they run on stable, everywhere, and on
-   a fixed seed (ticket 2297), so their cases are the same on every run
-   and a failure is its PR's own: the random search is this job's.
+   property tests stay required: they run on stable, everywhere.
 2. **The drivers are ordinary Rust in the crates**, behind a `fuzz`
    feature each: `shuyi_assets::fuzz::formats`, and from 3552
    `shuyi_assets::fuzz::pack` and `shuyi_script::fuzz::script`, hidden
