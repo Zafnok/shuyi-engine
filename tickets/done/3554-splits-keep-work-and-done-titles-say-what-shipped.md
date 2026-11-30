@@ -338,6 +338,9 @@ the script creates a new issue instead of reopening it.
   `(not done here:`, …) were rewritten to `(not done: <qualifier>, …`.
   The alternative was a lint that accepts any of them, and one form is
   simpler to state.
+- `shuyi.ron` lists `crates/xtask/src/tickets/criteria.rs` among the
+  `key_files`, beside `tickets.rs`: the engine lint reads `[x]` as a key
+  in brackets.
 - A wrapped criterion counts as one: a `(not done:` on a following,
   more indented line is read with it, as the done tickets write it.
 
