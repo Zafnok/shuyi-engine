@@ -3032,3 +3032,27 @@ silicon in 3348's capture route. Nick said:
   of `sound-macos`, the Intel `shuyi` binary of a release, and the docs
   that name Intel Macs, with the floor written in
   `docs/targets/desktop.md`.
+
+## 2026-11-30: the engine moves to Ibasho's organization and stays Nick's
+
+Nick is moving his repositories into a GitHub Team organization owned by
+Ibasho Corp., the company that makes Visions of Shuyi. Asked whether the
+engine should stay on his own account, since it is his, he said:
+
+> "I own it but github support won't raise actions concurrency for
+> individual accounts even on Pro plan and it's slowing engine dev down
+> that's why I need Teams plan to request a concurrency raise to 120"
+
+and, of the website's new address:
+
+> "since the engine doesn't belong to Ibasho I figure it's best to put
+> that one there."
+
+**Rules:**
+
+- **The engine is Nick's.** Hosting it in Ibasho Corp.'s organization
+  is for Actions' concurrency alone, and gives Ibasho Corp. no rights
+  beyond the licenses'. The README's *Who owns it* says so (ticket 3588).
+- **The licenses' copyright line stays in Nick's name.**
+- **The website moves to `shuyi.dev`,** Nick's own domain, not one of
+  Ibasho Corp.'s.

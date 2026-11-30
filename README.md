@@ -295,6 +295,14 @@ license, shall be dual licensed as above, without any additional terms
 or conditions. See [`CONTRIBUTING.md`](CONTRIBUTING.md) for what is
 accepted today.
 
+### Who owns it
+
+Shuyi Engine belongs to Nick Wentz personally. Its repository is hosted
+in the GitHub organization of Ibasho Corp., the company that makes
+Visions of Shuyi, for convenience only. That doesn't transfer the
+engine's ownership, and gives Ibasho Corp. no rights in it beyond those
+the licenses above give everyone.
+
 ### The name
 
 "Shuyi" is a person's name, and the engine's name is not covered by the
