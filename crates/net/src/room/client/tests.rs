@@ -507,3 +507,10 @@ fn a_new_round_starts_the_clients_count_afresh() {
         Advance::Resync(_)
     ));
 }
+
+#[test]
+fn the_bounds_are_the_tickets_numbers() {
+    // A hash every second of Dots, four catch-ups a round, and a client
+    // four checks behind resyncs.
+    assert_eq!((HASH_EVERY, CATCH_UPS, FAR_BEHIND), (15, 4, 60));
+}
