@@ -14,6 +14,8 @@ use super::{DebugMenuView, SamplePanels};
 use crate::ctx::{Ctx, GameData};
 use crate::frame::color::{EngineColor, Palette};
 use crate::frame::console::ConsoleSpec;
+#[cfg(feature = "cinematic")]
+use crate::frame::draw::PanelLook;
 use crate::frame::gizmo::{GizmoItem, GizmoShape, LabelText};
 #[cfg(feature = "cinematic")]
 use crate::frame::glyph_buffer::BoxStyle;
@@ -138,7 +140,8 @@ pub fn paint_camera(palette: &Palette, view: &SceneCameraView, buf: &mut GlyphBu
 
     let window = view.layout.window;
     let border = Rect::new(window.x - 1, window.y - 1, window.w + 2, window.h + 2);
-    buf.draw_box(border, BoxStyle::Single, c(EngineColor::Border), black);
+    let edge = PanelLook::new(BoxStyle::Single, text, black).with_border(c(EngineColor::Border));
+    buf.panel(border, &edge, None);
     buf.fill_rect(window, Cell::see_through(' ', text));
     buf.set_backdrop(Rc::clone(picture), window, frame.origin_px, frame.zoom);
     // Glyphs over the scene, with no box behind them.
@@ -146,8 +149,8 @@ pub fn paint_camera(palette: &Palette, view: &SceneCameraView, buf: &mut GlyphBu
 
     let text_box = view.layout.text_box;
     let panel = c(EngineColor::Panel);
-    buf.fill_rect(text_box, Cell::new(' ', text, panel));
-    buf.draw_box(text_box, BoxStyle::Double, c(EngineColor::Focus), panel);
+    let look = PanelLook::new(BoxStyle::Double, text, panel).with_border(c(EngineColor::Focus));
+    buf.panel(text_box, &look, None);
     for (row, line) in (text_box.y + 1..).zip(&view.box_text) {
         buf.print(text_box.x + 2, row, line, text, panel);
     }

@@ -18,10 +18,11 @@ use crate::cinematic::{CinematicFile, CinematicRon};
 use crate::credits::CreditsFile;
 use crate::dialogue::tests::Cue;
 use crate::dialogue::{DialogueFile, Dlg};
-use crate::font::FontAtlasDef;
+use crate::font::{FontAtlasDef, ProportionalFont};
 use crate::format::builtin_tests::{
     ATLAS, CREDITS, ENGLISH_UI, FILM, LIGHTS, MANIFEST, MAP, NAMES, PACK_INFO, PACK_UI, PALETTE,
-    PATTERN_MAP, SCRIPT, Shot, TABLE, Table, bundle, lang_pack, map_text, ogg_file, png_file, wav,
+    PATTERN_MAP, SCRIPT, Shot, TABLE, TINY_RON, Table, bundle, lang_pack, map_text, ogg_file,
+    png_file, wav,
 };
 use crate::format::{Formats, RegisterError};
 use crate::grid_map::{GridMap, NoFeature};
@@ -59,6 +60,9 @@ pub(super) fn sources() -> &'static Bundle {
             ("data/credits.ron", CREDITS.into()),
             ("fonts/atlas.ron", ATLAS.into()),
             ("fonts/atlas.png", png_header(128, 16)),
+            ("fonts/tiny.ron", TINY_RON.into()),
+            ("fonts/tiny_0.png", png_header(16, 8)),
+            ("fonts/tiny_1.png", png_header(8, 8)),
             ("data/palette.ron", PALETTE.into()),
             ("data/palette@onebit.ron", PATTERN_MAP.into()),
             ("data/lights.ron", LIGHTS.into()),
@@ -117,6 +121,7 @@ pub(crate) fn every_kind() -> Bake {
         .asset::<AudioManifest>("audio/audio")
         .asset::<CreditsFile>("data/credits")
         .asset::<FontAtlasDef>("fonts/atlas.ron")
+        .asset::<ProportionalFont>("fonts/tiny.ron")
         .asset::<PaletteDef>("data/palette")
         .asset::<PatternMapDef>("data/palette@onebit")
         .asset::<Lighting>("data/lights")
@@ -169,8 +174,9 @@ fn every_fixture_kind_reads_the_same_from_the_pack_as_from_its_source() {
     assert_eq!(bake.load(&formats, sources()), []);
     assert_eq!(bake.load(&formats, &pack), []);
     let unbaked = bundle(vec![("data/names.ron", b"[".to_vec())]);
-    // One error for each asset asked for by id: twelve missing, one broken.
-    assert_eq!(bake.load(&formats, unbaked).len(), 13);
+    // One error for each asset asked for by id: thirteen missing, one
+    // broken.
+    assert_eq!(bake.load(&formats, unbaked).len(), 14);
     // Each kind, by hand, read through the registry as a loader reads it.
     let palette = formats.load::<PaletteDef>(&pack, "data/palette").unwrap();
     assert_eq!(palette.colors.get("grass"), Some(&[0, 255, 0]));
@@ -503,7 +509,7 @@ fn a_pack_of_another_version_or_stamp_is_refused_with_a_message_to_bake_again() 
     );
     assert_eq!(
         PackError::Version { found: 0 }.to_string(),
-        "the pack is of pack format version 0 and this engine reads version 27: bake it again \
+        "the pack is of pack format version 0 and this engine reads version 28: bake it again \
          with `shuyi bake`"
     );
     let error = Pack::open(&bytes, "test 2").unwrap_err();
@@ -750,6 +756,7 @@ fn the_binary_form_of_every_engine_kind_is_pinned_by_the_pack_version() {
     form!(AudioManifest, "audio/audio.ron");
     form!(CreditsFile, "data/credits.ron");
     form!(FontAtlasDef, "fonts/atlas.ron");
+    form!(ProportionalFont, "fonts/tiny.ron");
     form!(PaletteDef, "data/palette.ron");
     form!(PatternMapDef, "data/palette@onebit.ron");
     form!(Lighting, "data/lights.ron");

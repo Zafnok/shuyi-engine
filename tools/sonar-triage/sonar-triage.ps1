@@ -221,6 +221,17 @@ function Import-Policy {
         if ($verdict -ne 'fix' -and -not ([string](Get-Prop $entry 'reason' '')).Trim()) {
             throw "policy.jsonc entry for $rule has verdict '$verdict' but no reason"
         }
+        # A rule whose fix is one token or one line per finding stays one batch, however many
+        # findings (ticket 3554): split, it made three PRs and two racing agents for one rule.
+        $split = Get-Prop $entry 'split' $true
+        if ($split -isnot [bool]) { throw "policy.jsonc entry for $rule has split '$split'; expected true or false" }
+        if (-not $split -and -not ([string](Get-Prop $entry 'reason' '')).Trim()) {
+            throw "policy.jsonc entry for $rule has split false but no reason"
+        }
+        # Read before Split is added: property names don't tell case apart.
+        $entry | Add-Member -NotePropertyName HasSplit -NotePropertyValue ($null -ne (Get-Prop $entry 'split')) -Force
+        $entry | Add-Member -NotePropertyName Split -NotePropertyValue $split -Force
+        $entry | Add-Member -NotePropertyName HasVerdict -NotePropertyValue ($null -ne (Get-Prop $entry 'verdict')) -Force
         $entry | Add-Member -NotePropertyName Verdict -NotePropertyValue $verdict -Force
         $entry | Add-Member -NotePropertyName PathRegexes -NotePropertyValue @(
             foreach ($glob in @(Get-Prop $entry 'paths' @())) { ConvertTo-GlobRegex $glob }
@@ -243,6 +254,10 @@ function Test-PolicyEntry {
 function Get-PolicyVerdict {
     param($Finding, $Policy)
     foreach ($entry in $Policy) {
+        # An entry that only says how to batch (split, no verdict) decides no verdict, so it
+        # never hides a later accept or defer for the same rule (ticket 3554).
+        # An entry with neither (paths only) is a fix, as it always was.
+        if ($entry.HasSplit -and -not $entry.HasVerdict) { continue }
         if (Test-PolicyEntry $entry $Finding) { return $entry }
     }
     return $null
@@ -256,13 +271,14 @@ function Format-Count {
 }
 
 function Group-Finding {
-    param([object[]]$Findings)
+    param([object[]]$Findings, [string[]]$WholeRules = @())
     $batches = [System.Collections.Generic.List[object]]::new()
 
     # A rule spread across several files is one decision, so it becomes one batch and one PR.
+    # So is a rule the policy keeps whole, in however few files: a file batch would split.
     foreach ($group in ($Findings | Group-Object Rule)) {
         $fileCount = @($group.Group | Select-Object -ExpandProperty Path -Unique).Count
-        if ($fileCount -ge $RuleBatchMinFiles) {
+        if ($fileCount -ge $RuleBatchMinFiles -or $WholeRules -contains $group.Name) {
             $meta = Get-RuleMetadata $group.Name
             $shortRule = Split-Path -Leaf ($group.Name -replace ':', '/')
             $batches.Add([pscustomobject]@{
@@ -303,7 +319,10 @@ function Group-Finding {
                 Findings = @($group.Group)
             })
     }
-    return @($batches | ForEach-Object { Split-Batch $_ })
+    # A rule-wide batch of a rule the policy keeps whole is one issue, however many findings.
+    return @($batches | ForEach-Object {
+            if ($_.Kind -eq 'rule' -and $WholeRules -contains $_.Rule) { $_ } else { Split-Batch $_ }
+        })
 }
 
 # Directory of every path in common, or the path itself when there is only one.
@@ -612,9 +631,16 @@ function Close-StaleIssue {
     foreach ($key in @($Existing.Keys | Where-Object { -not $liveKeys.Contains($_) })) {
         $issue = $Existing[$key]
         Write-Host "  close   #$($issue.number)  $($issue.title)" -ForegroundColor Cyan
+        # A part whose parent batch is still live was regrouped (a policy entry keeps its rule
+        # whole, ticket 3554), not fixed: its findings are in the parent's issue now.
+        $parentKey = ($key -split '@', 2)[0]
+        $whole = @($Batches | Where-Object { $_.Key -eq $parentKey -and $_.Kind -ne 'umbrella' })
+        $comment = if ($key.Contains('@') -and $whole.Count -gt 0) {
+            "Regrouped, not fixed: tools/sonar-triage/policy.jsonc keeps this rule whole, so its findings are in the issue of the batch ``$parentKey`` now. Closed by tools/sonar-triage."
+        }
+        else { 'SonarCloud no longer reports any finding in this batch. Closed by tools/sonar-triage.' }
         if ($Apply) {
-            Invoke-Gh @('issue', 'close', [string]$issue.number, '--comment',
-                'SonarCloud no longer reports any finding in this batch. Closed by tools/sonar-triage.') | Out-Null
+            Invoke-Gh @('issue', 'close', [string]$issue.number, '--comment', $comment) | Out-Null
         }
         $closed++
     }
@@ -760,7 +786,8 @@ function Invoke-Triage {
     $policy = Import-Policy
     $split = Split-FindingByPolicy $all $policy
 
-    $topLevel = @(Group-Finding -Findings $split.Kept | Sort-Object { -$_.Findings.Count })
+    $wholeRules = @($policy | Where-Object { -not $_.Split } | ForEach-Object { [string]$_.rule })
+    $topLevel = @(Group-Finding -Findings $split.Kept -WholeRules $wholeRules | Sort-Object { -$_.Findings.Count })
     # A parent is synced before its parts, so it exists by the time they are linked to it.
     $batches = @(foreach ($batch in $topLevel) {
             $batch

@@ -34,13 +34,20 @@ the bot (`AGENTS.md` rule 11). An `ignore` entry in
    (`gh pr checkout <n>`); push your fixes onto it.
 2. **The `backend` group** (macroquad, miniquad, `quad-*`, `sapp-jsutils`,
    `gilrs*`):
+   - macroquad, quad-snd and `sapp-jsutils` are pinned exactly (`=x.y.z`),
+     at the versions the vendored JS in `crates/cli/web` is from. The PR
+     moves the requirement, the vendored files and the register together:
+     `cargo xtask check-pins` rules 5 and 6 fail until it does (ticket
+     3346);
    - re-vendor the JS as [`crates/cli/web/README.md`](../../../crates/cli/web/README.md)
      says, its local patches to `mq_js_bundle.js`
-     included;
-   - when miniquad moves, check its `WM_DROPFILES` in
-     `src/native/windows.rs`: once it skips a path it can't read and
-     calls `files_dropped_event`, take out `crates/app/src/drops/windows.rs`
-     and its `winapi` dependency, and supersede ADR-0104;
+     included, and move its `Pinned:` lines;
+   - walk [`crates/app/WORKAROUNDS.md`](../../../crates/app/WORKAROUNDS.md),
+     the register of every workaround for macroquad, miniquad, quad-snd and
+     `sapp_jsutils`: for each row, check in the new version what its
+     *Removed by* says (miniquad's `WM_DROPFILES`, the bundle's drop and
+     wheel, quad-snd's decode, …). One the release fixes is taken out with
+     its row, and an ADR it names (ADR-0104) is superseded;
    - search the repository for each old version string and update every
      place that names it (`THIRD_PARTY_ASSETS.md`, that README, any table
      in code);

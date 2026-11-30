@@ -90,7 +90,7 @@ pub use bots::{
 };
 pub use character::CharacterId;
 pub use ease::{Ease, Easing, Family, Lerp, Tween};
-pub use grid::{Dir, Grid, GridSizeError, Pos, TerrainId, TileSet};
+pub use grid::{Dir, Grid, GridSizeError, Pos, TerrainId, TerrainNames, TileSet};
 pub use hash::{HashError, StateHash, state_hash};
 pub use history::{History, NoSuchPoint, Replayed};
 pub use made::{ContentHash, Made};
@@ -124,8 +124,9 @@ pub mod prelude {
     pub use crate::{
         ActionId, Bag, ContentHash, Countdown, Dir, Ease, Every, Family, Grid, History, Limits,
         Made, Pos, RandomSource, Reach, SaveFormat, SaveHeader, ScriptedRng, SearchKey, SeatInput,
-        SimRng, Solve, SolveError, Solver, StateHash, TerrainId, TickInput, TickRecord, TickSim,
-        TurnRules, Tween, flow_field, reachable, solve, solve_keyed, state_hash,
+        SimRng, Solve, SolveError, Solver, StateHash, TerrainId, TerrainNames, TickInput,
+        TickRecord, TickSim, TurnRules, Tween, flow_field, reachable, solve, solve_keyed,
+        state_hash,
     };
     #[cfg(feature = "bots")]
     pub use crate::{

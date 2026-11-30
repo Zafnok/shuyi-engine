@@ -8,10 +8,10 @@
 
 use std::any::Any;
 
-use shuyi::core::prelude::{Dir, Pos, StateHash, TerrainId, TickRecord, TickSim};
+use shuyi::core::prelude::{Dir, Pos, StateHash, TickRecord, TickSim};
 use shuyi::prelude::grid::{
     GlyphSkin, Grid, GridSkin, Lighting, Looks, MapColors, MapScene, MapUnit, TerrainGlyphs,
-    Terrains, UnitPainter, WalkSpeeds, glyph,
+    TerrainLooks, UnitPainter, WalkSpeeds, glyph,
 };
 use shuyi::prelude::text::{Label, print_centered_styled};
 use shuyi::prelude::*;
@@ -104,26 +104,15 @@ impl Screen<Data> for Title {
 /// The cells the board is shown in: all but the score line.
 pub const AREA: Rect = Rect::new(0, 1, 50, 14);
 
-/// Each terrain's two glyphs and colors, by [`TerrainId`]: floor, wall.
-pub const TERRAIN_LOOKS: [([char; 2], &str, &str); 2] = [
-    (['·', ' '], "floor_fg", "floor_bg"),
-    (['▓', '▓'], "wall_fg", "wall_bg"),
-];
-
-/// The terrains as the skin sees them.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct Terrain;
-
-impl Terrains for Terrain {
-    fn name(&self, id: TerrainId) -> Option<&str> {
-        TERRAIN_NAMES.get(usize::from(id.0)).copied()
-    }
-
-    fn glyphs(&self, id: TerrainId) -> Option<TerrainGlyphs<'_>> {
-        let &(glyphs, fg, bg) = TERRAIN_LOOKS.get(usize::from(id.0))?;
-        Some(TerrainGlyphs::new(glyphs, fg, bg))
-    }
-}
+/// The terrains as the skin sees them: each one's two glyphs and colors,
+/// by terrain id: floor, wall.
+pub const TERRAINS: TerrainLooks = TerrainLooks::new(
+    TERRAIN_NAMES,
+    &[
+        TerrainGlyphs::new(['·', ' '], "floor_fg", "floor_bg"),
+        TerrainGlyphs::new(['▓', '▓'], "wall_fg", "wall_bg"),
+    ],
+);
 
 /// The glyph skin: two cells a tile. The board has no paths, cursor or
 /// threats, so those colours are never drawn.
@@ -326,7 +315,7 @@ impl Screen<Data> for Stage {
         let x = i32::from(buf.width()) - width - 1;
         buf.print(x, 0, &length, c(EngineColor::Text), bg);
         let lights = Lighting::default();
-        let looks = Looks::new(palette, &Terrain, &lights);
+        let looks = Looks::new(palette, &TERRAINS, &lights);
         GLYPHS.paint(&looks, &scene(&self.snake), AREA, &Glyphs { palette }, buf);
     }
 

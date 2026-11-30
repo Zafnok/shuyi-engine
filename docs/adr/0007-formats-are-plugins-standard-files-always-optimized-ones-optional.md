@@ -2,8 +2,10 @@
 
 - **Status:** Accepted; extended by ADR-0019 (the registry's rules) and by
   ADR-0172 (§5: registered formats, the pack and the script sandbox
-  fuzzed in CI); §5 refined by ADR-0176 (a lossy decoder that picks its
-  SIMD as it runs: lossless where pixels must be exact)
+  fuzzed in CI), and by ADR-0178 (§3: TTF and OTF baked by the tools,
+  an exception as BDF is; BMFont read directly); §5 refined by ADR-0176
+  (a lossy decoder that picks its SIMD as it runs: lossless where
+  pixels must be exact)
 - **Date:** 2026-10-14
 - **Related tickets:** 2201 (the registry), 2202 (dialogue formats), 2203
   (image and audio formats), 2204 (an optimized pack), 2901 (research:

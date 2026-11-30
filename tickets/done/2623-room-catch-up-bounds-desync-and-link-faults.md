@@ -185,9 +185,9 @@ and add it to 2616's `blocked_by`.
       hash check after the catch-up, and its queue never holds more than
       `FAR_BEHIND` steps (the stall made by a player that reads nothing
       for 150 steps; its `with_stall` form moved to 2639).
-- [x] ~~Three clients on a network with stalls and cuts (`with_stall` and `with_cut` on, seeded) over ten rounds: each client cut is a bot's seat at the next step, and every client still linked keeps the room's hash at each check after its catch-up.~~ (not done: split off to 2639 at the size valve)
-- [x] ~~With cuts and stalls off, `MemoryNetwork`'s deliveries for the seeds of the existing tests in `crates/net/tests/faults.rs` are the same as before (those tests pass unchanged).~~ (not done: split off to 2639 at the size valve)
-- [x] ~~No test in `crates/net/tests/rooms.rs` is named for a "bad" network that only delays.~~ (not done: split off to 2639 at the size valve)
+- [ ] ~~Three clients on a network with stalls and cuts (`with_stall` and `with_cut` on, seeded) over ten rounds: each client cut is a bot's seat at the next step, and every client still linked keeps the room's hash at each check after its catch-up.~~ (not done: split off to 2639 at the size valve)
+- [ ] ~~With cuts and stalls off, `MemoryNetwork`'s deliveries for the seeds of the existing tests in `crates/net/tests/faults.rs` are the same as before (those tests pass unchanged).~~ (not done: split off to 2639 at the size valve)
+- [ ] ~~No test in `crates/net/tests/rooms.rs` is named for a "bad" network that only delays.~~ (not done: split off to 2639 at the size valve)
 - [x] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
 - [x] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
 - [x] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).

@@ -35,6 +35,57 @@ pub struct Pos {
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct TerrainId(pub u16);
 
+/// A game's terrains by name: each [`TerrainId`]'s name, the word a
+/// `.map` legend writes for it (`TerrainId(0)` is the first). The rules'
+/// half of a game's table of terrains (its skin keeps the looks), built in
+/// a `const` with [`TerrainNames::new`] (ADR-0039).
+///
+/// ```
+/// use shuyi_core::{TerrainId, TerrainNames};
+///
+/// pub const NAMES: TerrainNames = TerrainNames::new(&["floor", "wall"]);
+///
+/// assert_eq!(NAMES.named("wall"), Some(TerrainId(1)));
+/// assert_eq!(NAMES.name(TerrainId(0)), Some("floor"));
+/// assert_eq!(NAMES.named("lava"), None);
+/// // What a `.map` reader takes: `MapText::new(FORMAT, move |n| NAMES.named(n))`.
+/// let named = move |n: &str| NAMES.named(n);
+/// assert_eq!(named("floor"), Some(TerrainId(0)));
+/// ```
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct TerrainNames {
+    names: &'static [&'static str],
+}
+
+impl TerrainNames {
+    /// The terrains named `names`, by [`TerrainId`]: the first is
+    /// `TerrainId(0)`. Past `u16::MAX + 1` names, the rest have no id.
+    #[must_use]
+    pub const fn new(names: &'static [&'static str]) -> Self {
+        Self { names }
+    }
+
+    /// The terrain a legend's word `name` names, if the game has it.
+    #[must_use]
+    pub fn named(&self, name: &str) -> Option<TerrainId> {
+        let index = self.names.iter().position(|&n| n == name)?;
+        u16::try_from(index).ok().map(TerrainId)
+    }
+
+    /// The name of terrain `id`, if the game has it.
+    #[must_use]
+    pub fn name(&self, id: TerrainId) -> Option<&'static str> {
+        self.names.get(usize::from(id.0)).copied()
+    }
+
+    /// Every name, by [`TerrainId`].
+    #[must_use]
+    pub const fn names(&self) -> &'static [&'static str] {
+        self.names
+    }
+}
+
 impl Pos {
     /// Creates a position.
     pub const fn new(x: i32, y: i32) -> Self {
@@ -317,6 +368,27 @@ mod tests {
     use proptest::prelude::*;
 
     use super::*;
+
+    const NAMES: TerrainNames = TerrainNames::new(&["floor", "wall", "goal"]);
+
+    #[test]
+    fn a_terrains_name_and_its_id_round_trip() {
+        for (i, &name) in NAMES.names().iter().enumerate() {
+            let id = TerrainId(u16::try_from(i).unwrap());
+            assert_eq!(NAMES.named(name), Some(id), "{name}");
+            assert_eq!(NAMES.name(id), Some(name));
+        }
+        assert_eq!(NAMES.named("wall"), Some(TerrainId(1)));
+    }
+
+    #[test]
+    fn an_unknown_name_or_id_is_none() {
+        assert_eq!(NAMES.named("lava"), None);
+        assert_eq!(NAMES.named(""), None);
+        assert_eq!(NAMES.named("Wall"), None);
+        assert_eq!(NAMES.name(TerrainId(3)), None);
+        assert_eq!(TerrainNames::new(&[]).named("floor"), None);
+    }
 
     #[test]
     fn opposite_negates_the_delta_and_twice_is_itself() {

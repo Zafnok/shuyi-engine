@@ -21,7 +21,8 @@ use crate::dialogue::{
     CharacterId, DialogueFile, DialogueLimits, DialogueTable, Dlg, NoDirective, NoTokens,
     SceneRules, Tokens, parse_dlg, scripts_from_parsed, scripts_from_sources,
 };
-use crate::font::{FontAtlasDef, FontAtlasRon};
+use crate::font::bmfont::BmFont;
+use crate::font::{FontAtlasDef, FontAtlasRon, ProportionalFont, ProportionalFontRon};
 use crate::grid_map::{self, MapFormat, MapText, NoFeature};
 use crate::image::{
     Image, ImageId, ImageInfo, ImageTable, Jpeg, JpegInfo, JpegXl, JpegXlInfo, MAX_PNG_BYTES,
@@ -297,6 +298,47 @@ pub(crate) const PATTERN_MAP: &str = "(roles: {\"black\": (fg: Black), \"grass\"
 pub(crate) const LIGHTS: &str = "{\"noon\": (grey: 0.0, tint: (1.0, 1.0, 1.0)), \"dusk\": (grey: 0.35, tint: (0.62, 0.56, 0.46))}";
 pub(crate) const NAMES: &str = "{\"hero\": \"Ana\", \"town\": \"Osk\"}";
 pub(crate) const ATLAS: &str = "(cell_w: 8, cell_h: 16, columns: 16, glyphs: {'a': 0, 'b': 1})";
+/// A `BMFont` of two pages (`fonts/tiny_0.png`, 16 × 8, and
+/// `fonts/tiny_1.png`, 8 × 8) and a kerning pair; its second pair names a
+/// character it lacks, and is dropped.
+pub(crate) const TINY_FNT: &str = "\
+info face=\"Tiny Test\" size=8 bold=0 italic=0 charset=\"\" unicode=1 stretchH=100 smooth=0 aa=1 padding=0,0,0,0 spacing=1,1
+common lineHeight=8 base=7 scaleW=16 scaleH=8 pages=2 packed=0
+page id=0 file=\"tiny_0.png\"
+page id=1 file=\"tiny_1.png\"
+chars count=4
+char id=32   x=0  y=0  width=0  height=0  xoffset=0  yoffset=0  xadvance=3  page=0  chnl=15
+char id=65   x=0  y=0  width=5  height=7  xoffset=0  yoffset=0  xadvance=6  page=0  chnl=15
+char id=86   x=6  y=0  width=5  height=7  xoffset=0  yoffset=0  xadvance=6  page=0  chnl=15
+char id=1046 x=0  y=0  width=7  height=7  xoffset=0  yoffset=1  xadvance=8  page=1  chnl=15
+kernings count=2
+kerning first=65  second=86  amount=-1
+kerning first=65  second=66  amount=-1
+";
+/// [`TINY_FNT`] in the engine's RON form.
+pub(crate) const TINY_RON: &str = "(
+    line_height: 8,
+    baseline: 7,
+    pages: [\"tiny_0.png\", \"tiny_1.png\"],
+    glyphs: {
+        ' ': (page: 0, rect: (x: 0, y: 0, w: 0, h: 0), advance: 3),
+        'A': (page: 0, rect: (x: 0, y: 0, w: 5, h: 7), advance: 6),
+        'V': (page: 0, rect: (x: 6, y: 0, w: 5, h: 7), advance: 6),
+        'Ж': (page: 1, rect: (x: 0, y: 0, w: 7, h: 7), offset: (0, 1), advance: 8),
+    },
+    kerning: {('A', 'V'): -1},
+)";
+
+/// The tiny font's files at `fonts/`: [`TINY_FNT`], [`TINY_RON`] and their
+/// two pages.
+pub(crate) fn tiny_font_files() -> Vec<(&'static str, Vec<u8>)> {
+    vec![
+        ("fonts/tiny.fnt", TINY_FNT.into()),
+        ("fonts/tiny.ron", TINY_RON.into()),
+        ("fonts/tiny_0.png", png_header(16, 8)),
+        ("fonts/tiny_1.png", png_header(8, 8)),
+    ]
+}
 pub(crate) const CREDITS: &str = r#"(credits: [
     (id: "font", group: Fonts, title: "A Font", author: "Ann",
      source: "https://example.org/font", license: "OFL-1.1"),
@@ -371,6 +413,13 @@ fn every_built_in_has_its_id_extensions_and_limit() {
         &["ron"],
         TEXT_MAX_BYTES,
     );
+    named(
+        &ProportionalFontRon::default(),
+        "proportional-font",
+        &["ron"],
+        TEXT_MAX_BYTES,
+    );
+    named(&BmFont::default(), "bmfont", &["fnt"], TEXT_MAX_BYTES);
     named(&PaletteRon::default(), "palette", &["ron"], TEXT_MAX_BYTES);
     named(&PatternMapRon, "pattern-map", &["ron"], TEXT_MAX_BYTES);
     named(&LightingRon::default(), "lights", &["ron"], TEXT_MAX_BYTES);
@@ -731,6 +780,85 @@ fn a_font_atlas_is_read_with_the_png_beside_it() {
             "fonts/atlas.ron"
         )),
         ["base/fonts/atlas.png: file not found in asset bundle"]
+    );
+}
+
+#[test]
+fn a_bmfont_and_its_ron_twin_load_as_one_proportional_font() {
+    let files = bundle(tiny_font_files());
+    let standard = Formats::standard();
+    let from_fnt = standard.load::<ProportionalFont>(files, "fonts/tiny.fnt");
+    let from_ron = standard.load::<ProportionalFont>(files, "fonts/tiny.ron");
+    let font = from_fnt.unwrap_or_else(|e| panic!("{e:?}"));
+    assert_eq!(Ok(&font), from_ron.as_ref());
+    assert_eq!(font.pages, ["tiny_0.png", "tiny_1.png"]);
+    assert_eq!(font.glyphs.len(), 4);
+    // The pair naming `B`, which has no char line, is dropped.
+    assert_eq!(font.kerning, BTreeMap::from([(('A', 'V'), -1)]));
+    // By sniffing, too: `info ` starts the text form.
+    assert!(BmFont::default().sniff(TINY_FNT.as_bytes()));
+    assert!(!BmFont::default().sniff(TINY_RON.as_bytes()));
+}
+
+#[test]
+fn a_proportional_font_names_the_file_of_each_of_its_problems() {
+    let mut files = tiny_font_files();
+    files.retain(|(path, _)| *path != "fonts/tiny_1.png");
+    let without_page = bundle(files);
+    let lacks = |format: &dyn Fn(&Bundle, &str) -> Vec<String>, path| format(without_page, path);
+    let fnt = |b: &Bundle, p: &str| shown(bundled(&BmFont::default(), b, p));
+    let ron = |b: &Bundle, p: &str| shown(bundled(&ProportionalFontRon::default(), b, p));
+    let missing = ["base/fonts/tiny_1.png: file not found in asset bundle"];
+    assert_eq!(lacks(&fnt, "fonts/tiny.fnt"), missing);
+    assert_eq!(lacks(&ron, "fonts/tiny.ron"), missing);
+    // A page too small for a glyph: the font file and, in a `.fnt`, the
+    // glyph's line.
+    let mut files = tiny_font_files();
+    for (path, bytes) in &mut files {
+        if *path == "fonts/tiny_0.png" {
+            *bytes = png_header(10, 8);
+        }
+    }
+    let small = bundle(files);
+    let outside = "glyph 'V' (U+0056): its rect at (6, 0), 5×7, reaches past page 0, which is \
+                   10×8 pixels (tiny_0.png)";
+    assert_eq!(
+        fnt(small, "fonts/tiny.fnt"),
+        [format!("base/fonts/tiny.fnt:8: {outside}")]
+    );
+    assert_eq!(
+        ron(small, "fonts/tiny.ron"),
+        [format!("base/fonts/tiny.ron: {outside}")]
+    );
+    // A glyph the game requires.
+    let files = bundle(tiny_font_files());
+    let needs = "missing required glyphs: 'B' (U+0042)";
+    assert_eq!(
+        shown(bundled(&BmFont::requiring("AB"), files, "fonts/tiny.fnt")),
+        [format!("base/fonts/tiny.fnt: {needs}")]
+    );
+    assert_eq!(
+        shown(bundled(
+            &ProportionalFontRon::requiring("AVB"),
+            files,
+            "fonts/tiny.ron"
+        )),
+        [format!("base/fonts/tiny.ron: {needs}")]
+    );
+    // `packed=1` and the binary form.
+    let packed = TINY_FNT.replace("packed=0", "packed=1");
+    let read = alone(&BmFont::default(), "fonts/tiny.fnt", packed.as_bytes());
+    assert!(
+        shown(read)[0].starts_with("fonts/tiny.fnt:2: packed=1: its glyphs are packed"),
+        "packed"
+    );
+    let binary = alone(&BmFont::default(), "fonts/tiny.fnt", b"BMF\x03\x01\x14\0\0");
+    assert_eq!(
+        shown(binary),
+        [
+            "fonts/tiny.fnt: a BMFont file in the binary form: export the text form (in BMFont's \
+             export options, the file format \"Text\")"
+        ]
     );
 }
 
@@ -1275,6 +1403,8 @@ fn every_text_format_refuses_bytes_that_arent_utf8() {
     refuses(&AudioManifestRon);
     refuses(&CreditsRon::default());
     refuses(&FontAtlasRon::default());
+    refuses(&ProportionalFontRon::default());
+    refuses(&BmFont::default());
     refuses(&PaletteRon::default());
     refuses(&LightingRon::default());
     refuses(&PatternMapRon);
@@ -1534,6 +1664,40 @@ proptest! {
         }
         for bytes in random_text.iter().copied().chain([table.as_bytes()]) {
             decodes(&Ron::<Table>::new(), "t.ron", bytes);
+        }
+    }
+
+    #[test]
+    fn no_bytes_panic_a_proportional_font_and_what_decodes_passes_its_checks(
+        random in bytes(),
+        text in TEXT,
+        ron in edited(TINY_RON),
+        fnt in edited(TINY_FNT),
+        lines in "((info|common|page|char|kerning|chars) ((id|x|y|width|height|xoffset|yoffset|xadvance|page|pages|lineHeight|base|packed|first|second|amount)=-?[0-9]{1,6} ?){0,9}(file=\"tiny_[01].png\")?\n){0,12}",
+    ) {
+        let files = bundle(tiny_font_files());
+        let random_text = [random.as_slice(), text.as_bytes()];
+        for bytes in random_text.iter().copied().chain([ron.as_bytes()]) {
+            decodes(&ProportionalFontRon::requiring("A"), "fonts/tiny.ron", bytes);
+        }
+        for bytes in random_text.iter().copied().chain([fnt.as_bytes(), lines.as_bytes()]) {
+            decodes(&BmFont::requiring("A"), "fonts/tiny.fnt", bytes);
+        }
+        // What decodes, beside the fixture's pages, passes its own checks.
+        let at = |path: &str| AssetPath::in_bundle(files, path);
+        let cx = DecodeCx::in_bundle(files);
+        let read = [
+            ProportionalFontRon::default().decode(&at("fonts/tiny.ron"), ron.as_bytes(), &cx),
+            BmFont::default().decode(&at("fonts/tiny.fnt"), fnt.as_bytes(), &cx),
+            BmFont::default().decode(&at("fonts/tiny.fnt"), lines.as_bytes(), &cx),
+        ];
+        for font in read.into_iter().flatten() {
+            prop_assert_eq!(font.problems(""), Vec::<String>::new());
+            for (page, name) in (0_u16..).zip(&font.pages) {
+                let bytes = files.bytes(&format!("fonts/{name}")).unwrap_or_default();
+                let (width, height) = crate::image::png_size(&bytes).unwrap_or_default();
+                prop_assert_eq!(font.page_problems(page, width, height), Vec::<String>::new());
+            }
         }
     }
 

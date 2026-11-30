@@ -869,6 +869,8 @@ impl Formats {
         self.register(audio::AudioManifestRon)?;
         self.register(credits::CreditsRon::default())?;
         self.register(font::FontAtlasRon::default())?;
+        self.register(font::ProportionalFontRon::default())?;
+        self.register(font::bmfont::BmFont::default())?;
         self.register(palette::PaletteRon::default())?;
         self.register(onebit::PatternMapRon)?;
         self.register(lighting::LightingRon::default())?;

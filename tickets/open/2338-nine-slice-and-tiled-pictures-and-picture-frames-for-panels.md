@@ -112,6 +112,15 @@ text box asking for it, and the menu's note rule. Where this ticket's text
 says `PanelLook::framed(Option<NineSlice>)` or flat `left`, `top`,
 `right`, `bottom` fields, read 3249's names.
 
+**Either order with 3280:** 3280 (carved out on 2026-11-29 for game#1433)
+makes every engine panel and text box ask the game for its look by kind,
+and adds a frame drawn at 1.5x. If 3280 is done, this ticket's
+`GameData::nine_slice` and `Ctx::panel_frame` build on its hook (or are
+dropped for it) and "every engine panel and text box asking for it" is
+done; if not, build them here and 3280 adds the kind, the
+`GameData::panel_look` hook (for the title plate a `PanelFrame` can't
+set) and the zoom.
+
 ## Nick input
 
 None.
@@ -273,11 +282,10 @@ None.
   over its border cells only, while its text and title stay glyph
   cells; nine-slice and tiled pictures are plain sprites made by
   helpers, not a new kind of item. ADR-0003's status line and its row
-  in `docs/adr/README.md` say "extended by ADR-NNNN". **Either order
-  with 2224:** if 2224's ADR (text and UI off the cell grid) is
-  accepted first, this ADR cites it and records only the helpers and
-  the panel's frame; if not, this one comes first and 2224's builds on
-  it.
+  in `docs/adr/README.md` say "extended by ADR-NNNN". **From 2224 (done):**
+  ADR-0178 (text and UI off the cell grid) replaced what ADR-0163 left
+  of ADR-0003 §5's last line: this ADR cites both, and records only the
+  helpers and the panel's frame.
 - **Docs:** module docs for `frame::slice` with a doc test of each
   helper; `GameData::nine_slice`'s doc names the two names; and,
   **from 2802 (done)**, a short section on nine-slice and tiled
@@ -316,10 +324,9 @@ None.
   the visual novel's boxes (2722);
 - frames in the templates and the examples.
 
-**Either order with 3260:** if 3260 is done, paint through
-`GlyphBuffer::panel`, `bar_label`, `Rect::centred_in` and `window_for`
-rather than at each screen's own copy. If not, change the sites as
-planned, and 3260 moves them onto the helpers.
+**From 3260 (done):** paint through `GlyphBuffer::panel`,
+`GlyphBuffer::bar_label`, `Rect::centered_in` and
+`widgets::list::window_for` rather than at each screen's own copy.
 
 ## Implementation steps
 

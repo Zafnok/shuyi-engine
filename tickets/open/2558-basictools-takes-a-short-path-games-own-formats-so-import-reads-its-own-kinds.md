@@ -45,12 +45,13 @@ None.
 
 ## Scope
 
-**Either order with 3465:** if 3465 is done, add `importers` beside its
-builder methods on `BasicTools` (scene, events, seed, replay, one-bit);
-if not, nothing to do (3465 keeps this builder method beside its own).
+**From 3465 (done):** `BasicTools` has a builder (`with_scene`,
+`with_events`, `with_seed`, `with_replay`, `with_one_bit`): add the
+game's formats as one more `with_…` method beside them (a bare name
+that a `GameTools` method has, such as `importers`, would shadow it).
 
 **In:**
-- **`BasicTools::importers(self, add: fn(Importers) -> Importers) ->
+- **`BasicTools::with_importers(self, add: fn(Importers) -> Importers) ->
   Self`** (`crates/cli/src/basic.rs`), a builder like `BasicGame`'s:
   the game's own formats and kinds added to `import`'s, on top of
   `Importers::standard()`. `BasicTools` keeps the function in a private
@@ -69,13 +70,13 @@ if not, nothing to do (3465 keeps this builder method beside its own).
     its own kinds to `import`;
   - `skills/shuyi-cinematic/SKILL.md` gets a step after "Read the file
     and check it": give `import` the game's kind with
-    `BasicTools::new(crate::game()).importers(…)` in `stages::tools()`,
+    `BasicTools::new(crate::game()).with_importers(…)` in `stages::tools()`,
     so `cargo shuyi import crates/game/files/intro.ron` reads the file
     and names its errors. Its worked example (`example.ron`,
     `example/stages.rs`) adds the call and an `import` step expecting
     the game's kind in `/result/read_as`. `check-skills` passes, and
     the example passes in CI's `skills` job.
-- **Either order with 2517:** if 2517 is done, `BasicTools::importers()`
+- **Either order with 2517:** if 2517 is done, `BasicTools::with_importers()`
   already registers `KeymapRon::<A>` and the `KeymapDef<A>` kind; the
   game's `add` runs on top of those. If not, nothing to do (2517 adds
   the keymap kind beneath the game's, by its own clause).
@@ -99,7 +100,7 @@ if not, nothing to do (3465 keeps this builder method beside its own).
 ## Acceptance criteria
 
 - [ ] A short-path game that adds its cinematic kind with
-      `BasicTools::importers` reads its file with `cargo shuyi import`,
+      `BasicTools::with_importers` reads its file with `cargo shuyi import`,
       and a broken one fails with its errors (the cinematic skill's
       worked example).
 - [ ] Without the builder, `import` answers as today (a test).
