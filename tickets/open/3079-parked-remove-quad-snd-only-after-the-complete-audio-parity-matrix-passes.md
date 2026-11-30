@@ -75,9 +75,16 @@ Missing mandatory automated evidence still blocks removal.
 - Update architecture/dependency/platform docs and game pin handoff. The
   public player API should remain stable; record any actual break honestly.
 
-- **From 3031 (done):** the root `Cargo.toml`'s `[patch.crates-io]` of `alsa-sys`
-  and `tools/sound-parity/alsa-sys-held` go with quad-snd, as nothing needs them then
-  ([ADR-0075](../../docs/adr/0075-in-house-sound-output-cpal-beside-quad-snd-a-worklet-fed-by-messages-and-a-virtual-endpoint-for-windows-evidence.md)).
+- **From 3031 and 3032 (done):** the root `Cargo.toml`'s `[patch.crates-io]` of
+  `quad-alsa-sys` and `tools/sound-parity/quad-alsa-sys-held` go with quad-snd, as
+  nothing needs them then ([ADR-0142](../../docs/adr/0142-in-house-sound-on-linux-and-macos-quad-snds-alsa-bindings-are-alsa-syss.md)). CPAL's real `alsa-sys` stays: it
+  links `libasound.so.2`, which Linux packages still need.
+- **The run-time ALSA load waits for this, if Nick's answer to 3351 is yes:** a
+  Linux game that starts silent without `libasound.so.2` needs a build without
+  quad-snd, whose ALSA bindings link the library whatever the in-house backend does.
+  3351 is only the decision: it files that load as a ticket of its own, blocked by
+  this one. This ticket waits for 3351 only through 3084, and needs nothing else of
+  it.
 - **From 2872 (done):** `shuyi-app`'s entry of `LEFT_OUT` in
   `crates/xtask/src/docs_rs.rs` (the docs.rs imitation empties
   `in-house-sound` there, as CPAL and quad-snd can't share a build
