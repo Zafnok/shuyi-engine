@@ -45,6 +45,7 @@ use crate::frame::gizmo::{GizmoItem, GizmoShape};
 use crate::frame::hit::{self, Hit, WidgetKey};
 use crate::frame::key_cap::KeyCaps;
 use crate::frame::painted::{PaintedSprite, PaintedTable};
+use crate::frame::slice::SliceBand;
 use crate::text::{StyledText, TextRole};
 
 /// One console cell: a glyph with foreground and background colours.
@@ -291,6 +292,11 @@ pub struct Sprite {
     /// that edge goes too, so a menu over a unit doesn't leave its head
     /// showing above the menu.
     pub base: Option<PxRect>,
+    /// The part of a nine-slice drawn half a step bigger than its zoom
+    /// this sprite is ([`NineSlice::half_step`](crate::frame::slice::NineSlice::half_step)),
+    /// which a backend lays out in screen pixels
+    /// ([`on_screen`](Self::on_screen)); `None` for every other sprite.
+    pub band: Option<SliceBand>,
 }
 
 impl Sprite {
@@ -307,6 +313,7 @@ impl Sprite {
             brightness: u8::MAX,
             paint: Paint::Image,
             base: None,
+            band: None,
         }
     }
 
@@ -1327,7 +1334,16 @@ impl GlyphBuffer {
                     // A `dest` whose visible part is on the buffer fits.
                     if let Some(dest) = offset(s.dest, dx, dy) {
                         let base = s.base.and_then(|base| offset(base, dx, dy));
-                        let moved = Sprite { dest, base, ..s };
+                        let band = s.band.and_then(|band| {
+                            let frame = offset(band.frame, dx, dy)?;
+                            Some(SliceBand { frame, ..band })
+                        });
+                        let moved = Sprite {
+                            dest,
+                            base,
+                            band,
+                            ..s
+                        };
                         self.items.push(Item::Sprite(moved).with_visible(visible));
                     }
                 }

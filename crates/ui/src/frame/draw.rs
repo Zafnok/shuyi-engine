@@ -131,7 +131,9 @@ impl PanelFrame {
 /// caps (its [`NineSlice`]'s left and right borders) and a body stretched
 /// to the title's width, `pad` console pixels wider on each side. The
 /// title's row sits `text_top` picture pixels down from the plate's top,
-/// so a plate taller than a cell reaches above and below it.
+/// so a plate taller than a cell reaches above and below it. Its caps
+/// and its height count its slice's whole zoom ([`NineSlice::scale`]),
+/// a half step ([`NineSlice::half_step`]) drawn inside that size.
 ///
 /// Kind 2 of ADR-0039: build it with [`TitlePlate::new`] and its `with_`
 /// methods.
@@ -233,6 +235,42 @@ impl PanelLook {
     pub const fn with_title(self, title: Rgb) -> Self {
         Self { title, ..self }
     }
+}
+
+/// Which of the engine's boxes a [`PanelLook`] is for, so a game gives
+/// each its own look ([`GameData::panel_look`](crate::ctx::GameData::panel_look),
+/// asked through [`Ctx::panel_look`](crate::ctx::Ctx::panel_look)): a
+/// picture frame on some, a plate behind a title on others, the engine's
+/// lines where it gives back the look it was handed.
+///
+/// Kind 6 of ADR-0039: more boxes may come, so a `match` on it has a `_`
+/// arm.
+#[derive(Copy, Clone, PartialEq, Eq, Debug, Hash)]
+#[non_exhaustive]
+pub enum PanelKind {
+    /// The options screen's panel (`screens::options::glyph::paint`).
+    Options,
+    /// The key bindings screen's panel and the box of a key's choices
+    /// (`screens::key_bindings::glyph::paint`).
+    KeyBindings,
+    /// Each keyboard layout's panel on the layout picker
+    /// (`screens::layout_picker::glyph::paint`).
+    LayoutPicker,
+    /// The profiles screen's panel and its box of a profile's actions
+    /// (`screens::profiles::glyph::paint`).
+    Profiles,
+    /// The dialogue text box (`dialogue::text_box::glyph::paint`), its
+    /// speaker's name in the title's place: a [`TitlePlate`] sits behind
+    /// it.
+    TextBox,
+    /// The question widget's box (`widgets::ask::glyph::paint_in`).
+    Question,
+    /// The name entry's typing box and its grid of letters
+    /// (`widgets::name_entry::glyph::paint_typing_in` and `paint_grid_in`).
+    NameEntry,
+    /// A menu widget's box (`widgets::menu::glyph::paint`; `paint_with`
+    /// keeps the look its caller gives).
+    Menu,
 }
 
 impl GlyphBuffer {

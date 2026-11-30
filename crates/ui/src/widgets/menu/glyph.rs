@@ -11,7 +11,7 @@
 use super::view::{MenuItemView, MenuView, SuffixKind};
 use crate::ctx::{Ctx, GameData};
 use crate::frame::color::{EngineColor, Palette};
-use crate::frame::draw::PanelLook;
+use crate::frame::draw::{PanelKind, PanelLook};
 use crate::frame::glyph_buffer::{BoxStyle, Cell, GlyphBuffer, Rect};
 use crate::frame::hit::Hit;
 use crate::prelude::*;
@@ -88,9 +88,12 @@ pub const fn suffix_color(kind: SuffixKind) -> EngineColor {
 /// border if there are more above and a `▼` in the border under them if
 /// there are more below, in text. Labels are in the player's language
 /// ([`Ctx::label`]). It records the box as a hit area of the view's
-/// widget ([`Hit::AREA`]), then each row shown as its item's index.
+/// widget ([`Hit::AREA`]), then each row shown as its item's index. The
+/// box is drawn in the look the game gives a [`PanelKind::Menu`] from
+/// [`look`] ([`Ctx::panel_look`]).
 pub fn paint<G: GameData>(ctx: &Ctx<G>, view: &MenuView, buf: &mut GlyphBuffer, x: i32, y: i32) {
-    paint_with(ctx, view, buf, x, y, &look(ctx));
+    let look = ctx.panel_look(PanelKind::Menu, look(ctx));
+    paint_with(ctx, view, buf, x, y, &look);
 }
 
 /// The look [`paint`] gives a menu's box: single lines in the palette's
@@ -394,5 +397,21 @@ mod tests {
         paint(&painter, &view, &mut plain, 0, 0);
         paint_with(&painter, &view, &mut with, 0, 0, &super::look(&painter));
         assert_eq!(plain, with);
+    }
+
+    #[test]
+    fn the_games_hook_frames_the_menu_by_its_kind_and_paint_with_keeps_its_look() {
+        let c = crate::toy::framed();
+        let view = MenuView::new(vec![item("Go", true, true)]);
+        let dark = crate::frame::color::Rgb::new(0, 0, 0);
+        let blank = Cell::new(' ', dark, dark);
+        let mut buf = GlyphBuffer::new(20, 6, blank);
+        paint(&c, &view, &mut buf, 1, 1);
+        let kind = crate::toy::kind_tile(PanelKind::Menu);
+        assert_eq!(crate::toy::framed_tiles(&buf), [kind].into());
+        insta::assert_snapshot!(buf.to_snapshot(&c.palette));
+        let mut given = GlyphBuffer::new(20, 6, blank);
+        paint_with(&c, &view, &mut given, 1, 1, &look(&c));
+        assert!(crate::toy::framed_tiles(&given).is_empty());
     }
 }

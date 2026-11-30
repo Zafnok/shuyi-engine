@@ -14,7 +14,7 @@ use shuyi_assets::keymap::Key;
 use super::view::{KeyRole, LayoutPickerView, LayoutView};
 use crate::ctx::{Ctx, GameData};
 use crate::frame::color::EngineColor;
-use crate::frame::draw::PanelLook;
+use crate::frame::draw::{PanelKind, PanelLook};
 use crate::frame::glyph_buffer::{BoxStyle, Cell, GlyphBuffer, Rect};
 use crate::frame::hit::WidgetKey;
 use crate::prelude::*;
@@ -154,6 +154,7 @@ fn paint_panel<G: GameData>(
     let look = PanelLook::new(style, c(EngineColor::Text), bg)
         .with_border(border)
         .with_title(title_fg);
+    let look = ctx.panel_look(PanelKind::LayoutPicker, look);
     buf.panel(rect, &look, Some(&title));
 
     let cap_fg = |key| c(role_colour(layout.role(key)));
@@ -360,5 +361,13 @@ mod tests {
         assert_eq!(role_colour(KeyRole::Movement), EngineColor::Accent);
         assert_eq!(role_colour(KeyRole::Bound), EngineColor::Highlight);
         assert_eq!(role_colour(KeyRole::Unbound), EngineColor::TextDim);
+    }
+
+    #[test]
+    fn the_games_hook_frames_each_layouts_panel_by_its_kind() {
+        let c = toy::framed();
+        let buf = painted(&c, &view(KeyRole::Bound, KeyRole::Unbound));
+        let kind = toy::kind_tile(PanelKind::LayoutPicker);
+        assert_eq!(toy::framed_tiles(&buf), [kind].into());
     }
 }

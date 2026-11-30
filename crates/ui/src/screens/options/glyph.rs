@@ -16,7 +16,7 @@
 use super::view::{OptionsView, RowView, ValueView};
 use crate::ctx::{Ctx, GameData};
 use crate::frame::color::EngineColor;
-use crate::frame::draw::PanelLook;
+use crate::frame::draw::{PanelKind, PanelLook};
 use crate::frame::glyph_buffer::{BoxStyle, Cell, GlyphBuffer, Rect};
 use crate::frame::hit::{WidgetKey, grid_item};
 use crate::prelude::*;
@@ -138,6 +138,7 @@ pub fn paint<G: GameData>(ctx: &Ctx<G>, view: &OptionsView, buf: &mut GlyphBuffe
     let look = PanelLook::new(BoxStyle::Single, text, bg)
         .with_border(c(EngineColor::Border))
         .with_title(c(EngineColor::Highlight));
+    let look = ctx.panel_look(PanelKind::Options, look);
     buf.panel(panel, &look, Some(&view.title));
 
     let lines = lines(view);
@@ -179,10 +180,10 @@ pub fn paint<G: GameData>(ctx: &Ctx<G>, view: &OptionsView, buf: &mut GlyphBuffe
         print_centered(buf, row, message, c(EngineColor::Highlight), black);
     }
     if let Some(question) = &view.question {
-        ask::glyph::paint(&ctx.palette, question, buf);
+        ask::glyph::paint_in(ctx, question, buf);
     }
     if let Some(leaving) = &view.leaving {
-        ask::glyph::paint(&ctx.palette, leaving, buf);
+        ask::glyph::paint_in(ctx, leaving, buf);
     }
     let bottom = i32::from(buf.height()) - 1;
     let colors = ctx.palette.text_colors_on(dim, black);
@@ -789,5 +790,19 @@ mod tests {
         view.help = crate::screens::options::OptionsScreen::new(crate::toy::option_rows).help(&c);
         let buf = painted_small(&c, &view);
         insta::assert_snapshot!(buf.to_snapshot(&c.palette));
+    }
+
+    #[test]
+    fn the_games_hook_frames_the_options_panel_by_its_kind() {
+        let c = crate::toy::framed();
+        let black = c.palette.engine(EngineColor::Background);
+        let mut buf = GlyphBuffer::with_spec(PC, Cell::new(' ', black, black));
+        paint(
+            &c,
+            &view(vec![row("Speed", words("Fast", true), true)]),
+            &mut buf,
+        );
+        let options = crate::toy::kind_tile(PanelKind::Options);
+        assert_eq!(crate::toy::framed_tiles(&buf), [options].into());
     }
 }

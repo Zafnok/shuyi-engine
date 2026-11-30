@@ -217,3 +217,23 @@ fn the_grid_alone_snapshot() {
     glyph::paint_grid(&c.palette, &mut buf, Rect::new(1, 1, 44, 0), &view);
     insta::assert_snapshot!(buf.to_snapshot(&c.palette));
 }
+
+#[test]
+fn the_games_hook_frames_the_name_boxes_by_their_kind() {
+    let mut c = crate::toy::framed();
+    let kind = crate::toy::kind_tile(crate::frame::draw::PanelKind::NameEntry);
+    let mut buf = buffer(&c, ConsoleSpec::text(40, 9));
+    let typing = NameBox::new("Mei", PROFILE).view(&c, "Name");
+    let rect = Rect::new(1, 1, 38, glyph::TYPING_HEIGHT);
+    glyph::paint_typing_in(&c, &mut buf, rect, &typing);
+    assert_eq!(crate::toy::framed_tiles(&buf), [kind].into());
+    assert!(row(&buf, 1).contains("Name"), "{}", row(&buf, 1));
+
+    let mut e = NameEntry::new("Mo", LETTERS);
+    e.handle(CursorDown, &mut c);
+    let grid = e.view(&c, "Name");
+    let rows = u16::try_from(glyph::grid_height(&grid) + 2).unwrap();
+    let mut buf = buffer(&c, ConsoleSpec::text(46, rows));
+    glyph::paint_grid_in(&c, &mut buf, Rect::new(1, 1, 44, 0), &grid);
+    assert_eq!(crate::toy::framed_tiles(&buf), [kind].into());
+}

@@ -18,12 +18,15 @@ use super::RowKind;
 use super::view::{ActionsView, ProfilesView, RowView};
 use crate::ctx::{Ctx, GameData};
 use crate::frame::color::EngineColor;
+use crate::frame::draw::{PanelKind, PanelLook};
 use crate::frame::glyph_buffer::{BoxStyle, Cell, GlyphBuffer, Rect};
 use crate::frame::hit::{Hit, WidgetKey};
 use crate::prelude::*;
 use crate::screens::{print_centered, print_centered_styled};
 use crate::widgets::ask;
-use crate::widgets::name_entry::glyph::{TYPING_HEIGHT, grid_height, paint_grid, paint_typing};
+use crate::widgets::name_entry::glyph::{
+    TYPING_HEIGHT, grid_height, paint_grid_in, paint_typing_in,
+};
 
 /// The panel's top and width, in cells; it is centred on the buffer's
 /// width (and no wider than it) and as tall as its rows ([`panel`]).
@@ -65,10 +68,11 @@ pub fn paint<G: GameData>(ctx: &Ctx<G>, view: &ProfilesView, buf: &mut GlyphBuff
     let (text, dim) = (c(EngineColor::Text), c(EngineColor::TextDim));
     let panel = panel(view.rows.len(), buf);
     buf.fill_rect(buf.bounds(), Cell::new(' ', text, black));
-    buf.fill_rect(panel, Cell::new(' ', text, bg));
-    buf.draw_box(panel, BoxStyle::Single, c(EngineColor::Border), bg);
-    let title = format!(" {} ", view.title);
-    buf.print(panel.x + 2, panel.y, &title, c(EngineColor::Highlight), bg);
+    let look = PanelLook::new(BoxStyle::Single, text, bg)
+        .with_border(c(EngineColor::Border))
+        .with_title(c(EngineColor::Highlight));
+    let look = ctx.panel_look(PanelKind::Profiles, look);
+    buf.panel(panel, &look, Some(&view.title));
 
     let mut y = panel.y + 2;
     for (i, row) in (0..).zip(&view.rows) {
@@ -92,17 +96,17 @@ pub fn paint<G: GameData>(ctx: &Ctx<G>, view: &ProfilesView, buf: &mut GlyphBuff
     }
     if let Some(grid) = &view.grid {
         let rect = middle(buf, NAME_BOX_W, grid_height(grid));
-        paint_grid(&ctx.palette, buf, rect, grid);
+        paint_grid_in(ctx, buf, rect, grid);
     }
     if let Some(typing) = &view.typing {
         let rect = middle(buf, NAME_BOX_W, TYPING_HEIGHT);
-        paint_typing(&ctx.palette, buf, rect, typing);
+        paint_typing_in(ctx, buf, rect, typing);
     }
     if let Some(question) = &view.leaving {
-        ask::glyph::paint(&ctx.palette, question, buf);
+        ask::glyph::paint_in(ctx, question, buf);
     }
     if let Some(question) = &view.deleting {
-        ask::glyph::paint(&ctx.palette, question, buf);
+        ask::glyph::paint_in(ctx, question, buf);
     }
     let bottom = i32::from(buf.height()) - 1;
     let colors = ctx.palette.text_colors_on(dim, black);
@@ -152,12 +156,13 @@ fn paint_actions<G: GameData>(ctx: &Ctx<G>, buf: &mut GlyphBuffer, actions: &Act
     let w = widest.unwrap_or(0).max(buf.text_cells(&actions.title) + 2) + 6;
     let h = i32::try_from(items.len()).unwrap_or(0) + 4;
     let rect = middle(buf, w, h);
-    buf.fill_rect(rect, Cell::new(' ', text, bg));
-    buf.draw_box(rect, BoxStyle::Double, c(EngineColor::Focus), bg);
+    let look = PanelLook::new(BoxStyle::Double, text, bg)
+        .with_border(c(EngineColor::Focus))
+        .with_title(c(EngineColor::Highlight));
+    let look = ctx.panel_look(PanelKind::Profiles, look);
+    buf.panel(rect, &look, Some(&actions.title));
     let widget = actions.menu.widget;
     buf.hit_cells(rect, widget, Hit::AREA);
-    let title = format!(" {} ", actions.title);
-    buf.print(rect.x + 2, rect.y, &title, c(EngineColor::Highlight), bg);
     for (i, ((item, label), y)) in (0..).zip(items.iter().zip(&labels).zip(rect.y + 2..)) {
         buf.hit_cells(Rect::new(rect.x + 1, y, rect.w - 2, 1), widget, i);
         if item.focused {
@@ -324,5 +329,16 @@ mod tests {
             "{}",
             row(&buf, top)
         );
+    }
+
+    #[test]
+    fn the_games_hook_frames_the_profiles_panel_by_its_kind() {
+        let c = crate::toy::framed();
+        let buf = painted(&c, &view(vec![profile("Mei", true, true)]));
+        let kind = crate::toy::kind_tile(PanelKind::Profiles);
+        assert_eq!(crate::toy::framed_tiles(&buf), [kind].into());
+        // Its title is the panel's, as before.
+        let top = panel(1, &buf).y;
+        assert!(row(&buf, top).contains("Profile"), "{}", row(&buf, top));
     }
 }

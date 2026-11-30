@@ -8,7 +8,8 @@
 use super::{TextView, WaitView};
 use crate::ctx::{Ctx, GameData};
 use crate::frame::color::{EngineColor, Palette};
-use crate::frame::glyph_buffer::{BoxStyle, Cell, GlyphBuffer, Rect};
+use crate::frame::draw::{PanelKind, PanelLook};
+use crate::frame::glyph_buffer::{BoxStyle, GlyphBuffer, Rect};
 use crate::prelude::*;
 use crate::text::StyledText;
 use crate::widgets::menu::MenuView;
@@ -118,7 +119,7 @@ pub fn paint<G: GameData>(
     let c = |e| palette.engine(e);
     let bg = c(EngineColor::Panel);
     let (frame, text_y) = box_rect(place, text);
-    paint_frame(palette, buf, speaker, frame);
+    paint_frame(ctx, buf, speaker, frame);
 
     if let Some(skip) = &text.skip {
         let (x, y) = (place.text_x, place.text_y);
@@ -142,16 +143,34 @@ pub fn paint<G: GameData>(
     }
 }
 
-/// The box `frame`, empty, with `speaker`'s name on its border.
-fn paint_frame(palette: &Palette, buf: &mut GlyphBuffer, speaker: Option<&str>, frame: Rect) {
-    let c = |e| palette.engine(e);
-    let bg = c(EngineColor::Panel);
-    buf.fill_rect(frame, Cell::new(' ', c(EngineColor::Text), bg));
-    buf.draw_box(frame, BoxStyle::Single, c(EngineColor::Border), bg);
+/// The box `frame`, empty, with `speaker`'s name on its border, in the
+/// look the game gives a [`PanelKind::TextBox`] ([`Ctx::panel_look`]):
+/// the name is the panel's title, three cells from its left, its
+/// [`TitlePlate`](crate::frame::draw::TitlePlate) behind it if the look
+/// has one.
+fn paint_frame<G: GameData>(
+    ctx: &Ctx<G>,
+    buf: &mut GlyphBuffer,
+    speaker: Option<&str>,
+    frame: Rect,
+) {
+    let c = |e| ctx.palette.engine(e);
+    let look = PanelLook::new(
+        BoxStyle::Single,
+        c(EngineColor::Text),
+        c(EngineColor::Panel),
+    )
+    .with_border(c(EngineColor::Border))
+    .with_title(c(EngineColor::Highlight));
+    let look = ctx.panel_look(PanelKind::TextBox, look);
+    buf.panel(frame, &look, None);
     if let Some(speaker) = speaker {
         let name = format!(" {speaker} ");
-        let fg = c(EngineColor::Highlight);
-        buf.print(frame.x + 3, frame.y, &name, fg, bg);
+        buf.print(frame.x + 3, frame.y, &name, look.title, look.bg);
+        if let Some(plate) = look.plate {
+            let cells = buf.text_cells(speaker);
+            buf.title_plate(&plate, Rect::new(frame.x + 4, frame.y, cells, 1));
+        }
     }
 }
 

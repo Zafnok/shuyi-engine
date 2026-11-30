@@ -1568,3 +1568,19 @@ fn only_the_row_after_the_actions_is_restore_defaults() {
     assert!(!s.is_on_switch());
     assert!(s.view(&c).restore.focused);
 }
+
+#[test]
+fn the_games_hook_frames_the_key_bindings_panel_by_its_kind() {
+    let c = crate::toy::framed();
+    let black = c
+        .palette
+        .engine(crate::frame::color::EngineColor::Background);
+    let spec = ConsoleSpec::text(100, 32);
+    let mut buf = GlyphBuffer::with_spec(
+        spec,
+        crate::frame::glyph_buffer::Cell::new(' ', black, black),
+    );
+    screen(&c).draw(&c, &mut buf);
+    let kind = crate::toy::kind_tile(crate::frame::draw::PanelKind::KeyBindings);
+    assert_eq!(crate::toy::framed_tiles(&buf), [kind].into());
+}

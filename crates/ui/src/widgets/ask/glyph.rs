@@ -14,8 +14,10 @@
 //! [`Ask::point`](super::Ask::point) finds them.
 
 use super::view::AskView;
+use crate::ctx::{Ctx, GameData};
 use crate::frame::color::{EngineColor, Palette};
-use crate::frame::glyph_buffer::{BoxStyle, Cell, GlyphBuffer, Rect};
+use crate::frame::draw::{PanelKind, PanelLook};
+use crate::frame::glyph_buffer::{BoxStyle, GlyphBuffer, Rect};
 use crate::frame::hit::Hit;
 use crate::prelude::*;
 use shuyi_assets::font::CellWidths;
@@ -63,15 +65,41 @@ pub fn rect<T>(view: &AskView<T>, buf: &GlyphBuffer) -> Rect {
     )
 }
 
-/// Paints `view` in its box ([`rect`]) in the middle of `buf`, and
-/// records its hit areas (the module's docs say which).
-pub fn paint<T>(palette: &Palette, view: &AskView<T>, buf: &mut GlyphBuffer) {
+/// The look [`paint`] gives the box: double lines in the palette's focus
+/// colour, its text colour on its panel colour.
+pub fn look(palette: &Palette) -> PanelLook {
     let c = |e| palette.engine(e);
-    let (bg, text) = (c(EngineColor::Panel), c(EngineColor::Text));
+    PanelLook::new(
+        BoxStyle::Double,
+        c(EngineColor::Text),
+        c(EngineColor::Panel),
+    )
+    .with_border(c(EngineColor::Focus))
+}
+
+/// Paints `view` in its box ([`rect`]) in the middle of `buf`, and
+/// records its hit areas (the module's docs say which). The box is in
+/// [`look`]: the engine's screens paint with [`paint_in`], which asks the
+/// game.
+pub fn paint<T>(palette: &Palette, view: &AskView<T>, buf: &mut GlyphBuffer) {
+    paint_looking(palette, view, buf, &look(palette));
+}
+
+/// [`paint`] in the look the game gives a [`PanelKind::Question`] from
+/// [`look`] ([`Ctx::panel_look`]).
+pub fn paint_in<G: GameData, T>(ctx: &Ctx<G>, view: &AskView<T>, buf: &mut GlyphBuffer) {
+    let look = ctx.panel_look(PanelKind::Question, look(&ctx.palette));
+    paint_looking(&ctx.palette, view, buf, &look);
+}
+
+/// [`paint`] with its box in `look`; the text keeps the palette's colours
+/// on `look.bg`.
+fn paint_looking<T>(palette: &Palette, view: &AskView<T>, buf: &mut GlyphBuffer, look: &PanelLook) {
+    let c = |e| palette.engine(e);
+    let (bg, text) = (look.bg, c(EngineColor::Text));
     let rect = rect(view, buf);
-    buf.fill_rect(rect, Cell::new(' ', text, bg));
+    buf.panel(rect, look, None);
     buf.hit_cells(rect, view.widget, Hit::AREA);
-    buf.draw_box(rect, BoxStyle::Double, c(EngineColor::Focus), bg);
     let (x, y) = (rect.x + 2, rect.y + 2);
     buf.print(x, y, &view.text, text, bg);
     if let Some(keys) = &view.keys {

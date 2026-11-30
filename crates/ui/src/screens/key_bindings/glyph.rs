@@ -32,7 +32,7 @@ use super::view::{ChoicesView, KeyBindingsView, RowView, SlotView, SwitchView};
 use super::{CHOICES_WIDGET, Side};
 use crate::ctx::{Ctx, GameData};
 use crate::frame::color::EngineColor;
-use crate::frame::draw::PanelLook;
+use crate::frame::draw::{PanelKind, PanelLook};
 use crate::frame::glyph_buffer::{BoxStyle, Cell, GlyphBuffer, Rect};
 use crate::frame::hit::{Hit, WidgetKey, grid_item};
 use crate::prelude::*;
@@ -299,6 +299,7 @@ pub fn paint<G: GameData>(ctx: &Ctx<G>, view: &KeyBindingsView<G::Action>, buf: 
     let look = PanelLook::new(BoxStyle::Single, text, bg)
         .with_border(c(EngineColor::Border))
         .with_title(c(EngineColor::Highlight));
+    let look = ctx.panel_look(PanelKind::KeyBindings, look);
     buf.panel(at.panel, &look, Some(&view.title));
     let n = view.rows().count();
     if let Some(switch) = &view.switch {
@@ -357,7 +358,7 @@ pub fn paint<G: GameData>(ctx: &Ctx<G>, view: &KeyBindingsView<G::Action>, buf: 
         print_centered(buf, row, message, c(EngineColor::Warning), black);
     }
     if let Some(question) = &view.question {
-        ask::glyph::paint(&ctx.palette, question, buf);
+        ask::glyph::paint_in(ctx, question, buf);
     }
     if let Some(choices) = &view.choices {
         let focused_y = view
@@ -521,6 +522,7 @@ fn paint_choices<G: GameData>(
     let x = at.slot_x(choices.slot).min(at.right() - CHOICE_W);
     let rect = Rect::new(x, y, CHOICE_W, CHOICE_H);
     let look = PanelLook::new(BoxStyle::Double, c(EngineColor::Text), bg).with_border(bar);
+    let look = ctx.panel_look(PanelKind::KeyBindings, look);
     buf.panel(rect, &look, None);
     buf.hit_cells(rect, CHOICES_WIDGET, Hit::AREA);
     let inner = usize::try_from(CHOICE_W - 3).unwrap_or(0);

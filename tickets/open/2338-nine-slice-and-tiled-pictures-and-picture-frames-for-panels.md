@@ -112,14 +112,14 @@ text box asking for it, and the menu's note rule. Where this ticket's text
 says `PanelLook::framed(Option<NineSlice>)` or flat `left`, `top`,
 `right`, `bottom` fields, read 3249's names.
 
-**Either order with 3280:** 3280 (carved out on 2026-11-29 for game#1433)
-makes every engine panel and text box ask the game for its look by kind,
-and adds a frame drawn at 1.5x. If 3280 is done, this ticket's
-`GameData::nine_slice` and `Ctx::panel_frame` build on its hook (or are
-dropped for it) and "every engine panel and text box asking for it" is
-done; if not, build them here and 3280 adds the kind, the
-`GameData::panel_look` hook (for the title plate a `PanelFrame` can't
-set) and the zoom.
+**From 3280 (done):** every engine panel and text box asks the game for
+its look by kind: `PanelKind` and `GameData::panel_look(kind, look)`,
+asked through `Ctx::panel_look` (ADR-0176), with the toy's hook
+`toy::framed_by_kind`. "Every engine panel and text box asking for it"
+is done. This ticket's `GameData::nine_slice` and `Ctx::panel_frame`
+build on that hook: a default `panel_look` that frames each kind from
+the game's named frames, or are dropped for it. A frame drawn at 1.5x is
+`NineSlice::half_step` (3280).
 
 ## Nick input
 
