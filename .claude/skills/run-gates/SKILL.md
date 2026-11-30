@@ -323,6 +323,7 @@ cargo build -p shuyi-core --no-default-features --features bots --target thumbv7
 cargo build -p shuyi-ui --no-default-features --features grid,dialogue,cinematic --target thumbv7em-none-eabihf --locked
 cargo build -p shuyi-assets --no-default-features --target thumbv7em-none-eabihf --locked
 cargo build -p shuyi-assets --no-default-features --features sfx --target thumbv7em-none-eabihf --locked
+cargo build -p shuyi-assets --no-default-features --features json --target thumbv7em-none-eabihf --locked
 cargo build -p shuyi-ui --no-default-features --features raster --target thumbv7em-none-eabihf --locked
 cargo build -p shuyi-platform --no-default-features --features capture,grid,dialogue,bots --target thumbv7em-none-eabihf --locked
 RUSTFLAGS="--cfg shuyi_playdate_sdk" cargo build -p shuyi-playdate --target thumbv7em-none-eabihf --locked

@@ -20,7 +20,8 @@
 //! effects written as a few numbers (`sfx`); with the `corners` feature, a
 //! terrain's corner pictures made from its one tile or cut from a bought
 //! kit, for a tool (`corners`); with the `parts` feature, part sets, pictures made of
-//! grey-keyed parts and a look rolled from a seed (`parts`). Each
+//! grey-keyed parts and a look rolled from a seed (`parts`); with the
+//! `json` feature, a game's own tables in JSON (`json`), beside RON. Each
 //! is a pure parser; the game names its files, says what its own rules add,
 //! and reads them from its bundle.
 //!
@@ -72,6 +73,8 @@ pub mod grid_map;
 pub mod hot;
 pub mod image;
 pub mod import_settings;
+#[cfg(feature = "json")]
+pub mod json;
 pub mod keymap;
 pub mod lang;
 pub mod lighting;

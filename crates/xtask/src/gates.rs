@@ -410,6 +410,7 @@ pub const GATES: &[Gate] = &[
         "cargo build -p shuyi-ui --no-default-features --features grid,dialogue,cinematic --target thumbv7em-none-eabihf --locked",
         "cargo build -p shuyi-assets --no-default-features --target thumbv7em-none-eabihf --locked",
         "cargo build -p shuyi-assets --no-default-features --features sfx,corners,parts --target thumbv7em-none-eabihf --locked",
+        "cargo build -p shuyi-assets --no-default-features --features json --target thumbv7em-none-eabihf --locked",
         "cargo build -p shuyi-ui --no-default-features --features raster,parts --target thumbv7em-none-eabihf --locked",
         "cargo build -p shuyi-platform --no-default-features --features capture,grid,dialogue,bots --target thumbv7em-none-eabihf --locked",
         "RUSTFLAGS=\"--cfg shuyi_playdate_sdk\" cargo build -p shuyi-playdate --target thumbv7em-none-eabihf --locked",

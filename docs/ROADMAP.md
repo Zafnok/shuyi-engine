@@ -676,7 +676,8 @@ is done.
 | 2228 (done) | `Bundle::versions`: every layer's copy of a file, for loaders that merge layers |
 | 2229 | Import settings beside any file and per folder |
 | 2571 | `shuyi check` checks the game's import settings files (after 2229) |
-| 2230 | JSON and CSV tables as formats of a game's own data kinds |
+| 2230 (done) | JSON tables as a format of a game's own data kinds; CSV is 3805 |
+| 3805 | CSV tables as a format of a game's own data kinds (split from 2230) |
 | 2515 | `shuyi kinds`: every kind a game registers, with a JSON schema of each format |
 | 2516 | References between assets checked, and unused shipped files reported |
 | 2517 | Format upgrades: old names warned about, and `shuyi upgrade` rewriting a game's files |

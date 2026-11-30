@@ -31,6 +31,7 @@ use crate::font::{FontAtlasDef, ProportionalFont};
 use crate::format::{AssetKind, DecodeCx, Formats, Outcome, RegisterError};
 use crate::grid_map::{GridMap, MapFormat, MapText, NoFeature};
 use crate::image::{Image, ImageInfo};
+use crate::json::Json;
 use crate::keymap::{KeymapDef, KeymapRon, sample};
 use crate::lang::{LangPack, LangPackRon};
 use crate::lighting::Lighting;
@@ -189,6 +190,7 @@ fn register_games(formats: &mut Formats) -> Result<(), RegisterError> {
     formats.register(CinematicRon::<Shot>::new())?;
     formats.register(LangPackRon::new(LIMITS, &NoTokens))?;
     formats.register(Ron::<Table>::new())?;
+    formats.register(Json::<Table>::new())?;
     formats.register(TerrainTilesRon::new(TILE_RULES))?;
     formats.register(PictureSetRon::new(PICTURE_RULES))?;
     formats.register(crate::parts::PartsRon)?;

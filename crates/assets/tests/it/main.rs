@@ -5,4 +5,5 @@
 mod constructors;
 mod fuzz;
 mod hot;
+mod tables;
 mod txtimg;
