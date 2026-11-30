@@ -43,3 +43,21 @@ fn an_arena_smaller_than_the_screen_is_centred_in_it() {
         PxRect::new(ARENA_PX.x, ARENA_PX.y, 6, 6)
     );
 }
+
+#[test]
+fn the_end_of_a_round_names_a_players_win_a_bots_seat_or_nobody() {
+    assert_eq!(won(Some(0), 1), Won::You);
+    assert_eq!(won(Some(1), 1), Won::Seat(1));
+    assert_eq!(won(Some(7), 1), Won::Seat(7));
+    assert_eq!(won(Some(1), 2), Won::You);
+    assert_eq!(won(Some(0), 0), Won::Seat(0));
+    assert_eq!(won(None, 1), Won::Nobody);
+}
+
+#[test]
+fn each_seat_has_its_own_colours_and_they_go_round_past_seat_7() {
+    for (seat, &colors) in SEAT_COLORS.iter().enumerate() {
+        assert_eq!(colors_of(seat), colors);
+    }
+    assert_eq!(colors_of(9), SEAT_COLORS[1]);
+}

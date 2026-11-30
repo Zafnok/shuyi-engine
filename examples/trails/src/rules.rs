@@ -509,7 +509,8 @@ fn clear_trail(cells: &mut Grid<Cell>, seat: u8) {
 /// A seed drawn from `rng`: two of its draws, the first the high half.
 fn next_seed(rng: &mut SimRng) -> u64 {
     let high = u64::from(rng.next_u32());
-    (high << 32) | u64::from(rng.next_u32())
+    // The halves never overlap: `+` is their union.
+    (high << 32) + u64::from(rng.next_u32())
 }
 
 /// Rounds of trails on one machine, stepped 60 times a second: seats

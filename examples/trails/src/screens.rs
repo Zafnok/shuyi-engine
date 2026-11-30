@@ -59,6 +59,33 @@ pub const SEAT_COLORS: [(&str, &str); 8] = [
     ("seat7", "trail7"),
 ];
 
+/// Seat `seat`'s head and trail colours' names: the eight go round again
+/// past seat 7.
+pub fn colors_of(seat: usize) -> (&'static str, &'static str) {
+    SEAT_COLORS[seat % SEAT_COLORS.len()]
+}
+
+/// Who won a round, as its end says it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Won {
+    /// A player's seat: "You win".
+    You,
+    /// A bot's seat, which it names.
+    Seat(u8),
+    /// Nobody: a draw.
+    Nobody,
+}
+
+/// How the end of a round won by `winner` says it, with seats
+/// `0..players` the players'.
+pub fn won(winner: Option<u8>, players: u8) -> Won {
+    match winner {
+        Some(seat) if seat < players => Won::You,
+        Some(seat) => Won::Seat(seat),
+        None => Won::Nobody,
+    }
+}
+
 /// The walls' and the floor's colours' names in the palette.
 // check-text: not player text, the palette's names
 pub const WALL: &str = "wall";
@@ -309,7 +336,7 @@ impl Stage {
         let (cell_w, cell_h) = CONSOLE_CELL;
         let mut x = 1;
         for (seat, &wins) in self.offline.wins().iter().enumerate() {
-            let (head, _) = SEAT_COLORS[seat % SEAT_COLORS.len()];
+            let (head, _) = colors_of(seat);
             let rgb = color(palette, head);
             let dest = PxRect::new(x * cell_w + 1, (cell_h - TILE_PX) / 2, TILE_PX, TILE_PX);
             tile(buf, image, BLOCK_SRC, dest, rgb);
@@ -335,18 +362,17 @@ impl Stage {
         let c = |e| palette.engine(e);
         let bg = c(EngineColor::Panel);
         let winner = self.offline.round().winner().flatten();
-        let players = usize::from(self.offline.players());
-        let (title, fg) = match winner {
-            Some(seat) if usize::from(seat) < players => (
+        let (title, fg) = match won(winner, self.offline.players()) {
+            Won::You => (
                 ctx.text("over.you").to_owned(),
                 color(palette, SEAT_COLORS[0].0),
             ),
-            Some(seat) => {
-                let (head, _) = SEAT_COLORS[usize::from(seat) % SEAT_COLORS.len()];
+            Won::Seat(seat) => {
+                let (head, _) = colors_of(usize::from(seat));
                 let text = ctx.text_with("over.seat", &[("seat", &seat)]);
                 (text, color(palette, head))
             }
-            None => (
+            Won::Nobody => (
                 ctx.text("over.nobody").to_owned(),
                 c(EngineColor::Highlight),
             ),

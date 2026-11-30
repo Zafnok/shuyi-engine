@@ -177,6 +177,10 @@ fn a_rider_crashes_on_a_wall() {
     // One rider is left: it wins.
     assert_eq!(events[1], Event::RoundOver { winner: Some(1) });
     assert_eq!(round.winner(), Some(Some(1)));
+    assert_eq!(
+        (round.riding(0), round.riding(1), round.riding(2)),
+        (false, true, false)
+    );
 }
 
 #[test]
