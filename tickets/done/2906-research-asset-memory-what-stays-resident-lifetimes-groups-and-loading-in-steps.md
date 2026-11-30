@@ -1,6 +1,6 @@
 ---
 id: "2906"
-title: "Research: asset memory: measure what stays resident, decide lifetimes, asset groups and loading in steps in an ADR, and write the build tickets the numbers call for"
+title: "Research: asset memory: measure what stays resident"
 type: research
 milestone: MVP
 model: opus-5.5 / gpt-6.1-sol

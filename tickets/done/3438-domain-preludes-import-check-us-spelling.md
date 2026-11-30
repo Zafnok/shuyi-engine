@@ -1,6 +1,6 @@
 ---
 id: "3438"
-title: "Domain preludes, an import check, and one spelling of identifiers: the US names beside deprecated UK ones"
+title: "Domain preludes and an import check"
 type: feature
 milestone: After MVP
 model: opus-5.5 / gpt-6.1-sol
@@ -11,7 +11,7 @@ nick_input: none
 completed: 2026-11-27
 ---
 
-# 3438 — Domain preludes, an import check, and one spelling of identifiers: the US names beside deprecated UK ones
+# 3438 — Domain preludes and an import check
 
 ## Context
 

@@ -1,6 +1,6 @@
 ---
 id: "3215"
-title: "Key caps: a key's name in text drawn as a key, boxed, bold and with room around it, and the four direction keys as one picture"
+title: "Key caps: a key's name in text drawn as a key, boxed, bold and with room around it"
 type: feature
 milestone: MVP
 model: opus-5.5 / gpt-6.1-sol

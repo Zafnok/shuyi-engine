@@ -1,6 +1,6 @@
 ---
 id: "3049"
-title: "The game's identity in every package: the exe's icon and version resource on the GNU toolchain, Info.plist and .icns in the .app, a .desktop file and hicolor icons, web icons, and the web title from the name"
+title: "The game's identity in every package: the exe's icon and version resource on the GNU toolchain, Info.plist and .icns in the .app, and a .desktop file and hicolor icons"
 type: feature
 milestone: After MVP
 model: opus-5.5 / gpt-6.1-sol

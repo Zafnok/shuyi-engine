@@ -1,6 +1,6 @@
 ---
 id: "2520"
-title: "shuyi crash and replay --crash: a crash report read, its frames named from the debug file kept for each release, and its record replayed to the panic"
+title: "shuyi crash and replay --crash: a crash report read and its record replayed to the panic"
 type: feature
 milestone: After MVP
 model: opus-5.5 / gpt-6.1-sol

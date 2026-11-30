@@ -1,6 +1,6 @@
 ---
 id: "2348"
-title: "Messages that choose their words: plural, ordinal and select in a subset of ICU MessageFormat, and typed label arguments"
+title: "Messages that choose their words: plural, ordinal and select in a subset of ICU MessageFormat"
 type: feature
 milestone: MVP
 model: opus-5.5 / gpt-6.1-sol

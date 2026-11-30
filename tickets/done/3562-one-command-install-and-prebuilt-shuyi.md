@@ -1,6 +1,6 @@
 ---
 id: "3562"
-title: "One command installs shuyi from a link: prebuilt binaries on each release, install scripts on the site, cargo-binstall metadata, shuyi setup for the toolchain, and one install line in every doc"
+title: "One command installs shuyi from a link: prebuilt binaries on each release, install scripts on the site, cargo-binstall metadata, and one install line in every doc"
 type: infra
 milestone: MVP
 tier: 1

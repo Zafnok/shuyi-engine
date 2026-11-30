@@ -1,6 +1,6 @@
 ---
 id: "3403"
-title: "A game trims its idle worktrees and seeds a new one from a warm one: `cargo shuyi trim-targets` and `seed-target --into`, and the shuyi-worktrees skill"
+title: "A game trims its idle worktrees and seeds a new one from a warm one: `cargo shuyi trim-targets` and `seed-target --into`"
 type: infra
 milestone: After MVP
 model: sonnet-5 / gpt-6.1-terra
@@ -11,7 +11,7 @@ nick_input: none
 completed: 2026-11-16
 ---
 
-# 3403 — A game trims its idle worktrees and seeds a new one from a warm one: `cargo shuyi trim-targets` and `seed-target --into`, and the shuyi-worktrees skill
+# 3403 — A game trims its idle worktrees and seeds a new one from a warm one: `cargo shuyi trim-targets` and `seed-target --into`
 
 ## Context
 

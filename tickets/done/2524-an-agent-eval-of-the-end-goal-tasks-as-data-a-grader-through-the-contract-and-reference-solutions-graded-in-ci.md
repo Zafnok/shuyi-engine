@@ -1,6 +1,6 @@
 ---
 id: "2524"
-title: "An agent eval of the end goal: game tasks as data, a grader that checks any agent's game through the contract, and reference solutions graded in CI"
+title: "An agent eval of the end goal: game tasks as data, and a grader that checks any agent's game through the contract"
 type: infra
 milestone: After MVP
 model: opus-5.5 / gpt-6.1-sol
@@ -11,7 +11,7 @@ nick_input: none
 completed: 2026-11-24
 ---
 
-# 2524 — An agent eval: tasks, a grader and reference solutions
+# 2524 — An agent eval: tasks and a grader
 
 ## Context
 

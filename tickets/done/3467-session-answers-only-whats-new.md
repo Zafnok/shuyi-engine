@@ -1,6 +1,6 @@
 ---
 id: "3467"
-title: "The MCP session answers only what is new since the last answer: events, sounds and log by cursor, the scene as a patch, a run id and frame on every answer, a precondition, and a doorbell for new warnings"
+title: "The MCP session answers only what is new since the last answer: events, sounds and log by cursor, a run id and frame on every answer, a precondition, and a doorbell for new warnings"
 type: feature
 milestone: MVP
 tier: 1

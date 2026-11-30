@@ -1,6 +1,6 @@
 ---
 id: "3456"
-title: "A game hears what changed in the engine by itself: shuyi changes reads the change feed from the game's pin, as an op and an MCP tool, and a new game's weekly workflow keeps one issue up to date"
+title: "A game hears what changed in the engine by itself: shuyi changes reads the change feed from the game's pin, as an op and an MCP tool"
 type: feature
 milestone: After MVP
 model: opus-5.5 / gpt-6.1-sol

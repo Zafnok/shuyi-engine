@@ -1,6 +1,6 @@
 ---
 id: "2260"
-title: "Part sets, opt-in: pictures made of grey-keyed parts (faces, figures), a look rolled from a seed with kinds that override only what they need, and a skin that composites and colours it"
+title: "Part sets, opt-in: pictures made of grey-keyed parts (faces, figures), and a look rolled from a seed with kinds that override only what they need"
 type: feature
 milestone: After MVP
 model: opus-5.5 / gpt-6.1-sol

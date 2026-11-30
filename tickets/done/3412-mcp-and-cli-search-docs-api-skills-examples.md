@@ -1,6 +1,6 @@
 ---
 id: "3412"
-title: The MCP server and the CLI search the docs, the API, the skills and the examples, and serve the skills and Learn pages as resources
+title: The MCP server and the CLI search the docs, the skills and the examples
 type: feature
 milestone: After MVP
 model: opus-5.5 / gpt-6.1-sol
@@ -11,7 +11,7 @@ nick_input: none
 completed: 2026-11-26
 ---
 
-# 3412 — The MCP server and the CLI search the docs, the API, the skills and the examples, and serve the skills and Learn pages as resources
+# 3412 — The MCP server and the CLI search the docs, the skills and the examples
 
 ## Context
 

@@ -1,6 +1,6 @@
 ---
 id: "2585"
-title: "A dialogue preview: scenes read from a folder, played in the game's own text box, with switches for who is there, a jump to any line, a reload on save and the problems in the window"
+title: "A dialogue preview: scenes read from a folder, played in the game's own text box"
 type: feature
 milestone: After MVP
 model: opus-5.5 / gpt-6.1-sol

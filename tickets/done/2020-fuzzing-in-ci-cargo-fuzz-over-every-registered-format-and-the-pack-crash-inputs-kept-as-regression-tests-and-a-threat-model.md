@@ -1,6 +1,6 @@
 ---
 id: "2020"
-title: "Fuzzing in CI: cargo-fuzz over every registered format, the pack and the script sandbox, crash inputs kept as regression tests, and a threat model for untrusted files"
+title: "Fuzzing in CI: cargo-fuzz over every registered format and the pack, crash inputs kept as regression tests, and a threat model for untrusted files"
 type: infra
 milestone: MVP
 model: opus-5.5 / gpt-6.1-sol
@@ -11,7 +11,7 @@ nick_input: none
 completed: 2026-11-28
 ---
 
-# 2020 — Fuzzing every registered format, the pack and the script sandbox in CI
+# 2020 — Fuzzing every registered format and the pack in CI
 
 ## Context
 

@@ -1,6 +1,6 @@
 ---
 id: "2225"
-title: "Sound effects from a few numbers: a .sfx.ron format of the Sound kind rendered in integers at load, presets, shuyi sfx, and menu sounds for new games"
+title: "Sound effects from a few numbers: a .sfx.ron format of the Sound kind rendered in integers at load, presets, and menu sounds for new games"
 type: feature
 milestone: After MVP
 model: opus-5.5 / gpt-6.1-sol

@@ -1,6 +1,6 @@
 ---
 id: "2614"
-title: "Tick rooms: a server-authoritative room over TickSim, with bots in empty seats, drop-in and drop-out, and a client that follows it"
+title: "Tick rooms: a server-authoritative room over TickSim, with bots in empty seats, and drop-in and drop-out"
 type: feature
 milestone: "Engine: networking"
 model: opus-5.5 / gpt-6.1-sol

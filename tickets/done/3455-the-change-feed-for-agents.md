@@ -1,6 +1,6 @@
 ---
 id: "3455"
-title: "The change feed: every push to main publishes what a game sees change, its signatures before and after, its Breaking and Behaviour lines and its migration blocks, as JSON, Markdown and Atom on the site, found by commit"
+title: "The change feed: every push to main publishes what a game sees change, its signatures before and after, its Breaking and Behaviour lines and its migration blocks, as JSON and Markdown on the site, found by commit"
 type: feature
 milestone: After MVP
 model: opus-5.5 / gpt-6.1-sol

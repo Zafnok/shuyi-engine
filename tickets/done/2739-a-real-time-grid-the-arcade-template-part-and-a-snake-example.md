@@ -1,6 +1,6 @@
 ---
 id: "2739"
-title: "A real-time grid: the arcade template part and a snake example on TickSim, built for the web and the Playdate"
+title: "A real-time grid: a snake example on TickSim, built for the web and the Playdate"
 type: feature
 milestone: "Engine: real time"
 model: opus-5.5 / gpt-6.1-sol
@@ -11,7 +11,7 @@ nick_input: none
 completed: 2026-11-24
 ---
 
-# 2739 — A real-time grid: the arcade template part and a snake example
+# 2739 — A real-time grid: a snake example
 
 ## Context
 
