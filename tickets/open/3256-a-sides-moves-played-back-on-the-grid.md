@@ -61,6 +61,11 @@ None.
 - The hurry rule kept exactly: the pan and the mark hurry until the walk
   starts; the walk hurries whatever is left of the frame (the game's
   `advanced`, `ai_phase.rs` about line 167). A bad `dt` counts as 0.
+- A still camera keeps the pan's time (game#1358, 2026-11-30): when the
+  pan's two origins are equal it still lasts its seconds, and the mark
+  shows from the start. How far the camera moves depends on the look
+  (its tiles' size, the zoom), and the look must not move when a sound
+  plays.
 - Additive: no break to the public API.
 
 **Out (do not do):**
@@ -88,6 +93,8 @@ None.
 
 - [ ] A 4-tile path with pan 0.25 s, mark 0.2 s and 8 tiles/s takes
       0.825 s; `marked()` is true from 0.25 s to 0.45 s only.
+- [ ] With the camera's two origins equal, that path still takes 0.825 s
+      and `marked()` is true from 0 s to 0.45 s.
 - [ ] Over any split of the same total `dt`, `tiles_entered` adds up to
       3 for that path, held or not.
 - [ ] With the key held, the pan plays `fast` times faster and the walk
