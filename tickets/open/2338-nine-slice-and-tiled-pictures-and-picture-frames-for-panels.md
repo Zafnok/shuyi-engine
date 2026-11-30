@@ -112,14 +112,14 @@ text box asking for it, and the menu's note rule. Where this ticket's text
 says `PanelLook::framed(Option<NineSlice>)` or flat `left`, `top`,
 `right`, `bottom` fields, read 3249's names.
 
-**Either order with 3280:** 3280 (carved out on 2026-11-29 for game#1433)
-makes every engine panel and text box ask the game for its look by kind,
-and adds a frame drawn at 1.5x. If 3280 is done, this ticket's
-`GameData::nine_slice` and `Ctx::panel_frame` build on its hook (or are
-dropped for it) and "every engine panel and text box asking for it" is
-done; if not, build them here and 3280 adds the kind, the
-`GameData::panel_look` hook (for the title plate a `PanelFrame` can't
-set) and the zoom.
+**From 3280 (done):** every engine panel and text box asks the game for
+its look by kind: `PanelKind` and `GameData::panel_look(kind, look)`,
+asked through `Ctx::panel_look` (ADR-0176), with the toy's hook
+`toy::framed_by_kind`. "Every engine panel and text box asking for it"
+is done. This ticket's `GameData::nine_slice` and `Ctx::panel_frame`
+build on that hook: a default `panel_look` that frames each kind from
+the game's named frames, or are dropped for it. A frame drawn at 1.5x is
+`NineSlice::half_step` (3280).
 
 ## Nick input
 
@@ -339,8 +339,10 @@ None.
 4. Add `PanelLook::frame` and `panel_border`, and draw `panel` through
    it. `cells_to_px` and `subtract` in `glyph_buffer.rs` are private:
    make them `pub(crate)` for `panel_border`.
-5. Add `GameData::nine_slice`, `Ctx::panel_frame` and the toy's
-   `frames`, and move the painters listed above.
+5. Add `GameData::nine_slice` and the toy's `frames`, and frame the
+   engine's boxes from them through 3280's `GameData::panel_look` (the
+   painters already ask it): `Ctx::panel_frame`, or a default
+   `panel_look` that does its work.
 6. Write the look tests and the `frame-png` test.
 7. Write the ADR, the docs and the lines in other tickets.
 8. If `shuyi_assets::nine_slice`'s types came out other than this
@@ -384,9 +386,10 @@ None.
 - [ ] A frame thicker than a cell (6-pixel borders at zoom 3) shows no
       part over the inside cells of the menu widget or the question
       widget (a look test).
-- [ ] `Ctx::panel_frame(BoxStyle::Double)` gives `"focus"`, or
-      `"panel"` when the game has no `"focus"`, or `None` (a unit
-      test).
+- [ ] A double-lined box takes the game's `"focus"` frame, or
+      `"panel"` when the game has no `"focus"`, or none (a unit test of
+      `Ctx::panel_frame(BoxStyle::Double)`, or of the `panel_look` that
+      replaces it).
 - [ ] `panel_border` with a frame keeps a sprite that was already over
       the panel's inside cells (a unit test).
 - [ ] A panel framed with the test card

@@ -1377,3 +1377,34 @@ fn a_run_of_one_colour_asks_its_shade_once() {
     render(&buf, &font, &TestImages, &counted, &mut frame);
     assert_eq!((counted.grounds.get(), counted.glyphs.get()), (3, 5));
 }
+
+/// A 1.5x nine-slice in a scene drawn three times as big draws as the
+/// reference draws it, its parts laid out in screen pixels (ticket 3280).
+#[test]
+fn a_half_step_frame_draws_as_the_reference() {
+    use crate::frame::slice::{Borders, NineSlice};
+    use shuyi_assets::image::{ImageRect, Picture};
+    let grey = c(Swatch::Grey);
+    let mut scene = GlyphBuffer::with_spec(ConsoleSpec::text(8, 4), Cell::new(' ', grey, grey));
+    let rect = ImageRect {
+        x: 0,
+        y: 0,
+        w: 8,
+        h: 4,
+    };
+    let picture = Picture {
+        image: picture_id(false),
+        rect,
+    };
+    let slice = NineSlice::new(picture, Borders::uniform(1)).with_half_step(true);
+    scene.nine_slice(&slice, scene.pixel_bounds(), Layer::Over);
+    assert!(scene.sprites().iter().all(|s| s.band.is_some()));
+    let mut buf = GlyphBuffer::with_spec(ConsoleSpec::text(30, 15), Cell::see_through(' ', grey));
+    buf.set_backdrop(Rc::new(scene), Rect::new(0, 0, 24, 12), (0.0, 0.0), 3);
+    let (fast, slow) = (fast(&buf), slow(&buf));
+    assert!(
+        fast == slow,
+        "first differs at {:?}",
+        first_difference(&fast, &slow)
+    );
+}

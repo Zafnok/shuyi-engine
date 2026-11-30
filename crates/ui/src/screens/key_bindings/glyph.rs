@@ -31,8 +31,8 @@
 use super::view::{ChoicesView, KeyBindingsView, RowView, SlotView, SwitchView};
 use super::{CHOICES_WIDGET, Side};
 use crate::ctx::{Ctx, GameData};
-use crate::frame::color::EngineColor;
-use crate::frame::draw::PanelLook;
+use crate::frame::color::{EngineColor, Rgb};
+use crate::frame::draw::{PanelKind, PanelLook};
 use crate::frame::glyph_buffer::{BoxStyle, Cell, GlyphBuffer, Rect};
 use crate::frame::hit::{Hit, WidgetKey, grid_item};
 use crate::prelude::*;
@@ -290,10 +290,13 @@ pub fn paint<G: GameData>(ctx: &Ctx<G>, view: &KeyBindingsView<G::Action>, buf: 
     let look = PanelLook::new(BoxStyle::Single, text, bg)
         .with_border(c(EngineColor::Border))
         .with_title(c(EngineColor::Highlight));
+    let look = ctx.panel_look(PanelKind::KeyBindings, look);
     buf.panel(at.panel, &look, Some(&view.title));
+    // What the box shows prints on the background the game gave it.
+    let bg = look.bg;
     let n = view.rows().count();
     if let Some(switch) = &view.switch {
-        paint_switch(ctx, buf, switch, at.label_x, n + 1);
+        paint_switch(ctx, buf, (switch, bg), at.label_x, n + 1);
     }
 
     for (j, heading) in view.columns.iter().enumerate() {
@@ -312,7 +315,7 @@ pub fn paint<G: GameData>(ctx: &Ctx<G>, view: &KeyBindingsView<G::Action>, buf: 
         }
         for _ in &group.rows {
             if let Some((i, (row, &Some(y)))) = rows.next() {
-                paint_row(ctx, buf, view, row, &at, y);
+                paint_row(ctx, buf, view, (row, bg), &at, y);
                 for j in 0..row.slots.len() {
                     let w = to_i32(at.name_w) + 1;
                     let slot = Rect::new(at.slot_x(j), y, w, 1);
@@ -343,7 +346,7 @@ pub fn paint<G: GameData>(ctx: &Ctx<G>, view: &KeyBindingsView<G::Action>, buf: 
         print_centered(buf, row, message, c(EngineColor::Warning), black);
     }
     if let Some(question) = &view.question {
-        ask::glyph::paint(&ctx.palette, question, buf);
+        ask::glyph::paint_in(ctx, question, buf);
     }
     if let Some(choices) = &view.choices {
         let focused_y = view
@@ -366,12 +369,12 @@ pub fn paint<G: GameData>(ctx: &Ctx<G>, view: &KeyBindingsView<G::Action>, buf: 
 fn paint_switch<G: GameData>(
     ctx: &Ctx<G>,
     buf: &mut GlyphBuffer,
-    switch: &SwitchView,
+    (switch, bg): (&SwitchView, Rgb),
     x: i32,
     row: usize,
 ) {
     let c = |e| ctx.palette.engine(e);
-    let (bg, bar) = (c(EngineColor::Panel), c(EngineColor::Focus));
+    let bar = c(EngineColor::Focus);
     let mut x = x;
     for (col, (side, name)) in [
         (Side::Keyboard, switch.keyboard.as_str()),
@@ -402,16 +405,12 @@ fn paint_row<G: GameData>(
     ctx: &Ctx<G>,
     buf: &mut GlyphBuffer,
     view: &KeyBindingsView<G::Action>,
-    row: &RowView<G::Action>,
+    (row, bg): (&RowView<G::Action>, Rgb),
     at: &Layout,
     y: i32,
 ) {
     let c = |e| ctx.palette.engine(e);
-    let (bg, text, dim) = (
-        c(EngineColor::Panel),
-        c(EngineColor::Text),
-        c(EngineColor::TextDim),
-    );
+    let (text, dim) = (c(EngineColor::Text), c(EngineColor::TextDim));
     let label_fg = if row.focused() {
         c(EngineColor::Highlight)
     } else if row.lost_key {
@@ -507,7 +506,10 @@ fn paint_choices<G: GameData>(
     let x = at.slot_x(choices.slot).min(at.right() - CHOICE_W);
     let rect = Rect::new(x, y, CHOICE_W, CHOICE_H);
     let look = PanelLook::new(BoxStyle::Double, c(EngineColor::Text), bg).with_border(bar);
+    let look = ctx.panel_look(PanelKind::KeyBindings, look);
     buf.panel(rect, &look, None);
+    // What the box shows prints on the background the game gave it.
+    let bg = look.bg;
     buf.hit_cells(rect, CHOICES_WIDGET, Hit::AREA);
     let inner = usize::try_from(CHOICE_W - 3).unwrap_or(0);
     for (i, choice) in (0..).zip(&choices.lines) {

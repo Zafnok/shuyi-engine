@@ -298,6 +298,13 @@ fn draw_items<I: Images, S: Shades>(
                     target.fill(at.screen(o.rect), Pen::Paint(shade));
                 }
             }
+            // A half-step nine-slice's part, laid out in screen pixels.
+            Item::Sprite(s) if s.band.is_some() => {
+                let unscaled = Place { scale: 1, ..at };
+                for part in s.on_screen(u32::try_from(at.scale).unwrap_or(1)) {
+                    draw_sprite(target, &part, unscaled, look);
+                }
+            }
             Item::Sprite(s) => draw_sprite(target, s, at, look),
             Item::Painted(p) => draw_painted(target, p, at, look),
             Item::Gizmo(g) => {
