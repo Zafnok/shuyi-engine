@@ -218,9 +218,12 @@ fn has_extension(path: &str, ext: &str) -> bool {
 }
 
 /// Whether Rust source names the `sapp_jsutils` crate (a path through it,
-/// or an `extern crate`), not only its JS file.
+/// a `use` of it, renamed or not, or an `extern crate`), not only its JS
+/// file.
 fn names_sapp(text: &str) -> bool {
-    text.contains(&format!("{SAPP}::")) || text.contains(&format!("extern crate {SAPP}"))
+    text.contains(&format!("{SAPP}::"))
+        || text.contains(&format!("use {SAPP}"))
+        || text.contains(&format!("crate {SAPP}"))
 }
 
 /// Rule 6: the register's rows against the files. `read` gives a file's
@@ -589,10 +592,18 @@ mod tests {
             "crates/app/src/old.rs".to_string(),
             format!("extern crate {SAPP};\n"),
         ));
+        tree.push((
+            "crates/app/src/renamed.rs".to_string(),
+            format!("use {SAPP} as js;\nfn f() -> js::JsObject {{ todo!() }}\n"),
+        ));
         // Outside `crates/`, and the JS file's name alone, never count.
         tree.push((
             "examples/x.rs".to_string(),
             format!("use {SAPP}::JsObject;\n"),
+        ));
+        tree.push((
+            "crates/cli/src/shell.rs".to_string(),
+            format!("include_str!(\"../web/{SAPP}.js\"); // `{SAPP}.js`'s objects\n"),
         ));
         let seen = run_on(REGISTER_TEXT, &tree);
         let tail = "names the `sapp_jsutils` crate, which no new code uses (ADR-0136 §13 \
@@ -603,6 +614,7 @@ mod tests {
             vec![
                 format!("crates/app/src/clock.rs: {tail}"),
                 format!("crates/app/src/old.rs: {tail}"),
+                format!("crates/app/src/renamed.rs: {tail}"),
             ]
         );
     }
