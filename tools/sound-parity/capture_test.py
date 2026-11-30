@@ -128,10 +128,10 @@ class Stop(unittest.TestCase):
 class DeviceStop(unittest.TestCase):
     """macOS's recorder says each loss on stderr, and a recording with one is refused (ticket 3348)."""
 
-    def stop(self, said: bytes) -> str:
+    def stop(self, said: bytes, exit: int = 0) -> str:
         recorder = DeviceRecorder.__new__(DeviceRecorder)
         recorder.losses = []
-        recorder.process = SimpleNamespace(stderr=io.BytesIO(said), terminate=lambda: None, wait=lambda _timeout: 0)
+        recorder.process = SimpleNamespace(stderr=io.BytesIO(said), terminate=lambda: None, wait=lambda _timeout: exit, returncode=exit)
         recorder.thread = threading.Thread(target=lambda: None)
         recorder.listener = threading.Thread(target=recorder.listen)
         with contextlib.redirect_stderr(io.StringIO()) as echoed:
@@ -145,6 +145,12 @@ class DeviceStop(unittest.TestCase):
         with self.assertRaises(LostFrames) as refused:
             self.stop(said)
         self.assertIn("lost frames 2 times (441 frames at frame 9000; the device's I/O overloaded at frame 12000)", str(refused.exception))
+
+    def test_a_recorder_that_didnt_end_as_told_is_no_recording(self):
+        for exit in (1, -11):
+            with self.assertRaises(SystemExit) as refused:
+                self.stop(b"", exit)
+            self.assertIn(f"stopped with exit {exit}", str(refused.exception))
 
     def test_a_recording_without_one_is_kept_and_what_else_it_says_is_in_the_log(self):
         echoed = self.stop(b"something the system said\n")

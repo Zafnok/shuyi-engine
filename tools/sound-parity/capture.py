@@ -289,6 +289,10 @@ class DeviceRecorder(Recorder):
     def stop(self) -> None:
         super().stop()
         self.listener.join(10)
+        # `mac-record` ends a recording with exit 0 on the SIGTERM that stops it, and says
+        # its last loss before: anything else is a recording no one can vouch for.
+        if self.process.returncode != 0 or self.listener.is_alive():
+            raise SystemExit(f"the recorder stopped with exit {self.process.returncode}, its log {'still open' if self.listener.is_alive() else 'read'}: no recording")
         if self.losses:
             raise LostFrames(f"the recorder lost frames {len(self.losses)} times ({'; '.join(self.losses[:5])})")
 
