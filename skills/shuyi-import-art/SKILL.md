@@ -63,7 +63,13 @@ A corner layer's 15 pictures need not be drawn: with `shuyi-cli`'s
 makes them from the terrain's one tile, rounded and seamless, with an
 optional wobble and rim (`make: Generated(…)`), or turns 5 drawn square
 pieces into the other 10 (`make: Rotated(image, size, pieces: [...])`,
-the pieces of mixes 8, 12, 9, 14 and 15 in that order). `cargo shuyi corners <recipe>` writes the PNG
+the pieces of mixes 8, 12, 9, 14 and 15 in that order), or cuts a
+bought kit's 15: a Tiled tileset's tagged corners (`make: Tiled(tsx,
+terrain, outside, pick)`, older `terrain=` tags or a Wang set of
+corners), a 3 × 3 patch and its 2 × 2 inside corners beside it (`make:
+Patch(image, origin, size, inside)`), or a quarter kit joined the RPG
+Maker way (`make: Quarters(image, origin, size, layout: RpgMaker)`, or
+`Cells(...)`). `cargo shuyi corners <recipe>` writes the PNG
 sheet (8 × 2 pictures, mix `m` at column `m % 8`, row `m / 8`); the
 `terrain-tiles` file's corner layer names it as its own `image:
 "tiles/water-corners.png"`, its cells counted in the sheet, rather than

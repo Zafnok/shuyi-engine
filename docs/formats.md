@@ -613,7 +613,13 @@ What each one reads:
   `<name>.corners.ron` recipe, a tool's input that no game loads, makes
   them into a PNG from one tile, or from 5 drawn pieces turned
   (`make: Rotated(…)`, a `pieces` list of exactly 5; `shuyi_assets::corners`, behind its
-  `corners` feature, and `shuyi-cli`'s `corners` command; ADR-0160).
+  `corners` feature, and `shuyi-cli`'s `corners` command; ADR-0160), or cuts them from a
+  bought kit (ticket 2286): a Tiled tileset's tagged corners (`make: Tiled(…)`, reading
+  the `.tsx`'s image, grid, older `terrain=` tags and Wang sets of corners), a patch of
+  3 × 3 tiles and its inside corners (`make: Patch(…)`), or a quarter kit (`make:
+  Quarters(…)`, `layout: RpgMaker` or `Cells(…)`). A terrain the `.tsx` doesn't have, a
+  mix no tile has, a Wang set of edges, and a tile or kit outside its picture each fail
+  naming the recipe's file and line and the file that lacks it.
 - **`.dlg`, `.map`, keymaps, cinematics and the RON sidecars** read what
   their parsers read (`dialogue::parse_dlg`, `grid_map::parse`,
   `KeymapDef::from_source`, `cinematic::parse`, each module's
