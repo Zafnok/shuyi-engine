@@ -115,6 +115,15 @@ fn both_are_overlays_named_and_declaring_their_menus_actions() {
 }
 
 #[test]
+fn the_end_of_a_run_keeps_its_title_and_lines_in_order() {
+    let over = died().with_line(Label::Text("next".into()));
+    assert_eq!(over.title(), &Label::key("over.died"));
+    let score = Label::key("over.score").with_arg("score", 7);
+    assert_eq!(over.lines(), [score, Label::Text("next".into())]);
+    assert_eq!(RunOver::new(Label::key("over.died")).lines(), [] as [Label; 0]);
+}
+
+#[test]
 fn a_test_reaches_each_overlay_through_the_stack() {
     let mut pause = PauseMenu::new();
     let mut over = died();

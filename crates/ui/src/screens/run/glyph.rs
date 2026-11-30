@@ -17,9 +17,9 @@ use crate::widgets::MenuView;
 use crate::widgets::menu::glyph as menu;
 use shuyi_assets::lang::text_width;
 
-/// Cells between the box's border and the widest of what it holds, on
-/// each side, the border included.
-const MARGIN: i32 = 2;
+/// Cells the box is wider than the widest of what it holds: a border and
+/// a space on each side.
+const SIDES: i32 = 4;
 
 /// What a box holds, top to bottom: a title, lines of text (a blank one
 /// after the title when there are any), the menu and the help line.
@@ -90,7 +90,7 @@ fn paint<G: GameData>(ctx: &Ctx<G>, dialog: &Dialog<'_>, buf: &mut GlyphBuffer) 
     // The title, a blank and the lines if there are any, the menu, the help.
     let gap = i32::from(lines > 0);
     let inner = 1 + gap + lines + menu_h + 1;
-    let (width, height) = (widest + 2 * MARGIN, inner + 2);
+    let (width, height) = (widest + SIDES, inner + 2);
     let x = (i32::from(buf.width()) - width) / 2;
     let y = (i32::from(buf.height()) - height) / 2;
     let area = Rect::new(x, y, width, height);
