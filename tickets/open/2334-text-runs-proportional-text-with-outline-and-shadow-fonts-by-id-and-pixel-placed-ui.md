@@ -38,7 +38,11 @@ What Shuyi has today:
   `crates/ui/src/widgets/menu/glyph.rs` says: "Another look is another
   `paint` of the same view (game ADR-0054)".
 
-2224 adds `ProportionalFont`, its formats and the tools, and its ADR
+**From 2224 (done):** `shuyi_assets::font::ProportionalFont`
+(`crates/assets/src/font/proportional.rs`), with `Glyph`, `GlyphRef`
+and `glyph`, `get` and `kerning`, read from its RON form
+(`ProportionalFontRon`) or a BMFont (`font::bmfont::BmFont`), both
+standard formats; 3803 bakes TTF and OTF to it. Its ADR, ADR-0176,
 decides how text sits in the frame: a run is ordinary sprites tagged
 with the run, plus a record the snapshot prints as one line. This ticket
 builds that, and fonts by id. The same ADR (its step 7) makes a run
@@ -275,6 +279,12 @@ None.
     (`site/content/learn/book/frame-and-skins.md`) gets a short section
     on text runs (`GlyphBuffer::add_text`, `TextStyle`, fonts by id),
     its code in `site/snippets/`.
+  - **From 2224 (done):** 2224 left the book's chapter 3
+    (`site/content/learn/book/assets-and-formats.md`) and the
+    `shuyi-import-art` skill (`skills/shuyi-import-art/SKILL.md`, its
+    table of files) without the proportional font, since nothing drew
+    one: each gets it here, a BMFont `.fnt` and its pages (or the RON
+    form) named by id, beside the font atlas's row.
   - **Either order with 2353:** if 2353 is done, its walk
     (`shuyi_platform::harness::walk`) also reads the buffer's runs
     (`texts()`), leaving out a run inside a stop's `skip`: a run with

@@ -1,3 +1,8 @@
+//! The engine's two kinds of font (ADR-0176): a cell font for the glyph
+//! grid, below, and a proportional font for text off it
+//! ([`ProportionalFont`], read from the engine's RON form or from a `BMFont`
+//! file, [`bmfont`]).
+//!
 //! A bitmap font atlas: a grid of fixed-size glyph cells in one image, and
 //! a glyph map (a RON file) from `char` to cell index. The game names the
 //! two files and the glyphs it needs. As a format (ADR-0007), the glyph
@@ -32,6 +37,11 @@ use crate::format::{AssetKind, AssetPath, DecodeCx, TextFormat};
 use crate::image::png_size;
 use crate::lang::{Lang, LangCode, TextAt, TextPart};
 use crate::ron::parse_ron;
+
+pub mod bmfont;
+mod proportional;
+
+pub use proportional::{Glyph, GlyphRef, ProportionalFont, ProportionalFontRon};
 
 impl AssetKind for FontAtlasDef {
     const NAME: &str = "font atlas";
@@ -211,8 +221,9 @@ impl InkBox {
     }
 }
 
-/// A pixel rectangle inside the atlas image.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// A pixel rectangle inside the atlas image, or on a proportional font's
+/// page.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct AtlasRect {
     /// Left edge in pixels.
     pub x: u32,

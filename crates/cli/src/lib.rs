@@ -66,6 +66,7 @@ pub mod rust_lines;
 mod sha256;
 pub mod skills;
 pub mod template;
+mod text_font;
 #[cfg(feature = "toy")]
 pub mod toy;
 pub mod watch;

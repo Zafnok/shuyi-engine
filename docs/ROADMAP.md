@@ -510,7 +510,7 @@ Each feature on bevy.org (read 2026-10-20), and where it lives:
 | Render graph | 3325 (`shuyi-gpu` over wgpu, not tied to one API; 3034's research done), 2331 (the graph) | parked |
 | Animation: skeletal rigs, blending, morph targets, glTF | 1123 and 2231 (clips), 2104 (state machines), 2105 (2D skeletons), 3102 (glTF), 3110 (3D blending and morph targets) | parked |
 | Cross platform: Windows, macOS, Linux, the web, iOS, Android | 3004 (desktop and the web), 3071 (Linux on Arm), 3015 (mobile) | partial: Windows, Linux, macOS and the web done (3004); 3071 after MVP; 3015 parked |
-| UI: layout in the style of flexbox, declared in code or a file | 2329 (layout), 2355 (focus between widgets), 2330 (`.ui.ron`), 2224 and 2334 (fonts and text off the cell grid) | after MVP |
+| UI: layout in the style of flexbox, declared in code or a file | 2329 (layout), 2355 (focus between widgets), 2330 (`.ui.ron`), 2224, 3803 and 2334 (fonts and text off the cell grid) | after MVP |
 | Scenes: save and load worlds keeping ids, instances, live reload | 2221 | after MVP |
 | Sound | The player every backend shares (cues, variants, fades, streamed music; ADR-0063), on desktop, the web and the Playdate; 2341–2345, 2394 and 2225 (crossfades, groups and ducking, handles and pauses, cue rules, made sounds); 2363 (positional) and 2365 (a beat clock) | partial: the rest after MVP, 2363 and 2365 parked |
 | Hot reload of assets | 2220 (every asset kind), 2242 (pictures a backend uploaded), 1124's maps through it | partial: values of every kind (2220) and pictures (2242) done; the rest after MVP |
@@ -558,7 +558,7 @@ Research 3236 gained a question on anti-aliasing in the smooth tier.
 | Skeletal 2D characters that blend, layer and deform | No | 2105, 2134, 2159 (layers, blend spaces), 2160 (mesh deform), 3262 (textured triangles) | parked; 3262 after MVP |
 | Vector-looking 2D: shapes, gradients, SVG art | Pixel tier: sprites, rectangles | 2336, 3263 (arcs, gradients, panels), 2293 (more formats, SVG), 3236 | after MVP; smooth tier parked |
 | Live minimaps, monitors, portals | No | 3264 (a frame drawn into a picture) | after MVP |
-| Text-heavy games: RPG and card text, notebooks, forms | Cell text with colour roles | 2224, 2334, 3267 (styled spans), 3268 (text areas, tab order), 3265 (tree list), 3266 (grids), 3269 (colour picker), 3270 (eased widgets) | after MVP |
+| Text-heavy games: RPG and card text, notebooks, forms | Cell text with colour roles | 2224, 3803, 2334, 3267 (styled spans), 3268 (text areas, tab order), 3265 (tree list), 3266 (grids), 3269 (colour picker), 3270 (eased widgets) | after MVP |
 | Sound toys and rhythm practice | Cues, streamed music, made sounds | 2295 (generated sound), 2296 (seek and rate), 2365 | after MVP; 2365 parked |
 | Desktop toys and games across windows | No | 3355 | parked: in-house platform |
 | Split screen and mobile touch games | No | 2385, 2386, 2406, 3015, 2407 | parked |
@@ -608,7 +608,8 @@ is done.
 | 2336 | Drawn shapes for every game: lines, circles and polygons |
 | 2337 | Tints and blend modes on sprites and overlays |
 | 2338 | Nine-slice and tiled pictures, and a picture frame for the engine's panels and text boxes |
-| 2224 | Proportional fonts: an ADR for text off the cell grid, BMFont, and TTF and OTF baked by the font tools |
+| 2224 | Proportional fonts: an ADR for text off the cell grid, a font kind of its own, and BMFont read directly |
+| 3803 | TTF and OTF baked by the font tools: `font-atlas --px` for cells, and `text-font` for proportional fonts (after 2224) |
 | 2334 | Text runs: proportional text placed in pixels, with an outline and a shadow, and pixel-placed UI |
 | 2339 | Screen transition looks: fade, wipe and dissolve, on every painter |
 | 2340 | Frame shake and flash, and the player's settings for reduced motion and flashing |

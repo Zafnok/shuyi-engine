@@ -1,17 +1,17 @@
 ---
 id: "2224"
-title: "Proportional fonts: an ADR for text off the cell grid, a font kind of its own, BMFont read directly, and TTF/OTF baked by the font tools"
+title: "Proportional fonts: an ADR for text off the cell grid, a font kind of its own, and BMFont read directly (TTF and OTF split to 3803)"
 type: feature
 milestone: After MVP
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: todo
+status: done
 blocked_by: []
 nick_input: none
-completed:
+completed: 2026-11-30
 ---
 
-# 2224 — Proportional fonts: text off the cell grid, BMFont, and TTF/OTF baked to atlases
+# 2224 — Proportional fonts: text off the cell grid, a font kind of its own, and BMFont read directly
 
 ## Context
 
@@ -417,38 +417,38 @@ clauses with 2350 and 2301. The completion notes say so.
 
 ## Acceptance criteria
 
-- [ ] The ADR is written, and ADR-0003's, ADR-0004's and ADR-0007's
+- [x] The ADR is written, and ADR-0003's, ADR-0004's and ADR-0007's
       `Status` lines and `docs/adr/README.md` name it. It says a run is
       shaped glyphs (`GlyphRef`, cluster, advance, offset), not
       characters.
-- [ ] The BMFont fixture and its RON twin load through
+- [x] The BMFont fixture and its RON twin load through
       `Formats::standard()` as equal `ProportionalFont`s (test).
-- [ ] A rect outside its page, a page the bundle lacks, a missing
+- [x] A rect outside its page, a page the bundle lacks, a missing
       required glyph, `packed=1` and a binary `.fnt` are each an error
       that names the file, and for a `.fnt` the line (tests).
-- [ ] Random bytes and mutated fixtures never panic either format (the
+- [x] Random bytes and mutated fixtures never panic either format (the
       property tests every built-in format has).
-- [ ] `shuyi import` of the `.fnt` fixture with `--print` prints a RON
+- [x] `shuyi import` of the `.fnt` fixture with `--print` prints a RON
       form that `ProportionalFontRon` reads back equal (test).
-- [ ] The pack's pinned binary forms include `ProportionalFont`, and
+- [x] The pack's pinned binary forms include `ProportionalFont`, and
       `pack::VERSION` is the next number.
-- [ ] `text-font` on the fixture TTF writes a PNG and a RON byte-equal
+- [x] ~~`text-font` on the fixture TTF writes a PNG and a RON byte-equal
       to the committed references. CI runs the tests on Windows, Linux
-      and macOS, so the output is the same on all three.
-- [ ] Each fixture glyph's opaque pixels are exactly the squares it was
-      drawn with (a test of a look, reading pixels).
-- [ ] `read_any` on the fixture TTF at `--px 8` gives 11 by 8 cells;
+      and macOS, so the output is the same on all three.~~ (not done: moved to 3803)
+- [x] ~~Each fixture glyph's opaque pixels are exactly the squares it was
+      drawn with (a test of a look, reading pixels).~~ (not done: moved to 3803)
+- [x] ~~`read_any` on the fixture TTF at `--px 8` gives 11 by 8 cells;
       with `--cell 8x8` it cuts `W` and lists it; a TTF without `--px`
-      is refused (tests).
-- [ ] `font-atlas <fixture.ttf> <out-dir> --px 8 --cell 8x8` writes an
+      is refused (tests).~~ (not done: moved to 3803)
+- [x] ~~`font-atlas <fixture.ttf> <out-dir> --px 8 --cell 8x8` writes an
       atlas that `FontAtlasDef::from_source` accepts, and its summary
-      names `W` as cut (test).
-- [ ] `read_font` keeps its signature, and every BDF test and output is
+      names `W` as cut (test).~~ (not done: moved to 3803)
+- [x] `read_font` keeps its signature, and every BDF test and output is
       unchanged (Hello, Grid's `files` test among them).
-- [ ] `cargo deny check` passes, `cargo tree -i ttf-parser` shows only
+- [x] `cargo deny check` passes, `cargo tree -i ttf-parser` shows only
       macroquad's path, and `shuyi-assets` still builds for
       `thumbv7em-none-eabihf`.
-- [ ] All gates in the `run-gates` skill pass.
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -469,4 +469,109 @@ clauses with 2350 and 2301. The completion notes say so.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket.)*
+**Done (steps 1 to 5):**
+
+- **ADR-0176** (`docs/adr/0176-text-off-the-cell-grid-proportional-fonts-and-text-runs.md`):
+  text and UI off the grid allowed (replacing what ADR-0163 left of
+  ADR-0003 §5's last line), the proportional font a kind of its own, its
+  formats (RON and BMFont read directly, TTF and OTF at tool time), the
+  tools' crates, fonts by id and text in the frame for 2334, and a run as
+  shaped glyphs (`GlyphRef`, cluster, advance, offset). The `Status`
+  lines of ADR-0003, ADR-0004 and ADR-0007 and `docs/adr/README.md` name
+  it (ADR-0003's line now also names ADR-0163, which only the index did).
+- **`font::ProportionalFont`** and **`font::Glyph`**
+  (`crates/assets/src/font/proportional.rs`), `#[non_exhaustive]`, with
+  `ProportionalFont::new(line_height)` and `Glyph::new(page, rect,
+  advance)` (no two neighbouring numbers, ADR-0151); `GlyphRef` (opaque,
+  a `char` today), `glyph`, `get` and `kerning`; `problems(required)`
+  and `page_problems(page, width, height)`. `AtlasRect` gains `Hash`
+  and the serde derives.
+- **`font::ProportionalFontRon`** (`proportional-font`, `.ron`) and
+  **`font::bmfont::BmFont`** (`bmfont`, `.fnt`, sniffing `info `), both in
+  `Formats::register_standard`. Pages are found with
+  `AssetPath::sibling` and checked from their PNG header; a missing page
+  names the page's path, a glyph outside its page names the font file
+  and, in a `.fnt`, the glyph's line. BMFont refuses `packed=1`, an id
+  that isn't a Unicode scalar value, a page past `pages`, a number that
+  doesn't fit, a second `char`, `page` or `common` line, a missing key,
+  and the binary and XML forms (with what to export instead); it drops a
+  kerning pair naming a character with no `char` line.
+- **`shuyi import <file>.fnt --print`**: the `proportional font` kind
+  joins `Importers::standard()` with a summary ("3 glyphs, 9 pixels a
+  line, 1 page") and its text from `text_font::font_ron`
+  (`crates/cli/src/text_font.rs`, crate-private until 3803's command).
+- **Tests:** unit tests of the checks and of `glyph`/`get`/`kerning`
+  (`font/proportional/tests.rs`), every BMFont tag and refusal
+  (`font/bmfont/tests.rs`), the fixtures `TINY_FNT` and `TINY_RON` (two
+  pages, a kerning pair and a dropped one) loading equal through
+  `Formats::standard()`, the property test that random bytes and mutated
+  fixtures never panic either format and that what decodes passes its
+  own checks, rows in the formats golden table, the writer's output read
+  back, and `import --print` of a `.fnt` read back equal.
+- **The pack:** the RON fixture and its pages in `sources()`,
+  `every_kind()` and `form!`; `pack::VERSION` is 28. **The fuzz
+  registry:** the pages in `FIXTURES`, `ProportionalFont` in `baked!`,
+  both formats in `IN_FIXTURES`.
+- `shuyi-assets` builds for `thumbv7em-none-eabihf` without default
+  features.
+- Docs: `docs/formats.md` (both rows of the standard formats, `requiring`,
+  what each reads with the RON form, the kinds of ADR-0007 §1, fuzzing,
+  and the pack's raw pictures), ADR-0176.
+
+**Deviations:**
+
+- **Split at the ticket's size valve.** Steps 6 to 8 (`rasterize`,
+  `read_any`, `OutlineSize`, `font-atlas --px`/`--cell`, `text-font`,
+  the three crates and the fixture TTF) moved to **3803**, which takes
+  the clauses of 2350, 2301 and 2391 as **From … (done)**. The ticket's
+  title now says so. Their acceptance boxes below are left for 3803.
+- Checked against the code (the ticket was 40 days old): **2222 is
+  done**, and an atlas page made in memory is a painted picture of the
+  frame (ADR-0157). So ADR-0176 §3 drops the reason "pixels made while
+  loading have nowhere to go until 2222", and its run-time TTF follow-up
+  says its pages would be painted pictures. **2338's ADR** is ADR-0163
+  (written by 3249), already accepted, so ADR-0176 cites it and replaces
+  what it left of the line.
+- `text_font` is a private module with `font_ron` alone (`pub(crate)`):
+  a public module without its command would be API for nothing. 3803
+  makes it public with `text-font`.
+- `ProportionalFont::new(line_height)` sets the baseline at the line's
+  bottom: `new(line_height, baseline)` would take two neighbouring
+  numbers (ADR-0151).
+- A `.fnt` with a `char` line missing one of `x`, `y`, `width`,
+  `height`, `xoffset`, `yoffset` or `xadvance` is refused naming the
+  key; `page` defaults to 0 and `pages` to 1, as BMFont writes them.
+- A rect outside its page is attributed to the font file (with the
+  page's name), not to the page, so a `.fnt` can name the glyph's line.
+
+The acceptance boxes of 3803's half are left unticked above.
+
+Size: 1,700 counted lines, the ticket's own valve keeps steps 1 to 5 in
+one PR: the ADR decides both formats together, and the BMFont reader is
+what the RON form and `import --print` are proven equal against; the TTF
+half (3803) is split off already.
+
+Breaking: shuyi-assets: `pack::VERSION`: a pack holds the proportional font kind, so a baked pack is of version 28; a pack baked before is refused, so a game bakes again with `shuyi bake`.
+
+```migration
+since: 0.1.0
+what: The pack format is version 28, with the proportional font kind; a pack of version 27 is refused.
+old: "pack::VERSION == 27"
+new: "pack::VERSION == 28"
+before: |
+  cargo shuyi bake   # with the engine before 2224
+after: |
+  cargo shuyi bake   # again, with this engine
+```
+
+Behaviour: shuyi-assets: `Formats::standard()` has two formats of the new `ProportionalFont` kind, `proportional-font` (claiming `.ron`) and `bmfont` (claiming `.fnt`): `Formats::load_under::<ProportionalFont>` reads every `.ron` and `.fnt` file of a folder as a font.
+
+Behaviour: shuyi-cli: `import` tries the `proportional font` kind too: a `.fnt` reads as one, and a `.ron` that no kind reads lists its errors as a proportional font beside the others.
+
+Book: none, nothing draws a proportional font until text runs (2334), whose ticket now adds it to the book's chapter 3 with them; `docs/formats.md` says what the kind and its formats read.
+
+Skills: none, a game can load a proportional font but not draw one until 2334, which adds it to the `shuyi-import-art` skill's table (its **From 2224 (done)** clause).
+
+Follow-ups: 3803
+
+Game: nothing to adopt, the game draws all glyph cells (game ADR-0038 §3), bakes no packs and imports `AtlasRect` only as a re-export (searched `gh search code --repo Zafnok/visions-of-shuyi` for `AtlasRect`, `pack::VERSION`, `Importers::standard`, `kind_ids` and `fnt` at pin 4a7b556f: `crates/content/src/font.rs` re-exports `AtlasRect`, which gains derives only).
