@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
-"""A known signal through macOS's recorder, compared sample for sample (ticket 3348).
-CI's `sound-parity-macos` job runs it before it records anything.
+"""A known signal through macOS's loopback, compared sample for sample (ticket 3348).
+CI's `sound-parity-macos` job runs it once the loopback is installed, before it records
+anything.
 
-    mac_tap_test.py MAC_TAP
+    loopback_test.py MAC_RECORD
 
 `afplay`, the system's own player, plays two seconds of noise that differs by channel,
-16-bit stereo at the sink's rate, on the default output while `mac-tap record` taps
-that output. Every frame must come back exactly, between silences that are exactly
-zero: a route that resampled, mixed the channels, changed a level, or lost or added a
-frame fails. A player apart from both backends, so neither grades the recorder.
+16-bit stereo at the sink's rate, on the default output, Shuyi Loopback, while
+`mac-record` records its input. Every frame must come back exactly, between silences
+that are exactly zero: a route that resampled, mixed the channels, changed a level, or
+lost or added a frame fails. A player apart from both backends, so neither grades the
+route.
 """
 
 from __future__ import annotations
@@ -21,7 +23,7 @@ import time
 import wave
 from pathlib import Path
 
-from capture import RATE, TapRecorder
+from capture import RATE, DeviceRecorder
 
 FRAMES = 2 * RATE
 
@@ -48,7 +50,7 @@ def compare(want: array.array, got: array.array) -> str | None:
     if start is None or got[2 * start : 2 * start + len(want)] != want:
         loud = next((i for i in range(frames) if got[2 * i] or got[2 * i + 1]), None)
         if loud is None:
-            return f"{frames} frames of silence: the tap heard nothing"
+            return f"{frames} frames of silence: the loopback gave nothing back"
         return f"the signal isn't there whole: the first sound is at frame {loud}, {list(got[2 * loud : 2 * loud + 8])}, against {list(want[:8])}"
     before, after = got[: 2 * start], got[2 * start + len(want) :]
     if any(before) or any(after):
@@ -60,10 +62,10 @@ def compare(want: array.array, got: array.array) -> str | None:
 
 def main(argv: list[str]) -> int:
     if len(argv) != 2:
-        print("usage: mac_tap_test.py MAC_TAP", file=sys.stderr)
+        print("usage: loopback_test.py MAC_RECORD", file=sys.stderr)
         return 2
     want = signal()
-    with tempfile.TemporaryDirectory(prefix="mac-tap-") as folder:
+    with tempfile.TemporaryDirectory(prefix="loopback-") as folder:
         wav = Path(folder, "signal.wav")
         with wave.open(str(wav), "wb") as out:
             out.setnchannels(2)
@@ -71,7 +73,7 @@ def main(argv: list[str]) -> int:
             out.setframerate(RATE)
             out.writeframes(want.tobytes())
         recording = Path(folder, "signal.pcm")
-        recorder = TapRecorder(Path(argv[1]), recording)
+        recorder = DeviceRecorder(Path(argv[1]), recording)
         recorder.flowing()
         subprocess.run(["afplay", str(wav)], check=True)
         time.sleep(0.5)
@@ -82,9 +84,9 @@ def main(argv: list[str]) -> int:
         got.byteswap()
     wrong = compare(want, got)
     if wrong is not None:
-        print(f"mac_tap_test: {wrong}", file=sys.stderr)
+        print(f"loopback_test: {wrong}", file=sys.stderr)
         return 1
-    print(f"mac_tap_test: {FRAMES} frames came back exactly, in {len(got) // 2} recorded")
+    print(f"loopback_test: {FRAMES} frames came back exactly, in {len(got) // 2} recorded")
     return 0
 
 

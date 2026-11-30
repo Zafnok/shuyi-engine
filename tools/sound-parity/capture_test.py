@@ -13,8 +13,8 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
-from capture import PREFIX, LoopbackRecorder, LostFrames, Native, TapRecorder, read_probe, stalls_said, whole
-from mac_tap_test import compare
+from capture import PREFIX, DeviceRecorder, LoopbackRecorder, LostFrames, Native, read_probe, stalls_said, whole
+from loopback_test import compare
 
 
 def plays(*outcomes: object):
@@ -124,11 +124,11 @@ class Stop(unittest.TestCase):
         self.assertIn("loop.pcm: the loopback flagged silent 882 frames at 0, 441 frames at 9000", said.getvalue())
 
 
-class TapStop(unittest.TestCase):
+class DeviceStop(unittest.TestCase):
     """macOS's recorder says each loss on stderr, and a recording with one is refused (ticket 3348)."""
 
     def stop(self, said: bytes) -> str:
-        recorder = TapRecorder.__new__(TapRecorder)
+        recorder = DeviceRecorder.__new__(DeviceRecorder)
         recorder.losses = []
         recorder.process = SimpleNamespace(stderr=io.BytesIO(said), terminate=lambda: None, wait=lambda _timeout: 0)
         recorder.thread = threading.Thread(target=lambda: None)
@@ -147,11 +147,11 @@ class TapStop(unittest.TestCase):
 
     def test_a_recording_without_one_is_kept_and_what_else_it_says_is_in_the_log(self):
         echoed = self.stop(b"something the system said\n")
-        self.assertIn("mac-tap: something the system said", echoed)
+        self.assertIn("mac-record: something the system said", echoed)
 
 
-class TapRoundTrip(unittest.TestCase):
-    """The known signal must come back exactly through macOS's recorder (ticket 3348):
+class LoopbackRoundTrip(unittest.TestCase):
+    """The known signal must come back exactly through macOS's loopback (ticket 3348):
     each way a route can change it is caught."""
 
     WANT = array.array("h", [v for i in range(1, 101) for v in (i * 37, -i * 53)])
@@ -164,7 +164,7 @@ class TapRoundTrip(unittest.TestCase):
         self.assertIsNone(compare(self.WANT, self.got(self.WANT)))
 
     def test_silence_is_said(self):
-        self.assertIn("heard nothing", compare(self.WANT, self.got(array.array("h"))))
+        self.assertIn("gave nothing back", compare(self.WANT, self.got(array.array("h"))))
 
     def test_a_level_a_swap_or_a_lost_frame_is_caught(self):
         half = array.array("h", [v // 2 for v in self.WANT])

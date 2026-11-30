@@ -81,6 +81,9 @@ static Boolean has(AudioObjectID object, const AudioObjectPropertyAddress *addre
     case kAudioObjectPropertyOwner:
     case kAudioObjectPropertyOwnedObjects:
         return object == PLUGIN || object == DEVICE || is_stream(object);
+    // The device's and the streams' latency are one selector.
+    case kAudioDevicePropertyLatency:
+        return object == DEVICE || is_stream(object);
     case kAudioObjectPropertyManufacturer:
         return object == PLUGIN || object == DEVICE;
     case kAudioPlugInPropertyDeviceList:
@@ -98,7 +101,6 @@ static Boolean has(AudioObjectID object, const AudioObjectPropertyAddress *addre
     case kAudioDevicePropertyDeviceIsRunning:
     case kAudioDevicePropertyDeviceCanBeDefaultDevice:
     case kAudioDevicePropertyDeviceCanBeDefaultSystemDevice:
-    case kAudioDevicePropertyLatency:
     case kAudioDevicePropertyStreams:
     case kAudioDevicePropertySafetyOffset:
     case kAudioDevicePropertyNominalSampleRate:
@@ -112,7 +114,6 @@ static Boolean has(AudioObjectID object, const AudioObjectPropertyAddress *addre
     case kAudioStreamPropertyDirection:
     case kAudioStreamPropertyTerminalType:
     case kAudioStreamPropertyStartingChannel:
-    case kAudioStreamPropertyLatency:
     case kAudioStreamPropertyVirtualFormat:
     case kAudioStreamPropertyPhysicalFormat:
     case kAudioStreamPropertyAvailableVirtualFormats:
@@ -243,7 +244,6 @@ static OSStatus get(AudioObjectID object, const AudioObjectPropertyAddress *addr
     case kAudioDevicePropertyLatency:
     case kAudioDevicePropertySafetyOffset:
     case kAudioDevicePropertyIsHidden:
-    case kAudioStreamPropertyLatency:
         *word = 0;
         return noErr;
     case kAudioStreamPropertyDirection:

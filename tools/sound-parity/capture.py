@@ -8,7 +8,7 @@ and nothing is heard elsewhere, it records the sink's monitor while the probe
 
     capture.py native --dir D --probe BIN --revision SHA [--new-probe BIN [--take-device]]
     capture.py windows --dir D --probe BIN --revision SHA [--set-endpoint]
-    capture.py macos --dir D --probe BIN --tap BIN --revision SHA [--set-device]
+    capture.py macos --dir D --probe BIN --recorder BIN --revision SHA [--set-device]
     capture.py browser --dir D --page DIR --revision SHA
     (either with --perf-only: the timings again, the recordings kept)
     capture.py encode --dir D       (by hand, on Linux) the Ogg fixtures
@@ -16,8 +16,8 @@ and nothing is heard elsewhere, it records the sink's monitor while the probe
 Natively ALSA's default device is routed to the sink, as a player's system
 would. On Windows there is no such sink to make: it records the default render
 endpoint through `wasapi.py`, on a runner a virtual one (`install-endpoint.ps1`). On
-macOS it records the default output device through a Core Audio tap on it
-(`mac-tap.m`, built in the job), on a runner Apple's null device. In
+macOS it records the input of a device that gives back what its output plays,
+through `mac-record.m`: on a runner Shuyi Loopback, our own (`loopback/`). In
 the browser, the page that `shuyi web` writes runs in Chromium with
 Playwright's mute flag taken away and a real click to unlock it. Each writes
 `D/<platform>/run-N/<scenario>.pcm` and `.jsonl`, `meta.json`, and the paired
@@ -93,8 +93,8 @@ GAP_FRAMES = RATE // 200
 UNDERRUN = "Underrun occured"
 
 
-# The output a hosted macOS runner records on (ticket 3348): Apple's null device, at the
-# sink's rate. The runner's other device, its virtual machine's, runs at 48,000 Hz.
+# The device macOS plays to and records from (ticket 3348): our own loopback, whose
+# input is what its output played, at the sink's rate alone (`install-loopback.sh`).
 MAC_DEVICE = "Shuyi Loopback"
 
 
@@ -246,18 +246,18 @@ class LoopbackRecorder:
             )
 
 
-class TapRecorder(Recorder):
-    """The same on macOS: the default output device, through a Core Audio tap on it
-    (`mac-tap record`), which writes it as `parec` does. Its first line on stderr says
-    the device's rate, and each later one a loss: a jump in the tap's time, the
-    device's I/O overloaded, or its ring full."""
+class DeviceRecorder(Recorder):
+    """The same on macOS: the loopback device's input (`mac-record record`), which
+    `mac-record` writes as `parec` does. Its first line on stderr says the device's
+    rate, and each later one a loss: a jump in the input's time, the device's I/O
+    overloaded, or its ring full."""
 
-    def __init__(self, tap: Path, path: Path) -> None:
+    def __init__(self, tool: Path, path: Path) -> None:
         self.path = path
         self.frames = 0
         self.start = float("inf")
         self.losses: list[str] = []
-        self.process = subprocess.Popen([str(tap), "record"], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        self.process = subprocess.Popen([str(tool), "record", MAC_DEVICE], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         first = self.process.stderr.readline().decode(errors="replace")
         try:
             said = json.loads(first)
@@ -265,7 +265,7 @@ class TapRecorder(Recorder):
             self.process.kill()
             self.process.wait(10)
             rest = self.process.stderr.read().decode(errors="replace")
-            raise SystemExit(f"the tap didn't start: {(first + rest).strip()[-300:]}") from None
+            raise SystemExit(f"the recorder didn't start: {(first + rest).strip()[-300:]}") from None
         if said.get("rate") != RATE or said.get("channels") != 2:
             self.process.kill()
             self.process.wait(10)
@@ -284,13 +284,13 @@ class TapRecorder(Recorder):
                     what = "the device's I/O overloaded" if event.get("overload") else f"{event.get('frames')} frames"
                     self.losses.append(f"{what} at frame {event.get('at')}")
                     continue
-            print(f"mac-tap: {line}", file=sys.stderr, flush=True)
+            print(f"mac-record: {line}", file=sys.stderr, flush=True)
 
     def stop(self) -> None:
         super().stop()
         self.listener.join(10)
         if self.losses:
-            raise LostFrames(f"the tap lost frames {len(self.losses)} times ({'; '.join(self.losses[:5])})")
+            raise LostFrames(f"the recorder lost frames {len(self.losses)} times ({'; '.join(self.losses[:5])})")
 
 
 class LostFrames(Exception):
@@ -542,13 +542,13 @@ def mac_usage(pid: int) -> tuple[float, float]:
 
 @dataclass
 class Mac(Metered):
-    """On macOS: the recorder is a tap on the default output (`mac-tap.m`), and
+    """On macOS: the recorder is the loopback device's input (`mac-record.m`), and
     `cpu_ms` is milliseconds of every thread's time."""
 
-    tap: Path = Path("mac-tap")
+    tool: Path = Path("mac-record")
 
-    def recorder(self, record: Path) -> TapRecorder:
-        return TapRecorder(self.tap, record)
+    def recorder(self, record: Path) -> DeviceRecorder:
+        return DeviceRecorder(self.tool, record)
 
     def usage(self, process: subprocess.Popen) -> tuple[float, float]:
         return mac_usage(process.pid)
@@ -1085,16 +1085,16 @@ def windows(args: argparse.Namespace) -> int:
 
 
 def macos(args: argparse.Namespace) -> int:
-    """The same as `windows`, on macOS's default output device, recorded through a tap
-    on it (`mac-tap.m`, ticket 3348). On a runner it may make Apple's null device the
-    default output, at the sink's rate (`--set-device`); otherwise it refuses an output
-    at another rate, and touches nothing else on a person's machine."""
+    """The same as `windows`, on macOS: played to the loopback device and recorded from
+    its input (`mac-record.m`, ticket 3348). On a runner it makes that device the default
+    output (`--set-device`); otherwise the recorder refuses a device at another rate,
+    and nothing else on a person's machine is touched."""
     shutil.copy(TOOL / "scenarios.ron", args.dir / "scenarios.ron")
-    tap = args.tap.resolve()
+    tool = args.recorder.resolve()
     if args.set_device:
-        subprocess.run([str(tap), "use", MAC_DEVICE, str(RATE)], check=True)
-    old = Mac(args.probe.resolve(), args.dir.resolve(), tap)
-    new = Mac(args.new_probe.resolve(), args.dir.resolve(), tap) if args.new_probe else None
+        subprocess.run([str(tool), "use", MAC_DEVICE], check=True)
+    old = Mac(args.probe.resolve(), args.dir.resolve(), tool)
+    new = Mac(args.new_probe.resolve(), args.dir.resolve(), tool) if args.new_probe else None
     write_backends(args, old, new, ("macos", "macos-in-house"))
     return 0
 
@@ -1176,8 +1176,8 @@ def main() -> int:
     parser.add_argument("--build-seconds", type=float, default=0.0)
     parser.add_argument("--perf-only", action="store_true", help="only the timings, again")
     parser.add_argument("--set-endpoint", action="store_true", help="on a runner: set the virtual endpoint's format first")
-    parser.add_argument("--set-device", action="store_true", help="macos, on a runner: make the null device the default output at the sink's rate first")
-    parser.add_argument("--tap", type=Path, help="macos: the recorder, mac-tap.m built")
+    parser.add_argument("--set-device", action="store_true", help="macos, on a runner: make the loopback device the default output first")
+    parser.add_argument("--recorder", type=Path, help="macos: mac-record.m, built")
     parser.add_argument("--new-probe", type=Path, help="native, windows, macos: the probe of the in-house backend, recorded too")
     parser.add_argument("--new-page", type=Path, help="browser: the page of the in-house backend, recorded too")
     parser.add_argument("--take-device", action="store_true", help="native, windows, on a runner: take the sink or the render endpoint away and give it back while the new backend plays")
