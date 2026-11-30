@@ -31,7 +31,9 @@ as sound* prints them, CI run 45135973272):
   Sound Device", 2 channels at 48,000 Hz; beside it Apple's "Null Audio Device", 2 in
   and 2 out at 44,100 Hz, not the default.
 - `macos-15-intel` (macOS 15.7.9): "Null Audio Device" alone, the default in and out,
-  at 44,100 Hz.
+  at 44,100 Hz. Intel Macs aren't supported
+  ([decision of 2026-11-29](../../docs/decisions.md#2026-11-29-macs-from-the-m1-on-no-older-macs)),
+  so this runner is only a clue about the null device.
 - System Integrity Protection is off on both, so the runner's permission database can
   be written to, as the runner images do for their own tools.
 - The in-house probe opened the default device on both and played (its log's
@@ -62,9 +64,9 @@ None. A paid runner or a new legal duty would be a product decision; don't assum
 ## Scope
 
 **In:**
-- A capture route on a hosted `macos-15` (Apple silicon) runner, and on
-  `macos-15-intel` if it works the same, recording what the default output plays at
-  44,100 Hz, 16-bit stereo, as `capture.py`'s other platforms do. Candidates, in the
+- A capture route on a hosted `macos-15` (Apple silicon) runner, recording what the
+  default output plays at 44,100 Hz, 16-bit stereo, as `capture.py`'s other
+  platforms do. Candidates, in the
   order to try:
   1. the "Null Audio Device" as the default output, if its input returns what it
      plays, set to 44,100 Hz as Windows' endpoint is;
@@ -82,6 +84,8 @@ None. A paid runner or a new legal duty would be a product decision; don't assum
 **Out (do not do):**
 - A third party's GPL or paid driver.
 - Making anything the default (3084).
+- Intel runners or an Intel `macos` cell: Macs are Apple silicon alone (decision of
+  2026-11-29; 3359 removes the Intel runner from `sound-macos`).
 
 **Estimated size:** about 1,200 lines (code 700, tests and CI 300, docs 200) with a
 plug-in of our own; about 500 with a tap.
