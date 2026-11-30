@@ -144,7 +144,8 @@ impl Player {
     /// The client's step: its advance, a resync sent, the player's input
     /// or an `Alive`, and its sim compared with its room's.
     fn advance(&mut self, server: &Server) {
-        if let Advance::Resync(bytes) = self.client.advance() {
+        // A `Desynced` is a resync too: its bytes are sent all the same.
+        if let Advance::Resync(bytes) | Advance::Desynced(bytes) = self.client.advance() {
             self.resyncs += 1;
             self.send(&bytes);
         }
