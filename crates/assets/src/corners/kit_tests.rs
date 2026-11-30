@@ -95,6 +95,10 @@ fn tags_are_read_with_their_parents_and_lines() {
             .collect();
         assert_eq!(names, ["b"], "{xml}");
     }
+    // A tag or a skip over several lines moves the lines after it.
+    let xml = "<a\n x=\"1\"/><b/>\n<!-- one\ntwo --><c/>";
+    let lines: Vec<_> = tsx::tags(xml).unwrap().iter().map(|t| t.line).collect();
+    assert_eq!(lines, [1, 2, 4]);
 }
 
 #[test]

@@ -144,38 +144,40 @@ impl Tag {
 /// Every start tag of `xml`, in order: comments, declarations,
 /// processing instructions and text skipped.
 ///
+/// Each turn of its loops cuts what it read off the front of what is
+/// left (`split_once`, `strip_prefix`), never by adding up places, so
+/// every turn moves forward.
+///
 /// # Errors
 /// A tag left open at the end, or an attribute not `name="value"` (or in
 /// single quotes).
 pub(super) fn tags(xml: &str) -> Result<Vec<Tag>, Problem> {
+    /// What is skipped: after a `<`, its opening and its end.
+    const SKIPPED: [(&str, &str); 5] = [
+        ("!--", "-->"),
+        ("![CDATA[", "]]>"),
+        ("?", "?>"),
+        ("!", ">"),
+        ("/", ">"),
+    ];
     let mut out = Vec::new();
     let mut open: Vec<Rc<str>> = Vec::new();
-    let (mut line, mut counted) = (1, 0);
-    let mut rest = 0;
-    while let Some(found) = xml[rest..].find('<') {
-        let start = rest + found;
-        line += xml[counted..start].matches('\n').count();
-        counted = start;
-        let body = &xml[start..];
-        let skip_to = |end: &str| {
-            body.find(end)
-                .map(|at| start + at + end.len())
-                .ok_or_else(|| Problem::at(line, format!("a `{}` isn't closed", &body[..2])))
-        };
-        if body.starts_with("<!--") {
-            rest = skip_to("-->")?;
-        } else if body.starts_with("<![CDATA[") {
-            rest = skip_to("]]>")?;
-        } else if body.starts_with("<?") {
-            rest = skip_to("?>")?;
-        } else if body.starts_with("<!") || body.starts_with("</") {
-            rest = skip_to(">")?;
-            if body.starts_with("</") {
+    let mut line = 1;
+    let mut rest = xml;
+    while let Some((before, from)) = rest.split_once('<') {
+        line += before.matches('\n').count();
+        let skipped = SKIPPED
+            .into_iter()
+            .find_map(|(opening, end)| Some((opening, end, from.strip_prefix(opening)?)));
+        let (read, after) = if let Some((opening, end, inside)) = skipped {
+            let unclosed = || Problem::at(line, format!("a `<{opening}` isn't closed"));
+            let (read, after) = inside.split_once(end).ok_or_else(unclosed)?;
+            if opening == "/" {
                 open.pop();
             }
+            (read, after)
         } else {
-            let (tag, end, empty) = start_tag(body, line)?;
-            rest = start + end;
+            let (tag, after, empty) = start_tag(from, line)?;
             let parent = open.last().map_or_else(|| Rc::from(""), Rc::clone);
             if !empty {
                 open.push(Rc::from(tag.0.as_str()));
@@ -186,7 +188,10 @@ pub(super) fn tags(xml: &str) -> Result<Vec<Tag>, Problem> {
                 attributes: tag.1,
                 line,
             });
-        }
+            (&from[..from.len() - after.len()], after)
+        };
+        line += read.matches('\n').count();
+        rest = after;
     }
     Ok(out)
 }
@@ -194,41 +199,35 @@ pub(super) fn tags(xml: &str) -> Result<Vec<Tag>, Problem> {
 /// A name and its attributes.
 type Element = (String, Vec<(String, String)>);
 
-/// The start tag at the top of `body` (from its `<`): its name and
-/// attributes, where it ends, and whether it is empty (`/>`).
-fn start_tag(body: &str, line: usize) -> Result<(Element, usize, bool), Problem> {
+/// The start tag at the top of `from` (just past its `<`): its name and
+/// attributes, what follows it, and whether it is empty (`/>`).
+fn start_tag(from: &str, line: usize) -> Result<(Element, &str, bool), Problem> {
     let unclosed = || Problem::at(line, "a tag isn't closed");
     let is_name = |c: char| !c.is_whitespace() && !matches!(c, '/' | '>' | '=' | '"' | '\'');
-    let name_end = body[1..].find(|c| !is_name(c)).ok_or_else(unclosed)? + 1;
-    let name = body[1..name_end].to_owned();
+    let (name, mut rest) = from.split_at(from.find(|c| !is_name(c)).ok_or_else(unclosed)?);
+    let name = name.to_owned();
     let mut attributes = Vec::new();
-    let mut at = name_end;
     loop {
-        at += body[at..].len() - body[at..].trim_start().len();
-        let here = &body[at..];
-        if here.starts_with("/>") {
-            return Ok(((name, attributes), at + 2, true));
+        rest = rest.trim_start();
+        if let Some(after) = rest.strip_prefix("/>") {
+            return Ok(((name, attributes), after, true));
         }
-        if here.starts_with('>') {
-            return Ok(((name, attributes), at + 1, false));
+        if let Some(after) = rest.strip_prefix('>') {
+            return Ok(((name, attributes), after, false));
         }
-        let key_end = here.find(|c| !is_name(c)).ok_or_else(unclosed)?;
-        if key_end == 0 {
-            return Err(Problem::at(
-                line,
-                format!("<{name}> has a stray `{}`", &here[..1]),
-            ));
+        let (key, after) = rest.split_at(rest.find(|c| !is_name(c)).ok_or_else(unclosed)?);
+        if key.is_empty() {
+            let stray = rest.get(..1).unwrap_or_default();
+            return Err(Problem::at(line, format!("<{name}> has a stray `{stray}`")));
         }
-        let key = here[..key_end].to_owned();
-        let after = here[key_end..].trim_start();
         let bad = || Problem::at(line, format!("<{name}>'s {key} isn't `{key}=\"…\"`"));
-        let value = after.strip_prefix('=').ok_or_else(bad)?.trim_start();
-        let quote = value.chars().next().filter(|c| matches!(c, '"' | '\''));
+        let value = after.trim_start().strip_prefix('=').ok_or_else(bad)?;
+        let mut chars = value.trim_start().chars();
+        let quote = chars.next().filter(|c| matches!(c, '"' | '\''));
         let quote = quote.ok_or_else(bad)?;
-        let close = value[1..].find(quote).ok_or_else(unclosed)?;
-        attributes.push((key, unescape(&value[1..=close])));
-        // Past the closing quote.
-        at = body.len() - value.len() + close + 2;
+        let (text, after) = chars.as_str().split_once(quote).ok_or_else(unclosed)?;
+        attributes.push((key.to_owned(), unescape(text)));
+        rest = after;
     }
 }
 
@@ -242,25 +241,21 @@ fn start_tag(body: &str, line: usize) -> Result<(Element, usize, bool), Problem>
 pub(super) fn unescape(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let mut rest = text;
-    while let Some(at) = rest.find('&') {
-        out.push_str(&rest[..at]);
-        rest = &rest[at..];
-        let name = &rest[1..];
-        let length = name
+    while let Some((before, from)) = rest.split_once('&') {
+        out.push_str(before);
+        let length = from
             .find(|c: char| !(c.is_ascii_alphanumeric() || c == '#'))
-            .unwrap_or(name.len());
-        // The `;`'s place in `rest`.
-        let end = 1 + length;
-        let entity = name[length..]
-            .starts_with(';')
-            .then(|| (&name[..length], end));
-        let written = entity.and_then(|(name, end)| Some((character(name)?, end)));
-        if let Some((c, end)) = written {
+            .unwrap_or(from.len());
+        let (name, tail) = from.split_at(length);
+        let written = tail
+            .strip_prefix(';')
+            .and_then(|after| Some((character(name)?, after)));
+        if let Some((c, after)) = written {
             out.push(c);
-            rest = &rest[end + 1..];
+            rest = after;
         } else {
             out.push('&');
-            rest = &rest[1..];
+            rest = from;
         }
     }
     out.push_str(rest);
