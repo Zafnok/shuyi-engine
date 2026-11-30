@@ -99,7 +99,12 @@ None.
      <bin>`, as `run --watch`'s `plan`), copies the built program into
      its own hand-over folder (below; a copy, not a hard link, so the
      file cargo relinks is never the running one), and runs the copy
-     with `SHUYI_WATCH`, `SHUYI_WATCH_PRIVATE` and `SHUYI_HANDOFF` set.
+     with `SHUYI_WATCH`, `SHUYI_WATCH_PRIVATE` and `SHUYI_HANDOFF` set,
+     and with the library search path `cargo run` would give it (`PATH`
+     on Windows, `LD_LIBRARY_PATH` on Linux, `DYLD_FALLBACK_LIBRARY_PATH`
+     on macOS: the profile's `deps/` folder and the build scripts'
+     `linked_paths`, read from `cargo build --message-format=json`), so a
+     game that links a shared library runs from the copy as from cargo.
      It never moves programs into, or sweeps, the shared
      `.shuyi-running/` folder the MCP host uses
      (`crates/cli/src/mcp/aside.rs`), whose `sweep` deletes every file

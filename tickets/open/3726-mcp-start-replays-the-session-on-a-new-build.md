@@ -73,7 +73,12 @@ None.
      starts the new one with the same start, as `start` does. A new host
      that fails to start answers its error, and the server still holds
      the start and the steps, so a later `start` with `replay: true`
-     replays them on the next good build;
+     replays them on the next good build. From the capture to the
+     replay's answer, every other session call is refused as during
+     `start`'s build (`codes::NO_SESSION`, "`start` is replaying …; call
+     this again once the task completed"), so no step runs on the old
+     host after its capture, and the replay restores the captured moment.
+     A failed build ends the refusal, and the old session answers again;
   3. it plays the same steps in order on the new build, all of them, and
      compares every frame's hash with the old one's;
   4. it answers as `start` does after those steps, plus `replayed`: the
@@ -151,6 +156,8 @@ schemas 150).
 - [ ] A session from a record that differs at a frame of the record, with
       steps after it that don't: `first_difference` names that frame,
       with `step: null`.
+- [ ] A `step` sent while `start` with `replay: true` builds is refused
+      with `NO_SESSION`, and the replay answers the captured moment.
 - [ ] `replay: true` with no session running starts as without it, with
       the limit.
 - [ ] `replay: true` over the link is `SH0001`.
