@@ -77,9 +77,7 @@ fn the_playthroughs_record_replays_a_step_per_tick_with_no_difference() {
         "no turn in the replay"
     );
     assert!(
-        run.outcome
-            .as_deref()
-            .is_some_and(|o| o.starts_with("wins")),
+        run.outcome.as_deref().is_some_and(|o| o.starts_with('[')),
         "{:?}",
         run.outcome
     );

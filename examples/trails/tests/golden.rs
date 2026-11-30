@@ -14,7 +14,6 @@
 use shuyi::core::prelude::{TickInput, TickSim};
 use shuyi_cli::prelude::{GameTools, Record};
 use trails::rules::{Event, Offline};
-use trails::tools::Tools;
 
 /// The checked-in record.
 const RECORD: &str = "tests/records/round-1.ron";
@@ -51,7 +50,7 @@ fn golden_the_records_steps_give_their_hashes() {
         file: RECORD.to_owned(),
         text: include_str!("records/round-1.ron").to_owned(),
     };
-    let run = Tools::new(trails::game())
+    let run = trails::tools::tools()
         .replay(&record)
         .unwrap_or_else(|e| panic!("{e}"));
     // Every second's step, and the last.

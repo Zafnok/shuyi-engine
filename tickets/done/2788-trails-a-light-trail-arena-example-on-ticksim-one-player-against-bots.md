@@ -345,8 +345,12 @@ no sound alive, the same hashes twice: flat.
   holds the seats' colours apart from each other and from the floor.
 - `shuyi::core::STEPS_PER_SECOND` is past the preludes: allowed for
   `src/rules.rs` in `tools/imports.ron`, with why.
+- 3465 landed while this was worked (`BasicTools` takes a stage's scene,
+  events, seed, tick replay and one-bit look as functions): after merging
+  `main`, trails' tools are that builder (`tools::tools()`, as snake's
+  now are), and a replay's outcome is the wins by seat.
 
-Size: 4,093 counted lines, the example is one game whose rules, bots, screens, tools and the tests this ticket requires land together, as snake's did (2739). The ticket's split, the bot's flood fill, is about 200 of them, so the PR would stay past 1,500 without it, and 2789 would wait on one more ticket for a bot this one already tests.
+Size: 3,930 counted lines, the example is one game whose rules, bots, screens, tools and the tests this ticket requires land together, as snake's did (2739). The ticket's split, the bot's flood fill, is about 200 of them, so the PR would stay past 1,500 without it, and 2789 would wait on one more ticket for a bot this one already tests.
 
 Follow-ups: none
 

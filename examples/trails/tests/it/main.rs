@@ -18,13 +18,13 @@ use std::path::{Path, PathBuf};
 use shuyi::core::prelude::{Dir, TickRecord};
 use shuyi::prelude::UiAction;
 use shuyi::prelude::test::Harness;
-use trails::Data;
+use shuyi_cli::prelude::BasicTools;
 use trails::screens::Stage;
-use trails::tools::Tools;
+use trails::{Data, Own};
 
 /// The game's tools.
-fn tools() -> Tools {
-    Tools::new(trails::game())
+fn tools() -> BasicTools<UiAction, Own> {
+    trails::tools::tools()
 }
 
 /// The example's folder, which holds its `shuyi.ron`.
@@ -42,7 +42,9 @@ fn scratch(name: &str) -> PathBuf {
 
 /// The game at its title, its first game seeded `seed`.
 fn at_title(seed: u64) -> Harness<Data> {
-    tools().harness(seed).unwrap_or_else(|e| panic!("{e}"))
+    tools()
+        .harness_seeded(seed)
+        .unwrap_or_else(|e| panic!("{e}"))
 }
 
 /// The game open in `h`.

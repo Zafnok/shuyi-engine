@@ -82,7 +82,7 @@
         ),
         (
             path: "shuyi::assets::palette",
-            in: ["examples/hello-grid", "examples/trails/src/tools.rs", "site/snippets/src/screens.rs"],
+            in: ["examples/hello-grid", "site/snippets/src/screens.rs"],
             why: "the palette file, which a game's loading and its tools read: no screen names it",
         ),
         (
@@ -92,7 +92,7 @@
         ),
         (
             path: "shuyi::assets::onebit",
-            in: ["examples/hello-grid", "examples/trails/src/tools.rs"],
+            in: ["examples/hello-grid"],
             why: "the one-bit look's pattern file, which a one-bit target's loading and tools read",
         ),
         (
@@ -226,7 +226,6 @@
             path: "shuyi::ui::input",
             in: [
                 "examples/hello-grid/src",
-                "examples/trails/src/tools.rs",
                 "site/snippets",
                 "templates/shuyi-default/stages/top-down-grid/crates/game/src/stages/top_down_grid/tools.rs",
             ],

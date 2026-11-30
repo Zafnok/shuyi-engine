@@ -24,7 +24,7 @@ cargo shuyi web --release            # from this folder: the page in dist/web/
 cargo test -p trails                 # the tests
 ```
 
-Its own code is 1,167 lines without its tests and data (`cargo xtask
+Its own code is 1,042 lines without its tests and data (`cargo xtask
 template-lines examples/trails`).
 
 ## Two speeds, one set of rules
