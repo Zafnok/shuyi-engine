@@ -111,10 +111,12 @@ the `**Rules:**` bullets), which the agent writes.
   its own ADR with its forward lines, and 3565's workflow runs
   `adrs --write` after the merge. Two PRs that each extend ADR-0008 then
   touch only their own new files, so they don't conflict in ADR-0008.
-- **The check.** `cargo xtask check-docs` runs `adrs` in check mode. On a
-  PR it fails a generated block or index row that differs from the base
-  branch's (a PR edited it); on `main` and by hand, one that differs from
-  what `--write` would make. On both, it fails a forward line naming an
+- **The check.** `cargo xtask check-docs` runs `adrs` in check mode,
+  with 3565's modes: on a PR, and by hand on any branch but `main`, it
+  fails a generated block or index row that differs from the base's (in
+  CI the PR's base branch, by hand the merge base with `origin/main`: a
+  PR edited it); the bot's run on `main` fails one that differs from
+  what `--write` would make. In every mode it fails a forward line naming an
   ADR that doesn't exist; a
   `Governs:` path that no tracked file is under; an ADR, not superseded
   whole, with no `Governs:` line.
