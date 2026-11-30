@@ -46,7 +46,8 @@ pub enum Advance {
     Resync(Vec<u8>),
     /// A [`Resync`](Self::Resync) that is the client's [`CATCH_UPS`]-th of
     /// the round, of either kind: the bytes to send all the same, and a
-    /// warning for the game to show its player. The room lets the client
+    /// warning for the game to show its player. A game that drops them
+    /// leaves its client waiting for a catch-up it never asked for. The room lets the client
     /// go at its next resync in the same round (the room counts a resync
     /// in the round it is in when the resync arrives, so one that reaches
     /// it after a new round starts counts there).
