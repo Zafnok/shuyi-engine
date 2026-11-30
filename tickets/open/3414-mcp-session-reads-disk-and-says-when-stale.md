@@ -72,8 +72,8 @@ a rebuild and a reconnect.
 Related: 3436 (done: on 2026-07-28, to a client with MCP tasks, the
 long tools, `start`'s build among them, answer a task the client polls,
 so a `tools/call` no longer waits on a cold build; 3440, done, made a
-forwarded call one too; the server's own first contact stays this ticket's), 2905 (research: code hot reload by patching, or a rebuild that
-replays to the same moment), 2269 (BasicGame reloads its own files under
+forwarded call one too; the server's own first contact stays this ticket's), 2905 (research, done: code reload is a rebuild that replays to the
+same moment, ADR-0177), 2269 (BasicGame reloads its own files under
 `run --watch`), 2270 (a `disk-files` development build that embeds
 nothing), 3415 (build failures as structured diagnostics). From the
 engine blind-spot audit of 2026-11-23 (agent experience, items 65 and
@@ -186,6 +186,11 @@ None.
   and stale answers as you read the overlay. If not, nothing to do (2270
   adds a test that a `disk-files` tool program reports an edited file as
   reloaded, once this ticket is done).
+- **Either order with 3724:** if 3724 is done, the fingerprint is
+  already `crates/cli/src/fingerprint.rs` (`Fingerprint::of`,
+  `Fingerprint::changed`): use it in step 5 and write no second one; if
+  not, write step 5's `Fingerprint` there, not under `mcp/`, and 3724
+  uses it.
 - **The search corpus from disk.** 3412 embeds the Learn pages, the
   book's snippets and the examples for its `docs` index. Reading that
   corpus from disk in a debug build is this ticket's, as step 6 reads
@@ -210,9 +215,10 @@ None.
 
 **Out (do not do):**
 - Rebuilding and replaying the session to the same moment after a code
-  edit. 2905 researches it (its option 1); this ticket only reports that
-  the build is stale, and keeps the steps an agent would replay
-  (`start`'s own record).
+  edit: 3726 (`start` with `replay: true`, ADR-0177 §5), after this
+  ticket. This ticket only reports that the build is stale, and keeps
+  the steps an agent would replay (`start`'s own record). 3726 makes the
+  stale limit name `start` with `replay: true`.
 - A disk layer for the one-off `run`, `scene`, `frame_png` and
   `playtest`. Each runs `cargo run`, which rebuilds after any edit of
   `files/` (the template's `build.rs` watches it); 2270's `disk-files`

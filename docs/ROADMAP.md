@@ -514,12 +514,12 @@ Each feature on bevy.org (read 2026-10-20), and where it lives:
 | Scenes: save and load worlds keeping ids, instances, live reload | 2221 | after MVP |
 | Sound | The player every backend shares (cues, variants, fades, streamed music; ADR-0063), on desktop, the web and the Playdate; 2341–2345, 2394 and 2225 (crossfades, groups and ducking, handles and pauses, cue rules, made sounds); 2363 (positional) and 2365 (a beat clock) | partial: the rest after MVP, 2363 and 2365 parked |
 | Hot reload of assets | 2220 (every asset kind), 2242 (pictures a backend uploaded), 1124's maps through it | partial: values of every kind (2220) and pictures (2242) done; the rest after MVP |
-| Hot reload of code (not on Bevy's homepage; Bevy has it experimentally) | 2905 (research) | after MVP |
+| Hot reload of code (not on Bevy's homepage; Bevy has it experimentally) | 2905 (researched: a rebuild that replays to the same moment, ADR-0177), 3724 (the desktop), 3725 (the web), 3726 (MCP), 3281 (a data reload that keeps the place), 2145 (scripts) | after MVP |
 | Fast compiles | 2009 (measured, gated, a fast setup in the templates; README.md, *Fast compiles*) | done |
 | Free and open source, MIT or Apache 2.0 | `LICENSE-MIT`, `LICENSE-APACHE` | done |
 
 The order, after the MVP: 2329 and 2222, then 2355, then 2904,
-2107, 2108 and 2221, then 2330 and 2905.
+2107, 2108 and 2221, then 2330, 3724 and 3725.
 
 These are not parked, but they come after the MVP:
 

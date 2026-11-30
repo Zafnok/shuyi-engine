@@ -78,8 +78,8 @@ What is planned:
 
 - 2220 (After MVP): `shuyi run --watch` reloads assets in a running
   desktop build. Its Out leaves the web aside ("no files to watch").
-- 2905 (research): reloading code, by a rebuild that replays to the
-  same moment.
+- 2905 (research, done): reloading code is a rebuild that replays to
+  the same moment (ADR-0177); 3725 does it on this ticket's loop.
 - 2019 (After MVP): CI opens the web build in headless Chromium, served
   by Python's `http.server`, and fails on console errors. That is CI,
   not a developer's loop.
@@ -356,8 +356,8 @@ None.
   ticket gives it no second meaning;
 - an MCP tool: MCP answers one request at a time, and an agent runs
   `--json` in the background;
-- keeping the game's state across a reload, and reloading code without
-  one (2905); assets reloaded in a running page (2220 is the desktop's);
+- keeping the game's state across a reload: 3725, after this ticket
+  (ADR-0177 §4); assets reloaded in a running page (2220 is the desktop's);
 - HTTPS, HTTP/2, range requests, compression and folder listings;
 - watching with the system's file events (a follow-up if polling costs
   too much, as in 2220);

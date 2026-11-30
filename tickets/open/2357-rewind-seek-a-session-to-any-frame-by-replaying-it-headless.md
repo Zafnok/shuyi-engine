@@ -96,9 +96,14 @@ What is planned under it:
   `Session::play_record`). It leaves `frame-png` without `--session`.
   Its ring keeps whole session files, so a record always holds its
   first frame.
-- 2905 (research) plans to rebuild the game and replay "the record so
-  far". The replay and hand-over in this ticket is that mechanism, built
-  once.
+- **From 2905 (done):** ADR-0177 makes code reload a rebuild that
+  replays the session to the same moment, on this ticket's replay and
+  hand-over, built once. Build them as this ticket says, with the
+  replay's refusal of a differing hash as its default: 3724 adds the
+  second way, which plays on past the first difference (`Check::PlayOn`),
+  and the resume of a new program from a record; 3281 adds
+  `Rewind::Here`. Keep the replay one function those can call with a
+  choice, not a step of `App::frame` alone.
 
 Why it matters:
 
