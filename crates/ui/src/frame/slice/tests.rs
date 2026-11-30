@@ -383,3 +383,51 @@ proptest! {
         prop_assert_eq!(tiles(&screen, whole), Ok(()));
     }
 }
+
+#[test]
+fn a_half_step_at_zoom_2_covers_up_to_two_and_a_half_times_its_borders() {
+    let dest = Rect::new(0, 0, 400, 400);
+    let got = parts(&wide_borders().with_zoom(2), dest);
+    // 34 picture pixels at 2.5x: 85 console pixels at most.
+    assert_eq!(got[0].clip, Rect::new(0, 0, 85, 85));
+    assert_eq!(got[0].band.unwrap().zoom, 2);
+    // 5 screen pixels a picture pixel at scale 2: 170.
+    assert_eq!(got[0].on_screen(2)[0].clip, Rect::new(0, 0, 170, 170));
+}
+
+#[test]
+fn a_half_step_slices_tiled_edges_are_tiles_of_its_screen_zoom() {
+    let dest = Rect::new(0, 0, 400, 300);
+    let got = parts(&wide_borders().with_edges(EdgeFill::Tile), dest);
+    let tiled: Vec<bool> = got.iter().map(|s| s.band.unwrap().tiled).collect();
+    // The edges tile; the corners and the stretched middle don't.
+    assert_eq!(
+        tiled,
+        [false, true, false, true, false, true, false, true, false]
+    );
+    // The top edge at scale 2: tiles 32 picture pixels wide, 34 tall, at 3
+    // screen pixels a picture pixel, from the corner's inner side.
+    let top = got[1].on_screen(2);
+    assert!(top.len() > 1);
+    assert_eq!(top[0].dest, Rect::new(102, 0, 96, 102));
+    assert_eq!(top[1].dest, Rect::new(198, 0, 96, 102));
+}
+
+#[test]
+fn a_blit_moves_a_half_step_slices_frame_with_its_sprites() {
+    let blank = crate::frame::Cell::new(
+        ' ',
+        crate::frame::Rgb::new(0, 0, 0),
+        crate::frame::Rgb::new(0, 0, 0),
+    );
+    let mut small = GlyphBuffer::new(4, 2, blank);
+    small.nine_slice(&wide_borders(), small.pixel_bounds(), Layer::Under);
+    let mut big = GlyphBuffer::new(10, 6, blank);
+    big.blit(&small, 2, 1);
+    let sprites = big.sprites();
+    assert_ne!(sprites.len(), 0);
+    for s in sprites {
+        // Two cells right and one down: 16 and 16 console pixels.
+        assert_eq!(s.band.unwrap().frame, Rect::new(16, 16, 32, 32));
+    }
+}

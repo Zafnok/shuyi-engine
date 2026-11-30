@@ -239,27 +239,25 @@ pub fn nine_slice_sprites(
 type Span = (i64, i64);
 
 /// One side's three parts of a half-step slice: each part's picture
-/// (start, length) and the console pixels it may cover (start, length),
-/// if any, from `src` and `borders` (picture pixels) over `dest`, at the
-/// whole zoom `z`.
+/// (start, length) and the console pixels it may cover (start, length;
+/// nothing when the length isn't above 0), from `src` and `borders`
+/// (picture pixels) over `dest`, at the whole zoom `z`.
 fn thirds(
     (from, len): (i64, i64),
     (low, high): (i64, i64),
     (at, room): (i64, i64),
     z: i64,
-) -> [(Span, Option<Span>); 3] {
+) -> [(Span, Span); 3] {
     // A corner is at most `(z + 1/2) x border`, rounded up.
     let most = |border: i64| room.min(((2 * z + 1) * border + 1) / 2);
     let (low_px, high_px) = (most(low), most(high));
-    // The middle is widest at `z`: there is one only past both corners.
-    let middle = (room > z * (low + high)).then_some((at + z * low, room - z * (low + high)));
+    // The middle is widest at `z`; with no room past both corners its
+    // length isn't above 0, and it covers nothing.
+    let middle = (at + z * low, room - z * (low + high));
     [
-        ((from, low), Some((at, low_px))),
+        ((from, low), (at, low_px)),
         ((from + low, len - low - high), middle),
-        (
-            (from + len - high, high),
-            Some((at + room - high_px, high_px)),
-        ),
+        ((from + len - high, high), (at + room - high_px, high_px)),
     ]
 }
 
@@ -298,11 +296,8 @@ fn half_step_sprites(
                     _ => continue,
                 },
             };
-            let (Some(column), Some(row)) = (column_cover, row_cover) else {
-                continue;
-            };
             let src = rect64(column_src.0, row_src.0, column_src.1, row_src.1);
-            let cover = rect64(column.0, row.0, column.1, row.1);
+            let cover = rect64(column_cover.0, row_cover.0, column_cover.1, row_cover.1);
             let (Some(src), Some(cover)) = (src.filter(|s| !s.is_empty()), cover) else {
                 continue;
             };
