@@ -68,7 +68,16 @@ the ticket gives Nick these steps with the exact values):
    pull-request mode.)
 
 Until it is set up, the workflow writes a notice and exits green, as
-`notify-dependents.yml` does without its token.
+`notify-dependents.yml` does without its token. So the setup comes
+**before this ticket's PR merges**: the guard below stops PRs adding
+rows, and without the bot nothing else would.
+
+The bypass is for the **Deploy keys** actor, not one key: any deploy
+key with write access could push to `main` past the ruleset. This
+key is the only write-enabled deploy key the repository may hold; the
+ADR says so, and the setup steps check the list first. A GitHub App of
+our own, named on the bypass list alone, is the stricter choice; the
+ADR weighs it (more setup: an app, its private key, a token step).
 
 ## Scope
 
@@ -111,6 +120,9 @@ Until it is set up, the workflow writes a notice and exits green, as
 
   A PR that edits a row fails and says the bot writes them. This is the
   guard of hard rule 14.
+- **Rollback.** If the bot is ever removed, the same PR removes the
+  guard, regenerates the table by hand, and Nick deletes the deploy key
+  and the bypass; the ADR says so.
 - **The migration's own PR.** `--untouched` passes when the base's
   index has no `adr-index` markers yet: the first PR adds them and
   rewrites the rows, and the guard holds for every PR after it.
@@ -154,6 +166,8 @@ Until it is set up, the workflow writes a notice and exits green, as
       the bot.
 - [ ] Two ADRs with one number still fail `check_adr_numbers`.
 - [ ] zizmor passes on the new workflow.
+- [ ] Nick's setup was done before the merge, and the first bot run
+      after it pushed (or found nothing to change) and ended green.
 - [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
 - [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
 - [ ] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).
