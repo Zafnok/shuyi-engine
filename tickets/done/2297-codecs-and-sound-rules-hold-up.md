@@ -320,7 +320,7 @@ None.
   VarDCT, so not exact, and the source must be sRGB, since the decoder asks for sRGB: from review) is
   in `docs/formats.md`'s *The same pixels everywhere* and in
   `shuyi-import-art`'s picture row (which now names the feature-gated
-  formats), and is ADR-0180, which refines ADR-0007 §5 (ADR-0007's
+  formats), and is ADR-0180, which amends ADR-0007 §5 (ADR-0007's
   status line and its index row say so).
 - **(c) Deviation: done by 3575 before this ticket ran.** 3575 (merged
   after this ticket was written) put every RON writer of the workspace,

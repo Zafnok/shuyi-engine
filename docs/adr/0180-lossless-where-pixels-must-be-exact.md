@@ -4,7 +4,7 @@
 - **Date:** 2026-11-29
 - **Related tickets:** 2297 (this rule), 2203 (the JPEG XL format), 2285
   (JPEG XL past 4 GiB)
-- **Refines:** [ADR-0007](0007-formats-are-plugins-standard-files-always-optimized-ones-optional.md)
+- **Amends:** [ADR-0007](0007-formats-are-plugins-standard-files-always-optimized-ones-optional.md)
   §5 (a lossy float decoder proves it is deterministic with a fixture)
 
 ## Context
