@@ -66,7 +66,9 @@ None: the decision of 2026-11-29 settles it.
 
 **Out (do not do):**
 - Any change to Linux's or Windows' architectures (3071 is Linux on Arm).
-- Signing or notarization (3051).
+- Signing or notarization (3051). **Either order with 3051 and 3071:** 3051 signs
+  after `lipo` only while the export still runs it, and 3071's package check reads a
+  fat program's slices or the one slice this ticket leaves.
 
 ## Implementation steps
 
