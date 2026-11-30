@@ -37,12 +37,18 @@ None.
 
 - `Format-IssueBody` stays under GitHub's limit, with a margin. Past it,
   the table lists as many rows as fit and then one line: how many more
-  findings there are, with a SonarCloud link that lists them all. A rule
-  batch has its rule's link in the body already. A file or long-tail
-  batch, which can hold several rules and has no such link, gets one
-  filtered by its files and rules (`files=` and `rules=` on
-  `/project/issues`), checked against SonarCloud's search before it is
-  used.
+  findings there are, and names each one left out: its file and line,
+  one short line each. A link alone can't do it: a part of a file cut by
+  line shares its file and rules with its siblings, so any filter lists
+  theirs too. If even those lines don't fit, the body names the first
+  and last left out (file and line) and how many lie between, and adds a
+  SonarCloud link that lists the batch's findings at least: the rule's
+  for a rule batch, one filtered by files and rules (`files=` and
+  `rules=` on `/project/issues`) for a file or long-tail batch, and the
+  hotspot list (`/project/security_hotspots`, filtered by file) for
+  security hotspots, whose `securityhotspot:<category>` keys are the
+  script's labels, not SonarCloud rules. Each link is checked against
+  SonarCloud before it is used.
 - `Sync-GitHubIssue`: a batch whose create or edit fails is reported, by
   key and error, and the run goes on with the others. The run then exits
   nonzero, so the weekly workflow shows the failure.
@@ -52,7 +58,7 @@ None.
 
 - Changing `-MaxFindingsPerIssue`, or which rules are kept whole.
 
-**Estimated size:** about 120 lines (script 60, docs 20, a dry run in
+**Estimated size:** about 200 lines (script 120, docs 30, a dry run in
 the notes in place of tests: the script has no test harness).
 
 ## Implementation steps
@@ -70,6 +76,10 @@ the notes in place of tests: the script has no test harness).
 - [ ] No issue body the script writes is over 65,536 characters,
       whatever the batch's size; a cut table names how many findings it
       leaves out and links them.
+- [ ] A part's left-out findings can be told from its own body, apart
+      from its siblings' (a dry run on a file cut by line).
+- [ ] A cut hotspot batch links SonarCloud's hotspot list, not
+      `/project/issues`.
 - [ ] A batch whose sync fails is reported, the others sync, and the run
       exits nonzero.
 - [ ] `tools/sonar-triage/README.md` says both.

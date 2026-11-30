@@ -1090,9 +1090,39 @@ fn notes_units(body: &str, first_line: usize) -> Vec<(usize, String)> {
 }
 
 /// `text` without its `` `…` `` spans: a phrase in code is quoted, not
-/// promised.
+/// promised. A span opens with a run of backticks and closes with the next
+/// run of the same length, as in `CommonMark`, so a double-backtick span
+/// may hold a single backtick; a run that nothing closes is a literal
+/// backtick and stays (ticket 3554).
 fn without_inline_code(text: &str) -> String {
-    text.split('`').step_by(2).collect::<Vec<_>>().join("")
+    let run_at = |at: usize| text[at..].bytes().take_while(|&b| b == b'`').count();
+    let mut out = String::with_capacity(text.len());
+    let mut at = 0;
+    while let Some(found) = text[at..].find('`') {
+        let open = at + found;
+        let len = run_at(open);
+        out.push_str(&text[at..open]);
+        let mut search = open + len;
+        let close = loop {
+            let Some(next) = text[search..].find('`') else {
+                break None;
+            };
+            let start = search + next;
+            let n = run_at(start);
+            if n == len {
+                break Some(start + n);
+            }
+            search = start + n;
+        };
+        if let Some(end) = close {
+            at = end;
+        } else {
+            out.push_str(&text[open..open + len]);
+            at = open + len;
+        }
+    }
+    out.push_str(&text[at..]);
+    out
 }
 
 /// Whether lower-cased `text` holds `phrase` as whole words.

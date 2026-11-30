@@ -382,6 +382,15 @@ No break. Nick input: none.
   2 findings). A rule kept whole is a rule-wide batch in however few
   files (checked with `-RuleBatchMinFiles 50`), and a part closed by the
   regroup says so in its closing comment, not that its findings are gone.
+- Its third review: `without_inline_code` (shared with the notes checks)
+  matches backtick runs of the same length, as `CommonMark` does, and
+  keeps an unmatched backtick as text (`code_spans_match_runs_of_the_same_length`).
+  An entry with `split: true` and no verdict is skipped for a verdict
+  too, through a `HasSplit` read before `Split` is added (PowerShell's
+  property names don't tell case apart). Checked: a `split: true` entry
+  before an `accept` for `crates/core/**` suppresses those 2 findings.
+  3586 now asks for the left-out findings by file and line, and for the
+  hotspot list's link on hotspot batches.
 - An issue body with no bound, and one failed sync stopping the run, is
   3586's (a whole batch can now pass GitHub's 65,536 characters).
 

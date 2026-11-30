@@ -271,6 +271,18 @@ mod tests {
     }
 
     #[test]
+    fn code_spans_match_runs_of_the_same_length() {
+        assert_eq!(without_inline_code("a `b` c"), "a  c");
+        assert_eq!(without_inline_code("a `` b ` c `` d"), "a  d");
+        assert_eq!(without_inline_code("the ` character"), "the ` character");
+        assert_eq!(without_inline_code("x `` y ` z"), "x `` y ` z");
+        let lone = boxes("- [ ] ~~Document the ` character~~ (not done: dropped, obsolete)");
+        assert_eq!(lone, Vec::<String>::new());
+        let double = boxes("- [ ] Name ``(not done: x)`` lines");
+        assert_eq!(double.len(), 1, "{double:?}");
+    }
+
+    #[test]
     fn the_why_ends_at_its_own_parenthesis() {
         assert_eq!(
             why_not_done("a (not done: b (c) d) e 3441"),
