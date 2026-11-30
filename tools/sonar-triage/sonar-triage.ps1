@@ -229,6 +229,7 @@ function Import-Policy {
             throw "policy.jsonc entry for $rule has split false but no reason"
         }
         $entry | Add-Member -NotePropertyName Split -NotePropertyValue $split -Force
+        $entry | Add-Member -NotePropertyName HasVerdict -NotePropertyValue ($null -ne (Get-Prop $entry 'verdict')) -Force
         $entry | Add-Member -NotePropertyName Verdict -NotePropertyValue $verdict -Force
         $entry | Add-Member -NotePropertyName PathRegexes -NotePropertyValue @(
             foreach ($glob in @(Get-Prop $entry 'paths' @())) { ConvertTo-GlobRegex $glob }
@@ -251,6 +252,9 @@ function Test-PolicyEntry {
 function Get-PolicyVerdict {
     param($Finding, $Policy)
     foreach ($entry in $Policy) {
+        # An entry that only says how to batch (split, no verdict) decides no verdict, so it
+        # never hides a later accept or defer for the same rule (ticket 3554).
+        if (-not $entry.HasVerdict) { continue }
         if (Test-PolicyEntry $entry $Finding) { return $entry }
     }
     return $null

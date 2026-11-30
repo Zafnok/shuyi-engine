@@ -175,7 +175,7 @@ builds what the game's theme asks for, and changes no other game's look.
 - [x] Capitals on: `f` is drawn `F`; `Space` and `Shift+Space` as
       written. `plain()` is unchanged either way.
 - [x] Bold without a bold face: double-struck, `frame-png` reviewed.
-      ~~With a bold face in the atlas a cap draws its glyphs from it.~~
+- [ ] ~~With a bold face in the atlas a cap draws its glyphs from it.~~
       (not done: the bold face moved to 3216, to keep the PR's size)
 - [ ] ~~The cursor on the arrow keys gives one cluster span, drawn as the
       theme's picture; on W A S D, four `Key` spans in up, left, down,

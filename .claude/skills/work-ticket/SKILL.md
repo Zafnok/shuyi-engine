@@ -145,7 +145,8 @@ built already.
   - Past 1,500, CI fails unless the completion notes have a line
     `Size: 1,820 counted lines, <why it wasn't split>`, with the number
     `pr-size` measures (within a tenth). A reason is one the parts
-    couldn't land apart, not that the work is done.
+    couldn't land apart, not that the work is done, but for the next
+    point's: code past the split point already finished and tested.
   - **A split keeps finished work.** Code finished and tested past the
     split point is never reverted. Either it lands in this PR with a
     `Size:` line (that it is finished and tested is then a reason), or

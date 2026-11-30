@@ -1,6 +1,6 @@
 ---
 id: "2020"
-title: "Fuzzing in CI: cargo-fuzz over every registered format and the pack, crash inputs kept as regression tests, and a threat model for untrusted files"
+title: "Fuzzing in CI: cargo-fuzz over every registered format, crash inputs kept as regression tests, and a threat model for untrusted files"
 type: infra
 milestone: MVP
 model: opus-5.5 / gpt-6.1-sol
@@ -11,7 +11,7 @@ nick_input: none
 completed: 2026-11-28
 ---
 
-# 2020 — Fuzzing every registered format and the pack in CI
+# 2020 — Fuzzing every registered format in CI
 
 ## Context
 
@@ -501,8 +501,9 @@ regression folder here.
 ## Acceptance criteria
 
 - [x] `fuzz (formats)` ran on the PR for 60 seconds and passed (link in
-      the PR description). `fuzz (pack)` and `fuzz (script)`: moved to
-      3552.
+      the PR description).
+- [ ] ~~`fuzz (pack)` and `fuzz (script)` ran on the PR and passed.~~
+      (not done: moved to 3552)
 - [x] The planted panic failed the PR's job and uploaded its input
       (link in the PR description), and the commit that planted it is
       reverted.
@@ -516,8 +517,9 @@ regression folder here.
 - [x] `builtin_tests.rs` has no `fixtures()` of its own; its property
       tests use `fuzz::fixtures()`.
 - [x] Every file in `crates/assets/tests/fuzz-regressions/` runs through
-      its driver in `cargo test --workspace`, on stable. The script's
-      folder: moved to 3552.
+      its driver in `cargo test --workspace`, on stable.
+- [ ] ~~The script's regression folder runs the same way.~~ (not done:
+      moved to 3552)
 - [ ] ~~`fuzz::script` gives a value or a `ScriptError`, the same twice,
       for a script that hits each of `Limits`' seven limits (unit
       tests).~~ (not done: moved to 3552)

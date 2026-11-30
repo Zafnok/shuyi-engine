@@ -68,14 +68,16 @@ then stop.
 8. **PR:** title `[sonar #<n>] <issue title>`, body listing each acceptance
    criterion with what proves it, `Closes #<n>` always, and any finding
    that no longer reproduced. For a **part**, add `Closes #<parent>` only
-   when the parent's sub-issues all show closed but this one:
+   when the parent's sub-issues all show closed but this one, read just
+   before the merge (a triage run may link a new part meanwhile):
 
    ```bash
-   gh api repos/Zafnok/shuyi-engine/issues/<parent>/sub_issues \
+   gh api --paginate repos/Zafnok/shuyi-engine/issues/<parent>/sub_issues \
      --jq '.[] | "\(.number) \(.state)"'
    ```
 
-   A parent is never closed while a part is open. Why: #656 had no
+   A parent is never closed while a part is open: if one opened after
+   the merge, reopen the parent. Why: #656 had no
    `Closes #648`, so #648 stayed open though fixed, and the parent #124
    was closed while two parts were open (ticket 3554). No
    bare `@word` anywhere (`AGENTS.md` rule 11). A Sonar PR never breaks

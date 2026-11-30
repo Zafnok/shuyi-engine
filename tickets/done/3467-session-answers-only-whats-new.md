@@ -156,9 +156,11 @@ a ticket of its own.
 
 - [x] On Hello, Grid from `--stage --seed 0`, two `step`s of one move
       each with `answer: "new"`: the second answer's events are only the
-      second move's, ~~its `scene_patch` moves the hero by one tile~~
+      second move's, and it has no `modules` (they are empty: see the
+      notes).
+- [ ] ~~The second answer's `scene_patch` moves the hero by one tile.~~
       (not done: the patch is 3723's; its whole scene has the hero one
-      tile on), and it has no `modules` (they are empty: see the notes).
+      tile on)
 - [x] A `step` of no frames after a `step` answers `scene_unchanged:
       true` and `frame_unchanged: true`.
 - [ ] ~~Applying each answer's `scene_patch` to the data of the first

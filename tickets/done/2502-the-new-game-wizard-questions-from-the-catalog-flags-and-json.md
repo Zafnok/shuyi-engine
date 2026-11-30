@@ -1,6 +1,6 @@
 ---
 id: "2502"
-title: "The new-game wizard: shuyi new asks one question per concern from the catalog, with multi-pick and a flag for every answer"
+title: "The new-game wizard's answers: one question per concern in the catalog, multi-pick, and a shuyi new flag for every answer"
 type: feature
 milestone: After MVP
 model: opus-5.5 / gpt-6.1-sol
@@ -11,7 +11,7 @@ nick_input: none
 completed: 2026-11-24
 ---
 
-# 2502 — The new-game wizard
+# 2502 — The new-game wizard's answers
 
 ## Context
 

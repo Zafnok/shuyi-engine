@@ -394,13 +394,15 @@ choices.
       `app-info --check`, with an ASCII name and with `Lune Café`. Its
       `check --target all` passes, and the only new warning is the
       placeholder id.
-- [x] `AppInfo`, ~~`WindowIcon`~~, `Config` and `TargetCheck` are
-      `#[non_exhaustive]`; `AppInfo::new` and its setters (three: the
-      window icon's is 3072's) are `const fn`s. (not done: `WindowIcon`
+- [x] `AppInfo`, `Config` and `TargetCheck` are `#[non_exhaustive]`;
+      `AppInfo::new` and its setters (three: the window icon's is
+      3072's) are `const fn`s.
+- [ ] ~~`WindowIcon` is `#[non_exhaustive]`.~~ (not done: `WindowIcon`
       is 3072's)
 - [x] `BasicGame::new(APP, ..)` gives `APP.name` and `APP.storage` from
-      `name()` and `storage_name()`. ~~`run_game`'s window has
-      `APP.window_icon`.~~ (not done: the window's icon is 3072's)
+      `name()` and `storage_name()`.
+- [ ] ~~`run_game`'s window has `APP.window_icon`.~~ (not done: the
+      window's icon is 3072's)
 - [x] hello-grid's window title and storage name are what they were
       (`Hello, Grid`, `shuyi-hello-grid`), now read from `APP`.
 - [x] `shuyi-platform` still builds for `thumbv7em-none-eabihf` (CI's

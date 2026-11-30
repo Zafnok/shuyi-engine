@@ -351,9 +351,9 @@ None.
       panicking step instead of ending the program.
 - [x] A report with no record fails with the reason, and `--crash` with
       a second record exits with 2.
-- [x] The PR description has step 7's answer and the size difference;
-      ~~its frames named in `shuyi_app` and hello-grid~~ (not done: the
-      named frames are 3441's step 5)
+- [x] The PR description has step 7's answer and the size difference.
+- [ ] ~~The PR description has its frames named in `shuyi_app` and
+      hello-grid.~~ (not done: the named frames are 3441's step 5)
 - [x] The schemas have their line in `versions.json`, and
       `contract::VERSION` rose only for a break (`cargo xtask contract`
       passes).

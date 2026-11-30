@@ -1,6 +1,6 @@
 ---
 id: "2585"
-title: "A dialogue preview: scenes read from a folder, played in the game's own text box"
+title: "A dialogue preview's pieces: the characters a scene tests, a player started at any text box, and a folder polled in an opted-in build"
 type: feature
 milestone: After MVP
 model: opus-5.5 / gpt-6.1-sol
@@ -11,7 +11,7 @@ nick_input: none
 completed: 2026-11-09
 ---
 
-# 2585 — A dialogue preview
+# 2585 — A dialogue preview's pieces
 
 ## Context
 

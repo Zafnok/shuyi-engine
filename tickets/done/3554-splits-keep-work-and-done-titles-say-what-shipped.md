@@ -352,4 +352,29 @@ Guides: none, no direction, module or move.
 
 No break. Nick input: none.
 
-Follow-ups: none
+**After CodeRabbit's review (#730).**
+
+- The lint also fails a ticked criterion whose text, outside `` `code` ``,
+  holds `(not done:`: a part not done of a ticked criterion. Nine such
+  criteria in 2344, 2520, 3048, 3215, 3222, 3467 and 3509 were split
+  into a ticked part and an unticked one. So were two in 2020 that said
+  "moved to 3552" with no `(not done:`. Test:
+  `a_ticked_criterion_that_says_not_done_fails`.
+- 2020's title and heading no longer name the pack (its `fuzz (pack)`
+  target went to 3552). 2502's title names the answers and the flags,
+  since the prompts went to 3423 and the questions as JSON to 3424.
+  2585's title names the pieces it shipped, since the screen went to
+  2586. Each heading changed too.
+- `sonar-triage.ps1`: an entry with no `verdict` (only `split`) decides
+  no verdict, so it no longer hides an `accept` or `defer` for the same
+  rule listed after it. Checked: with the `split` entry first and an `accept` for
+  `crates/core/**` after it, the dry run suppresses those 2 findings.
+- `sonar-fix`: the sub-issues check uses `--paginate` and is read just
+  before the merge, and a parent closed early is reopened. `sonar-triage`:
+  the parts closed when a rule is kept whole get a comment saying they
+  were regrouped, not fixed. `work-ticket`: the earlier `Size:` rule now
+  names the exception for finished work.
+- An issue body with no bound, and one failed sync stopping the run, is
+  3586's (a whole batch can now pass GitHub's 65,536 characters).
+
+Follow-ups: 3586

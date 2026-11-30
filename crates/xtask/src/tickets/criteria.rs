@@ -11,7 +11,7 @@
 
 use std::collections::HashSet;
 
-use super::{Ticket, names_a_ticket};
+use super::{Ticket, names_a_ticket, without_inline_code};
 
 /// What a criterion that wasn't done says, unticked.
 const NOT_DONE: &str = "(not done:";
@@ -90,10 +90,15 @@ pub(super) fn check_done_boxes(body: &str, first_line: usize) -> Vec<String> {
                 "line {line}: a done ticket's unticked criterion says why: tick it if it was \
                  done, or write `- [ ] … {NOT_DONE} why)`"
             ));
-        } else if c.ticked && (c.text.starts_with("~~") || c.text.starts_with("**Split off")) {
+        } else if c.ticked
+            && (c.text.starts_with("~~")
+                || c.text.starts_with("**Split off")
+                || without_inline_code(&c.text).contains(NOT_DONE))
+        {
             errors.push(format!(
                 "line {line}: a criterion that wasn't done keeps its box unticked: write \
-                 `- [ ] ~~…~~ {NOT_DONE} why)`, not `- [x]`"
+                 `- [ ] ~~…~~ {NOT_DONE} why)`, not `- [x]`; a part of it that was done is \
+                 a ticked criterion of its own"
             ));
         }
     }
@@ -188,6 +193,14 @@ mod tests {
         assert_eq!(errors.len(), 1, "{errors:?}");
         assert!(errors[0].starts_with("line 5: "), "{errors:?}");
         assert!(errors[0].contains("unticked"), "{errors:?}");
+    }
+
+    #[test]
+    fn a_ticked_criterion_that_says_not_done_fails() {
+        let errors = boxes("- [x] a, and ~~b~~ (not done: moved to 3441)");
+        assert_eq!(errors.len(), 1, "{errors:?}");
+        let quoted = boxes("- [x] The lint names `(not done: why)` in its message.");
+        assert_eq!(quoted, Vec::<String>::new());
     }
 
     #[test]

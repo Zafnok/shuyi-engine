@@ -13,7 +13,9 @@
 //            repo-wide design choice must cite an ADR or a ticket, so review can check it.
 //   split    optional, default true. false keeps the rule's rule-wide batch one issue, however
 //            many findings past -MaxFindingsPerIssue: for a rule whose fix is one token or one
-//            line per finding, where parts only make more PRs (ticket 3554).
+//            line per finding, where parts only make more PRs (ticket 3554). An entry
+//            with no verdict, only split, decides no verdict: the findings' verdicts
+//            come from the other entries, in any order.
 //
 // Example:
 //   {
