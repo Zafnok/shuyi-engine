@@ -13,6 +13,8 @@
 
 use core::ops::Range;
 
+use crate::prelude::*;
+
 /// How the window follows the focus.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum Scroll {
