@@ -1,0 +1,323 @@
+---
+id: "3553"
+title: "CI's weekly and slow jobs finish and stay in budget: the full mutation run, coverage outages, eval, fast gates' times, and `crash --symbols` off by default"
+type: infra
+milestone: After MVP
+model: sonnet-5 / gpt-6.1-terra
+effort: high
+status: todo
+blocked_by: []
+nick_input: none
+completed:
+---
+
+# 3553 — CI's weekly and slow jobs finish and stay in budget
+
+## Context
+
+The retro of engine PRs #489–#680 (2026-11-28) found CI's cost rising
+and some of its runs never giving an answer. Each finding was checked
+again on 2026-11-28 at `b5f697ce`:
+
+- **The weekly full mutation run has never finished.** The scheduled
+  `Mutants` runs of 10-26, 11-02, 11-09, 11-16 and 11-23 (runs
+  40317288002, 41457897390, 42635879034, 43882860291, 45219503819) all
+  failed. In each, two of the four `mutants (full, shard N)` jobs were
+  cancelled at GitHub's 6-hour limit ("The job has exceeded the maximum
+  execution time of 6h0m0s"), and the other two failed after 20 minutes
+  to 5.5 hours with "The hosted runner lost communication with the
+  server", which GitHub gives for a runner starved of memory or disk.
+  `gh api repos/Zafnok/shuyi-engine/actions/runs/<id>/jobs` lists them.
+  In `.github/workflows/mutants.yml`:
+  - the `weekly-baseline`, `weekly` (line 259) and `weekly-adapters`
+    jobs have no `timeout-minutes`; the diff jobs have 15, 30 and 90;
+  - `weekly` runs `cargo mutants --shard N/4 --baseline=skip` with
+    `cargo test`, no `--timeout` and the default sharding, while the
+    diff shards (line 159) use `--sharding round-robin`,
+    `--test-tool=nextest` (which stops at the first failing test) and
+    `--timeout 720`;
+  - the mutants step has `continue-on-error: true`, and nothing reads
+    the shards' `mutants.out` afterwards: a missed mutant is seen by no
+    one.
+- **Coverage turned `main` red for reasons outside the code.**
+  - CI run 46180238562 (2026-11-28): `coverage`'s `SonarCloud scan`
+    step failed (`sonar-scanner … failed with exit code 3`, a SonarCloud
+    API error) and `ci-result` failed with it.
+  - CI run 45478652526 (2026-11-24, #556's push): `Generate coverage
+    report` failed with `…/target/llvm-cov-target/shuyi-engine-11335-
+    11256355304105192035_0.profraw: invalid instrumentation profile data
+    (file header is corrupt)`, then `error: no profile can be merged`.
+    One process's profile was cut short, and it lost the whole report.
+  The job (`ci.yml:1433`) is one step for tests and report, and the scan
+  step has no `continue-on-error`.
+- **`eval` runs on every code change.** The `eval` job (`ci.yml:937`,
+  ticket 3421, #555) reads `needs.changes.outputs.code`. It took 8
+  minutes when it landed and 14–20 minutes in the runs of 2026-11-28
+  (46177333059: 14; 46180238562: 15; 46188375013: 20), the third
+  longest after `web-render` and Windows `test`. It grades the eval's
+  references (`evals/tasks`, `crates/xtask/src/eval/`) on games built
+  from the template, so only a game's inputs, the references and its
+  runner change its answer.
+- **The fast gates' seconds are missing from the PR bodies of
+  #657–#680.** The retro read this as `gates --fast` no longer printing
+  them. That is wrong: `gates::summary` (`crates/xtask/src/gates.rs:861`)
+  still writes `passed (N s)` and the reason for each gate not needed,
+  and #640's body has them. The later bodies were retyped by hand (#680's
+  table has `passed` and `not needed` with no reason, and a header the
+  code doesn't write). The `run-gates` skill says to paste the block
+  (line 29), and nothing makes that easy or checks it.
+- **`shuyi crash --symbols` grew every game's tools.** #637 (ticket
+  3441) added `addr2line` to `crates/cli/Cargo.toml` (line 103) with no
+  feature, and with it `gimli`, `object`, `memmap2`, `typed-arena`,
+  `stable_deref_trait`, `rustc-demangle`, `ruzstd` and `twox-hash`.
+  `tools/compile-budget.ron`'s `dependencies` went 143 → 149 (3423) →
+  150 (2349) → 159 (3441) between 2026-11-25 and 11-27. These crates
+  are in the game's tools only (`tools = ["dep:shuyi-cli"]` in the
+  template's `crates/game/Cargo.toml.tmpl:28`), so they don't make a
+  shipped game bigger; they make every game's tool build compile nine
+  crates few games use. `shuyi-cli` already puts such a command behind
+  an off-by-default feature: `corners` (ticket 2259), whose command
+  without the feature says how to turn it on (`crates/cli/src/lib.rs:781`).
+  This follows AGENTS.md rule 13 and ADR-0049's dependency count.
+
+Nick's decision of 2026-11-28: `main` gets no required checks day to
+day, and `cancel-in-progress` stays as it is. Nothing here changes
+either.
+
+## Nick input
+
+None.
+
+## Scope
+
+**In:**
+- **(a) The weekly mutation run finishes.** A `timeout-minutes` on
+  `weekly-baseline`, `weekly` and `weekly-adapters`; `weekly` sharded
+  round-robin over nextest with a fixed `--timeout`, as the diff shards
+  are, over as many shards as keep each one well inside its timeout; a
+  `weekly-result` job that reads every shard's `mutants.out` and opens
+  or updates one GitHub issue labelled `mutants` with each missed and
+  timed-out mutant, as `security.yml` does for `advisory`.
+- **(b) An outage doesn't fail `coverage`.** The tests and the report are
+  two steps; a corrupt `.profraw` is deleted, named in a warning, and the
+  report merged again once. The SonarCloud scan may fail: it is
+  `continue-on-error`, and a following step writes a warning and a line
+  in the job summary when it did.
+- **(c) `eval` runs when its inputs change.** A new `changes.yml` output,
+  `eval`: a game's inputs (the paths `builds_a_game` reads), `evals/`,
+  `crates/xtask/src/eval.rs` and `crates/xtask/src/eval/`, the modules
+  the eval calls (`script.rs`, `script/`, `skills.rs`, `skills/` in
+  `crates/xtask/src/`), `crates/xtask/src/main.rs`, which dispatches
+  `eval-reference`, and the workflows. True on every event but a pull request, as `code` is. The
+  `eval` job and its gate in `gates.rs` read it.
+- **(d) The fast gates' block reaches the PR as printed.** `cargo xtask
+  gates` writes its summary block to `target/gates/summary.md` too, and
+  the `run-gates` and `work-ticket` skills say to paste that file
+  unedited.
+- **(e) `crash --symbols` is a feature, off by default.** `addr2line`
+  becomes optional behind a `symbols` feature of `shuyi-cli`. Without
+  it, `crash --symbols` answers an error that names the feature and the
+  line to add to the game's dependency on `shuyi-cli`; `crash` without
+  `--symbols` works as before. `tools/compile-budget.ron`'s
+  `dependencies` comes back to 150. No public type changes; the
+  `crash` operation's schema is the same.
+
+**Out (do not do):**
+- `cancel-in-progress`, required checks, or `main`'s runs (Nick,
+  2026-11-28).
+- Timeouts on the other workflows' jobs, the cache policy and the
+  weekly CI budget: 3508. **Either order with 3508:** if 3508 is done,
+  `check-workflows` already requires a timeout of 1 to 120 minutes on
+  every weekly job: keep each shard within it, and lower it if step 3's
+  measure allows; if not, set the timeouts here, within 1 to 120
+  minutes, and 3508 keeps them (its "`mutants.yml`'s stay").
+- The diff run's verdict and its summary of missed mutants: 2055.
+  **Either order with 2055:** if 2055 is done, the weekly issue lists
+  the missed mutants with 2055's lines (file, line, replacement),
+  through the same script or function; if not, write that listing here
+  as a function the diff aggregator can call, and 2055 uses it for its
+  summary.
+- Making `mutants.yml` a workflow a game calls: 3547. It keeps what this
+  ticket writes in the weekly jobs, as it keeps the rest of the job
+  graph; nothing is left to it.
+- The `shuyi-contract` split and the size ratchet: 3517.
+  **Either order with 3517:** if 3517 is done, `crash.rs` is in
+  `shuyi-contract`: the `symbols` feature and the optional `addr2line`
+  go there, and `shuyi-cli` gets `symbols = ["shuyi-contract/symbols"]`
+  so a game names one crate; if not, put them on `shuyi-cli`, and 3517
+  moves them with `crash.rs` and keeps the forwarding feature.
+- Changing what the eval grades, or what the weekly run mutates
+  (`.cargo/mutants.toml`).
+- A check of PR bodies against the printed block.
+- A Windows PDB reader for `crash` (3441's *Out*).
+
+**Estimated size:** about 1,100 lines (code 450, tests 350, workflows
+and docs 300).
+
+**Split:** past 900 lines, split off (e), steps 10–12 (the `symbols`
+feature), into a new ticket.
+
+## Implementation steps
+
+1. **Measure the weekly run.** Dispatch `mutants.yml` on this ticket's
+   branch with step 2's changes and a provisional 16 shards (GitHub's
+   Free plan runs 20 jobs at once). From each shard's
+   `mutants.out/outcomes.json`, take the mutants' count and durations.
+   Pick the shard count that puts the slowest shard under 60 minutes,
+   and put the table (shards, mutants, slowest shard, total) in the
+   completion notes.
+2. **`mutants.yml`'s weekly jobs.** `weekly-baseline`: `timeout-minutes:
+   30`. Today it only lists the mutants (`--baseline=run --list`, which
+   runs no test), and the shards skip the baseline, so nothing checks the
+   unmutated tree. A new `weekly-unmutated` job runs the suite once
+   unmutated, beside the shards (not before them, so the shards don't
+   wait): `cargo nextest run --workspace --exclude shuyi-app --profile
+   mutants`, as the PR's `baseline` job does, with `timeout-minutes:
+   60`. `weekly`: the matrix from step 1's count, `--sharding
+   round-robin`, `--test-tool=nextest` with `NEXTEST_PROFILE: mutants`
+   (as `weekly-adapters` does, and like it the job installs
+   `cargo-nextest` beside `cargo-mutants`), an explicit `--timeout` (start at the
+   diff shards' 720; lower it to three times the slowest test binary's
+   time step 1 measured, if that is less), and `timeout-minutes: 120`.
+   `weekly-adapters`: `timeout-minutes: 30`. If step 1 shows a shard
+   losing its runner again, log `df -h` and `free -m` before and after
+   the run in that shard and say what was found in the notes.
+3. **`weekly-result`.** A job that `needs: [weekly, weekly-adapters,
+   weekly-unmutated]`. If `weekly-unmutated` failed, it fails too and
+   leaves the open issue as it is: a mutant "caught" by a broken suite
+   says nothing. It runs under
+   `if: ${{ !cancelled() && (github.event_name == 'schedule' ||
+   github.event_name == 'workflow_dispatch') }}` (so a pull request's
+   skipped weekly jobs never report), `permissions: issues: write` (only it),
+   `timeout-minutes: 10`. It downloads every `mutants-weekly-*` artifact
+   and lists each `MISSED` and `TIMEOUT` mutant (file, line, the
+   replacement) and each shard that didn't conclude. If there are any,
+   it opens an issue labelled `mutants` titled `Weekly mutation run:
+   N missed`, or comments on the open one with the run's link, as
+   `security.yml` lines 38–44 do; its body says that the session that
+   picks it up writes a ticket (`write-ticket`). With none, it closes an
+   open one with a comment. The listing is a function (see the 2055
+   clause), with a test over a fixture `outcomes.json`.
+4. **Coverage.** In `ci.yml`'s `coverage` job, `Generate coverage
+   report` becomes `cargo llvm-cov --no-report --workspace --exclude
+   shuyi-app --locked` and a step `cargo llvm-cov report --lcov
+   --output-path lcov.info`. If the report fails on a profile `llvm-
+   profdata` calls corrupt, the step deletes each such `.profraw`, writes
+   `::warning::coverage: dropped corrupt profile <file>` for each, and
+   runs the report once more; any other failure fails the step. The
+   flaky ledger's rule stands: a second sighting gets an entry in
+   `tools/flaky.ron` and a ticket (its header).
+5. **Sonar.** The `SonarCloud scan` step gets `id: sonar` and
+   `continue-on-error: true`; a step `if: steps.sonar.outcome ==
+   'failure'` writes `::warning::SonarCloud scan failed: …` and a line in
+   `$GITHUB_STEP_SUMMARY` with the run's link. The job's other steps
+   still fail it.
+6. **The `eval` output.** In `changes.yml`, an `eval` output beside
+   `crates` and `sound` (the description, the outputs of `detect` and
+   of `workflow_call`, `eval=false` set first, `eval=true` on other
+   events, and its arms). The paths are `builds_a_game`'s
+   (`GAME_FOLDERS`, `GAME_FILES`, and `crates/*` but not
+   `crates/xtask/*`, as `builds_a_game` leaves xtask out), `evals/*`,
+   `crates/xtask/src/eval.rs`, `crates/xtask/src/eval/*`,
+   `crates/xtask/src/script.rs`, `crates/xtask/src/script/*`,
+   `crates/xtask/src/skills.rs`, `crates/xtask/src/skills/*`,
+   `crates/xtask/src/main.rs`, `scripts/setup-linux.sh` (the eval
+   container runs it),
+   `.github/workflows/ci.yml` and `.github/workflows/changes.yml`: in
+   the `case`, an arm for the eval runner's files sets `eval=true`, then
+   an arm `crates/xtask/*` sets nothing, before the arm holding
+   `crates/*`, so `crates/xtask/src/tickets.rs` skips `eval`. The
+   `eval` job's `if:` reads `needs.changes.outputs.eval`, and its gate
+   in `gates.rs` takes `Filter::Output("eval")`. A test checks that every
+   path `builds_a_game` is true for (its table test's paths) classes as
+   `eval`, so the two lists stay one.
+7. **The summary file.** `gates::run` writes the block it prints to
+   `target/gates/summary.md` (create the folder), whatever the outcome,
+   and prints its path on stderr after the block.
+8. **The skills.** `run-gates` (line 29): paste
+   `target/gates/summary.md` into the PR's body as it is; `work-ticket`
+   §6 the same. Run `pwsh -File scripts/sync-agent-skills.ps1 -Check`.
+9. **Docs for (a)–(c).** `changes.yml`'s header comment for `eval`; a
+   line in `run-gates`' *Mutation testing* for the weekly run and its
+   issue, and what a session does with a `mutants` issue (writes a
+   ticket from it).
+10. **The feature.** In `crates/cli/Cargo.toml`, `addr2line` gets
+    `optional = true` and a feature `symbols = ["dep:addr2line"]` with a
+    comment as `corners` has; the dev-dependencies stay. In
+    `crates/cli/src/contract/crash.rs`, `mod symbols` and the code that
+    names frames are `#[cfg(feature = "symbols")]`. Without the feature,
+    `crash` with `--symbols` answers an error whose message is "crash:
+    this program is built without shuyi-cli's `symbols` feature: turn it
+    on in the game's dependency on shuyi-cli (features = [\"symbols\"])",
+    under a problem code: reuse one that fits from
+    `crates/cli/src/contract/codes.rs`, or add one with its page, as the
+    codes' table asks. The `crash` tests that read DWARF are
+    `#[cfg(feature = "symbols")]`. CI runs no job with `--all-features`,
+    so the workspace's `clippy` step (`ci.yml:55`) and the `test` job's
+    `cargo test` gain `--features shuyi-cli/symbols`, and the symbol code
+    stays built and tested; a test without the feature covers the error.
+11. **The budget.** `cargo xtask compile-times --budget` on a new
+    `blank` game: its dependency count is 150; `tools/compile-budget.ron`
+    gets 150, its comment saying `shuyi crash --symbols` is behind the
+    `symbols` feature (this ticket).
+12. **Docs for (e).** Where `--symbols` is documented today
+    (`docs/crash-reports.md`, `docs/contract.md`,
+    `skills/shuyi-debug-replay/SKILL.md`,
+    `site/content/learn/book/targets-and-export.md`) says how to turn
+    the feature on; `shuyi --help`'s `crash` line (`crates/cli/src/lib.rs:168`)
+    says "(with the `symbols` feature)".
+
+## Acceptance criteria
+
+- [ ] A `workflow_dispatch` run of `mutants.yml` on the branch concludes
+      every weekly job within its timeout; its link and step 1's table
+      are in the notes.
+- [ ] Every job of `mutants.yml` has a `timeout-minutes` from 1 to 120.
+- [ ] `weekly-result` opens a `mutants` issue for a fixture with a
+      missed mutant, comments on an open one, and closes it for a run
+      with none (the function's tests; one real run in the notes).
+- [ ] When `weekly-unmutated` fails, `weekly-result` fails and leaves
+      the open `mutants` issue unchanged (the function's tests).
+- [ ] A coverage run with a truncated `.profraw` in
+      `target/llvm-cov-target/` passes with a warning naming the file
+      (shown on the branch by a step that truncates one, then removed);
+      any other report failure still fails.
+- [ ] A failed SonarCloud scan leaves `coverage` green with a warning
+      and a summary line (shown on the branch with a bad
+      `SONAR_HOST_URL`, then removed).
+- [ ] A pull request that changes only `site/`, `docs/` or
+      `crates/xtask/src/tickets.rs` skips `eval`; one that changes
+      `templates/`, `evals/`, `crates/core/` or
+      `crates/xtask/src/script.rs` runs it, and so does one that
+      changes only `crates/xtask/src/main.rs`, and one that changes only
+      `scripts/setup-linux.sh` (classifier tests).
+- [ ] `cargo xtask gates --fast` writes `target/gates/summary.md`, equal
+      to the block it printed (a test of `run` or `summary`).
+- [ ] `cargo tree -p shuyi-cli -e normal` has no `addr2line`; with
+      `--features symbols` it has.
+- [ ] Without the feature, `shuyi crash <report> --symbols <file>` fails
+      with the message naming the feature, and `shuyi crash <report>`
+      works as before (tests).
+- [ ] `tools/compile-budget.ron`'s `dependencies` is 150, and CI's
+      `compile-times` job passes on it.
+- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
+- [ ] All gates in the `run-gates` skill pass.
+
+## Tests required
+
+- Unit: the missed-mutant listing over a fixture `outcomes.json` (missed,
+  timeout, caught, unviable) and the issue's text.
+- Unit (`gates.rs`): `classify` of the `eval` arm; every
+  `builds_a_game` path classes as `eval`; the summary file equals the
+  printed block.
+- Unit (`shuyi-cli`): `crash --symbols` without the feature; the
+  existing symbol tests under the feature.
+- Integration: the dispatched weekly run, and the coverage and Sonar
+  checks on the branch (each in the notes).
+
+## Completion notes
+
+*(Filled in by the session that completes the ticket: what was done,
+deviations, notes for Nick, and always a `Follow-ups:` line naming the
+tickets it leaves or saying `Follow-ups: none`.)*

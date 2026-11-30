@@ -41,7 +41,14 @@ preference of his.
 
 ## Nick input
 
-**Decision:** three questions, asked with the `ask-nick` skill. Each
+**Question 1 is answered** (`docs/decisions.md`, 2026-11-28, from the
+retro of PRs #489–#680): no required checks day to day. A red `main`
+is accepted while development runs in parallel, and only a release
+needs a green `main` (3551). Don't ask it again. Two red `main`s since
+the Context was written (#544 and #675: PRs merged seconds apart) are
+the cost Nick accepted. Questions 2 and 3 are still open.
+
+**Decision:** the questions left, asked with the `ask-nick` skill. Each
 option's cost is in plain words.
 
 1. Should `main` in the engine (and the game) refuse a push that isn't
@@ -63,7 +70,8 @@ option's cost is in plain words.
 ## Scope
 
 **In:**
-- Ask the three questions and record the answers in
+- Ask the questions left (2 and 3, and question 1 for the game's `main`
+  only: the engine's is answered) and record the answers in
   `docs/decisions.md`.
 - For each "yes", the steps for Nick: exact clicks in GitHub's
   *Settings → Rules → Rulesets* (the required check `ci-result`,
@@ -77,7 +85,9 @@ option's cost is in plain words.
 
 ## Implementation steps
 
-1. Ask with `ask-nick`, one question at a time, in the words above.
+1. Ask with `ask-nick`, one question at a time, in the words above:
+   questions 2 and 3, and question 1 only for the game's `main`. Never
+   ask question 1 about the engine again.
 2. Record each answer verbatim in `docs/decisions.md`.
 3. Write the follow-up tickets (`write-ticket`), and the game's
    matching ones if Nick wants the game guarded the same way.

@@ -105,6 +105,12 @@ this ticket asks every question that list holds).
 - The GitHub questions, which MCP's `new` skips (it makes no
   repository).
 
+**From 3462 (done):** add to `tools/mcp-check/check.py` (the real MCP
+client in CI, the `mcp-client` job, on the MCP Python SDK 2.3.0) a `new`
+call on 2026-07-28 (its `stateless`) that declares `elicitation` (the
+SDK's `elicitation_callback`), accepts the first form with its defaults,
+and checks that the game is made in a scratch `dir`.
+
 ## Implementation steps
 
 1. Read 3426's `questions::listed` path, `contract/new.rs`, the

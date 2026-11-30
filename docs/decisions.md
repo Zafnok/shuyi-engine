@@ -2946,6 +2946,49 @@ PR that breaks `main` next to another is caught after the merge
 instead: ticket 3580 makes a red `main` open an issue that the next
 session fixes before its own ticket.
 
+## 2026-11-28: a green `main` only at a release, Nick's own order, and `shuyi-net` in 0.1
+
+The retro of PRs #489–#680 found that `main` broke twice from PRs
+merged seconds apart (#544, #675), and that no check is required to
+merge. It reported After-MVP work done while the release waited. It
+asked whether `shuyi-net` should publish in the first release. Nick
+answered:
+
+> "dont care enough about this to slow down concurrent development, we
+> can always revisit red main for releases i.e. require a green passing
+> main before cutting a release but not in general day to day dev"
+
+> "I will work on whatever I like, I work thru release blocker at same
+> time as online just because a lot of the tracks block themselves by
+> working on the same files so it makes sense to work on 2 separate
+> tracks at same time"
+
+> "Unnecessary, but if its minimally viable, it can"
+
+> "I'm fine with growing the backlog, you can file amendments and new
+> tickets as many as required. But combine small, related tickets
+> together."
+
+**Rules:**
+
+- **No required checks day to day.** `main`'s ruleset keeps a pull
+  request and no required status check. Merges aren't held until a
+  branch is up to date. This answers 2060's first question. 2005 no
+  longer turns those settings on at the release.
+- **A release needs a green `main`.** A tag is refused unless this
+  repository's CI finished green on the tagged commit itself (a
+  cancelled or skipped run doesn't count). That comes on top of the
+  game's green report. 3551 checks both.
+- **Nick picks the tickets.** No skill, lint or ticket ranks one track
+  above another, and a retro doesn't report After-MVP work as a problem
+  in itself. Release blockers and other tracks run side by side.
+- **`shuyi-net` may publish in 0.1** if it is minimally viable: its
+  rooms bound what a peer can make them send (2623), and its public
+  types follow ADR-0039 (3556). 2005 doesn't wait for 2623: if it isn't
+  done by the release, `shuyi-net` stays unpublished for that release.
+- **The backlog may grow.** A retro or an audit files every ticket and
+  amendment it needs, combining small related ones. No cap.
+
 ## 2026-11-29: CodeRabbit on the engine, as a trial
 
 Asked whether to try CodeRabbit, an AI reviewer free for public

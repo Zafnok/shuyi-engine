@@ -186,7 +186,12 @@ Flags:
 - `--target <id | all>`: whether the game fits a target instead
   ([below](#check---target)).
 
-Answers: every error, with file, line and message. An error for a
+Answers: every error, with file, line and message, and in `warnings`,
+every problem the game's `check` marked as a warning
+(`ContentError::as_warning`), the same way: a warning doesn't fail the
+check, and the text prints each as `warning: <file>: <message>` after
+the errors. The answer passes when `errors` is empty, and the font atlas
+is checked when the content's list holds warnings alone. An error for a
 character names its file under the languages' folder (`ru/ui.ron`,
 `ch01.dlg`; `en` for English's screen and data text), no line, and a
 message naming the character, its code point, the first key using it
@@ -1549,6 +1554,13 @@ protocol answer as before: the client waits on the call.
 The session (`start` … `stop`) is the process's on both: one client has
 a server on stdio, so no tool takes a session handle.
 
+A client we didn't write checks the server: CI's `mcp-client` job runs
+the official MCP Python SDK's client (`tools/mcp-check/check.py`,
+pinned by hash) over stdio in Hello, Grid, on 2025-11-25 (`start`,
+`step`, `scene`) and on 2026-07-28 (`roots/list` answered, `start` as a
+task polled to `completed`, then `step`), and fails naming the call
+(ticket 3462).
+
 Every flag of an operation is a field of its input, the tool's too
 (`--any-stamp` is `any_stamp`; `--entrant` is `entrants`, a step such as
 `--keys` is one of `script`'s, a wizard's flag of `new` one of `set`'s),
@@ -1761,7 +1773,7 @@ doesn't offer it:
 
 | Method | For | What a game writes |
 | ------ | --- | ------------------ |
-| `check` | `check` | its loader's errors (`ContentError`s) |
+| `check` | `check` | its loader's errors (`ContentError`s), and a warning marked `ContentError::as_warning` for a problem that proves nothing either way (a level search stopped at its limit) |
 | `font_atlas` | `check` | its loaded font atlas (`FontAtlasDef`), which `check` checks its text against |
 | `session` | `run`, `scene`, the MCP session | `Headless::new(harness)`, with `with_scene` (its stage's `MapScene` as text, and its state by `Scene::with_data`), `with_events` (its rules' events) and `with_picture` (its `frame-png` painter, for `frame_png`) |
 | `session_on` | `bench` on a one-bit target | its `Harness` on the target's console, with `set_present_hook` running `to_one_bit` on each frame presented, as the device's backend converts it; left out, `bench` measures `session` there and says so |

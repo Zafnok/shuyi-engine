@@ -906,21 +906,88 @@ fn a_backend_must_come_back_when_its_device_does() {
         cell["status"].as_str().unwrap_or("").to_owned()
     };
     assert_eq!(
-        report("in-time", r#"{"still_running":true,"heard_ms":300.0}"#),
+        report(
+            "in-time",
+            r#"{"clock":"wall","still_running":true,"heard_ms":300.0}"#
+        ),
         "passed"
     );
     assert_eq!(
-        report("late", r#"{"still_running":true,"heard_ms":1300.0}"#),
+        report(
+            "late",
+            r#"{"clock":"wall","still_running":true,"heard_ms":1300.0}"#
+        ),
         "failed"
     );
     assert_eq!(
-        report("never", r#"{"still_running":true,"heard_ms":null}"#),
+        report(
+            "never",
+            r#"{"clock":"wall","still_running":true,"heard_ms":null}"#
+        ),
         "failed"
     );
     assert_eq!(
-        report("crashed", r#"{"still_running":false,"heard_ms":300.0}"#),
+        report(
+            "crashed",
+            r#"{"clock":"wall","still_running":false,"heard_ms":300.0}"#
+        ),
         "failed"
     );
+}
+
+/// A device-loss time counts only on a clock that saw the moment it counts from: a
+/// recording that began after it says 0 whatever the backend took.
+#[test]
+fn a_device_loss_time_counts_only_on_a_clock_that_saw_the_loss() {
+    let budget = new_backend_budget();
+    let report = |name: &str, text: &str| {
+        let dir = empty_folder(name);
+        fs::write(dir.join("device-loss.json"), text).unwrap_or_else(|e| panic!("{e}"));
+        let cell = device_loss_cell("new", &dir, &budget).unwrap_or_else(|| panic!("a limit"));
+        cell["status"].as_str().unwrap_or("").to_owned()
+    };
+    let recorded = |lead: f64| {
+        format!(
+            r#"{{"clock":"recording","lead_ms":{lead},"still_running":true,"heard_ms":30.0,"output":{{"rebuilds":1}}}}"#
+        )
+    };
+    assert_eq!(report("lead", &recorded(2_400.0)), "passed");
+    assert_eq!(report("lead-at-least", &recorded(500.0)), "passed");
+    assert_eq!(report("lead-short", &recorded(499.0)), "failed");
+    assert_eq!(
+        report(
+            "no-lead",
+            r#"{"clock":"recording","still_running":true,"heard_ms":0.0}"#
+        ),
+        "failed",
+        "a recording that began after the loss"
+    );
+    assert_eq!(
+        report("no-clock", r#"{"still_running":true,"heard_ms":0.0}"#),
+        "failed",
+        "a report that doesn't say its clock, as 3032's first Linux one"
+    );
+    assert_eq!(
+        report(
+            "moved",
+            r#"{"clock":"recording","lead_ms":520.0,"still_running":true,"heard_ms":0.0,"output":{"rebuilds":0}}"#
+        ),
+        "failed",
+        "a stream the server moved, never rebuilt, as 3032's second Linux one"
+    );
+    assert_eq!(
+        report(
+            "no-output",
+            r#"{"clock":"recording","lead_ms":2400.0,"still_running":true,"heard_ms":30.0}"#
+        ),
+        "failed",
+        "a backend that didn't say what it went through"
+    );
+}
+
+#[test]
+fn a_report_that_is_not_there_fails() {
+    let budget = new_backend_budget();
     let empty = empty_folder("no-report");
     let cell = device_loss_cell("new", &empty, &budget).unwrap_or_else(|| panic!("a limit"));
     assert_eq!(cell["status"], "failed", "no evidence is a failure");

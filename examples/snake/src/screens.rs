@@ -37,6 +37,9 @@ pub fn every(ctx: &mut Ctx<Data>) -> Vec<Box<dyn Screen<Data>>> {
     ]
 }
 
+/// The play line's row on the title, counted from the box's top row.
+const PLAY: i32 = 7;
+
 /// The title: the game's name, how to play, and the help.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Title;
@@ -66,22 +69,30 @@ impl Screen<Data> for Title {
         let c = |e| ctx.palette.engine(e);
         let bg = c(EngineColor::Background);
         buf.fill_rect(buf.bounds(), Cell::new(' ', bg, bg));
+        // The `blank` template's title (its `title.rs`), plus the steering
+        // line under the play line.
         let title = ctx.text("title.name");
+        let top = ((i32::from(buf.height()) - PLAY - 1) / 2).max(0);
         let width = i32::try_from(title.chars().count()).unwrap_or(0) + 6;
         let x = (i32::from(buf.width()) - width).max(0) / 2;
         buf.draw_box(
-            Rect::new(x, 3, width, 3),
+            Rect::new(x, top, width, 3),
             BoxStyle::Double,
             c(EngineColor::Border),
             bg,
         );
-        print_centered(buf, 4, title, c(EngineColor::Highlight), bg);
+        print_centered(buf, top + 1, title, c(EngineColor::Highlight), bg);
         let subtitle = ctx.text("title.subtitle");
-        print_centered(buf, 7, subtitle, c(EngineColor::TextDim), bg);
+        print_centered(buf, top + 4, subtitle, c(EngineColor::TextDim), bg);
         let colors = ctx.palette.text_colors_on(c(EngineColor::Text), bg);
-        print_centered_styled(buf, 10, &ctx.text_styled("title.play", &[]), colors);
+        print_centered_styled(buf, top + PLAY, &ctx.text_styled("title.play", &[]), colors);
         let dim = || ctx.palette.text_colors_on(c(EngineColor::TextDim), bg);
-        print_centered_styled(buf, 12, &ctx.text_styled("title.steer", &[]), dim());
+        print_centered_styled(
+            buf,
+            top + PLAY + 2,
+            &ctx.text_styled("title.steer", &[]),
+            dim(),
+        );
         if ctx.platform.can_quit() {
             let last = i32::from(buf.height()) - 1;
             print_centered_styled(buf, last, &ctx.text_styled("title.help", &[]), dim());

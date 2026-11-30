@@ -6,6 +6,10 @@
 //! without errors, the game's text is checked against its font atlas
 //! ([`GameTools::font_atlas`], `shuyi_assets::font::undrawn`): a character
 //! the atlas can't draw is an error. It passes when there are no errors.
+//! A problem the game's `check` marks as a warning
+//! ([`ContentError::as_warning`]) is listed apart, in `warnings`, and
+//! doesn't fail it: the atlas check still runs when the list holds
+//! warnings alone.
 //!
 //! `check --target <id>` checks instead that the game fits target `id`,
 //! or every target its `shuyi.ron` lists with `--target all`
@@ -70,6 +74,11 @@ pub struct CheckOutput {
     /// Every error of the game's content, in the order the game's
     /// validators found them (none with a target).
     pub errors: Vec<Problem>,
+    /// Every warning of the game's content, in the order its `check`
+    /// found them: a problem it marked as one, which doesn't fail the
+    /// check (none with a target).
+    #[serde(default)]
+    pub warnings: Vec<Problem>,
     /// Each target checked, with its problems (none without a target).
     #[serde(default)]
     pub targets: Vec<TargetReport>,
@@ -89,15 +98,17 @@ pub fn check(game: &dyn GameTools, input: &CheckInput) -> Answer<CheckOutput> {
             ),
         };
     }
-    let found = game.check().and_then(|mut errors| {
+    let found = game.check().and_then(|found| {
+        let (warnings, mut errors): (Vec<_>, Vec<_>) =
+            found.into_iter().partition(|problem| problem.warning);
         let loaded = errors.is_empty();
         if input.baked {
             errors.extend(bake::check_baked(game)?);
         }
-        Ok((errors, loaded))
+        Ok((errors, warnings, loaded))
     });
     match found {
-        Ok((mut errors, loaded)) => {
+        Ok((mut errors, warnings, loaded)) => {
             let mut atlas_limit = None;
             if loaded {
                 match undrawn(game) {
@@ -118,6 +129,7 @@ pub fn check(game: &dyn GameTools, input: &CheckInput) -> Answer<CheckOutput> {
             limits.extend(atlas_limit.map(str::to_owned));
             let output = CheckOutput {
                 errors,
+                warnings: warnings.iter().map(Problem::from).collect(),
                 targets: Vec::new(),
             };
             Answer::new(Op::Check, output.errors.is_empty(), output, limits)
@@ -252,6 +264,7 @@ pub fn targets(
     let ok = !reports.iter().any(TargetReport::failed);
     let output = CheckOutput {
         errors: Vec::new(),
+        warnings: Vec::new(),
         targets: reports,
     };
     Answer::new(Op::Check, ok, output, limits)
@@ -315,18 +328,25 @@ fn targets_text(reports: &[TargetReport]) -> String {
     out
 }
 
-/// What `check` found, for people.
+/// What `check` found, for people: the verdict, read from the errors
+/// alone, each error, then each warning.
 pub fn text(output: &CheckOutput) -> String {
     if !output.targets.is_empty() {
         return targets_text(&output.targets);
     }
-    if output.errors.is_empty() {
-        return "check: OK\n".to_owned();
-    }
-    let mut out = format!("check: {} error(s)\n", output.errors.len());
+    let warnings = output.warnings.len();
+    let mut out = match (output.errors.len(), warnings) {
+        (0, 0) => "check: OK\n".to_owned(),
+        (0, _) => format!("check: OK, {warnings} warning(s)\n"),
+        (errors, 0) => format!("check: {errors} error(s)\n"),
+        (errors, _) => format!("check: {errors} error(s), {warnings} warning(s)\n"),
+    };
     for error in &output.errors {
         // Writing to a `String` can't fail.
         let _ = writeln!(out, "  {error}");
+    }
+    for warning in &output.warnings {
+        let _ = writeln!(out, "  warning: {warning}");
     }
     out.push_str(&codes::help_lines(&output.errors));
     out
@@ -384,6 +404,62 @@ mod tests {
             got,
             ["the text is checked against the font atlas once the content loads without errors"]
         );
+    }
+
+    #[test]
+    fn a_warning_passes_and_is_listed_apart_and_an_error_beside_it_fails() {
+        let warning = ContentError::new("files/stage.map", "not proved").as_warning();
+        let game = Fake {
+            check: Ok(vec![warning.clone()]),
+            lang: Ok(russian("Жa")),
+            font_atlas: Some(Ok(ascii_and(""))),
+            ..Fake::default()
+        };
+        // The atlas check still runs: the list holds a warning alone.
+        let answer = check(&game, &CheckInput::default());
+        assert!(!answer.ok, "the atlas lacks Ж");
+        let out = answer.result.as_ref().unwrap();
+        assert_eq!(out.errors.len(), 1, "{:?}", out.errors);
+        assert_eq!(out.errors[0].file, "ru/ui.ron");
+        assert_eq!(out.warnings.len(), 1);
+        let drawn = Fake {
+            font_atlas: Some(Ok(ascii_and("Ж"))),
+            ..game
+        };
+        let answer = check(&drawn, &CheckInput::default());
+        assert!(answer.ok, "{:?}", answer.result);
+        assert_eq!(answer.exit_code(), 0);
+        let out = answer.result.as_ref().unwrap();
+        assert_eq!(out.errors, Vec::<Problem>::new());
+        assert_eq!(out.warnings[0].file, "files/stage.map");
+        assert_eq!(out.warnings[0].message, "not proved");
+        assert!(answer.limits.is_empty(), "{:?}", answer.limits);
+        assert_eq!(
+            text(out),
+            "check: OK, 1 warning(s)\n  warning: files/stage.map: not proved\n"
+        );
+        // An error beside the warning fails, and both are listed.
+        let both = Fake {
+            check: Ok(vec![warning, ContentError::new("a.ron", "bad").at(2, None)]),
+            ..Fake::default()
+        };
+        let answer = check(&both, &CheckInput::default());
+        assert!(!answer.ok);
+        let out = answer.result.as_ref().unwrap();
+        assert_eq!(
+            text(out),
+            "check: 1 error(s), 1 warning(s)\n  a.ron:2: bad\n  warning: files/stage.map: not \
+             proved\n"
+        );
+    }
+
+    #[test]
+    fn checks_json_always_has_warnings_and_reads_an_answer_without_them() {
+        let answer = check(&Fake::default(), &CheckInput::default());
+        let json = serde_json::to_value(answer.result.as_ref().unwrap()).unwrap();
+        assert_eq!(json["warnings"], serde_json::json!([]));
+        let old: CheckOutput = serde_json::from_str(r#"{"errors": []}"#).unwrap();
+        assert_eq!(old.warnings, Vec::<Problem>::new());
     }
 
     /// English's `menu.title`, and the pack `ru`, whose `menu.title` is

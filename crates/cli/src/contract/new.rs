@@ -390,10 +390,10 @@ pub fn fill_for(name: &str, krate: &str, engine: &Engine, root: Option<&str>) ->
     }
 }
 
-/// The template's short names, joined by commas.
-fn short_names(template: &Template) -> String {
-    let names: Vec<&str> = template.short_names.keys().map(String::as_str).collect();
-    names.join(", ")
+/// The template's short names, in order: what `new`'s usage and the `new`
+/// tool's description list.
+pub fn short_names(template: &Template) -> Vec<&str> {
+    template.short_names.keys().map(String::as_str).collect()
 }
 
 /// The answers `input` gives, from the working folder `cwd`: its short
@@ -405,7 +405,7 @@ pub fn answers_of(cwd: &Path, template: &Template, input: &NewInput) -> Result<A
         let named = template.short_name(name).ok_or_else(|| {
             format!(
                 "no template {name}: the templates are {}",
-                short_names(template)
+                short_names(template).join(", ")
             )
         })?;
         answers = answers.and(named);
@@ -680,7 +680,7 @@ fn make(cwd: &Path, input: &NewInput) -> Result<(NewOutput, Vec<String>), (Code,
 
 /// `new`'s usage.
 pub fn usage(command: &str) -> String {
-    let names = template::built_in().map_or_else(|_| String::new(), |t| short_names(&t));
+    let names = template::built_in().map_or_else(|_| String::new(), |t| short_names(&t).join(", "));
     format!(
         "usage: {command} new <dir> [--template NAME] [--answers FILE] [--set QUESTION=ANSWER[,ANSWER]]...\n\
          \x20          [--perspective IDS] [--bodies IDS] [--online ID] [--world-drawing IDS]\n\
