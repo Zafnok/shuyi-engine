@@ -5,10 +5,10 @@ type: infra
 milestone: After MVP
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
-status: todo
+status: done
 blocked_by: []
 nick_input: none
-completed:
+completed: 2026-11-29
 ---
 
 # 3554 — A split keeps its finished work, and a done ticket's title says only what shipped, along with three skill fixes
@@ -188,28 +188,28 @@ steps.
 
 ## Acceptance criteria
 
-- [ ] `work-ticket` says finished, tested code past the split point lands
+- [x] `work-ticket` says finished, tested code past the split point lands
       with a `Size:` line or moves unchanged to a stacked PR, never
       reverted.
-- [ ] `work-ticket` says a done ticket's title and heading drop the
+- [x] `work-ticket` says a done ticket's title and heading drop the
       scope a split moved out, and the PR title follows.
-- [ ] The lint's cases of step 2 pass, and each fails when its rule is
+- [x] The lint's cases of step 2 pass, and each fails when its rule is
       taken out (shown in the completion notes).
-- [ ] No done ticket has a `- [x] ~~` line or a `- [x] **Split off`
+- [x] No done ticket has a `- [x] ~~` line or a `- [x] **Split off`
       line, and `cargo xtask ticket-lint` passes.
-- [ ] The eight titles in the table say only what shipped; the notes
+- [x] The eight titles in the table say only what shipped; the notes
       list any other title fixed.
-- [ ] A dry run of the Sonar triage shows a `split: false` rule's batch
+- [x] A dry run of the Sonar triage shows a `split: false` rule's batch
       as one issue, and the other rules split as before.
-- [ ] `sonar-fix` says when a part's PR closes the parent, and how to
+- [x] `sonar-fix` says when a part's PR closes the parent, and how to
       check; #648 is closed with a comment naming #656.
-- [ ] `ask-nick` offers cutting the dependency, with the chain's size,
+- [x] `ask-nick` offers cutting the dependency, with the chain's size,
       before unparking a chain.
-- [ ] `pwsh -File scripts/sync-agent-skills.ps1 -Check` passes.
-- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
-- [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
-- [ ] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).
-- [ ] All gates in the `run-gates` skill pass.
+- [x] `pwsh -File scripts/sync-agent-skills.ps1 -Check` passes.
+- [x] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [x] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
+- [x] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -219,6 +219,134 @@ steps.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done,
-deviations, notes for Nick, and always a `Follow-ups:` line naming the
-tickets it leaves or saying `Follow-ups: none`.)*
+**What was done.**
+
+- **(a)** `work-ticket`, *Watch the size*: a split keeps finished work.
+  Code finished and tested past the split point lands with a `Size:`
+  line (its being finished and tested is then a reason) or moves
+  unchanged to a stacked PR of the follow-up ticket; only unwritten parts
+  move as text. 3503 and 3537 are the why.
+- **(b)** The done ticket's criteria and title.
+  - The lint moved from `check_done_boxes` in `tickets.rs` to a module of
+    its own, `crates/xtask/src/tickets/criteria.rs`, which reads each
+    criterion with its wrapped lines. In every done ticket a `- [ ]`
+    criterion with no `(not done:` fails, as before, and a `- [x]` one
+    whose text starts `~~` or `**Split off` now fails too. For the PR's
+    done ticket, `check_not_done_targets` fails a `(not done: …)` that
+    names no ticket (this repository's or `game#NNNN`) and doesn't start
+    `dropped, <why>`. `check_title_after_split` warns when that ticket has
+    a not-done criterion and the `title:` the base has in `tickets/open/`
+    (`git show <base>:tickets/open/<file>`, the base read as
+    `changed_files` reads it, now through a shared `base_rev`).
+  - `work-ticket` §5 gets a new step 3 (a criterion not done stays
+    unticked, the title and heading drop what moved out, the PR title
+    follows). The steps after it renumber 4–7. `tickets/README.md`,
+    `tickets/TEMPLATE.md` and `run-gates` say the new form.
+  - Every done ticket was converted, 154 lines in 73 tickets (147
+    `- [x] ~~` units today, 130 when the ticket was written). A
+    `(not done <qualifier>: …` became `(not done: <qualifier>, …` so one
+    form is read. 2614's and 2803's struck criteria had no `(not done:`
+    and got one. 3438's five `- [x] **Split off to 3442:** …` became
+    `- [ ] … (not done: split off to 3442)`. Three that CI checks instead
+    of a local run were done and became `- [x]`, unstruck, their notes
+    kept: 2086 (CI's `api` job), 2811 (CI's `test` job), 3053 (CI's
+    `templates` job). 3004's two stayed unticked: they run only on pushes
+    to `main`, after the merge.
+  - The table's eight titles say only what shipped. In 2520, 2260, 2614,
+    3049 and 2349 the heading never named the moved part, so only the
+    `title:` changed. 2739, 3412 and 3438 changed both.
+  - **Other titles fixed** (done tickets with a `(not done:` criterion,
+    completed since 2026-11-01, whose title named the moved part):
+    2020 (the script sandbox, 3552; heading too), 2225 (`shuyi sfx`,
+    2277), 2226 (matching the system's languages, 2253), 2333 (the
+    player's pick, 3240), 2348 (typed label arguments, 3218), 2409 (the
+    key bindings table, the profiles screen and the grid template's
+    stage, 2418), 2502 (the questions as JSON, 3424), 2524 (reference
+    solutions graded in CI, 3421 and 3422; heading too), 2585 (the
+    switches, the jump, the reload and the problems, 2586), 2906 (the ADR
+    and the build tickets, 2919), 3041 (`SHUYI_LOG`, 3324), 3215 (the
+    direction keys as one picture, 3217), 3403 (the `shuyi-worktrees`
+    skill, 3405; heading too), 3455 (Atom, 3460), 3456 (the new game's
+    weekly workflow, 3722), 3467 (the scene as a patch, 3723), 3562
+    (`shuyi setup`, 3582). Read and left: 2034, 2066, 2079, 2138, 2220,
+    2266, 2277, 2342, 2347, 2405, 2518, 2564, 2613, 2623, 2803, 2805,
+    2811, 3031, 3032, 3033, 3042, 3424, 3436, 3509, 3552. Their not-done
+    criteria are checks after the merge or parts the title never named.
+- **(c)** `policy.jsonc` entries take `"split": false` with a `reason`.
+  `Import-Policy` refuses a non-boolean `split` and a `false` with no
+  reason (both tried). `Group-Finding` leaves such a rule's rule-wide
+  batch whole. The entry for `rust:S8863` is in, the key as #648's marker
+  names it. `sonar-triage` (a pause item), `tools/sonar-triage/README.md`
+  (*How findings are batched*, 5) and `sonar-fix` step 8 (`Closes #<part>`
+  always, `Closes #<parent>` only when `gh api …/sub_issues` shows every
+  other part closed) say so.
+- **(d)** `ask-nick`, *Format* rules: an outcome behind a parked chain
+  offers cutting the dependency first, then unparking with the chain's
+  tickets and estimated lines, never "costs nothing". 2602 and 2093 are
+  the example.
+- **#648 closed** with a comment naming #656. SonarCloud lists 14 open
+  `rust:S8863` findings today, none at #648's 24 lines. #124's parts #649
+  and #650 are still open, so #124 got no comment.
+- `pwsh -File scripts/sync-agent-skills.ps1`, then `-Check`: passes.
+- The lint run end to end: with one of this ticket's criteria set to
+  `- [ ] … (not done: later)` for a moment, `cargo xtask ticket-lint
+  --pr-branch t3554-… --pr-title "[3554] X"` failed it (no ticket named)
+  and warned that the title is the base's. Put back after.
+
+**The lint's cases, each failing with its rule taken out** (mutations by
+hand in `criteria.rs`, `cargo test -p xtask -- criteria::`, then restored):
+
+| Rule taken out | Test that fails |
+| -------------- | --------------- |
+| a ticked box whose text starts `~~` | `a_struck_criterion_with_a_ticked_box_fails` |
+| a ticked `**Split off` | `a_ticked_split_off_fails` |
+| an unticked criterion needs `(not done:` | `an_unticked_criterion_without_its_why_fails` |
+| `dropped, <why>` passes | `the_prs_not_done_criterion_names_where_it_went` |
+| a why that names a ticket passes | `the_prs_not_done_criterion_names_where_it_went` |
+| the title warning only for the base's title | `the_title_warning_shows_when_the_title_is_the_bases` |
+
+**The Sonar dry run.** No batch passes 25 findings today (`rust:S8863`
+has 14), so at the default cap nothing splits either way. With
+`-MaxFindingsPerIssue 10`, with the policy (top lines):
+
+```text
+fetched 71 / suppressed 0 / batches 9 / issues 14
+19 findings in 15 files   rule:rust:S1612
+8 findings in 5 files       rule:rust:S1612@crates/cli/src/export.rs
+3 findings in 3 files       rule:rust:S1612@crates/cli/src/worktrees/layout.rs
+8 findings in 7 files       rule:rust:S1612@crates/xtask/src/book_pad.rs
+17 findings in 17 files   rule:rust:S3776
+10 findings in 10 files       rule:rust:S3776@crates/assets/src/credits.rs
+7 findings in 7 files       rule:rust:S3776@crates/xtask/src/api_text.rs
+14 findings in 12 files   rule:rust:S8863
+6 findings in 5 files   rule:javascript:S6582
+```
+
+With an empty policy, the same cap, it is 16 issues: `rule:rust:S8863`
+splits into `@crates/assets/src/parts.rs` (10) and
+`@examples/hello-grid/src/action.rs` (4), and the other rules split as
+above. At the default cap the next `-Apply` closes #649 and #650 and
+files the 14 findings as one `rule:rust:S8863` issue. #124 is closed, so
+the script creates a new issue instead of reopening it.
+
+**Deviations.**
+
+- The lint is in a module of its own, `tickets/criteria.rs`, inside the
+  ticket lint, not a crate. The **Out** line on 3448 asks for no new
+  crate.
+- The qualified forms (`(not done locally:`, `(not done as written:`,
+  `(not done here:`, …) were rewritten to `(not done: <qualifier>, …`.
+  The alternative was a lint that accepts any of them, and one form is
+  simpler to state.
+- A wrapped criterion counts as one: a `(not done:` on a following,
+  more indented line is read with it, as the done tickets write it.
+
+Book: none, no public API changes; the change is the ticket lint, skills
+and ticket text.
+Skills: none, no schema, template, format or problem code changes; the
+engine's skill pack (`skills/`) says nothing of tickets or Sonar.
+Guides: none, no direction, module or move.
+
+No break. Nick input: none.
+
+Follow-ups: none
