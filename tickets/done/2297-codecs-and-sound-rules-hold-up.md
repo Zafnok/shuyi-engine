@@ -320,7 +320,7 @@ None.
   VarDCT, so not exact, and the source must be sRGB, since the decoder asks for sRGB: from review) is
   in `docs/formats.md`'s *The same pixels everywhere* and in
   `shuyi-import-art`'s picture row (which now names the feature-gated
-  formats), and is ADR-0180, which amends ADR-0007 §5 (ADR-0007's
+  formats), and is ADR-0181, which amends ADR-0007 §5 (ADR-0007's
   status line and its index row say so).
 - **(c) Deviation: done by 3575 before this ticket ran.** 3575 (merged
   after this ticket was written) put every RON writer of the workspace,
@@ -349,8 +349,8 @@ None.
 - The game (pinned at `230080db`): `gh search code --repo
   Zafnok/visions-of-shuyi measure_sounds` finds nothing; `jxl` only its
   `docs/engine/pins.md`. Nothing in it changes.
-- ADR-0176 was renumbered ADR-0180 after merging `main`: open PRs #733
-  and #737 both hold an ADR-0176.
+- The ADR was written as ADR-0176 and is ADR-0181: after merging `main`,
+  open PRs #733 and #737 held 0176, and then #733 took 0180.
 - Outside this ticket: `main` failed the ticket lint after a merge race.
   2224 (#738) merged with its four "moved to 3804" criteria ticked,
   while the lint now asks for an unticked box. Every push was refused
