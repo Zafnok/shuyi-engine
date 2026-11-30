@@ -1,4 +1,4 @@
-# ADR-0176: A game's own tables in JSON and CSV: `Json<T>` and `Csv<T, R>` beside `Ron<T>`, behind features, never for the engine's kinds
+# ADR-0180: A game's own tables in JSON and CSV: `Json<T>` and `Csv<T, R>` beside `Ron<T>`, behind features, never for the engine's kinds
 
 - **Status:** Accepted
 - **Date:** 2026-11-29

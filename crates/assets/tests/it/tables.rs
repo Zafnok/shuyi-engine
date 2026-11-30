@@ -1,4 +1,4 @@
-//! A game's own table read from RON and JSON (ticket 2230, ADR-0176): one
+//! A game's own table read from RON and JSON (ticket 2230, ADR-0180): one
 //! kind, two formats, each claiming its own extension, and the table baked
 //! into a pack from JSON.
 

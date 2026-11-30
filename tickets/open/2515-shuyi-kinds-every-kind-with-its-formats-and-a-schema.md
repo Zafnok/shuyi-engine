@@ -239,7 +239,7 @@ None.
   number in it, and check the line agrees with this ADR and ADR-0084
   (2907's).
 - **From 2230 (done):** `json::Json<T>` (`crates/assets/src/json.rs`,
-  behind the `json` feature, ADR-0176) is there, without a schema.
+  behind the `json` feature, ADR-0180) is there, without a schema.
   `Json<T>` implements `TextSchema` for `T: JsonSchema` (exact for a
   JSON file), when both the `schema` feature and `json` are on.
 - **Either order with 3803:** if 3803 is done, `csv::Csv<T, R>`

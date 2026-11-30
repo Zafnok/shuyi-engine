@@ -277,7 +277,7 @@ After MVP, and this PR ships `Json<T>`.
 
 `json::Json<T>` ships: a game's own table read from a JSON file, behind
 the `json` feature (off by default, no `std`), and written back
-(`Encode`). ADR-0176 extends ADR-0019 §7 for JSON and CSV. `Csv<T, R>`
+(`Encode`). ADR-0180 extends ADR-0019 §7 for JSON and CSV. `Csv<T, R>`
 was written and tested too, then split off to 3803 as the ticket's own
 **Size** line says (below).
 
@@ -318,7 +318,7 @@ was written and tested too, then split off to 3803 as the ticket's own
   deserializer reads a nested struct or list as the rest of the row. The
   CSV code on the branch deserializes each row through a small row and
   cell deserializer of its own, which refuses nesting and names each
-  column; ADR-0176 §4 records it.
+  column; ADR-0180 §4 records it.
 - **CSV's lines after CRLF:** the crate's `Position::line` is one short
   after a CRLF line end; the branch counts lines from the byte offset, and
   tests it after a mark, CRLF and a blank line. Worked around here, no

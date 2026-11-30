@@ -1,4 +1,4 @@
-//! A game's own table in a JSON file (ADR-0176): [`Json`], a format of any
+//! A game's own table in a JSON file (ADR-0180): [`Json`], a format of any
 //! kind serde reads and writes, beside [`Ron`](crate::ron::Ron). For a
 //! game's kinds only: the engine's kinds keep RON as their text
 //! (ADR-0007 §4), and `Formats::standard()` doesn't register it.
@@ -215,7 +215,7 @@ mod tests {
 
     #[test]
     fn the_standard_formats_read_no_kind_from_json_or_csv() {
-        // The engine's kinds keep RON as their text (ADR-0176 §1).
+        // The engine's kinds keep RON as their text (ADR-0180 §1).
         for (kind, ids) in crate::format::Formats::standard().kind_ids() {
             let found = ids.iter().find(|&&id| matches!(id, "json" | "csv" | "tsv"));
             assert_eq!(found, None, "{kind}: {ids:?}");

@@ -85,7 +85,7 @@ corners = []
 # without painting.
 parts = []
 # `json`: `json::Json<T>`, a game's own table read from a JSON file (and
-# written back), beside `ron::Ron<T>` (ticket 2230, ADR-0176). No `std`;
+# written back), beside `ron::Ron<T>` (ticket 2230, ADR-0180). No `std`;
 # off by default, a game turns it on in its own `Cargo.toml`. The
 # engine's own kinds stay RON: `Formats::standard()` doesn't register it.
 json = ["dep:serde_json"]

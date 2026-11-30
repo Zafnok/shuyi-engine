@@ -18,7 +18,7 @@ completed:
 Split from 2230 for its size: 2230's own **Size** line said `Csv<T, R>`
 goes to a follow-up past about 600 lines, and the two together were
 1,903 counted lines. 2230 shipped `json::Json<T>` and
-[ADR-0176](../../docs/adr/0176-a-games-own-tables-in-json-and-csv.md),
+[ADR-0180](../../docs/adr/0180-a-games-own-tables-in-json-and-csv.md),
 whose §4 decides this format. Designers balance numbers in a spreadsheet,
 which saves CSV; Unreal imports Data Tables from CSV, and Bevy's
 `bevy_common_assets` reads CSV too (2230's Context).
@@ -33,7 +33,7 @@ every test passing then: `crates/assets/src/csv.rs`, its tests in
 docs. Take the CSV parts from it onto `main`; the JSON parts are on
 `main` already.
 
-Two facts found while writing it (ADR-0176's Context):
+Two facts found while writing it (ADR-0180's Context):
 
 - the `csv` crate's deserializer reads a nested struct or list field as
   *the rest of the row* (`deserialize_struct` and `deserialize_seq` visit
@@ -53,7 +53,7 @@ None.
 **In:**
 - **`shuyi_assets::csv::Csv<T, R>`** (`crates/assets/src/csv.rs`;
   `#[cfg(feature = "csv")] pub mod csv;` in `lib.rs`), behind a feature
-  `csv = ["std", "dep:csv"]`, off by default, as ADR-0176 §4 says:
+  `csv = ["std", "dep:csv"]`, off by default, as ADR-0180 §4 says:
   - the `csv` crate 1.x, `optional = true`: Unlicense OR MIT, and
     `csv-core` the same; checked with `cargo deny check` and `cargo deny
     --all-features check licenses` on the branch. A game that turns it on
@@ -105,7 +105,7 @@ delimiter (a comma only here), with their tests, into a new ticket.
 
 ## Implementation steps
 
-1. Read ADR-0176, `crates/assets/src/json.rs` and `tests/it/tables.rs` on
+1. Read ADR-0180, `crates/assets/src/json.rs` and `tests/it/tables.rs` on
    `main`, then `git diff be801065 t3803-csv-tables` for the CSV parts.
 2. Bring them over (`git checkout t3803-csv-tables --
    crates/assets/src/csv.rs crates/assets/src/csv/tests.rs`, and the

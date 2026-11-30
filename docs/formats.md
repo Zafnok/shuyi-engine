@@ -663,7 +663,7 @@ What each one reads:
 
 A game's own table may be read from RON (`ron::Ron<T>`) or JSON
 (`json::Json<T>`, the `json` feature), ticket 2230 and
-[ADR-0176](adr/0176-a-games-own-tables-in-json-and-csv.md). The feature
+[ADR-0180](adr/0180-a-games-own-tables-in-json-and-csv.md). The feature
 is off by default and needs no `std`. It is for a game's own kinds only:
 the engine's kinds keep RON as their text, and `Formats::standard()`
 doesn't register it. CSV, for a table kept in a spreadsheet, is
