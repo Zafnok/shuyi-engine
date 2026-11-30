@@ -236,9 +236,12 @@ Grow a game by adding a part, never by rewriting its start:
 - **A part of its own** (a map, a table of rules): a stage's `Own`,
   read by its `own` function from the files. `BasicGame::with_own`
   takes it.
-- **Tools of its own** (a scene, records, bots): a `GameTools` that
-  adds what it has and calls `BasicTools`' methods for the rest. A
-  `grid` game's stage has one.
+- **Tools of its own:** a stage's scene, events, `--seed`, the replay
+  of its `TickRecord` and its one-bit look are `BasicTools`' builder's:
+  `with_scene`, `with_events`, `with_seed`, `with_replay` and
+  `with_one_bit`, each a function of the game's types. Bots and
+  importers are a `GameTools` that adds them and calls `BasicTools`'
+  methods for the rest; a `grid` game's stage has one.
 - **The long form:** a `GameData` of its own (sounds, voices, themes,
   settings, `GameHooks`), and a plain `main` calling
   `shuyi::app::run_app` with its `AppConfig` and its `Start`. Only when a
