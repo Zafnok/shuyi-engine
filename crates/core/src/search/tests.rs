@@ -591,6 +591,14 @@ fn two_states_with_equal_keys_and_different_turns_are_kept_once() {
     assert_ne!(child, walker);
     assert_eq!(child.search_key(), walker.search_key());
     let mut solver = Solver::keyed(walker.clone(), ANY, Limits::DEFAULT);
+    // A keyed solver hashes the key, so the two share a hash; a whole-state
+    // solver hashes the state, turn and all.
+    let key_hash = state_hash(&walker.search_key());
+    assert_eq!((solver.hash)(&walker), key_hash);
+    assert_eq!((solver.hash)(&child), key_hash);
+    let whole = Solver::new(walker.clone(), ANY, Limits::DEFAULT);
+    assert_eq!((whole.hash)(&child), state_hash(&child));
+    assert_ne!(state_hash(&child), key_hash);
     assert_eq!(solver.step(1), Ok(Some(Solve::Exhausted { states: 1 })));
     assert_eq!(solver.states(), 1);
     assert_eq!(
