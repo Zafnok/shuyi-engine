@@ -551,7 +551,9 @@ const DEVICE_LOSS_LEAD_MS: f64 = 500.0;
 /// for a platform with no device to lose. Evidence that isn't there fails, and so does
 /// a time on a clock that can't see it: the wall clock's (`clock: "wall"`), or a
 /// recording's that ran [`DEVICE_LOSS_LEAD_MS`] before the moment it counts from
-/// (`clock: "recording"`, `lead_ms`).
+/// (`clock: "recording"`, `lead_ms`) on a backend that built its stream again
+/// (`output.rebuilds`): one whose stream the server moved to another device itself
+/// never saw the loss.
 fn device_loss_cell(platform: &str, base: &Path, budget: &Budget) -> Option<Value> {
     let limit = budget.device_loss_ms.get(platform)?;
     let path = base.join("device-loss.json");
@@ -563,9 +565,16 @@ fn device_loss_cell(platform: &str, base: &Path, budget: &Budget) -> Option<Valu
     let heard = report["heard_ms"].as_f64();
     let seen = match report["clock"].as_str() {
         Some("wall") => true,
-        Some("recording") => report["lead_ms"]
-            .as_f64()
-            .is_some_and(|ms| ms >= DEVICE_LOSS_LEAD_MS),
+        // A stream the server moved itself never tested the backend: it must have
+        // built its stream again.
+        Some("recording") => {
+            report["lead_ms"]
+                .as_f64()
+                .is_some_and(|ms| ms >= DEVICE_LOSS_LEAD_MS)
+                && report["output"]["rebuilds"]
+                    .as_u64()
+                    .is_some_and(|rebuilds| rebuilds >= 1)
+        }
         _ => false,
     };
     let status = if alive && seen && heard.is_some_and(|ms| ms <= *limit) {

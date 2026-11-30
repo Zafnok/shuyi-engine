@@ -947,7 +947,9 @@ fn a_device_loss_time_counts_only_on_a_clock_that_saw_the_loss() {
         cell["status"].as_str().unwrap_or("").to_owned()
     };
     let recorded = |lead: f64| {
-        format!(r#"{{"clock":"recording","lead_ms":{lead},"still_running":true,"heard_ms":30.0}}"#)
+        format!(
+            r#"{{"clock":"recording","lead_ms":{lead},"still_running":true,"heard_ms":30.0,"output":{{"rebuilds":1}}}}"#
+        )
     };
     assert_eq!(report("lead", &recorded(2_400.0)), "passed");
     assert_eq!(report("lead-at-least", &recorded(500.0)), "passed");
@@ -964,6 +966,22 @@ fn a_device_loss_time_counts_only_on_a_clock_that_saw_the_loss() {
         report("no-clock", r#"{"still_running":true,"heard_ms":0.0}"#),
         "failed",
         "a report that doesn't say its clock, as 3032's first Linux one"
+    );
+    assert_eq!(
+        report(
+            "moved",
+            r#"{"clock":"recording","lead_ms":520.0,"still_running":true,"heard_ms":0.0,"output":{"rebuilds":0}}"#
+        ),
+        "failed",
+        "a stream the server moved, never rebuilt, as 3032's second Linux one"
+    );
+    assert_eq!(
+        report(
+            "no-output",
+            r#"{"clock":"recording","lead_ms":2400.0,"still_running":true,"heard_ms":30.0}"#
+        ),
+        "failed",
+        "a backend that didn't say what it went through"
     );
 }
 

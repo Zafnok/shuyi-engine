@@ -48,11 +48,12 @@ thread is as CPAL makes it, which 3320 decides.
 **Linux's evidence is the same sink.** `capture.py native --new-probe` records the
 in-house probe beside quad-snd's on the one null sink: `linux-in-house` is a
 `NewBackend` in `budget.ron`, every cell mandatory, `old-new` cells against quad-snd,
-and a `device-loss` cell, for which the sink the probe plays on is unloaded while a
-second sink stays, and the time until it is heard there is held to a second: counted
-from the loss on a recording of that sink that ran before it, as a sink made anew
-gives its monitor nothing for about 2 seconds. A report that doesn't say its clock, or
-whose recording began after the loss, fails. The in-house probe
+and a `device-loss` cell, for which the server ends the probe's stream while it
+plays, as it does one whose card is gone, and the time until it is heard again is
+held to a second: counted from the loss on a recording of the sink that ran before
+it, and only from a backend that built its stream again. A sink taken away tests
+nothing here: PulseAudio moves the stream to another sink itself, and a sink made
+anew gives its monitor nothing for about 2 seconds. The in-house probe
 plays without the sink's `PULSE_LATENCY_MSEC`, which quad-snd needs there: through
 ALSA's PulseAudio plugin it stalls CPAL's stream after one callback, and nothing is
 heard (3350 is the player who sets it). On Linux the output asks ALSA for about 20 ms

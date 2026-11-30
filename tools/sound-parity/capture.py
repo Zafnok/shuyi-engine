@@ -91,11 +91,9 @@ UNDERRUN = "Underrun occured"
 
 # How the sink's monitor is read.
 RECORD = ["parec", f"--device={SINK}.monitor", "--format=s16le", f"--rate={RATE}", "--channels=2", "--latency-msec=10"]
-# The sink the device-loss scenario keeps while it takes the other away, and its
-# recording, which runs from before the loss.
-SPARE = "shuyi_parity_spare"
-SPARE_SINK = ["module-null-sink", f"sink_name={SPARE}", f"rate={RATE}", "channels=2", "format=s16le"]
-SPARE_RECORD = ["parec", f"--device={SPARE}.monitor", "--format=s16le", f"--rate={RATE}", "--channels=2", "--latency-msec=10"]
+# The silent frames in a row after a device loss that are its gap, not a quiet
+# moment of what plays (the scenario's noise has none): 5 ms.
+GAP = RATE // 200
 
 
 @dataclass
@@ -760,17 +758,18 @@ def native(args: argparse.Namespace) -> int:
 
 
 def write_native_device_loss(player: Native, target: Sink, base: Path) -> None:
-    """`write_device_loss` on Linux: the sink the probe plays on is taken away while a
-    second one stays, as a computer's speakers do when headphones come out. Its stream
-    ends with an error, and the backend must build it again on the device left, the
-    server's default once the first is gone. The time is how long the sound takes to
-    be heard there from the loss, read off a recording of that sink that has run since
-    before the loss: a sink made anew renders its first block at its largest, about 2
-    seconds, before its monitor gives anything, so a recording started after the moment
-    it measures from can't see what the backend took, and its frames would say 0.
-    The gate refuses a report whose recording didn't run before the loss (`lead_ms`).
-    What goes wrong is in the report, which the gate fails: evidence missing is never
-    a pass."""
+    """`write_device_loss` on Linux: the server ends the probe's stream while it plays
+    (`pactl kill-sink-input`), as it does a stream whose card is gone, and the backend
+    must see the loss and build its stream again; the time is from the loss to the
+    sound heard again, on a recording of the sink that has run since before it.
+
+    Not a sink taken away: PulseAudio moves a stream to another sink itself when its
+    own goes, so the backend never sees a loss, and with no other sink there a sink
+    made anew renders its first block, about 2 seconds, before its monitor gives
+    anything, so a recording started then can't see what the backend took. The gate
+    refuses a report whose recording didn't run before the loss (`lead_ms`) or whose
+    backend never built its stream again (`output.rebuilds`). What goes wrong is in
+    the report, which the gate fails: evidence missing is never a pass."""
 
     def pactl(*words: str) -> str:
         ran = subprocess.run(["pactl", *words], env=target.env, capture_output=True, text=True, check=False)
@@ -780,15 +779,10 @@ def write_native_device_loss(player: Native, target: Sink, base: Path) -> None:
 
     (player.stage / "probe.txt").write_text("scenario device_loss\n", encoding="utf-8", newline="\n")
     report: dict[str, object] = {"clock": "recording"}
-    # The probe follows the server's default device, as a player's game does, not the
-    # sink the other scenarios name.
-    env = {k: v for k, v in player.env.items() if k != "PULSE_SINK"}
     chunks: list[bytes] = []
-    spare = recording = process = None
+    recording = process = None
     try:
-        spare = pactl("load-module", *SPARE_SINK).strip()
-        pactl("set-sink-volume", SPARE, "100%")
-        recording = subprocess.Popen(SPARE_RECORD, env=target.env, stdout=subprocess.PIPE)
+        recording = subprocess.Popen(RECORD, env=target.env, stdout=subprocess.PIPE)
         out = recording.stdout
         assert out is not None
 
@@ -799,29 +793,48 @@ def write_native_device_loss(player: Native, target: Sink, base: Path) -> None:
                 chunks.append(block)
 
         threading.Thread(target=read, daemon=True).start()
-        process = subprocess.Popen([str(player.probe)], cwd=player.stage, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+        process = subprocess.Popen([str(player.probe)], cwd=player.stage, env=player.env, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
         time.sleep(2.5)
-        modules = [line.split("\t") for line in pactl("list", "short", "modules").splitlines()]
-        module = next((row[0] for row in modules if len(row) > 2 and row[1] == "module-null-sink" and f"sink_name={SINK}" in row[2]), None)
-        if module is None:
-            raise RuntimeError("no null sink to take away")
-        pactl("unload-module", module)
+        # Only the probe plays: the recorders are the sink's monitor's.
+        inputs = [line.split("\t")[0] for line in pactl("list", "short", "sink-inputs").splitlines() if line.strip()]
+        if not inputs:
+            raise RuntimeError("no stream of the probe's to end")
+        for index in inputs:
+            pactl("kill-sink-input", index)
         lost = time.monotonic()
-        # The frames the spare had rendered by the loss, less the recorder's latency:
+        # The frames the sink had rendered by the loss, less the recorder's latency:
         # counting from a little early only makes the time longer.
-        recorded = b"".join(chunks)
-        at = len(recorded) // 4
+        taken = len(chunks)
+        before = b"".join(chunks[:taken])
+        at = len(before) // 4
         report["lead_ms"] = at / RATE * 1000
+        pending = bytearray(before[at * 4 :])
+        # The gap: the first run of GAP silent frames after the loss (what the sink
+        # held of the ended stream plays out first); then the first sound. Read as
+        # it arrives, frame by frame from the loss.
         heard = None
+        frame = 0
+        run = 0
+        gap = False
         while heard is None and time.monotonic() < lost + 8:
             time.sleep(0.01)
+            new = chunks[taken:]
+            taken += len(new)
+            pending += b"".join(new)
+            whole = len(pending) // 4 * 4
             samples = array.array("h")
-            recorded = b"".join(chunks)
-            samples.frombytes(recorded[at * 4 : len(recorded) // 4 * 4])
-            loud = next((i for i, s in enumerate(samples) if s), None)
-            if loud is not None:
-                heard = loud // 2 / RATE
-                report["wall_ms"] = (time.monotonic() - lost) * 1000
+            samples.frombytes(bytes(pending[:whole]))
+            del pending[:whole]
+            for i in range(0, len(samples), 2):
+                loud = samples[i] != 0 or samples[i + 1] != 0
+                if not gap:
+                    run = 0 if loud else run + 1
+                    gap = run >= GAP
+                elif loud:
+                    heard = frame / RATE
+                    report["wall_ms"] = (time.monotonic() - lost) * 1000
+                    break
+                frame += 1
         report["still_running"] = process.poll() is None
         report["heard_ms"] = None if heard is None else heard * 1000
     except (OSError, RuntimeError) as error:
@@ -840,14 +853,6 @@ def write_native_device_loss(player: Native, target: Sink, base: Path) -> None:
             for line in said.splitlines():
                 if line.startswith(PREFIX) and '"output"' in line:
                     report["output"] = json.loads(line[len(PREFIX):])
-        # The session's sink back as it was, and the spare gone.
-        with contextlib.suppress(RuntimeError):
-            if not any(f"sink_name={SINK}" in line for line in pactl("list", "short", "modules").splitlines()):
-                pactl("load-module", *NULL_SINK)
-            pactl("set-default-sink", SINK)
-            pactl("set-sink-volume", SINK, "100%")
-            if spare:
-                pactl("unload-module", spare)
     (base / "device-loss.json").write_text(json.dumps(report) + "\n", encoding="utf-8", newline="\n")
 
 

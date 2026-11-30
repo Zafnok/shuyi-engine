@@ -256,8 +256,9 @@
     // How long a new backend may take to be heard again after the device it played on
     // went away, in milliseconds: the second the ticket gives a player whose headphones
     // came out. On Windows from when its one endpoint is back, on the wall clock; on
-    // Linux from the loss, with a second sink there, on a recording of it that ran
-    // before the loss. A report on a clock that can't see the time fails.
+    // Linux from the server ending its stream, on a recording of the sink that ran
+    // before. A report on a clock that can't see the time, or on Linux whose backend
+    // didn't build its stream again, fails.
     device_loss_ms: {
         "windows-in-house": 1000,
         "linux-in-house": 1000,
