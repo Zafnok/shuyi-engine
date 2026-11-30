@@ -50,8 +50,10 @@ the person who asked for it.
 - **The tools.** `run`, `scene` and `frame-png` work on any screen.
   `replay` runs a record by the game's own code: a game's tools give it
   with `GameTools::replay`, a hash per step in a `ReplayRun`. The engine
-  builds that run for a turn game (`replay::turns`); a real-time world
-  builds its own.
+  builds that run for a turn game (`replay::turns`) and for a tick game
+  (`replay::ticks`); on the short path, `BasicTools::with_replay` plays a
+  `TickRecord` from the first state the game builds of its part and the
+  record's seed.
 
 ## What is coming
 
@@ -88,8 +90,11 @@ shape the engine's simulation will take:
 5. **Keep a record.** The seed and each step's input are enough to play
    the world again: `TickDriver::recording` keeps a `TickRecord`. A test
    of the rules replays one with `tick::replay` and compares the hashes,
-   and the game's `GameTools::replay` can give `cargo shuyi replay` a
-   hash per step (`shuyi-debug-replay`).
+   and the game's tools give `cargo shuyi replay` a hash per step
+   (`shuyi-debug-replay`): on the short path, `BasicTools::with_replay`
+   with the first state and the outcome, the scene (`with_scene`), the
+   events (`with_events`) and a `--seed` (`with_seed`) beside it, as
+   the engine's Snake example gives them.
 
 ## When it fails
 
@@ -99,7 +104,7 @@ with `cargo shuyi explain <code>`:
 - `SH2103`: the rules use what their fence bans: a float (count in whole
   numbers), a clock (count steps), a `HashMap` (use `BTreeMap`).
 - `SH3001`: the game's tools don't offer an operation: `replay` before
-  its `GameTools::replay` is written.
+  they have `BasicTools::with_replay` (or a `GameTools::replay`).
 - `SH0003`: `shuyi add` named a module that isn't built yet.
 
 ## Worked example

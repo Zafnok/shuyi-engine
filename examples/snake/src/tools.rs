@@ -1,53 +1,43 @@
 //! The game's tools, for the engine's `shuyi` (`cargo shuyi <command>`):
 //! the engine's for a game on the short path (`BasicTools`: `frame-png`,
 //! `lang-status`, `check` with the font atlas, the controls `check
-//! --target` checks, and `bake`), with a `--seed` for the first run, and
-//! the game's own: `run` and `scene` with the board's scene and the run's
-//! state, `replay` (a [`TickRecord`] of the run's steps, through the
-//! contract's `replay::ticks`), and its look on a one-bit screen.
-//! `examples/tools.rs` is the tool program that runs them; the tests use
-//! them too. A tick game has no bots yet, so no `playtest`.
+//! --target` checks, and `bake`), with what its stage adds: a `--seed` for
+//! the first run, `run` and `scene` with the board's scene ([`StageData`])
+//! and the rules' events, `replay` (a `TickRecord` of the run's steps,
+//! through the contract's `replay::ticks`), and its look on a one-bit
+//! screen (`palette@onebit.ron`). `examples/tools.rs` is the tool program
+//! that runs them; the tests use them too. A tick game has no bots yet, so
+//! no `playtest`.
 
 use serde::Serialize;
-use shuyi::assets::onebit::PatternMapDef;
-use shuyi::assets::palette::PaletteDef;
-use shuyi::core::prelude::{Made, Pos, TickRecord};
-use shuyi::prelude::test::{Harness, SessionRecord, Stamps};
-use shuyi::prelude::text::FontAtlasDef;
+use shuyi::core::prelude::Pos;
 use shuyi::prelude::*;
-use shuyi::ui::input::fit::Controls;
-use shuyi_cli::prelude::{
-    BasicTools, GameArg, GameBake, GameLang, GameOption, GameTools, Headless, OneBitSkin, Record,
-    ReplayRun, Scene, Script, Session, Shot, ticks,
-};
+use shuyi_cli::prelude::BasicTools;
 
+use crate::Own;
 use crate::rules::{Outcome, Snake};
 use crate::screens::{self, Stage, TERRAINS};
 use crate::{Data, Own};
 
-/// The look of the game on a one-bit screen, beside `palette.ron`.
-// check-text: not player text, a file name
-pub const PATTERN_MAP: &str = "palette@onebit.ron";
+/// The game's tools: the engine's, with its stage's parts.
+pub fn tools() -> BasicTools<UiAction, Own> {
+    tools_of(crate::game())
+}
 
-/// The game's own options, for `frame-png`, `run` and `scene`.
-pub const OPTIONS: [GameOption; 1] =
-    [
-        GameOption::new("--seed", "seed the first run's luck with N (1 by default)")
-            .with_value(Some("N")),
-    ];
-
-/// The first run's seed `options` ask for.
-pub fn seed_of(options: &[GameArg]) -> Result<u64, String> {
-    let mut seed = 1;
-    for option in options {
-        match (option.flag.as_str(), option.value.as_deref()) {
-            ("--seed", Some(n)) => {
-                seed = n.parse().map_err(|_| format!("--seed {n}: not a number"))?;
-            }
-            (flag, _) => return Err(format!("unknown option {flag}")),
-        }
-    }
-    Ok(seed)
+/// The tools of `game`, a build of this one (a test's, with other files).
+pub fn tools_of(game: BasicGame<UiAction, Own>) -> BasicTools<UiAction, Own> {
+    BasicTools::new(game)
+        .with_scene("grid map", |stage: &Stage| {
+            let map = screens::scene(&stage.snake);
+            (map.to_text(&Terrain), StageData::of(stage))
+        })
+        .with_events(|stage: &Stage| stage.events.as_slice())
+        .with_seed(|own, seed| own.seed = seed)
+        .with_replay(
+            |own, seed| Snake::new(&own.board, own.tuning, seed),
+            Snake::outcome,
+        )
+        .with_one_bit()
 }
 
 /// The data of the board's scene: what an agent asks of a run.

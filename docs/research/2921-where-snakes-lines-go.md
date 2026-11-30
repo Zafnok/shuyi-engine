@@ -197,8 +197,8 @@ below, and in the engine's crates for what already does it.
   about 16.
   `StageData` stays: what the scene's data holds is the game's (the task
   asks for `length`, `score` and `over`), so its row is **game**. 2558
-  (open) gives `BasicTools` a game's formats for `import`; either order
-  with 3465.
+  (open) gives `BasicTools` a game's formats for `import`, beside the
+  builder 3465 (done) gave it.
 
 ## The target
 
