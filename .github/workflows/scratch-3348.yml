@@ -13,108 +13,83 @@ permissions:
 jobs:
   try:
     runs-on: macos-15
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - run: rustup show
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - name: Build the recorder
         run: |
-          xcrun clang -fobjc-arc -O2 -Wall -Wextra -framework CoreAudio -framework Foundation -o "$RUNNER_TEMP/mac-tap" tools/sound-parity/mac-tap.m
-          "$RUNNER_TEMP/mac-tap" devices
-      - name: Grant audio capture
+          mkdir -p target/sound-parity target/try
+          xcrun clang -fobjc-arc -O2 -Wall -Wextra -framework CoreAudio -framework Foundation -o target/sound-parity/mac-tap tools/sound-parity/mac-tap.m
+          target/sound-parity/mac-tap devices
+      - name: Grant, and the null device as the default output
         run: |
-          for db in "$HOME/Library/Application Support/com.apple.TCC/TCC.db" "/Library/Application Support/com.apple.TCC/TCC.db"; do
-            for client in /opt/hca/hosted-compute-agent /usr/local/opt/runner/provisioner/provisioner /bin/bash "$RUNNER_TEMP/mac-tap"; do
-              sudo sqlite3 "$db" "INSERT OR REPLACE INTO access (service, client, client_type, auth_value, auth_reason, auth_version, indirect_object_identifier, flags, last_modified) VALUES ('kTCCServiceAudioCapture', '$client', 1, 2, 4, 1, 'UNUSED', 0, CAST(strftime('%s','now') AS INTEGER));"
-            done
-          done
-          sudo killall tccd || true
-          killall tccd || true
-      - name: The signal and its check
+          bash tools/sound-parity/grant-tap.sh
+          target/sound-parity/mac-tap use "Null Audio Device" 44100
+      - name: The signals
         run: |
-          cat > "$RUNNER_TEMP/signal.py" <<'PY'
-          import array, struct, sys, wave
+          cat > target/try/signals.py <<'PY'
+          import array, math, sys, wave
           rate, frames = 44100, 88200
           def noise(seed):
               x = seed
               for _ in range(frames):
                   x = (x * 1103515245 + 12345) & 0x7FFFFFFF
                   yield (x >> 15) % 32000 - 16000 or 1
-          left, right = list(noise(1)), list(noise(2))
-          samples = array.array("h", [v for pair in zip(left, right) for v in pair])
-          with wave.open(sys.argv[1], "wb") as w:
-              w.setnchannels(2); w.setsampwidth(2); w.setframerate(rate); w.writeframes(samples.tobytes())
+          def write(name, samples):
+              with wave.open(f"target/try/{name}.wav", "wb") as w:
+                  w.setnchannels(2); w.setsampwidth(2); w.setframerate(rate); w.writeframes(samples.tobytes())
+              open(f"target/try/{name}.raw", "wb").write(samples.tobytes())
+          write("noise", array.array("h", [v for pair in zip(noise(1), noise(2)) for v in pair]))
+          write("sine", array.array("h", [int(round(12000 * math.sin(2 * math.pi * f * i / rate))) or 1 for i in range(frames) for f in (1000, 1500)]))
           PY
-          cat > "$RUNNER_TEMP/check.py" <<'PY'
-          import array, sys, wave
-          with wave.open(sys.argv[1]) as w:
-              want = array.array("h", w.readframes(w.getnframes()))
-          raw = open(sys.argv[2], "rb").read()
-          got = array.array("h", raw[: len(raw) // 4 * 4])
-          n = len(got) // 2
-          peak = max((abs(s) for s in got), default=0)
-          print(f"{sys.argv[2]}: {n} frames, peak {peak}")
-          start = next((i for i in range(n) if got[2 * i] == want[0] and got[2 * i + 1] == want[1] and got[2 * i + 2 : 2 * i + 130] == want[2:130]), None)
-          if start is None:
-              onset = next((i for i in range(n) if abs(got[2 * i]) > 64), None)
-              print(f"  no exact start; first sound at frame {onset}")
-              if onset is not None:
-                  print("  got ", list(got[2 * onset : 2 * onset + 16]))
-                  print("  want", list(want[:16]))
-              sys.exit(0)
-          frames = min(len(want) // 2, n - start)
-          wrong = sum(1 for i in range(frames) if got[2 * (start + i)] != want[2 * i] or got[2 * (start + i) + 1] != want[2 * i + 1])
-          worst = max(abs(got[2 * (start + i) + c] - want[2 * i + c]) for i in range(frames) for c in (0, 1))
-          print(f"  starts at frame {start}; {frames} of {len(want) // 2} frames compared, {wrong} differ, worst by {worst}")
-          PY
-          cat > "$RUNNER_TEMP/try.sh" <<'SH'
-          # try.sh NAME [VAR=1...]: a tap recording while the signal plays, traced, and its
-          # stack sampled if it hasn't started recording within 10 seconds.
+          python3 target/try/signals.py
+          cat > target/try/try.sh <<'SH'
+          # try.sh NAME PLAYER...: a tap recording while PLAYER plays.
           name=$1; shift
-          env MAC_TAP_TRACE=1 "$@" "$RUNNER_TEMP/mac-tap" record > "$RUNNER_TEMP/$name.pcm" 2> "$RUNNER_TEMP/$name.err" &
+          target/sound-parity/mac-tap record > "target/try/$name.pcm" 2> "target/try/$name.err" &
           rec=$!
-          for i in $(seq 100); do grep -q '"recording"' "$RUNNER_TEMP/$name.err" && break; sleep 0.1; done
-          if ! grep -q '"recording"' "$RUNNER_TEMP/$name.err"; then
-            echo "== $name: not recording after 10 s; its stack:"
-            sample $rec 2 -file "$RUNNER_TEMP/$name.sample" > /dev/null 2>&1 || true
-            sed -n '/Call graph:/,/Total number in stack/p' "$RUNNER_TEMP/$name.sample" | head -70
-          fi
+          for i in $(seq 100); do grep -q '"recording"' "target/try/$name.err" && break; sleep 0.1; done
           sleep 0.5
-          afplay "$RUNNER_TEMP/signal.wav"
+          "$@"
           sleep 0.5
           kill $rec; wait $rec || true
-          echo "== $name said:"
-          cat "$RUNNER_TEMP/$name.err"
-          python3 "$RUNNER_TEMP/check.py" "$RUNNER_TEMP/signal.wav" "$RUNNER_TEMP/$name.pcm"
+          echo "== $name said:"; cat "target/try/$name.err"
+          ls -la "target/try/$name.pcm"
           SH
-          python3 "$RUNNER_TEMP/signal.py" "$RUNNER_TEMP/signal.wav"
-      - name: The null device as the default output
-        run: '"$RUNNER_TEMP/mac-tap" use "Null Audio Device" 44100'
-      - name: A tap on the default device's stream
-        run: bash "$RUNNER_TEMP/try.sh" device
-      - name: A global tap
-        run: bash "$RUNNER_TEMP/try.sh" global MAC_TAP_GLOBAL=1
-      - name: A tap in an aggregate without the device
-        run: bash "$RUNNER_TEMP/try.sh" nosub MAC_TAP_NOSUB=1
-      - name: A global tap in an aggregate without the device
-        run: bash "$RUNNER_TEMP/try.sh" globalnosub MAC_TAP_GLOBAL=1 MAC_TAP_NOSUB=1
-      - name: A process's use, from outside
+      - name: Noise, straight into the device
+        run: bash target/try/try.sh direct-noise target/sound-parity/mac-tap play target/try/noise.raw
+      - name: Noise, through afplay
+        run: bash target/try/try.sh afplay-noise afplay target/try/noise.wav
+      - name: A sine, straight into the device
+        run: bash target/try/try.sh direct-sine target/sound-parity/mac-tap play target/try/sine.raw
+      - name: A sine, through afplay
+        run: bash target/try/try.sh afplay-sine afplay target/try/sine.wav
+      - name: The round trip
         run: |
-          cat > "$RUNNER_TEMP/usage.py" <<'PY'
-          import subprocess, sys, time
-          sys.path.insert(0, "tools/sound-parity")
-          from capture import mac_usage
-          process = subprocess.Popen(["python3", "-c", "import time\nt = time.time()\nx = 0\nwhile time.time() - t < 1.5: x += 1\nb = bytearray(50_000_000)\ntime.sleep(0.5)"])
-          time.sleep(0.2)
-          before = mac_usage(process.pid)
-          time.sleep(1.6)
-          after = mac_usage(process.pid)
-          process.wait()
-          print("before", before, "after", after, "cpu ms over 1.6 s", after[0] - before[0])
-          PY
-          python3 "$RUNNER_TEMP/usage.py"
-      - name: What the system said
+          cd tools/sound-parity
+          python3 mac_tap_test.py ../../target/sound-parity/mac-tap || true
+      - name: The corpus and the probes
+        run: |
+          cargo xtask sound-parity corpus --out target/sound-parity
+          cargo build -p shuyi-app --example sound_probe --features sound-probe --release --locked
+          cp target/release/examples/sound_probe target/sound-parity/probe-old
+          cargo build -p shuyi-app --example sound_probe --features sound-probe,in-house-sound --release --locked
+          cp target/release/examples/sound_probe target/sound-parity/probe-new
+      - name: Record both backends
+        timeout-minutes: 35
+        run: |
+          python3 tools/sound-parity/capture.py macos --set-device --dir target/sound-parity --tap target/sound-parity/mac-tap \
+            --probe target/sound-parity/probe-old --new-probe target/sound-parity/probe-new --revision "$(git rev-parse HEAD)"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
-        run: |
-          log show --last 10m --style compact --predicate 'process == "coreaudiod" OR process == "tccd" OR process == "mac-tap"' 2>/dev/null | grep -i -E "tap|aggregate|denied|auth|error" | tail -60 || true
+        with:
+          name: scratch-3348
+          path: |
+            target/try/
+            target/sound-parity/macos/
+            target/sound-parity/macos-in-house/
+          if-no-files-found: ignore

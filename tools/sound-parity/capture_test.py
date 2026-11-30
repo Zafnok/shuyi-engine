@@ -3,15 +3,18 @@
 
 from __future__ import annotations
 
+import array
 import contextlib
 import io
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
-from capture import PREFIX, LoopbackRecorder, LostFrames, Native, read_probe, stalls_said, whole
+from capture import PREFIX, LoopbackRecorder, LostFrames, Native, TapRecorder, read_probe, stalls_said, whole
+from mac_tap_test import compare
 
 
 def plays(*outcomes: object):
@@ -119,6 +122,63 @@ class Stop(unittest.TestCase):
         with contextlib.redirect_stderr(io.StringIO()) as said:
             self.recorder([], ((0, 441), (441, 441), (9000, 441))).stop()
         self.assertIn("loop.pcm: the loopback flagged silent 882 frames at 0, 441 frames at 9000", said.getvalue())
+
+
+class TapStop(unittest.TestCase):
+    """macOS's recorder says each loss on stderr, and a recording with one is refused (ticket 3348)."""
+
+    def stop(self, said: bytes) -> str:
+        recorder = TapRecorder.__new__(TapRecorder)
+        recorder.losses = []
+        recorder.process = SimpleNamespace(stderr=io.BytesIO(said), terminate=lambda: None, wait=lambda _timeout: 0)
+        recorder.thread = threading.Thread(target=lambda: None)
+        recorder.listener = threading.Thread(target=recorder.listen)
+        with contextlib.redirect_stderr(io.StringIO()) as echoed:
+            recorder.thread.start()
+            recorder.listener.start()
+            recorder.stop()
+        return echoed.getvalue()
+
+    def test_a_recording_with_a_jump_or_an_overload_is_refused_and_says_where(self):
+        said = b'{"event":"lost","at":9000,"frames":441,"overload":false}\n{"event":"lost","at":12000,"frames":0,"overload":true}\n'
+        with self.assertRaises(LostFrames) as refused:
+            self.stop(said)
+        self.assertIn("lost frames 2 times (441 frames at frame 9000; the device's I/O overloaded at frame 12000)", str(refused.exception))
+
+    def test_a_recording_without_one_is_kept_and_what_else_it_says_is_in_the_log(self):
+        echoed = self.stop(b"something the system said\n")
+        self.assertIn("mac-tap: something the system said", echoed)
+
+
+class TapRoundTrip(unittest.TestCase):
+    """The known signal must come back exactly through macOS's recorder (ticket 3348):
+    each way a route can change it is caught."""
+
+    WANT = array.array("h", [v for i in range(1, 101) for v in (i * 37, -i * 53)])
+    QUIET = array.array("h", [0] * 2 * 5000)
+
+    def got(self, middle: array.array) -> array.array:
+        return self.QUIET + middle + self.QUIET
+
+    def test_the_signal_whole_between_silences_passes(self):
+        self.assertIsNone(compare(self.WANT, self.got(self.WANT)))
+
+    def test_silence_is_said(self):
+        self.assertIn("heard nothing", compare(self.WANT, self.got(array.array("h"))))
+
+    def test_a_level_a_swap_or_a_lost_frame_is_caught(self):
+        half = array.array("h", [v // 2 for v in self.WANT])
+        swapped = array.array("h", [v for i in range(0, len(self.WANT), 2) for v in (self.WANT[i + 1], self.WANT[i])])
+        lost = self.WANT[:100] + self.WANT[102:]
+        for changed in (half, swapped, lost):
+            self.assertIn("isn't there whole", compare(self.WANT, self.got(changed)))
+
+    def test_sound_around_the_signal_is_caught(self):
+        noisy = array.array("h", [0] * 9999 + [3]) + self.WANT + self.QUIET
+        self.assertIn("isn't zero", compare(self.WANT, noisy))
+
+    def test_a_recording_cut_at_the_signals_end_is_caught(self):
+        self.assertIn("its end isn't seen", compare(self.WANT, self.QUIET + self.WANT))
 
 
 class Streams(unittest.TestCase):

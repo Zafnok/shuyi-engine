@@ -508,6 +508,55 @@ static int input(const char *name) {
     return status;
 }
 
+// Scratch: plays 16-bit stereo frames from a file straight into the default output's
+// I/O, with nothing between them and the device.
+static int16_t *playing;
+static size_t playing_frames;
+static _Atomic size_t played;
+
+static int play(const char *path) {
+    NSData *data = [NSData dataWithContentsOfFile:[NSString stringWithUTF8String:path]];
+    if (data == nil) {
+        fprintf(stderr, "mac-tap: can't read %s\n", path);
+        return 1;
+    }
+    playing = (int16_t *)data.bytes;
+    playing_frames = data.length / 4;
+    AudioObjectID device = default_device(kAudioHardwarePropertyDefaultOutputDevice);
+    AudioDeviceIOProcID proc = NULL;
+    check(AudioDeviceCreateIOProcIDWithBlock(&proc, device, NULL,
+              ^(const AudioTimeStamp *now, const AudioBufferList *input, const AudioTimeStamp *input_time,
+                  AudioBufferList *output, const AudioTimeStamp *output_time) {
+                  (void)now;
+                  (void)input;
+                  (void)input_time;
+                  (void)output_time;
+                  if (output->mNumberBuffers < 1) {
+                      return;
+                  }
+                  AudioBuffer *buffer = &output->mBuffers[0];
+                  UInt32 channels = buffer->mNumberChannels;
+                  UInt32 frames = buffer->mDataByteSize / (UInt32)sizeof(float) / channels;
+                  float *out = (float *)buffer->mData;
+                  size_t at = atomic_load(&played);
+                  for (UInt32 f = 0; f < frames; f++) {
+                      for (UInt32 c = 0; c < channels; c++) {
+                          out[f * channels + c] = at < playing_frames && c < 2 ? playing[at * 2 + c] / 32768.0f : 0.0f;
+                      }
+                      at++;
+                  }
+                  atomic_store(&played, at);
+              }),
+        "the player's callback");
+    check(AudioDeviceStart(device, proc), "the player's start");
+    while (atomic_load(&played) < playing_frames + 4410) {
+        usleep(5000);
+    }
+    AudioDeviceStop(device, proc);
+    AudioDeviceDestroyIOProcID(device, proc);
+    return 0;
+}
+
 int main(int argc, const char **argv) {
     @autoreleasepool {
         // The server's notices on a thread of its own: this tool runs no run loop.
@@ -525,6 +574,9 @@ int main(int argc, const char **argv) {
         }
         if (argc == 2 && strcmp(argv[1], "record") == 0) {
             return record();
+        }
+        if (argc == 3 && strcmp(argv[1], "play") == 0) {
+            return play(argv[2]);
         }
         if (argc == 3 && strcmp(argv[1], "input") == 0) {
             return input(argv[2]);
