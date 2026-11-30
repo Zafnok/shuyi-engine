@@ -375,3 +375,18 @@ fn a_plate_at_a_zoom_scales_its_caps_height_and_text_row() {
     let left = buf.sprites().into_iter().find(|s| s.src.x == 0).unwrap();
     assert_eq!(left.dest, Rect::new(64 - 3 - 32, 64 - 8, 32, 64));
 }
+
+#[test]
+fn a_bar_label_is_the_label_with_a_space_either_side_in_the_bar() {
+    let mut buf = GlyphBuffer::new(10, 1, BLANK);
+    assert_eq!(buf.bar_label(2, 0, "Mei", BLUE, RED), 5);
+    assert_eq!(row(&buf, 0), ".. Mei ...");
+    for x in 2..7 {
+        let cell = buf.get(x, 0).unwrap();
+        assert_eq!((cell.fg, cell.bg), (BLUE, RED), "cell {x}");
+    }
+    assert_eq!(buf.get(7, 0), Some(&BLANK));
+    // Cut at the buffer's edge: the cells written.
+    assert_eq!(buf.bar_label(7, 0, "Mei", BLUE, RED), 3);
+    assert_eq!(row(&buf, 0), ".. Mei  Me");
+}

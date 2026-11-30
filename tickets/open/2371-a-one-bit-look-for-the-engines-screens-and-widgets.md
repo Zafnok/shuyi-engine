@@ -174,10 +174,9 @@ keeps the widgets' `WidgetLook`, `MenuFrame` and the Options and question painte
 a follow-up (written in the same PR) takes Key bindings, Profiles, name
 entry and the layout picker.
 
-**Either order with 3260:** if 3260 is done, paint through
-`GlyphBuffer::panel`, `bar_label`, `Rect::centred_in` and `window_for`
-rather than at each screen's own copy. If not, change the sites as
-planned, and 3260 moves them onto the helpers.
+**From 3260 (done):** paint through `GlyphBuffer::panel`,
+`GlyphBuffer::bar_label`, `Rect::centered_in` and
+`widgets::list::window_for` rather than at each screen's own copy.
 
 ## Implementation steps
 
