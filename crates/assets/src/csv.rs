@@ -230,12 +230,14 @@ fn csv_error(file: &str, text: &str, e: &::csv::Error) -> ContentError {
 /// them.
 fn line(text: &str, at: &::csv::Position) -> u32 {
     let bytes = text.as_bytes();
-    let mut start = usize::try_from(at.byte())
+    let byte = usize::try_from(at.byte())
         .unwrap_or(usize::MAX)
         .min(bytes.len());
-    while bytes.get(start).is_some_and(|&b| b == b'\r' || b == b'\n') {
-        start += 1;
-    }
+    let ends = bytes[byte..]
+        .iter()
+        .take_while(|&&b| b == b'\r' || b == b'\n')
+        .count();
+    let start = byte + ends;
     // The lines before it and its own: one piece more than line ends.
     to_u32(bytes[..start].split(|&b| b == b'\n').count())
 }
