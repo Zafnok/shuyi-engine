@@ -163,6 +163,7 @@ fn paint_frame<G: GameData>(
     .with_border(c(EngineColor::Border))
     .with_title(c(EngineColor::Highlight));
     let look = ctx.panel_look(PanelKind::TextBox, look);
+    // The name sits a cell further in than a panel's title.
     buf.panel(frame, &look, None);
     if let Some(speaker) = speaker {
         let name = format!(" {speaker} ");

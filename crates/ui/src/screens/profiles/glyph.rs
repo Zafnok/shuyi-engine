@@ -72,9 +72,7 @@ pub fn paint<G: GameData>(ctx: &Ctx<G>, view: &ProfilesView, buf: &mut GlyphBuff
     let (text, dim) = (c(EngineColor::Text), c(EngineColor::TextDim));
     let panel = panel(view.rows.len(), buf);
     buf.fill_rect(buf.bounds(), Cell::new(' ', text, black));
-    let look = PanelLook::new(BoxStyle::Single, text, bg)
-        .with_border(c(EngineColor::Border))
-        .with_title(c(EngineColor::Highlight));
+    let look = look(ctx, BoxStyle::Single, EngineColor::Border);
     let look = ctx.panel_look(PanelKind::Profiles, look);
     buf.panel(panel, &look, Some(&view.title));
     // What the box shows prints on the background the game gave it.
@@ -153,16 +151,14 @@ fn paint_row<G: GameData>(
 /// highlight bar.
 fn paint_actions<G: GameData>(ctx: &Ctx<G>, buf: &mut GlyphBuffer, actions: &ActionsView) {
     let c = |e| ctx.palette.engine(e);
-    let (bg, text) = (c(EngineColor::Panel), c(EngineColor::Text));
+    let text = c(EngineColor::Text);
     let items = &actions.menu.items;
     let labels: Vec<String> = items.iter().map(|i| ctx.label(&i.label)).collect();
     let widest = labels.iter().map(|l| buf.text_cells(l)).max();
     let w = widest.unwrap_or(0).max(buf.text_cells(&actions.title) + 2) + 6;
     let h = i32::try_from(items.len()).unwrap_or(0) + 4;
     let rect = middle(buf, w, h);
-    let look = PanelLook::new(BoxStyle::Double, text, bg)
-        .with_border(c(EngineColor::Focus))
-        .with_title(c(EngineColor::Highlight));
+    let look = look(ctx, BoxStyle::Double, EngineColor::Focus);
     let look = ctx.panel_look(PanelKind::Profiles, look);
     buf.panel(rect, &look, Some(&actions.title));
     // What the box shows prints on the background the game gave it.
