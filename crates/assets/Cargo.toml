@@ -27,6 +27,7 @@ features = [
     "corners",
     "parts",
     "json",
+    "csv",
     "fuzz",
 ]
 rustdoc-args = ["--cfg", "docsrs"]
@@ -89,12 +90,16 @@ parts = []
 # off by default, a game turns it on in its own `Cargo.toml`. The
 # engine's own kinds stay RON: `Formats::standard()` doesn't register it.
 json = ["dep:serde_json"]
+# `csv`: `csv::Csv<T, R>`, a game's own table read from a CSV or TSV file,
+# a header row and one row per record (ticket 3803, ADR-0180). The `csv`
+# crate reads through `std::io`, so it needs `std`. Off by default.
+csv = ["std", "dep:csv"]
 # `fuzz`: the fuzz driver (ticket 2020, ADR-0172), `fuzz::formats`, over a
 # registry of every format, the engine's and those of a game's types, with
 # every feature that registers one. The fuzz crate
 # (`fuzz/`, outside the workspace) calls them, and `tests/it/fuzz.rs`
 # replays the kept inputs through them on stable. No game turns it on.
-fuzz = ["std", "png", "sample-actions", "jpeg", "webp", "qoi", "jpeg-xl", "flac", "mp3", "sfx", "parts", "json"]
+fuzz = ["std", "png", "sample-actions", "jpeg", "webp", "qoi", "jpeg-xl", "flac", "mp3", "sfx", "parts", "json", "csv"]
 
 [dependencies]
 # The grid a `.map` file is read into (`grid_map`); character ids and the
@@ -133,11 +138,14 @@ jxl-color = { version = "0.11", optional = true, default-features = false }
 jxl-oxide-common = { version = "1.0", optional = true, default-features = false }
 claxon = { version = "0.4", optional = true, default-features = false }
 nanomp3 = { version = "0.2", optional = true, default-features = false, features = ["alloc"] }
-# A game's own tables in JSON (ticket 2230), only with its feature: with
+# A game's own tables (ticket 2230), each only with its feature. JSON with
 # `alloc` alone, so it builds without `std`; never `unbounded_depth`, so
 # deep nesting is an error, not a stack overflow (ADR-0007 §5);
 # `float_roundtrip`, so a float it wrote reads back to the same bits.
 serde_json = { version = "1", optional = true, default-features = false, features = ["alloc", "float_roundtrip"] }
+# CSV (ticket 3803): the crate reads through `std::io`, so `csv` needs
+# `std`.
+csv = { version = "1", optional = true }
 
 [dev-dependencies]
 proptest.workspace = true
@@ -146,6 +154,6 @@ insta.workspace = true
 # Its own tests read PNGs too (`bitmap::convert::png_pixels`), check
 # its golden tables (`golden`) and replay the kept fuzz inputs (`fuzz`),
 # whatever features the test run turns on.
-shuyi-assets = { path = ".", features = ["png", "golden", "parse-count", "jpeg", "webp", "qoi", "jpeg-xl", "flac", "mp3", "sfx", "corners", "parts", "json", "fuzz"] }
+shuyi-assets = { path = ".", features = ["png", "golden", "parse-count", "jpeg", "webp", "qoi", "jpeg-xl", "flac", "mp3", "sfx", "corners", "parts", "json", "csv", "fuzz"] }
 # The heap counter `tests/lang_load.rs` reads (ticket 2266).
 shuyi-alloc-count = { path = "../alloc-count", features = ["global"] }

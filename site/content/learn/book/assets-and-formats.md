@@ -95,10 +95,11 @@ for the plan by its id, the file's path with or without its extension:
 
 `Ron::<Plan>::new()` makes the format that reads a `Plan` from RON.
 
-The same kind can come from JSON too. Turn on the `json` feature of `shuyi-assets` in
-the game's `Cargo.toml`, and register `Json::<Plan>::new()` beside the RON one: each
-reads its own extension, and the code that loads `"garden"` stays as it is. The
-engine's own files stay RON.
+The same kind can come from JSON too, or from a spreadsheet's CSV file. Turn on the
+`json` or `csv` feature of `shuyi-assets` in the game's `Cargo.toml`, and register
+`Json::<Plan>::new()`, or `Csv::<Plan, Row>::new()` for a kind made from a list of rows
+(`From<Vec<Row>>`), beside the RON one: each reads its own extension, and the code that
+loads `"garden"` stays as it is. The engine's own files stay RON.
 
 {% newcomer(to="rust", topic="`let mut`") %}
 `let mut` gives a name to a value that may change, and `register` changes it.
