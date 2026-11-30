@@ -1,0 +1,141 @@
+name: Scratch 3348
+
+# Scratch for ticket 3348, never merged: what a hosted macos-15 runner gives back of
+# what it plays.
+
+on:
+  push:
+    branches: ["scratch/3348-mac-tap"]
+
+permissions:
+  contents: read
+
+jobs:
+  try:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The runner
+        run: |
+          sw_vers
+          csrutil status || true
+          ls -la /Library/Audio/Plug-Ins/HAL/ || true
+          for p in /Library/Audio/Plug-Ins/HAL/*; do plutil -p "$p/Contents/Info.plist" | head -40; codesign -dv "$p" 2>&1 | head; done || true
+          pid=$$
+          while [ "$pid" -gt 1 ]; do ps -o pid=,ppid=,user=,command= -p "$pid" | cut -c1-200; pid=$(ps -o ppid= -p "$pid" | tr -d ' '); done
+          sudo launchctl procinfo $$ | grep -i -E "responsible|program path" || true
+          db="$HOME/Library/Application Support/com.apple.TCC/TCC.db"
+          sqlite3 "$db" ".schema access" || true
+          sqlite3 "$db" "select service, client, auth_value from access" || true
+          sudo sqlite3 "/Library/Application Support/com.apple.TCC/TCC.db" "select service, client, auth_value from access" || true
+          strings /System/Library/PrivateFrameworks/TCC.framework/Versions/A/TCC | grep -i -E "AudioCapture|kTCCServiceMicrophone" | head || true
+          sdk=$(xcrun --show-sdk-path)
+          grep -n -E "init|@property" "$sdk/System/Library/Frameworks/CoreAudio.framework/Headers/CATapDescription.h" || true
+      - name: Build the recorder
+        run: |
+          xcrun clang -fobjc-arc -O2 -Wall -Wextra -framework CoreAudio -framework Foundation -o "$RUNNER_TEMP/mac-tap" tools/sound-parity/mac-tap.m
+          "$RUNNER_TEMP/mac-tap" devices
+      - name: The signal and its check
+        run: |
+          cat > "$RUNNER_TEMP/signal.py" <<'PY'
+          import array, struct, sys, wave
+          rate, frames = 44100, 88200
+          def noise(seed):
+              x = seed
+              for _ in range(frames):
+                  x = (x * 1103515245 + 12345) & 0x7FFFFFFF
+                  yield (x >> 15) % 32000 - 16000 or 1
+          left, right = list(noise(1)), list(noise(2))
+          samples = array.array("h", [v for pair in zip(left, right) for v in pair])
+          with wave.open(sys.argv[1], "wb") as w:
+              w.setnchannels(2); w.setsampwidth(2); w.setframerate(rate); w.writeframes(samples.tobytes())
+          PY
+          cat > "$RUNNER_TEMP/check.py" <<'PY'
+          import array, sys, wave
+          with wave.open(sys.argv[1]) as w:
+              want = array.array("h", w.readframes(w.getnframes()))
+          got = array.array("h", open(sys.argv[2], "rb").read()[: (len(open(sys.argv[2], "rb").read()) // 4) * 4])
+          n = len(got) // 2
+          peak = max((abs(s) for s in got), default=0)
+          print(f"{sys.argv[2]}: {n} frames, peak {peak}")
+          start = next((i for i in range(n) if got[2 * i] == want[0] and got[2 * i + 1] == want[1] and got[2 * i + 2 : 2 * i + 130] == want[2:130]), None)
+          if start is None:
+              onset = next((i for i in range(n) if abs(got[2 * i]) > 64), None)
+              print(f"  no exact start; first sound at frame {onset}")
+              if onset is not None:
+                  print("  got ", list(got[2 * onset : 2 * onset + 16]))
+                  print("  want", list(want[:16]))
+              sys.exit(0)
+          frames = min(len(want) // 2, n - start)
+          wrong = sum(1 for i in range(frames) if got[2 * (start + i)] != want[2 * i] or got[2 * (start + i) + 1] != want[2 * i + 1])
+          worst = max(abs(got[2 * (start + i) + c] - want[2 * i + c]) for i in range(frames) for c in (0, 1))
+          print(f"  starts at frame {start}; {frames} of {len(want) // 2} frames compared, {wrong} differ, worst by {worst}")
+          PY
+          python3 "$RUNNER_TEMP/signal.py" "$RUNNER_TEMP/signal.wav"
+      - name: The null device's input, as the default output
+        run: |
+          tap="$RUNNER_TEMP/mac-tap"
+          "$tap" use "Null Audio Device" 44100
+          "$tap" input "Null Audio Device" > "$RUNNER_TEMP/null.pcm" 2> "$RUNNER_TEMP/null.err" &
+          rec=$!
+          sleep 1
+          afplay "$RUNNER_TEMP/signal.wav"
+          sleep 0.5
+          kill $rec; wait $rec || true
+          cat "$RUNNER_TEMP/null.err"
+          python3 "$RUNNER_TEMP/check.py" "$RUNNER_TEMP/signal.wav" "$RUNNER_TEMP/null.pcm"
+      - name: A tap on the null device, nothing granted
+        run: |
+          tap="$RUNNER_TEMP/mac-tap"
+          "$tap" record > "$RUNNER_TEMP/tap0.pcm" 2> "$RUNNER_TEMP/tap0.err" &
+          rec=$!
+          sleep 1
+          afplay "$RUNNER_TEMP/signal.wav"
+          sleep 0.5
+          kill $rec; wait $rec || true
+          cat "$RUNNER_TEMP/tap0.err"
+          python3 "$RUNNER_TEMP/check.py" "$RUNNER_TEMP/signal.wav" "$RUNNER_TEMP/tap0.pcm"
+      - name: Grant audio capture
+        run: |
+          responsible=$(sudo launchctl procinfo $$ | awk -F' = ' '/responsible pid/ { print $2; exit }')
+          echo "responsible pid: $responsible"
+          rpath=$(ps -o comm= -p "$responsible" 2>/dev/null || true)
+          echo "responsible: $rpath"
+          for db in "$HOME/Library/Application Support/com.apple.TCC/TCC.db" "/Library/Application Support/com.apple.TCC/TCC.db"; do
+            for client in /opt/hca/hosted-compute-agent /usr/local/opt/runner/provisioner/provisioner /bin/bash "$RUNNER_TEMP/mac-tap" $rpath; do
+              sudo sqlite3 "$db" "INSERT OR REPLACE INTO access (service, client, client_type, auth_value, auth_reason, auth_version, indirect_object_identifier, flags, last_modified) VALUES ('kTCCServiceAudioCapture', '$client', 1, 2, 4, 1, 'UNUSED', 0, CAST(strftime('%s','now') AS INTEGER));" || echo "couldn't write $db for $client"
+            done
+            sudo sqlite3 "$db" "select service, client, auth_value from access where service = 'kTCCServiceAudioCapture'" || true
+          done
+          sudo killall tccd || true
+          killall tccd || true
+      - name: A tap on the null device, granted
+        run: |
+          tap="$RUNNER_TEMP/mac-tap"
+          "$tap" record > "$RUNNER_TEMP/tap1.pcm" 2> "$RUNNER_TEMP/tap1.err" &
+          rec=$!
+          sleep 1
+          afplay "$RUNNER_TEMP/signal.wav"
+          sleep 0.5
+          kill $rec; wait $rec || true
+          cat "$RUNNER_TEMP/tap1.err"
+          python3 "$RUNNER_TEMP/check.py" "$RUNNER_TEMP/signal.wav" "$RUNNER_TEMP/tap1.pcm"
+      - name: A tap on the virtual sound device, granted
+        run: |
+          tap="$RUNNER_TEMP/mac-tap"
+          "$tap" use "Apple Virtual Sound Device" 44100 || "$tap" use "Apple Virtual Sound Device" 48000
+          "$tap" record > "$RUNNER_TEMP/tap2.pcm" 2> "$RUNNER_TEMP/tap2.err" &
+          rec=$!
+          sleep 1
+          afplay "$RUNNER_TEMP/signal.wav"
+          sleep 0.5
+          kill $rec; wait $rec || true
+          cat "$RUNNER_TEMP/tap2.err"
+          python3 "$RUNNER_TEMP/check.py" "$RUNNER_TEMP/signal.wav" "$RUNNER_TEMP/tap2.pcm"
+      - name: What the system said
+        if: always()
+        run: |
+          log show --last 10m --style compact --predicate 'subsystem == "com.apple.TCC" OR process == "coreaudiod" OR process == "tccd"' 2>/dev/null | grep -i -E "audiocapture|tap|denied|auth" | tail -80 || true
