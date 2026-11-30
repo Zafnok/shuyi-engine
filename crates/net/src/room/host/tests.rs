@@ -5,7 +5,7 @@ use super::{Outbox, Room};
 use crate::PeerId;
 use crate::room::testing::{Dots, DotsSim, OUT, RIGHT, UP};
 use crate::room::wire::{ClientMsg, Frame, RoundStart};
-use crate::room::{Full, HASH_EVERY, Joined, RoomGame, Seat, SeatKind};
+use crate::room::{CATCH_UPS, Full, HASH_EVERY, Joined, RoomGame, Seat, SeatKind};
 
 /// The steps of silence after which a seat is the bot's.
 const SILENCE: u32 = 5 * Dots::STEPS_PER_SECOND;
@@ -524,9 +524,15 @@ fn a_joiner_mid_round_gets_a_catch_up_that_reaches_the_rooms_sim() {
     let mut sim = replay(round_start, steps);
     sim.step(inputs(&out));
     assert_eq!(&sim, room.sim());
-    // A resync is sent the same, at the next step.
+    // A resync is sent the same, once HASH_EVERY steps have run since the
+    // join's: two asked at once are one.
     room.receive(PeerId(50), ClientMsg::Resync);
     room.receive(PeerId(50), ClientMsg::Resync);
+    for _ in 1..HASH_EVERY {
+        room.receive(PeerId(50), ClientMsg::Alive);
+        let out = step(&mut room);
+        assert!(matches!(to(&out, PeerId(50))[..], [Frame::Step { .. }]));
+    }
     let out = step(&mut room);
     let frames = to(&out, PeerId(50));
     assert_eq!(frames.len(), 2);
@@ -536,7 +542,11 @@ fn a_joiner_mid_round_gets_a_catch_up_that_reaches_the_rooms_sim() {
     else {
         panic!("a catch-up: {frames:?}");
     };
-    assert_eq!(steps.len(), 21);
+    assert_eq!(
+        steps.len(),
+        20 + usize::try_from(HASH_EVERY).expect("a count")
+    );
+    assert_eq!(room.stats().catch_ups, 2);
     let mut sim = replay(round_start, steps);
     sim.step(inputs(&out));
     assert_eq!(&sim, room.sim());
@@ -550,7 +560,7 @@ fn a_catch_up_never_holds_more_than_a_rounds_steps() {
         for peer in &peers {
             room.receive(*peer, ClientMsg::Alive);
         }
-        if n % 50 == 0 {
+        if n % 150 == 0 {
             room.receive(peers[0], ClientMsg::Resync);
         }
         for (_, frame) in &step(&mut room).frames {
@@ -635,4 +645,123 @@ fn churn_keeps_the_seats_straight() {
             );
         }
     }
+}
+
+/// Asks a catch-up for `peer` and steps `room`, every one of `peers` kept
+/// alive, until it is sent: the steps that took.
+fn catch_up(room: &mut Room<Dots>, peers: &[PeerId], peer: PeerId) -> u32 {
+    room.receive(peer, ClientMsg::Resync);
+    for n in 1..=HASH_EVERY {
+        for p in peers {
+            room.receive(*p, ClientMsg::Alive);
+        }
+        let out = step(room);
+        if to(&out, peer)
+            .iter()
+            .any(|frame| matches!(frame, Frame::Joined { .. }))
+        {
+            return n;
+        }
+    }
+    panic!("no catch-up within HASH_EVERY steps");
+}
+
+#[test]
+fn a_resync_every_step_gets_a_catch_up_every_hash_every_steps_then_is_let_go() {
+    let (mut room, peers) = full_room(30);
+    let asker = peers[0];
+    let mut sent = Vec::new();
+    let mut let_go = Vec::new();
+    for n in 1..=300_u32 {
+        room.receive(asker, ClientMsg::Resync);
+        for peer in &peers {
+            room.receive(*peer, ClientMsg::Alive);
+        }
+        let out = step(&mut room);
+        if to(&out, asker)
+            .iter()
+            .any(|frame| matches!(frame, Frame::Joined { .. }))
+        {
+            sent.push(n);
+        }
+        if out.drop.contains(&asker) {
+            let_go.push(n);
+        }
+    }
+    // The join's, then one every HASH_EVERY steps, CATCH_UPS of them.
+    let want: Vec<u32> = (0..=CATCH_UPS).map(|k| 1 + k * HASH_EVERY).collect();
+    assert_eq!(sent, want);
+    // The resync after the last catch-up is the one past CATCH_UPS: the
+    // peer goes at the next step.
+    assert_eq!(let_go, [want[want.len() - 1] + 1]);
+    assert_eq!(room.place(asker), None);
+    assert_eq!(room.seats()[0], Seat::Bot);
+    assert_eq!(room.desynced, 1);
+    let stats = room.stats();
+    assert_eq!((stats.humans, stats.catch_ups), (7, 8 + CATCH_UPS));
+}
+
+#[test]
+fn a_resync_counts_in_the_round_it_arrives_in_and_a_peer_back_starts_afresh() {
+    let (mut room, peers) = full_room(31);
+    let asker = peers[0];
+    step(&mut room);
+    for _ in 1..CATCH_UPS {
+        assert!(catch_up(&mut room, &peers, asker) <= HASH_EVERY);
+    }
+    // The last of round 1 arrives as the round ends: every other seat
+    // goes out.
+    room.receive(asker, ClientMsg::Resync);
+    for peer in &peers[1..] {
+        room.receive(*peer, ClientMsg::Input(press(OUT)));
+    }
+    let mut steps = 0;
+    let answered_in = loop {
+        for peer in &peers {
+            room.receive(*peer, ClientMsg::Alive);
+        }
+        let out = step(&mut room);
+        if to(&out, asker)
+            .iter()
+            .any(|frame| matches!(frame, Frame::Joined { .. }))
+        {
+            break room.stats();
+        }
+        steps += 1;
+        assert!(steps < HASH_EVERY, "a catch-up within HASH_EVERY steps");
+    };
+    // Sent in round 2, counted in round 1: round 2 takes CATCH_UPS more.
+    assert_eq!((answered_in.round, answered_in.catch_ups), (2, 1));
+    for _ in 0..CATCH_UPS {
+        catch_up(&mut room, &peers, asker);
+    }
+    assert_eq!(room.place(asker), Some(Joined::Seat(0)));
+    assert_eq!(room.stats().catch_ups, 1 + CATCH_UPS);
+    room.receive(asker, ClientMsg::Resync);
+    assert_eq!(step(&mut room).drop, [asker]);
+    assert_eq!(room.desynced, 1);
+    // Back, it starts afresh: its join's catch-up, then CATCH_UPS more.
+    let place = room.join(asker).expect("its seat is the bot's");
+    step(&mut room);
+    for _ in 0..CATCH_UPS {
+        catch_up(&mut room, &peers, asker);
+    }
+    assert_eq!(room.place(asker), Some(place));
+    assert_eq!(room.desynced, 1);
+}
+
+#[test]
+fn a_watchers_resyncs_are_bounded_too() {
+    let (mut room, peers) = bots_out(32, 7);
+    let watcher = PeerId(70);
+    assert_eq!(room.join(watcher), Ok(Joined::Watching));
+    let everyone: Vec<PeerId> = peers.iter().copied().chain([watcher]).collect();
+    step(&mut room);
+    for _ in 0..CATCH_UPS {
+        catch_up(&mut room, &everyone, watcher);
+    }
+    room.receive(watcher, ClientMsg::Resync);
+    assert_eq!(step(&mut room).drop, [watcher]);
+    assert_eq!(room.place(watcher), None);
+    assert_eq!(room.stats().watchers, 0);
 }
