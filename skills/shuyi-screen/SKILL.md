@@ -245,6 +245,18 @@ Before writing one, look for it in the engine:
   `LayoutPickerScreen` (the first-launch layout choice) and
   `ProfilesScreen` (the people who share a computer). Each takes the
   game's rows or legend.
+- **Over a run** (`shuyi::ui::screens::run`, in `shuyi::prelude`, and
+  `Label` in `shuyi::prelude::text`): `PauseMenu` (Resume, back
+  to the title; Cancel resumes) and `RunOver` (a title and the game's
+  lines, as `Label`s, then play again or the title; Cancel for the
+  title). Don't write a pause menu or a game-over screen by hand: push
+  one, and read its `RunChoice` in the stage's `uncovered`
+  (`result.and_then(ScreenResult::take::<RunChoice>)`). Their text keys
+  go in `files/en.ron`: `pause.title`, `pause.resume`, `pause.quit`,
+  `pause.help`, `over.again`, `over.title`, `over.help` (the help lines
+  name the keys as `{confirm}` and `{cancel}`). To open the pause menu
+  when the window loses focus during a run, name the stage:
+  `BasicGame::pause_on_focus_lost("stage")`.
 - **Widgets** (`shuyi::ui::widgets`): `Menu` and its `MenuItem`s,
   `ListCursor` (a list's focus), `Ask` (a question over the screen),
   `NameEntry` (a name typed or spelled on a letter grid) and

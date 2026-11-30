@@ -125,6 +125,8 @@ pub mod prelude {
     pub use shuyi_ui::screens::print_centered;
     #[expect(deprecated)]
     pub use shuyi_ui::screens::print_centred;
+    // The overlays over a run most games show (ticket 3275).
+    pub use shuyi_ui::screens::run::{PauseMenu, RunChoice, RunOver};
     pub use shuyi_ui::settings::Background;
     pub use shuyi_ui::{
         BasicData, Ctx, FrameInput, Game, GameData, GameHooks, Screen, ScreenResult, Transition,
@@ -165,7 +167,7 @@ pub mod prelude {
         pub use shuyi_ui::screens::print_centered_styled;
         #[expect(deprecated)]
         pub use shuyi_ui::screens::print_centred_styled;
-        pub use shuyi_ui::text::{StyledText, TextRole, check_key_placeholders};
+        pub use shuyi_ui::text::{Label, StyledText, TextRole, check_key_placeholders};
     }
 
     /// Sound, by one path (ADR-0161): `use shuyi::prelude::audio::*;`. The

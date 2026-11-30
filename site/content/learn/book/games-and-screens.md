@@ -291,6 +291,20 @@ Before writing a screen, look for it in the engine. The options screen, key rebi
 the layout picker and player profiles are in `shuyi::ui::screens`, and a menu, a list's
 focus, a question box, name entry and word wrap are in `shuyi::ui::widgets`.
 
+So are the two overlays most games show over a run, in `shuyi::ui::screens::run` and the
+prelude. A `PauseMenu` offers Resume and back to the title, and Cancel resumes. A
+`RunOver` says how the run ended, in a title and the lines you give it, and offers play
+again and back to the title, with Cancel for the title. The stage pushes one when the run ends:
+`RunOver::new(Label::key("over.died")).with_line(score)`, where `score` is a `Label` too,
+such as `Label::key("over.score").with_arg("score", 12)`.
+
+Each pops with a `RunChoice` (`Resume`, `Again` or `Title`), which the stage reads as it
+is uncovered, as [asking the screen below](#asking-the-screen-below) does:
+`result.and_then(ScreenResult::take::<RunChoice>)`. Their words are keys in your language
+file: `pause.title`, `pause.resume`, `pause.quit`, `pause.help`, `over.again`,
+`over.title` and `over.help`, each help line naming the player's keys as `{confirm}` and
+`{cancel}`. `examples/snake` uses both.
+
 {% newcomer(to="games", topic="a widget") %}
 A **widget** is a part of a screen, as a menu is.
 {% end %}
