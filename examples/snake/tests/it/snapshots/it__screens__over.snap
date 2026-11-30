@@ -14,8 +14,8 @@ expression: h.snapshot()
 ▓▓· · · │     └───────────────────┘      │· · · ▓▓
 ▓▓· · · │ Enter choose · Backspace title │· · · ▓▓
 ▓▓· · · └────────────────────────────────┘· · · ▓▓
-▓▓· · · · · · · · · ()· · · · · · · · · · · · · ▓▓
-▓▓· · · · · · · · · ▼▼· · · · · · · · · · · · · ▓▓
+▓▓· · · · · · ()· · · · · · · · · · · · · · · · ▓▓
+▓▓· · · · · · ▼▼· · · · · · · · · · · · · · · · ▓▓
 ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓
 --- colours ---
 abbbbbbbaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaacccccccca
@@ -30,8 +30,8 @@ ddeeeeeefcccccfcccccccccccccccccccfccccccfeeeeeedd
 ddeeeeeefcccccfffffffffffffffffffffccccccfeeeeeedd
 ddeeeeeefchhhhhiiiiiiiiiihhhhhhhhhiiiiiicfeeeeeedd
 ddeeeeeeffffffffffffffffffffffffffffffffffeeeeeedd
-ddeeeeeeeeeeeeeeeeeejjeeeeeeeeeeeeeeeeeeeeeeeeeedd
-ddeeeeeeeeeeeeeeeeeekkeeeeeeeeeeeeeeeeeeeeeeeeeedd
+ddeeeeeeeeeeeejjeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeedd
+ddeeeeeeeeeeeekkeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeedd
 dddddddddddddddddddddddddddddddddddddddddddddddddd
 --- legend ---
 a = fg:panel bg:panel

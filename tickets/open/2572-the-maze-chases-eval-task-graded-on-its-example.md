@@ -64,11 +64,10 @@ None.
 - A Playdate target for the task: the maze chase example doesn't list
   one (2776).
 
-**Either order with 3463:** if 3463 is done, write the task's checks as
-3463 wrote snake's: the prompt fixes a pellet's cell and the player's
-speed from the start, so a `Scene` check eats it and reads the score,
-and add a `--template-only` step for `maze-chase` to the `eval` job; if
-not, nothing to do (3463 adds those checks and the step).
+**From 3463 (done):** write the task's checks as 3463 wrote snake's:
+the prompt fixes a pellet's cell and the player's speed from the start,
+so a `Scene` check eats it and reads the score, and add a
+`--template-only` step for `maze-chase` to the `eval` job, as snake's is.
 
 ## Implementation steps
 
