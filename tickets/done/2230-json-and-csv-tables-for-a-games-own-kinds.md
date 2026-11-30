@@ -1,6 +1,6 @@
 ---
 id: "2230"
-title: "JSON and CSV tables: Json<T> and Csv<T, R> as formats of a game's own data kinds, beside Ron<T>, behind features"
+title: "JSON tables: Json<T> as a format of a game's own data kinds, beside Ron<T>, behind a feature"
 type: feature
 milestone: After MVP
 model: sonnet-5 / gpt-6.1-terra
@@ -11,7 +11,7 @@ nick_input: none
 completed: 2026-11-30
 ---
 
-# 2230 — JSON and CSV tables for a game's own kinds
+# 2230 — JSON tables for a game's own kinds
 
 ## Context
 
@@ -232,30 +232,34 @@ After MVP, and this PR ships `Json<T>`.
 - [x] An ADR extends ADR-0019 §7 to JSON and CSV tables of a game's own
       kinds, and `docs/adr/README.md` lists it.
 - [x] One table kind reads the same value, written out in the test,
-      from fixtures in RON and JSON. ~~And CSV~~ (not done: split to 3803)
+      from fixtures in RON and JSON.
+- [ ] ~~The same from a CSV fixture.~~ (not done: moved to 3803)
 - [x] With `items.ron` and `items.json` both present, `Formats::find`
       gives one error that names both files.
 - [x] A JSON error names the file, the line and the column, and its
       message holds no second "at line".
-- [x] ~~A CSV file with two bad rows gives two errors, each with its line
-      and the column's header.~~ (not done: split to 3803)
-- [x] ~~A short row, a repeated header and a nested field each give their
-      own error with a line.~~ (not done: split to 3803)
-- [x] ~~A CSV file saved by a spreadsheet (a byte-order mark, CRLF line
-      ends) reads.~~ (not done: split to 3803)
+- [ ] ~~A CSV file with two bad rows gives two errors, each with its line
+      and the column's header.~~ (not done: moved to 3803)
+- [ ] ~~A short row, a repeated header and a nested field each give their
+      own error with a line.~~ (not done: moved to 3803)
+- [ ] ~~A CSV file saved by a spreadsheet (a byte-order mark, CRLF line
+      ends) reads.~~ (not done: moved to 3803)
 - [x] `Json<T>`'s `Encode` round trip holds (property test).
-- [x] Random bytes, and text shaped like each format, never panic
-      either format (property test). (JSON here; CSV in 3803.)
-- [x] A table baked from JSON (CSV: 3803) equals its source:
-      `Bake::check` returns no error.
+- [x] Random bytes, and text shaped like JSON, never panic the JSON
+      format (property test).
+- [ ] ~~The same for the CSV format.~~ (not done: moved to 3803)
+- [x] A table baked from JSON equals its source: `Bake::check`
+      returns no error.
+- [ ] ~~A table baked from CSV equals its source.~~ (not done: moved to 3803)
 - [x] `Formats::standard()` registers neither format (a test).
 - [x] `shuyi-assets` builds for `thumbv7em-none-eabihf` with
       `--no-default-features --features json`, and without default
       features. CI's `no-std` job and the `run-gates` skill run the
       first.
-- [x] `docs/formats.md` has a row for each format and the section
-      "Tables in JSON and CSV". (JSON's row and "Tables in JSON"; 3803
-      adds CSV's.)
+- [x] `docs/formats.md` has a row for the JSON format and the section
+      "Tables in JSON".
+- [ ] ~~Its row for CSV, and the section named "Tables in JSON and
+      CSV".~~ (not done: moved to 3803)
 - [x] `cargo deny check` and `cargo deny --all-features check licenses`
       pass.
 - [x] All gates in the `run-gates` skill pass.

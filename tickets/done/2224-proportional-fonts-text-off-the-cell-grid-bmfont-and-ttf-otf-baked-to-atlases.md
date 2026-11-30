@@ -432,15 +432,15 @@ clauses with 2350 and 2301. The completion notes say so.
       form that `ProportionalFontRon` reads back equal (test).
 - [x] The pack's pinned binary forms include `ProportionalFont`, and
       `pack::VERSION` is the next number.
-- [x] ~~`text-font` on the fixture TTF writes a PNG and a RON byte-equal
+- [ ] ~~`text-font` on the fixture TTF writes a PNG and a RON byte-equal
       to the committed references. CI runs the tests on Windows, Linux
       and macOS, so the output is the same on all three.~~ (not done: moved to 3804)
-- [x] ~~Each fixture glyph's opaque pixels are exactly the squares it was
+- [ ] ~~Each fixture glyph's opaque pixels are exactly the squares it was
       drawn with (a test of a look, reading pixels).~~ (not done: moved to 3804)
-- [x] ~~`read_any` on the fixture TTF at `--px 8` gives 11 by 8 cells;
+- [ ] ~~`read_any` on the fixture TTF at `--px 8` gives 11 by 8 cells;
       with `--cell 8x8` it cuts `W` and lists it; a TTF without `--px`
       is refused (tests).~~ (not done: moved to 3804)
-- [x] ~~`font-atlas <fixture.ttf> <out-dir> --px 8 --cell 8x8` writes an
+- [ ] ~~`font-atlas <fixture.ttf> <out-dir> --px 8 --cell 8x8` writes an
       atlas that `FontAtlasDef::from_source` accepts, and its summary
       names `W` as cut (test).~~ (not done: moved to 3804)
 - [x] `read_font` keeps its signature, and every BDF test and output is
