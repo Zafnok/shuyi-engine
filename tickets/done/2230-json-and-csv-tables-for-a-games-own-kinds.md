@@ -5,10 +5,10 @@ type: feature
 milestone: After MVP
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
-status: todo
+status: done
 blocked_by: []
 nick_input: none
-completed:
+completed: 2026-11-30
 ---
 
 # 2230 — JSON and CSV tables for a game's own kinds
@@ -28,9 +28,10 @@ What Shuyi has today:
 
 - A game's own table is `shuyi_assets::ron::Ron<T>`
   (`crates/assets/src/ron.rs`), the only format of a game's own kind
-  (ADR-0019 §7; `docs/formats.md` line 93, the "its own" row).
+  (ADR-0019 §7; `docs/formats.md`, the "its own" row of the formats a
+  game registers).
 - `serde_json` is a dependency of `shuyi-cli` only
-  (`crates/cli/Cargo.toml` line 43), for the contract's answers. It is in
+  (`crates/cli/Cargo.toml`), for the contract's answers. It is in
   `Cargo.lock` at 1.0.154, with `itoa`, `memchr`, `serde_core` and
   `zmij`. No crate reads CSV.
 - 1123 (Aseprite and TexturePacker) and 1124 (Tiled and LDtk), both
@@ -138,7 +139,7 @@ None.
 - **`shuyi import`** reads these files with no change, once the game
   registers the formats and the kind
   (`Importers::new(formats).kind::<K>(summary)` in its
-  `GameTools::importers`, `crates/cli/src/game.rs` line 131).
+  `GameTools::importers`, `crates/cli/src/game.rs`).
 - **The pack:** a table read from JSON or CSV bakes like any kind
   (2204, `docs/formats.md`, *The pack*). In `tables.rs`, a test bakes
   `Items` from `items.json` and from `items.csv` (`Bake::new(stamp)
@@ -149,8 +150,9 @@ None.
   floats. The format reads what `T` says; the ADR repeats that a game's
   rules use integers (ADR-0002).
 - **The `no_std` build:** CI's `no-std` job
-  (`.github/workflows/ci.yml` line 175) and the `run-gates` skill
-  (`.claude/skills/run-gates/SKILL.md` line 64) also build
+  (`.github/workflows/ci.yml`, with its copy in `crates/xtask/src/gates.rs`)
+  and the `run-gates` skill (`.claude/skills/run-gates/SKILL.md`,
+  *no-std*) also build
   `shuyi-assets` with `--no-default-features --features json` for
   `thumbv7em-none-eabihf`.
 - **Either order with 2515:** if 2515 is done, `Json<T>` implements
@@ -227,35 +229,36 @@ After MVP, and this PR ships `Json<T>`.
 
 ## Acceptance criteria
 
-- [ ] An ADR extends ADR-0019 §7 to JSON and CSV tables of a game's own
+- [x] An ADR extends ADR-0019 §7 to JSON and CSV tables of a game's own
       kinds, and `docs/adr/README.md` lists it.
-- [ ] One table kind reads the same value, written out in the test,
-      from fixtures in RON, JSON and CSV.
-- [ ] With `items.ron` and `items.json` both present, `Formats::find`
+- [x] One table kind reads the same value, written out in the test,
+      from fixtures in RON and JSON. ~~And CSV~~ (not done: split to 3803)
+- [x] With `items.ron` and `items.json` both present, `Formats::find`
       gives one error that names both files.
-- [ ] A JSON error names the file, the line and the column, and its
+- [x] A JSON error names the file, the line and the column, and its
       message holds no second "at line".
-- [ ] A CSV file with two bad rows gives two errors, each with its line
-      and the column's header.
-- [ ] A short row, a repeated header and a nested field each give their
-      own error with a line.
-- [ ] A CSV file saved by a spreadsheet (a byte-order mark, CRLF line
-      ends) reads.
-- [ ] `Json<T>`'s `Encode` round trip holds (property test).
-- [ ] Random bytes, and text shaped like each format, never panic
-      either format (property test).
-- [ ] A table baked from JSON and from CSV equals its source:
+- [x] ~~A CSV file with two bad rows gives two errors, each with its line
+      and the column's header.~~ (not done: split to 3803)
+- [x] ~~A short row, a repeated header and a nested field each give their
+      own error with a line.~~ (not done: split to 3803)
+- [x] ~~A CSV file saved by a spreadsheet (a byte-order mark, CRLF line
+      ends) reads.~~ (not done: split to 3803)
+- [x] `Json<T>`'s `Encode` round trip holds (property test).
+- [x] Random bytes, and text shaped like each format, never panic
+      either format (property test). (JSON here; CSV in 3803.)
+- [x] A table baked from JSON (CSV: 3803) equals its source:
       `Bake::check` returns no error.
-- [ ] `Formats::standard()` registers neither format (a test).
-- [ ] `shuyi-assets` builds for `thumbv7em-none-eabihf` with
+- [x] `Formats::standard()` registers neither format (a test).
+- [x] `shuyi-assets` builds for `thumbv7em-none-eabihf` with
       `--no-default-features --features json`, and without default
       features. CI's `no-std` job and the `run-gates` skill run the
       first.
-- [ ] `docs/formats.md` has a row for each format and the section
-      "Tables in JSON and CSV".
-- [ ] `cargo deny check` and `cargo deny --all-features check licenses`
+- [x] `docs/formats.md` has a row for each format and the section
+      "Tables in JSON and CSV". (JSON's row and "Tables in JSON"; 3803
+      adds CSV's.)
+- [x] `cargo deny check` and `cargo deny --all-features check licenses`
       pass.
-- [ ] All gates in the `run-gates` skill pass.
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -272,4 +275,73 @@ After MVP, and this PR ships `Json<T>`.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket.)*
+`json::Json<T>` ships: a game's own table read from a JSON file, behind
+the `json` feature (off by default, no `std`), and written back
+(`Encode`). ADR-0176 extends ADR-0019 §7 for JSON and CSV. `Csv<T, R>`
+was written and tested too, then split off to 3803 as the ticket's own
+**Size** line says (below).
+
+- `crates/assets/src/json.rs`: the format, 16 unit tests and two property
+  tests (the encode round trip; random bytes, JSON-shaped text and the
+  fixture with a character added never panic). An error is at
+  serde_json's line and column with its " at line N column M" cut off; a
+  column of 0 is none and a line of 0 no place. Nesting past 128 is an
+  error (`recursion limit exceeded`), tested at 10,000 levels.
+- `crates/assets/tests/it/tables.rs`: one kind read the same from RON and
+  JSON; `Formats::find` with `both.ron` and `both.json` names both; the
+  bake from JSON checks equal (`Bake::check` gives none). A unit test in
+  `json.rs` checks no standard format has the id `json`, `csv` or `tsv`.
+- The fuzz registry has `Json<Table>` (`GAMES` too), the `fuzz`
+  feature lists `json`, and the golden table has `table: json`, equal to
+  `table: ron`'s hash (the same value), added by hand and checked by the
+  test rather than blessed.
+- `serde_json` with `alloc` alone (in `Cargo.lock` already; the fuzz
+  crate's lock gains it and `memchr`). `tools/layers.ron` lists it for
+  `shuyi-assets`, `API_CRATES` and the API test's `CONFIGURATIONS` list
+  `json`, and `tools/exhaustive.ron` lists `json::Json` as `private`.
+- The `no-std` build line `--features json` is in CI's job, the gate
+  table in `crates/xtask/src/gates.rs` and the `run-gates` skill; run
+  locally, it builds, and so does the build without default features.
+- Docs: `docs/formats.md`'s row and a section *Tables in JSON*; one
+  paragraph in the book's assets chapter; 2515's clause rewritten.
+
+**Deviations:**
+
+- **Split:** with CSV the PR was 1,903 counted lines (`pr-size`); the
+  ticket's **Size** line sends `Csv<T, R>` to a follow-up past about 600,
+  so it is 3803. The whole work, CSV included and passing, is kept as
+  commit `4fffd497` on the local branch `t3803-csv-tables`, which 3803
+  names. This PR is 815 counted lines. The CSV acceptance boxes below are
+  3803's.
+- **CSV's nested fields:** the ticket asked to map the `csv` crate's
+  `DeserializeErrorKind` for a nested field. There is none: its
+  deserializer reads a nested struct or list as the rest of the row. The
+  CSV code on the branch deserializes each row through a small row and
+  cell deserializer of its own, which refuses nesting and names each
+  column; ADR-0176 §4 records it.
+- **CSV's lines after CRLF:** the crate's `Position::line` is one short
+  after a CRLF line end; the branch counts lines from the byte offset, and
+  tests it after a mark, CRLF and a blank line. Worked around here, no
+  upstream report (`AGENTS.md` rule 12).
+- **2515 is not done**, so the schema clause is 2515's: its text now says
+  `Json<T>` is there, and holds an either-order clause with 3803 for CSV.
+- **The ticket's line numbers** were stale (40 days old): it now names
+  the places (`ci.yml`'s `no-std` job is near line 1190, not 175).
+- **The JSON property test** also edits the fixture (a character added),
+  as `builtin_tests.rs`'s fuzz-style tests do.
+
+Follow-ups: 3803
+
+Game: nothing to adopt, the feature is off by default and the game keeps
+its RON tables (`gh search code --repo Zafnok/visions-of-shuyi
+'shuyi_assets::json'` finds nothing).
+
+No break: two new items behind a new feature, off by default.
+
+Book: the assets chapter (`site/content/learn/book/assets-and-formats.md`)
+gains a paragraph on `Json::<Plan>::new()`.
+
+Skills: none, no skill of the pack registers a game's table format; the
+book and `docs/formats.md` carry it.
+
+Formats: `docs/formats.md`, its row and *Tables in JSON*.

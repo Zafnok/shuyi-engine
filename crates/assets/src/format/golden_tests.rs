@@ -232,6 +232,14 @@ fn check_rows() -> Rows {
     let info = pack.bytes("lang/xx/lang.ron").unwrap_or_default();
     rows.format(&lang_pack(), "lang/xx/lang.ron", &info, Some(pack));
     rows.format(&Ron::<Table>::new(), "t.ron", TABLE.as_bytes(), None);
+    // A game's own table in JSON (ticket 2230): the RON row's value.
+    #[cfg(feature = "json")]
+    rows.format(
+        &crate::json::Json::<Table>::new(),
+        "t.json",
+        br#"{"rows": [1, 2]}"#,
+        None,
+    );
     // The fixed bundle's fingerprint (ticket 2111), which a game's stamps
     // carry.
     let fingerprint = crate::bundle::fixed_fingerprint_bundle().fingerprint();

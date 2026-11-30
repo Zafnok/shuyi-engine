@@ -58,7 +58,7 @@ makes each contract operation an MCP tool. 1134 wrote the skills
 2907 (done) decided one description of a game's types for scripts,
 scenes, schemas and agents: serde, with `schemars` for shapes
 (ADR-0084).
-2230 adds JSON and CSV tables; 2516 adds typed references between
+2230 (done) added JSON tables, 3803 adds CSV ones; 2516 adds typed references between
 assets. 2116 and 2020 walk the format registry too, and 2509 gives the
 contract's errors codes.
 
@@ -238,12 +238,14 @@ None.
   `schemars` behind `shuyi-assets`' `schema` feature"). Put this ADR's
   number in it, and check the line agrees with this ADR and ADR-0084
   (2907's).
-- **Either order with 2230:** if 2230 is done, `Json<T>` implements
-  `TextSchema` for `T: JsonSchema` (exact for a JSON file), and
-  `Csv<T, R>` for `R: JsonSchema` (the schema of one row; the
-  description says the file is a header row then one row per line),
-  each when both the `schema` feature and its own are on. If not, 2230
-  does it.
+- **From 2230 (done):** `json::Json<T>` (`crates/assets/src/json.rs`,
+  behind the `json` feature, ADR-0176) is there, without a schema.
+  `Json<T>` implements `TextSchema` for `T: JsonSchema` (exact for a
+  JSON file), when both the `schema` feature and `json` are on.
+- **Either order with 3803:** if 3803 is done, `csv::Csv<T, R>`
+  implements `TextSchema` for `R: JsonSchema` (the schema of one row; the
+  description says the file is a header row then one row per line), when
+  both the `schema` feature and `csv` are on. If not, 3803 does it.
 - **Either order with 2516:** if 2516 is done, `Ref<K>` implements
   `JsonSchema` behind the `schema` feature: a string whose description
   names kind `K`. If not, the ADR notes `Ref<K>` for 2516, which adds it.
@@ -295,7 +297,7 @@ to a follow-up ticket (`write-ticket`), After MVP, and the PR says so.
    `crates/assets/src/ron.rs`, `crates/cli/src/contract/import.rs`,
    `contract.rs` and `contract/cli.rs`, and the standard RON formats'
    parsers named above. Read ADR-0084 (2907's), and check which
-   of 2230 and 2516 are done.
+   of 2516 and 3803 are done (2230 is).
 2. Write the ADR.
 3. Add `Formats::kinds()` with its tests. Move 2116's guard onto it,
    beside 2020's `walk` and `kind_ids()`.
@@ -309,7 +311,7 @@ to a follow-up ticket (`write-ticket`), After MVP, and the PR says so.
    for an unknown kind, the schemas and the version line.
 7. Describe Hello, Grid's `English`; update `docs/formats.md`,
    `docs/contract.md`, the usage text and 2507's line.
-8. Do the either-order parts whose tickets are done (2230, 2516, 3418), and
+8. Do 2230's schema, and the either-order parts whose tickets are done (2516, 3803, 3418), and
    add the `shuyi kinds` line to the three skills (from 1134).
 9. Run the gates.
 

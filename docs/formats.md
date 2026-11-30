@@ -281,6 +281,7 @@ The ones a game registers with its own types or rules:
 | language pack | `lang::LangPack` | `lang::LangPackRon` | `lang-pack` | `ron` | its limits, tokens, variants, data-text rules and data text |
 | english | `lang::English`: the screen text by key, as one file (`en.ron`) holds it | `ron::Ron<English>` | `ron` | `ron` | nothing |
 | its own | any type serde reads | `ron::Ron<T>` | `ron`, or its own | `ron`, or its own | the type |
+| its own | any type serde reads, from JSON (behind the `json` feature, [below](#tables-in-json)) | `json::Json<T>` (and `Encode`) | `json`, or its own | `json`, or its own | the type |
 
 A format of `shuyi-ui`, not of `Formats::standard()` (its kind needs the
 storage's keys): `shuyi import` reads it with the standard ones.
@@ -618,6 +619,72 @@ What each one reads:
   their parsers read (`dialogue::parse_dlg`, `grid_map::parse`,
   `KeymapDef::from_source`, `cinematic::parse`, each module's
   `from_source`), with the file named as the bundle shows it.
+
+### Tables in JSON
+
+A game's own table may be read from RON (`ron::Ron<T>`) or JSON
+(`json::Json<T>`, the `json` feature), ticket 2230 and
+[ADR-0176](adr/0176-a-games-own-tables-in-json-and-csv.md). The feature
+is off by default and needs no `std`. It is for a game's own kinds only:
+the engine's kinds keep RON as their text, and `Formats::standard()`
+doesn't register it. CSV, for a table kept in a spreadsheet, is
+ticket 3803.
+
+One kind, read both ways:
+
+```rust
+#[derive(Debug, PartialEq, Serialize, Deserialize)]
+enum Slot { Hand, Head }
+
+#[derive(Debug, PartialEq, Serialize, Deserialize)]
+struct Item { name: String, price: u32, rare: bool, slot: Slot, note: Option<String> }
+
+#[derive(Debug, PartialEq, Serialize, Deserialize)]
+#[serde(transparent)] // a plain list in RON and JSON
+struct Items(Vec<Item>);
+
+impl AssetKind for Items { const NAME: &str = "items"; }
+
+formats.register(Ron::<Items>::new())?;
+formats.register(Json::<Items>::new())?;
+let items: Items = formats.load(&bundle, "data/items")?;
+```
+
+`data/items.ron`:
+
+```ron
+[
+    (name: "sword", price: 30, rare: false, slot: Hand, note: None),
+    (name: "crown", price: 500, rare: true, slot: Head, note: Some("the king's")),
+]
+```
+
+`data/items.json`:
+
+```json
+[
+  {"name": "sword", "price": 30, "rare": false, "slot": "Hand", "note": null},
+  {"name": "crown", "price": 500, "rare": true, "slot": "Head", "note": "the king's"}
+]
+```
+
+Each format claims its own extension, so both register for one kind
+without a clash. A bundle should hold one of them per table: an id two
+files could be (`data/items` beside `items.ron` and `items.json`) is an
+error naming both.
+
+`Json<T>` reads any type serde reads, up to 4 MiB; `Json::named(id,
+extensions)` gives it a game's own id and extensions. An error is at
+serde_json's line and column, its message without serde_json's own "at
+line" (`data/items.json:2:12: expected value`). Nesting deeper than 128
+is an error, never a stack overflow. Its `Encode` writes pretty JSON (two
+spaces) with a newline at the end, which reads back to the same value; a
+value JSON can't write (a map whose keys aren't strings) gives no bytes.
+
+The format reads what the type says: a game's rules use integers
+(ADR-0002 §2), so its tables do too. A table read from JSON bakes into
+the pack like any kind ([*The pack*](#the-pack)), and `shuyi import`
+reads it once the game registers the format and the kind.
 
 ### Formats behind a feature
 
