@@ -753,7 +753,7 @@ of 1.0) is converted to sRGB in floats as it renders, so it is not.
 A JPEG transcoded losslessly to JPEG XL (`cjxl` from a `.jpg`) is not:
 its frame is VarDCT and decodes through the same float paths.
 
-**Lossless where pixels must be exact** (ADR-0176). A picture whose
+**Lossless where pixels must be exact** (ADR-0180). A picture whose
 pixels a game's rules read (a map painted as a picture, a mask, a
 collision shape), or that a capture or a golden test compares across
 machines, is a modular lossless JPEG XL, a PNG or a QOI, never a

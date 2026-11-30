@@ -261,12 +261,12 @@ None.
 - [x] Two runs of `cargo test -p shuyi-assets --lib builtin_tests`
       draw the same cases (checked by hand once: a test that panics on a
       case it draws fails on the same case twice; then removed).
-- [x] ~~On Windows, `assert_lf` fails `PlayerKeys::to_ron` without its
+- [ ] ~~On Windows, `assert_lf` fails `PlayerKeys::to_ron` without its
       `.new_line("\n")` (checked once by hand, or seen on the
       `windows-latest` test job before the fix), and passes with it.~~
       (not done: 3575 pinned every RON writer to LF and clippy refuses
       the others; see the notes)
-- [x] ~~Each of the eleven writers has a test through `assert_lf`.~~
+- [ ] ~~Each of the eleven writers has a test through `assert_lf`.~~
       (not done: 3575's guard covers the class at compile time; see the
       notes)
 - [x] A ledger written with CRLF still checks (if its signature covers
@@ -320,7 +320,7 @@ None.
   VarDCT, so not exact, and the source must be sRGB, since the decoder asks for sRGB: from review) is
   in `docs/formats.md`'s *The same pixels everywhere* and in
   `shuyi-import-art`'s picture row (which now names the feature-gated
-  formats), and is ADR-0176, which refines ADR-0007 §5 (ADR-0007's
+  formats), and is ADR-0180, which refines ADR-0007 §5 (ADR-0007's
   status line and its index row say so).
 - **(c) Deviation: done by 3575 before this ticket ran.** 3575 (merged
   after this ticket was written) put every RON writer of the workspace,

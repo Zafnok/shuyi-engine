@@ -1,4 +1,4 @@
-# ADR-0176: Lossless where pixels must be exact
+# ADR-0180: Lossless where pixels must be exact
 
 - **Status:** Accepted
 - **Date:** 2026-11-29
