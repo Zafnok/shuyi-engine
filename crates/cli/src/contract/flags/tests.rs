@@ -275,3 +275,155 @@ fn a_section_and_its_flags_are_read_up_to_the_next_heading() {
     assert!(section_of(contract, Op::Check).unwrap().contains("--baked"));
     assert_eq!(section_of(contract, Op::Lint), None);
 }
+
+/// The flags a usage's synopsis (its text up to the first blank line)
+/// shows with a value: each followed by a word in capitals (`--name NAME`,
+/// `--set QUESTION=ANSWER`) or by choices (`--visibility public|private`).
+fn shown_with_a_value(usage: &str) -> BTreeSet<String> {
+    let synopsis = usage.split("\n\n").next().unwrap_or_default();
+    let words: Vec<&str> = synopsis
+        .split(|c: char| c.is_whitespace() || c == '[' || c == ']')
+        .filter(|word| !word.is_empty())
+        .collect();
+    words
+        .windows(2)
+        .filter(|pair| {
+            let value = pair[1];
+            value.starts_with(|c: char| c.is_ascii_uppercase())
+                || (value.contains('|') && value != "|")
+        })
+        .flat_map(|pair| flags_in(pair[0]))
+        .collect()
+}
+
+#[test]
+fn a_usage_s_flags_with_a_value_are_read_from_its_synopsis() {
+    let usage = "usage: x <d> [--a NAME] [--b | --b2] [--c-d one|two] [--e KINDS | --e none]\n\
+                 \x20  [--f-g PATH]...\n\n--h VALUE in the prose";
+    assert_eq!(
+        shown_with_a_value(usage).into_iter().collect::<Vec<_>>(),
+        ["--a", "--c-d", "--e", "--f-g"]
+    );
+}
+
+/// Ticket 3462: `new`'s wizard (`new::questions::parse`) passes a value
+/// flag's value on unread only if `TAKES_A_VALUE` lists it, reads its own
+/// flags (`FLAGS`) with their values, and a concern's flag takes one. Every
+/// flag `new`'s usage shows with a value is one of them, every one of them
+/// is shown with a value, and each of `FLAGS` without one is shown with
+/// none: else `new --name --github` reads `--github` as a name.
+#[test]
+fn new_s_value_flags_are_the_ones_its_wizard_reads_a_value_for() {
+    use super::new::questions::{FLAGS, TAKES_A_VALUE};
+    let usage = usage(Op::New);
+    let shown = shown_with_a_value(&usage);
+    let mut wrong = Vec::new();
+    for flag in &shown {
+        let reads = TAKES_A_VALUE.contains(&flag.as_str())
+            || FLAGS.contains(&(flag.as_str(), true))
+            || new::wizard::concern_flag(flag).is_some();
+        if !reads {
+            wrong.push(format!(
+                "`new {flag}` is shown with a value, but the wizard doesn't read one: add it \
+                 to `TAKES_A_VALUE` (or to `FLAGS` with `true`) in contract/new/questions.rs"
+            ));
+        }
+    }
+    for flag in TAKES_A_VALUE.iter().chain(
+        FLAGS
+            .iter()
+            .filter(|(_, takes)| *takes)
+            .map(|(flag, _)| flag),
+    ) {
+        if !shown.contains(*flag) {
+            wrong.push(format!(
+                "`new {flag}` takes a value, but `new`'s usage doesn't show one"
+            ));
+        }
+    }
+    for (flag, _) in FLAGS.iter().filter(|(_, takes)| !takes) {
+        if shown.contains(*flag) {
+            wrong.push(format!(
+                "`new {flag}` is shown with a value, but `FLAGS` says it takes none"
+            ));
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// Ticket 3462: each flag the wizard reads itself (`FLAGS`) is one `new`'s
+/// usage names, is placed by 3429's tables (`CLI_ONLY` or `RENAMED`), and
+/// answers something when given: a flag the wizard matches is one of
+/// `FLAGS`, since it matches through them.
+#[test]
+fn every_flag_the_wizard_reads_is_in_new_s_usage_and_placed() {
+    use super::new::questions::{FLAGS, Flags, parse};
+    let named = flags_in(&usage(Op::New));
+    let mut wrong = Vec::new();
+    for &(flag, takes) in FLAGS {
+        if !named.iter().any(|f| f == flag) {
+            wrong.push(format!(
+                "the wizard reads `{flag}`, which `new`'s usage never names"
+            ));
+        }
+        let renamed = RENAMED
+            .iter()
+            .any(|(op, f, _)| *op == Op::New && *f == flag);
+        if cli_only(Op::New, flag).is_none() && !renamed {
+            wrong.push(format!(
+                "the wizard reads `{flag}`, which neither `CLI_ONLY` nor `RENAMED` places"
+            ));
+        }
+        let values: &[&str] = if takes {
+            &["public", "text", "levels", "someone"]
+        } else {
+            &[]
+        };
+        let answers = |args: &[&str]| {
+            let args: Vec<String> = ["g", flag]
+                .iter()
+                .chain(args)
+                .map(|s| (*s).to_owned())
+                .collect();
+            parse(&args).is_ok_and(|(_, flags)| flags != Flags::default())
+        };
+        let read = if takes {
+            values.iter().any(|value| answers(&[value]))
+        } else {
+            answers(&[])
+        };
+        if !read {
+            wrong.push(format!(
+                "`new {flag}` answers nothing: `Flags::read` doesn't read it"
+            ));
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// Ticket 3462: each GitHub question says the flag that answers it, and
+/// that flag is one the wizard reads (`FLAGS`).
+#[test]
+fn each_github_question_s_flag_is_one_the_wizard_reads() {
+    use super::new::questions::{
+        FLAGS, assets_visibility_question, folders_question, github_question, keep_question,
+        kinds_question, visibility_question,
+    };
+    use crate::repos::Visibility;
+    let questions = [
+        github_question("g", true, false),
+        visibility_question("o/g", Visibility::Public),
+        keep_question("o/g-assets", true),
+        kinds_question(&[]),
+        folders_question(&[]),
+        assets_visibility_question("o/g-assets", Visibility::Private),
+    ];
+    for question in questions {
+        let flag = question.flag.clone().unwrap_or_default();
+        assert!(
+            FLAGS.iter().any(|(f, _)| *f == flag),
+            "the question `{}` is answered by `{flag}`, which the wizard doesn't read",
+            question.id
+        );
+    }
+}

@@ -65,6 +65,21 @@ updates:
         patterns:
           - "*"
 
+  # The real MCP client that checks `shuyi mcp` (ticket 3462): the MCP
+  # Python SDK and what it pulls in, pinned with their hashes in
+  # tools/mcp-check/requirements.txt, which pip-compile makes from
+  # requirements.in. CI only, never shipped.
+  - package-ecosystem: pip
+    directory: "/tools/mcp-check"
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      mcp-check:
+        patterns:
+          - "*"
+
   # The root's workflows and the templates' (which `shuyi new` copies into
   # every game), in one PR a week so the templates move with the root.
   - package-ecosystem: github-actions

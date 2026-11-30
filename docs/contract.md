@@ -1549,6 +1549,13 @@ protocol answer as before: the client waits on the call.
 The session (`start` … `stop`) is the process's on both: one client has
 a server on stdio, so no tool takes a session handle.
 
+A client we didn't write checks the server: CI's `mcp-client` job runs
+the official MCP Python SDK's client (`tools/mcp-check/check.py`,
+pinned by hash) over stdio in Hello, Grid, on 2025-11-25 (`start`,
+`step`, `scene`) and on 2026-07-28 (`roots/list` answered, `start` as a
+task polled to `completed`, then `step`), and fails naming the call
+(ticket 3462).
+
 Every flag of an operation is a field of its input, the tool's too
 (`--any-stamp` is `any_stamp`; `--entrant` is `entrants`, a step such as
 `--keys` is one of `script`'s, a wizard's flag of `new` one of `set`'s),
