@@ -44,7 +44,8 @@ python3 tools/sound-parity/capture.py native --dir target/sound-parity --probe t
 With `--new-probe`, a probe built with `--features sound-probe,in-house-sound` too, it
 records the in-house backend beside quad-snd as `linux-in-house` (ticket 3032), and
 with `--take-device` has the server end that one's stream while it plays
-(`pactl kill-sink-input`), as it ends a stream whose card is gone, for the
+(its `kill-sink-input`, sent through its command-line protocol on a socket of the
+scenario's, as `pactl` has no such command), as it ends a stream whose card is gone, for the
 `device-loss` cell: the backend must see the loss and build its stream again, and the
 time is from the loss to the sound after the gap, on a recording of the sink that ran
 before it (`clock: "recording"`, `lead_ms`). Not a sink taken away: PulseAudio moves a

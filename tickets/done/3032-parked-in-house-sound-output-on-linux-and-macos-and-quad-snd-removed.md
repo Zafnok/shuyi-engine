@@ -207,7 +207,8 @@ lacks (an `RLIMIT_NICE` above zero, `CAP_SYS_NICE`, or a grant from rtkit), and
   the wall clock 1,980 ms). Then a second sink stayed, recorded from before: but
   PulseAudio moved the stream to it itself, so the backend never saw a loss (CI run
   46321554240: `heard_ms` 0, `rebuilds` 0). Now the server ends the probe's stream
-  (`pactl kill-sink-input`), as it ends one whose card is gone, on the one sink,
+  (its `kill-sink-input`, through its command-line protocol, which `pactl` lacks), as
+  it ends one whose card is gone, on the one sink,
   recorded since before the loss; the time is from the loss to the sound after the
   gap. The gate fails a report that doesn't say its clock, whose recording didn't run
   500 ms before the moment it counts from, or whose backend didn't build its stream
@@ -255,7 +256,7 @@ Follow-ups: 3348, 3349, 3350, 3351
 3351 is Linux without `libasound`, 3348 macOS capture, 3349 macOS before 14.2, 3350
 `PULSE_LATENCY_MSEC`. 3084 waits on all four.
 
-Size: 1,466 counted lines, past the 1,000 planned: the CI evidence needed each fix
+Size: 1,492 counted lines, past the 1,000 planned: the CI evidence needed each fix
 above. A split would put macOS's job and `mac-floor.sh` (about 150 lines) apart.
 
 Game: game#1241 turns `in-house-sound` on, and now names `quad-alsa-sys`'s patch

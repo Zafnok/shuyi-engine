@@ -34,6 +34,7 @@ import os
 import platform
 import re
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
@@ -759,7 +760,8 @@ def native(args: argparse.Namespace) -> int:
 
 def write_native_device_loss(player: Native, target: Sink, base: Path) -> None:
     """`write_device_loss` on Linux: the server ends the probe's stream while it plays
-    (`pactl kill-sink-input`), as it does a stream whose card is gone, and the backend
+    (its `kill-sink-input`, through its command-line protocol on a socket of this
+    scenario's: `pactl` has no such command), as it does a stream whose card is gone, and the backend
     must see the loss and build its stream again; the time is from the loss to the
     sound heard again, on a recording of the sink that has run since before it.
 
@@ -777,11 +779,28 @@ def write_native_device_loss(player: Native, target: Sink, base: Path) -> None:
             raise RuntimeError(f"pactl {' '.join(words)}: {ran.stderr.strip()[-300:]}")
         return ran.stdout
 
+    cli = Path(target.env["PULSE_RUNTIME_PATH"]) / "device-loss-cli"
+
+    def server(command: str) -> str:
+        """One command of the server's own command line, and what it said."""
+        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as line:
+            line.settimeout(5)
+            line.connect(str(cli))
+            # The end of what is sent ends the session: the command line's own
+            # `exit` would stop the server.
+            line.sendall(f"{command}\n".encode())
+            line.shutdown(socket.SHUT_WR)
+            said = b""
+            while block := line.recv(4096):
+                said += block
+        return said.decode(errors="replace")
+
     (player.stage / "probe.txt").write_text("scenario device_loss\n", encoding="utf-8", newline="\n")
     report: dict[str, object] = {"clock": "recording"}
     chunks: list[bytes] = []
-    recording = process = None
+    recording = process = cli_module = None
     try:
+        cli_module = pactl("load-module", "module-cli-protocol-unix", f"socket={cli}").strip()
         recording = subprocess.Popen(RECORD, env=target.env, stdout=subprocess.PIPE)
         out = recording.stdout
         assert out is not None
@@ -800,8 +819,11 @@ def write_native_device_loss(player: Native, target: Sink, base: Path) -> None:
         if not inputs:
             raise RuntimeError("no stream of the probe's to end")
         for index in inputs:
-            pactl("kill-sink-input", index)
+            said = server(f"kill-sink-input {index}")
         lost = time.monotonic()
+        left = [line.split("\t")[0] for line in pactl("list", "short", "sink-inputs").splitlines() if line.strip()]
+        if any(index in left for index in inputs):
+            raise RuntimeError(f"the server didn't end the probe's stream: {said.strip()[-300:]}")
         # The frames the sink had rendered by the loss, less the recorder's latency:
         # counting from a little early only makes the time longer.
         taken = len(chunks)
@@ -853,6 +875,9 @@ def write_native_device_loss(player: Native, target: Sink, base: Path) -> None:
             for line in said.splitlines():
                 if line.startswith(PREFIX) and '"output"' in line:
                     report["output"] = json.loads(line[len(PREFIX):])
+        if cli_module:
+            with contextlib.suppress(RuntimeError):
+                pactl("unload-module", cli_module)
     (base / "device-loss.json").write_text(json.dumps(report) + "\n", encoding="utf-8", newline="\n")
 
 
