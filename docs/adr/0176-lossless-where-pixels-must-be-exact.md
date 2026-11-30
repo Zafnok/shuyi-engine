@@ -23,8 +23,8 @@ That proves the decoder on that fixture on those machines. A float path
 that rounds differently on a CPU the fixture never ran on, or on other
 pixels of another picture, can still put one channel one apart. Adding
 lossy fixtures proves no more than one does. The JPEG, WebP and QOI
-decoders work in integers, and a modular lossless JPEG XL is exact
-everywhere. A JPEG transcoded losslessly to JPEG XL is not: its frame is
+decoders work in integers, and a modular lossless JPEG XL of an sRGB
+source is exact everywhere. A JPEG transcoded losslessly to JPEG XL is not: its frame is
 VarDCT, and decodes through the same float kernels as a lossy one.
 
 ## Decision
