@@ -88,7 +88,11 @@ None.
   there, the game removes it, writes its record so far to
   `<folder>/session.ron` (through a temporary file renamed over it, so a
   reader never sees half), and quits as a closed window does (the
-  record's quit save included).
+  record's quit save included). A record that is `truncated` (it stopped
+  at `MAX_SESSION_FRAMES` or at an `App::frame_after`) would resume at the
+  frame it stopped on, not the current one: then the game writes
+  `<folder>/truncated` holding the record's last frame, in place of the
+  record, and plays on.
 - **The watcher** (`shuyi-cli`, `crates/cli/src/watch.rs`): `run
   --watch-code` (it implies `--watch`'s folder layers):
   1. it builds the game's window program (`cargo build -p <package> --bin
@@ -104,11 +108,15 @@ None.
      edit reloads as `--watch` does), scanned once a second;
   3. on a change it builds. A failed build prints cargo's errors, and the
      game plays on; the next change builds again;
-  4. after a good build, it writes `ask` in the hand-over folder and waits
-     up to 5 s for `session.ron`. It then starts the new program with
-     `SHUYI_RESUME` naming it, moved aside the same way. A game that
-     doesn't answer is stopped, and the new program starts from its
-     start, with a line saying the record was lost;
+  4. after a good build, it removes any `session.ron` and `truncated`
+     left in the hand-over folder by an earlier reload, writes `ask`, and
+     waits up to 5 s for one of the two. On `session.ron` it starts the
+     new program with `SHUYI_RESUME` naming it, moved aside the same way.
+     On `truncated` it leaves the old game running and prints that the
+     record stopped at frame N, so the new build starts from its start
+     when the player closes the game. A game that answers neither is
+     stopped, and the new program starts from its start, with a line
+     saying the record was lost;
   5. it prints what it did, one line a step: the change, the build's time,
      the hand-over, and the game's own resume line;
   6. it runs until the game is closed by the player (not by a hand-over).
@@ -187,7 +195,10 @@ None.
       a record, prints its error and starts the game from its start.
 - [ ] A hand-over test (a fake platform): `ask` in the folder makes the
       game write a record that `SessionRecord::from_ron` reads, equal to
-      `App::session()`, and quit.
+      `App::session()`, and quit. With a truncated record it writes
+      `truncated` with the record's last frame, and plays on.
+- [ ] Two reloads in a row: the second resumes from the second hand-over's
+      record, never from the `session.ron` the first one left.
 - [ ] `run --watch-code`'s plan and its fingerprint are unit-tested: a
       `.rs` change is a change; a file in `target/`, `.git/` or the files'
       folder is not.

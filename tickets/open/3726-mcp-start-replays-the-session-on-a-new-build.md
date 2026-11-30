@@ -52,17 +52,27 @@ None.
   1. the server asks the running host for what it played: the session's
      start (its options or its record, `Live::start` and
      `Live::session`) and the steps of the branch the session is on, with
-     each step's end frame and the `shuyi_core::state_hash` of the
-     scene's data after it (a new answer of the host; the host keeps the
-     hash beside each step it keeps for 2357);
-  2. it stops that host, builds the game's tool program again and starts
-     it with the same start, as `start` does;
+     each step's frames and the hash of every frame it played (`App`'s
+     frame hash, `App::hash_frames`, which 2518's records use; a new
+     answer of the host, which keeps them beside each step it keeps for
+     2357). A step can change the scene and change it back, so its end
+     alone would hide a difference. The server keeps what it got until
+     a replay succeeds;
+  2. it builds the game's tool program again *before* it stops that host
+     (the running host is moved aside, ADR-0115, so cargo can relink). A
+     build that fails answers as `start`'s failed build does, and the old
+     session runs on, untouched. A good build: it stops the old host and
+     starts the new one with the same start, as `start` does. A new host
+     that fails to start answers its error, and the server still holds
+     the start and the steps, so a later `start` with `replay: true`
+     replays them on the next good build;
   3. it plays the same steps in order on the new build, all of them, and
-     compares each step's hash with the old one's;
+     compares every frame's hash with the old one's;
   4. it answers as `start` does after those steps, plus `replayed`: the
-     `steps` and `frames` played, and `first_difference`, the first step
-     whose hash differs (its index, its end frame, both hashes), or
-     `null`. A difference never fails the answer (ADR-0177 §2).
+     `steps` and `frames` played, and `first_difference`, the first frame
+     whose hash differs (the step it is in, its frame number, both
+     hashes), or `null`. A difference never fails the answer
+     (ADR-0177 §2).
 - With `replay: true` and no session running, `start` starts as without
   it, with a limit saying there was nothing to replay. `replay` with
   `link` (a session over the live link) is refused with `SH0001`, as
@@ -107,6 +117,13 @@ schemas 150).
       second build plays the three steps and answers `replayed` with the
       first step that differs; on the same build it answers
       `first_difference: null` and the scene the third step answered.
+- [ ] A step whose scene changes on one frame and changes back on the
+      next, on a build that doesn't change it: `first_difference` names
+      that frame and its step, though the step's end is the same.
+- [ ] A rebuild that fails to compile leaves the old session running and
+      answering; one whose new host fails to start answers its error; in
+      both, a later `start` with `replay: true` on a fixed build replays
+      the captured steps.
 - [ ] `replay: true` with no session running starts as without it, with
       the limit.
 - [ ] `replay: true` over the link is `SH0001`.

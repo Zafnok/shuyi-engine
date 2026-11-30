@@ -99,6 +99,14 @@ The replay grows with the session. 2357 measures the replay of a
 10-minute session too, and writes the ticket for keyframes if it is over
 a second: that ticket would shorten this one as much.
 
+A record also has an end: recording stops at `MAX_SESSION_FRAMES`, an
+hour at 60 frames a second, or at the first `App::frame_after`, and the
+record says it is `truncated`. Its replay can't reach a frame after
+that, so a reload after an hour of play can't bring the developer back
+to where they are, only to where the record stopped. 3724 keeps the old
+game running then and says so, as 2357's rewind refuses a target past a
+truncated record. A session under an hour is not affected.
+
 The record's stamp (`Made`) is the engine's version, the game's word for
 its build and a fingerprint of its content. A change to the code alone
 keeps all three, so the record replays with `Stamps::Check`: every
