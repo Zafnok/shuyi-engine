@@ -15,10 +15,10 @@ completed:
 
 ## Context
 
-1. **The game ticket:** game#1432
-   (<https://github.com/Zafnok/visions-of-shuyi/blob/main/tickets/open/1432-the-engines-screens-the-dialogue-box-and-portraits-in-frames.md>),
+1. **The game ticket:** game#1433
+   (<https://github.com/Zafnok/visions-of-shuyi/blob/main/tickets/open/1433-the-engines-screens-the-dialogue-box-and-portraits-in-frames.md>),
    split from game#1381 on 2026-11-29. game#1381 frames every window the
-   game paints itself; game#1432 frames the ones the engine paints, and
+   game paints itself; game#1433 frames the ones the engine paints, and
    waits on this ticket.
 2. **The job in one sentence:** a game draws the options screen, the key
    bindings, the profiles screen, the layout picker, the dialogue text box
@@ -112,7 +112,7 @@ None.
 **API:** additive only (a new enum, a defaulted `GameData` method, a
 `NineSlice` constructor or field under `#[non_exhaustive]`). If the
 review finds a break, each gets a `Breaking:` line in the completion
-notes. The game's PR that moves the pin (game#1432) follows this one.
+notes. The game's PR that moves the pin (game#1433) follows this one.
 
 ## Implementation steps
 
