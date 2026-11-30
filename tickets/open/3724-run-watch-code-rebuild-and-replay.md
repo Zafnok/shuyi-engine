@@ -100,11 +100,19 @@ None.
      its own hand-over folder (below; a copy, not a hard link, so the
      file cargo relinks is never the running one), and runs the copy
      with `SHUYI_WATCH`, `SHUYI_WATCH_PRIVATE` and `SHUYI_HANDOFF` set,
-     and with the library search path `cargo run` would give it (`PATH`
-     on Windows, `LD_LIBRARY_PATH` on Linux, `DYLD_FALLBACK_LIBRARY_PATH`
-     on macOS: the profile's `deps/` folder and the build scripts'
-     `linked_paths`, read from `cargo build --message-format=json`), so a
+     and with the library search path `cargo run` would give it, so a
      game that links a shared library runs from the copy as from cargo.
+     That is `PATH` on Windows, `LD_LIBRARY_PATH` on Linux and
+     `DYLD_FALLBACK_LIBRARY_PATH` on macOS, its inherited value extended,
+     never replaced, with cargo's folders before it: the profile's output
+     folder (`target/debug`), its `deps/`, and the build scripts'
+     `rustc-link-search` folders inside the target folder (cargo drops
+     those outside it), read from `cargo build --message-format=json`'s
+     `linked_paths`. The shared libraries in those target folders
+     (`.dll`, `.so`, `.dylib`) are copied beside the program's copy, and
+     its folder comes first, so the running game never holds a library a
+     rebuild's build script must write again (Windows refuses to
+     overwrite a loaded one).
      It never moves programs into, or sweeps, the shared
      `.shuyi-running/` folder the MCP host uses
      (`crates/cli/src/mcp/aside.rs`), whose `sweep` deletes every file
@@ -211,6 +219,9 @@ None.
       game write a record that `SessionRecord::from_ron` reads, equal to
       `App::session()`, and quit. With a truncated record it writes
       `truncated` with the record's last frame, and plays on.
+- [ ] A test game whose build script writes a shared library to its
+      `OUT_DIR` and links it: it runs from the watcher's copy, and a
+      rebuild that writes the library again succeeds while it runs.
 - [ ] Two reloads in a row: the second resumes from the second hand-over's
       record, never from the `session.ron` the first one left.
 - [ ] Two watchers of one project: each game answers only its own
