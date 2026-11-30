@@ -76,7 +76,7 @@ fn tags_are_read_with_their_parents_and_lines() {
     let tags = tsx::tags(xml).unwrap();
     let names: Vec<_> = tags
         .iter()
-        .map(|t| (t.name.as_str(), t.parent.as_str(), t.line))
+        .map(|t| (t.name.as_str(), &*t.parent, t.line))
         .collect();
     assert_eq!(
         names,
@@ -92,9 +92,13 @@ fn entities_are_written_out_once() {
     assert_eq!(tsx::unescape("&quot;&apos;&#65;&#x42;&#X43;"), "\"'ABC");
     // `&amp;lt;` is the text `&lt;`, and an unknown entity stays.
     assert_eq!(tsx::unescape("&amp;lt; &nbsp; & a"), "&lt; &nbsp; & a");
-    // The longest entity is read; one longer is text.
-    assert_eq!(tsx::unescape("&#x10FFFF;"), "\u{10FFFF}");
-    assert_eq!(tsx::unescape("&#x010FFFF;"), "&#x010FFFF;");
+    // Numbered ones with leading zeroes, as XML allows; past `char`, text.
+    assert_eq!(tsx::unescape("tiles&#x0000002e;png"), "tiles.png");
+    assert_eq!(tsx::unescape("&#000065;&#x10FFFF;"), "A\u{10FFFF}");
+    assert_eq!(
+        tsx::unescape("&#x110000;&#99999999999;"),
+        "&#x110000;&#99999999999;"
+    );
     // A million `&`s with no `;` are read in linear time, not quadratic.
     let many = "&".repeat(1_000_000);
     assert_eq!(tsx::unescape(&many), many);

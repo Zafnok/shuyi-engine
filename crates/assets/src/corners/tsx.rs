@@ -22,6 +22,8 @@
 
 use crate::prelude::*;
 
+use alloc::rc::Rc;
+
 /// What [`parse`] reads of a `.tsx`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct Tsx {
@@ -105,8 +107,9 @@ impl Problem {
 pub(super) struct Tag {
     /// Its name.
     pub name: String,
-    /// The name of the element it is in, empty at the top.
-    pub parent: String,
+    /// The name of the element it is in, empty at the top: shared with
+    /// that element's other children, not copied.
+    pub parent: Rc<str>,
     /// Its attributes, in order, their values unescaped.
     pub attributes: Vec<(String, String)>,
     /// Its line, from 1.
@@ -146,7 +149,7 @@ impl Tag {
 /// single quotes).
 pub(super) fn tags(xml: &str) -> Result<Vec<Tag>, Problem> {
     let mut out = Vec::new();
-    let mut open: Vec<String> = Vec::new();
+    let mut open: Vec<Rc<str>> = Vec::new();
     let (mut line, mut counted) = (1, 0);
     let mut rest = 0;
     while let Some(found) = xml[rest..].find('<') {
@@ -173,9 +176,9 @@ pub(super) fn tags(xml: &str) -> Result<Vec<Tag>, Problem> {
         } else {
             let (tag, end, empty) = start_tag(body, line)?;
             rest = start + end;
-            let parent = open.last().cloned().unwrap_or_default();
+            let parent = open.last().map_or_else(|| Rc::from(""), Rc::clone);
             if !empty {
-                open.push(tag.0.clone());
+                open.push(Rc::from(tag.0.as_str()));
             }
             out.push(Tag {
                 name: tag.0,
@@ -231,17 +234,26 @@ fn start_tag(body: &str, line: usize) -> Result<(Element, usize, bool), Problem>
 
 /// `text` with XML's entities written out: the five named ones and
 /// numbered ones (`&#38;`, `&#x26;`). Any other `&` stays as it is.
+/// A numbered one may have any number of leading zeroes, as XML allows.
 ///
-/// An entity's `;` is looked for only as far as the longest one reaches
-/// ([`LONGEST`]), so text of many `&`s is read in linear time.
+/// An entity's name is letters, digits and `#`, so the look for its `;`
+/// stops at the first other character, the next `&` at the latest: text
+/// of many `&`s is read in linear time.
 pub(super) fn unescape(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let mut rest = text;
     while let Some(at) = rest.find('&') {
         out.push_str(&rest[..at]);
         rest = &rest[at..];
-        let end = rest.char_indices().take(LONGEST).find(|&(_, c)| c == ';');
-        let entity = end.map(|(end, _)| (&rest[1..end], end));
+        let name = &rest[1..];
+        let length = name
+            .find(|c: char| !(c.is_ascii_alphanumeric() || c == '#'))
+            .unwrap_or(name.len());
+        // The `;`'s place in `rest`.
+        let end = 1 + length;
+        let entity = name[length..]
+            .starts_with(';')
+            .then(|| (&name[..length], end));
         let written = entity.and_then(|(name, end)| Some((character(name)?, end)));
         if let Some((c, end)) = written {
             out.push(c);
@@ -254,9 +266,6 @@ pub(super) fn unescape(text: &str) -> String {
     out.push_str(rest);
     out
 }
-
-/// The characters from an entity's `&` to its `;`, at most: `&#x10FFFF;`.
-const LONGEST: usize = 10;
 
 /// The character the entity `name` (between `&` and `;`) stands for.
 fn character(name: &str) -> Option<char> {
@@ -305,7 +314,7 @@ pub(super) fn parse(xml: &str) -> Result<Tsx, Problem> {
     let tile = (side("tilewidth")?, side("tileheight")?);
     let image = tags
         .iter()
-        .find(|t| t.name == "image" && t.parent == "tileset")
+        .find(|t| t.name == "image" && &*t.parent == "tileset")
         .ok_or_else(|| Problem::whole("no <image> of the whole tileset"))?;
     let source = image
         .get("source")
@@ -340,7 +349,7 @@ pub(super) fn parse(xml: &str) -> Result<Tsx, Problem> {
 fn terrains(tags: &[Tag]) -> Result<Set, Problem> {
     let names = tags
         .iter()
-        .filter(|t| t.name == "terrain" && t.parent == "terraintypes")
+        .filter(|t| t.name == "terrain" && &*t.parent == "terraintypes")
         .map(|t| t.get("name").unwrap_or_default().to_owned())
         .collect::<Vec<_>>();
     let mut tiles = Vec::new();
@@ -385,7 +394,7 @@ fn terrains(tags: &[Tag]) -> Result<Set, Problem> {
 fn wang_sets(tags: &[Tag]) -> Result<Vec<Set>, Problem> {
     let mut sets: Vec<Set> = Vec::new();
     for tag in tags {
-        match (tag.name.as_str(), tag.parent.as_str()) {
+        match (tag.name.as_str(), &*tag.parent) {
             ("wangset", _) => {
                 let name = tag.get("name").unwrap_or_default().to_owned();
                 let kind = match tag.get("type") {
