@@ -408,6 +408,14 @@ static int record(void) {
     CATapDescription *description = getenv("MAC_TAP_GLOBAL") != NULL
         ? [[CATapDescription alloc] initStereoGlobalTapButExcludeProcesses:@[]]
         : [[CATapDescription alloc] initExcludingProcesses:@[] andDeviceUID:uid withStream:0];
+    if (getenv("MAC_TAP_PROCESS") != NULL) {
+        pid_t pid = (pid_t)atoi(getenv("MAC_TAP_PROCESS"));
+        AudioObjectPropertyAddress translate = address(kAudioHardwarePropertyTranslatePIDToProcessObject, kAudioObjectPropertyScopeGlobal);
+        AudioObjectID process = kAudioObjectUnknown;
+        UInt32 process_size = sizeof(process);
+        check(AudioObjectGetPropertyData(kAudioObjectSystemObject, &translate, sizeof(pid), &pid, &process_size, &process), "the process object");
+        description = [[CATapDescription alloc] initStereoMixdownOfProcesses:@[ @(process) ]];
+    }
     description.name = @"shuyi sound parity";
     description.privateTap = YES;
     description.muteBehavior = CATapUnmuted;
@@ -432,7 +440,7 @@ static int record(void) {
         @kAudioAggregateDeviceIsStackedKey : @NO,
         @kAudioAggregateDeviceTapAutoStartKey : @YES,
         @kAudioAggregateDeviceSubDeviceListKey : @[ @{@kAudioSubDeviceUIDKey : uid} ],
-        @kAudioAggregateDeviceTapListKey : @[ @{@kAudioSubTapUIDKey : tap_uid, @kAudioSubTapDriftCompensationKey : @NO} ],
+        @kAudioAggregateDeviceTapListKey : @[ @{@kAudioSubTapUIDKey : tap_uid, @kAudioSubTapDriftCompensationKey : @(getenv("MAC_TAP_DRIFT") != NULL)} ],
     } mutableCopy];
     if (getenv("MAC_TAP_NOSUB") != NULL) {
         [aggregate removeObjectForKey:@kAudioAggregateDeviceMainSubDeviceKey];

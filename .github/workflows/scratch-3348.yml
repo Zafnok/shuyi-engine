@@ -13,38 +13,28 @@ permissions:
 jobs:
   try:
     runs-on: macos-15
-    timeout-minutes: 60
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: rustup show
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - name: Build the recorder
         run: |
           mkdir -p target/sound-parity target/try
           xcrun clang -fobjc-arc -O2 -Wall -Wextra -framework CoreAudio -framework Foundation -o target/sound-parity/mac-tap tools/sound-parity/mac-tap.m
-          target/sound-parity/mac-tap devices
-      - name: Grant, and the null device as the default output
-        run: |
           bash tools/sound-parity/grant-tap.sh
-          target/sound-parity/mac-tap use "Null Audio Device" 44100
       - name: The signals
         run: |
           cat > target/try/signals.py <<'PY'
-          import array, math, sys, wave
-          rate, frames = 44100, 88200
-          def noise(seed):
+          import array
+          def noise(seed, frames):
               x = seed
               for _ in range(frames):
                   x = (x * 1103515245 + 12345) & 0x7FFFFFFF
                   yield (x >> 15) % 32000 - 16000 or 1
-          def write(name, samples):
-              with wave.open(f"target/try/{name}.wav", "wb") as w:
-                  w.setnchannels(2); w.setsampwidth(2); w.setframerate(rate); w.writeframes(samples.tobytes())
+          for name, frames in (("noise44", 88200), ("noise48", 96000), ("long44", 6 * 44100)):
+              samples = array.array("h", [v for pair in zip(noise(1, frames), noise(2, frames)) for v in pair])
               open(f"target/try/{name}.raw", "wb").write(samples.tobytes())
-          write("noise", array.array("h", [v for pair in zip(noise(1), noise(2)) for v in pair]))
-          write("sine", array.array("h", [int(round(12000 * math.sin(2 * math.pi * f * i / rate))) or 1 for i in range(frames) for f in (1000, 1500)]))
           PY
           python3 target/try/signals.py
           cat > target/try/try.sh <<'SH'
@@ -60,36 +50,44 @@ jobs:
           echo "== $name said:"; cat "target/try/$name.err"
           ls -la "target/try/$name.pcm"
           SH
-      - name: Noise, straight into the device
-        run: bash target/try/try.sh direct-noise target/sound-parity/mac-tap play target/try/noise.raw
-      - name: Noise, through afplay
-        run: bash target/try/try.sh afplay-noise afplay target/try/noise.wav
-      - name: A sine, straight into the device
-        run: bash target/try/try.sh direct-sine target/sound-parity/mac-tap play target/try/sine.raw
-      - name: A sine, through afplay
-        run: bash target/try/try.sh afplay-sine afplay target/try/sine.wav
-      - name: The round trip
+      - name: The null device at 48,000 Hz
         run: |
+          target/sound-parity/mac-tap use "Null Audio Device" 48000
+          bash target/try/try.sh null48 target/sound-parity/mac-tap play target/try/noise48.raw
+      - name: At 44,100 Hz, an aggregate clocked by the tap alone
+        run: |
+          target/sound-parity/mac-tap use "Null Audio Device" 44100
+          MAC_TAP_NOSUB=1 bash target/try/try.sh nosub target/sound-parity/mac-tap play target/try/noise44.raw
+      - name: At 44,100 Hz, drift compensated
+        run: MAC_TAP_DRIFT=1 bash target/try/try.sh drift target/sound-parity/mac-tap play target/try/noise44.raw
+      - name: At 44,100 Hz, a mixdown of the player alone
+        run: |
+          target/sound-parity/mac-tap play target/try/long44.raw &
+          player=$!
+          sleep 0.3
+          MAC_TAP_PROCESS=$player target/sound-parity/mac-tap record > target/try/process.pcm 2> target/try/process.err &
+          rec=$!
+          sleep 4
+          kill $rec; wait $rec || true
+          wait $player || true
+          cat target/try/process.err; ls -la target/try/process.pcm
+      - name: The virtual machine's device at 48,000 Hz
+        run: |
+          target/sound-parity/mac-tap use "Apple Virtual Sound Device" 48000
+          bash target/try/try.sh virtual48 target/sound-parity/mac-tap play target/try/noise48.raw
+      - name: Who is responsible under Python
+        run: |
+          target/sound-parity/mac-tap use "Null Audio Device" 44100
+          for py in python3 /usr/bin/python3; do
+            echo "== $py: $(command -v $py) $($py -c 'import sys; print(sys.executable)')"
+            $py -c "import subprocess; subprocess.run(['bash', '-c', 'sudo launchctl procinfo \$\$ | grep -E \"responsible (path|pid)\"'])"
+          done
           cd tools/sound-parity
-          python3 mac_tap_test.py ../../target/sound-parity/mac-tap || true
-      - name: The corpus and the probes
-        run: |
-          cargo xtask sound-parity corpus --out target/sound-parity
-          cargo build -p shuyi-app --example sound_probe --features sound-probe --release --locked
-          cp target/release/examples/sound_probe target/sound-parity/probe-old
-          cargo build -p shuyi-app --example sound_probe --features sound-probe,in-house-sound --release --locked
-          cp target/release/examples/sound_probe target/sound-parity/probe-new
-      - name: Record both backends
-        timeout-minutes: 35
-        run: |
-          python3 tools/sound-parity/capture.py macos --set-device --dir target/sound-parity --tap target/sound-parity/mac-tap \
-            --probe target/sound-parity/probe-old --new-probe target/sound-parity/probe-new --revision "$(git rev-parse HEAD)"
+          timeout 40 python3 mac_tap_test.py ../../target/sound-parity/mac-tap || true
+          timeout 40 /usr/bin/python3 mac_tap_test.py ../../target/sound-parity/mac-tap || true
+          log show --last 3m --style compact --predicate 'process == "tccd"' 2>/dev/null | grep -E "AUTHREQ_(ATTRIBUTION|RESULT)" | grep -A1 -i "mac-tap" | cut -c1-600 | tail -12 || true
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: scratch-3348
-          path: |
-            target/try/
-            target/sound-parity/macos/
-            target/sound-parity/macos-in-house/
-          if-no-files-found: ignore
+          name: scratch-3348-4
+          path: target/try/
