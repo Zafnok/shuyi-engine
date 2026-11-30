@@ -90,6 +90,10 @@
                 "jxl-oxide-common",
                 "claxon",
                 "nanomp3",
+                // A game's own tables in JSON and CSV, each behind its
+                // feature (ticket 2230).
+                "serde_json",
+                "csv",
             ]),
             devices: false,
             floats: true,

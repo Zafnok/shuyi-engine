@@ -139,6 +139,8 @@ pub const API_CRATES: &[ApiCrate] = &[
             "sfx",
             "corners",
             "parts",
+            "json",
+            "csv",
             "fuzz",
         ]),
     },

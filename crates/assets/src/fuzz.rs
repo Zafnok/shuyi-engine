@@ -26,11 +26,13 @@ use crate::audio::{AudioManifest, MusicTrack, Sound};
 use crate::bundle::{Bundle, Layer};
 use crate::cinematic::{CinematicFile, CinematicRon};
 use crate::credits::CreditsFile;
+use crate::csv::Csv;
 use crate::dialogue::{DialogueFile, DialogueLimits, NoDirective, NoTokens};
 use crate::font::FontAtlasDef;
 use crate::format::{AssetKind, DecodeCx, Formats, Outcome, RegisterError};
 use crate::grid_map::{GridMap, MapFormat, MapText, NoFeature};
 use crate::image::{Image, ImageInfo};
+use crate::json::Json;
 use crate::keymap::{KeymapDef, KeymapRon, sample};
 use crate::lang::{LangPack, LangPackRon};
 use crate::lighting::Lighting;
@@ -61,6 +63,20 @@ struct Table {
 
 impl AssetKind for Table {
     const NAME: &str = "table";
+}
+
+/// One row of a [`Table`] read with [`Csv`]: a column `row`.
+#[derive(Debug, Deserialize)]
+struct TableRow {
+    row: u8,
+}
+
+impl From<Vec<TableRow>> for Table {
+    fn from(rows: Vec<TableRow>) -> Self {
+        Self {
+            rows: rows.into_iter().map(|r| r.row).collect(),
+        }
+    }
 }
 
 /// A game's terrains: `plain` and `water`.
@@ -178,6 +194,8 @@ fn register_games(formats: &mut Formats) -> Result<(), RegisterError> {
     formats.register(CinematicRon::<Shot>::new())?;
     formats.register(LangPackRon::new(LIMITS, &NoTokens))?;
     formats.register(Ron::<Table>::new())?;
+    formats.register(Json::<Table>::new())?;
+    formats.register(Csv::<Table, TableRow>::new())?;
     formats.register(TerrainTilesRon::new(TILE_RULES))?;
     formats.register(PictureSetRon::new(PICTURE_RULES))?;
     formats.register(crate::parts::PartsRon)?;

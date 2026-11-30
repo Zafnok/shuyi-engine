@@ -281,6 +281,8 @@ The ones a game registers with its own types or rules:
 | language pack | `lang::LangPack` | `lang::LangPackRon` | `lang-pack` | `ron` | its limits, tokens, variants, data-text rules and data text |
 | english | `lang::English`: the screen text by key, as one file (`en.ron`) holds it | `ron::Ron<English>` | `ron` | `ron` | nothing |
 | its own | any type serde reads | `ron::Ron<T>` | `ron`, or its own | `ron`, or its own | the type |
+| its own | any type serde reads, from JSON (behind the `json` feature, [below](#tables-in-json-and-csv)) | `json::Json<T>` (and `Encode`) | `json`, or its own | `json`, or its own | the type |
+| its own | a type made from a list of rows, from CSV (behind the `csv` feature, [below](#tables-in-json-and-csv)) | `csv::Csv<T, R>` | `csv`, `tsv`, or its own | `csv`, `tsv`, or its own | the type, its row type and the delimiter |
 
 A format of `shuyi-ui`, not of `Formats::standard()` (its kind needs the
 storage's keys): `shuyi import` reads it with the standard ones.
@@ -618,6 +620,107 @@ What each one reads:
   their parsers read (`dialogue::parse_dlg`, `grid_map::parse`,
   `KeymapDef::from_source`, `cinematic::parse`, each module's
   `from_source`), with the file named as the bundle shows it.
+
+### Tables in JSON and CSV
+
+A game's own table may be read from RON (`ron::Ron<T>`), JSON
+(`json::Json<T>`, the `json` feature) or CSV (`csv::Csv<T, R>`, the `csv`
+feature), ticket 2230 and
+[ADR-0176](adr/0176-a-games-own-tables-in-json-and-csv.md). Both
+features are off by default; `json` needs no `std`, `csv` does. They are
+for a game's own kinds only: the engine's kinds keep RON as their text,
+and `Formats::standard()` registers neither.
+
+One kind, read all three ways. Its rows are the type a CSV row reads
+into, and the kind is made from them:
+
+```rust
+#[derive(Debug, PartialEq, Serialize, Deserialize)]
+enum Slot { Hand, Head }
+
+#[derive(Debug, PartialEq, Serialize, Deserialize)]
+struct Item { name: String, price: u32, rare: bool, slot: Slot, note: Option<String> }
+
+#[derive(Debug, PartialEq, Serialize, Deserialize)]
+#[serde(transparent)] // a plain list in RON and JSON
+struct Items(Vec<Item>);
+
+impl AssetKind for Items { const NAME: &str = "items"; }
+
+impl From<Vec<Item>> for Items {
+    fn from(rows: Vec<Item>) -> Self { Self(rows) }
+}
+
+formats.register(Ron::<Items>::new())?;
+formats.register(Json::<Items>::new())?;
+formats.register(Csv::<Items, Item>::new())?;
+let items: Items = formats.load(&bundle, "data/items")?;
+```
+
+`data/items.ron`:
+
+```ron
+[
+    (name: "sword", price: 30, rare: false, slot: Hand, note: None),
+    (name: "crown", price: 500, rare: true, slot: Head, note: Some("the king's")),
+]
+```
+
+`data/items.json`:
+
+```json
+[
+  {"name": "sword", "price": 30, "rare": false, "slot": "Hand", "note": null},
+  {"name": "crown", "price": 500, "rare": true, "slot": "Head", "note": "the king's"}
+]
+```
+
+`data/items.csv`:
+
+```text
+name, price, rare, slot, note
+sword, 30, false, Hand,
+crown, 500, true, Head, the king's
+```
+
+Each format claims its own extension, so the three register for one kind
+without a clash. A bundle should hold one of them per table: an id two
+files could be (`data/items` beside `items.ron` and `items.json`) is an
+error naming both.
+
+**JSON.** Any type serde reads, up to 4 MiB. An error is at serde_json's
+line and column, its message without serde_json's own "at line". Nesting
+deeper than 128 is an error, never a stack overflow. Its `Encode` writes
+pretty JSON (two spaces) with a newline at the end, which reads back to
+the same value; a value JSON can't write (a map whose keys aren't
+strings) gives no bytes.
+
+**CSV.** The rules:
+
+- a header row, then one row per record; each row reads into `R` by the
+  header's names (serde's field names), in any order, and the rows become
+  the kind (`T: From<Vec<R>>`). A column `R` doesn't name is ignored;
+- `Csv::new()` is comma-separated (`.csv`), `Csv::tsv()` tab-separated
+  (`.tsv`), and `Csv::named(id, extensions, delimiter)` a game's own;
+- a cell is flat: an integer, a float, a string, `true` or `false`, a
+  character, an enum variant with no data (its name), or an `Option` (an
+  empty cell is `None`). Cells and headers are trimmed of spaces, and a
+  quoted cell (`"a, b"`) may hold the delimiter;
+- a nested field (a struct, a list, a map, a variant with data) is an
+  error that says to write nested data in RON or JSON;
+- every bad row is an error at its line, naming the column by its header
+  (`` data/items.csv:3: column `price`: invalid digit found in string: `ten` ``),
+  not only the first;
+- a row with more or fewer cells than the header, and a header that names
+  a column twice, are each an error at their line;
+- what a spreadsheet saves reads: a byte-order mark at the start and CRLF
+  line ends;
+- up to 4 MiB, and no writer.
+
+The format reads what the type says: a game's rules use integers
+(ADR-0002 §2), so its tables do too. A table read from JSON or CSV bakes
+into the pack like any kind ([*The pack*](#the-pack)), and `shuyi import`
+reads it once the game registers the format and the kind.
 
 ### Formats behind a feature
 

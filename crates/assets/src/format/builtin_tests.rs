@@ -274,6 +274,22 @@ impl AssetKind for Table {
     const NAME: &str = "table";
 }
 
+/// One row of [`Table`] in a CSV file: a column `row`.
+#[cfg(feature = "csv")]
+#[derive(Debug, Deserialize)]
+pub(crate) struct TableRow {
+    row: u8,
+}
+
+#[cfg(feature = "csv")]
+impl From<Vec<TableRow>> for Table {
+    fn from(rows: Vec<TableRow>) -> Self {
+        Self {
+            rows: rows.into_iter().map(|r| r.row).collect(),
+        }
+    }
+}
+
 /// The tests' dialogue rules: a ghost can't speak.
 struct Rules;
 

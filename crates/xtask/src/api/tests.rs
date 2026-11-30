@@ -1830,6 +1830,8 @@ const CONFIGURATIONS: &[(&str, &[&str])] = &[
             "sfx",
             "corners",
             "parts",
+            "json",
+            "csv",
             "fuzz",
         ],
     ),
