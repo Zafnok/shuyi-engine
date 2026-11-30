@@ -43,6 +43,12 @@
 //! (`(x, y)` to `(n − 1 − y, x)`, so a piece is square) and for the mix's
 //! bits (8 to 4 to 1 to 2 to 8): 8 turns to 4, 1 and 2; 12 to 5, 3 and
 //! 10; 9 to 6; 14 to 13, 7 and 11. Mix 15 is its piece as drawn.
+//!
+//! # Cut from a bought kit
+//!
+//! A kit drawn as tiles has the 15 pictures already, laid out its own way.
+//! A [`recipe`] cuts them from a Tiled tileset whose tiles' corners are
+//! tagged ([`recipe::Make::Tiled`]) into the same sheet.
 
 use crate::prelude::*;
 
@@ -56,9 +62,12 @@ use shuyi_core::TerrainId;
 use crate::tileset::{CornerLayer, MIXES};
 
 mod field;
+#[cfg(test)]
+mod kit_tests;
 pub mod recipe;
 #[cfg(test)]
 mod tests;
+mod tsx;
 
 use field::Lattice;
 
@@ -242,7 +251,11 @@ pub fn sheet_layer(of: BTreeSet<TerrainId>, image: ImageId, tile_px: (u32, u32))
 
 /// The size of `tile`, if it can be a tile.
 fn tile_size(tile: &Image) -> Result<(u32, u32), CornersError> {
-    let size = (tile.width, tile.height);
+    tile_size_of((tile.width, tile.height))
+}
+
+/// `size`, if a tile can be of it.
+fn tile_size_of(size: (u32, u32)) -> Result<(u32, u32), CornersError> {
     if size.0 == 0 || size.1 == 0 {
         return Err(CornersError::Empty(size));
     }

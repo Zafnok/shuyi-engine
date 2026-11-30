@@ -111,6 +111,11 @@ A grid that steps in real time is [Snake](../../examples/snake/README.md)
 ([ADR-0148](../adr/0148-a-grid-stage-may-run-in-real-time.md)): its rules
 are a `TickSim` timed in steps with `shuyi_core::timer`'s `Every`, never
 with `dt`, stepped by `TickDriver` and drawn through `MapScene` as a turn
-stage is. The template part that starts one (`--template arcade`) and
-this section in full wait for ticket 2787. A turn game times its rules in
-turns, with the same `Countdown` and `Every`.
+stage is. [Trails](../../examples/trails/README.md) steps eight seats,
+seven of them bots, and moves its riders at a speed of its own: a
+`TickSim` of one round moves every rider a cell a step, and another,
+stepped 60 times a second, latches the player's turns, fills the bots'
+seats and steps the round every few steps; its skin paints each cell in a
+picture of 6 × 6 pixels. The template part that starts one (`--template
+arcade`) and this section in full wait for ticket 2787. A turn game times
+its rules in turns, with the same `Countdown` and `Every`.

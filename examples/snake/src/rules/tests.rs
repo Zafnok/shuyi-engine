@@ -19,7 +19,8 @@ fn board(rows: &str) -> Board {
         tiles.push('\n');
     }
     let source = format!("{LEGEND}{start} }})\n---\n{tiles}");
-    grid_map::parse("t.map", &source, &FORMAT, terrain_named).unwrap_or_else(|e| panic!("{e:?}"))
+    grid_map::parse("t.map", &source, &FORMAT, |n| TERRAIN_NAMES.named(n))
+        .unwrap_or_else(|e| panic!("{e:?}"))
 }
 
 /// Numbers that move the snake every `period` steps, from 3 tiles long,
@@ -117,8 +118,8 @@ fn a_board_needs_one_start_with_floor_under_the_snake_and_to_fit() {
     );
     let wide = Snake::new(&board(&wide), tuning, 0).unwrap_err();
     assert!(wide.contains("26 × 3 tiles"), "{wide}");
-    assert_eq!(terrain_named("wall"), Some(WALL));
-    assert_eq!(terrain_named("lava"), None);
+    assert_eq!(TERRAIN_NAMES.named("wall"), Some(WALL));
+    assert_eq!(TERRAIN_NAMES.named("lava"), None);
 }
 
 #[test]
