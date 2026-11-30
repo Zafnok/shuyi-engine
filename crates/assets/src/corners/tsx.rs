@@ -348,9 +348,10 @@ pub(super) fn parse(xml: &str) -> Result<Tsx, Problem> {
 
 /// Older Tiled's terrains: their names and each tile's `terrain`.
 fn terrains(tags: &[Tag]) -> Result<Set, Problem> {
+    // A <terrain> is only ever in <terraintypes> (the TMX format).
     let names = tags
         .iter()
-        .filter(|t| t.name == "terrain" && &*t.parent == "terraintypes")
+        .filter(|t| t.name == "terrain")
         .map(|t| t.get("name").unwrap_or_default().to_owned())
         .collect::<Vec<_>>();
     let mut tiles = Vec::new();
