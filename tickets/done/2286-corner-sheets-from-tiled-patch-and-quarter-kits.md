@@ -1,17 +1,17 @@
 ---
 id: "2286"
-title: "Corner sheets from bought kits: recipes that read a Tiled terrain set, a 3×3 patch and a quarter-tile kit"
+title: "Corner sheets from bought kits: a recipe that reads a Tiled terrain set (the 3×3 patch and the quarter-tile kit split to 3803)"
 type: feature
 milestone: After MVP
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: todo
+status: done
 blocked_by: []
 nick_input: none
-completed:
+completed: 2026-11-30
 ---
 
-# 2286 — Corner sheets from bought kits
+# 2286 — Corner sheets from bought kits: a Tiled terrain set
 
 ## Context
 
@@ -88,6 +88,10 @@ None.
 
 **Estimated size:** about 900 lines (code 450, tests 350, docs 100).
 
+**Split:** written whole, the three kits came to 1,922 counted lines;
+`Patch` and `Quarters` (steps 4 and 5) moved to 3803, whose code is on
+the branch `kits-full-wip`.
+
 ## Implementation steps
 
 1. **Read** `crates/assets/src/corners.rs`, `corners/recipe.rs`
@@ -108,20 +112,21 @@ None.
 
 ## Acceptance criteria
 
-- [ ] A recipe test per variant, on a small test picture drawn in the
+- [x] A recipe test per variant, on a small test picture drawn in the
       test: the 15 mixes match a hand-built expected sheet pixel for
-      pixel.
-- [ ] A `.tsx` with older `terrain=` tags and one with a Wang corner set
+      pixel. (`Tiled` here; `Patch` and `Quarters` are 3803's.)
+- [x] A `.tsx` with older `terrain=` tags and one with a Wang corner set
       give the same sheet for the same picture.
-- [ ] A missing terrain, a missing corner combination and a kit outside
+- [x] A missing terrain, a missing corner combination and a kit outside
       its picture each give one error naming the file and the missing
       piece.
-- [ ] Existing `Generated` and `Rotated` recipes and their tests are
+- [x] Existing `Generated` and `Rotated` recipes and their tests are
       unchanged.
-- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
-- [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
-- [ ] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).
-- [ ] All gates in the `run-gates` skill pass.
+- [x] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [x] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
+- [x] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).
+- [x] All gates in the `run-gates` skill pass. (Locally: `gates --fast`
+      and the two crates' clippy and tests; the rest is CI's.)
 
 ## Tests required
 
@@ -133,5 +138,65 @@ None.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done,
-deviations, follow-up tickets created, notes for Nick.)*
+**Done:** `Make::Tiled { tsx, terrain, outside, pick }` in
+`shuyi_assets::corners::recipe`, behind the `corners` feature. A small
+reader of a `.tsx` (`corners/tsx.rs`, private): start tags and their
+attributes (single or double quotes, the five named entities and numbered
+ones, comments and declarations skipped, each tag's parent and line), then
+the tileset's `tilewidth`, `tileheight`, `margin`, `spacing`, `columns`
+(left out, Tiled's own count), its `<image source trans>`, older Tiled's
+`<terraintypes>` and `<tile terrain>`, and newer Tiled's `<wangset
+type="corner">` with its `<wangcolor>`s and `<wangtile wangid>`s (the
+corners are the 2nd, 4th, 6th and 8th, from the TMX docs). The image is
+read from the `.tsx`'s folder; `trans` pixels come out clear. A new
+`Recipe::sheet_reading(text, picture)` reads the `.tsx`'s text;
+`shuyi-cli`'s `corners::make` uses it, reading a `.tsx` as UTF-8.
+
+`Make` was `#[non_exhaustive]` already (ADR-0039), so the new variant
+breaks nothing; no new public type.
+
+**Deviations:**
+- **Split** at the size rule: written whole, with `Patch` and
+  `Quarters`, the PR came to 1,922 counted lines, and those two could land
+  apart. They are 3803, whose code and tests are written, on the local
+  branch `kits-full-wip` (pushed beside this PR); the title says so.
+- **`outside`**, a field the ticket didn't list: a mix's tiles are those
+  whose corners not in `terrain` are all one other terrain, or none; with
+  `outside: Some("grass")`, only that one. Without it a terrain beside two
+  others (grass by soil and by water) has two tiles for each mix, and
+  `pick` alone can't choose them consistently.
+- **`pick` past the last tile is the last**, not an error, as the game's
+  `Sheet::corners` does: a variant set where some mixes have one tile and
+  others several still works.
+- A tile whose other corners are two terrains is no mix's. A Wang set of
+  `type` `edge` or `mixed` is an error naming the set (the ticket said
+  side-only; a mixed set has sides too). A Wang set as Tiled wrote it
+  before 1.5 (`wangid="0x…"`) is an error asking to save it in a newer
+  Tiled.
+- `Recipe::sheet(picture)` is kept as it was, and refuses a `Tiled`
+  recipe naming `sheet_reading`, so no caller breaks.
+- The `.tsx` reader is a recipe's input, not an asset format (as the
+  recipe isn't, ADR-0160), so it isn't a `Format` and isn't in the fuzz
+  registry; a property test reads any text and XML-ish text without a
+  panic. No ADR: no new pattern beyond the ticket's.
+- The ticket is 3 days old (2026-11-27): no check against newer code was
+  due.
+
+Book: `site/content/learn/book/frame-and-skins.md`'s corner paragraph.
+Skills: `skills/shuyi-import-art/SKILL.md`.
+Guides: none, no new direction, module or move (a recipe kind in an
+existing module).
+
+No break. `gh search code --repo Zafnok/visions-of-shuyi 'corners::recipe'`
+finds only the game's copy of the import-art skill, no code (the game pins
+`4a7b556f`); `Recipe::sheet` keeps its signature and what it makes.
+
+- CI's mutants job lost three shards' runners to mutants of the reader's
+  place sums that made a loop stand still while it grew a `String` or a
+  `Vec`. The reader now moves forward by cutting what it read off the
+  front (`split_once`, `strip_prefix`), so no single mutant stops a
+  loop; capping a shard's memory, so such a mutant anywhere fails as a
+  mutant, is 3587.
+
+Follow-ups: 3803, 3587
+Game: game#1405
