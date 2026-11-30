@@ -329,8 +329,9 @@ pub(super) fn parse(xml: &str) -> Result<Tsx, Problem> {
         None => None,
     };
     let mut sets = Vec::new();
+    // A tile names only terrains the list has: none, no set.
     let terrains = terrains(&tags)?;
-    if !terrains.names.is_empty() || !terrains.tiles.is_empty() {
+    if !terrains.names.is_empty() {
         sets.push(terrains);
     }
     sets.extend(wang_sets(&tags)?);

@@ -226,6 +226,21 @@ fn a_tile_is_placed_past_the_margin_and_spacing() {
     read.columns = None;
     assert_eq!(read.place(7, 30), (13, 7));
     assert_eq!(read.place(7, 36), (7, 7));
+    // `columns="0"` is no count: Tiled's own.
+    let zero = tsx::parse(&older_tsx().replace("columns=\"5\"", "columns=\"0\"")).unwrap();
+    assert_eq!(zero.columns, None);
+    assert_eq!(zero.place(7, 30), (13, 7));
+}
+
+#[test]
+fn a_terrain_with_no_tiles_is_known_and_has_no_mixes() {
+    let xml = format!(
+        "{HEADER} <terraintypes><terrain name=\"grass\" tile=\"0\"/></terraintypes>\n</tileset>\n"
+    );
+    let read = tsx::parse(&xml).unwrap();
+    assert_eq!(read.sets.len(), 1);
+    let mixes = read.mixes("grass", None).unwrap();
+    assert!(mixes.iter().all(Vec::is_empty));
 }
 
 proptest! {
