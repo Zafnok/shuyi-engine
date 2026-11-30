@@ -93,7 +93,10 @@ before, with no network. A game made by `shuyi new` runs it each Monday in
 
 A game gives the tools what they need of it in its tool program
 ([chapter 1](@/learn/book/quick-start.md#what-it-is-made-of)). On the short path that is `BasicTools`:
-its frame, its text, its files' errors and its controls. A game with a scene, records, a playtest or
+its frame, its text, its files' errors and its controls. A stage adds what it has to it, each a
+function of the game's own types: its scene (`with_scene`), its events (`with_events`), a `--seed`
+(`with_seed`), the replay of a `TickRecord` (`with_replay`) and its look on a one-bit screen
+(`with_one_bit`). The engine's `examples/snake/src/tools.rs` uses all five. A game with a playtest or
 importers writes its own `GameTools`, adds those, and calls `BasicTools` for the rest; a `grid` game's
 stage has one to read.
 
