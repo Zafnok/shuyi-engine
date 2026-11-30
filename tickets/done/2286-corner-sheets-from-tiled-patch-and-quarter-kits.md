@@ -191,5 +191,12 @@ No break. `gh search code --repo Zafnok/visions-of-shuyi 'corners::recipe'`
 finds only the game's copy of the import-art skill, no code (the game pins
 `4a7b556f`); `Recipe::sheet` keeps its signature and what it makes.
 
-Follow-ups: 3803
+- CI's mutants job lost three shards' runners to mutants of the reader's
+  place sums that made a loop stand still while it grew a `String` or a
+  `Vec`. The reader now moves forward by cutting what it read off the
+  front (`split_once`, `strip_prefix`), so no single mutant stops a
+  loop; capping a shard's memory, so such a mutant anywhere fails as a
+  mutant, is 3587.
+
+Follow-ups: 3803, 3587
 Game: game#1405
