@@ -1,6 +1,6 @@
 ---
 id: "3562"
-title: "One command installs shuyi from a link: prebuilt binaries on each release, install scripts on the site, cargo-binstall metadata, shuyi setup for the toolchain, and one install line in every doc"
+title: "One command installs shuyi from a link: prebuilt binaries on each release, install scripts on the site, cargo-binstall metadata, and one install line in every doc"
 type: infra
 milestone: MVP
 tier: 1
@@ -137,14 +137,14 @@ the scripts, binstall and the one line here.
 ## Acceptance criteria
 
 - [x] Nick's answers are in `docs/decisions.md`.
-- [x] ~~A draft prerelease made by hand carries five archives and `SHA256SUMS`, each archive with
+- [ ] ~~A draft prerelease made by hand carries five archives and `SHA256SUMS`, each archive with
       `NOTICES.txt` and both licenses.~~ (not done: GitHub dispatches only a workflow on the
       default branch, so the draft waits for the merge; this PR's `binaries.yml` run builds the
       same five archives and `SHA256SUMS`, its `release-files` artifact)
-- [x] ~~On a fresh GitHub runner of each OS, the install script puts a `shuyi` that runs
+- [ ] ~~On a fresh GitHub runner of each OS, the install script puts a `shuyi` that runs
       `--version`, with no `sudo` or admin, and refuses an archive whose sum differs (a test
-      with a corrupted copy).~~ (not done yet: this PR's `binaries.yml` run is the test)
-- [x] ~~`shuyi setup` without `--yes` changes nothing and lists each missing piece with its
+      with a corrupted copy).~~ (not done: yet, this PR's `binaries.yml` run is the test)
+- [ ] ~~`shuyi setup` without `--yes` changes nothing and lists each missing piece with its
       command; on a Linux runner with no Rust, `shuyi setup --yes` installs it and `doctor`
       then passes its Rust check.~~ (not done: split off as 3582, at the ticket's Split line)
 - [x] `cargo xtask check-install` fails when one of the five files has a different line.

@@ -670,14 +670,17 @@ NNNN is done", "once NNNN lands", "either order with NNNN", "waits for
 NNNN"; the forms are in `find_clauses`' doc comment); the PR closing a
 ticket settles the clauses that name it (the `work-ticket` skill, §5).
 On CI the warnings show on the PR. It fails a done ticket with a `- [ ]`
-box under *Acceptance criteria*: tick it, or write `- [x] ~~…~~ (not
-done: why)`. It fails a clause in an
+box under *Acceptance criteria* that has no `(not done: why)`, or a
+`- [x] ~~…~~` one: a criterion not done is `- [ ] ~~…~~ (not done:
+why)`, unticked (ticket 3554). It fails a clause in an
 open ticket that names another open ticket, not in its `blocked_by`,
 whose text never names it back: write the other side there (the
 `write-ticket` skill, *Check the dependency chain*). It fails an open,
 non-parked `status: blocked` ticket whose blockers are all done. In the
 ticket the PR moves to `done/`, it warns on a promise of later work that
-names no ticket, and fails a `game#NNNN` with no `Game:` line (the
+names no ticket, fails a `game#NNNN` with no `Game:` line, fails a
+`(not done: …)` that names no ticket and says no `dropped,`, and warns
+when it has one and keeps the title it had on the base (the
 `work-ticket` skill, §5).
 
 ## The website (CI's `site` job)

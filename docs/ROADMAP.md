@@ -471,7 +471,7 @@ tickets above and the amendments to open tickets its PR lists:
 | 2639 | The fault network stalls and cuts links, the reliable channel included, and the room tests say what network they run on (split from 2623) |
 | 3553 | CI's weekly and slow jobs finish and stay in budget: the full mutation run, coverage outages, eval, fast gates' times, and `crash --symbols` off by default |
 | 3555 | The worktree tooling keeps up with cargo and writes clean commits: a Rust bump checks the target layout, and mend-merges' split commits read cleanly |
-| 3554 | A split keeps its finished work, and a done ticket's title says only what shipped, along with three skill fixes |
+| 3554 (done) | A split keeps its finished work, and a done ticket's title says only what shipped, along with three skill fixes |
 | 3557 | The docs rules fire on every format's source, a waiver names its rule and its reason, and a change to the template's base reaches the book's project |
 | 2297 | The codecs and the sound rules hold up: the JPEG XL workaround is tracked and its pixels pinned, the codec property test is reproducible, the engine writes no CRLF, and the voice limit counts every copy |
 | 3462 | A real MCP client checks the server in CI, and the `new` tool's description is generated from the templates and the input |
