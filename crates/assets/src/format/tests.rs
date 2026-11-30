@@ -766,6 +766,8 @@ fn the_standard_formats_are_the_engines_that_need_nothing_of_a_game() {
     assert_eq!(formats.ids::<AudioManifest>(), ["audio-manifest"]);
     assert_eq!(formats.ids::<CreditsFile>(), ["credits"]);
     assert_eq!(formats.ids::<FontAtlasDef>(), ["font-atlas"]);
+    let proportional = formats.ids::<crate::font::ProportionalFont>();
+    assert_eq!(proportional, ["proportional-font", "bmfont"]);
     assert_eq!(formats.ids::<PaletteDef>(), ["palette"]);
     assert_eq!(formats.ids::<PatternMapDef>(), ["pattern-map"]);
     assert_eq!(formats.ids::<Lighting>(), ["lights"]);
@@ -776,7 +778,7 @@ fn the_standard_formats_are_the_engines_that_need_nothing_of_a_game() {
     assert_eq!(formats.limits, Limits::NONE);
     // Every kind: nothing else.
     let kinds = format!("{formats:?}").matches("\", [\"").count();
-    assert_eq!(kinds, 16);
+    assert_eq!(kinds, 17);
     // And the engine's one section of import settings.
     assert_eq!(formats.import_settings_sections(), ["onebit"]);
     // Registered again, the first is refused.

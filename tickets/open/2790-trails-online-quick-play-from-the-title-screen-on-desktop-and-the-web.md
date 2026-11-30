@@ -23,6 +23,12 @@ a bot takes the seat back.
 What it builds on:
 
 - **Trails** (2788): `Round`, the bots, the screens and the skin.
+  **From 2788 (done):** the scene is `screens::scene(&Round)`, plain
+  data, and the skin `screens::paint(&Scene, &Palette, Option<ImageId>,
+  &mut GlyphBuffer)` paints it over the arena's pixels
+  (`screens::ARENA_PX`); the offline arena's line of wins and its end of
+  a round are `screens::Stage`'s own drawing, for the online arena to
+  copy or share.
   **`trails-server`** (2789): `impl RoomGame for Trails` behind the
   `room` feature, and the server binary.
 - **`RoomClient`** (2621): follows a room from its `Step` frames, keeps

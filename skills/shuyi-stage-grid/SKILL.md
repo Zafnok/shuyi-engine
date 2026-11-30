@@ -113,6 +113,7 @@ All in `shuyi_core` (`shuyi::core` from the game crate):
 | `Pos`, `Dir` | a tile (`Pos::new(x, y)`, `step(dir)`, `Pos::manhattan`), and the four steps, `Dir::ALL` in a fixed order, `dir.opposite()` the way back |
 | `Grid<T>` | a rectangle of tiles: `get`, `get_mut`, `in_bounds`, `positions`, `neighbors4` |
 | `TerrainId` | a terrain, a number the game names (`TERRAIN_NAMES` in the template) |
+| `TerrainNames` | the game's names of its terrains, by `TerrainId`: `TerrainNames::new(&["floor", "wall"])` in a `const`, `named(word)` and `name(id)` |
 | `TileSet` | a set of tiles of one grid |
 | `reachable(w, h, start, budget, cost)` | where a walker can go on a budget, as a `Reach`: `cost`, `contains`, `tiles`, `path_to` |
 | `flow_field(w, h, goals, cost)` | how far every tile is from the nearest goal |
@@ -162,7 +163,7 @@ line, then one character per tile, top row first.
 ```
 
 - `legend` maps each character to a terrain's name, which the rules'
-  `terrain_named` turns into a `TerrainId`.
+  `TERRAIN_NAMES.named(word)` turns into a `TerrainId`.
 - `features` puts the game's own things on tiles (`Hero`, a sign, a
   chest): a serde type of the rules' that implements `MapFeature`.
 - `look` says how a skin with pictures paints the map, and the rules
@@ -176,7 +177,8 @@ line, then one character per tile, top row first.
   signpost), never for what the rules read: that is a feature. A place
   off the map is a problem at its line.
 - A `MapFormat` says which tile looks a map may name and how big it may
-  be. `grid_map::parse(file, text, &FORMAT, terrain_named)` reads it,
+  be. `grid_map::parse(file, text, &FORMAT, |n| TERRAIN_NAMES.named(n))`
+  reads it,
   every problem with its line and column.
 
 A map can read and still make no stage (no goal, two heroes). The
@@ -201,6 +203,10 @@ What it shows is plain data, and a skin paints it:
 - `GlyphSkin` paints a scene, two glyph cells a tile, through `Looks`
   (the palette, the game's `Terrains`, the map's lights). The game's
   `UnitPainter` paints its units between the skin's layers.
+- `TerrainLooks` is the game's `Terrains`, a `const` of two tables:
+  the rules' `TERRAIN_NAMES` and, by `TerrainId`, each terrain's
+  `TerrainGlyphs::new(glyphs, fg, bg)`, one for each name. The template's
+  is `TERRAINS`; a game writes no `impl Terrains` of its own.
 - The lines round the map are a view of their own (`StageView`), their
   text asked for by key from `files/en.ron`.
 
@@ -210,7 +216,7 @@ unless they test a look.
 ## The stage's scene in the tools
 
 The stage's `Tools` (`top_down_grid/tools.rs`) give the contract its
-scene: `Scene::new(screen, "grid map", scene.to_text(&Terrain))
+scene: `Scene::new(screen, "grid map", scene.to_text(&TERRAINS))
 .with_data(&data)`, where `data` is `StageData`: the rules' whole
 `Stage` (`#[serde(flatten)]`), its `seed` and its `commands`. Its keys
 are serde's: `turn`, `hero` (`x`, `y`), `wanderer`, `goal`, `outcome`

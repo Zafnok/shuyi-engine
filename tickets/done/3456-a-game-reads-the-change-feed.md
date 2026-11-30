@@ -1,6 +1,6 @@
 ---
 id: "3456"
-title: "A game hears what changed in the engine by itself: shuyi changes reads the change feed from the game's pin, as an op and an MCP tool, and a new game's weekly workflow keeps one issue up to date"
+title: "A game hears what changed in the engine by itself: shuyi changes reads the change feed from the game's pin, as an op and an MCP tool"
 type: feature
 milestone: After MVP
 model: opus-5.5 / gpt-6.1-sol
@@ -225,7 +225,7 @@ templates' `AGENTS.md` line into a new ticket blocked by this one.
       answers as the CLI does (an MCP test).
 - [x] The schemas have their line in `versions.json`, and
       `contract::VERSION` didn't rise (`cargo xtask contract` passes).
-- [x] ~~A game made by CI's `templates` job has
+- [ ] ~~A game made by CI's `templates` job has
       `.github/workflows/engine-changes.yml`~~ (not done: split to 3722,
       at the ticket's Split: point), and `cargo shuyi changes --feed <a
       fixture>` runs green in it (CI's step "changes over a fixture feed").

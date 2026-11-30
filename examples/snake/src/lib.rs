@@ -80,10 +80,9 @@ impl Own {
 pub fn own(bundle: &Bundle) -> Result<Own, Vec<ContentError>> {
     let mut formats = Formats::standard();
     // The standard registry has neither kind: none is refused.
-    let _ = formats.register(MapText::<TerrainId, Feature>::new(
-        rules::FORMAT,
-        rules::terrain_named,
-    ));
+    let _ = formats.register(MapText::<TerrainId, Feature>::new(rules::FORMAT, |n| {
+        rules::TERRAIN_NAMES.named(n)
+    }));
     let _ = formats.register(Ron::<Tuning>::new());
     // Both files' errors at once, when either is wrong.
     let (board, tuning) = formats.load_all::<(Board, Tuning)>(bundle, [BOARD, TUNING])?;

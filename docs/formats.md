@@ -169,8 +169,8 @@ workspace, on a dated nightly, on Linux in CI only:
 
 - `formats`: every format of `shuyi_assets::fuzz::registry()` on each
   input, alone (at `a.<its first extension>`), then, for the formats
-  that read the files a file names (`font-atlas`, `audio-manifest`,
-  `lang-pack`, `atlas`), inside `fuzz::fixtures()`, each at the path
+  that read the files a file names (`font-atlas`, `proportional-font`,
+  `bmfont`, `audio-manifest`, `lang-pack`, `atlas`), inside `fuzz::fixtures()`, each at the path
   where it finds them. Every input goes through every format, so a kept
   input still reaches its format after another is registered;
 - `pack`: each input opened as a pack, then read as a plan for one
@@ -232,6 +232,8 @@ The standard ones, in `Formats::standard()`:
 | audio manifest | `audio::AudioManifest` | `audio::AudioManifestRon` | `audio-manifest` | `ron` | none | 4 MiB |
 | credits | `credits::CreditsFile` | `credits::CreditsRon` | `credits` | `ron` | none | 4 MiB |
 | font atlas | `font::FontAtlasDef` | `font::FontAtlasRon` | `font-atlas` | `ron` | none | 4 MiB |
+| proportional font | `font::ProportionalFont` | `font::ProportionalFontRon` | `proportional-font` | `ron` | none | 4 MiB |
+| proportional font | `font::ProportionalFont` | `font::bmfont::BmFont` (BMFont's text form) | `bmfont` | `fnt` | `info ` | 4 MiB |
 | palette | `palette::PaletteDef` | `palette::PaletteRon` | `palette` | `ron` | none | 4 MiB |
 | pattern map | `onebit::PatternMapDef` | `onebit::PatternMapRon` | `pattern-map` | `ron` | none | 4 MiB |
 | lights | `lighting::Lighting` | `lighting::LightingRon` | `lights` | `ron` | none | 4 MiB |
@@ -309,6 +311,8 @@ standard one of their kind:
 
 - `PaletteRon::requiring(names)`: the colours the game needs;
 - `FontAtlasRon::requiring(glyphs)`: the glyphs it draws;
+- `ProportionalFontRon::requiring(glyphs)` and `BmFont::requiring(glyphs)`:
+  the glyphs a proportional font must have;
 - `LightingRon::new(light)`: the light of a map that names none (`noon`
   by default);
 - `CreditsRon::new(audio_manifest, private_root)`: how its errors name
@@ -472,6 +476,41 @@ What each one reads:
   combining marks (write `é` as one character, U+00E9), no joining and
   no reordering. Right-to-left and shaped scripts (Arabic, Hebrew, Thai,
   Devanagari) aren't drawn.
+- **A proportional font** (ADR-0178) is text off the cell grid: each
+  glyph a rectangle on one of its pages, an offset from the pen and the
+  line's top, an advance, and kerning between pairs. Its RON form:
+
+  ```ron
+  (
+      line_height: 8,
+      baseline: 7,
+      pages: ["title_0.png"],
+      glyphs: {
+          'A': (page: 0, rect: (x: 0, y: 0, w: 5, h: 7), advance: 6),
+          'V': (page: 0, rect: (x: 11, y: 0, w: 5, h: 7), advance: 6),
+          'g': (page: 0, rect: (x: 6, y: 0, w: 4, h: 8), offset: (0, 2), advance: 5),
+      },
+      kerning: {('A', 'V'): -1},
+  )
+  ```
+
+  Both its formats name their pages by file name, beside the font file
+  (`fonts/title.ron` finds `fonts/title_0.png`), and check each page's PNG
+  header: a page the bundle lacks names the page's path, and a glyph
+  outside its page names the font file (and, in a `.fnt`, the glyph's
+  line). **BMFont's text form** (`.fnt`, as AngelCode's Bitmap Font
+  Generator, Hiero and Littera export it) is read as it is: `common`,
+  `page`, `char` and `kerning`, every other tag and key skipped. A kerning
+  pair naming a character with no `char` line is dropped. It refuses,
+  naming the line, `unicode=0` (ids in another charset), `packed=1`
+  (glyphs packed into colour channels), an
+  `id` that isn't a Unicode scalar value, a page past `common`'s `pages`
+  and a number that doesn't fit its field; the binary and XML forms are
+  refused with a message saying to export the text form. `shuyi import
+  <file>.fnt --print` prints a BMFont in the RON form. Layout reads a font
+  through `ProportionalFont::glyph`, `get` and `kerning` alone, so a
+  shaper can come later (ADR-0178 §7). TTF and OTF are baked to it by the
+  tools (ticket 3804).
 - **A language pack** is read from its `lang.ron`, in a folder named by
   its BCP 47 tag as BCP 47 writes it (`lang/fr/lang.ron`,
   `lang/pt-BR/lang.ron`, `lang/zh-Hans/lang.ron`; `lang::LangCode`):
@@ -980,7 +1019,7 @@ pages ([ADR-0157](adr/0157-sprite-atlas-pages-as-painted-pictures-a-skyline-pack
 | `AnimationSet` | ticket 2231's, whose Docs item names its type |
 | `TileMap` | `grid_map::GridMap<T, F>` for the grid kit's `.map`; Tiled's and LDtk's layered map is ticket 1124's, with both as formats |
 | `Tileset` | `tileset::TerrainTiles`, made from the `terrain-tiles` file (`tileset::TerrainTilesDef`) after loading, or read by a game's own format |
-| `Font` | `font::FontAtlasDef` |
+| `Font` | `font::FontAtlasDef` for the cell grid; `font::ProportionalFont` for text off it (text runs, 2334) |
 | `Sound`, `MusicTrack` | `audio::Sound`, `audio::MusicTrack`; a sound effect's numbers are `sfx::SfxDef` |
 | `DialogueScene` | `dialogue::DialogueFile<D>`: the scenes of one file |
 | `LanguagePack` | `lang::LangPack` |
@@ -1454,7 +1493,8 @@ under them. The code is `shuyi_assets::pack`; its reader builds without
   `Serialize + DeserializeOwned + PartialEq + Debug`: every engine kind
   is, and a game's own kinds derive the same. Bake only kinds whose files
   nothing else reads raw: not a PNG the platform draws, nor a sound it
-  plays, nor a picture a font atlas reads beside it.
+  plays, nor a picture a font atlas or a proportional font reads beside
+  it.
 - **In a format of its own.** `.under_as(dir, format)` bakes every file of
   `format`'s kind under `dir`, read with the game's formats, and keeps it
   in `format`'s own bytes (`Encode`), at its path, for whatever reads the

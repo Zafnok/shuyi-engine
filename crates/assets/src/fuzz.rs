@@ -27,7 +27,7 @@ use crate::bundle::{Bundle, Layer};
 use crate::cinematic::{CinematicFile, CinematicRon};
 use crate::credits::CreditsFile;
 use crate::dialogue::{DialogueFile, DialogueLimits, NoDirective, NoTokens};
-use crate::font::FontAtlasDef;
+use crate::font::{FontAtlasDef, ProportionalFont};
 use crate::format::{AssetKind, DecodeCx, Formats, Outcome, RegisterError};
 use crate::grid_map::{GridMap, MapFormat, MapText, NoFeature};
 use crate::image::{Image, ImageInfo};
@@ -99,6 +99,12 @@ pub(crate) const PACK_UI: &str = r#"[(key: "a.one", source: "One", text: "Un")]"
 /// The start of a 128 × 16 PNG file: a font atlas's picture.
 const ATLAS_PNG: &[u8] = b"\x89PNG\r\n\x1a\n\0\0\0\x0dIHDR\0\0\0\x80\0\0\0\x10\x08\x06\0\0\0";
 
+/// The start of a 16 × 8 PNG file: a proportional font's first page.
+const TINY_PAGE_0: &[u8] = b"\x89PNG\r\n\x1a\n\0\0\0\x0dIHDR\0\0\0\x10\0\0\0\x08\x08\x06\0\0\0";
+
+/// The start of an 8 × 8 PNG file: the font's second page.
+const TINY_PAGE_1: &[u8] = b"\x89PNG\r\n\x1a\n\0\0\0\x0dIHDR\0\0\0\x08\0\0\0\x08\x08\x06\0\0\0";
+
 /// A whole 2 × 1 RGBA PNG: a sprite.
 const SPRITE_PNG: &[u8] = b"\x89PNG\r\n\x1a\n\0\0\0\x0dIHDR\0\0\0\x02\0\0\0\x01\x08\x06\0\0\0\xf4\x22\x7f\x8a\0\0\0\x0eIDAT\x78\xda\x63\xf8\xcf\xc0\x00\x42\x0d\x00\x0f\x7a\x03\x7e\x6a\x81\x31\xe1\0\0\0\0IEND\xae\x42\x60\x82";
 
@@ -111,6 +117,8 @@ const TICK_WAV: &[u8] =
 const FIXTURES: &[(&str, &[u8])] = &[
     ("audio/sfx/tick.wav", TICK_WAV),
     ("fonts/atlas.png", ATLAS_PNG),
+    ("fonts/tiny_0.png", TINY_PAGE_0),
+    ("fonts/tiny_1.png", TINY_PAGE_1),
     ("lang/en/ui.ron", ENGLISH_UI.as_bytes()),
     ("lang/xx/ui.ron", PACK_UI.as_bytes()),
     ("sprites/a.png", SPRITE_PNG),
@@ -121,13 +129,15 @@ const FIXTURES: &[(&str, &[u8])] = &[
 /// alone.
 const IN_FIXTURES: &[(&str, &str)] = &[
     ("font-atlas", "fonts/atlas.ron"),
+    ("proportional-font", "fonts/tiny.ron"),
+    ("bmfont", "fonts/tiny.fnt"),
     ("audio-manifest", "audio/audio.ron"),
     ("lang-pack", "lang/xx/lang.ron"),
     ("atlas", "sprites/atlas.ron"),
 ];
 
 /// The files the formats name, shown under `base`: a font atlas's picture,
-/// an audio manifest's sound, a language pack's English and screen text,
+/// a proportional font's two pages, an audio manifest's sound, a language pack's English and screen text,
 /// and a sprite atlas's folder.
 pub fn fixtures() -> &'static Bundle {
     static BUNDLE: OnceLock<Bundle> = OnceLock::new();
@@ -158,6 +168,7 @@ baked!(
     AudioManifest,
     CreditsFile,
     FontAtlasDef,
+    ProportionalFont,
     PaletteDef,
     PatternMapDef,
     Lighting,

@@ -11,7 +11,7 @@ diff --git 03-walk/crates/game/files/en.ron 04-push/crates/game/files/en.ron
 diff --git 03-walk/crates/game/src/board.rs 04-push/crates/game/src/board.rs
 --- 03-walk/crates/game/src/board.rs
 +++ 04-push/crates/game/src/board.rs
-@@ -178,7 +178,13 @@ impl Board {
+@@ -166,7 +166,13 @@ impl Board {
  
      /// What the lines round the map show.
      pub fn view(&self, ctx: &Ctx<Data>) -> BoardView {
@@ -26,7 +26,7 @@ diff --git 03-walk/crates/game/src/board.rs 04-push/crates/game/src/board.rs
          BoardView {
              name: self.name.clone(),
              help: ctx.text_with(help, &[]),
-@@ -204,7 +210,6 @@ impl Screen<Data> for Board {
+@@ -192,7 +198,6 @@ impl Screen<Data> for Board {
          "board"
      }
  
@@ -34,7 +34,7 @@ diff --git 03-walk/crates/game/src/board.rs 04-push/crates/game/src/board.rs
      /// The four steps, and Cancel to go back.
      fn actions(&self) -> Option<Vec<UiAction>> {
          Some(vec![
-@@ -215,7 +220,6 @@ impl Screen<Data> for Board {
+@@ -203,7 +208,6 @@ impl Screen<Data> for Board {
              UiAction::Cancel,
          ])
      }

@@ -23,7 +23,8 @@ and names the engine change that takes each of the others.
   glue. Over `blank`, without 2787's part, about 510. Today an author
   writes about 898 over `blank`.
 - **Box-pushing** (the tutorial's last step, over `blank`): 971 today,
-  about **926** once 3255, 3273 and 3274 land (2298, done, took none:
+  about **926** once 3255 and 3274 land (3273, done, took it to 960;
+  2298, done, took none:
   its `level.rs` reads one kind at a time), less what 3465 takes
   of its tools. **Tic-tac-toe** (over the grid template): no target; none
   of the groups is in its own lines (see *The other references*).
@@ -196,8 +197,8 @@ below, and in the engine's crates for what already does it.
   about 16.
   `StageData` stays: what the scene's data holds is the game's (the task
   asks for `length`, `score` and `over`), so its row is **game**. 2558
-  (open) gives `BasicTools` a game's formats for `import`; either order
-  with 3465.
+  (open) gives `BasicTools` a game's formats for `import`, beside the
+  builder 3465 (done) gave it.
 
 ## The target
 

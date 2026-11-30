@@ -44,7 +44,7 @@ diff --git 06-levels/crates/game/files/en.ron 07-save/crates/game/files/en.ron
 diff --git 06-levels/crates/game/src/board.rs 07-save/crates/game/src/board.rs
 --- 06-levels/crates/game/src/board.rs
 +++ 07-save/crates/game/src/board.rs
-@@ -151,7 +151,6 @@ pub struct Board {
+@@ -139,7 +139,6 @@ pub struct Board {
  // ANCHOR_END: board
  
  impl Board {
@@ -52,7 +52,7 @@ diff --git 06-levels/crates/game/src/board.rs 07-save/crates/game/src/board.rs
      /// The board on level `level`.
      ///
      /// # Panics
-@@ -168,7 +167,6 @@ impl Board {
+@@ -156,7 +155,6 @@ impl Board {
              puzzle,
          }
      }
@@ -63,10 +63,10 @@ diff --git 06-levels/crates/game/src/board.rs 07-save/crates/game/src/board.rs
 diff --git 06-levels/crates/game/src/level.rs 07-save/crates/game/src/level.rs
 --- 06-levels/crates/game/src/level.rs
 +++ 07-save/crates/game/src/level.rs
-@@ -53,9 +53,7 @@ pub fn formats() -> Formats {
-     let mut formats = Formats::standard();
+@@ -48,9 +48,7 @@ pub fn formats() -> Formats {
      // The first format of its kind: never refused.
-     let _ = formats.register(MapText::<TerrainId, Feature>::new(FORMAT, terrain_named));
+     let levels = MapText::<TerrainId, Feature>::new(FORMAT, |n| TERRAIN_NAMES.named(n));
+     let _ = formats.register(levels);
 -    // ANCHOR: register
      let _ = formats.register(Ron::<LevelList>::new());
 -    // ANCHOR_END: register
