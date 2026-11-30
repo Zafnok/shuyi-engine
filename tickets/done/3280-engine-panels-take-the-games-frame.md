@@ -230,7 +230,7 @@ Deviations:
 - The palette-only widget painters got `_in` twins rather than a new
   signature, so nothing breaks.
 
-Size: 1,571 counted lines, not split: it was 1,344 when the PR opened,
+Size: 1,546 counted lines, not split: it was 1,344 when the PR opened,
 and the review's fixes (each box's text on its look's background) and
 the tests for the mutants CI found took it past 1,500 on the open PR.
 The hook and the 1.5x zoom could have been two PRs (steps 1 to 4 and
