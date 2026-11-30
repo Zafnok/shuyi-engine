@@ -5,6 +5,7 @@
 
 use std::fs;
 
+use shuyi::core::prelude::TickSim;
 use shuyi_cli::prelude::serde_json::json;
 use shuyi_cli::prelude::{
     CheckInput, Project, ReplayInput, RunInput, check, keys, replay, scene, targets,
@@ -56,7 +57,7 @@ fn the_scene_has_the_round_the_wins_and_the_riders() {
 
 #[test]
 fn the_playthroughs_record_replays_a_step_per_tick_with_no_difference() {
-    let (_, record) = playthrough();
+    let (h, record) = playthrough();
     let dir = scratch("replay");
     let file = dir.join("round-1.ron");
     let text = ron::to_string(&record).unwrap_or_else(|e| panic!("{e}"));
@@ -76,10 +77,14 @@ fn the_playthroughs_record_replays_a_step_per_tick_with_no_difference() {
             .is_some_and(|c| c.starts_with("pressed"))),
         "no turn in the replay"
     );
-    assert!(
-        run.outcome.as_deref().is_some_and(|o| o.starts_with('[')),
-        "{:?}",
-        run.outcome
+    // The tool's replay ends where the game that made the record did: the
+    // same hash, the same wins.
+    let played = &crate::stage(&h).offline;
+    let last = run.steps.last().map(|s| s.hash.as_str());
+    assert_eq!(last, Some(format!("{:016x}", played.hash()).as_str()));
+    assert_eq!(
+        run.outcome.as_deref(),
+        Some(format!("{:?}", played.wins()).as_str())
     );
     assert_eq!(run.made.as_ref(), Some(&trails::made()));
 }

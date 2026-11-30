@@ -386,6 +386,13 @@ impl Screen<Data> for Stage {
     }
 
     fn update(&mut self, ctx: &mut Ctx<Data>, input: &FrameInput<UiAction>) -> Transition<Data> {
+        // Cancel reads the arena as it was shown when pressed: the end of
+        // a round leaves for the title even when this frame's steps would
+        // start the next, and a round ridden pauses even when they end it.
+        let cancel = input.actions.contains(&UiAction::Cancel);
+        if cancel && self.between_rounds() {
+            return Transition::Pop;
+        }
         for (_, event) in self.driver.update(&mut self.offline, input) {
             match event {
                 Event::Crashed { .. } => ctx.audio.play_sound(CRASH),
@@ -397,11 +404,8 @@ impl Screen<Data> for Stage {
             }
             self.events.push(event);
         }
-        if input.actions.contains(&UiAction::Cancel) && self.between_rounds() {
-            return Transition::Pop;
-        }
         // Back from a suspend, the game waits in the menu.
-        if input.resumed() || input.actions.contains(&UiAction::Cancel) {
+        if input.resumed() || cancel {
             return Transition::Push(Box::new(PauseMenu::new()));
         }
         Transition::None

@@ -138,6 +138,27 @@ fn cancel_between_two_rounds_goes_back_to_the_title() {
 }
 
 #[test]
+fn cancel_in_the_frame_that_starts_the_next_round_still_leaves_for_the_title() {
+    // The frames from the end of round 1 to the start of round 2.
+    let (mut h, _) = playthrough();
+    let mut frames = 0;
+    while stage(&h).offline.number() == 1 {
+        h.wait(FRAME);
+        frames += 1;
+        assert!(frames < 60 * 10, "round 2 never started");
+    }
+    // Again, Cancel pressed in the frame whose step starts round 2: the
+    // end of round 1 was on screen, so it leaves for the title.
+    let (mut h, _) = playthrough();
+    for _ in 1..frames {
+        h.wait(FRAME);
+    }
+    assert!(stage(&h).between_rounds());
+    h.keys("Backspace");
+    assert_eq!(h.screens(), ["title"]);
+}
+
+#[test]
 fn a_game_back_from_a_suspend_waits_in_the_pause_menu() {
     use shuyi::prelude::SystemEvent;
 
