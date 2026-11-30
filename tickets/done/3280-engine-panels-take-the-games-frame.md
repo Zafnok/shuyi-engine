@@ -230,11 +230,12 @@ Deviations:
 - The palette-only widget painters got `_in` twins rather than a new
   signature, so nothing breaks.
 
-Size: 1,486 counted lines, past the 700 estimated: about half are the
-tests (a test per kind, the 1.5x rule at four scales in the raster, the
-one-bit renderer and a property over every scale). It would split
-cleanly into the hook and the kinds (steps 1 to 4) and the 1.5x zoom
-(step 5); under 1,500 it stays one PR.
+Size: 1,529 counted lines, not split: it was 1,344 when the PR opened,
+and the review's fixes (each box's text on its look's background) and
+the tests for the mutants CI found took it past 1,500 on the open PR.
+The hook and the 1.5x zoom could have been two PRs (steps 1 to 4 and
+step 5); game#1433 needs both before its one pin move, and a split now
+would reopen a reviewed PR for 29 lines.
 
 Breaking: none. `Sprite::band` and `NineSlice::half_step` are new fields
 of `#[non_exhaustive]` structs, `GameData::panel_look` has a default,
