@@ -56,6 +56,7 @@ mod tasks;
 use std::io::{BufRead, BufReader, Write};
 use std::path::Path;
 use std::process::Command;
+use std::sync::LazyLock;
 use std::sync::mpsc::{RecvTimeoutError, channel};
 use std::time::Duration;
 
@@ -757,22 +758,59 @@ const LINT: &str = "Check the game's code: keys named in code or text (check-key
      files and outside luck; no screen or device crate under it). Each finding with its \
      file, line and code.";
 
-/// The `new` tool's description.
-const NEW: &str = "Make a new game in `dir` (from the session's folder, the client's first \
-     root) from the engine's template, its parts picked by the answers: `template`, a short \
-     name (`grid`, a title and a turn-based grid stage with a bot and records; `blank`, one \
-     screen), then `answers` (an answers file, from the session's folder) and `set` (answers \
-     by question). It also takes `name`, `id`, `storage`, `engine` (`main`, a `rev` or a \
-     `path`), `private_url` and `force` (write into a folder that isn't empty). With \
-     `questions` it makes nothing and lists the questions to ask the person first, for the \
-     answers given so far: each with who asks it, its answers with their status, its default \
-     and why it is skipped. The game made comes with `command`, the one command that makes it \
-     again, and keeps its answers in its `shuyi.ron` (`created_with`).";
+/// The `new` tool's description ([`new_description`]).
+static NEW: LazyLock<String> = LazyLock::new(new_description);
+
+/// The fields of `new`'s input that [`new_description`]'s own words
+/// explain: the others are listed from its schema.
+const NEW_EXPLAINED: [&str; 5] = ["dir", "template", "answers", "set", "questions"];
+
+/// The `new` tool's description: fixed words around the built-in
+/// template's short names (as `new`'s usage lists them) and the fields of
+/// `new`'s input schema that the words don't explain, so a new short name
+/// or field is never left out.
+fn new_description() -> String {
+    let template = crate::template::built_in().ok();
+    let names = template
+        .as_ref()
+        .map_or_default(crate::contract::new::short_names);
+    let [input, _] = op_schemas(Op::New, false);
+    let schema = schema_value(&input.text, false);
+    let fields: Vec<&str> = schema["properties"]
+        .as_object()
+        .into_iter()
+        .flat_map(|properties| properties.keys().map(String::as_str))
+        .filter(|field| !NEW_EXPLAINED.contains(field))
+        .collect();
+    format!(
+        "Make a new game in `dir` (from the session's folder, the client's first root) from the \
+         engine's template, its parts picked by the answers: `template`, a short name ({}), then \
+         `answers` (an answers file, from the session's folder) and `set` (answers by question). \
+         It also takes {}: each is described in the input schema. With `questions` it makes \
+         nothing and lists the questions to ask the person first, for the answers given so far: \
+         each with who asks it, its answers with their status, its default and why it is \
+         skipped. The game made comes with `command`, the one command that makes it again, and \
+         keeps its answers in its `shuyi.ron` (`created_with`).",
+        listed(&names, "or"),
+        listed(&fields, "and"),
+    )
+}
+
+/// `items` in backticks, as a list in words joined by `last` before the
+/// last one: "`a`, `b` and `c`".
+fn listed(items: &[&str], last: &str) -> String {
+    let quoted: Vec<String> = items.iter().map(|item| format!("`{item}`")).collect();
+    match quoted.split_last() {
+        None => String::new(),
+        Some((only, [])) => only.clone(),
+        Some((end, rest)) => format!("{} {last} {end}", rest.join(", ")),
+    }
+}
 
 /// What the tool of `op` does, for its description.
 fn description(op: Op, session: bool) -> &'static str {
     match (op, session) {
-        (Op::New, _) => NEW,
+        (Op::New, _) => NEW.as_str(),
         (Op::Check, _) => {
             "Load the game's content through every validator: each error with its file, line and \
              code. With `baked`, its pack too; with `target`, whether its frame, text and \

@@ -497,6 +497,36 @@ jobs:
           path: target/web-check/
           if-no-files-found: ignore
 
+  # A real MCP client checks `shuyi mcp` (ticket 3462): the official Python
+  # SDK's (tools/mcp-check/check.py, pinned by hash), over stdio, in Hello,
+  # Grid. On 2025-11-25 it lists the tools and calls start, step, scene and
+  # stop; on 2026-07-28 it answers the server's roots/list, runs start as a
+  # task polled with tasks/get to `completed`, then calls step and stop.
+  # Every other test of the server is a client we wrote.
+  mcp-client:
+    name: mcp-client
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup show
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - name: Set up Linux
+        run: bash scripts/setup-linux.sh
+      - name: Install the client
+        run: |
+          python3 -m venv "$RUNNER_TEMP/mcp-check"
+          "$RUNNER_TEMP/mcp-check/bin/pip" install --require-hashes -r tools/mcp-check/requirements.txt
+      - name: Build shuyi
+        run: cargo build -p shuyi-cli --bin shuyi
+      - name: Check the server with the client
+        run: |
+          "$RUNNER_TEMP/mcp-check/bin/python" tools/mcp-check/check.py \
+            --shuyi target/debug/shuyi --project examples/hello-grid
+
   # Each step of the tutorial, a whole game project and no member of the
   # workspace (ticket 2803): it builds against the engine's code at this
   # commit, so a change to the API that breaks a step fails here. Each keeps
@@ -1758,7 +1788,7 @@ jobs:
   ci-result:
     name: ci-result
     if: always()
-    needs: [changes, fmt, clippy, test, docs, docs-rs, wasm, export, render, web-render, sound-parity, sound-give-up, templates, tutorial, tutorial-tries, exercises, playtest, skills, eval, compile-times, compile-messages, no-std, determinism, bench, layers, modules, api, api-label, deny, zizmor, machete, coverage, tickets, site]
+    needs: [changes, fmt, clippy, test, docs, docs-rs, wasm, export, render, web-render, sound-parity, sound-give-up, templates, tutorial, tutorial-tries, exercises, playtest, mcp-client, skills, eval, compile-times, compile-messages, no-std, determinism, bench, layers, modules, api, api-label, deny, zizmor, machete, coverage, tickets, site]
     runs-on: ubuntu-latest
     # `actions: read` reads the attempt before a re-run (ticket 2064).
     permissions:

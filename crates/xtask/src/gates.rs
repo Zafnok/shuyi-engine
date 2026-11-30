@@ -525,6 +525,9 @@ pub const GATES: &[Gate] = &[
     gate("render", "render", CODE).ci_only("needs Xvfb and Mesa"),
     gate("web-render", "web-render", CODE)
         .ci_only("needs headless Chromium and Playwright"),
+    gate("mcp-client", "mcp-client", CODE).ci_only(
+        "needs the MCP Python SDK in a venv: `python tools/mcp-check/check.py --shuyi target/debug/shuyi --project examples/hello-grid` runs it here",
+    ),
     gate("bench", "bench", CODE).ci_only("counts instructions with Valgrind"),
     gate("coverage", "coverage", CODE)
         .ci_only("cargo llvm-cov and the SonarCloud scan"),

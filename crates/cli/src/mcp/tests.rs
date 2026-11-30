@@ -178,6 +178,37 @@ fn no_tool_description_holds_a_run_of_spaces_or_a_line_break() {
     }
 }
 
+/// Ticket 3462: the `new` tool's description names, in backticks, every
+/// short name of the built-in template and every field of `new`'s input,
+/// so a short name or a field added is never left out of it.
+#[test]
+fn the_new_tools_description_names_every_short_name_and_field() {
+    let new = tools().into_iter().find(|t| t["name"] == "new").unwrap();
+    let description = new["description"].as_str().unwrap();
+    let template = crate::template::built_in().unwrap();
+    let names = crate::contract::new::short_names(&template);
+    assert!(names.len() >= 2, "{names:?}");
+    for name in names {
+        assert!(
+            description.contains(&format!("`{name}`")),
+            "{name}: {description}"
+        );
+    }
+    let fields = new["inputSchema"]["properties"].as_object().unwrap();
+    assert!(fields.len() >= 10, "{fields:?}");
+    for field in fields.keys() {
+        assert!(
+            description.contains(&format!("`{field}`")),
+            "{field}: {description}"
+        );
+    }
+    // Each explained field is one of the input's: a field renamed is
+    // listed under its new name, not explained under its old one.
+    for field in NEW_EXPLAINED {
+        assert!(fields.contains_key(field), "{field}");
+    }
+}
+
 #[test]
 fn the_new_tools_answer_is_the_game_made_or_with_questions_the_questions() {
     let new = tools().into_iter().find(|t| t["name"] == "new").unwrap();
@@ -194,6 +225,7 @@ fn the_new_tools_answer_is_the_game_made_or_with_questions_the_questions() {
     let description = new["description"].as_str().unwrap();
     assert!(description.contains("from the session's folder"));
     assert!(description.contains("`questions`"));
+    assert!(!description.contains("``"), "{description}");
     // The other tools' answers are their own schema's.
     let check = tools().into_iter().find(|t| t["name"] == "check").unwrap();
     let [_, output] = op_schemas(Op::Check, false);
