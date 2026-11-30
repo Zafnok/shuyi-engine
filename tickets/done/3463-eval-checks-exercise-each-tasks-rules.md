@@ -5,10 +5,10 @@ type: infra
 milestone: After MVP
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
-status: todo
+status: done
 blocked_by: []
 nick_input: none
-completed:
+completed: 2026-11-29
 ---
 
 # 3463 — The eval's checks exercise each task's rules, not only its first frame
@@ -157,19 +157,19 @@ nothing to do (2572 writes its task that way).
 
 ## Acceptance criteria
 
-- [ ] box-pushing has the four new `Scene` checks, tic-tac-toe the
+- [x] box-pushing has the four new `Scene` checks, tic-tac-toe the
       three, snake the two, each with the values this ticket gives.
-- [ ] Each prompt states every fact its new checks read: level 1's
+- [x] Each prompt states every fact its new checks read: level 1's
       layout and refused moves; a refused mark on a taken cell; the
       speed and the first food.
-- [ ] `cargo xtask eval-reference --all` passes.
-- [ ] `--template-only` exits 1 on box-pushing, tic-tac-toe and snake,
+- [x] `cargo xtask eval-reference --all` passes.
+- [x] `--template-only` exits 1 on box-pushing, tic-tac-toe and snake,
       with `Check` passed and every `Scene` failed, in the `eval` job.
-- [ ] In `examples/snake`, a new game's first food is the cell right of
+- [x] In `examples/snake`, a new game's first food is the cell right of
       the head (a unit test), and later food is drawn as before.
-- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
-- [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
-- [ ] All gates in the `run-gates` skill pass.
+- [x] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [x] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -179,6 +179,54 @@ nothing to do (2572 writes its task that way).
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done,
-deviations, notes for Nick, and always a `Follow-ups:` line naming the
-tickets it leaves or saying `Follow-ups: none`.)*
+- **box-pushing.** The prompt states level 1's layout and that a refused
+  move changes nothing and isn't counted; four new `Scene` checks (a push,
+  a push undone, a step into the wall, a win).
+- **tic-tac-toe.** The prompt states that a mark on a taken cell changes
+  nothing; three new `Scene` checks (a taken cell, a draw, a win for O),
+  their `Act` steps worked out from the cursor rules (it starts on the
+  middle and stays after a mark). The reference already played all three.
+- **snake.** The prompt states the speed (7.5 cells a second, a move every
+  8 steps at 60 a second), that the first food is right ahead of the head,
+  and that a growth shows at the move after the eating. Two new `Scene`
+  checks: `Wait(0.2)` (12 steps: past the first move's 8, short of the
+  second's 16) reads `/score` `1`, `/length` `3`; `Wait(0.33)` (about 20
+  steps: past 16, short of 24) reads `/length` `4`.
+- **examples/snake.** `Snake::new` puts the first food on the tile right
+  ahead of the head when it is free floor (`first_food`), else draws it
+  with `place_food` as before; every later food is drawn as before. New
+  test `a_runs_first_food_is_right_ahead_and_later_food_is_drawn`; two
+  tests that assumed a drawn first food now clear it. Its README says so.
+- **Blessed, all from the first food moving** (the example's own files,
+  moved by its own rules, so no `Breaking:` line: `shuyi_assets::golden`,
+  *A moved value is a break*):
+  - `tests/records/seed-1.ron`, the playthrough's record. Its first food
+    is now eaten with no turn, so the playthrough (`tests/it/main.rs`)
+    turns `Down` after it and runs into the bottom wall: the record keeps
+    a turn, which `contract::the_playthroughs_record_replays_…` reads;
+  - `tests/golden/snake.ron`, every row, from that record (the run now
+    ends `Died { step: 56, length: 4 }`, was step 80);
+  - the snapshots `start.png` and `first_food.png` (the food right of the
+    head at the start) and `over.snap` (where the run ends), and
+    `preview.png` (`cargo shuyi frame-png --preview`);
+  - `tools::a_sessions_events_are_the_rules_events_in_order` now reads
+    the first move's `Ate`.
+- **CI.** The `eval` job gains *Snake's plain template fails its scenes*,
+  as box-pushing's and tic-tac-toe's; `evals/README.md`'s
+  `--template-only` sentence names the three tasks.
+- **Verified locally:** `cargo xtask eval-reference` on each of the three
+  tasks passes every `Scene`, old and new (its only failures are `Export
+  linux`, which needs Linux, and a fmt slip since fixed); with
+  `--template-only` each exits 1, `Check` passes and every `Scene` fails.
+- **2572** (maze-chase) is not done, so nothing for it here: it writes its
+  task that way.
+
+No break.
+
+Behaviour: examples/snake: a run's first food is on the tile right ahead of the head (no game depends on the example).
+
+Book: none, no public API changed; the eval's tasks and examples/snake aren't in the book.
+
+Skills: none, no schema, template, format or problem code changed.
+
+Follow-ups: none

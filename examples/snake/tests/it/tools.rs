@@ -59,9 +59,11 @@ fn a_sessions_events_are_the_rules_events_in_order() {
     h.act(UiAction::Confirm);
     h.wait(0.3);
     let said = events(&h);
-    assert_eq!(said.len(), 2, "{said:?}");
+    // The first food is right ahead, so the first move eats it.
+    assert_eq!(said.len(), 3, "{said:?}");
     assert_eq!(said[0], "Moved { head: Pos { x: 7, y: 7 } }");
-    assert_eq!(said[1], "Moved { head: Pos { x: 8, y: 7 } }");
+    assert_eq!(said[1], "Ate { score: 1 }");
+    assert_eq!(said[2], "Moved { head: Pos { x: 8, y: 7 } }");
 }
 
 #[test]

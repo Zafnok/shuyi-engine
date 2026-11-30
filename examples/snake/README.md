@@ -5,7 +5,8 @@ Shuyi Engine's grid game in real time
 the short path (`shuyi::prelude`, `BasicGame` and `run_game`). The snake
 moves one tile each time its timer fires, 7.5 tiles a second at first; the
 arrow keys turn it, two quick presses both count, and a turn back into its
-neck is ignored. It grows by one when it eats the food and scores a point,
+neck is ignored. The first food is right ahead of its head, and each later
+one lands on a free tile. It grows by one when it eats the food and scores a point,
 and every five points it moves a step sooner. A wall or its own body ends
 the run. A title, the board, and over it the engine's pause menu (Cancel)
 and end of a run (`shuyi::ui::screens::run`), which says how the run ended

@@ -1112,6 +1112,18 @@ jobs:
           fi
           jq -e '[.checks[] | select(.check == "Check") | .passed] == [true]' eval-template/tic-tac-toe.json
           jq -e '[.checks[] | select(.check | startswith("Scene")) | .passed] | length > 0 and all(. == false)' eval-template/tic-tac-toe.json
+      - name: Snake's plain template fails its scenes
+        run: |
+          set +e
+          cargo xtask eval-reference snake --template-only --out eval-template
+          code=$?
+          set -e
+          if [ "$code" != 1 ]; then
+            echo "::error::The plain template's grade exited $code, not 1 (a check failed)"
+            exit 1
+          fi
+          jq -e '[.checks[] | select(.check == "Check") | .passed] == [true]' eval-template/snake.json
+          jq -e '[.checks[] | select(.check | startswith("Scene")) | .passed] | length > 0 and all(. == false)' eval-template/snake.json
       - name: The results in the summary
         if: always()
         run: |
