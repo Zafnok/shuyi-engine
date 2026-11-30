@@ -2,7 +2,7 @@
 //! (Resume, or back to the title) and the end of a run, [`RunOver`] (how
 //! it ended, then play again or back to the title). Each pops with a
 //! [`RunChoice`], which the screen below reads as it is uncovered
-//! ([`ScreenResult::take`]):
+//! ([`ScreenResult::take`](crate::screen::ScreenResult::take)):
 //!
 //! ```
 //! use shuyi_ui::screens::run::RunChoice;
