@@ -79,20 +79,30 @@ None.
   text box puts its speaker's name in the panel's title, so a game's
   `TitlePlate` sits behind it. The menu widget's `paint` passes
   `Menu`; `paint_with` keeps a caller's look as it is.
-- **A frame at 1.5x:** a nine-slice drawn at three halves of its
-  picture's pixels, by `NineSlice` (a half-step zoom, a ratio, or the
-  shape the review picks; additive under ADR-0039). Its corners and edge
-  thicknesses are their borders times 1.5, rounded down to whole console
-  pixels, and its sprites' `src` are whole picture pixels stretched to
-  their `dest` as any sprite is. `nine_slice_sprites`' rule in its doc
-  says the zoom.
-- **Drawn on whole screen pixels:** at window scale 2, one picture pixel
-  is 3 screen pixels; at other scales the backend (`shuyi-app`'s
-  `draw_sprite`) draws each picture pixel the same whole number of screen
-  pixels, the nearest to 1.5 times the scale (1 at scale 1, where one
-  console pixel is one screen pixel), so no column of the picture is
-  wider than another. `frame-png` and the one-bit renderer draw as they
-  do any stretched sprite.
+- **A frame at 1.5x, on whole screen pixels.** One rule decides the
+  size: every picture pixel of the frame is drawn as the same whole
+  number of screen pixels `n`, the nearest to 1.5 times the window
+  scale, a tie rounding down, and never less than 1: `n` is 1 at scale
+  1 (the font's pixel), 3 at scale 2, 4 at scale 3 (4.5 rounds down), 6
+  at scale 4. "1.5x" is exact only at scale 2; at other scales the
+  frame is `n / scale` times its picture, not 1.5. So a border of `b`
+  picture pixels is `b × n` screen pixels at every scale (a 34-pixel
+  border: 34 at scale 1, 102 at scale 2, 136 at scale 3), and no column
+  of the picture is wider than another.
+- **Where that is decided:** console pixels can't hold `b × n / scale`
+  at every scale (34 × 4 / 3 isn't whole), so the corners' and edges'
+  sizes are worked out in screen pixels where the scale is known: the
+  backend (`shuyi-app`'s `draw_sprite` or a frame pass before it), and
+  `frame-png` and the one-bit renderer the same way. A zoom in
+  `NineSlice` says "1.5x" (a half-step zoom, a ratio, or the shape the
+  review picks; additive under ADR-0039); `nine_slice_sprites` still
+  lays the parts in console pixels for the frame's place, with the
+  rule above in its doc for how big a part is drawn.
+- **No remainder:** only the corners and the edges' thickness are whole
+  picture pixels times `n`. The edges' length and the middle fill what
+  the corners leave, stretched or tiled as `EdgeFill` and `CenterFill`
+  say, a cut last tile clipped as today, so the frame always meets the
+  panel's outer edge (its outset) exactly.
 - The toy game (`examples/` or the test `ToyCtx`) frames one engine
   panel through the hook, so the engine's tests show it.
 - A short ADR note, or an addition to ADR-0163: engine boxes ask the
@@ -101,9 +111,11 @@ None.
 **Out (do not do):**
 - 2338's tiled pictures (`tiled_sprites`), `src_rect`'s move and the
   menu's note rule: 2338 keeps them. **Either order with 2338:** if 2338
-  is done first, use its `GameData::nine_slice` and `Ctx::panel_frame`
-  for the frame and add only the kind; if not, 2338 builds on this
-  ticket's hook instead of a second one.
+  is done first, keep its `GameData::nine_slice` and `Ctx::panel_frame`
+  for the frame, and add the kind and the `GameData::panel_look` hook
+  (a `PanelFrame` can't set `PanelLook::plate`, so the text box's
+  speaker plate needs the look-level hook either way); if not, 2338
+  builds on this ticket's hook instead of a second one.
 - Any picture, frame data or the game's frame names: the game's.
 - A frame for the map, the cursor or gauges.
 
@@ -137,11 +149,12 @@ notes. The game's PR that moves the pin (game#1433) follows this one.
       layout picker, the profiles screen, the text box (its speaker on the
       title plate), the question widget and the name boxes, each told
       apart by its kind (a test per kind reads the buffer's sprites).
-- [ ] A nine-slice at 1.5x: a 34-pixel border is a 51-console-pixel
-      corner, and an odd border rounds down (a test).
-- [ ] At window scale 2 a 1.5x sprite draws 3 screen pixels per picture
-      pixel; at scale 3, every picture pixel the same width (a backend
-      test).
+- [ ] A 1.5x frame's 34-pixel border is 34 screen pixels at scale 1,
+      102 at scale 2 (51 console pixels) and 136 at scale 3; every
+      picture pixel is drawn the same whole width at each scale (a
+      backend test at scales 1, 2, 3 and 4).
+- [ ] A 1.5x frame meets its panel's outer edge exactly at every scale:
+      the edges and the middle take what the corners leave (a test).
 - [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
 - [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
 - [ ] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).
@@ -149,8 +162,8 @@ notes. The game's PR that moves the pin (game#1433) follows this one.
 
 ## Tests required
 
-- Unit: the hook's default; each kind reaching the hook; the 1.5x
-  corners and edges.
+- Unit: the hook's default; each kind reaching the hook; `n` for
+  scales 1 to 4; the 1.5x corners and edges.
 - Snapshot / integration: every engine screen's and widget's snapshot
   unchanged with no hook; the framed toy panel; the backend's
   screen-pixel widths at scales 1, 2 and 3.
