@@ -426,6 +426,11 @@ fn an_unclosed_quote_reads_to_the_end() {
 
 #[test]
 fn a_row_error_without_a_column_is_its_message() {
+    // Shown alone (serde's errors and `std::error::Error` show it so), its
+    // message; the column is added only where it becomes a `ContentError`.
+    let mut shown = RowError::nested();
+    shown.column = Some("hp".to_owned());
+    assert_eq!(shown.to_string(), NESTED);
     let e = RowError::custom("no place").at("a.csv", 7);
     assert_eq!((e.line, e.message.as_str()), (Some(7), "no place"));
     assert_eq!(to_u32(usize::MAX), u32::MAX);
