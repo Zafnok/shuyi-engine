@@ -280,19 +280,22 @@ pub fn window_for(
     // A run of rows is taller the further it reaches, so each search
     // below takes the first row that fits. `before[i]` is the height of
     // the rows above row `i`, so a run's height is one subtraction and the
-    // whole window takes time in proportion to the rows.
-    let before: Vec<usize> = core::iter::once(0)
-        .chain(heights.iter().scan(0, |sum: &mut usize, &h| {
-            *sum = sum.saturating_add(h);
+    // whole window takes time in proportion to the rows. The sums are
+    // `u128`, which no sum of `usize` heights overflows.
+    let wide = |n: usize| u128::try_from(n).unwrap_or(u128::MAX);
+    let before: Vec<u128> = core::iter::once(0)
+        .chain(heights.iter().scan(0, |sum: &mut u128, &h| {
+            *sum += wide(h);
             Some(*sum)
         }))
         .collect();
-    let height = |r: Range<usize>| -> usize { before[r.end] - before[r.start] };
+    let height = |r: Range<usize>| -> u128 { before[r.end] - before[r.start] };
+    let room = wide(room);
     let first = match scroll {
         Scroll::KeepInView => first.min(focus),
         // As many rows above the focus as fill half the room left.
         Scroll::Centered => {
-            let half = room.saturating_sub(heights[focus]) / 2;
+            let half = room.saturating_sub(wide(heights[focus])) / 2;
             (0..focus)
                 .find(|&f| height(f..focus) <= half)
                 .unwrap_or(focus)
@@ -537,6 +540,14 @@ mod tests {
             "past the end: the last row"
         );
         assert_eq!(window_for(&[], 3, 4, keep, 0), 0..0);
+        // Heights whose sum is past `usize::MAX` still add up.
+        assert_eq!(window_for(&[usize::MAX, 1, 1], 1, 1, keep, 0), 1..2);
+        let huge = [usize::MAX, usize::MAX, 1];
+        assert_eq!(
+            window_for(&huge, 2, usize::MAX, keep, 0),
+            2..3,
+            "one past the room"
+        );
     }
 
     #[test]
