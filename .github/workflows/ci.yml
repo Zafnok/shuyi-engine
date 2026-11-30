@@ -508,6 +508,9 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
+    # The build and a cold `start` (check.py waits on a task 45 minutes at
+    # most): a server that hangs fails here, not at the runner's 6 hours.
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

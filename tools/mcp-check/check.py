@@ -127,9 +127,15 @@ class Tasks(ClientExtension):
         interval = (task.poll_interval_ms or 1000) / 1000
         while True:
             await asyncio.sleep(interval)
-            state = await ctx.session.send_request(
-                GetTask(params=GetTaskParams(task_id=task.task_id)), TaskState
-            )
+            # Each poll is bounded too: a server that stops answering fails
+            # the call by the deadline, not the job's limit.
+            try:
+                async with asyncio.timeout(max(deadline - time.monotonic(), 1)):
+                    state = await ctx.session.send_request(
+                        GetTask(params=GetTaskParams(task_id=task.task_id)), TaskState
+                    )
+            except TimeoutError:
+                raise Failed(call, f"tasks/get unanswered after {POLL_FOR} s") from None
             self.polls.append(state.status)
             if state.status != "working" or len(self.polls) == 1:
                 say(f"tasks/get {task.task_id}", state.status)
