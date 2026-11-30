@@ -263,7 +263,7 @@ and add it to 2616's `blocked_by`.
   a gap.
 
 Behaviour: shuyi-net: a room answers a peer's `Resync` once `HASH_EVERY` of its steps have run since that peer's last catch-up (its join's included), not at the next step; past `CATCH_UPS` (4) resyncs in a round, the next lets the peer go: it leaves, its seat is the bot's, it is in `Outbox::drop`, and a director counts it in `Refusals::desynced`.
-Behaviour: shuyi-net: a `RoomClient` holds at most `FAR_BEHIND` (60) steps waiting; past them it drops its queue and returns `Advance::Resync` instead of catching up two steps a tick, and its `CATCH_UPS`-th resync of a round, of either kind, returns `Advance::Desynced` in place of `Advance::Resync`.
+Behaviour: shuyi-net: a `RoomClient` holds at most `FAR_BEHIND` (60) steps waiting; past them it drops its queue and returns `Advance::Resync` instead of catching up two steps a tick, and its `CATCH_UPS`-th resync of a round, of either kind, returns `Advance::Desynced` in place of `Advance::Resync`: a game sends its bytes as a resync's, and one that matches only `Advance::Resync` leaves its client waiting there.
 
 No break: `Advance`, `RoomStats` and `Refusals` are `#[non_exhaustive]`,
 and the new items are additions. The game uses no `shuyi-net` code:
