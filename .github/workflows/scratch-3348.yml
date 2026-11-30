@@ -14,8 +14,6 @@ jobs:
   try:
     runs-on: macos-15
     timeout-minutes: 60
-    env:
-      MAC_TAP_INPUT: Shuyi Loopback
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -25,10 +23,10 @@ jobs:
       - name: Build the recorder, and install the loopback
         run: |
           mkdir -p target/sound-parity target/try
-          xcrun clang -fobjc-arc -O2 -Wall -Wextra -framework CoreAudio -framework Foundation -o target/sound-parity/mac-tap tools/sound-parity/mac-tap.m
-          bash tools/sound-parity/install-loopback.sh target/sound-parity/mac-tap
-          target/sound-parity/mac-tap devices
-          target/sound-parity/mac-tap use "Shuyi Loopback" 44100
+          xcrun clang -fobjc-arc -O2 -Wall -Wextra -Werror -framework CoreAudio -framework Foundation -o target/sound-parity/mac-record tools/sound-parity/mac-record.m
+          bash tools/sound-parity/install-loopback.sh target/sound-parity/mac-record
+          target/sound-parity/mac-record devices
+          target/sound-parity/mac-record use "Shuyi Loopback"
       - name: The signals
         run: |
           cat > target/try/signals.py <<'PY'
@@ -49,7 +47,7 @@ jobs:
           cat > target/try/try.sh <<'SH'
           # try.sh NAME PLAYER...: the loopback's input recorded while PLAYER plays.
           name=$1; shift
-          target/sound-parity/mac-tap record > "target/try/$name.pcm" 2> "target/try/$name.err" &
+          target/sound-parity/mac-record record "Shuyi Loopback" > "target/try/$name.pcm" 2> "target/try/$name.err" &
           rec=$!
           for i in $(seq 100); do grep -q '"recording"' "target/try/$name.err" && break; sleep 0.1; done
           sleep 0.5
@@ -59,8 +57,6 @@ jobs:
           echo "== $name said:"; cat "target/try/$name.err"
           ls -la "target/try/$name.pcm"
           SH
-      - name: Noise, straight into the device
-        run: bash target/try/try.sh direct target/sound-parity/mac-tap play target/try/noise44.raw
       - name: Noise and a sine, through afplay
         run: |
           bash target/try/try.sh afplay afplay target/try/noise44.wav
@@ -68,7 +64,7 @@ jobs:
       - name: The round trip, from Python
         run: |
           cd tools/sound-parity
-          python3 mac_tap_test.py ../../target/sound-parity/mac-tap
+          python3 loopback_test.py ../../target/sound-parity/mac-record
       - name: The corpus and the probes
         run: |
           cargo xtask sound-parity corpus --out target/sound-parity
@@ -79,7 +75,7 @@ jobs:
       - name: Record both backends
         timeout-minutes: 40
         run: |
-          python3 tools/sound-parity/capture.py macos --set-device --dir target/sound-parity --tap target/sound-parity/mac-tap \
+          python3 tools/sound-parity/capture.py macos --set-device --dir target/sound-parity --recorder target/sound-parity/mac-record \
             --probe target/sound-parity/probe-old --new-probe target/sound-parity/probe-new --revision "$(git rev-parse HEAD)"
       - name: What the sound server said
         if: failure()
