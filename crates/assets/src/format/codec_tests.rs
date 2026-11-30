@@ -311,6 +311,32 @@ fn a_jpeg_xl_whose_sections_add_past_4_gib_is_refused_on_every_target() {
     assert_eq!(shown(read), refused);
 }
 
+/// `jxl-oxide` alone, with no walk of [`JpegXl`]'s first, on
+/// [`jpeg_xl_past_4_gib`]: `try_init`, where the frame's table of
+/// contents is read and where [`JpegXlInfo`] reads a size, must return an
+/// error, neither panic nor initialize nor ask for more bytes, so the
+/// format still refuses the file there, alike on every target, with the
+/// walk gone. With `jxl-frame` 0.13.3 it fails on both: natively
+/// `try_init` accepts the file (a 64-bit `usize` holds the sum, and only
+/// rendering finds the sections missing), and on wasm32 it traps,
+/// overflowing in `Toc::parse`. When a release of `jxl-frame` passes it
+/// natively and on wasm32, the walk goes (the `dependency-upkeep` skill,
+/// the `jxl` group).
+#[test]
+#[ignore = "fails until jxl-frame refuses a frame whose sections end past 4 GiB as it reads the table of contents (ticket 2285): wasm32 traps, a 64-bit target accepts it; run it natively and on wasm32 with --ignored after jxl-frame moves"]
+fn jxl_oxide_alone_refuses_sections_past_4_gib() {
+    let bytes = jpeg_xl_past_4_gib();
+    let init = std::panic::catch_unwind(|| {
+        let mut image = jxl_oxide::JxlImage::builder().build_uninit();
+        image.feed_bytes(&bytes).map_err(|e| e.to_string())?;
+        image.try_init().map(|_| ()).map_err(|e| e.to_string())
+    });
+    assert!(
+        matches!(init, Ok(Err(_))),
+        "jxl-oxide alone must refuse the file in try_init with an error: {init:?}"
+    );
+}
+
 #[test]
 fn flac_reads_a_sounds_header_and_a_tracks_length() {
     let sound = Sound::stereo(44_100).with_length_ms(Some(50));
