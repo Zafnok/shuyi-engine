@@ -28,6 +28,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 #include <unistd.h>
 
 // The ring between the device's I/O thread and the writer: about 3 seconds at 44,100 Hz.
@@ -177,15 +178,34 @@ static void say(FILE *to, NSDictionary *object) {
     fflush(to);
 }
 
-static AudioObjectID named(const char *name) {
+// The device named `name` with channels in `scope`: a system may give one name to a
+// device's input and output halves.
+static AudioObjectID named(const char *name, AudioObjectPropertyScope scope) {
     NSString *wanted = [NSString stringWithUTF8String:name];
     for (NSNumber *device in all_devices()) {
-        if ([string_of(device.unsignedIntValue, kAudioObjectPropertyName) isEqualToString:wanted]) {
+        NSMutableArray *buffers = [NSMutableArray array];
+        if ([string_of(device.unsignedIntValue, kAudioObjectPropertyName) isEqualToString:wanted] &&
+            channels_of(device.unsignedIntValue, scope, buffers) > 0) {
             return device.unsignedIntValue;
         }
     }
-    fprintf(stderr, "mac-tap: no device is named %s\n", name);
+    fprintf(stderr, "mac-tap: no device named %s has %s\n", name, scope == kAudioObjectPropertyScopeInput ? "inputs" : "outputs");
     exit(1);
+}
+
+// Scratch: each stage's time, with MAC_TAP_TRACE set.
+static void trace(const char *stage) {
+    static double begun = 0;
+    struct timespec now;
+    clock_gettime(CLOCK_MONOTONIC, &now);
+    double ms = now.tv_sec * 1000.0 + now.tv_nsec / 1e6;
+    if (begun == 0) {
+        begun = ms;
+    }
+    if (getenv("MAC_TAP_TRACE") != NULL) {
+        fprintf(stderr, "{\"trace\":\"%s\",\"ms\":%.1f}\n", stage, ms - begun);
+        fflush(stderr);
+    }
 }
 
 static void set_device(AudioObjectPropertySelector selector, AudioObjectID device, const char *what) {
@@ -194,7 +214,7 @@ static void set_device(AudioObjectPropertySelector selector, AudioObjectID devic
 }
 
 static int use(const char *name, Float64 rate) {
-    AudioObjectID device = named(name);
+    AudioObjectID device = named(name, kAudioObjectPropertyScopeOutput);
     if (rate_of(device) != rate) {
         AudioObjectPropertyAddress a = address(kAudioDevicePropertyNominalSampleRate, kAudioObjectPropertyScopeGlobal);
         check(AudioObjectSetPropertyData(device, &a, 0, NULL, sizeof(rate), &rate), "the device's rate");
@@ -340,7 +360,9 @@ static int run(AudioObjectID device, AudioDeviceIOProcID proc, NSDictionary *fir
         lose(atomic_load_explicit(&put, memory_order_acquire), 0, 1);
     };
     check(AudioObjectAddPropertyListenerBlock(device, &overload, queue, listener), "the overload's listener");
+    trace("starting");
     check(AudioDeviceStart(device, proc), "the recording's start");
+    trace("started");
     uint32_t said = 0;
     while (!stopping && drain(&said) == 0) {
         usleep(5000);
@@ -380,14 +402,19 @@ static NSDictionary *format_of(const AudioStreamBasicDescription *format) {
 // The default output's stream, through a tap on it of every process, inside a private
 // aggregate device that the output clocks.
 static int record(void) {
+    trace("begin");
     AudioObjectID output = default_device(kAudioHardwarePropertyDefaultOutputDevice);
     NSString *uid = string_of(output, kAudioDevicePropertyDeviceUID);
-    CATapDescription *description = [[CATapDescription alloc] initExcludingProcesses:@[] andDeviceUID:uid withStream:0];
+    CATapDescription *description = getenv("MAC_TAP_GLOBAL") != NULL
+        ? [[CATapDescription alloc] initStereoGlobalTapButExcludeProcesses:@[]]
+        : [[CATapDescription alloc] initExcludingProcesses:@[] andDeviceUID:uid withStream:0];
     description.name = @"shuyi sound parity";
     description.privateTap = YES;
     description.muteBehavior = CATapUnmuted;
     AudioObjectID tap = kAudioObjectUnknown;
+    trace("description");
     check(AudioHardwareCreateProcessTap(description, &tap), "the tap");
+    trace("tap");
     AudioStreamBasicDescription format = {0};
     UInt32 size = sizeof(format);
     AudioObjectPropertyAddress a = address(kAudioTapPropertyFormat, kAudioObjectPropertyScopeGlobal);
@@ -396,7 +423,8 @@ static int record(void) {
     if (tap_uid.length == 0) {
         tap_uid = description.UUID.UUIDString;
     }
-    NSDictionary *aggregate = @{
+    trace("format");
+    NSMutableDictionary *aggregate = [@{
         @kAudioAggregateDeviceUIDKey : [[NSUUID UUID] UUIDString],
         @kAudioAggregateDeviceNameKey : @"shuyi sound parity",
         @kAudioAggregateDeviceMainSubDeviceKey : uid,
@@ -405,9 +433,14 @@ static int record(void) {
         @kAudioAggregateDeviceTapAutoStartKey : @YES,
         @kAudioAggregateDeviceSubDeviceListKey : @[ @{@kAudioSubDeviceUIDKey : uid} ],
         @kAudioAggregateDeviceTapListKey : @[ @{@kAudioSubTapUIDKey : tap_uid, @kAudioSubTapDriftCompensationKey : @NO} ],
-    };
+    } mutableCopy];
+    if (getenv("MAC_TAP_NOSUB") != NULL) {
+        [aggregate removeObjectForKey:@kAudioAggregateDeviceMainSubDeviceKey];
+        aggregate[@kAudioAggregateDeviceSubDeviceListKey] = @[];
+    }
     AudioObjectID device = kAudioObjectUnknown;
     check(AudioHardwareCreateAggregateDevice((__bridge CFDictionaryRef)aggregate, &device), "the aggregate device");
+    trace("aggregate");
     // The output's own inputs come first, then the tap's.
     NSMutableArray *own = [NSMutableArray array];
     skip = channels_of(output, kAudioObjectPropertyScopeInput, own);
@@ -421,6 +454,7 @@ static int record(void) {
         }
         usleep(10000);
     }
+    trace("channels");
     if (channels == format.mChannelsPerFrame) {
         skip = 0;
     }
@@ -453,7 +487,7 @@ static int record(void) {
 
 // A device's own input: what a loopback device gives back of what it plays.
 static int input(const char *name) {
-    AudioObjectID device = named(name);
+    AudioObjectID device = named(name, kAudioObjectPropertyScopeInput);
     NSMutableArray *buffers = [NSMutableArray array];
     UInt32 channels = channels_of(device, kAudioObjectPropertyScopeInput, buffers);
     if (channels < 2) {
