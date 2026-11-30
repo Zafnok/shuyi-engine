@@ -8,6 +8,7 @@ and nothing is heard elsewhere, it records the sink's monitor while the probe
 
     capture.py native --dir D --probe BIN --revision SHA [--new-probe BIN [--take-device]]
     capture.py windows --dir D --probe BIN --revision SHA [--set-endpoint]
+    capture.py macos --dir D --probe BIN --recorder BIN --revision SHA [--set-device]
     capture.py browser --dir D --page DIR --revision SHA
     (either with --perf-only: the timings again, the recordings kept)
     capture.py encode --dir D       (by hand, on Linux) the Ogg fixtures
@@ -15,8 +16,8 @@ and nothing is heard elsewhere, it records the sink's monitor while the probe
 Natively ALSA's default device is routed to the sink, as a player's system
 would. On Windows there is no such sink to make: it records the default render
 endpoint through `wasapi.py`, on a runner a virtual one (`install-endpoint.ps1`). On
-macOS `DeviceRecorder` records the input of a device that gives back what its output
-plays, through `mac-record.m`: on a runner Shuyi Loopback, our own (`loopback/`). In
+macOS it records the input of a device that gives back what its output plays,
+through `mac-record.m`: on a runner Shuyi Loopback, our own (`loopback/`). In
 the browser, the page that `shuyi web` writes runs in Chromium with
 Playwright's mute flag taken away and a real click to unlock it. Each writes
 `D/<platform>/run-N/<scenario>.pcm` and `.jsonl`, `meta.json`, and the paired
@@ -445,14 +446,21 @@ def process_peak_kib(handle: int) -> float:
 
 
 @dataclass
-class Windows:
-    """Plays with the native probe on Windows: the recorder is the loopback, and the
-    process's CPU and memory are read from here, as the browser's are, since the
-    probe has no way to read them on this system. `cpu_ms` counts millions of cycles:
-    only its ratios are held, and a runner's clock isn't a fixed number."""
+class Metered:
+    """Plays with the native probe where the probe reads neither its CPU nor its
+    memory (Windows, macOS): they are read from here at its `playing` and `played`
+    lines, as the browser's are. Each system says how it records and how it reads a
+    process's use."""
 
     probe: Path
     stage: Path
+
+    def recorder(self, record: Path) -> Recorder | LoopbackRecorder:
+        raise NotImplementedError
+
+    def usage(self, process: subprocess.Popen) -> tuple[float, float]:
+        """What the process has run for, in this system's measure, and its peak memory in KiB."""
+        raise NotImplementedError
 
     def play(self, order: str, record: Path, perf: dict[str, float] | None = None) -> list[str]:
         return whole(lambda: self.play_once(order, record, perf))
@@ -462,12 +470,11 @@ class Windows:
         if perf is not None:
             perf.clear()
         (self.stage / "probe.txt").write_text(order, encoding="utf-8", newline="\n")
-        recorder = LoopbackRecorder(record)
+        recorder = self.recorder(record)
         recorder.flowing()
         process = subprocess.Popen([str(self.probe)], cwd=self.stage, stderr=subprocess.PIPE, text=True)
         timer = threading.Timer(TIMEOUT, process.kill)
         timer.start()
-        handle = int(process._handle)
         lines = []
         tail = ""
         for raw in process.stderr:
@@ -476,10 +483,11 @@ class Windows:
                 continue
             lines.append(raw[len(PREFIX):].rstrip())
             if perf is not None and '"playing"' in raw:
-                perf["_cycles"] = process_cycles(handle)
+                perf["_cpu"] = self.usage(process)[0]
             if perf is not None and '"played"' in raw:
-                perf["cpu_ms"] = (process_cycles(handle) - perf["_cycles"]) / 1e6
-                perf["peak_kib"] = process_peak_kib(handle)
+                cpu, peak = self.usage(process)
+                perf["cpu_ms"] = cpu - perf["_cpu"]
+                perf["peak_kib"] = peak
         process.wait()
         timer.cancel()
         time.sleep(0.3)
@@ -489,6 +497,66 @@ class Windows:
         if perf is not None:
             perf["_start"] = recorder.start
         return lines
+
+
+class Windows(Metered):
+    """On Windows: the recorder is the loopback, and `cpu_ms` counts millions of
+    cycles: only its ratios are held, and a runner's clock isn't a fixed number."""
+
+    def recorder(self, record: Path) -> LoopbackRecorder:
+        return LoopbackRecorder(record)
+
+    def usage(self, process: subprocess.Popen) -> tuple[float, float]:
+        handle = int(process._handle)
+        return process_cycles(handle) / 1e6, process_peak_kib(handle)
+
+
+# `struct rusage_info_v4`'s numbers after its UUID (`<sys/resource.h>`), in order.
+RUSAGE_V4 = (
+    "user_time system_time pkg_idle_wkups interrupt_wkups pageins wired_size resident_size phys_footprint "
+    "proc_start_abstime proc_exit_abstime child_user_time child_system_time child_pkg_idle_wkups "
+    "child_interrupt_wkups child_pageins child_elapsed_abstime diskio_bytesread diskio_byteswritten "
+    "cpu_time_qos_default cpu_time_qos_maintenance cpu_time_qos_background cpu_time_qos_utility "
+    "cpu_time_qos_legacy cpu_time_qos_user_initiated cpu_time_qos_user_interactive billed_system_time "
+    "serviced_system_time logical_writes lifetime_max_phys_footprint instructions cycles billed_energy "
+    "serviced_energy interval_max_phys_footprint runnable_time"
+).split()
+
+
+def mac_usage(pid: int) -> tuple[float, float]:
+    """A macOS process's CPU time over all its threads, in milliseconds, and its peak
+    footprint in KiB: `proc_pid_rusage` (`<libproc.h>`). Its times are the machine's
+    ticks, which `mach_timebase_info` makes nanoseconds: not the same thing on Apple
+    silicon."""
+
+    class Usage(ctypes.Structure):
+        _fields_ = [("uuid", ctypes.c_uint8 * 16)] + [(name, ctypes.c_uint64) for name in RUSAGE_V4]
+
+    class Timebase(ctypes.Structure):
+        _fields_ = [("numerator", ctypes.c_uint32), ("denominator", ctypes.c_uint32)]
+
+    system = ctypes.CDLL("/usr/lib/libSystem.B.dylib", use_errno=True)
+    usage = Usage()
+    if system.proc_pid_rusage(ctypes.c_int(pid), ctypes.c_int(4), ctypes.byref(usage)) != 0:
+        raise OSError(ctypes.get_errno(), f"proc_pid_rusage of {pid}")
+    timebase = Timebase()
+    system.mach_timebase_info(ctypes.byref(timebase))
+    ticks = usage.user_time + usage.system_time
+    return ticks * timebase.numerator / timebase.denominator / 1e6, usage.lifetime_max_phys_footprint / 1024
+
+
+@dataclass
+class Mac(Metered):
+    """On macOS: the recorder is the loopback device's input (`mac-record.m`), and
+    `cpu_ms` is milliseconds of every thread's time."""
+
+    tool: Path = Path("mac-record")
+
+    def recorder(self, record: Path) -> DeviceRecorder:
+        return DeviceRecorder(self.tool, record)
+
+    def usage(self, process: subprocess.Popen) -> tuple[float, float]:
+        return mac_usage(process.pid)
 
 
 def chrome_processes() -> list[int]:
@@ -616,7 +684,7 @@ class Browser:
         return lines
 
 
-def write_run(player: Native | Windows | Browser, run: Path, backend: str) -> None:
+def write_run(player: Native | Metered | Browser, run: Path, backend: str) -> None:
     """Every scenario once, after one thrown away: a cold process isn't what is measured."""
     run.mkdir(parents=True, exist_ok=True)
     player.play("scenario onset\n", run / "warmup.pcm")
@@ -661,7 +729,7 @@ def sound_facts(pcm: Path, start: float, step_wall: float | None) -> dict[str, f
     return facts
 
 
-def one_perf(player: Native | Windows | Browser, base: Path, side: str, pair: int, burn: int) -> dict[str, object]:
+def one_perf(player: Native | Metered | Browser, base: Path, side: str, pair: int, burn: int) -> dict[str, object]:
     perf: dict[str, float] = {}
     # The last of each side stays, to look at.
     record = base / f"perf-{side}.pcm"
@@ -719,7 +787,7 @@ def stalls_said(tracks: list[dict[str, object]] | None) -> str:
     return "the feeder fell behind: " + ", ".join(stalled) if stalled else ""
 
 
-def write_perf(player: Native | Windows | Browser, base: Path) -> None:
+def write_perf(player: Native | Metered | Browser, base: Path) -> None:
     """Warm up, then pairs in turn, a, b, b, a: drift falls on neither, and neither
     side lines up with every other run. The slowed runs come after, so they can't."""
     for _ in range(WARMUP):
@@ -734,7 +802,7 @@ def write_perf(player: Native | Windows | Browser, base: Path) -> None:
             out.flush()
 
 
-def write_old_new(old: Native | Windows | Browser, new: Native | Windows | Browser, base: Path) -> None:
+def write_old_new(old: Native | Metered | Browser, new: Native | Metered | Browser, base: Path) -> None:
     """The old backend against the new, the same workload in turn, a, b, b, a."""
     for _ in range(WARMUP):
         one_perf(new, base, "warmup", -1, 0)
@@ -746,7 +814,7 @@ def write_old_new(old: Native | Windows | Browser, new: Native | Windows | Brows
                 out.flush()
 
 
-def write_decoders(player: Native | Windows | Browser, base: Path) -> None:
+def write_decoders(player: Native | Metered | Browser, base: Path) -> None:
     """The old path's whole decodes against `shuyi-sound`'s, a process per pair, each
     swapping which side goes first. The recording says nothing here."""
     record = base / "decoders.pcm"
@@ -764,7 +832,7 @@ def write_decoders(player: Native | Windows | Browser, base: Path) -> None:
     record.unlink()
 
 
-def write_mixer(player: Native | Windows | Browser, base: Path) -> None:
+def write_mixer(player: Native | Metered | Browser, base: Path) -> None:
     """The mixer's offline render, a process per pair: nothing old to compare with,
     so the gate reads its share of the sound's length. The recording says nothing."""
     record = base / "mixer.pcm"
@@ -782,6 +850,35 @@ def write_mixer(player: Native | Windows | Browser, base: Path) -> None:
     record.unlink()
 
 
+def recorded(args: argparse.Namespace, platform: str) -> Path:
+    """A platform's folder: emptied first, unless only its timings are measured again."""
+    base = args.dir / platform
+    if not args.perf_only:
+        shutil.rmtree(base, ignore_errors=True)
+    base.mkdir(parents=True, exist_ok=True)
+    return base
+
+
+def write_backends(args: argparse.Namespace, old: Native | Metered, new: Native | Metered | None, platforms: tuple[str, str]) -> None:
+    """quad-snd's recordings, timings, decodes and mixes on one system, then with
+    `--new-probe` the in-house backend's recordings and timings and the two in turn
+    (tickets 3031, 3032), as `--only` and `--perf-only` say."""
+    for player, platform, backend, probe in ((old, platforms[0], "quad-snd", args.probe), (new, platforms[1], "in-house", args.new_probe)):
+        if player is None or args.only not in (None, platform):
+            continue
+        base = recorded(args, platform)
+        for number in range(0 if args.perf_only else RUNS):
+            run = base / f"run-{number}"
+            write_run(player, run, backend)
+            write_meta(run, args.revision, backend, {"probe_bytes": probe.stat().st_size, "build_seconds": args.build_seconds})
+        write_perf(player, base)
+        if player is old:
+            write_decoders(old, base)
+            write_mixer(old, base)
+        else:
+            write_old_new(old, new, base)
+
+
 def native(args: argparse.Namespace) -> int:
     """quad-snd on the null sink, and with `--new-probe` the in-house backend beside it
     (ticket 3032): the same scenarios, its own timings, and the two in turn."""
@@ -789,29 +886,7 @@ def native(args: argparse.Namespace) -> int:
     with sink() as target:
         old = Native(args.probe.resolve(), args.dir.resolve(), target)
         new = Native(args.new_probe.resolve(), args.dir.resolve(), target, IN_HOUSE_WITHOUT, IN_HOUSE_WITH) if args.new_probe else None
-        if args.only in (None, "linux-native"):
-            base = args.dir / "linux-native"
-            if not args.perf_only:
-                shutil.rmtree(base, ignore_errors=True)
-            base.mkdir(parents=True, exist_ok=True)
-            for number in range(0 if args.perf_only else RUNS):
-                run = base / f"run-{number}"
-                write_run(old, run, "quad-snd")
-                write_meta(run, args.revision, "quad-snd", {"probe_bytes": args.probe.stat().st_size, "build_seconds": args.build_seconds})
-            write_perf(old, base)
-            write_decoders(old, base)
-            write_mixer(old, base)
-        if new is not None and args.only in (None, "linux-in-house"):
-            base = args.dir / "linux-in-house"
-            if not args.perf_only:
-                shutil.rmtree(base, ignore_errors=True)
-            base.mkdir(parents=True, exist_ok=True)
-            for number in range(0 if args.perf_only else RUNS):
-                run = base / f"run-{number}"
-                write_run(new, run, "in-house")
-                write_meta(run, args.revision, "in-house", {"probe_bytes": args.new_probe.stat().st_size, "build_seconds": args.build_seconds})
-            write_perf(new, base)
-            write_old_new(old, new, base)
+        write_backends(args, old, new, ("linux-native", "linux-in-house"))
         if new is not None and args.only is None and args.take_device:
             write_native_device_loss(new, target, args.dir / "linux-in-house")
     return 0
@@ -1006,33 +1081,26 @@ def windows(args: argparse.Namespace) -> int:
     try:
         old = Windows(args.probe.resolve(), args.dir.resolve())
         new = Windows(args.new_probe.resolve(), args.dir.resolve()) if args.new_probe else None
-        if args.only in (None, "windows"):
-            base = args.dir / "windows"
-            if not args.perf_only:
-                shutil.rmtree(base, ignore_errors=True)
-            base.mkdir(parents=True, exist_ok=True)
-            for number in range(0 if args.perf_only else RUNS):
-                run = base / f"run-{number}"
-                write_run(old, run, "quad-snd")
-                write_meta(run, args.revision, "quad-snd", {"probe_bytes": args.probe.stat().st_size, "build_seconds": args.build_seconds})
-            write_perf(old, base)
-            write_decoders(old, base)
-            write_mixer(old, base)
-        if new is not None and args.only in (None, "windows-in-house"):
-            base = args.dir / "windows-in-house"
-            if not args.perf_only:
-                shutil.rmtree(base, ignore_errors=True)
-            base.mkdir(parents=True, exist_ok=True)
-            for number in range(0 if args.perf_only else RUNS):
-                run = base / f"run-{number}"
-                write_run(new, run, "in-house")
-                write_meta(run, args.revision, "in-house", {"probe_bytes": args.new_probe.stat().st_size, "build_seconds": args.build_seconds})
-            write_perf(new, base)
-            write_old_new(old, new, base)
+        write_backends(args, old, new, ("windows", "windows-in-house"))
     finally:
         keeper.close()
     if new is not None and args.only is None and args.take_device:
         write_device_loss(new, args.dir / "windows-in-house")
+    return 0
+
+
+def macos(args: argparse.Namespace) -> int:
+    """The same as `windows`, on macOS: played to the loopback device and recorded from
+    its input (`mac-record.m`, ticket 3348). On a runner it makes that device the default
+    output (`--set-device`); otherwise the recorder refuses a device at another rate,
+    and nothing else on a person's machine is touched."""
+    shutil.copy(TOOL / "scenarios.ron", args.dir / "scenarios.ron")
+    tool = args.recorder.resolve()
+    if args.set_device:
+        subprocess.run([str(tool), "use", MAC_DEVICE], check=True)
+    old = Mac(args.probe.resolve(), args.dir.resolve(), tool)
+    new = Mac(args.new_probe.resolve(), args.dir.resolve(), tool) if args.new_probe else None
+    write_backends(args, old, new, ("macos", "macos-in-house"))
     return 0
 
 
@@ -1045,13 +1113,6 @@ def browser(args: argparse.Namespace) -> int:
         shutil.copy(TOOL / "scenarios.ron", stage / "scenarios.ron")
         return stage
 
-    def recorded(name: str) -> Path:
-        base = args.dir / name
-        if not args.perf_only:
-            shutil.rmtree(base, ignore_errors=True)
-        base.mkdir(parents=True, exist_ok=True)
-        return base
-
     stage = staged(args.page, "page")
     wasm = next(stage.glob("*.wasm"))
     with sink() as target:
@@ -1060,7 +1121,7 @@ def browser(args: argparse.Namespace) -> int:
         new = None
         try:
             if args.only in (None, "browser-chromium"):
-                base = recorded("browser-chromium")
+                base = recorded(args, "browser-chromium")
                 for number in range(0 if args.perf_only else RUNS):
                     run = base / f"run-{number}"
                     write_run(old, run, "quad-snd-web")
@@ -1072,7 +1133,7 @@ def browser(args: argparse.Namespace) -> int:
                 new = Browser(staged(args.new_page, "page-new"), target)
                 new.open(old)
                 new_wasm = next(new.stage.glob("*.wasm"))
-                base = recorded("browser-in-house")
+                base = recorded(args, "browser-in-house")
                 for number in range(0 if args.perf_only else RUNS):
                     run = base / f"run-{number}"
                     write_run(new, run, "in-house-web")
@@ -1112,7 +1173,7 @@ def encode(args: argparse.Namespace) -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("mode", choices=["native", "windows", "browser", "encode"])
+    parser.add_argument("mode", choices=["native", "windows", "macos", "browser", "encode"])
     parser.add_argument("--dir", type=Path, default=Path("target/sound-parity"))
     parser.add_argument("--probe", type=Path, help="the native probe")
     parser.add_argument("--page", type=Path, help="the web page's folder, with the probe's wasm")
@@ -1120,12 +1181,14 @@ def main() -> int:
     parser.add_argument("--build-seconds", type=float, default=0.0)
     parser.add_argument("--perf-only", action="store_true", help="only the timings, again")
     parser.add_argument("--set-endpoint", action="store_true", help="on a runner: set the virtual endpoint's format first")
-    parser.add_argument("--new-probe", type=Path, help="native, windows: the probe of the in-house backend, recorded too")
+    parser.add_argument("--set-device", action="store_true", help="macos, on a runner: make the loopback device the default output first")
+    parser.add_argument("--recorder", type=Path, help="macos: mac-record.m, built")
+    parser.add_argument("--new-probe", type=Path, help="native, windows, macos: the probe of the in-house backend, recorded too")
     parser.add_argument("--new-page", type=Path, help="browser: the page of the in-house backend, recorded too")
     parser.add_argument("--take-device", action="store_true", help="native, windows, on a runner: take the sink or the render endpoint away and give it back while the new backend plays")
     parser.add_argument("--only", help="the one platform of this mode to record, when it is measured again")
     args = parser.parse_args()
-    return {"native": native, "windows": windows, "browser": browser, "encode": encode}[args.mode](args)
+    return {"native": native, "windows": windows, "macos": macos, "browser": browser, "encode": encode}[args.mode](args)
 
 
 if __name__ == "__main__":
