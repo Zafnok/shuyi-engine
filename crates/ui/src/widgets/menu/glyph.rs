@@ -400,7 +400,7 @@ mod tests {
     }
 
     #[test]
-    fn the_games_hook_frames_the_menu_by_its_kind_and_paint_with_keeps_its_look() {
+    fn a_framed_menu_and_paint_with() {
         let c = crate::toy::framed();
         let view = MenuView::new(vec![item("Go", true, true)]);
         let dark = crate::frame::color::Rgb::new(0, 0, 0);
