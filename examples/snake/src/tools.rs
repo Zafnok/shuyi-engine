@@ -16,7 +16,7 @@ use shuyi_cli::prelude::BasicTools;
 
 use crate::Own;
 use crate::rules::{Outcome, Snake};
-use crate::screens::{self, Stage, Terrain};
+use crate::screens::{self, Stage, TERRAINS};
 
 /// The game's tools: the engine's, with its stage's parts.
 pub fn tools() -> BasicTools<UiAction, Own> {
@@ -28,7 +28,7 @@ pub fn tools_of(game: BasicGame<UiAction, Own>) -> BasicTools<UiAction, Own> {
     BasicTools::new(game)
         .with_scene("grid map", |stage: &Stage| {
             let map = screens::scene(&stage.snake);
-            (map.to_text(&Terrain), StageData::of(stage))
+            (map.to_text(&TERRAINS), StageData::of(stage))
         })
         .with_events(|stage: &Stage| stage.events.as_slice())
         .with_seed(|own, seed| own.seed = seed)
