@@ -2,6 +2,7 @@
 //! game's tools (the tool contract). Key names here are the Harness's
 //! test-script names, input to a test, not game code.
 
+use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
 
@@ -13,7 +14,7 @@ use shuyi::core::prelude::{Dir, Limits, Pos, TerrainId, TurnRules};
 use shuyi::prelude::grid::{GRID, GridMap, GridSkin};
 use shuyi::prelude::test::Harness;
 use shuyi::prelude::text::TextRole;
-use shuyi::prelude::{Cell, GlyphBuffer, Rgb, Screen};
+use shuyi::prelude::{Cell, GlyphBuffer, Layer, Rgb, Screen};
 use shuyi::ui::frame::GizmoShape;
 use shuyi::ui::frame::color::KEY;
 use shuyi_cli::prelude::{
@@ -180,8 +181,9 @@ fn check_finds_no_error_in_the_files() {
     assert!(answer.ok, "{answer:?}");
 }
 
-/// The map of `rows` (`@` your piece, `&` the wanderer, `>` the goal).
-fn map_of(rows: &[&str]) -> GridMap<TerrainId, Feature> {
+/// The `.map` file of `rows` (`@` your piece, `&` the wanderer, `>` the
+/// goal).
+fn map_source(rows: &[&str]) -> String {
     let mut features = Vec::new();
     let mut tiles = String::new();
     for (y, row) in rows.iter().enumerate() {
@@ -201,7 +203,37 @@ fn map_of(rows: &[&str]) -> GridMap<TerrainId, Feature> {
     source.push_str(&features.join(", "));
     source.push_str(" })\n---\n");
     source.push_str(&tiles);
-    rules::parse_map("t.map", &source).unwrap_or_else(|e| panic!("{e:?}"))
+    source
+}
+
+/// The map of `rows`, as [`map_source`] writes it.
+fn map_of(rows: &[&str]) -> GridMap<TerrainId, Feature> {
+    rules::parse_map("t.map", &map_source(rows)).unwrap_or_else(|e| panic!("{e:?}"))
+}
+
+/// A goal walled off from your piece, which can still walk.
+const WALLED_OFF: [&str; 4] = ["########", "#@..#.>#", "#...#&.#", "########"];
+
+/// A stage that can be won, its goal 22 steps from your piece: too far
+/// for 200 states.
+const FAR: [&str; 10] = [
+    "##################",
+    "#@...............#",
+    "#..&.............#",
+    "#................#",
+    "#................#",
+    "#................#",
+    "#................#",
+    "#................#",
+    "#...............>#",
+    "##################",
+];
+
+/// The game's tools, the map of `rows` laid over its files.
+fn tools_with(rows: &[&str]) -> Tools {
+    let files = BTreeMap::from([(MAP.to_owned(), map_source(rows).into_bytes())]);
+    let over = Layer::owned("over".to_owned(), files).unwrap_or_else(|e| panic!("{e:?}"));
+    Tools::new(game::game().over(over))
 }
 
 #[test]
@@ -216,21 +248,51 @@ fn a_piece_walled_in_alone_can_never_win() {
     let errors = prove_stage(&map, Limits::default()).unwrap();
     assert_eq!(errors.len(), 1, "{errors:?}");
     assert_eq!(errors[0].file, MAP);
+    assert!(!errors[0].warning, "a proof is an error");
     assert_eq!(
         errors[0].message,
         "the stage can't be won on seed 0: every line among 1 states was tried"
     );
+    // So `check` fails on it.
+    let rows = ["#######", "#@#..>#", "###.&.#", "#######"];
+    let answer = check(&tools_with(&rows), &CheckInput::default());
+    assert!(!answer.ok, "{answer:?}");
+    let out = answer.result.unwrap();
+    assert_eq!(out.errors.len(), 1, "{:?}", out.errors);
+    assert!(out.warnings.is_empty(), "{:?}", out.warnings);
 }
 
 #[test]
-fn a_goal_walled_off_from_a_walking_piece_is_not_proved() {
-    let map = map_of(&["########", "#@..#.>#", "#...#&.#", "########"]);
-    let errors = prove_stage(&map, Limits::default().with_states(200)).unwrap();
-    assert_eq!(errors.len(), 1, "{errors:?}");
-    assert_eq!(errors[0].file, MAP);
+fn a_search_stopped_at_its_limit_is_a_warning() {
+    for rows in [&WALLED_OFF[..], &FAR[..]] {
+        let map = map_of(rows);
+        let errors = prove_stage(&map, Limits::default().with_states(200)).unwrap();
+        assert_eq!(errors.len(), 1, "{errors:?}");
+        assert_eq!(errors[0].file, MAP);
+        assert!(errors[0].warning, "{errors:?}");
+        assert_eq!(
+            errors[0].message,
+            "the stage isn't proved winnable on seed 0: the search stopped at 200 states"
+        );
+    }
+    // The far stage is won within the default limits.
     assert_eq!(
-        errors[0].message,
-        "the stage isn't proved winnable on seed 0: the search stopped at 200 states"
+        prove_stage(&map_of(&FAR), Limits::default()),
+        Ok(Vec::new())
+    );
+}
+
+#[test]
+fn check_passes_a_stage_its_search_cant_finish_with_a_warning() {
+    let answer = check(&tools_with(&WALLED_OFF), &CheckInput::default());
+    assert!(answer.ok, "{answer:?}");
+    let out = answer.result.unwrap();
+    assert!(out.errors.is_empty(), "{:?}", out.errors);
+    assert_eq!(out.warnings.len(), 1, "{:?}", out.warnings);
+    assert_eq!(out.warnings[0].file, MAP);
+    assert_eq!(
+        out.warnings[0].message,
+        "the stage isn't proved winnable on seed 0: the search stopped at 100000 states"
     );
 }
 
