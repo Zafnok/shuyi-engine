@@ -5,10 +5,10 @@ type: research
 milestone: After MVP
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: todo
+status: done
 blocked_by: ["2220", "2518", "2519"]
 nick_input: none
-completed:
+completed: 2026-11-30
 ---
 
 # 2905 — Research: hot reload of code
@@ -92,7 +92,7 @@ None. This is technical.
   prototype it on `--serve`. If not, answer it from 2528's text, and
   the ticket this research writes for the web is blocked by 2528.
 - **Writes:** an ADR with the choice (more than one may be kept: replay
-  as the default, patching as an option), `docs/research/code-reload.md`
+  as the default, patching as an option), `docs/research/2905-code-reload.md`
   with the numbers, and the tickets that build it.
 
 - **From 2916 (done):** the code pad is a Codespace of the book's
@@ -124,10 +124,11 @@ None. This is technical.
 
 ## Acceptance criteria
 
-- [ ] Each option has its numbers and limits in
-      `docs/research/code-reload.md`.
-- [ ] The ADR names the choice, and its tickets are in `tickets/open/`.
-- [ ] All gates in the `run-gates` skill pass.
+- [x] Each option has its numbers and limits in
+      `docs/research/2905-code-reload.md`.
+- [x] The ADR names the choice, and its tickets are in `tickets/open/`.
+- [x] All gates in the `run-gates` skill pass (locally `gates --fast`
+      and the link, docs-map and ticket checks; CI runs the rest).
 
 ## Tests required
 
@@ -135,4 +136,89 @@ None. This is technical.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket.)*
+**What was done.** The four ways were tried and measured on Nick's
+machine (Windows GNU, 24 cores) and on Linux (Ubuntu 24.04 in WSL 2),
+`docs/research/2905-code-reload.md`. The choice is
+[ADR-0177](../../docs/adr/0177-code-reload-a-rebuild-that-replays-the-session-to-the-same-moment.md):
+code reload is a rebuild that replays the session to the same moment,
+on 2357's replay and hand-over, with a second way of playing a record
+that plays on past the first difference; scripts reload as files
+(2145); no hot patching and no reloaded dylib.
+
+- **1. Rebuild and replay:** on a game from the template, a rebuild of
+  about 4 s (`compile-times`: 4.01 s median), a start of 0.3–1 s, and a
+  replay of 6.8 s for ten minutes of play in `dev` (37,802 frames; 1.9–
+  2.2 s with the game's crates at `opt-level = 1`; 0.7–1.4 s in
+  `release`). A code change keeps the record's stamp. A changed rule
+  made the checked replay stop at frame 318 of 37,802: `Playback` stops
+  at the first frame whose hash differs, so the reload needs the
+  play-on way (ADR-0177 §2).
+- **2. `subsecond`:** MIT OR Apache-2.0; needs `dx` (4–4.5 min to
+  install) and `dioxus-devtools` (94 crates in a small program). On
+  Windows GNU `dx` 0.7.11 and 0.8.0-alpha.4 pass MSVC's `/SUBSYSTEM:`,
+  `/ENTRY:` and `/OUT:` to MinGW's `gcc`: nothing links. On Linux a
+  change showed 0.42–0.91 s after the save. No web build of ours (it
+  needs `wasm-bindgen`), the tip crate only, and a changed struct's
+  layout crashes it.
+- **3. A dylib of the rules** (`hot-lib-reloader`, MIT): links and
+  reloads on Windows GNU (1.3–2.0 s from a save) and Linux (1.0–1.2 s),
+  but a game's screens, rules and modules are trait objects whose
+  vtables would be in the library, and there is no web build of it.
+- **4. Scripts:** 2145 isn't done, so answered from its text, and the
+  ADR names 2145 as the ticket for script reload; no new ticket.
+- **The web** (2528 isn't done, so answered from its text): the page's
+  `sessionStorage` holds the record across the reload (0.5 MB for ten
+  minutes, about 3 MB for a whole record); the time to the same frame is
+  2916's 1.3 s web rebuild plus a wasm replay this research couldn't
+  measure. 3725 builds and measures it, blocked by 2528.
+- **The MCP session (3414):** option 1 serves it; kept as 3726 (`start`
+  with `replay: true`).
+- **The code pad (2916):** the choice doesn't change ADR-0126's
+  recommendation. A Codespace has no window, so a reader there uses the
+  web build: once 3725 is built, a rebuild reloads the page at the
+  moment they were at, replayed to it, instead of the step's first
+  screen; until then it starts over.
+- **A data reload (2269):** the rebuild and replay keeps the player's
+  place there too, with no rebuild: build the game again with the new
+  files, play the session on to the current frame, swap. It takes 2357's
+  replay and swap, 3724's play-on way, and `BasicReload` asking for it in
+  place of `Ctx::restart`; kept as 3281.
+
+**Deviations.**
+
+- The notes are `docs/research/2905-code-reload.md`, not
+  `docs/research/code-reload.md`: every research page is named for its
+  ticket. The ticket's *Writes* line and criterion say so now.
+- 2357 isn't done, so no `--watch-code` branch was built: option 1 was
+  prototyped as its parts, with throwaway tests (a 10-minute record made
+  with `Harness::start_recording`, replayed with `Harness::from_session`)
+  and `cargo shuyi run --session` on the template's game and Hello,
+  Grid. The ADR says to reuse 2357's replay rather than build a second.
+- Options 2 and 3 were tried on small programs of their own, not on
+  Hello, Grid: the toolchain was the first question, and a game's code
+  being trait objects (which neither tool can reload) settles the rest
+  without a port.
+- The ticket said the template links with "Rust's own linker": on
+  Windows GNU it links with MSYS2's `gcc`, since `rust-lld` can't read
+  the GNU import libraries there (ADR-0049); `rust-lld` is Linux's.
+- Linux ran in WSL with gcc 13 and OpenSSL's headers unpacked into the
+  user's folder (no root); Docker wasn't running.
+- Other sessions loaded the machine (112 `cargo` processes, CPU at
+  85 %): rebuilds swung from 3.7 s to 51 s. The rebuild figure is
+  `compile-times`' quieter run, and every other figure is a range.
+- The ticket was 40 days old: its names were checked against `main`
+  (`SessionRecord`, `Playback`, `Stamps`, `Harness::from_session`,
+  `run --session`, `BasicReload`, `Ctx::restart`); 2009, 2269, 2916, 2518,
+  2519 and 2220 are done as it says, and 2357, 2145, 2528 and 3414 are
+  open.
+
+**Settled elsewhere.** 2145's clause on 2905 now holds what ADR-0177
+says (it times its own reload); 2357 notes the play-on way and
+`Rewind::Here` it must leave room for; 2528's and 3414's **Out** name
+3725 and 3726; 3414 and 3724 share one fingerprint (`crates/cli/src/fingerprint.rs`,
+a clause on both); 3415, `docs/research/2916-code-pad.md` and
+`docs/ROADMAP.md` name the new tickets.
+
+Follow-ups: 3724, 3725, 3726, 3281
+
+No break: no code changed. Nick input: none.
