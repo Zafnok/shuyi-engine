@@ -54,6 +54,10 @@ None: the decision of 2026-11-29 settles it.
   target, `MACOSX_DEPLOYMENT_TARGET` 14.2, so a Mac too old says so instead of a
   dyld error. Check that a game with quad-snd alone builds with that target.
 - Both export workflows (the engine's and the template's) add the one target.
+- `tools/export-check/check.sh`, which the macOS export job runs through `ci.sh`,
+  asks for an `arm64` slice and no longer for an `x86_64` one (its header comment
+  too), in the same PR as the export change: today it fails a program without an
+  `x86_64` slice, so the job would go red.
 - `sound-macos` runs on `macos-15` alone, builds the probe for `aarch64-apple-darwin`
   alone, and keeps `mac-floor.sh --expect 14.2`; its comment says 14.2 is the floor by
   the decision, not a ticket's to lift.
@@ -66,14 +70,16 @@ None: the decision of 2026-11-29 settles it.
 
 **Out (do not do):**
 - Any change to Linux's or Windows' architectures (3071 is Linux on Arm).
-- Signing or notarization (3051).
+- Signing or notarization (3051). **Either order with 3051 and 3071:** 3051 signs
+  after `lipo` only while the export still runs it, and 3071's package check reads a
+  fat program's slices or the one slice this ticket leaves.
 
 ## Implementation steps
 
 1. `crates/cli/src/export/desktop.rs`: one triple for `macos`, the `lipo` step gone,
    the `.app`'s minimum version; update `crates/cli/src/export/tests.rs`.
-2. The two `export.yml` workflows, `sound-parity.yml`'s `sound-macos`, and
-   `binaries.yml`.
+2. `tools/export-check/check.sh`'s macOS slices, the two `export.yml` workflows,
+   `sound-parity.yml`'s `sound-macos`, and `binaries.yml`.
 3. The install scripts' macOS branch.
 4. The docs above, ADR-0142's line and `mac-floor.sh`'s message.
 
@@ -82,7 +88,8 @@ None: the decision of 2026-11-29 settles it.
 - [ ] `shuyi export macos` makes an `.app` whose program is one `arm64` slice
       (`lipo -archs`), with `LSMinimumSystemVersion` 14.2, and the export test says so.
 - [ ] No workflow builds or runs anything for `x86_64-apple-darwin` or on an Intel
-      runner, and no doc says Intel Macs are supported.
+      runner, no check asks for an `x86_64` slice (`tools/export-check/check.sh`),
+      and no doc says Intel Macs are supported.
 - [ ] `docs/targets/desktop.md` names Apple silicon and macOS 14.2 as the floor.
 - [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
 - [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
