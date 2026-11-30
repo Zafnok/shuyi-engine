@@ -98,9 +98,11 @@ impl<T: AssetKind + DeserializeOwned> TextFormat for Json<T> {
 }
 
 /// Writes the asset as pretty JSON, two spaces an indent, with a newline at
-/// the end; decoding it gives the asset back, floats to the bit, except an
-/// infinite or NaN float, which JSON writes as `null`: it reads back as
-/// `None` in an `Option`, and as an error otherwise. `serde_json` fails only on a map
+/// the end; decoding it gives the asset back, floats to the bit, while the
+/// text stays within [`TEXT_MAX_BYTES`](crate::format::TEXT_MAX_BYTES). The
+/// exceptions are values JSON writes alike as `null`: an infinite or NaN
+/// float reads back as `None` in an `Option` and as an error otherwise, and
+/// `Some(None)` in an `Option<Option<T>>` reads back as `None`. `serde_json` fails only on a map
 /// whose keys it can't write as strings, or a `Serialize` that errors: then
 /// `encode` gives no bytes, which no JSON format decodes.
 impl<T: AssetKind + DeserializeOwned + Serialize> Encode for Json<T> {
