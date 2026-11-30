@@ -821,16 +821,17 @@ def write_native_device_loss(player: Native, target: Sink, base: Path) -> None:
         for index in inputs:
             said = server(f"kill-sink-input {index}")
         lost = time.monotonic()
-        left = [line.split("\t")[0] for line in pactl("list", "short", "sink-inputs").splitlines() if line.strip()]
-        if any(index in left for index in inputs):
-            raise RuntimeError(f"the server didn't end the probe's stream: {said.strip()[-300:]}")
-        # The frames the sink had rendered by the loss, less the recorder's latency:
-        # counting from a little early only makes the time longer.
+        # The frames the sink had rendered by the loss, less the recorder's latency,
+        # taken at once: counting from a little early only makes the time longer,
+        # and anything done before this would make it shorter.
         taken = len(chunks)
         before = b"".join(chunks[:taken])
         at = len(before) // 4
         report["lead_ms"] = at / RATE * 1000
         pending = bytearray(before[at * 4 :])
+        left = [line.split("\t")[0] for line in pactl("list", "short", "sink-inputs").splitlines() if line.strip()]
+        if any(index in left for index in inputs):
+            raise RuntimeError(f"the server didn't end the probe's stream: {said.strip()[-300:]}")
         # The gap: the first run of GAP silent frames after the loss (what the sink
         # held of the ended stream plays out first); then the first sound. Read as
         # it arrives, frame by frame from the loss.
