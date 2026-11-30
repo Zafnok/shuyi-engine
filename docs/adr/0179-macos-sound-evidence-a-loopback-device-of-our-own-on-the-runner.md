@@ -71,7 +71,9 @@ written to the permission database.
 **Proven before anything is recorded.** `loopback_test.py` has `afplay`, the system's
 own player and neither backend's, play two seconds of noise that differs by channel
 through the loopback while `mac-record` records it, and fails unless every frame
-comes back exactly between silences that are exactly zero. CI's `sound-parity-macos`
+comes back exactly between silences that are exactly zero. A recording the recorder
+says lost frames is made again, up to three times, as every recording is (ticket
+2047): the loopback's I/O overloads now and then on a runner. CI's `sound-parity-macos`
 job runs it; `capture_test.py` holds its comparison to each fault it must catch.
 
 **Our own code, not CPAL's.** CPAL 0.18.2 has a tap-based recording path of its own

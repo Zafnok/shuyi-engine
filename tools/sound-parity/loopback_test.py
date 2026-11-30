@@ -10,7 +10,9 @@ anything.
 `mac-record` records its input. Every frame must come back exactly, between silences
 that are exactly zero: a route that resampled, mixed the channels, changed a level, or
 lost or added a frame fails. A player apart from both backends, so neither grades the
-route.
+route. A recording the recorder says lost frames (the device's I/O overloaded, as a
+runner's sometimes does) is made again, as `capture.py` makes every recording again
+(`whole`, ticket 2047); one that came back changed fails at once.
 """
 
 from __future__ import annotations
@@ -23,7 +25,7 @@ import time
 import wave
 from pathlib import Path
 
-from capture import RATE, DeviceRecorder
+from capture import RATE, DeviceRecorder, whole
 
 FRAMES = 2 * RATE
 
@@ -60,6 +62,19 @@ def compare(want: array.array, got: array.array) -> str | None:
     return None
 
 
+def played(tool: Path, wav: Path) -> array.array:
+    """What the loopback gave back while `afplay` played `wav`: a `LostFrames` if the
+    recorder lost any of it."""
+    recording = wav.with_suffix(".pcm")
+    recorder = DeviceRecorder(tool, recording)
+    recorder.flowing()
+    subprocess.run(["afplay", str(wav)], check=True)
+    time.sleep(0.5)
+    recorder.stop()
+    raw = recording.read_bytes()
+    return array.array("h", raw[: len(raw) // 4 * 4])
+
+
 def main(argv: list[str]) -> int:
     if len(argv) != 2:
         print("usage: loopback_test.py MAC_RECORD", file=sys.stderr)
@@ -72,14 +87,7 @@ def main(argv: list[str]) -> int:
             out.setsampwidth(2)
             out.setframerate(RATE)
             out.writeframes(want.tobytes())
-        recording = Path(folder, "signal.pcm")
-        recorder = DeviceRecorder(Path(argv[1]), recording)
-        recorder.flowing()
-        subprocess.run(["afplay", str(wav)], check=True)
-        time.sleep(0.5)
-        recorder.stop()
-        raw = recording.read_bytes()
-        got = array.array("h", raw[: len(raw) // 4 * 4])
+        got = whole(lambda: played(Path(argv[1]), wav))
     if sys.byteorder == "big":
         got.byteswap()
     wrong = compare(want, got)

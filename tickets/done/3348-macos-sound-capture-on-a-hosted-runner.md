@@ -148,6 +148,9 @@ a branch never merged (`scratch/3348-mac-tap`):
    `loopback_test.py` has `afplay` play two seconds of noise that differs by channel
    through it: all 88,200 frames came back exactly, between exact silences (run
    46377844321). CI's new `sound-parity-macos` job does the same on every sound PR,
+   recording again, up to three times, a round trip the recorder says lost frames, as
+   `capture.py` does every recording (`whole`, 2047): the PR's first run lost 1,024
+   frames to an overload of the loopback's I/O,
    and `capture_test.py` holds the comparison to each fault it must catch (silence, a
    level, a channel swap, a lost frame, sound around the signal, a cut end) and the
    recorder's refusal of a loss. The route's decision is

@@ -14,6 +14,7 @@ from types import SimpleNamespace
 from unittest import mock
 
 from capture import PREFIX, DeviceRecorder, LoopbackRecorder, LostFrames, Native, read_probe, stalls_said, whole
+import loopback_test
 from loopback_test import compare
 
 
@@ -179,6 +180,14 @@ class LoopbackRoundTrip(unittest.TestCase):
 
     def test_a_recording_cut_at_the_signals_end_is_caught(self):
         self.assertIn("its end isn't seen", compare(self.WANT, self.QUIET + self.WANT))
+
+    def test_a_round_trip_that_lost_frames_is_recorded_again(self):
+        """As every recording is (2047): the device's I/O overloads now and then on a runner."""
+        whole_one = self.QUIET + loopback_test.signal() + self.QUIET
+        play, played = plays(LostFrames("the device's I/O overloaded"), whole_one)
+        with mock.patch("loopback_test.played", lambda *_: play()), contextlib.redirect_stderr(io.StringIO()), contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(loopback_test.main(["loopback_test.py", "mac-record"]), 0)
+        self.assertEqual(len(played), 2)
 
 
 class Streams(unittest.TestCase):
