@@ -92,6 +92,12 @@ fn entities_are_written_out_once() {
     assert_eq!(tsx::unescape("&quot;&apos;&#65;&#x42;&#X43;"), "\"'ABC");
     // `&amp;lt;` is the text `&lt;`, and an unknown entity stays.
     assert_eq!(tsx::unescape("&amp;lt; &nbsp; & a"), "&lt; &nbsp; & a");
+    // The longest entity is read; one longer is text.
+    assert_eq!(tsx::unescape("&#x10FFFF;"), "\u{10FFFF}");
+    assert_eq!(tsx::unescape("&#x010FFFF;"), "&#x010FFFF;");
+    // A million `&`s with no `;` are read in linear time, not quadratic.
+    let many = "&".repeat(1_000_000);
+    assert_eq!(tsx::unescape(&many), many);
 }
 
 #[test]

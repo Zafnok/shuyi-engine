@@ -231,13 +231,17 @@ fn start_tag(body: &str, line: usize) -> Result<(Element, usize, bool), Problem>
 
 /// `text` with XML's entities written out: the five named ones and
 /// numbered ones (`&#38;`, `&#x26;`). Any other `&` stays as it is.
+///
+/// An entity's `;` is looked for only as far as the longest one reaches
+/// ([`LONGEST`]), so text of many `&`s is read in linear time.
 pub(super) fn unescape(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let mut rest = text;
     while let Some(at) = rest.find('&') {
         out.push_str(&rest[..at]);
         rest = &rest[at..];
-        let entity = rest.find(';').map(|end| (&rest[1..end], end));
+        let end = rest.char_indices().take(LONGEST).find(|&(_, c)| c == ';');
+        let entity = end.map(|(end, _)| (&rest[1..end], end));
         let written = entity.and_then(|(name, end)| Some((character(name)?, end)));
         if let Some((c, end)) = written {
             out.push(c);
@@ -250,6 +254,9 @@ pub(super) fn unescape(text: &str) -> String {
     out.push_str(rest);
     out
 }
+
+/// The characters from an entity's `&` to its `;`, at most: `&#x10FFFF;`.
+const LONGEST: usize = 10;
 
 /// The character the entity `name` (between `&` and `;`) stands for.
 fn character(name: &str) -> Option<char> {
