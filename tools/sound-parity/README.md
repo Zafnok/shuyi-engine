@@ -14,6 +14,9 @@ a sound path (`sound` in `.github/workflows/changes.yml`).
 | `capture.py` | Records the real output and the paired timings |
 | `wasapi.py` | Windows' recorder: WASAPI loopback, through the documented COM interfaces |
 | `install-endpoint.ps1` | CI's real render endpoint on a Windows runner, which has none: Scream, pinned by its hash |
+| `loopback/`, `install-loopback.sh` | Shuyi Loopback, CI's device on a macOS runner whose input is what its output played: an Audio Server plug-in of our own, built and installed in the job ([ADR-0179](../../docs/adr/0179-macos-sound-evidence-a-loopback-device-of-our-own-on-the-runner.md)) |
+| `mac-record.m` | macOS's recorder: a device's input, through the documented Core Audio interfaces |
+| `loopback_test.py` | A known signal through the loopback, compared sample for sample, before macOS records anything |
 | `alsa-sys-held/` | Holds `alsa-sys`'s place, so that CPAL and quad-snd resolve in one build ([ADR-0075](../../docs/adr/0075-in-house-sound-output-cpal-beside-quad-snd-a-worklet-fed-by-messages-and-a-virtual-endpoint-for-windows-evidence.md)) |
 | `ring_test.js` | The web sound plugin under node: its ring's indices, nothing lost as the context starts, and the start's lead over a busy page |
 | `retry.py`, `retry_test.py` | Which inconclusive platforms CI's gate measures again, and its test |
@@ -276,6 +279,36 @@ old backend and the new in turn, and each `old-new:<metric>` is judged by the me
 the paired ratios against `old_new` in the budget. The decoders and the mixer stay
 measured on the old platform's row, being the same code.
 
+## macOS's route
+
+A hosted macOS runner has no device that gives back what it plays: its default is the
+virtual machine's output, and Apple's "Null Audio Device", which its image installs,
+gives zeros on its input. A Core Audio tap records others' sound once the system lets it
+(on a runner, a grant in its permission database), but low-passes what it taps, near
+0.88 of the Nyquist rate at 44,100 and 48,000 Hz alike, so nothing through it is
+sample-exact (ticket 3348, [ADR-0179](../../docs/adr/0179-macos-sound-evidence-a-loopback-device-of-our-own-on-the-runner.md)).
+So CI's `sound-parity-macos` installs a device of our own and records its input:
+
+```bash
+xcrun clang -fobjc-arc -O2 -framework CoreAudio -framework Foundation -o mac-record tools/sound-parity/mac-record.m
+bash tools/sound-parity/install-loopback.sh ./mac-record
+./mac-record use "Shuyi Loopback"
+python3 tools/sound-parity/loopback_test.py ./mac-record
+```
+
+Shuyi Loopback has a stereo output and a stereo input, 32-bit floats at 44,100 Hz
+alone, and no controls: the mix written to its output for a sample time comes back on
+its input at that time, and a moment nothing played reads as exact zeros.
+`install-loopback.sh` builds it, signs it ad hoc, installs it where the sound server
+loads plug-ins and starts the server again; it refuses outside GitHub Actions, as it
+would add a device to every program on a person's Mac. `mac-record record` writes the
+input as `parec` writes a monitor, says its rate first, and says each loss: a jump in
+the input's time, an overload of the device's I/O, or its ring full, which
+`capture.py`'s `DeviceRecorder` refuses as on Windows. `loopback_test.py` has
+`afplay`, the system's own player, play two seconds of noise that differs by channel
+through it, and fails unless every frame comes back exactly. 3360 records the backends
+through it.
+
 ## The matrix
 
 `matrix.json` has one cell per platform and check, each `passed`, `failed`,
@@ -290,7 +323,7 @@ another corpus fails: it is never a skip.
 | Chromium, the real loader | Actual output on the same sink, with a real click | This gate |
 | Windows | Actual output on a virtual render endpoint through WASAPI loopback, on the pinned image | This gate (3031) |
 | Each of those, on the new backend | The same scenarios, as `windows-in-house`, `linux-in-house` and `browser-in-house`, with `old-new` cells against quad-snd on that platform | This gate (3031, 3032) |
-| macOS | None: **blocks that port**. CI builds and tests the in-house backend on both architectures and checks its floor (`sound-macos`), but no hosted capture route works yet | 3348 |
+| macOS | The route only: **blocks that port** until it records. CI builds and tests the in-house backend and checks its floor (`sound-macos`), and `sound-parity-macos` installs Shuyi Loopback and proves a known signal comes back through it sample for sample (below); nothing records the backends there yet | 3360 |
 | Playdate | Its SDK regressions, unchanged | Not part of this harness |
 | GBA | Not required | Its future ticket |
 

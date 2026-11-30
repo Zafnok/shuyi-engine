@@ -14,7 +14,9 @@ and nothing is heard elsewhere, it records the sink's monitor while the probe
 
 Natively ALSA's default device is routed to the sink, as a player's system
 would. On Windows there is no such sink to make: it records the default render
-endpoint through `wasapi.py`, on a runner a virtual one (`install-endpoint.ps1`). In
+endpoint through `wasapi.py`, on a runner a virtual one (`install-endpoint.ps1`). On
+macOS `DeviceRecorder` records the input of a device that gives back what its output
+plays, through `mac-record.m`: on a runner Shuyi Loopback, our own (`loopback/`). In
 the browser, the page that `shuyi web` writes runs in Chromium with
 Playwright's mute flag taken away and a real click to unlock it. Each writes
 `D/<platform>/run-N/<scenario>.pcm` and `.jsonl`, `meta.json`, and the paired
@@ -88,6 +90,11 @@ GAP_FRAMES = RATE // 200
 
 # How quad-snd's ALSA output starts the line it prints when it underruns, spelt its way.
 UNDERRUN = "Underrun occured"
+
+
+# The device macOS plays to and records from (ticket 3348): our own loopback, whose
+# input is what its output played, at the sink's rate alone (`install-loopback.sh`).
+MAC_DEVICE = "Shuyi Loopback"
 
 
 # How the sink's monitor is read.
@@ -236,6 +243,53 @@ class LoopbackRecorder:
                 f"the loopback lost frames {len(losses)} times ({where}; "
                 f"the reader's longest wait {self.loopback.longest_ms:.0f} ms)"
             )
+
+
+class DeviceRecorder(Recorder):
+    """The same on macOS: the loopback device's input (`mac-record record`), which
+    `mac-record` writes as `parec` does. Its first line on stderr says the device's
+    rate, and each later one a loss: a jump in the input's time, the device's I/O
+    overloaded, or its ring full."""
+
+    def __init__(self, tool: Path, path: Path) -> None:
+        self.path = path
+        self.frames = 0
+        self.start = float("inf")
+        self.losses: list[str] = []
+        self.process = subprocess.Popen([str(tool), "record", MAC_DEVICE], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        first = self.process.stderr.readline().decode(errors="replace")
+        try:
+            said = json.loads(first)
+        except ValueError:
+            self.process.kill()
+            self.process.wait(10)
+            rest = self.process.stderr.read().decode(errors="replace")
+            raise SystemExit(f"the recorder didn't start: {(first + rest).strip()[-300:]}") from None
+        if said.get("rate") != RATE or said.get("channels") != 2:
+            self.process.kill()
+            self.process.wait(10)
+            raise SystemExit(f"{said.get('device')} runs at {said.get('rate')} Hz with {said.get('channels')} channels, not {RATE} and 2: nothing recorded here could be sample-exact")
+        self.thread = threading.Thread(target=self.pump, daemon=True)
+        self.thread.start()
+        self.listener = threading.Thread(target=self.listen, daemon=True)
+        self.listener.start()
+
+    def listen(self) -> None:
+        for raw in self.process.stderr:
+            line = raw.decode(errors="replace").strip()
+            with contextlib.suppress(ValueError):
+                event = json.loads(line)
+                if event.get("event") == "lost":
+                    what = "the device's I/O overloaded" if event.get("overload") else f"{event.get('frames')} frames"
+                    self.losses.append(f"{what} at frame {event.get('at')}")
+                    continue
+            print(f"mac-record: {line}", file=sys.stderr, flush=True)
+
+    def stop(self) -> None:
+        super().stop()
+        self.listener.join(10)
+        if self.losses:
+            raise LostFrames(f"the recorder lost frames {len(self.losses)} times ({'; '.join(self.losses[:5])})")
 
 
 class LostFrames(Exception):

@@ -277,6 +277,34 @@ jobs:
             target/sound-parity/windows-in-house/
           if-no-files-found: error
 
+  # macOS's route to a recording (ticket 3348, ADR-0179): neither of a hosted runner's
+  # devices gives back what it plays, so the job installs Shuyi Loopback, a device of
+  # our own whose input is what its output was given, makes it the default output, and
+  # proves that a known signal played by the system's own player comes back sample for
+  # sample. 3360 records both backends here.
+  sound-parity-macos:
+    name: sound-parity-macos
+    if: inputs.ports
+    # Pinned, as `sound-parity-windows` is.
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The recorder, and what this runner offers as sound
+        run: |
+          mkdir -p target/sound-parity
+          xcrun clang -fobjc-arc -O2 -Wall -Wextra -Wno-unused-parameter -Werror -framework CoreAudio -framework Foundation \
+            -o target/sound-parity/mac-record tools/sound-parity/mac-record.m
+          sw_vers
+          target/sound-parity/mac-record devices
+      - name: Shuyi Loopback, as the default output
+        run: |
+          bash tools/sound-parity/install-loopback.sh target/sound-parity/mac-record
+          target/sound-parity/mac-record use "Shuyi Loopback"
+      - name: A known signal comes back sample for sample
+        run: python3 tools/sound-parity/loopback_test.py target/sound-parity/mac-record
+
   # The in-house backend built where Linux packages are, the Steam Linux Runtime 3.0
   # ("sniper") SDK, and held to their glibc floor (ticket 3032), as the `export` job
   # holds a package: CPAL's ALSA path asks for no newer glibc than quad-snd's.
@@ -313,9 +341,9 @@ jobs:
             fi
           done
 
-  # macOS (ticket 3032): the output and the backend on both architectures, the
-  # oldest macOS a program built with them starts on, and what a hosted runner offers
-  # as a device. No capture here: `budget.ron` says why macOS is `Blocked`.
+  # macOS (ticket 3032): the output and the backend on both architectures, and the
+  # oldest macOS a program built with them starts on. `sound-parity-macos` has the
+  # runner's sound devices.
   sound-macos:
     name: sound-macos (${{ matrix.runner }})
     if: inputs.ports
@@ -348,16 +376,3 @@ jobs:
       - name: The oldest macOS it starts on
         # CPAL 0.18.2 imports `AudioHardwareDestroyProcessTap` (ADR-0142): 3349's.
         run: bash tools/sound-parity/mac-floor.sh --expect 14.2 target/sound-parity-bin/probe-new
-      # What a capture would need here, written down for the next try: the runner's
-      # devices and what the backend made of them, playing the first scenario.
-      - name: What this runner offers as sound
-        if: success() || failure()
-        run: |
-          sw_vers
-          csrutil status || true
-          system_profiler SPAudioDataType || true
-          mkdir -p target/sound-parity
-          cargo xtask sound-parity corpus --out target/sound-parity
-          cp tools/sound-parity/scenarios.ron target/sound-parity/
-          printf 'scenario onset\n' > target/sound-parity/probe.txt
-          (cd target/sound-parity && ../sound-parity-bin/probe-new 2>&1 | tail -n 20) || true
