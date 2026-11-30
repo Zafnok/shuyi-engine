@@ -112,7 +112,7 @@ text box asking for it, and the menu's note rule. Where this ticket's text
 says `PanelLook::framed(Option<NineSlice>)` or flat `left`, `top`,
 `right`, `bottom` fields, read 3249's names.
 
-**Either order with 3280:** 3280 (carved out on 2026-11-29 for game#1432)
+**Either order with 3280:** 3280 (carved out on 2026-11-29 for game#1433)
 makes every engine panel and text box ask the game for its look by kind,
 and adds a frame drawn at 1.5x. If 3280 is done, this ticket's
 `GameData::nine_slice` and `Ctx::panel_frame` build on its hook (or are
