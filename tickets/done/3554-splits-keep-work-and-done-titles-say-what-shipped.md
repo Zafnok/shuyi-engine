@@ -391,6 +391,10 @@ No break. Nick input: none.
   before an `accept` for `crates/core/**` suppresses those 2 findings.
   3586 now asks for the left-out findings by file and line, and for the
   hotspot list's link on hotspot batches.
+- Its fourth review: an escaped backtick (after an odd run of
+  backslashes) opens no code span. `sonar-fix`: a part's PR closes the
+  parent only while the parent is still split (its body has a `## Parts`
+  table), never once its rule is kept whole.
 - An issue body with no bound, and one failed sync stopping the run, is
   3586's (a whole batch can now pass GitHub's 65,536 characters).
 

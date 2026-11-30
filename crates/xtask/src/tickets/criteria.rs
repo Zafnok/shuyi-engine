@@ -276,6 +276,10 @@ mod tests {
         assert_eq!(without_inline_code("a `` b ` c `` d"), "a  d");
         assert_eq!(without_inline_code("the ` character"), "the ` character");
         assert_eq!(without_inline_code("x `` y ` z"), "x `` y ` z");
+        assert_eq!(without_inline_code(r"a \` b `c` d"), r"a \` b  d");
+        assert_eq!(without_inline_code(r"a \\`b` c"), r"a \\ c");
+        let escaped = boxes(r"- [x] Escape \` and document `(not done: later)` lines.");
+        assert_eq!(escaped, Vec::<String>::new());
         let lone = boxes("- [ ] ~~Document the ` character~~ (not done: dropped, obsolete)");
         assert_eq!(lone, Vec::<String>::new());
         let double = boxes("- [ ] Name ``(not done: x)`` lines");

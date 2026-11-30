@@ -1100,6 +1100,18 @@ fn without_inline_code(text: &str) -> String {
     let mut at = 0;
     while let Some(found) = text[at..].find('`') {
         let open = at + found;
+        // An escaped backtick (`\``, after an odd run of backslashes) opens
+        // nothing: it is text, and the run's other backticks go on.
+        let slashes = text[at..open]
+            .bytes()
+            .rev()
+            .take_while(|&b| b == b'\\')
+            .count();
+        if slashes % 2 == 1 {
+            out.push_str(&text[at..=open]);
+            at = open + 1;
+            continue;
+        }
         let len = run_at(open);
         out.push_str(&text[at..open]);
         let mut search = open + len;

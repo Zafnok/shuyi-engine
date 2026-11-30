@@ -76,6 +76,11 @@ then stop.
      --jq '.[] | "\(.number) \(.state)"'
    ```
 
+   And only while the parent is still split: its body has a `## Parts`
+   table. A parent whose rule `policy.jsonc` now keeps whole (`"split":
+   false`) is that rule's one issue, holding findings outside this part,
+   so this PR leaves it open, whatever its sub-issues show.
+
    A parent is never closed while a part is open. If a triage run links
    a new part after the merge, it reads only open issues, so it files the
    parent again as a new issue and moves the open parts under it. Why:
