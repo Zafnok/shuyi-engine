@@ -66,8 +66,18 @@ then stop.
    `[sonar #312] Drop redundant 'static lifetimes`.
 
 8. **PR:** title `[sonar #<n>] <issue title>`, body listing each acceptance
-   criterion with what proves it, `Closes #<n>` (and the parent too, if this
-   was its last open part), and any finding that no longer reproduced. No
+   criterion with what proves it, `Closes #<n>` always, and any finding
+   that no longer reproduced. For a **part**, add `Closes #<parent>` only
+   when the parent's sub-issues all show closed but this one:
+
+   ```bash
+   gh api repos/Zafnok/shuyi-engine/issues/<parent>/sub_issues \
+     --jq '.[] | "\(.number) \(.state)"'
+   ```
+
+   A parent is never closed while a part is open. Why: #656 had no
+   `Closes #648`, so #648 stayed open though fixed, and the parent #124
+   was closed while two parts were open (ticket 3554). No
    bare `@word` anywhere (`AGENTS.md` rule 11). A Sonar PR never breaks
    the public API: CI's `api` job fails one that does (ADR-0038 §5).
    Revert that part and write a ticket for it (`write-ticket`). Then

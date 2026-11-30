@@ -221,6 +221,14 @@ function Import-Policy {
         if ($verdict -ne 'fix' -and -not ([string](Get-Prop $entry 'reason' '')).Trim()) {
             throw "policy.jsonc entry for $rule has verdict '$verdict' but no reason"
         }
+        # A rule whose fix is one token or one line per finding stays one batch, however many
+        # findings (ticket 3554): split, it made three PRs and two racing agents for one rule.
+        $split = Get-Prop $entry 'split' $true
+        if ($split -isnot [bool]) { throw "policy.jsonc entry for $rule has split '$split'; expected true or false" }
+        if (-not $split -and -not ([string](Get-Prop $entry 'reason' '')).Trim()) {
+            throw "policy.jsonc entry for $rule has split false but no reason"
+        }
+        $entry | Add-Member -NotePropertyName Split -NotePropertyValue $split -Force
         $entry | Add-Member -NotePropertyName Verdict -NotePropertyValue $verdict -Force
         $entry | Add-Member -NotePropertyName PathRegexes -NotePropertyValue @(
             foreach ($glob in @(Get-Prop $entry 'paths' @())) { ConvertTo-GlobRegex $glob }
@@ -256,7 +264,7 @@ function Format-Count {
 }
 
 function Group-Finding {
-    param([object[]]$Findings)
+    param([object[]]$Findings, [string[]]$WholeRules = @())
     $batches = [System.Collections.Generic.List[object]]::new()
 
     # A rule spread across several files is one decision, so it becomes one batch and one PR.
@@ -303,7 +311,10 @@ function Group-Finding {
                 Findings = @($group.Group)
             })
     }
-    return @($batches | ForEach-Object { Split-Batch $_ })
+    # A rule-wide batch of a rule the policy keeps whole is one issue, however many findings.
+    return @($batches | ForEach-Object {
+            if ($_.Kind -eq 'rule' -and $WholeRules -contains $_.Rule) { $_ } else { Split-Batch $_ }
+        })
 }
 
 # Directory of every path in common, or the path itself when there is only one.
@@ -760,7 +771,8 @@ function Invoke-Triage {
     $policy = Import-Policy
     $split = Split-FindingByPolicy $all $policy
 
-    $topLevel = @(Group-Finding -Findings $split.Kept | Sort-Object { -$_.Findings.Count })
+    $wholeRules = @($policy | Where-Object { -not $_.Split } | ForEach-Object { [string]$_.rule })
+    $topLevel = @(Group-Finding -Findings $split.Kept -WholeRules $wholeRules | Sort-Object { -$_.Findings.Count })
     # A parent is synced before its parts, so it exists by the time they are linked to it.
     $batches = @(foreach ($batch in $topLevel) {
             $batch

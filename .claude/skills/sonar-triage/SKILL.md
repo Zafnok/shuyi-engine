@@ -31,6 +31,12 @@ Monday, so a manual run is for a new verdict or a check after a fix lands.
      sub-issues along the directory tree. Closing one part should leave the
      others `unchanged`; a run that closes some parts and creates others with
      the same files means the split is unstable, and that is a script bug.
+   - **A split batch of a one-token rule.** When a rule's fix is one token
+     or one line per finding (a redundant `'static`, a needless `return`),
+     parts only make more PRs: give it a `policy.jsonc` entry with
+     `"split": false` and a `reason`, and its batch stays one issue,
+     however many findings. `rust:S8863`'s split made three PRs and two
+     racing agents (ticket 3554).
 3. Settle any new verdict in `tools/sonar-triage/policy.jsonc` (a PR, like any
    change), then re-run the dry run.
 4. Sync: `./tools/sonar-triage/sonar-triage.ps1 -Apply`, or the **Sonar

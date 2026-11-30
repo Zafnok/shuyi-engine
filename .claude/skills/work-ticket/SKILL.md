@@ -146,8 +146,17 @@ built already.
     `Size: 1,820 counted lines, <why it wasn't split>`, with the number
     `pr-size` measures (within a tenth). A reason is one the parts
     couldn't land apart, not that the work is done.
+  - **A split keeps finished work.** Code finished and tested past the
+    split point is never reverted. Either it lands in this PR with a
+    `Size:` line (that it is finished and tested is then a reason), or
+    it moves unchanged to a stacked PR of the follow-up ticket: a branch
+    off this one, opened after it. Only a part not yet written moves to
+    the follow-up ticket as text.
   Why: in the retro of 2026-11-08, 13 of the 15 PRs over 1,500 lines
-  missed mutants in CI, against 8 of the 45 smaller ones.
+  missed mutants in CI, against 8 of the 45 smaller ones. And 3503 (#594)
+  changed `Grid::top_down` and `SfxDef::new`, tested them, then put them
+  back to get under the line; 3537 (#601) wrote them again: about 4,300
+  lines over three PRs for one rule (the retro of 2026-11-28).
 - **Scope creep rule:** if you notice something else worth doing, don't
   do it. Write a ticket with the `write-ticket` skill and mention it in
   the PR.
@@ -335,9 +344,20 @@ the PR.
    game ADR-0045 keeps `.dlg` text ASCII, and the game's pin PR wrote
    about 45–80 lines to keep its rule; #276 said "no break" and changed
    labels and panic text the game tested.
-3. Set `status: done` and `completed: YYYY-MM-DD`.
-4. `git mv tickets/open/<file>.md tickets/done/<file>.md`
-5. **Settle what named this ticket.** Run `grep -rnw "<NNNN>"
+3. **A criterion not done stays unticked**, and says where it went:
+   `- [ ] ~~…~~ (not done: moved to NNNN)` (a `game#NNNN` too), or
+   `(not done: dropped, <why>)`. Never `- [x] ~~…~~`: a reader, human or
+   agent, counts the ticks. The ticket lint fails both (ticket 3554).
+   **The title says only what shipped.** When a split or a deviation
+   moves scope out, the ticket's `title:` and its `# NNNN — …` heading
+   drop it, and the PR's title (§6) follows. `cargo xtask changelog`
+   writes each release's entries from the done tickets' titles, and the
+   change feed lists the squash subject, so a title that still names the
+   moved part tells every game it shipped. The lint warns when a ticket
+   with a criterion not done keeps the title it had on `main`.
+4. Set `status: done` and `completed: YYYY-MM-DD`.
+5. `git mv tickets/open/<file>.md tickets/done/<file>.md`
+6. **Settle what named this ticket.** Run `grep -rnw "<NNNN>"
    tickets/open docs --exclude-dir=adr`, and for each hit:
    - a clause that waits on it (the forms are in the doc comment of
      `find_clauses`, `crates/xtask/src/tickets.rs`): rewrite it as what
@@ -348,7 +368,7 @@ the PR.
 
    `cargo xtask ticket-lint` then prints no warning naming NNNN. In a
    parked ticket only the clause changes.
-6. **Hand over what this ticket leaves.** Look at each piece this
+7. **Hand over what this ticket leaves.** Look at each piece this
    ticket leaves to another open ticket:
    - the *if not* branch of a clause, which you took;
    - a part that waits for it;
