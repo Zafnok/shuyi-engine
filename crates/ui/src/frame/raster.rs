@@ -305,7 +305,15 @@ impl Painter {
             };
             match item {
                 Item::Rect(rect) => fill(out, to_px(rect.rect), rect.color),
-                Item::Sprite(sprite) => self.draw_sprite(out, sprite, to_px(sprite.clip)),
+                // In screen pixels: a half-step nine-slice's part is laid
+                // out there, any other sprite only scaled.
+                Item::Sprite(sprite) => {
+                    for part in sprite.on_screen(u32::try_from(scale).unwrap_or(1)) {
+                        let c = part.clip;
+                        let at = (corner.0 + i64::from(c.x), corner.1 + i64::from(c.y));
+                        self.draw_sprite(out, &part, (at.0, at.1, c.w.into(), c.h.into()));
+                    }
+                }
                 Item::Painted(painted) => draw_painted(out, painted, pictures, to_px(painted.clip)),
                 // In whole console pixels, by `frame::shape`'s rules.
                 Item::Gizmo(gizmo) => gizmo.for_each_run(|y, x0, x1| {

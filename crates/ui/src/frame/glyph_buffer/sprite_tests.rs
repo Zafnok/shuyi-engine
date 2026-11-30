@@ -56,6 +56,7 @@ fn new_sprite_is_solid_unflipped_and_shows_all_of_dest() {
             brightness: 255,
             paint: Paint::Image,
             base: None,
+            band: None,
         }
     );
 }

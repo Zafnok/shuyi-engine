@@ -248,6 +248,11 @@ fn sprite_line(s: &Sprite, name: &dyn Fn(Rgb) -> String) -> String {
     if s.clip != s.dest {
         let _ = write!(line, " clip={}", px(s.clip));
     }
+    // A half-step nine-slice's part: which, of the slice at `frame`.
+    if let Some(band) = s.band {
+        let (column, row) = band.part;
+        let _ = write!(line, " band={column},{row}+half of {}", px(band.frame));
+    }
     line
 }
 

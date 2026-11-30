@@ -5,10 +5,10 @@ type: feature
 milestone: After MVP
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
-status: todo
+status: done
 blocked_by: []
 nick_input: none
-completed:
+completed: 2026-11-30
 ---
 
 # 3280 — Engine panels and the text box take the game's frame by kind, and a frame drawn at 1.5x
@@ -150,24 +150,24 @@ notes. The game's PR that moves the pin (game#1433) follows this one.
 
 ## Acceptance criteria
 
-- [ ] With no hook set, every engine screen's and widget's snapshot is
+- [x] With no hook set, every engine screen's and widget's snapshot is
       unchanged.
-- [ ] A test game's hook frames the options screen, the key bindings, the
+- [x] A test game's hook frames the options screen, the key bindings, the
       layout picker, the profiles screen, the text box (its speaker on the
       title plate), the question widget and the name boxes, each told
       apart by its kind (a test per kind reads the buffer's sprites).
-- [ ] A 1.5x frame's 34-pixel border is 34 screen pixels at scale 1,
+- [x] A 1.5x frame's 34-pixel border is 34 screen pixels at scale 1,
       102 at scale 2 (51 console pixels) and 136 at scale 3; every
       picture pixel is drawn the same whole width at each scale (a
       backend test at scales 1, 2, 3 and 4).
-- [ ] A 1.5x frame meets its panel's outer edge exactly at every scale:
+- [x] A 1.5x frame meets its panel's outer edge exactly at every scale:
       the edges and the middle take what the corners leave, and on a
       panel narrower than its corners the corners are cut on their
       inner side with nothing between them (a test, one cell wide too).
-- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
-- [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
-- [ ] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).
-- [ ] All gates in the `run-gates` skill pass.
+- [x] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [x] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
+- [x] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -179,7 +179,85 @@ notes. The game's PR that moves the pin (game#1433) follows this one.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done,
-deviations, notes for Nick, and always a `Follow-ups:` line naming the
-tickets it leaves or saying `Follow-ups: none`. A `bug` adds a `Guard:`
-line: what now fails if the problem comes back, or `Guard: none, <why>`.)*
+What was done:
+
+- `PanelKind` (`shuyi_ui::frame::draw`, non-exhaustive, eight kinds)
+  and `GameData::panel_look(kind, look)`, default `look`, asked through
+  `Ctx::panel_look`. Every engine box asks before it draws: the options,
+  key bindings (its panel and its choices box), layout picker and
+  profiles screens (its panel and its actions box), the text box, the
+  question widget, the name boxes and the menu's `paint`. The boxes that
+  called `draw_box` draw through `GlyphBuffer::panel` with the same lines
+  and colours: no snapshot changed.
+- What each box shows (its rows, text, replies, headings, marks) prints
+  on the background of the look the game gave it, so a hook that
+  changes `bg` leaves no patches of the engine's panel colour; the
+  focus bar keeps its own.
+- The text box draws its box as a panel and prints the speaker's name
+  where it always was (three cells in), with the look's `TitlePlate`
+  behind it (`GlyphBuffer::title_plate`).
+- The question and name entry widgets only took a palette:
+  `ask::glyph::paint_in`, `name_entry::glyph::paint_typing_in` and
+  `paint_grid_in` take the `Ctx` and ask; the palette versions keep the
+  engine's look (`ask::glyph::look` and `name_entry::glyph::look` say
+  which). The engine's screens call the `_in` ones.
+- The 1.5x frame: `NineSlice::half_step` (`with_half_step`), and
+  `half_step_zoom(zoom, scale)` for the size rule (1, 3, 4, 6 screen
+  pixels a picture pixel at scales 1 to 4). `nine_slice_sprites` makes
+  one sprite a part for such a slice, each with its `SliceBand`
+  (`Sprite::band`); `Sprite::on_screen(scale)` lays a part out in
+  screen pixels by the slice's own rule, the corners cut on their inner
+  side by `kept` as before. `shuyi-app`, `frame-png`'s raster and the
+  one-bit renderer and its reference draw a banded sprite through it.
+  `blit` moves a band with its sprite; the snapshot text shows a band.
+- The toy: `Toy::with_panel_look`, `toy::framed_by_kind` (every kind in
+  its own tile of the card, the text box's speaker plated too),
+  `toy::framed()`, `toy::framed_tiles` and `toy::kind_tile`; a test per
+  kind reads the sprites, and the framed menu has a snapshot.
+- ADR-0176 (extends ADR-0163, amends its section 5); the book's
+  *The frame and skins* chapter; ticket 2338's either-order clause now
+  says what 3280 did.
+
+Deviations:
+
+- The ticket gave the hook as `(ctx, kind, look)` "or the shape the
+  engine's hooks use": it is `GameData::panel_look(&self, kind, look)`,
+  as the other `GameData` hooks are.
+- The text box's speaker is not passed as the panel's `title`: the panel
+  sets a title two cells in, and the text box has always set it three
+  in, so it prints the name itself and puts the plate behind it as a
+  panel would. Its snapshots stay unchanged.
+- Ticket 2224's four criteria moved to 3804 had ticked boxes, which
+  the ticket lint 3554 added (#730) refuses; the two merged into `main`
+  together, and every PR's `tickets` job failed on them. This PR
+  unticks them, its only change to 2224.
+- The palette-only widget painters got `_in` twins rather than a new
+  signature, so nothing breaks.
+
+Size: 1,546 counted lines, not split: it was 1,344 when the PR opened,
+and the review's fixes (each box's text on its look's background) and
+the tests for the mutants CI found took it past 1,500 on the open PR.
+The hook and the 1.5x zoom could have been two PRs (steps 1 to 4 and
+step 5); game#1433 needs both before its one pin move, and a split now
+would reopen a reviewed PR for 29 lines.
+
+Breaking: none. `Sprite::band` and `NineSlice::half_step` are new fields
+of `#[non_exhaustive]` structs, `GameData::panel_look` has a default,
+and the rest is new items.
+
+Behaviour: shuyi-ui: the profiles screen's and the name boxes' titles
+are cut to their box (`GlyphBuffer::panel`'s rule, the border keeping a
+line and its corner each side); before, a title too long for its box
+ran over the border. A title that fits draws as before. Searched the
+game (`gh search code --repo Zafnok/visions-of-shuyi`) for `panel_look`
+(no hit), `paint_typing`, `paint_grid` and `ask::glyph::paint`: its own
+screens call the palette painters, which keep the engine's look.
+
+Book: the chapter *The frame and skins* says how a game frames the
+engine's boxes by kind and draws a frame at 1.5x.
+
+Skills: none, no schema, template, format or problem code changed.
+
+Game: game#1433 moves the pin and frames the engine's screens.
+
+Follow-ups: none

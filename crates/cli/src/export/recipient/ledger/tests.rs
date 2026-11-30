@@ -82,6 +82,31 @@ fn a_saved_ledger_reads_back_and_verifies_until_it_changes() {
 }
 
 #[test]
+fn a_ledger_signed_with_crlf_lines_still_reads_and_verifies() {
+    // Before 3575, a ledger written on Windows ended its lines with CRLF and
+    // was signed so: it keeps those bytes until it is next written, and
+    // its signature covers them as they are (ticket 2297).
+    let (dir, key) = new_key("crlf");
+    let path = dir.join(FILE);
+    let ledger = Ledger {
+        about: ABOUT.to_owned(),
+        signer: public_key(&key).expect("its public key"),
+        entries: vec![entry("jane"), entry("joan")],
+    };
+    let crlf = text(&ledger).replace('\n', "\r\n");
+    fs::write(&path, &crlf).expect("written");
+    let signature = sign_file(&key, NAMESPACE, &path).expect("signed");
+    fs::write(signature_path(&path), signature).expect("signature written");
+    let back = load(&path).expect("reads").expect("is there");
+    assert_eq!(back, ledger);
+    assert_eq!(check(&path, &back), Some(true));
+    // Written again, it is LF, and signed anew.
+    save(&path, &back, &key).expect("saved and signed");
+    assert!(!fs::read_to_string(&path).expect("text").contains('\r'));
+    assert_eq!(check(&path, &back), Some(true));
+}
+
+#[test]
 fn another_keys_signature_doesnt_verify() {
     let (dir, key) = new_key("another-a");
     let (_other_dir, other) = new_key("another-b");

@@ -786,3 +786,103 @@ fn a_sprite_inserted_into_an_atlas_is_drawn_on_the_next_frame() {
         as_text(&next)
     ));
 }
+
+/// A 100 × 100 picture with 34-pixel borders whose every column and row
+/// of a border shows: the corners alternate two colours by column, the
+/// edges two others across their thickness, the middle a fifth.
+fn striped_frame() -> Image {
+    const CORNER: [[u8; 4]; 2] = [[200, 0, 0, 255], [0, 0, 200, 255]];
+    const EDGE: [[u8; 4]; 2] = [[0, 200, 0, 255], [200, 200, 0, 255]];
+    const MIDDLE: [u8; 4] = [90, 90, 90, 255];
+    let border = |v: usize| !(34..66).contains(&v);
+    let mut rgba = Vec::with_capacity(100 * 100 * 4);
+    for y in 0..100 {
+        for x in 0..100 {
+            let pixel = match (border(x), border(y)) {
+                (true, true) => CORNER[x % 2],
+                (false, true) => EDGE[y % 2],
+                (true, false) => EDGE[x % 2],
+                (false, false) => MIDDLE,
+            };
+            rgba.extend_from_slice(&pixel);
+        }
+    }
+    Image {
+        width: 100,
+        height: 100,
+        rgba,
+    }
+}
+
+/// `pixels` as runs: each colour and how many pixels in a row have it.
+fn runs(pixels: impl Iterator<Item = [u8; 4]>) -> Vec<([u8; 4], u32)> {
+    let mut out: Vec<([u8; 4], u32)> = Vec::new();
+    for p in pixels {
+        match out.last_mut() {
+            Some((c, n)) if *c == p => *n += 1,
+            _ => out.push((p, 1)),
+        }
+    }
+    out
+}
+
+/// The pixel of `image` at `(x, y)`.
+fn pixel(image: &Image, x: u32, y: u32) -> [u8; 4] {
+    let at = usize::try_from((y * image.width + x) * 4).unwrap();
+    image.rgba[at..at + 4].try_into().unwrap()
+}
+
+#[test]
+fn a_one_and_a_half_frame_draws_each_picture_pixel_the_same_whole_width() {
+    let (atlas, atlas_image) = tiny_atlas();
+    let table = ImageTable::new([("images/frame.png", ImageInfo::new(100, 100))].into());
+    let id = table.id("images/frame.png").unwrap();
+    let painter = Painter::new(
+        atlas,
+        atlas_image,
+        BTreeMap::from([(id, striped_frame())]),
+        CLEAR,
+    );
+    let picture = shuyi_assets::image::Picture {
+        image: id,
+        rect: shuyi_assets::image::ImageRect {
+            x: 0,
+            y: 0,
+            w: 100,
+            h: 100,
+        },
+    };
+    let slice =
+        crate::frame::slice::NineSlice::new(picture, crate::frame::slice::Borders::uniform(34))
+            .with_half_step(true);
+    // 40 × 10 cells of 8 × 16: 320 × 160 console pixels.
+    let mut buf = GlyphBuffer::new(40, 10, Cell::new(' ', CLEAR, CLEAR));
+    buf.nine_slice(&slice, buf.pixel_bounds(), Layer::Over);
+    for (scale, n) in [(1, 1), (2, 3), (3, 4), (4, 6)] {
+        let image = painter.render(&buf, scale);
+        let (w, h) = (image.width, image.height);
+        assert_eq!((w, h), (320 * scale, 160 * scale));
+        // Along the top row: 34 corner columns of `n` pixels each, the top
+        // edge, 34 more.
+        let top = runs((0..w).map(|x| pixel(&image, x, 0)));
+        assert_eq!(top.len(), 69, "scale {scale}: {top:?}");
+        assert!(
+            top[..34].iter().chain(&top[35..]).all(|&(_, len)| len == n),
+            "scale {scale}: {top:?}"
+        );
+        assert_eq!(top[34].1, w - 68 * n);
+        // Down the middle: 34 rows of the top edge, the middle, 34 rows of
+        // the bottom edge, each `n` tall.
+        let down = runs((0..h).map(|y| pixel(&image, w / 2, y)));
+        assert_eq!(down.len(), 69, "scale {scale}: {down:?}");
+        assert!(
+            down[..34]
+                .iter()
+                .chain(&down[35..])
+                .all(|&(_, len)| len == n)
+        );
+        assert_eq!(down[34].1, h - 68 * n);
+    }
+    // A 34-pixel border at 1.5x: 34, 102, 136 and 204 screen pixels.
+    assert_eq!([1, 3, 4, 6].map(|n| 34 * n), [34, 102, 136, 204]);
+}
