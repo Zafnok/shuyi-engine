@@ -98,7 +98,9 @@ impl<T: AssetKind + DeserializeOwned> TextFormat for Json<T> {
 }
 
 /// Writes the asset as pretty JSON, two spaces an indent, with a newline at
-/// the end; decoding it gives the asset back. `serde_json` fails only on a map
+/// the end; decoding it gives the asset back, floats to the bit, except an
+/// infinite or NaN float, which JSON writes as `null`: it reads back as
+/// `None` in an `Option`, and as an error otherwise. `serde_json` fails only on a map
 /// whose keys it can't write as strings, or a `Serialize` that errors: then
 /// `encode` gives no bytes, which no JSON format decodes.
 impl<T: AssetKind + DeserializeOwned + Serialize> Encode for Json<T> {
@@ -332,6 +334,50 @@ mod tests {
 
     impl AssetKind for ByPair {
         const NAME: &str = "by pair";
+    }
+
+    /// A table of floats, for the round trip of their bits.
+    #[derive(Debug, PartialEq, Serialize, Deserialize)]
+    struct Floats {
+        exact: f64,
+        maybe: Option<f64>,
+    }
+
+    impl AssetKind for Floats {
+        const NAME: &str = "floats";
+    }
+
+    fn round_trip(floats: &Floats) -> Result<Floats, Vec<ContentError>> {
+        let json = Json::<Floats>::new();
+        json.decode(
+            &AssetPath::new("a.json"),
+            &json.encode(floats),
+            &DecodeCx::new(),
+        )
+    }
+
+    #[test]
+    fn a_float_reads_back_to_its_bits_and_an_infinite_one_to_none() {
+        // Read back one bit off without `float_roundtrip` (serde-rs/json#1336).
+        let exact = f64::from_bits(0x3ff9_3e93_e93e_863b);
+        let read = round_trip(&Floats {
+            exact,
+            maybe: Some(exact),
+        });
+        let bits = read.map(|f| (f.exact.to_bits(), f.maybe.map(f64::to_bits)));
+        assert_eq!(bits, Ok((exact.to_bits(), Some(exact.to_bits()))));
+        let infinite = round_trip(&Floats {
+            exact: 1.0,
+            maybe: Some(f64::INFINITY),
+        });
+        assert_eq!(infinite.map(|f| f.maybe), Ok(None));
+        assert!(
+            round_trip(&Floats {
+                exact: f64::NAN,
+                maybe: None
+            })
+            .is_err()
+        );
     }
 
     #[test]

@@ -678,8 +678,11 @@ extensions)` gives it a game's own id and extensions. An error is at
 serde_json's line and column, its message without serde_json's own "at
 line" (`data/items.json:2:12: expected value`). Nesting deeper than 128
 is an error, never a stack overflow. Its `Encode` writes pretty JSON (two
-spaces) with a newline at the end, which reads back to the same value; a
-value JSON can't write (a map whose keys aren't strings) gives no bytes.
+spaces) with a newline at the end, which reads back to the same value,
+floats to the bit. An infinite or NaN float is the exception: JSON writes
+it as `null`, which reads back as `None` in an `Option` and as an error
+otherwise. A value JSON can't write (a map whose keys aren't strings)
+gives no bytes.
 
 The format reads what the type says: a game's rules use integers
 (ADR-0002 §2), so its tables do too. A table read from JSON bakes into

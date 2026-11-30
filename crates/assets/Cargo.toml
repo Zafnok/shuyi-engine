@@ -135,8 +135,9 @@ claxon = { version = "0.4", optional = true, default-features = false }
 nanomp3 = { version = "0.2", optional = true, default-features = false, features = ["alloc"] }
 # A game's own tables in JSON (ticket 2230), only with its feature: with
 # `alloc` alone, so it builds without `std`; never `unbounded_depth`, so
-# deep nesting is an error, not a stack overflow (ADR-0007 §5).
-serde_json = { version = "1", optional = true, default-features = false, features = ["alloc"] }
+# deep nesting is an error, not a stack overflow (ADR-0007 §5);
+# `float_roundtrip`, so a float it wrote reads back to the same bits.
+serde_json = { version = "1", optional = true, default-features = false, features = ["alloc", "float_roundtrip"] }
 
 [dev-dependencies]
 proptest.workspace = true
