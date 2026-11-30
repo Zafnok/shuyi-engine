@@ -357,7 +357,7 @@ no sound alive, the same hashes twice: flat.
   lines): about 890 KB. 3727 embeds only the text the search reads of an
   example's Rust file, and brings the tests back.
 
-Size: 3,961 counted lines, the example is one game whose rules, bots, screens, tools and the tests this ticket requires land together, as snake's did (2739). The ticket's split, the bot's flood fill, is about 200 of them, so the PR would stay past 1,500 without it, and 2789 would wait on one more ticket for a bot this one already tests.
+Size: 4,060 counted lines, the example is one game whose rules, bots, screens, tools and the tests this ticket requires land together, as snake's did (2739). The ticket's split, the bot's flood fill, is about 200 of them, so the PR would stay past 1,500 without it, and 2789 would wait on one more ticket for a bot this one already tests.
 
 Follow-ups: 3727
 

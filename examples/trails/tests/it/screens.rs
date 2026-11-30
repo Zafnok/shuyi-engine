@@ -130,3 +130,27 @@ fn a_turn_pressed_before_a_step_ran_is_dropped_by_the_pause() {
     let rider = stage(&h).offline.round().riders()[0];
     assert_eq!(rider.heading, shuyi::core::prelude::Dir::Right);
 }
+
+#[test]
+fn a_round_a_bot_wins_says_its_seat_over_the_arena() {
+    // Left alone, the player rides into a wall, and the bots ride on.
+    let mut h = at_title(1);
+    h.act(UiAction::Confirm);
+    for _ in 0..60 * 180 {
+        if stage(&h).between_rounds() {
+            break;
+        }
+        h.wait(crate::FRAME);
+    }
+    let offline = &stage(&h).offline;
+    let winner = offline.round().winner().flatten();
+    let seat = winner.filter(|&s| s > 0);
+    let seat = seat.unwrap_or_else(|| panic!("no bot won: {winner:?}"));
+    let shot = h.snapshot();
+    assert!(
+        shot.contains(&format!("Seat {seat} wins the round")),
+        "{shot}"
+    );
+    assert!(!shot.contains("You win"), "{shot}");
+    assert_eq!(offline.wins()[usize::from(seat)], 1);
+}

@@ -450,3 +450,6 @@ impl Screen<Data> for Stage {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

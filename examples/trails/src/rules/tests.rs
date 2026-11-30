@@ -334,8 +334,28 @@ fn a_tuning_must_move_a_divisor_of_60_times_a_second() {
     t.max_round_steps = 0;
     assert!(t.check().is_err());
     t.max_round_steps = 1;
+    // A bot may err every move, and no more.
+    t.bot_mistake_per_mille = 1000;
+    assert_eq!(t.check(), Ok(()));
     t.bot_mistake_per_mille = 1001;
     assert!(t.check().is_err());
+}
+
+#[test]
+fn a_spawn_faces_the_middle_along_its_further_axis_across_on_a_tie() {
+    // On the middle column of 5, one row above the middle of 4: down.
+    assert_eq!(inwards(Pos::new(2, 1), 5, 4), Dir::Down);
+    // One column left of the middle of 4, one row above that of 6: as far
+    // either way, so across.
+    assert_eq!(inwards(Pos::new(1, 2), 4, 6), Dir::Right);
+    assert_eq!(inwards(Pos::new(2, 3), 4, 6), Dir::Left);
+    assert_eq!(inwards(Pos::new(1, 4), 3, 6), Dir::Up);
+}
+
+#[test]
+fn a_round_keeps_the_seed_it_was_made_with() {
+    let made = Round::new(&arena(ROOM), &tuning(true), 0x5eed_0123_4567);
+    assert_eq!(made.seed(), 0x5eed_0123_4567);
 }
 
 #[test]
