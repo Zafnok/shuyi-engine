@@ -128,9 +128,26 @@ home and the game's folders, and refused with `SH3009` if one is there.
 
 ## Vendored `mq_js_bundle.js`
 
+Every workaround of the bundle and of the plugins' loader (the local
+patch below, `index.html`'s `register_plugin`, its audio, focus and key
+backstops, the wheel's sign in `pointer.rs`, `--allow-undefined`) and
+every miniquad plugin here has its row in
+[`crates/app/WORKAROUNDS.md`](../../app/WORKAROUNDS.md), with what removes
+it; `cargo xtask check-pins` rule 6 keeps that register whole.
+
 - Source: https://github.com/not-fl3/macroquad, `js/mq_js_bundle.js`.
-- Version: matches the `macroquad` crate version pinned in the workspace
-  `Cargo.lock` (currently `0.4.16`).
+- Version: the `macroquad` the workspace pins exactly, and the `quad-snd`
+  `shuyi-app` pins, whose `macroquad_audio` plugin (the functions quad-snd's
+  `src/web_snd.rs` imports) the bundle carries:
+  - Pinned: `macroquad = "=0.4.16"` (miniquad `=0.4.11` follows, exact in
+    macroquad's own manifest);
+  - Pinned: `quad-snd = "=0.2.8"`.
+
+  `cargo xtask check-pins` rule 5 fails a requirement that isn't exact or
+  names another version than these lines and `notices.rs`'s row (ticket
+  3346): a game's own `Cargo.lock` would otherwise take a newer macroquad
+  while `shuyi web` writes this loader, whose `gl.js` part refuses another
+  miniquad at load.
 - **No git tag `v0.4.16` exists in the macroquad repo** (its tags jump from
   `v0.4.14` straight to `v0.4.1x`+ series releases that were published to
   crates.io from untagged commits). Vendored instead from the exact commit
@@ -156,8 +173,8 @@ miniquad, the `quad-*` crates, `sapp-jsutils` and `gilrs` together (the
 ## Vendored `sapp_jsutils.js`
 
 - Source https://github.com/not-fl3/sapp-jsutils, `js/sapp_jsutils.js`.
-  Version matches the `sapp-jsutils` crate `shuyi-app` depends on
-  (currently `0.1.7`); the file ships inside the published crate itself
+  Version: the `sapp-jsutils` crate `shuyi-app` pins exactly
+  (Pinned: `sapp-jsutils = "=0.1.7"`, `check-pins` rule 5); the file ships inside the published crate itself
   (`js/sapp_jsutils.js`), so it was copied straight from there rather than
   from GitHub. License: dual MIT/Apache-2.0 per the crate's `Cargo.toml`;
   upstream ships no `LICENSE` file at all, so the standard MIT text was

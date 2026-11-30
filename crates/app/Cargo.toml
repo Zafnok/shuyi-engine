@@ -106,8 +106,10 @@ log = "0.4"
 # Sound effects play on a quad-snd context of the player's own, where each
 # playback stops alone (ticket 2344), and native music decodes on a worker
 # thread into contexts of its own (ticket 0215, game ADR-0028). The same
-# version macroquad's `audio` feature uses, on every target.
-quad-snd = "0.2.8"
+# version macroquad's `audio` feature uses, on every target. Exact: the
+# `macroquad_audio` plugin its `web_snd.rs` imports is in the vendored
+# `crates/cli/web/mq_js_bundle.js` (ticket 3346, `check-pins` rule 5).
+quad-snd = "=0.2.8"
 # The `in-house-sound` feature's mixer, adapters and output.
 shuyi-sound = { workspace = true, features = ["default", "wav", "vorbis"], optional = true }
 shuyi-sound-out = { workspace = true, optional = true }
@@ -153,8 +155,9 @@ winapi = { version = "0.3.9", features = ["winuser", "shellapi", "processthreads
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 # Strings and bytes from the engine's own plugins (`crates/cli/web/page-files.js`,
 # `player-files.js`, `pack-file.js`; ticket 3069), as `sapp_jsutils.js`'s JS
-# objects.
-sapp-jsutils = "0.1"
+# objects. Exact: `crates/cli/web/sapp_jsutils.js` is from this version
+# (ticket 3346, `check-pins` rule 5).
+sapp-jsutils = "=0.1.7"
 
 [dev-dependencies]
 # The link's listener and the capture mode, for clippy and the tests.

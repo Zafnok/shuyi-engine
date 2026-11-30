@@ -9,7 +9,8 @@
 use super::view::{PauseMenuView, RunOverView};
 use crate::ctx::{Ctx, GameData};
 use crate::frame::color::EngineColor;
-use crate::frame::glyph_buffer::{BoxStyle, Cell, GlyphBuffer, Rect};
+use crate::frame::draw::PanelLook;
+use crate::frame::glyph_buffer::{BoxStyle, GlyphBuffer, Rect};
 use crate::prelude::*;
 use crate::screens::{center_x, print_centered, print_centered_styled};
 use crate::text::StyledText;
@@ -91,12 +92,11 @@ fn paint<G: GameData>(ctx: &Ctx<G>, dialog: &Dialog<'_>, buf: &mut GlyphBuffer) 
     let gap = i32::from(lines > 0);
     let inner = 1 + gap + lines + menu_h + 1;
     let (width, height) = (widest + SIDES, inner + 2);
-    let x = (i32::from(buf.width()) - width) / 2;
-    let y = (i32::from(buf.height()) - height) / 2;
-    let area = Rect::new(x, y, width, height);
-    buf.fill_rect(area, Cell::new(' ', c(EngineColor::Text), bg));
-    buf.draw_box(area, BoxStyle::Single, c(EngineColor::Border), bg);
-    let top = y + 1;
+    let area = Rect::centered_in(buf.bounds(), width, height);
+    let look = PanelLook::new(BoxStyle::Single, c(EngineColor::Text), bg)
+        .with_border(c(EngineColor::Border));
+    buf.panel(area, &look, None);
+    let top = area.y + 1;
     print_centered(buf, top, dialog.title, c(EngineColor::Highlight), bg);
     for (row, line) in (top + 1 + gap..).zip(shown) {
         print_centered(buf, row, line, c(EngineColor::Text), bg);

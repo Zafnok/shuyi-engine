@@ -131,8 +131,8 @@ runs the plan is a smoke run and a picture check at once.
 - `ci.yml` calls `launch.yml`:
   - `windows` on every PR, under `needs.changes.outputs.code`;
   - `macos` on pushes to `main`, as the `export` job's `macos` leg does
-    (the same `exclude` rule), since a macOS build of the universal app
-    is the slowest leg.
+    (the same `exclude` rule), since the macOS build is the slowest
+    leg.
 - `calibrate.yml` offers `launch` as a job, and its runs measure the
   flake rate and the pixel numbers.
 - Each new job has `timeout-minutes` (Xvfb-free GUI runs can hang).

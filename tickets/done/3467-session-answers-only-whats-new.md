@@ -1,6 +1,6 @@
 ---
 id: "3467"
-title: "The MCP session answers only what is new since the last answer: events, sounds and log by cursor, the scene as a patch, a run id and frame on every answer, a precondition, and a doorbell for new warnings"
+title: "The MCP session answers only what is new since the last answer: events, sounds and log by cursor, a run id and frame on every answer, a precondition, and a doorbell for new warnings"
 type: feature
 milestone: MVP
 tier: 1
@@ -156,12 +156,14 @@ a ticket of its own.
 
 - [x] On Hello, Grid from `--stage --seed 0`, two `step`s of one move
       each with `answer: "new"`: the second answer's events are only the
-      second move's, ~~its `scene_patch` moves the hero by one tile~~
+      second move's, and it has no `modules` (they are empty: see the
+      notes).
+- [ ] ~~The second answer's `scene_patch` moves the hero by one tile.~~
       (not done: the patch is 3723's; its whole scene has the hero one
-      tile on), and it has no `modules` (they are empty: see the notes).
+      tile on)
 - [x] A `step` of no frames after a `step` answers `scene_unchanged:
       true` and `frame_unchanged: true`.
-- [x] ~~Applying each answer's `scene_patch` to the data of the first
+- [ ] ~~Applying each answer's `scene_patch` to the data of the first
       answer, in order, gives the data a `scene` with `answer: "all"`
       answers (a test over 20 seeded steps).~~ (not done: moved to 3723
       with the patch)

@@ -3006,3 +3006,29 @@ repositories, Nick installed its GitHub App on this repository and said:
   remove it. Uninstalling the app ends it.
 - **It is advice, never a gate,** and it doesn't cover the game
   repository.
+
+## 2026-11-29: Macs from the M1 on, no older Macs
+
+3032 (#534) left follow-ups for older Macs: 3349, to make a game with the
+in-house sound start on macOS before 14.2, and Intel runners beside Apple
+silicon in 3348's capture route. Nick said:
+
+> "I don't need to support these Macs. This is my cutoff - must support
+> M1 gen of Mac and later. Don't need to support super old Macs. Let's
+> clean up any tickets trying to add legacy support for legacy macs."
+
+**Rules:**
+
+- **Shuyi supports Macs with Apple silicon, the M1 and later.** Intel
+  Macs aren't supported, and no ticket adds or keeps work for them.
+- **macOS 14.2 may be the floor.** Every M1 runs it and later releases,
+  so CPAL's 14.2 (ADR-0142) isn't worked around. 3349 is dropped, and
+  3084 no longer waits on it. `mac-floor.sh --expect 14.2` stays, so a
+  CPAL that asks for a newer macOS is still seen.
+- **3348 records Apple silicon alone.** Its `macos-15-intel` runner is
+  out of scope.
+- **The Intel half of what we build goes,** in 3359: the
+  `x86_64-apple-darwin` slice of `shuyi export macos`, the Intel runner
+  of `sound-macos`, the Intel `shuyi` binary of a release, and the docs
+  that name Intel Macs, with the floor written in
+  `docs/targets/desktop.md`.

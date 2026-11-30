@@ -15,7 +15,8 @@
 
 use super::view::AskView;
 use crate::frame::color::{EngineColor, Palette};
-use crate::frame::glyph_buffer::{BoxStyle, Cell, GlyphBuffer, Rect};
+use crate::frame::draw::PanelLook;
+use crate::frame::glyph_buffer::{BoxStyle, GlyphBuffer, Rect};
 use crate::frame::hit::Hit;
 use crate::prelude::*;
 use shuyi_assets::font::CellWidths;
@@ -55,12 +56,7 @@ pub fn rect<T>(view: &AskView<T>, buf: &GlyphBuffer) -> Rect {
     };
     let widest = text_width(&view.text, widths).max(under);
     let w = i32::try_from(widest).unwrap_or(0) + 4;
-    Rect::new(
-        (i32::from(buf.width()) - w) / 2,
-        (i32::from(buf.height()) - HEIGHT) / 2,
-        w,
-        HEIGHT,
-    )
+    Rect::centered_in(buf.bounds(), w, HEIGHT)
 }
 
 /// Paints `view` in its box ([`rect`]) in the middle of `buf`, and
@@ -69,9 +65,9 @@ pub fn paint<T>(palette: &Palette, view: &AskView<T>, buf: &mut GlyphBuffer) {
     let c = |e| palette.engine(e);
     let (bg, text) = (c(EngineColor::Panel), c(EngineColor::Text));
     let rect = rect(view, buf);
-    buf.fill_rect(rect, Cell::new(' ', text, bg));
+    let look = PanelLook::new(BoxStyle::Double, text, bg).with_border(c(EngineColor::Focus));
+    buf.panel(rect, &look, None);
     buf.hit_cells(rect, view.widget, Hit::AREA);
-    buf.draw_box(rect, BoxStyle::Double, c(EngineColor::Focus), bg);
     let (x, y) = (rect.x + 2, rect.y + 2);
     buf.print(x, y, &view.text, text, bg);
     if let Some(keys) = &view.keys {
@@ -87,7 +83,7 @@ pub fn paint<T>(palette: &Palette, view: &AskView<T>, buf: &mut GlyphBuffer) {
         let w = buf.text_cells(&shown);
         buf.hit_cells(Rect::new(x, y + 1, w, 1), view.widget, i);
         if answer.focused {
-            buf.print(x, y + 1, &shown, bg, bar);
+            buf.bar_label(x, y + 1, &answer.label, bg, bar);
         } else {
             buf.print(x, y + 1, &shown, text, bg);
         }

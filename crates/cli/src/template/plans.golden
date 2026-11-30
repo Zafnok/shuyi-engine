@@ -11,7 +11,7 @@
 0b7759cf3680c5d7 .github/workflows/export.yml
 2d0a7246dc0e7b2c .github/workflows/release.yml
 7798fc67608aa8a1 .gitignore
-b435b6fec72c2c76 AGENTS.md
+9b0d2ea357e814a5 AGENTS.md
 affd7179f0813dc2 CLAUDE.md
 1741fe660ef71f1d Cargo.toml
 8594cdaa3c93c2ec README.md
@@ -33,7 +33,7 @@ b81bc51a482e531b crates/game/files/sfx/move.sfx.ron
 f23feaa7846d2643 crates/game/src/app_info.rs
 e4a4cf13178deddf crates/game/src/lib.rs
 c2a32153feca5b36 crates/game/src/main.rs
-052d1cd0d321414b crates/game/src/stages.rs
+2b646082802eb36d crates/game/src/stages.rs
 1fafd05814344212 crates/game/src/title.rs
 f2d37e65ae7cc7ae crates/game/tests/it/main.rs
 2c9f60d4bc882b74 files-src/ter-u16n.bdf
@@ -52,7 +52,7 @@ c3c371288a292ea9 shuyi.ron
 76f61b855c33dfa7 .github/workflows/playtest.yml
 2d0a7246dc0e7b2c .github/workflows/release.yml
 7798fc67608aa8a1 .gitignore
-b435b6fec72c2c76 AGENTS.md
+9b0d2ea357e814a5 AGENTS.md
 affd7179f0813dc2 CLAUDE.md
 19aae3324077a573 Cargo.toml
 8594cdaa3c93c2ec README.md
@@ -103,7 +103,7 @@ f40f9293286d0c58 .github/actions/private-files/action.yml
 0b7759cf3680c5d7 .github/workflows/export.yml
 2d0a7246dc0e7b2c .github/workflows/release.yml
 49ee40e211c25cec .gitignore
-17f2b7377c1d61ac AGENTS.md
+a808415846ae36f7 AGENTS.md
 affd7179f0813dc2 CLAUDE.md
 1741fe660ef71f1d Cargo.toml
 484e9ac9d524680f README.md
@@ -125,7 +125,7 @@ b81bc51a482e531b crates/game/files/sfx/move.sfx.ron
 f23feaa7846d2643 crates/game/src/app_info.rs
 e4a4cf13178deddf crates/game/src/lib.rs
 c2a32153feca5b36 crates/game/src/main.rs
-052d1cd0d321414b crates/game/src/stages.rs
+2b646082802eb36d crates/game/src/stages.rs
 1fafd05814344212 crates/game/src/title.rs
 f2d37e65ae7cc7ae crates/game/tests/it/main.rs
 2c9f60d4bc882b74 files-src/ter-u16n.bdf

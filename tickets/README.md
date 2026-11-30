@@ -170,11 +170,21 @@ CI reads the ticket a PR is for from its **title** first, then its branch
 
 | Title | The PR | What CI checks |
 | ----- | ------ | -------------- |
-| `[NNNN] …` | ticket NNNN's work | NNNN is in `done/`; its `Follow-ups:`, `Breaking:` and `Book:` lines, and a bug's `Guard:` line |
+| `[NNNN] …` | ticket NNNN's work | NNNN is in `done/`; its `Follow-ups:`, `Breaking:` and `Book:` lines, a bug's `Guard:` line, and where each criterion not done went |
 | `Ticket NNNN: …`, `Tickets NNNN, MMMM and KKKK: …` (a range `NNNN-MMMM` too) | writes or edits tickets only | it changes only `tickets/`, `docs/ROADMAP.md` and `docs/decisions.md`, and each named ticket is in `open/` |
 | `Game NNNN: …` | a game ticket's small change (the `write-ticket` skill) | it neither breaks nor adds to the public API |
 | `Post: …` | a post for the website's News, by hand or with the `write-post` skill (ticket 2805) | it changes only `site/content/news/` and `THIRD_PARTY_ASSETS.md` |
 | `sonar(…)`, `[advisory #N] …`, `engine-pin…`, a `dependabot/` branch | the bots' and the Sonar batches' | as before: a break fails |
+
+A done ticket's criterion that was done is ticked, `- [x] …`. One that
+wasn't stays unticked and says why: `- [ ] ~~…~~ (not done: moved to
+NNNN)`, a `game#NNNN` too, or `(not done: dropped, <why>)` (ticket 3554).
+The lint fails a ticked struck criterion (`- [x] ~~…~~`) in any done
+ticket, and, in the ticket the PR moves to `done/`, a `(not done: …)`
+that names no ticket and says no `dropped,`. A split that moves scope out
+takes it out of the ticket's `title:` and its heading too, and so out of
+the PR's title, the change feed and the changelog: the lint warns when
+such a ticket keeps the title it had on the base.
 
 The branch may be anything: a desktop worktree's `claude/<slug>-<hex>`
 passes when the title names the ticket. A `t<NNNN>-<slug>` branch must
