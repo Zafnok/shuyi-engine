@@ -119,9 +119,13 @@ None.
      saying the record was lost;
   5. it prints what it did, one line a step: the change, the build's time,
      the hand-over, and the game's own resume line;
-  6. it runs until the game is closed by the player (not by a hand-over).
-  The folder is `target/shuyi/watch-code/` in the project's target
-  folder.
+  6. when the player closes the game (not a hand-over), it stops, but
+     for a new build left waiting by a truncated record (step 4): then it
+     starts that build from its start and goes on watching.
+  Each watcher has a hand-over folder of its own,
+  `target/shuyi/watch-code/<the watcher's process id>/` in the project's
+  target folder, made at its start and removed when it stops, so two
+  watchers of one project never share `ask` or `session.ron`.
 - **Either order with 3414:** if 3414 is done, use its fingerprint
   (`Fingerprint::of`, `Fingerprint::changed`, in
   `crates/cli/src/fingerprint.rs`), and write no second one; if not,
@@ -199,6 +203,11 @@ None.
       `truncated` with the record's last frame, and plays on.
 - [ ] Two reloads in a row: the second resumes from the second hand-over's
       record, never from the `session.ron` the first one left.
+- [ ] Two watchers of one project: each game answers only its own
+      watcher's `ask` (a test of two plans with fake games: distinct
+      folders, and neither's cleanup touches the other's).
+- [ ] Closing the game stops the watcher; closing it while a new build
+      waits after a truncated record starts that build instead.
 - [ ] `run --watch-code`'s plan and its fingerprint are unit-tested: a
       `.rs` change is a change; a file in `target/`, `.git/` or the files'
       folder is not.

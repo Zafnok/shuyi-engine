@@ -51,7 +51,9 @@ None.
   running:
   1. the server asks the running host for what it played: the session's
      start (its options or its record, `Live::start` and
-     `Live::session`) and the steps of the branch the session is on, with
+     `Live::session`) and the steps of the branch the session is on, from
+     its start to the step the last answer ended on (after a `seek`, the
+     branch may keep steps past that point: they aren't replayed), with
      each step's frames and the hash of every frame it played (`App`'s
      frame hash, `App::hash_frames`, which 2518's records use; a new
      answer of the host, which keeps them beside each step it keeps for
@@ -70,8 +72,8 @@ None.
      compares every frame's hash with the old one's;
   4. it answers as `start` does after those steps, plus `replayed`: the
      `steps` and `frames` played, and `first_difference`, the first frame
-     whose hash differs (the step it is in, its frame number, both
-     hashes), or `null`. A difference never fails the answer
+     whose hash differs (its frame number, both hashes, and the step it
+     is in, or `null` for a frame of the starting record), or `null`. A difference never fails the answer
      (ADR-0177 §2).
 - With `replay: true` and no session running, `start` starts as without
   it, with a limit saying there was nothing to replay. `replay` with
@@ -80,7 +82,9 @@ None.
 - **The stale limit says it.** 3414's limit ("call `start` again") names
   `start` with `replay: true`.
 - A session started from a record (2519's `session`) replays its record
-  first with `Check::PlayOn` (3724), then the steps.
+  first with `Check::PlayOn` (3724), then the steps; the record's first
+  difference, if it has one, comes before any step's in
+  `first_difference`.
 - The server's `run` (3467) rises as after a `start`, and the host's
   cursors start fresh, so the next `"new"` answer carries the whole
   scene.
@@ -124,6 +128,11 @@ schemas 150).
       answering; one whose new host fails to start answers its error; in
       both, a later `start` with `replay: true` on a fixed build replays
       the captured steps.
+- [ ] After a `seek` back to an earlier step's end, `replay: true` replays
+      the steps to that step only, and answers its scene.
+- [ ] A session from a record that differs at a frame of the record, with
+      steps after it that don't: `first_difference` names that frame,
+      with `step: null`.
 - [ ] `replay: true` with no session running starts as without it, with
       the limit.
 - [ ] `replay: true` over the link is `SH0001`.
