@@ -729,6 +729,31 @@ fn losing_focus_lets_go_of_what_is_held_before_the_hook_hears_it() {
     assert_eq!(rights(&log), 2);
 }
 
+/// Ticket 3275: a lost focus over the screen named opens the engine's
+/// pause menu over it, once; over any other screen, the menu itself
+/// included, nothing opens.
+#[test]
+fn a_lost_focus_over_the_named_screen_opens_the_pause_menu_once() {
+    let lose = |app: &mut App<Toy>, p: &mut HeadlessPlatform, at: u64| {
+        p.push_system(SystemEvent::FocusLost);
+        let _ = app.frame(p, Millis(at));
+        p.push_system(SystemEvent::FocusGained);
+        let _ = app.frame(p, Millis(at + 17));
+        running(app).screens()
+    };
+    let mut app = App::running(toy::lobby());
+    app.set_pause_on_focus_lost("lobby");
+    let mut p = HeadlessPlatform::new();
+    assert_eq!(lose(&mut app, &mut p, 0), ["lobby", "pause"]);
+    assert_eq!(lose(&mut app, &mut p, 100), ["lobby", "pause"]);
+    // Named another screen, or none, it opens nothing.
+    let mut app = App::running(toy::lobby());
+    app.set_pause_on_focus_lost("stage");
+    assert_eq!(lose(&mut app, &mut p, 200), ["lobby"]);
+    let mut app = App::running(toy::lobby());
+    assert_eq!(lose(&mut app, &mut p, 300), ["lobby"]);
+}
+
 /// By default a game without focus runs on with its sound.
 #[test]
 fn by_default_a_game_without_focus_runs_on_with_its_sound() {

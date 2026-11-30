@@ -115,6 +115,20 @@ fn both_are_overlays_named_and_declaring_their_menus_actions() {
 }
 
 #[test]
+fn a_test_reaches_each_overlay_through_the_stack() {
+    let mut pause = PauseMenu::new();
+    let mut over = died();
+    let any = Screen::<Toy>::as_any(&pause).and_then(|a| a.downcast_ref::<PauseMenu>());
+    assert_eq!(any.map(PauseMenu::focused), Some(RunChoice::Resume));
+    let any = Screen::<Toy>::as_any(&over).and_then(|a| a.downcast_ref::<RunOver>());
+    assert_eq!(any.map(RunOver::focused), Some(RunChoice::Again));
+    let any = Screen::<Toy>::as_any_mut(&mut pause);
+    assert!(any.and_then(|a| a.downcast_mut::<PauseMenu>()).is_some());
+    let any = Screen::<Toy>::as_any_mut(&mut over);
+    assert!(any.and_then(|a| a.downcast_mut::<RunOver>()).is_some());
+}
+
+#[test]
 fn the_pause_menus_view_is_its_title_choices_and_keys() {
     let c = ctx();
     let view = PauseMenu::new().view(&c);
