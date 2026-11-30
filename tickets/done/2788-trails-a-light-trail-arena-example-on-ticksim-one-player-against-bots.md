@@ -350,13 +350,21 @@ no sound alive, the same hashes twice: flat.
   events, seed, tick replay and one-bit look as functions): after merging
   `main`, trails' tools are that builder (`tools::tools()`, as snake's
   now are), and a replay's outcome is the wins by seat.
+- The docs search's corpus (`crates/cli/build.rs`, ADR-0154) embeds every
+  example, and trails took its planned tables to 1.10 MB, past the 1 MB
+  of `the_embedded_corpus_stays_small`. Its examples' table now leaves
+  out the examples' `tests/` (a test file gives the search only its `//!`
+  lines): about 890 KB. 3727 embeds only the text the search reads of an
+  example's Rust file, and brings the tests back.
 
-Size: 3,930 counted lines, the example is one game whose rules, bots, screens, tools and the tests this ticket requires land together, as snake's did (2739). The ticket's split, the bot's flood fill, is about 200 of them, so the PR would stay past 1,500 without it, and 2789 would wait on one more ticket for a bot this one already tests.
+Size: 3,961 counted lines, the example is one game whose rules, bots, screens, tools and the tests this ticket requires land together, as snake's did (2739). The ticket's split, the bot's flood fill, is about 200 of them, so the PR would stay past 1,500 without it, and 2789 would wait on one more ticket for a bot this one already tests.
 
-Follow-ups: none
+Follow-ups: 3727
 
 No break: only a new example, its CI steps, the `wasm` gate's list, the
 import allow-list and docs change; no engine crate's code.
+
+Behaviour: shuyi-cli: `shuyi docs` (and the MCP `docs` tool) no longer finds an example's `tests/` files, whose `//!` lines it searched; 3727 brings them back.
 
 Book: none, no engine API changed; the book's online chapter (2854) walks through trails once it is online.
 

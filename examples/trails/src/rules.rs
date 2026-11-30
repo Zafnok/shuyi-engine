@@ -648,7 +648,7 @@ impl TickSim for Offline {
     type Event = Event;
 
     /// Latches the players' turns, and every `60 / moves_per_second`
-    /// steps makes a move ([`advance`](Self::advance)). Its first step says
+    /// steps makes a move. Its first step says
     /// the first round started.
     fn step(&mut self, input: &TickInput) -> Vec<Event> {
         let mut events = Vec::new();
