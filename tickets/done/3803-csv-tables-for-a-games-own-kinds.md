@@ -5,10 +5,10 @@ type: feature
 milestone: After MVP
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
-status: todo
+status: done
 blocked_by: ["2230"]
 nick_input: none
-completed:
+completed: 2026-11-30
 ---
 
 # 3803 — CSV tables for a game's own kinds
@@ -117,25 +117,25 @@ delimiter (a comma only here), with their tests, into a new ticket.
 
 ## Acceptance criteria
 
-- [ ] One table kind reads the same value, written out in the test, from
+- [x] One table kind reads the same value, written out in the test, from
       fixtures in RON, JSON and CSV.
-- [ ] A CSV file with two bad rows gives two errors, each with its line
+- [x] A CSV file with two bad rows gives two errors, each with its line
       and the column's header.
-- [ ] A short row, a repeated header and a nested field each give their
+- [x] A short row, a repeated header and a nested field each give their
       own error with a line.
-- [ ] A CSV file saved by a spreadsheet (a byte-order mark, CRLF line
+- [x] A CSV file saved by a spreadsheet (a byte-order mark, CRLF line
       ends) reads, and its errors' lines are right after CRLF.
-- [ ] Random bytes, and text shaped like a CSV file, never panic the
+- [x] Random bytes, and text shaped like a CSV file, never panic the
       format (property test).
-- [ ] A table baked from CSV equals its source: `Bake::check` returns no
+- [x] A table baked from CSV equals its source: `Bake::check` returns no
       error.
-- [ ] `Formats::standard()` registers no `csv` or `tsv` format (the test
+- [x] `Formats::standard()` registers no `csv` or `tsv` format (the test
       in `json.rs` already checks the ids).
-- [ ] `docs/formats.md` has the row and the section "Tables in JSON and
+- [x] `docs/formats.md` has the row and the section "Tables in JSON and
       CSV".
-- [ ] `cargo deny check` and `cargo deny --all-features check licenses`
+- [x] `cargo deny check` and `cargo deny --all-features check licenses`
       pass.
-- [ ] All gates in the `run-gates` skill pass.
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -149,4 +149,48 @@ delimiter (a comma only here), with their tests, into a new ticket.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket.)*
+`csv::Csv<T, R>` ships, behind the `csv` feature (off by default, needs
+`std`), as ADR-0180 §4 says. It is a stacked PR on 2230's (#733): the
+code was written and tested with 2230, and moved here unchanged when
+2230 split for size (the `work-ticket` skill: a split keeps finished
+work).
+
+- `crates/assets/src/csv.rs` and its tests (`csv/tests.rs`): records read
+  with the `csv` crate, each row through a row and cell deserializer of
+  the module's own, which names each error's column by its header and
+  refuses a nested field with `csv::NESTED`. Lines are counted from each
+  record's byte offset, since the crate's `Position::line` is one short
+  after CRLF (worked around here, no upstream report, `AGENTS.md` rule
+  12).
+- `tests/it/tables.rs` reads one kind from RON, JSON and CSV (the CSV
+  fixture has a byte-order mark and CRLF), and bakes it from JSON and CSV.
+- `Csv<Table, TableRow>` is in the fuzz registry, and the golden row
+  `table: csv` equals `table: ron`'s.
+- The `csv` feature is in docs.rs' list, the `fuzz` feature's list, the
+  self dev-dependency, `API_CRATES` and the API test's `CONFIGURATIONS`;
+  `tools/layers.ron` lists `csv` for `shuyi-assets`, and
+  `tools/exhaustive.ron` lists `csv::Csv` as `private`. `Cargo.lock` and
+  `fuzz/Cargo.lock` gain `csv` and `csv-core` (and `ryu` in the fuzz
+  crate's).
+- Docs: `docs/formats.md`'s row and the section *Tables in JSON and CSV*,
+  and the book's paragraph names CSV.
+
+**Deviations:**
+
+- 2515 is not done, so the schema clause stays 2515's: its clause now
+  says `Csv<T, R>` is there.
+- `Csv::tsv` and the delimiter of `Csv::named` stay: the PR is well
+  under the split point.
+
+Follow-ups: none
+
+Game: nothing to adopt, the feature is off by default and the game keeps
+its RON tables.
+
+No break: new items behind a new feature, off by default.
+
+Book: the assets chapter's paragraph names CSV.
+
+Skills: none, no skill of the pack registers a game's table format.
+
+Formats: `docs/formats.md`, its row and *Tables in JSON and CSV*.

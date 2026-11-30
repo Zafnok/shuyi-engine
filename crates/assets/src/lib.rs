@@ -21,7 +21,8 @@
 //! terrain's corner pictures made from its one tile, for a tool
 //! (`corners`); with the `parts` feature, part sets, pictures made of
 //! grey-keyed parts and a look rolled from a seed (`parts`); with the
-//! `json` feature, a game's own tables in JSON (`json`), beside RON. Each
+//! `json` and `csv` features, a game's own tables in JSON (`json`) and
+//! CSV (`csv`), beside RON. Each
 //! is a pure parser; the game names its files, says what its own rules add,
 //! and reads them from its bundle.
 //!
@@ -58,6 +59,8 @@ pub mod cinematic;
 #[cfg(feature = "corners")]
 pub mod corners;
 pub mod credits;
+#[cfg(feature = "csv")]
+pub mod csv;
 pub mod dialogue;
 pub mod error;
 pub mod fnv;

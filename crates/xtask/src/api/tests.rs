@@ -1831,6 +1831,7 @@ const CONFIGURATIONS: &[(&str, &[&str])] = &[
             "corners",
             "parts",
             "json",
+            "csv",
             "fuzz",
         ],
     ),
