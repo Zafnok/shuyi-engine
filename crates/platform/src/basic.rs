@@ -133,6 +133,9 @@ pub struct BasicGame<A: ActionSet, T: Debug + 'static = ()> {
     background: Option<Background>,
     /// Its hook for the system's events, if it has one.
     on_system: Option<SystemHook<BasicData<A, T>>>,
+    /// The screen over which a lost focus opens the pause menu, if it
+    /// names one.
+    pause_over: Option<&'static str>,
 }
 
 /// What a game on the short path is painted with: its font and pictures.
@@ -168,6 +171,7 @@ impl<A: ActionSet, T: Debug + 'static> BasicGame<A, T> {
             record_in_release: false,
             background: None,
             on_system: None,
+            pause_over: None,
         }
     }
 
@@ -188,6 +192,18 @@ impl<A: ActionSet, T: Debug + 'static> BasicGame<A, T> {
     #[must_use]
     pub fn on_system(mut self, hook: SystemHook<BasicData<A, T>>) -> Self {
         self.on_system = Some(hook);
+        self
+    }
+
+    /// The same game, where the window losing focus while the screen named
+    /// `screen` is on top (its stage) opens the engine's pause menu over it
+    /// ([`Start::pause_on_focus_lost`]; nothing until said). The screen
+    /// reads the menu's [`RunChoice`] as it is uncovered.
+    ///
+    /// [`RunChoice`]: shuyi_ui::screens::run::RunChoice
+    #[must_use]
+    pub fn pause_on_focus_lost(mut self, screen: &'static str) -> Self {
+        self.pause_over = Some(screen);
         self
     }
 
@@ -385,12 +401,17 @@ impl<A: ActionSet, T: Debug + 'static> BasicGame<A, T> {
     /// its [`made`](Self::made), and each frame's hash the state hash of its
     /// screens ([`Screen::state_hash`]). A crash report carries its
     /// [`crash_record`](Self::crash_record), if it has one; the start, its
-    /// [`background`](Self::background) policy and its
-    /// [`on_system`](Self::on_system) hook, if it says them.
+    /// [`background`](Self::background) policy, its
+    /// [`on_system`](Self::on_system) hook and the screen it
+    /// [pauses over](Self::pause_on_focus_lost), if it says them.
     pub fn start(self) -> Start<BasicData<A, T>> {
         let made = self.made();
-        let (crash_record, background, on_system) =
-            (self.crash_record, self.background, self.on_system);
+        let (crash_record, background, on_system, pause_over) = (
+            self.crash_record,
+            self.background,
+            self.on_system,
+            self.pause_over,
+        );
         let mut start = Start::new(Card::text(self.app.name), look::<A, T>, move |setup| {
             let ctx = self.ctx()?;
             self.game(setup.ctx(ctx)).map_err(|e| e.to_string())
@@ -400,6 +421,7 @@ impl<A: ActionSet, T: Debug + 'static> BasicGame<A, T> {
         start.crash_record = crash_record;
         start.background = background;
         start.on_system = on_system;
+        start.pause_over = pause_over;
         start
     }
 
@@ -496,9 +518,10 @@ impl<A: ActionSet, T: Debug + 'static> BasicGame<A, T> {
     }
 
     /// `game`, one of its [`game`](Self::game)s, in the test Harness, with
-    /// its [`background`](Self::background) policy and its
-    /// [`on_system`](Self::on_system) hook as [`start`](Self::start) gives
-    /// them a device.
+    /// its [`background`](Self::background) policy, its
+    /// [`on_system`](Self::on_system) hook and the screen it
+    /// [pauses over](Self::pause_on_focus_lost) as [`start`](Self::start)
+    /// gives them a device.
     #[cfg(any(test, feature = "harness"))]
     pub fn harness_on(
         &self,
@@ -510,6 +533,9 @@ impl<A: ActionSet, T: Debug + 'static> BasicGame<A, T> {
         }
         if let Some(hook) = self.on_system {
             harness = harness.with_system_hook(hook);
+        }
+        if let Some(screen) = self.pause_over {
+            harness = harness.with_pause_on_focus_lost(screen);
         }
         harness
     }

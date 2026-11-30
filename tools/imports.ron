@@ -274,11 +274,6 @@
             why: "the one-bit look a one-bit target's start sets",
         ),
         (
-            path: "shuyi::platform::SystemHook",
-            in: ["examples/snake/src/lib.rs"],
-            why: "a hook on the system's events, which a game installs once in its start",
-        ),
-        (
             path: "shuyi::platform::CrashRecord",
             in: ["skills/shuyi-cinematic/example/stages.rs", "skills/shuyi-dialogue/example/stages.rs"],
             why: "the crash record a skill's worked example gives its stage's start",

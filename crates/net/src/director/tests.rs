@@ -518,3 +518,35 @@ fn draw(rng: &mut SimRng) -> u64 {
     let high = u64::from(rng.next_u32());
     (high << 32) | u64::from(rng.next_u32())
 }
+
+#[test]
+fn a_client_its_room_lets_go_for_its_resyncs_is_counted_and_may_come_back() {
+    let mut d = director(DirectorConfig::new());
+    for peer in 0..8 {
+        play(&mut d, peer);
+    }
+    let mut dropped = 0;
+    for _ in 0..100 {
+        say(&mut d, 0, &ClientMsg::Resync);
+        for peer in 1..8 {
+            say(&mut d, peer, &ClientMsg::Alive);
+        }
+        let out = step(&mut d);
+        dropped += out.drop.iter().filter(|p| **p == PeerId(0)).count();
+    }
+    assert_eq!(dropped, 1);
+    assert_eq!(d.room_of(PeerId(0)), None);
+    let stats = d.stats();
+    assert_eq!(stats.refused.desynced, 1);
+    assert_eq!(
+        stats.refused,
+        Refusals {
+            desynced: 1,
+            ..Refusals::default()
+        }
+    );
+    assert_eq!(stats.humans, 7);
+    // Linked again, it greets and plays as any client.
+    play(&mut d, 0);
+    assert!(d.room_of(PeerId(0)).is_some());
+}

@@ -20,7 +20,7 @@ b7bf83dcce2fb717 clippy.toml
 de6d2de156a4288e crates/game/build.rs
 7c13e7e3a0f3d575 crates/game/examples/tools.rs
 edfa5d45fadff2ba crates/game/files/audio.ron
-8a1505756a23ce0b crates/game/files/en.ron
+04ca919ceb68fc1c crates/game/files/en.ron
 24271ac8f6172047 crates/game/files/font/Terminus-LICENSE.txt
 bb6026e333cd9cbd crates/game/files/font/atlas.png
 019fc6c07bbcb069 crates/game/files/font/atlas.ron
@@ -61,7 +61,7 @@ b7bf83dcce2fb717 clippy.toml
 de6d2de156a4288e crates/game/build.rs
 7c13e7e3a0f3d575 crates/game/examples/tools.rs
 edfa5d45fadff2ba crates/game/files/audio.ron
-ac3f7f6edb84c1ec crates/game/files/en.ron
+fb05f93e1b17ec9d crates/game/files/en.ron
 24271ac8f6172047 crates/game/files/font/Terminus-LICENSE.txt
 bb6026e333cd9cbd crates/game/files/font/atlas.png
 019fc6c07bbcb069 crates/game/files/font/atlas.ron
@@ -112,7 +112,7 @@ b7bf83dcce2fb717 clippy.toml
 de6d2de156a4288e crates/game/build.rs
 7c13e7e3a0f3d575 crates/game/examples/tools.rs
 edfa5d45fadff2ba crates/game/files/audio.ron
-8a1505756a23ce0b crates/game/files/en.ron
+04ca919ceb68fc1c crates/game/files/en.ron
 24271ac8f6172047 crates/game/files/font/Terminus-LICENSE.txt
 bb6026e333cd9cbd crates/game/files/font/atlas.png
 019fc6c07bbcb069 crates/game/files/font/atlas.ron

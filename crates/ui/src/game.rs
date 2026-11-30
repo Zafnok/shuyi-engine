@@ -936,6 +936,18 @@ impl<G: GameData> Game<G> {
         self.redraw();
     }
 
+    /// Opens `screen` over the top one, which hears it is covered, as a
+    /// [`Transition::Push`] from it would, and draws the frame again: a
+    /// screen opened from outside the screens, such as a pause menu the
+    /// platform opens when the window loses focus. After a quit, nothing.
+    pub fn push(&mut self, screen: Box<dyn Screen<G>>) {
+        if self.quit {
+            return;
+        }
+        self.stack.apply_in(&mut self.ctx, Transition::Push(screen));
+        self.redraw();
+    }
+
     /// Opens `hook`'s screen over the top one, which hears it is covered.
     fn open(&mut self, hook: ScreenHook<G>) {
         let screen = (hook.open)(&self.ctx);

@@ -238,6 +238,10 @@ pub struct Refusals {
     /// Clients cut off for sending past
     /// [`msgs_per_second`](DirectorConfig::msgs_per_second).
     pub flood: u64,
+    /// Clients a room let go for asking past its
+    /// [`CATCH_UPS`](crate::room::CATCH_UPS) in a round: their sim keeps
+    /// differing from the room's, or they ask to cost the server.
+    pub desynced: u64,
 }
 
 /// A [`Director`]'s counts, for a server's stats page.
@@ -445,9 +449,12 @@ impl<G: RoomGame + Clone> Director<G> {
         self.drop_silent(out);
         for (id, open) in &mut self.rooms {
             let before = out.drop.len();
+            let desynced = open.room.desynced;
             open.room.step(out);
+            self.refused.desynced += open.room.desynced - desynced;
             for peer in &out.drop[before..] {
-                // Let go by its room: silent too long.
+                // Let go by its room: silent too long, or past its
+                // catch-ups.
                 if self
                     .clients
                     .get(peer)

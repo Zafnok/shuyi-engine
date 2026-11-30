@@ -66,6 +66,7 @@ use shuyi_ui::perf::{
     FrameRecord, HeapSnapshot, MemoryScopes, PERF_FRAMES, PerfClock, PerfRing, TagClass,
 };
 use shuyi_ui::player_files::FileRequest;
+use shuyi_ui::screens::run::PauseMenu;
 use shuyi_ui::settings::{Background, BackgroundAudio, GameSettings};
 use shuyi_ui::storage::Storage;
 use shuyi_ui::system_keyboard::TextAnswer;
@@ -312,7 +313,8 @@ pub type LookOf<G> = fn(&G) -> Look<'_>;
 /// [`LowBattery`](SystemEvent::LowBattery) it is where the game saves what
 /// it hasn't; on [`FocusLost`](SystemEvent::FocusLost), whose held input
 /// `App` has let go of and whose [`GameSettings::BACKGROUND`] it applies,
-/// it may do more (open a pause menu).
+/// it may do more (open a pause menu: the engine's opens before the hook
+/// runs over a screen the start names, [`Start::pause_on_focus_lost`]).
 pub type SystemHook<G> = fn(&mut Game<G>, SystemEvent);
 
 /// The game's own state hash, for the frame's hash ([`Start::state_hash`]).
@@ -345,6 +347,9 @@ pub struct Start<G: GameData> {
     /// What the game does without focus, in place of its settings'
     /// [`GameSettings::BACKGROUND`], if it says.
     pub background: Option<Background>,
+    /// The screen over which a lost focus opens the engine's pause menu,
+    /// if the game names one ([`Start::pause_on_focus_lost`]).
+    pub pause_over: Option<&'static str>,
 }
 
 impl<G: GameData> Start<G> {
@@ -387,6 +392,7 @@ impl<G: GameData> Start<G> {
             state_hash: None,
             crash_record: None,
             background: None,
+            pause_over: None,
         }
     }
 
@@ -404,6 +410,19 @@ impl<G: GameData> Start<G> {
     #[must_use]
     pub fn on_system(mut self, hook: SystemHook<G>) -> Self {
         self.on_system = Some(hook);
+        self
+    }
+
+    /// The same start where the window losing focus
+    /// ([`SystemEvent::FocusLost`]) while the screen named `screen` is on
+    /// top (a game's stage) opens the engine's pause menu over it
+    /// ([`PauseMenu`]), before the game's hook hears the event. Over any
+    /// other screen, the pause menu itself included, nothing opens.
+    ///
+    /// [`PauseMenu`]: shuyi_ui::screens::run::PauseMenu
+    #[must_use]
+    pub fn pause_on_focus_lost(mut self, screen: &'static str) -> Self {
+        self.pause_over = Some(screen);
         self
     }
 
@@ -723,6 +742,9 @@ pub struct App<G: GameData> {
     phase: Phase<G>,
     look: Option<LookOf<G>>,
     on_system: Option<SystemHook<G>>,
+    /// The screen over which a lost focus opens the pause menu
+    /// ([`Start::pause_on_focus_lost`]).
+    pause_over: Option<&'static str>,
     clock: Clock,
     suspended: bool,
     focused: bool,
@@ -788,6 +810,7 @@ impl<G: GameData> App<G> {
             state_hash,
             crash_record,
             background,
+            pause_over,
         } = start;
         let mut app = Self::in_phase(
             Phase::Loading {
@@ -801,6 +824,7 @@ impl<G: GameData> App<G> {
         app.made = made;
         app.game_hash = state_hash;
         app.crash_record = crash_record;
+        app.pause_over = pause_over;
         if let Some(policy) = background {
             app.background = policy;
         }
@@ -827,6 +851,7 @@ impl<G: GameData> App<G> {
             phase,
             look,
             on_system,
+            pause_over: None,
             clock: Clock::default(),
             suspended: false,
             focused: true,
@@ -876,6 +901,13 @@ impl<G: GameData> App<G> {
     /// had.
     pub fn set_system_hook(&mut self, hook: SystemHook<G>) {
         self.on_system = Some(hook);
+    }
+
+    /// Opens the engine's pause menu over the screen named `screen` when
+    /// the window loses focus with it on top
+    /// ([`Start::pause_on_focus_lost`]).
+    pub fn set_pause_on_focus_lost(&mut self, screen: &'static str) {
+        self.pause_over = Some(screen);
     }
 
     /// Runs one frame at `now` on the backend's clock: the system's events,
@@ -1209,8 +1241,14 @@ impl<G: GameData> App<G> {
                 self.focused = false;
                 // A window without focus hears no release: let go now, so
                 // nothing held repeats while the player is elsewhere.
+                let over = self.pause_over;
                 if let Some(game) = self.game_mut() {
                     game.forget_held_input();
+                    // Never over the pause menu itself, if a game names it.
+                    let top = game.top_screen();
+                    if over.is_some() && top == over && top != Some(PauseMenu::NAME) {
+                        game.push(Box::new(PauseMenu::new()));
+                    }
                 }
             }
             SystemEvent::FocusGained => {

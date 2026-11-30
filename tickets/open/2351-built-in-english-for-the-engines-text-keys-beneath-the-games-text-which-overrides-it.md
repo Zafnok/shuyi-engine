@@ -38,7 +38,8 @@ Shuyi today (checked 2026-10-21):
   (`OptionRow::text_speed` and the others in `screens/options.rs`,
   `TextSpeed::key` in `crates/ui/src/settings.rs`). All start with
   `keys.`, `text_box.`, `options.`, `key_bindings.`, `layout_picker.`,
-  `profile.` or `name_entry.`.
+  `profile.` or `name_entry.`, and 3275's overlays
+  (`screens/run.rs`) add the seven keys of `pause.` and `over.`.
 - The engine has no words for them that a game can use.
   `Lang::text` (`crates/assets/src/lang.rs:229`) returns the bare key
   when the game's English lacks it, and `Ctx::text`
@@ -98,11 +99,14 @@ None.
   it parsing. **Either order with 2383:** if 2383 is done, its talk
   screen's `talk.next` is one of the keys the engine's code names: give
   it its English here with the others. If not, nothing to do (2383 adds
-  it here once this is done, by its own clause). **Either order with
-  3275:** if 3275 is done, its overlays' keys (`pause.*`, `over.help`)
-  are among the keys the engine's code names: move their English here
-  from the `blank` template's `files/en.ron`. If not, nothing to do (3275
-  puts them here, by its own clause).
+  it here once this is done, by its own clause). **From 3275 (done):**
+  its overlays' keys (`pause.title`, `pause.resume`, `pause.quit`,
+  `pause.help`, `over.again`, `over.title`, `over.help`, the constants
+  of `shuyi_ui::screens::run`) are among the keys the engine's code
+  names: move their English here from the template's
+  `base/crates/game/files/en.ron` (and from `examples/snake/files/en.ron`
+  and `crates/ui/src/toy/en.ron`, where the game's own English is the
+  same).
 - **Beneath the game's English, in `shuyi_assets::lang`:**
   - `merged_english(engine: &BTreeMap<String, String>, game:
     BTreeMap<String, String>) -> BTreeMap<String, String>`: every key
@@ -288,7 +292,7 @@ None.
 - [ ] `crates/ui/lang/en/ui.ron` holds exactly the text keys the
       engine's code names: the string literals that start with an
       engine prefix (`keys.`, `text_box.`, `options.`, `key_bindings.`,
-      `layout_picker.`, `profile.`, `name_entry.`) in the non-test,
+      `layout_picker.`, `profile.`, `name_entry.`, `pause.`, `over.`) in the non-test,
       non-toy code under `crates/ui/src`, leaving out comments,
       `#[cfg(test)]` items and literals with a `{` in them. No key
       missing, none extra (a test, both ways).
