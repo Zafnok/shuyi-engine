@@ -117,7 +117,9 @@ makes every engine panel and text box ask the game for its look by kind,
 and adds a frame drawn at 1.5x. If 3280 is done, this ticket's
 `GameData::nine_slice` and `Ctx::panel_frame` build on its hook (or are
 dropped for it) and "every engine panel and text box asking for it" is
-done; if not, build them here and 3280 adds only the kind and the zoom.
+done; if not, build them here and 3280 adds the kind, the
+`GameData::panel_look` hook (for the title plate a `PanelFrame` can't
+set) and the zoom.
 
 ## Nick input
 
