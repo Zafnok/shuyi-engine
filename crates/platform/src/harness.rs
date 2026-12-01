@@ -557,10 +557,17 @@ impl<G: GameData> Harness<G> {
     ///
     /// On an idle run of more than [`MAX_FRAMES`] frames.
     pub(crate) fn play_planned(&mut self, frames: &[Planned]) {
+        self.play_planned_each(frames, &mut |_| {});
+    }
+
+    /// As [`play_planned`](Self::play_planned), calling `each` with the
+    /// Harness after every frame.
+    pub(crate) fn play_planned_each(&mut self, frames: &[Planned], each: &mut dyn FnMut(&Self)) {
         for planned in frames {
             match planned {
                 Planned::Events(events) => {
                     self.frame(events, FRAME_DT);
+                    each(self);
                 }
                 Planned::Idle(n) => {
                     assert!(
@@ -569,6 +576,7 @@ impl<G: GameData> Harness<G> {
                     );
                     for _ in 0..*n {
                         self.frame(&[], FRAME_DT);
+                        each(self);
                     }
                 }
             }

@@ -5,10 +5,10 @@ type: feature
 milestone: After MVP
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: todo
+status: done
 blocked_by: ["2286"]
 nick_input: none
-completed:
+completed: 2026-11-30
 ---
 
 # 3803 — Corner sheets from a patch and a quarter-tile kit
@@ -97,18 +97,18 @@ None.
 
 ## Acceptance criteria
 
-- [ ] A recipe test per variant, on a small test picture drawn in the
+- [x] A recipe test per variant, on a small test picture drawn in the
       test: the 15 mixes match a hand-built expected sheet pixel for
       pixel (the RPG Maker one from the formula in step 3, not the
       table).
-- [ ] A `Cells` layout of RPG Maker's cells gives the same sheet as
+- [x] A `Cells` layout of RPG Maker's cells gives the same sheet as
       `RpgMaker`.
-- [ ] A patch, an inside corner or a kit cell outside its picture each
+- [x] A patch, an inside corner or a kit cell outside its picture each
       give one error naming the recipe's file and line and the picture.
-- [ ] Existing recipes and their tests are unchanged.
-- [ ] The book's chapter is updated, or the completion notes have a `Book:` line saying why not.
-- [ ] The skill pack (`skills/`) is updated, or the completion notes have a `Skills:` line saying why not.
-- [ ] All gates in the `run-gates` skill pass.
+- [x] Existing recipes and their tests are unchanged.
+- [x] The book's chapter is updated, or the completion notes have a `Book:` line saying why not.
+- [x] The skill pack (`skills/`) is updated, or the completion notes have a `Skills:` line saying why not.
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -118,5 +118,45 @@ None.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done,
-deviations, follow-up tickets created, notes for Nick.)*
+`recipe::Make` has two more variants, `Patch { image, origin, size,
+inside }` and `Quarters { image, origin, size, layout }`, and
+`recipe::Layout` (`RpgMaker`, `Cells { outer, across, down, inside,
+middle }`) says where a quarter kit's quarters are. Both are read from
+RON as the other recipes are, and make the same sheet. The code is
+`kits-full-wip`'s ("WIP: 2286 with all three kits"), taken as it was:
+`PATCH`, `INSIDE`, `over`, `four`, `four_or_none`, `Recipe::patch`
+and `Recipe::quarters`. The rest of that branch's diff against `main`
+is 2286's earlier text (review fixes 2286 made later), so none of it
+was taken.
+
+- Tests (`corners/kit_tests.rs`): a patch's 15 mixes against a sheet
+  built by hand from its tiles, with `inside` left out and given; the
+  blend of one pixel over another (opaque, clear, half over opaque,
+  half over half), read through a patch's two across; an RPG Maker
+  autotile against a sheet built from step 3's formula
+  (`rpg_maker`), not from `Layout::cells`'s table; a `Cells` layout of
+  RPG Maker's cells giving the same sheet; a patch, an inside corner and
+  a kit's cell outside the picture, an empty tile, an odd quarter kit,
+  and `inside` or a cell list not of 4 places. A property test makes a
+  patch's sheet (any side, odd too) and a quarter kit's (even sides) from
+  a flat kit: every picture is the tile's size and flat, a quarter
+  kit's out quarters clear.
+- Docs: the recipe module's two examples (the doc test that parses every
+  example now counts 5), `corners`'s module docs, `docs/formats.md`'s
+  terrain tiles, the book's corner paragraph
+  (`site/content/learn/book/frame-and-skins.md`), the
+  `shuyi-import-art` skill and the `corners` feature's comment.
+- Deviation: the WIP's one property test over all three kits used square
+  even tiles. 2286's Tiled property test, since made any `w × h`, stays
+  as it is (criterion "existing recipes and their tests are
+  unchanged"), and the patch and quarter kit have a property test of
+  their own, with sides apart and a patch's odd.
+
+Book: `frame-and-skins.md`'s corner paragraph has both recipes.
+Skills: `shuyi-import-art` names both recipes.
+Behaviour: none; two new `Make` variants (it is `#[non_exhaustive]`)
+and a new `Layout` type, no break. `gh search code --repo
+ibasho-corp/visions-of-shuyi 'recipe::Make'` finds no match on it.
+Game: game#1405 adopts the two recipes and drops its importer's patch
+and quarter kit.
+Follow-ups: none

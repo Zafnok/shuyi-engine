@@ -579,6 +579,21 @@ pub trait GameTools {
         Err(unsupported("run and scene", "session"))
     }
 
+    /// `compare`: as [`session`](Self::session), with the text of the
+    /// game's file `file` (its path in the game's files) changed by `edit`
+    /// before the game loads, most simply a layer of that one file laid
+    /// over the game's files. An error names the file: it isn't there or
+    /// isn't text, or `edit`'s error.
+    fn session_edited(
+        &self,
+        options: &[GameArg],
+        file: &str,
+        edit: &dyn Fn(&str) -> Result<String, String>,
+    ) -> Result<Box<dyn Session>, String> {
+        let _ = (options, file, edit);
+        Err(unsupported("compare", "session_edited"))
+    }
+
     /// `bench` on a one-bit target: the game started headless as `options`
     /// say on target `target` (its console and its buttons), each frame
     /// converted as the device converts it, most simply a

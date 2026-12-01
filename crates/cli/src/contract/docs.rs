@@ -12,6 +12,7 @@
 //! holds.
 
 pub mod corpus;
+mod example_text;
 pub mod index;
 
 use std::fmt::Write as _;

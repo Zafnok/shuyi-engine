@@ -25,6 +25,8 @@ answers JSON ([The answer](#the-answer)).
 | `run` | Plays the game headless and answers what happened ([more](#run)). | the game |
 | `scene` | Plays the game headless and answers its scene ([more](#scene)). | the game |
 | `replay` | Re-runs a record, or a crash report's ([more](#replay)). | the game |
+| `clip` | Plays the game headless and writes a span of its frames as a GIF ([more](#clip)). | the game |
+| `compare` | Plays one replay with two values of a setting, side by side in one GIF ([more](#compare)). | the game |
 | `playtest` | The game's bots play, and its checks judge them ([more](#playtest)). | the game |
 | `autobalance` | Changes a stage's knobs until each bot meets its checks ([more](#autobalance)). | the game |
 | `import` | Reads a file as every kind that knows it ([more](#import)). | the game's kinds, or the engine's |
@@ -409,6 +411,95 @@ Refuses:
 - `SH0001`: a second record, a wrong argument.
 - `SH3018`: a file that isn't a crash report.
 - `SH3019`: a report with no record.
+
+### `clip`
+
+```text
+shuyi clip [<out.gif>] [steps] [--frames N] [--from N] [--to N] [--stride N] [--scale N] [--max-frames N] [--max-bytes N] [options]
+```
+
+Plays a replay with no window and writes the frames of a span of it as a
+GIF that loops (ticket 3713). The replay is what `run` plays: the game
+started headless as its start options say (its `--seed`, if it takes
+one), the steps, then N idle frames. A headless run is exact, so the same
+replay gives the same bytes. Each frame is painted as `frame_png` paints
+one (`Session::play_painting`, the game's `Headless::with_picture`), and
+the GIF's palette is exact: at most 256 colours a frame, never
+quantized. It writes `clip.gif` in the project's folder if no
+`<out.gif>` is given.
+
+Flags:
+
+- Steps, `--frames`: as `run`'s (`--script`, `--keys`, `--pad`, `--act`,
+  `--wait`, `--drop`).
+- `--from N`: the first frame painted, as `run` counts frames (`frames` in
+  its answer); the run's first frame if it is earlier.
+- `--to N`: the last frame that may be painted; the run's last if not
+  given.
+- `--stride N`: paints every N frames from the first, 1 to 600; each
+  picture is shown for N frames' time, so the GIF plays at the game's
+  speed.
+- `--scale N`: pixels per console pixel, 1 to 8; the game's by default.
+- `--max-frames N`: paints at most N frames, 1 to 600 (120 by default);
+  the clip is cut there, and a limit names the first frame left out
+  (`cut_at`). The cap is lowered so that the pictures held while it plays
+  stay under 512 MiB (`compare` holds four of each frame's size), and the
+  limit then says so.
+- `--max-bytes N`: refuses a GIF over N bytes, at most 64 MiB (8 MiB by
+  default), and writes nothing.
+
+Answers: the GIF's file, size in pixels and bytes, `digest` (the SHA-256
+of its bytes), the frames painted and the stride, `cut_at`; the frames
+the run ran, and its top screen at the end.
+
+Refuses:
+
+- `SH0001`: a number out of its range, `--to` before `--from`, a span
+  that holds no frame of the run, or a GIF over `--max-bytes`.
+- `SH3001`: a game whose session paints no picture (no
+  `Headless::with_picture`).
+- `SH3004`: frames a GIF can't show exactly (more than 256 colours, or
+  pixels not opaque), or a file that can't be written.
+
+### `compare`
+
+```text
+shuyi compare [<out.gif>] --file <path> --field <name> --a <ron> --b <ron> [steps] [clip flags] [options]
+```
+
+Plays one replay twice, as `clip` does, one field of one of the game's
+RON files set to `--a`, then to `--b`, before the game loads, and writes
+the two clips side by side in one GIF, `a` on the left, 4 black pixels
+apart (`compare.gif` if no `<out.gif>`). The runs start from the same
+start options and play the same steps, so they differ only by the value:
+the same value twice gives two identical halves. The field is set with
+`shuyi_assets::ron_text::set_field`, which keeps the rest of the file's
+text as it is, and the file is laid over the game's files
+(`GameTools::session_edited`).
+
+Flags:
+
+- `--file <path>`: the RON file, its path in the game's files
+  (`data/hero.ron`).
+- `--field <name>`: the field, its structs' field names from the file's
+  root joined by `.` (`hero.jump`, or `jump` at the root); a field that is
+  missing is added.
+- `--a <ron>`, `--b <ron>`: its two values, each one RON value (`3`,
+  `(x: 1, y: 2)`).
+- Steps (`--script`, `--keys`, `--pad`, `--act`, `--wait`, `--drop`),
+  `--frames`, `--from`, `--to`, `--stride`, `--scale`, `--max-frames`
+  and `--max-bytes`: as `clip`'s, in the input's `clip`.
+
+Answers: the GIF as `clip` answers it; `same_pictures`, whether the two
+runs painted the same pictures on every frame; and `numbers`, each number
+of the scene's data at the end of each run by its JSON Pointer (`/hero/y`),
+`a`'s and `b`'s, and whether they differ, those that differ first, at
+most 200 (`differing` counts them all). With no scene at the end, the
+numbers are empty and a limit says why.
+
+Refuses: as `clip`, and `SH3002` for a file that isn't in the game's
+files or isn't RON, or a value that isn't one RON value; `SH3001` for a
+game whose tools don't offer `session_edited`.
 
 ### `playtest`
 
@@ -1779,6 +1870,7 @@ doesn't offer it:
 | `check` | `check` | its loader's errors (`ContentError`s), and a warning marked `ContentError::as_warning` for a problem that proves nothing either way (a level search stopped at its limit) |
 | `font_atlas` | `check` | its loaded font atlas (`FontAtlasDef`), which `check` checks its text against |
 | `session` | `run`, `scene`, the MCP session | `Headless::new(harness)`, with `with_scene` (its stage's `MapScene` as text, and its state by `Scene::with_data`), `with_events` (its rules' events) and `with_picture` (its `frame-png` painter, for `frame_png`) |
+| `session_edited` | `compare` | as `session`, with the text of one of its files changed before the game loads: most simply a `Layer::owned` of that file laid over its files |
 | `session_on` | `bench` on a one-bit target | its `Harness` on the target's console, with `set_present_hook` running `to_one_bit` on each frame presented, as the device's backend converts it; left out, `bench` measures `session` there and says so |
 | `replay` | `replay` | its record parsed, and for a turn game `replay::turns(file, first_state, &commands)`, its `made` set to the record's stamp; for a tick game (ADR-0148) `replay::ticks::<Action, _>(file, first_state, &tick_record, outcome)`, the state built from the record's seed and `outcome` saying how it ended in the game's words, which carries the record's stamp itself: each step's `command` is its input in words (`pressed Up`) |
 | `made` | `replay`, `playtest` | this build's stamp, `shuyi_core::Made::new(its word for its build, bundle.fingerprint())`: `replay` refuses a record stamped otherwise, and `playtest` keeps it in each line of its history. The records its playtest's tries keep carry it |
@@ -1790,7 +1882,8 @@ doesn't offer it:
 A game on the short path (a `shuyi_platform::BasicGame`) gives
 `shuyi_cli::BasicTools::new(game)`: `frame` and `frame-png`, `lang`,
 `check` (its files' errors), `font_atlas` (its loaded atlas), `session` (`Headless` over its Harness, with
-no scene), `controls` (its keymap and every screen it can show) and `bake`
+no scene), `session_edited` (the changed file in a layer laid over its
+files, in place of any layer `BasicGame::over` laid there), `controls` (its keymap and every screen it can show) and `bake`
 (`BasicGame::bake`: its English, palette and font atlas baked, every other
 file as its own bytes, stamped with its id and version). A stage adds to it,
 each optional and a function of the game's types (ticket 3465):

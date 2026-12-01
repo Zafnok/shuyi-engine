@@ -183,6 +183,22 @@ impl Script {
     /// drop that can't be read.
     #[cfg(any(test, feature = "harness"))]
     pub fn play<G: shuyi_ui::GameData>(&self, h: &mut crate::harness::Harness<G>) {
+        self.play_each(h, &mut |_| {});
+    }
+
+    /// As [`play`](Self::play), calling `each` with the Harness after every
+    /// frame a key, a button, an action or a wait plays, and after each
+    /// crank, debug or drop step: what a clip paints its frames from.
+    ///
+    /// # Panics
+    ///
+    /// As [`play`](Self::play).
+    #[cfg(any(test, feature = "harness"))]
+    pub fn play_each<G: shuyi_ui::GameData>(
+        &self,
+        h: &mut crate::harness::Harness<G>,
+        each: &mut dyn FnMut(&crate::harness::Harness<G>),
+    ) {
         for (i, step) in self.steps.iter().enumerate() {
             let pad = h.pad_kind();
             let planned = match step {
@@ -203,7 +219,10 @@ impl Script {
                 _ => plain_frames(step, pad),
             };
             let planned = planned.unwrap_or_else(|e| panic!("Harness: step {}: {e}", i + 1));
-            h.play_planned(&planned);
+            if planned.is_empty() {
+                each(h);
+            }
+            h.play_planned_each(&planned, each);
         }
     }
 }
