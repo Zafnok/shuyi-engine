@@ -329,7 +329,7 @@
         "shuyi-app": (
             private: [
                 "shuyi_app::OpenedPack", "shuyi_app::capture::Report", "shuyi_app::pads::PadInput",
-                "shuyi_app::render::Renderer", "shuyi_app::storage::FileStorage",
+                "shuyi_app::net::WsClient", "shuyi_app::render::Renderer", "shuyi_app::storage::FileStorage",
             ],
         ),
         "shuyi-cli": (

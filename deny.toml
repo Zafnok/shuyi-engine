@@ -10,6 +10,11 @@
 [graph]
 all-features = false
 no-default-features = false
+# Every check runs with `--all-features` (CI's `cargo-deny-action` by
+# default, the local gate by name), so a feature that is off by default is
+# seen too: the WebSocket client's tungstenite, rustls and ring behind
+# `net` (ticket 2617). Not `features = [...]` here: the fuzz workspace
+# checks against this file, and has neither crate.
 
 [output]
 feature-depth = 1
@@ -77,7 +82,15 @@ highlight = "all"
 workspace-default-features = "allow"
 external-default-features = "allow"
 allow = []
-deny = []
+deny = [
+    # TLS is rustls over ring (ticket 2617): aws-lc-rs needs NASM on the
+    # GNU toolchain, and webpki's bundled roots are CDLA-Permissive-2.0;
+    # the client trusts the system's roots instead.
+    { crate = "aws-lc-rs", reason = "needs NASM on the GNU toolchain: rustls runs over ring" },
+    { crate = "aws-lc-sys", reason = "needs NASM on the GNU toolchain: rustls runs over ring" },
+    { crate = "webpki-roots", reason = "CDLA-Permissive-2.0: the system's roots are trusted instead (rustls-native-certs)" },
+    { crate = "webpki-root-certs", reason = "CDLA-Permissive-2.0: the system's roots are trusted instead (rustls-native-certs)" },
+]
 skip = []
 skip-tree = []
 
