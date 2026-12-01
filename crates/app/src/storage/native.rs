@@ -454,8 +454,8 @@ mod tests {
         assert_eq!(files(tmp.path()), ["settings.ron"]);
     }
 
-    /// A folder as the storage left it before ticket 3259 moved its rules
-    /// into `KeyFiles`: one key with a backup, one whose main file a power
+    /// A folder as the storage left it before its rules moved into
+    /// `KeyFiles`: one key with a backup, one whose main file a power
     /// cut emptied, and a `.tmp` a crash left. It reads back the same.
     #[test]
     fn a_folder_written_before_key_files_reads_back_the_same() {

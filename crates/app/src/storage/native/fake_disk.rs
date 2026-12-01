@@ -218,8 +218,8 @@ fn a_restarted_storage_sweeps_the_tmp_files_again() {
 }
 
 /// The native storage never removes a `.ron` to make way for its `.tmp`:
-/// a rename that fails fails the write, and the old value stays (ticket
-/// 3259; `RenameFallback::Never`).
+/// a rename that fails fails the write, and the old value stays
+/// (`RenameFallback::Never`).
 #[test]
 fn a_write_never_removes_the_main_file_before_its_rename() {
     let mut rig = Rig::new(false);
