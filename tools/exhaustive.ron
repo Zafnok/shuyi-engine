@@ -400,7 +400,7 @@
                 "shuyi_cli::mcp::FramePngCell",
                 "shuyi_cli::mcp::StartOption", "shuyi_cli::mcp::StopOutput",
                 "shuyi_cli::mcp::host::Reply", "shuyi_cli::mcp::host::Request", "shuyi_cli::mcp::install::Agent",
-                "shuyi_cli::mcp::install::Machine", "shuyi_cli::mcp::install::Options",
+                "shuyi_cli::mcp::install::Machine",
                 "shuyi_cli::mcp::install::Planned", "shuyi_cli::notices::Build", "shuyi_cli::notices::EngineFile",
                 "shuyi_cli::prelude::AutobalanceOutput", "shuyi_cli::prelude::ReplayRun",
                 "shuyi_cli::project::CheckKeys", "shuyi_cli::project::CheckText", "shuyi_cli::project::Credited",

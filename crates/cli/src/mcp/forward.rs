@@ -6,7 +6,9 @@
 //!
 //! A forwarded server is the project's `command` and `mcp` ([`words`]),
 //! run in the project's root with pipes to its stdin, stdout and stderr,
-//! and [`FORWARDED`] set, so it answers every call itself. It gets an
+//! and [`FORWARDED`] set, so it answers every call itself, and
+//! [`super::TOOLS_VAR`] naming the groups of tools this server lists
+//! (`--tools`), so it lists and refuses the same. It gets an
 //! `initialize` without roots as it starts, and its build runs while the
 //! server goes on. It ends when its stdin closes: when the server drops it,
 //! or ends, or is killed.
@@ -21,7 +23,7 @@ use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::mpsc::{Receiver, TryRecvError, channel};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 
 use serde_json::{Value, json};
@@ -33,6 +35,20 @@ use crate::project::Project;
 /// The environment variable a forwarded server is started with: it hands
 /// nothing on, so a server is never forwarded twice.
 pub const FORWARDED: &str = "SHUYI_MCP_FORWARDED";
+
+/// The groups of tools this server lists, when not all: a forwarded
+/// server is started with them in [`super::TOOLS_VAR`], so it lists and
+/// refuses the same ([`hand_on_groups`]).
+static GROUPS: OnceLock<String> = OnceLock::new();
+
+/// Hands `groups` on to every forwarded server this process starts, if
+/// they aren't all (a server started without `--tools` hands on what its
+/// own environment says, as every child inherits it).
+pub(crate) fn hand_on_groups(groups: super::Groups) {
+    if groups != super::Groups::ALL {
+        let _ = GROUPS.set(groups.to_string());
+    }
+}
 
 /// The id of the `initialize` request a forwarded server gets.
 const INITIALIZE: u64 = 0;
@@ -276,7 +292,11 @@ impl Process {
             return Err(format!("{named} has no command"));
         };
         eprintln!("mcp: {} is answered by {named}", root.display());
-        let spawned = Command::new(program)
+        let mut command = Command::new(program);
+        if let Some(groups) = GROUPS.get() {
+            command.env(super::TOOLS_VAR, groups);
+        }
+        let spawned = command
             .args(args)
             .current_dir(root)
             .env(FORWARDED, "1")
