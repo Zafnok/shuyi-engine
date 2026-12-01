@@ -5,10 +5,10 @@ type: infra
 milestone: After MVP
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
-status: todo
+status: done
 blocked_by: []
 nick_input: none
-completed:
+completed: 2026-11-30
 ---
 
 # 3727 — The docs corpus embeds only what its search reads of an example's Rust file
@@ -76,18 +76,18 @@ None.
 
 ## Acceptance criteria
 
-- [ ] `the_embedded_corpus_stays_small` passes with every example's
+- [x] `the_embedded_corpus_stays_small` passes with every example's
       `tests/` in the corpus, its limits unchanged, and prints the
       examples' bytes lower than with whole files.
-- [ ] Each example chunk's text is what it was with whole files
+- [x] Each example chunk's text is what it was with whole files
       (a test compares `example_text` of a real file with its table
       entry).
-- [ ] A change to an example's `.rs` file rebuilds the table (the build
+- [x] A change to an example's `.rs` file rebuilds the table (the build
       script's `rerun-if-changed` covers each source).
-- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
-- [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
-- [ ] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).
-- [ ] All gates in the `run-gates` skill pass.
+- [x] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [x] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
+- [x] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -97,3 +97,38 @@ None.
 - The size guard as above.
 
 ## Completion notes
+- `example_text` moved to `crates/cli/src/contract/docs/example_text.rs`
+  (std only), which `corpus.rs` re-exports and `crates/cli/build.rs`
+  includes by `#[path]`.
+- `build.rs` walks `examples/` with `shuyi_embed::walk` (`NOT_TEXT` and
+  `**/*.ron`; `*/tests/**` no longer skipped), writes each `.rs` file's
+  `example_text` and each `.md` file as it is under
+  `$OUT_DIR/examples-text/<path>`, and embeds that folder as `examples`
+  through `Table::write_to`, which prints no `rerun-if-changed` of its
+  own: a file written during the run is newer than the run, and would
+  rerun the script on every build. It prints one for each source folder
+  and file instead, and for `example_text.rs`. Checked: a second
+  `cargo build -p shuyi-cli` is `Fresh`; touching
+  `examples/snake/src/rules.rs` makes it `Dirty`.
+- Only `.rs` and `.md` files go in the table now: the other files it held
+  were never read by `example_chunks`.
+- `example_chunks` takes each entry as its text (trimmed, CRLF made LF).
+- Sizes: the examples' table is 57,246 bytes with every example's tests
+  in it, against 563,960 for the same files whole; the corpus is learn
+  428,008, snippets 119,160, examples 57,246 (under 1 MB) and tutorial
+  487,986 (under 600 KB). The guard's limits are unchanged, and it
+  prints the sizes.
+- Tests: `an_examples_rust_file_is_embedded_as_its_example_text`
+  (`snake/src/rules.rs`, table entry and chunk),
+  `an_examples_markdown_file_is_embedded_whole`,
+  `the_examples_tests_are_in_the_corpus` (`snake/tests/golden.rs`),
+  `the_examples_table_is_smaller_than_their_files`.
+- No new ADR: ADR-0154's chunks are the same; only how the table holds
+  them changed.
+
+Follow-ups: none
+Book: none, no public API, schema or template changed; the book doesn't describe the corpus's tables
+Skills: none, no schema, template, format or problem code changed
+Guides: none, no new direction, module or move
+No break.
+Behaviour: shuyi-cli: `shuyi docs` finds the examples' tests again (their `//!` lines and public names), and no longer holds an example's files other than `.rs` and `.md` (it never searched them).

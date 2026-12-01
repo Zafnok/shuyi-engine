@@ -110,7 +110,12 @@ None.
   `Solver` on the grid template's stage, or a fixture as big), measured
   per frame against the `playdate` budget.
 
-- **Either order with 2164** (Pilots for tick games; written 2026-11-28 from the analysis of other engines): 2164 builds beside this ticket and its scope says what it takes from here. If 2164 is done, build on what it added where the two touch the same code, and don't make a second copy of it; if not, nothing to do (2164 does its part when it lands).
+- **From 2164 (done):** `shuyi_core::bots::tick::LookaheadPilot` runs
+  each decision whole, counting its work in units (one step of a clone,
+  `LookaheadPilot::units`). Slice it too: its decision (each move's clone
+  rolled `horizon` steps, then the best kept) becomes a `Think` whose
+  `step(units)` advances the clones, with a slicing test on its fixtures
+  (`crates/core/src/bots/tick/tests.rs`), and no second copy of it.
 
 **Out (do not do):**
 - threads (the Playdate has one core; the web has none we use);

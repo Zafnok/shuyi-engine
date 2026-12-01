@@ -52,7 +52,7 @@ stops.
 {% end %}
 
 The operations are `new`, `check`, `lint`, `modules`, `add`, `run`,
-`scene`, `replay`, `playtest`, `autobalance`, `import`, `bake`, `doctor`, `sfx`, `explain`, `docs`,
+`scene`, `replay`, `clip`, `compare`, `playtest`, `autobalance`, `import`, `bake`, `doctor`, `sfx`, `explain`, `docs`,
 `changes` and `attach`. Each is also a function of `shuyi_cli::contract`, which a game's own tests call:
 
 {{ snippet(file="src/tools.rs", anchor="contract") }}
@@ -95,10 +95,10 @@ A game gives the tools what they need of it in its tool program
 ([chapter 1](@/learn/book/quick-start.md#what-it-is-made-of)). On the short path that is `BasicTools`:
 its frame, its text, its files' errors and its controls. A stage adds what it has to it, each a
 function of the game's own types: its scene (`with_scene`), its events (`with_events`), a `--seed`
-(`with_seed`), the replay of a `TickRecord` (`with_replay`) and its look on a one-bit screen
-(`with_one_bit`). The engine's `examples/snake/src/tools.rs` uses all five. A game with a playtest or
-importers writes its own `GameTools`, adds those, and calls `BasicTools` for the rest; a `grid` game's
-stage has one to read.
+(`with_seed`), the replay of a `TickRecord` (`with_replay`), the playtest of its pilots
+(`with_playtest`) and its look on a one-bit screen (`with_one_bit`). The engine's
+`examples/snake/src/tools.rs` uses all six. A game with turn bots or importers writes its own
+`GameTools`, adds those, and calls `BasicTools` for the rest; a `grid` game's stage has one to read.
 
 ## One value of the game
 
@@ -128,6 +128,34 @@ beside `seed` and `commands`, instead of under a `stage` key.
 The rules' types derive `JsonSchema`, which describes their shape, under a `schema` feature that the
 game's `tools` feature turns on, so the game you ship builds no schema. A type of your own that the
 stage holds needs the same line, `#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]`.
+
+## A clip, and two values side by side
+
+A picture of one frame shows a look; a feel needs the game moving. `cargo shuyi clip` plays the game
+the way `run` does, with no window, and writes the frames of a stretch of the run as a GIF:
+
+```bash
+cargo shuyi clip jump.gif --script "Enter Space" --frames 60 --stride 2 --scale 2
+```
+
+That plays the keys, then 60 frames more, and keeps every second frame. `--from` and `--to` pick the
+stretch by frame number, as `run` counts frames. A run with no window plays the same way each time, so
+the same command writes the same bytes, and its answer says them as a `digest` you can compare. It paints
+at most 120 frames unless `--max-frames` says otherwise (600 at most), and refuses a GIF bigger than
+`--max-bytes`.
+
+`cargo shuyi compare` answers the question a tuning change asks: which feels better? It plays the same
+run twice, one value in one of your data files set two ways, and puts the two clips side by side:
+
+```bash
+cargo shuyi compare --file tuning.ron --field first_period --a 8 --b 6 --script "Enter" --frames 120
+```
+
+The file keeps its comments and layout; only that value changes, and only for the comparison, never on
+disk. The answer lists the numbers of the scene's data at the end of each run, those that differ first,
+so you can see the change in numbers as well as in pictures. The same value on both sides gives two
+identical halves. A game on the short path has it through `BasicTools`; a game with its own
+`GameTools` writes `session_edited` for it.
 
 ## The MCP server
 

@@ -27,6 +27,8 @@
 //! | `explain [<code>]` | every problem code, or one code's page | [`explain`] |
 //! | `changes [--from <rev>] [--to <rev>] [--feed <file \| URL>]` | what changed in the engine since the game's pin (its `Cargo.lock`'s, or `--from`), from the engine's change feed: each entry's API lines, `Breaking:` and `Behaviour:` lines and migrations, with the call sites of each migration in the game's code | [`changes`] |
 //! | `docs <query>` | the engine's docs searched: Learn pages, skills, examples and problem codes, best first, and the "how do I" rows the query asks | [`docs`] |
+//! | `clip [<out.gif>]` | a key script played headless, the frames of a span of the run, every `--stride` frames, written as a GIF | [`clip`] |
+//! | `compare [<out.gif>]` | the same replay played twice, a field of one of the game's RON files set to `--a`, then `--b`: the two clips side by side in one GIF, and the scene's numbers at the end | [`clip`] |
 //! | `attach <host:port>` | a running debug build over the live link: steps played as a player's input, then its screens, frame, log and window's picture | [`attach`] |
 //!
 //! Every answer is an [`Answer`]: the contract's [`VERSION`], the
@@ -50,6 +52,7 @@ pub mod bake;
 pub mod changes;
 pub mod check;
 pub mod cli;
+pub mod clip;
 pub mod codes;
 pub mod crash;
 pub mod docs;
@@ -147,9 +150,13 @@ pub enum Op {
     Docs,
     /// A crash report read.
     Crash,
-    /// What changed in the engine since the game's pin. Last, so the
-    /// variants before it keep their places.
+    /// What changed in the engine since the game's pin.
     Changes,
+    /// A replay's frames as a GIF. After the others, so the variants
+    /// before it keep their places.
+    Clip,
+    /// One replay played with two values of a setting, side by side.
+    Compare,
 }
 
 impl Op {
@@ -164,6 +171,8 @@ impl Op {
         Op::Run,
         Op::Scene,
         Op::Replay,
+        Op::Clip,
+        Op::Compare,
         Op::Crash,
         Op::Playtest,
         Op::Autobalance,
@@ -203,6 +212,8 @@ impl Op {
             Op::Run => "run",
             Op::Scene => "scene",
             Op::Replay => "replay",
+            Op::Clip => "clip",
+            Op::Compare => "compare",
             Op::Crash => "crash",
             Op::Playtest => "playtest",
             Op::Autobalance => "autobalance",
@@ -488,6 +499,8 @@ pub fn op_schemas(op: Op, session: bool) -> [SchemaFile; 2] {
         (Op::Scene, false) => pair::<run::RunInput, run::SceneOutput>(op, name),
         (Op::Scene, true) => pair::<SceneInput, SessionSceneOutput>(op, name),
         (Op::Replay, _) => pair::<replay::ReplayInput, replay::ReplayOutput>(op, name),
+        (Op::Clip, _) => pair::<clip::ClipInput, clip::ClipOutput>(op, name),
+        (Op::Compare, _) => pair::<clip::CompareInput, clip::CompareOutput>(op, name),
         (Op::Crash, _) => pair::<crash::CrashInput, crash::CrashOutput>(op, name),
         (Op::Playtest, _) => {
             pair::<playtest::PlaytestInput, Vec<playtest::PlaytestOutput>>(op, name)
