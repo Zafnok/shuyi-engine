@@ -265,12 +265,6 @@ const NOT_MODULES: [&str; 2] = ["shuyi", "xtask"];"##,
             to: "    ],
     entries: [",
         ),
-        Cut(
-            file: "tools/flaky.ron",
-            from: "        // The sound gate's timing cells (2068).",
-            to: "    ],
-)",
-        ),
         Replace(
             file: ".github/workflows/calibrate.yml",
             find: "          jobs=\"compile-times sound-parity\"
