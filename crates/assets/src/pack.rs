@@ -105,9 +105,10 @@ pub const MAGIC: [u8; 8] = *b"SHUYIPAK";
 /// version 25's target profile its texture limit, beside the atlas kind
 /// (ADR-0157), version 26's audio manifest its volume curve
 /// (ADR-0158), version 27's sound cue its copy cap and priority and the
-/// audio manifest its voice limit (ADR-0139 §4), and version 28 holds the
-/// proportional font kind (ADR-0178).
-pub const VERSION: u32 = 28;
+/// audio manifest its voice limit (ADR-0139 §4), version 28 holds the
+/// proportional font kind (ADR-0178), and version 29's dialogue file its
+/// name and story variables (ADR-0182).
+pub const VERSION: u32 = 29;
 
 /// The bytes a baked file in a pack starts with.
 pub const BAKED_MAGIC: [u8; 8] = *b"SHUYIBKD";

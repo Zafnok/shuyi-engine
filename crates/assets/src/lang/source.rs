@@ -110,6 +110,9 @@ fn add_captions<D>(
             }
             Step::If {
                 then, otherwise, ..
+            }
+            | Step::IfTest {
+                then, otherwise, ..
             } => {
                 add_captions(scene, file, then, lines);
                 add_captions(scene, file, otherwise, lines);
@@ -119,7 +122,8 @@ fn add_captions<D>(
             | Step::Say { .. }
             | Step::Narrate { .. }
             | Step::Music(_)
-            | Step::Directive(_) => {}
+            | Step::Directive(_)
+            | Step::Set { .. } => {}
         }
     }
 }

@@ -51,7 +51,7 @@ This ticket builds on 2140, which adds the story variables in
 save), `Test` (a condition over them, parsed and type-checked against
 `StoryDecls`, evaluated with `Test::holds`) and `Change` (one variable
 set, applied with `StoryState::apply`), and the `.dlg` lines `@set` and
-`@if <expr>` that write and read them. 2140's Out line leaves this
+`@if <test>` that write and read them. 2140's Out line leaves this
 ticket the event sequences, quests and objectives over those variables.
 This ticket builds the two things the audit put after it:
 
@@ -88,8 +88,11 @@ types are `EventSequence`, `EventStep` and `SequenceRunner`, in
 ticket leaves them nothing.
 
 `Condition` below stands for 2140's `Test`, and a `Set` step writes a
-2140 `Change` into the `StoryState`. If 2140 settled on other names
-when it was done, use those.
+2140 `Change` into the `StoryState`. **From 2140 (done):** the names are
+those: `shuyi_core::story::{VarName, Value, StoryDecls, StoryState,
+Change, Expr, Test}`; a test is checked with `Test::check(&decls)` (a
+`Vec<StoryError>`) and evaluated with `Test::holds(&state, &|who| …)`;
+`Expr::eval` gives a `@set`'s value; ADR-0182 records them.
 
 ## Nick input
 

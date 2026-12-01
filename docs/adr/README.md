@@ -28,7 +28,7 @@ one's status to `Superseded by ADR-NNNN`. Use the `write-adr` skill.
 | [0013](0013-starting-a-game-a-wizard-over-the-catalog-and-templates-made-of-parts.md) | Starting a game: a wizard over the catalog, and templates made of parts | Accepted; its §1 sentences on the time concern are superseded by ADR-0148 |
 | [0014](0014-midi-music-sequences-and-a-sound-bank-in-a-module.md) | MIDI music: sequences and a sound bank, in a module | Accepted; its tickets are parked |
 | [0015](0015-real-time-strategy-at-scale-command-sims-columns-flow-fields-and-ai-in-layers.md) | Real-time strategy at scale: command sims, units in columns, flow fields, and AI in layers | Accepted; its tickets are parked until after the game launches |
-| [0016](0016-visual-novels-and-detective-games-a-story-stage-a-case-file-and-a-fair-play-check.md) | Visual novels and detective games: a story stage, a case file, and a fair-play check | Accepted; its tickets are parked until after the game launches |
+| [0016](0016-visual-novels-and-detective-games-a-story-stage-a-case-file-and-a-fair-play-check.md) | Visual novels and detective games: a story stage, a case file, and a fair-play check | Accepted; its tickets are parked until after the game launches; §2 and §5 amended by ADR-0182 (story variables) |
 | [0017](0017-sonar-backlog-becomes-batched-github-issues.md) | SonarCloud in CI, and its backlog as batched GitHub issues | Accepted; adopts game ADR-0071; extended by ADR-0037 |
 | [0018](0018-screen-results-a-screen-pops-with-a-value-and-hears-when-it-is-covered.md) | Screen results: a screen pops with a value, and hears when it is covered | Accepted |
 | [0019](0019-the-format-registry-kinds-are-types-a-format-reads-one-file.md) | The format registry: kinds are types, a format reads one file, conflicts are per kind | Accepted; extends ADR-0007; extended by ADR-0057 (import settings) and ADR-0180 (§7: JSON and CSV tables) |
@@ -194,5 +194,6 @@ one's status to `Superseded by ADR-NNNN`. Use the `write-adr` skill.
 | [0179](0179-macos-sound-evidence-a-loopback-device-of-our-own-on-the-runner.md) | macOS's sound evidence: a loopback device of our own on the runner, recorded through its input | Accepted |
 | [0180](0180-a-games-own-tables-in-json-and-csv.md) | A game's own tables in JSON and CSV: `json::Json<T>` and `csv::Csv<T, R>` beside `ron::Ron<T>`, behind the `json` and `csv` features, never for the engine's kinds | Accepted; extends ADR-0019 §7 |
 | [0181](0181-lossless-where-pixels-must-be-exact.md) | Lossless where pixels must be exact: a lossy JPEG XL's fixture proves its decoder on the fixture, not on every picture, so a picture a game's rules read or a test compares across machines is lossless | Accepted; amends ADR-0007 §5 |
+| [0182](0182-story-variables-a-typed-state-in-the-save.md) | Story variables: a typed state the game keeps in its save, declared, set and tested in `.dlg` | Accepted; amends ADR-0016 §2 and §5 |
 
 Template: [`0000-template.md`](0000-template.md).

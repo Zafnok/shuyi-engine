@@ -236,6 +236,9 @@ fn said_in<'a, D>(steps: &'a [Step<D>], lines: &Lines, out: &mut Vec<(u32, &'a s
             }
             Step::If {
                 then, otherwise, ..
+            }
+            | Step::IfTest {
+                then, otherwise, ..
             } => {
                 let parts = blocks.next().map_or(&[][..], Vec::as_slice);
                 let empty = Lines::default();
@@ -243,7 +246,9 @@ fn said_in<'a, D>(steps: &'a [Step<D>], lines: &Lines, out: &mut Vec<(u32, &'a s
                 said_in(then, lines(0), out);
                 said_in(otherwise, lines(1), out);
             }
-            Step::Place { .. } | Step::Clear { .. } | Step::Music(_) | Step::Directive(_) => {}
+            // Nothing said: a portrait, the music, a game's line, a
+            // variable set, and steps of later formats.
+            _ => {}
         }
     }
 }

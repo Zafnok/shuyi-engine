@@ -5,10 +5,10 @@ type: feature
 milestone: After MVP
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: todo
+status: done
 blocked_by: []
 nick_input: none
-completed:
+completed: 2026-11-30
 ---
 
 # 2140 — Story variables live in the save, and dialogue can set and test them
@@ -219,30 +219,30 @@ story and the preview's switches) into a new ticket.
 
 ## Acceptance criteria
 
-- [ ] `@var $paid false`, then `@set $paid = true` in one reply's
+- [x] `@var $paid false`, then `@set $paid = true` in one reply's
       reaction, then `@if $paid` after the choice: that reply plays the
       `then` part, the other reply the `otherwise` part.
-- [ ] `@if scout` alone still settles at the start: a `@set` before it
+- [x] `@if scout` alone still settles at the start: a `@set` before it
       changes nothing, and its tests pass unchanged.
-- [ ] `@set $gold = $gold + 1` at `i64::MAX` stays at `i64::MAX`.
-- [ ] A test 16 levels deep is accepted; 17 is an error with its line.
-- [ ] `$gold == true`, `@set $met = 3` (bool), `@var $x 1.5`, and a
+- [x] `@set $gold = $gold + 1` at `i64::MAX` stays at `i64::MAX`.
+- [x] A test 16 levels deep is accepted; 17 is an error with its line.
+- [x] `$gold == true`, `@set $met = 3` (bool), `@var $x 1.5`, and a
       `$name` never declared are each one error with file and line.
-- [ ] `$x` declared `0` in one file and `false` in another is one error
+- [x] `$x` declared `0` in one file and `false` in another is one error
       naming both files and lines.
-- [ ] A save written as RON with a `StoryState`, read back, gives the
+- [x] A save written as RON with a `StoryState`, read back, gives the
       same `state_hash`; `complete` adds a newly declared default and
       changes no other value.
-- [ ] `story_changes()` applied with `StoryState::apply` to the state
+- [x] `story_changes()` applied with `StoryState::apply` to the state
       the scene started from gives `story()`.
-- [ ] `from_text_box` past a `@set` gives the same `story()` as reading
+- [x] `from_text_box` past a `@set` gives the same `story()` as reading
       up to that box.
-- [ ] Evaluating a test over a state that lacks its variable returns
+- [x] Evaluating a test over a state that lacks its variable returns
       false and doesn't panic.
-- [ ] Each break has a `Breaking:` line and a `migration` block.
-- [ ] The book's chapter is updated (2802), or the completion notes have
+- [x] Each break has a `Breaking:` line and a `migration` block.
+- [x] The book's chapter is updated (2802), or the completion notes have
       a `Book:` line saying why not.
-- [ ] All gates in the `run-gates` skill pass.
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -259,5 +259,107 @@ story and the preview's switches) into a new ticket.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done,
-deviations, follow-up tickets created, notes for Nick.)*
+**What was done.**
+
+- `shuyi_core::story` (`story.rs`, `story/expr.rs`): `VarName`, `Value`,
+  `Kind`, `StoryDecls`, `StoryState`, `Change`, `StoryError`, `Expr`,
+  `Cmp` and `Test`, with the parser, the type check (`Expr::kind_in`,
+  `Test::check`) and the evaluation (`Expr::eval`, `Test::holds`).
+  `StoryDecls` and `StoryState` are at the crate's root and in its
+  prelude.
+- `.dlg`: `@var` (outside any scene), `@set` (`Step::Set`) and `@if
+  <test>` (`Step::IfTest`); `Step` is `#[non_exhaustive]`. `print_scene`
+  writes `@set` and `@if <test>` back; `DialogueFile` and `Scripts` gain
+  `story`; `ScriptsCheck` merges the files' declarations, with the
+  duplicate error naming both files and lines; `check_scene_in` checks a
+  scene against them. `resolved`, `conditions`, the line ids, the
+  translations, the voice lines and `shuyi check-leaks`' walk know the new
+  steps.
+- The player plays `@set` and tests an `@if <test>` as it reaches it
+  (`with_story`, `story`, `story_changes`, `from_text_box_with`);
+  `text_boxes_with` and `text_box_at_with` walk a scene the same way; the
+  preview has a switch per true-or-false variable a scene's tests read.
+- ADR-0182, its row, and ADR-0016's status amended; the module docs'
+  format sample, `docs/formats.md`'s row, the `shuyi-dialogue` skill's
+  *Story variables* section and its second worked example
+  (`example-story.ron`, a farming game's shopkeeper), and the book's
+  preview section.
+- The open tickets that waited on 2140 now say what holds: 2141 (the
+  names it uses), 2237 (the new errors' codes), 2383 (its talk screen
+  plays over the story) and 2273.
+
+**Deviations.**
+
+- `print_scene` writes one scene, and `@var` lines are outside any
+  scene: `print_vars(&StoryDecls)` writes them, and parsing its output
+  gives the declarations back.
+- `parse_dlg` keeps its signature (the game calls it) and drops the
+  `@var` lines; `parse_dlg_file` reads them into a `DialogueFile`, which
+  the format and `scripts_from_sources` use. `check_scene` keeps its
+  signature and checks against no declarations; `check_scene_in` takes
+  them. `DialogueFile` gains `file` and `var_lines` beside `story`, for
+  the duplicate error's file and line.
+- `DialoguePlayer::from_text_box_with` takes the story; `from_text_box`
+  plays the `@set` lines before its box over an empty story.
+- `Scene::tests()` lists a scene's `@if <test>`s, for the preview's
+  switches. `StoryState::new` is a `const fn`, for `Play::new`'s empty
+  story.
+- One word that starts as an id does (`@if true` too) stays a character
+  id, as it always was; a test that is one bare id in parentheses,
+  `@if (scout)`, is a `Step::If` as well.
+- A test's 16 levels count each operator and each pair of parentheses
+  the parser enters, so deep input fails without deep recursion; a chain
+  of `and`s is one level.
+- Not split at steps 7 and 8: they were finished and tested by the time
+  the size was measured (below).
+
+Size: 3,691 counted lines, the steps past the split point (7 and 8, about 350 lines) were finished and tested, and the core module alone (about 1,575 lines with its tests) is past 1,500, so no split brings a part under the limit
+
+Follow-ups: none
+
+Breaking: shuyi-assets: `dialogue::Step` is `#[non_exhaustive]` and has two new variants, `Set` and `IfTest`: a game's `match` over it ends with a `_` arm
+
+```migration
+since: 0.1.0
+what: dialogue::Step is non-exhaustive and has new variants (Set, IfTest), so a match over it needs a wildcard arm.
+old: "match step { Step::Caption { .. } | … | Step::If { .. } => … }"
+new: "match step { … , _ => … }"
+before: |
+  match step {
+      Step::If { then, otherwise, .. } => walk(then).max(walk(otherwise)),
+      Step::Caption { .. } | Step::Place { .. } | Step::Clear { .. }
+      | Step::Say { .. } | Step::Narrate { .. } | Step::Choice { .. }
+      | Step::Music(_) | Step::Directive(_) => 0,
+  }
+after: |
+  match step {
+      Step::If { then, otherwise, .. } | Step::IfTest { then, otherwise, .. } => {
+          walk(then).max(walk(otherwise))
+      }
+      _ => 0,
+  }
+find: ["Step::Directive(_) =>"]
+```
+
+Breaking: shuyi-assets: `pack::VERSION` is 29 and `formats.ron` "dialogue: dlg" changed: a dialogue file's binary form holds its name and story variables, so a pack baked before is refused and a game bakes again with `shuyi bake`
+
+```migration
+since: 0.1.0
+what: The pack format is version 29 (a dialogue file holds its name and story variables), so a pack baked before is refused.
+old: pack format version 28
+new: pack format version 29
+before: |
+  cargo shuyi bake   # a pack of version 28
+after: |
+  cargo shuyi bake   # bake again: a pack of version 29
+```
+
+Behaviour: shuyi-assets: `@if` with nothing after it is told "@if needs a character id or a test" (was "@if needs one character id"), and an `@if` of more than one word is read as a test, so `@if a b` is told the test's error ("@if a b: expected and, or or the end, found \"b\"") rather than "@if needs one character id"; the game's `presence.rs` test names the old text (found with `gh search code --repo ibasho-corp/visions-of-shuyi "needs one character id"`)
+Behaviour: shuyi-assets: `@var` and `@set` are the engine's lines: a game directive of either name is no longer asked (the game's are `place`, `opening`, `dies` and `joins`)
+Behaviour: shuyi-assets: `DialogueFile::new(scenes)` names the file after its first scene (`file`), and declares no variable
+
+Book: the preview section of chapter 6 (`games-and-screens.md`) says what story variables are and how a game plays a scene over them
+
+For the game: the PR that moves its pin follows this one. Its `Step` matches in `crates/content/src/dialogue/` (`presence.rs`, `deaths.rs`, `openings.rs`, `stand_in.rs`, `setting.rs`) gain a `_` arm, and `presence.rs`' test takes the new `@if` message
+
+Nick input: none.

@@ -3,7 +3,14 @@
 //! [`check_scene`] and [`check_duplicates`] validate them against the
 //! game's [`SceneRules`], and [`print_scene`] writes a scene back out.
 //! Every line that shows text has a [`LineId`]. Lines in an `@if` block
-//! play only while a character is there ([`Present`]).
+//! play only while a character is there ([`Present`]), or while a test of
+//! the story's variables holds.
+//!
+//! A story's variables (`shuyi_core::story`, ADR-0182) are declared at a
+//! file's top with `@var $name <default>`, outside any scene; a scene sets
+//! one with `@set $name = <expression>`, and `@if <test>` tests them when
+//! playback reaches it. An `@if` of one character id alone is settled when
+//! the scene starts, as before.
 //!
 //! A game adds directives of its own (a place behind the talk, a cut to a
 //! map) with a [`Directive`] type: the parser hands it every `@name` it
@@ -15,6 +22,8 @@
 //! The format, for a game that adds no directive:
 //!
 //! ```text
+//! @var $paid false
+//!
 //! @scene gate_talk
 //! @caption The east gate, dusk
 //! @left mentor neutral
@@ -30,12 +39,16 @@
 //! @choice
 //! * earnest: Then we wait.
 //!   mentor: Agreed.
-//! * wry: Then we get wet.
+//! * wry: Then we pay the ferry.
+//!   @set $paid = true
 //! @endchoice
 //! @if scout
 //! scout: I'll keep watch.
 //! @else
 //! > Nobody keeps watch.
+//! @endif
+//! @if $paid and scout
+//! scout: The ferryman thanks you.
 //! @endif
 //! @end
 //! ```
@@ -57,16 +70,19 @@ use core::fmt;
 use core::marker::PhantomData;
 
 pub use shuyi_core::CharacterId;
+use shuyi_core::story::{Expr, StoryDecls, Test, VarName};
 
 pub(crate) use check::{BoxFit, box_fit};
 pub use check::{
-    NoTokens, SceneRules, Tokens, check_duplicates, check_scene, lines_at_longest, longest_width,
-    token_problems,
+    NoTokens, SceneRules, Tokens, check_duplicates, check_scene, check_scene_in, lines_at_longest,
+    longest_width, token_problems,
 };
 pub use line_id::{
     Line, LineId, NARRATION_SPEAKER, REPLY_SPEAKER, caption_key, line_hash, scene_of,
 };
-pub use parse::{Lines, ParsedScene, PartLines, bad_id, char_problem, is_id, parse_dlg};
+pub use parse::{
+    Lines, ParsedScene, PartLines, bad_id, char_problem, is_id, parse_dlg, parse_dlg_file,
+};
 pub use present::{Present, TextBoxAt};
 
 use crate::error::{ContentError, codes};
@@ -257,7 +273,12 @@ impl Side {
 
 /// One step of a scene, in script order. `D` is the game's own
 /// directives.
+///
+/// `#[non_exhaustive]` (ADR-0039 kind 6): the format grows steps (2140
+/// gave it [`Step::Set`] and [`Step::IfTest`]), so a game's match over it
+/// ends with `_`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub enum Step<D = NoDirective> {
     /// `@caption <text>`: a location/time caption, shown until the next one.
     Caption {
@@ -327,6 +348,26 @@ pub enum Step<D = NoDirective> {
         /// The steps played if they aren't (none without an `@else`).
         otherwise: Vec<Step<D>>,
     },
+    /// `@set $name = <expression>`: the story's variable takes the
+    /// expression's value when playback reaches this line.
+    Set {
+        /// The variable.
+        name: VarName,
+        /// Its new value, worked out over the story as it is then.
+        value: Expr,
+    },
+    /// `@if <test>` … `@else` … `@endif`, for a test that is more than one
+    /// character id: steps that play if the test holds when playback
+    /// reaches it (after the `@set` lines before it), and the steps that
+    /// play instead if it doesn't.
+    IfTest {
+        /// The test.
+        test: Test,
+        /// The steps played if it holds.
+        then: Vec<Step<D>>,
+        /// The steps played if it doesn't (none without an `@else`).
+        otherwise: Vec<Step<D>>,
+    },
 }
 
 /// What a `@music` line asks for.
@@ -375,7 +416,9 @@ impl<D> Step<D> {
             | Step::Choice { .. }
             | Step::Music(_)
             | Step::Directive(_)
-            | Step::If { .. } => None,
+            | Step::If { .. }
+            | Step::Set { .. }
+            | Step::IfTest { .. } => None,
         }
     }
 
@@ -385,6 +428,9 @@ impl<D> Step<D> {
         match self {
             Step::Choice { options } => options.iter().any(|o| any(&o.steps)),
             Step::If {
+                then, otherwise, ..
+            }
+            | Step::IfTest {
                 then, otherwise, ..
             } => any(then) || any(otherwise),
             _ => self.text().is_some(),
@@ -461,6 +507,8 @@ pub struct Scripts<D = NoDirective> {
     pub table: DialogueTable<D>,
     /// The scenes as written, in file order.
     pub parsed: Vec<ParsedScene<D>>,
+    /// The story's variables, as every file's `@var` lines declare them.
+    pub story: StoryDecls,
 }
 
 impl<D> Default for Scripts<D> {
@@ -468,6 +516,7 @@ impl<D> Default for Scripts<D> {
         Self {
             table: DialogueTable::default(),
             parsed: Vec::new(),
+            story: StoryDecls::new(),
         }
     }
 }
@@ -484,12 +533,25 @@ impl<D> Default for Scripts<D> {
 pub struct DialogueFile<D = NoDirective> {
     /// Its scenes, in file order.
     pub scenes: Vec<ParsedScene<D>>,
+    /// The file's name, for error messages (empty for a file not read).
+    pub file: String,
+    /// The story's variables its `@var` lines declare.
+    pub story: StoryDecls,
+    /// The 1-based line of each variable's `@var`.
+    pub var_lines: BTreeMap<VarName, u32>,
 }
 
 impl<D> DialogueFile<D> {
-    /// The file of `scenes`, in file order.
+    /// The file of `scenes`, in file order, that declares no variable,
+    /// named as its first scene's file.
     pub fn new(scenes: Vec<ParsedScene<D>>) -> Self {
-        Self { scenes }
+        let file = scenes.first().map_or_default(|s| s.file.clone());
+        Self {
+            scenes,
+            file,
+            story: StoryDecls::new(),
+            var_lines: BTreeMap::new(),
+        }
     }
 }
 
@@ -539,9 +601,9 @@ impl<D: Directive + 'static> TextFormat for Dlg<D> {
         text: &str,
         _cx: &DecodeCx<'_>,
     ) -> Result<DialogueFile<D>, Vec<ContentError>> {
-        let (scenes, errors) = parse_dlg(file.shown(), text);
+        let (parsed, errors) = parse_dlg_file(file.shown(), text);
         if errors.is_empty() {
-            Ok(DialogueFile { scenes })
+            Ok(parsed)
         } else {
             Err(errors)
         }
@@ -583,14 +645,14 @@ pub fn scripts_from_sources<D: Directive, F: AsRef<str>>(
     files: &[(F, &str)],
     rules: &impl SceneRules<D>,
 ) -> Result<Scripts<D>, Vec<ContentError>> {
-    let mut scenes = Vec::new();
+    let mut parsed = Vec::new();
     let mut errors = Vec::new();
     for (file, source) in files {
-        let (parsed, e) = parse_dlg(file.as_ref(), source);
+        let (file, e) = parse_dlg_file(file.as_ref(), source);
         errors.extend(e);
-        scenes.extend(parsed);
+        parsed.push(file);
     }
-    ScriptsCheck::with_errors(scenes, errors).finish(rules)
+    ScriptsCheck::with_errors(parsed, errors).finish(rules)
 }
 
 /// Validates scenes already parsed (`files`, from the `.dlg` format
@@ -612,6 +674,8 @@ pub fn scripts_from_parsed<D: Directive>(
 pub struct ScriptsCheck<D = NoDirective> {
     /// The scenes, in file order.
     scenes: Vec<ParsedScene<D>>,
+    /// The story's variables, every file's declarations merged.
+    story: StoryDecls,
     /// How many of them are checked.
     checked: usize,
     /// The problems found so far.
@@ -620,16 +684,40 @@ pub struct ScriptsCheck<D = NoDirective> {
 
 impl<D: Directive> ScriptsCheck<D> {
     /// The check of the scenes of `files` (from the `.dlg` format [`Dlg`],
-    /// in file order), none checked yet.
+    /// in file order), none checked yet. Their story variables are merged:
+    /// one declared in two files with two defaults is an error.
     pub fn new(files: impl IntoIterator<Item = DialogueFile<D>>) -> Self {
-        let scenes = files.into_iter().flat_map(|file| file.scenes).collect();
-        Self::with_errors(scenes, Vec::new())
+        Self::with_errors(files, Vec::new())
     }
 
-    /// The check of `scenes`, the problems found reading them in `errors`.
-    fn with_errors(scenes: Vec<ParsedScene<D>>, errors: Vec<ContentError>) -> Self {
+    /// The check of the scenes of `files`, the problems found reading them
+    /// in `errors`.
+    fn with_errors(
+        files: impl IntoIterator<Item = DialogueFile<D>>,
+        mut errors: Vec<ContentError>,
+    ) -> Self {
+        let mut scenes = Vec::new();
+        let mut story = StoryDecls::new();
+        let mut first: BTreeMap<VarName, (String, u32)> = BTreeMap::new();
+        for file in files {
+            for (name, default) in file.story.vars {
+                let line = file.var_lines.get(&name).copied().unwrap_or(0);
+                let earlier = first.get(&name).zip(story.vars.get(&name));
+                if let Some(((at, at_line), was)) = earlier {
+                    if *was != default {
+                        let message = redeclared(&name, &default, was, at, *at_line);
+                        errors.push(ContentError::new(&file.file, message).at(line, None));
+                    }
+                    continue;
+                }
+                first.insert(name.clone(), (file.file.clone(), line));
+                story.vars.insert(name, default);
+            }
+            scenes.extend(file.scenes);
+        }
         Self {
             scenes,
+            story,
             checked: 0,
             errors,
         }
@@ -644,7 +732,7 @@ impl<D: Directive> ScriptsCheck<D> {
     /// [`SceneRules::scene_problems`], if one is left.
     pub fn check_next(&mut self, rules: &impl SceneRules<D>) {
         if let Some(scene) = self.scenes.get(self.checked) {
-            self.errors.extend(scene_errors(scene, rules));
+            self.errors.extend(scene_errors(scene, rules, &self.story));
             self.checked += 1;
         }
     }
@@ -660,7 +748,7 @@ impl<D: Directive> ScriptsCheck<D> {
     pub fn finish(self, rules: &impl SceneRules<D>) -> Result<Scripts<D>, Vec<ContentError>> {
         let mut errors = self.errors;
         for scene in &self.scenes[self.checked..] {
-            errors.extend(scene_errors(scene, rules));
+            errors.extend(scene_errors(scene, rules, &self.story));
         }
         let scenes = self.scenes;
         errors.extend(check_duplicates(&scenes));
@@ -678,6 +766,7 @@ impl<D: Directive> ScriptsCheck<D> {
             Ok(Scripts {
                 table,
                 parsed: scenes,
+                story: self.story,
             })
         } else {
             errors.sort_by(|a, b| (&a.file, a.line).cmp(&(&b.file, b.line)));
@@ -686,15 +775,45 @@ impl<D: Directive> ScriptsCheck<D> {
     }
 }
 
-/// What [`check_scene`] and the game's own [`SceneRules::scene_problems`]
-/// find in `scene`.
+/// What `$name`, declared with `default`, is told when `was` declared it at
+/// `file`:`line` with another default.
+pub(crate) fn redeclared(
+    name: &VarName,
+    default: &shuyi_core::story::Value,
+    was: &shuyi_core::story::Value,
+    file: &str,
+    line: u32,
+) -> String {
+    format!(
+        "{name} is declared here as {default} and at {file}:{line} as {was}; declare it with one default"
+    )
+}
+
+/// What [`check_scene_in`] and the game's own
+/// [`SceneRules::scene_problems`] find in `scene`.
 fn scene_errors<D: Directive>(
     scene: &ParsedScene<D>,
     rules: &impl SceneRules<D>,
+    story: &StoryDecls,
 ) -> Vec<ContentError> {
-    let mut errors = check_scene(scene, rules);
+    let mut errors = check_scene_in(scene, rules, story);
     errors.extend(rules.scene_problems(scene));
     errors
+}
+
+/// Writes the `@var` line of each variable of `story`, in name order:
+/// what a file declares at its top. Parsing the result gives `story` back
+/// ([`parse_dlg_file`]).
+pub fn print_vars(story: &StoryDecls) -> String {
+    story
+        .vars
+        .iter()
+        .fold(String::new(), |mut out, (name, default)| {
+            for part in ["@var ", name.as_str(), " ", &default.to_string(), "\n"] {
+                out.push_str(part);
+            }
+            out
+        })
 }
 
 /// Writes `scene` in `.dlg` format (one line per step, reactions indented
@@ -747,6 +866,7 @@ fn print_step<D: Directive>(out: &mut String, step: &Step<D>, indent: &str) {
         Step::Narrate { text, .. } => format!("> {text}"),
         Step::Music(music) => format!("@music {}", music.arg()),
         Step::Directive(directive) => format!("@{}", directive.print()),
+        Step::Set { name, value } => format!("@set {name} = {value}"),
         Step::Choice { options } => {
             out.push_str("@choice\n");
             for o in options {
@@ -763,26 +883,41 @@ fn print_step<D: Directive>(out: &mut String, step: &Step<D>, indent: &str) {
             character,
             then,
             otherwise,
-        } => {
-            for part in [indent, "@if ", &character.0, "\n"] {
-                out.push_str(part);
-            }
-            for s in then {
-                print_step(out, s, indent);
-            }
-            if !otherwise.is_empty() {
-                out.push_str(indent);
-                out.push_str("@else\n");
-            }
-            for s in otherwise {
-                print_step(out, s, indent);
-            }
-            "@endif".to_owned()
-        }
+        } => print_if(out, &character.0, then, otherwise, indent),
+        Step::IfTest {
+            test,
+            then,
+            otherwise,
+        } => print_if(out, &test.to_string(), then, otherwise, indent),
     };
     out.push_str(indent);
     out.push_str(&line);
     out.push('\n');
+}
+
+/// Appends an `@if <test>` block's lines but its `@endif` to `out`, each
+/// starting with `indent`, and gives the `@endif`.
+fn print_if<D: Directive>(
+    out: &mut String,
+    test: &str,
+    then: &[Step<D>],
+    otherwise: &[Step<D>],
+    indent: &str,
+) -> String {
+    for part in [indent, "@if ", test, "\n"] {
+        out.push_str(part);
+    }
+    for s in then {
+        print_step(out, s, indent);
+    }
+    if !otherwise.is_empty() {
+        out.push_str(indent);
+        out.push_str("@else\n");
+    }
+    for s in otherwise {
+        print_step(out, s, indent);
+    }
+    "@endif".to_owned()
 }
 
 #[cfg(test)]
