@@ -1,6 +1,6 @@
 # ADR-0128: Asset memory: bytes handed out, not leaked; a pack read file by file; folders as groups; a load that counts and waits
 
-- **Status:** Accepted
+- **Status:** Accepted; extends ADR-0008 §6, ADR-0023 §3, ADR-0024 §6 and ADR-0097
 - **Date:** 2026-11-16
 - **Extends:** ADR-0023 §3 (a pack's layer), ADR-0024 §6 (the loading
   phase), ADR-0097 (a load in steps), ADR-0008 §6 (the budgets)

@@ -1,6 +1,6 @@
 # ADR-0155: Real-time rooms: an authoritative server broadcasts each step's inputs, with bots in empty seats and quick play without accounts
 
-- **Status:** Accepted
+- **Status:** Accepted; amends ADR-0006 §1, §5 and §6, and ADR-0008 §2
 - **Date:** 2026-11-26
 - **Related tickets:** 2613 (this, and `shuyi-net`'s transport), 2614
   (rooms), 2615 (the director and quick play), 2616 (`shuyi-server`),

@@ -688,7 +688,7 @@ pub(crate) mod device {
         Cut(
             file: "crates/xtask/src/main.rs",
             from: "//! - `cargo xtask sound-parity corpus",
-            to: "\nmod api;",
+            to: "\nmod adr_index;",
         ),
         Replace(
             file: "crates/xtask/src/main.rs",
