@@ -509,13 +509,13 @@ fn tokens(text: &str) -> Result<Vec<Token<'_>>, StoryError> {
     };
     let mut out = Vec::new();
     let mut i = 0;
-    while let Some(&b) = bytes.get(i) {
+    // Each word starts at the next character that isn't a space or a tab.
+    let blank = |c: char| c == ' ' || c == '\t';
+    while let Some(start) = text[i..].find(|c| !blank(c)).map(|skipped| i + skipped) {
+        i = start;
+        let b = bytes[i];
         let two = bytes.get(i..i + 2);
         let (token, next) = match b {
-            b' ' | b'\t' => {
-                i += 1;
-                continue;
-            }
             b'(' => (Token::Open, i + 1),
             b')' => (Token::Close, i + 1),
             b'+' => (Token::Plus, i + 1),

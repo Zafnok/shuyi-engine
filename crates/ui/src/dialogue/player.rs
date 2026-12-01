@@ -539,11 +539,11 @@ impl<H: DialogueHooks> DialoguePlayer<H> {
                 let step = step.clone();
                 if matches!(step, Step::IfTest { .. }) {
                     // The part that plays takes the block's place, to be
-                    // read next; a block left in place is passed over,
+                    // read next; a block left in place ends the reaction,
                     // never spun on.
                     self.take_part(at);
                     if self.step(at) == Some(&step) {
-                        i += 1;
+                        break;
                     }
                     continue;
                 }

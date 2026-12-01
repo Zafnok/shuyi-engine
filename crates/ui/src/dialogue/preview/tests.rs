@@ -1076,3 +1076,44 @@ fn a_broken_file_still_declares_its_last_good_variables_to_the_others() {
     assert_eq!(problems.len(), 1, "{problems:?}");
     assert_eq!(problems[0].file, "story.dlg");
 }
+
+#[test]
+fn a_variable_tested_twice_has_one_switch_after_the_characters_and_it_switches() {
+    let both = "\
+@var $paid false
+@scene both
+@left mentor neutral
+@right scout happy
+mentor: Ready?
+@if scout
+scout: Here.
+@endif
+@if $paid
+mentor: Aboard.
+@endif
+@if not $paid
+mentor: Pay first.
+@endif
+@end
+";
+    let (mut game, _, _, mut p) = preview(&[("both.dlg", both)]);
+    let ctx = game.ctx_mut();
+    press(&mut p, ctx, &[Action::Confirm]);
+    presses(&mut p, ctx, &[Action::Cancel, Action::CursorRight]);
+    let rows = |p: &Preview, ctx: &ToyCtx| -> Vec<(String, bool)> {
+        let view = p.view(ctx);
+        view.switches
+            .iter()
+            .map(|s| (s.name.clone(), s.on))
+            .collect()
+    };
+    let names: Vec<String> = rows(&p, ctx).into_iter().map(|(n, _)| n).collect();
+    assert_eq!(names[..2], ["scout".to_owned(), "$paid".to_owned()]);
+    assert_eq!(names.len(), 4, "{names:?}");
+    // The second row is the variable's: down once, then switch it.
+    presses(&mut p, ctx, &[Action::CursorDown, Action::Confirm]);
+    let now = rows(&p, ctx);
+    assert_eq!(now[0], ("scout".to_owned(), true));
+    assert_eq!(now[1], ("$paid".to_owned(), true));
+    assert!(now[3].1, "the strip stays on");
+}
