@@ -41,9 +41,10 @@ pub trait FileOps: fmt::Debug {
     fn listed_names(&self) -> Result<Option<Vec<String>>, StorageError> {
         self.names().map(Some)
     }
-    /// Makes the folder if it isn't there. Called before every write; an
-    /// adapter may do it only once.
-    fn make_folder(&mut self) -> Result<(), StorageError>;
+    /// Makes the folder if it isn't there. Called before every write, with
+    /// `unswept` true until a write of this storage has swept the folder:
+    /// an adapter may do it only then.
+    fn make_folder(&mut self, unswept: bool) -> Result<(), StorageError>;
     /// Flushes the folder's names, so a rename or a remove survives the
     /// power: after a write, and after a delete that removed a file.
     /// Without it, nothing.
@@ -83,6 +84,9 @@ pub struct KeyFiles<F> {
     fallback: RenameFallback,
     /// Whether a write has removed the `.tmp` files a crash left.
     swept: bool,
+    /// Whether a sync of the folder failed, and none has worked since: a
+    /// delete syncs then even if it removes nothing.
+    unsynced: bool,
 }
 
 impl<F: FileOps> KeyFiles<F> {
@@ -92,7 +96,16 @@ impl<F: FileOps> KeyFiles<F> {
             files,
             fallback,
             swept: false,
+            unsynced: false,
         }
+    }
+
+    /// Syncs the folder, remembering a failure until a sync works.
+    fn sync(&mut self) -> Result<(), StorageError> {
+        self.unsynced = true;
+        self.files.sync_folder()?;
+        self.unsynced = false;
+        Ok(())
     }
 
     /// The files it writes through.
@@ -170,7 +183,7 @@ impl<F: FileOps> Storage for KeyFiles<F> {
 
     fn write(&mut self, key: &str, value: &str) -> Result<(), StorageError> {
         check_key(key)?;
-        self.files.make_folder()?;
+        self.files.make_folder(!self.swept)?;
         if !self.swept {
             self.sweep()?;
             self.swept = true;
@@ -187,15 +200,15 @@ impl<F: FileOps> Storage for KeyFiles<F> {
             self.files.remove(&bak)?;
         }
         self.replace(&tmp, &dest)?;
-        self.files.sync_folder()
+        self.sync()
     }
 
     fn delete(&mut self, key: &str) -> Result<(), StorageError> {
         check_key(key)?;
         let bak = self.files.remove(&bak_name(key))?;
         let main = self.files.remove(&main_name(key))?;
-        if bak || main {
-            self.files.sync_folder()?;
+        if bak || main || self.unsynced {
+            self.sync()?;
         }
         Ok(())
     }
@@ -245,6 +258,8 @@ mod tests {
         ops_left: Option<u32>,
         /// What a read that gave a backup warned.
         warnings: Vec<String>,
+        /// Whether a sync of the folder fails.
+        sync_fails: bool,
     }
 
     impl Folder {
@@ -338,15 +353,18 @@ mod tests {
             Ok(Fake::names(self))
         }
 
-        fn make_folder(&mut self) -> Result<(), StorageError> {
+        fn make_folder(&mut self, _: bool) -> Result<(), StorageError> {
             Ok(())
         }
 
         fn sync_folder(&mut self) -> Result<(), StorageError> {
             let mut folder = self.0.borrow_mut();
             folder.op()?;
-            folder.durable = folder.files.clone();
             folder.calls.push("sync".to_owned());
+            if folder.sync_fails {
+                return Err(StorageError::Backend("the sync failed".to_owned()));
+            }
+            folder.durable = folder.files.clone();
             Ok(())
         }
 
@@ -580,8 +598,8 @@ mod tests {
         fn names(&self) -> Result<Vec<String>, StorageError> {
             FileOps::names(&self.0)
         }
-        fn make_folder(&mut self) -> Result<(), StorageError> {
-            self.0.make_folder()
+        fn make_folder(&mut self, unswept: bool) -> Result<(), StorageError> {
+            self.0.make_folder(unswept)
         }
         fn error(&self, name: &str, message: &str) -> StorageError {
             self.0.error(name, message)
@@ -624,6 +642,23 @@ mod tests {
         }
     }
 
+    /// A delete whose sync failed syncs again when it is tried again, though
+    /// its files are gone.
+    #[test]
+    fn a_delete_tried_again_after_a_failed_sync_syncs() {
+        let fake = Fake::default();
+        let mut files = storage(&fake, RenameFallback::Never);
+        files.write("slot", "(a)").unwrap();
+        fake.take_calls();
+        fake.0.borrow_mut().sync_fails = true;
+        assert!(files.delete("slot").is_err());
+        fake.0.borrow_mut().sync_fails = false;
+        files.delete("slot").unwrap();
+        assert_eq!(fake.take_calls(), ["remove slot.ron", "sync", "sync"]);
+        files.delete("slot").unwrap();
+        assert_eq!(fake.take_calls(), Vec::<String>::new());
+    }
+
     /// A sweep that can't list the folder fails the write, and the next
     /// write sweeps.
     #[test]
@@ -661,7 +696,7 @@ mod tests {
             fn listed_names(&self) -> Result<Option<Vec<String>>, StorageError> {
                 Ok(None)
             }
-            fn make_folder(&mut self) -> Result<(), StorageError> {
+            fn make_folder(&mut self, _: bool) -> Result<(), StorageError> {
                 Ok(())
             }
             fn error(&self, name: &str, message: &str) -> StorageError {

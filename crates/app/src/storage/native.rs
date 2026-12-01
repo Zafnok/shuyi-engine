@@ -134,7 +134,8 @@ impl FileOps for Folder {
         }
     }
 
-    fn make_folder(&mut self) -> Result<(), StorageError> {
+    /// At every write: a folder removed meanwhile is made again.
+    fn make_folder(&mut self, _unswept: bool) -> Result<(), StorageError> {
         self.disk
             .create_dir_all(&self.dir)
             .map_err(|e| backend_error(&self.dir, &e))
@@ -469,7 +470,7 @@ mod tests {
         for (name, bytes) in [
             ("save-slot-1.ron", &b"(gold: 2)"[..]),
             ("save-slot-1.ron.bak", b"(gold: 1)"),
-            ("settings.ron", b"   "),
+            ("settings.ron", b"\0\0\0"),
             ("settings.ron.bak", b"(volume: 80)"),
             ("save-slot-2.ron.tmp", b"(gold: "),
         ] {

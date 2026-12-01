@@ -144,7 +144,7 @@ added).
   makes its subfolder at the first write, filters `list` by
   `is_valid_key` and lists a subfolder it can't read as empty. Its tests
   are unchanged and pass.
-- Tests: 13 in `key_files.rs` over a fake folder that records its calls
+- Tests: 14 in `key_files.rs` over a fake folder that records its calls
   (the conformance suite and `power_cut_suite` with both fallbacks, for
   a crash of the game and a power cut; a bad main file and a good backup;
   a bad backup; the sweep; `list` with a lone `.bak`; the order of a
@@ -154,14 +154,14 @@ added).
   reads back the same, and `FakeDisk` now records its calls, so a test
   shows a write never removes the `.ron` before its rename, even when
   the rename is refused.
-- Deviations, none seen by a game:
-  - a delete syncs the folder only when it removed a file: native
-    synced after every delete and let a missing folder pass, which was
-    the only case it needed that for. A write's sync stays strict;
-  - the Playdate's subfolder is probed and made at most once per
-    storage, where before a first write whose sweep failed probed it
-    again at the next (the sweep itself is still tried again).
-- Size: 1,238 counted lines, past the planned 1,000 because the tests
+- Deviation, none seen by a game: a delete syncs the folder when it
+  removed a file, or when a sync failed and none has worked since (so a
+  delete tried again makes its removals durable). Native synced after
+  every delete and let a missing folder pass, which was the only case it
+  needed that for; a write's sync stays strict. `make_folder` is told
+  whether the sweep is still to come, so the Playdate probes and makes
+  its subfolder exactly as before.
+- Size: 1,265 counted lines, past the planned 1,000 because the tests
   sit in `key_files.rs` (about 330 of its 600 lines) and count as code;
   the three parts couldn't land apart without a second copy of the
   rules for a while.

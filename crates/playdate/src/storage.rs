@@ -40,11 +40,7 @@ impl<S: Sdk> SdkStorage<S> {
     /// removes the old `.ron` and tries again.
     fn at(sdk: S, folder: String) -> Self {
         Self(KeyFiles::new(
-            DataFolder {
-                sdk,
-                folder,
-                made: false,
-            },
+            DataFolder { sdk, folder },
             RenameFallback::RemoveThenRename,
         ))
     }
@@ -57,8 +53,6 @@ struct DataFolder<S> {
     /// The folder of the data folder its files are in: `""` for the data
     /// folder itself, else ending in `/`.
     folder: String,
-    /// Whether a write has made the folder (or found it).
-    made: bool,
 }
 
 impl<S: Sdk> DataFolder<S> {
@@ -118,16 +112,13 @@ impl<S: Sdk> FileOps for DataFolder<S> {
         Ok(self.names().ok())
     }
 
-    /// Only at the first write: the SDK keeps a folder.
-    fn make_folder(&mut self) -> Result<(), StorageError> {
-        if !self.made {
-            let folder = self.folder.trim_end_matches('/');
-            if !folder.is_empty() && self.sdk.data_names(folder).is_err() {
-                self.sdk
-                    .make_data_folder(folder)
-                    .map_err(|e| backend(folder, &e))?;
-            }
-            self.made = true;
+    /// Until a write has swept it, as the sweep needs it.
+    fn make_folder(&mut self, unswept: bool) -> Result<(), StorageError> {
+        let folder = self.folder.trim_end_matches('/');
+        if unswept && !folder.is_empty() && self.sdk.data_names(folder).is_err() {
+            self.sdk
+                .make_data_folder(folder)
+                .map_err(|e| backend(folder, &e))?;
         }
         Ok(())
     }
