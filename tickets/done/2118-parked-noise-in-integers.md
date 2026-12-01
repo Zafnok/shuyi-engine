@@ -421,7 +421,7 @@ Deviations:
   `shuyi-procgen`; and `.cargo/mutants.toml` leaves out `|` to `^` in
   `lattice`, which gives the same index since `x`'s and `y`'s bits never
   overlap.
-- **Size:** 1,168 counted lines (`cargo xtask pr-size`), past the 1,000
+- **Size:** 1,177 counted lines (`cargo xtask pr-size`), past the 1,000
   planned. The ticket's split, `NoiseKind::Gradient` to its own ticket,
   was finished and tested by then, so it stays (work-ticket §3); 2735
   needs no new blocker.
@@ -430,5 +430,5 @@ Follow-ups: none
 Behaviour: shuyi-cli: `shuyi modules` answers `building` for the roguelike answer, a status it never gave before; `shuyi add procgen` turns the module on instead of failing with SH0003.
 Book: none, the module is building and its guide and example are 2735's; the book names no module of the `kind` concern yet.
 Skills: none, the schema gained a status no skill names; the new `shuyi-procgen` skill is in the pack, waiting for 2735's worked example.
-Nick input: none.
+Nick input: the decision of 2026-12-01 (`docs/decisions.md`): hold `shuyi-procgen`'s name on crates.io once its scope and overlap were checked; this PR merges after Nick publishes the placeholder.
 No break: every change is an addition (`Grid::map`, a new crate, a variant of the `#[non_exhaustive]` `Status`). `gh search code --repo ibasho-corp/visions-of-shuyi` for `catalog::Status`, `GridExt` and `status: parked` found nothing in the game.
