@@ -102,3 +102,29 @@ write, between them; Mutants' shards, each sized so it doesn't time out.
   leaves their own result jobs unrun; `ci-result` fails then.
 - The 90 seconds is a judgement: about three times the setup a job pays
   (checkout, Rust, the cache, the system libraries).
+
+## Alternatives considered
+
+- **Merge the short jobs once, with no ledger.** It fixes today's jobs
+  and nothing stops the next one: every gate added since ticket 2002
+  came as a job of its own. A sentence in a skill isn't a guard (rule 14
+  of `AGENTS.md`); the check is.
+- **One host for every short check.** `lint`'s checks build nothing and
+  report in a minute; as steps of `checks` they would report in about
+  six, to save one runner for one minute. Two hosts keep the fast
+  feedback.
+- **Run the short checks inside a long job they share nothing with
+  (`clippy`, `test`).** That job would fail on a format slip only after
+  its build, and a red `test` would hide which of its parts failed.
+  `lint` and `checks` group checks that pay the same setup.
+- **The tutorial in one leg.** Ten steps one after another may take
+  longer than the run's slowest job and set its wall time; two legs kept
+  each under three minutes on this change's run, and a third is one
+  line if they grow.
+- **More capacity: larger or self-hosted runners.** They raise the limit
+  but each short job still pays its setup on a runner of its own, and
+  they cost money or a machine to keep; merging jobs lowers what a push
+  needs at no cost.
+- **A threshold on the queue time instead of each job's length.** The
+  queue depends on what else runs that day, so a test of it would fail
+  and pass at random; a job's own length is stable enough to judge.
