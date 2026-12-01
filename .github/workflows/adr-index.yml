@@ -63,10 +63,13 @@ jobs:
       - name: Build the generator
         if: steps.key.outputs.ready == 'true'
         run: cargo build -p xtask
-      # The key is written to the runner's temporary folder only now, for
-      # the push, and GitHub's published host key is the only one trusted.
-      # A push refused as not fast-forward fetches the new `main`, writes
-      # the table again and tries again: three pushes at most.
+      # The key never meets the generator: `cargo` runs with KEY taken out
+      # of its environment, and the key is written to the runner's
+      # temporary folder only for each push, then deleted; GitHub's
+      # published host key is the only one trusted. After a push refused as
+      # not fast-forward, the new `main` is fetched over HTTPS without a
+      # credential, the table written again, and the push tried again:
+      # three pushes at most.
       - name: Write the table and push it
         if: steps.key.outputs.ready == 'true'
         env:
@@ -76,23 +79,28 @@ jobs:
           set -euo pipefail
           umask 077
           ssh_dir="$RUNNER_TEMP/adr-index-ssh"
-          mkdir -p "$ssh_dir"
-          printf '%s\n' "$KEY" > "$ssh_dir/key"
-          echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" > "$ssh_dir/known_hosts"
-          export GIT_SSH_COMMAND="ssh -i $ssh_dir/key -o IdentitiesOnly=yes -o UserKnownHostsFile=$ssh_dir/known_hosts -o StrictHostKeyChecking=yes"
           trap 'rm -rf "$ssh_dir"' EXIT
-          remote="git@github.com:$REPOSITORY.git"
+          push() {
+            mkdir -p "$ssh_dir"
+            printf '%s\n' "$KEY" > "$ssh_dir/key"
+            echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" > "$ssh_dir/known_hosts"
+            local status=0
+            out=$(GIT_SSH_COMMAND="ssh -i $ssh_dir/key -o IdentitiesOnly=yes -o UserKnownHostsFile=$ssh_dir/known_hosts -o StrictHostKeyChecking=yes" \
+              git push "git@github.com:$REPOSITORY.git" HEAD:refs/heads/main 2>&1) || status=$?
+            rm -rf "$ssh_dir"
+            return "$status"
+          }
 
           for attempt in 1 2 3; do
             base=$(git rev-parse --short HEAD)
-            cargo xtask adr-index --write
+            env -u KEY cargo xtask adr-index --write
             if git diff --quiet -- docs/adr/README.md; then
               echo "The ADR index already matches $base; nothing to push."
               exit 0
             fi
             git -c user.name=shuyi-bot -c user.email=shuyi-bot@users.noreply.github.com \
               commit -q -m "ADR index: refresh after $base" -- docs/adr/README.md
-            if out=$(git push "$remote" HEAD:refs/heads/main 2>&1); then
+            if push; then
               echo "$out"
               echo "Pushed the ADR index after $base."
               exit 0
@@ -103,7 +111,7 @@ jobs:
               exit 1
             fi
             echo "main moved (push $attempt of 3); writing the table again on its new tip."
-            git fetch -q --depth=1 "$remote" main
+            git fetch -q --depth=1 origin main
             git reset -q --hard FETCH_HEAD
           done
           echo "::error::main kept moving; the ADR index was not pushed after three tries."

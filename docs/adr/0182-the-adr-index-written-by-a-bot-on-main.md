@@ -37,7 +37,7 @@ after each merge.
 2. **`cargo xtask adr-index`** (`crates/xtask/src/adr_index.rs`):
    `--write` writes the block, `--check` fails when it differs from what
    `--write` makes, and `--untouched <base-ref>` fails when it differs
-   from the block at `<base-ref>`. A heading without its file's
+   from the block at `<base-ref>`, or when `<base-ref>` can't be read. A heading without its file's
    `ADR-NNNN: ` or a file without a `Status:` bullet fails all three.
 3. **The bot**, `.github/workflows/adr-index.yml`, runs on a push to
    `main` that changes an ADR file other than the index, and by hand. One
@@ -57,7 +57,7 @@ after each merge.
    Always. That bypass is for every deploy key with write access, not
    this one, so this key is the **only write-enabled deploy key the
    repository may hold**; check the list before adding another. The key
-   is written to the runner only for the push, with GitHub's published
+   is written to the runner only for each push, then deleted, and the generator runs without it in its environment, with GitHub's published
    ed25519 host key as the only one trusted. Without the secret the run
    writes a notice and ends green, as `notify-dependents.yml` does.
 5. **The PR guard is `check-docs`.** It picks its mode from where it runs:
@@ -69,8 +69,10 @@ after each merge.
    yet (ticket 3565's own) passes. The `write-adr` skill says not to
    touch the index; a new ADR has no row until its PR merges.
 6. **Rollback.** If the bot is ever removed, the same PR removes the
-   guard from `check-docs`, regenerates the table by hand, and Nick
-   deletes the deploy key and the ruleset's bypass.
+   guard from `check-docs`, regenerates the table by hand, puts back the
+   `write-adr` skill's steps 4–5 and the docs map's row as they were
+   (a PR adds its ADR's row, and updates an old one's), and Nick deletes
+   the deploy key and the ruleset's bypass.
 
 ## Consequences
 

@@ -201,6 +201,37 @@ fn three_adr_branches_merge_without_a_conflict() {
         assert!(text.contains(row), "{row} not in:\n{text}");
     }
     assert_eq!(run(&root, &Mode::Check), Vec::<String>::new());
+
+    let unknown = run(&root, &Mode::Untouched("no-such-branch".into()));
+    assert!(
+        unknown.len() == 1 && unknown[0].contains("not a commit"),
+        "{unknown:?}"
+    );
+    write_adr(&root, "0005-bad.md", "# Bad\n\n- **Status:** Accepted\n");
+    let bad = run(&root, &Mode::Untouched("main".into()));
+    assert!(bad.len() == 1 && bad[0].contains("0005-bad.md"), "{bad:?}");
+    let _ = fs::remove_dir_all(&root);
+}
+
+/// A base whose tree has no index yet reads as one without markers.
+#[test]
+fn a_base_without_the_index_passes() {
+    let root = temp("no-index");
+    for args in [
+        &["init", "-q", "-b", "main"][..],
+        &["config", "user.name", "test"],
+        &["config", "user.email", "test@example.com"],
+        &["config", "commit.gpgsign", "false"],
+    ] {
+        git(&root, args).unwrap();
+    }
+    write_adr(&root, "0001-a.md", &adr(1, "A", "Accepted"));
+    commit_all(&root, "base");
+    write_adr(&root, "README.md", &index("\n"));
+    assert_eq!(
+        run(&root, &Mode::Untouched("main".into())),
+        Vec::<String>::new()
+    );
     let _ = fs::remove_dir_all(&root);
 }
 

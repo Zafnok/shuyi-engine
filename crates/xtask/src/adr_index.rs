@@ -96,10 +96,33 @@ fn check(root: &Path) -> Result<(), Vec<String>> {
     }
 }
 
+/// Also reads every ADR file, so a PR whose new ADR the bot couldn't write
+/// a row for fails here, not in the bot's run after the merge.
 fn untouched(root: &Path, base: &str) -> Result<(), Vec<String>> {
     let index = read_index(root)?;
-    let before = git(root, &["show", &format!("{base}:{ADR_INDEX}")]).unwrap_or_default();
+    rows(root)?;
+    let before = base_index(root, base).map_err(|e| vec![e])?;
     compare_blocks(&before, &index).map_err(|e| vec![e])
+}
+
+/// The index at `base`: empty when `base` has no such file; an error when
+/// `base` itself can't be read, so a mistyped or unfetched base never
+/// passes as one without markers.
+fn base_index(root: &Path, base: &str) -> Result<String, String> {
+    git(
+        root,
+        &["rev-parse", "--verify", "-q", &format!("{base}^{{commit}}")],
+    )
+    .map_err(|_| {
+        format!(
+            "{ADR_INDEX}: the base `{base}` is not a commit here; fetch it (`git fetch origin`)"
+        )
+    })?;
+    let listed = git(root, &["ls-tree", "--name-only", base, "--", ADR_INDEX])?;
+    if listed.trim().is_empty() {
+        return Ok(String::new());
+    }
+    git(root, &["show", &format!("{base}:{ADR_INDEX}")])
 }
 
 /// Passes when `head`'s block is `base`'s, or `base` has no block yet (the
