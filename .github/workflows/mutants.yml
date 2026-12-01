@@ -26,11 +26,14 @@ env:
   # binaries (and only them, never rustc or a build script) through this
   # runner, which sets the cap and runs the binary.
   #
-  # The cap is per process: about 8 run at once in a diff shard (two
-  # mutants, nextest's four test threads each), so it stays near the
-  # runner's memory over 8.
+  # The cap is per process, and a test's children (a `cargo build` of
+  # `hello-grid`, ~1.4 GB resident at most, the largest of the baseline's
+  # 7157 tests on 2026-11-30) each get their own. A leaking test is stopped
+  # holding between half the cap and all of it, and the mutants profile
+  # ends the shard's other tests at its first failure, so four tests of
+  # one mutant leaking at once stay within the runner's 16 GB.
   CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER: ${{ github.workspace }}/.github/mutants-memory-cap.sh
-  MUTANTS_TEST_MEMORY_KIB: "2097152" # 2 GiB of address space
+  MUTANTS_TEST_MEMORY_KIB: "4194304" # 4 GiB
 
 jobs:
   changes:
