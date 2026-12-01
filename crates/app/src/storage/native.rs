@@ -140,10 +140,11 @@ impl FileOps for Folder {
             .map_err(|e| backend_error(&self.dir, &e))
     }
 
-    fn sync_folder(&mut self) -> Result<(), StorageError> {
-        self.disk
-            .sync_dir(&self.dir)
-            .map_err(|e| backend_error(&self.dir, &e))
+    fn sync_folder(&mut self, missing_ok: bool) -> Result<(), StorageError> {
+        match self.disk.sync_dir(&self.dir) {
+            Err(e) if missing_ok && e.kind() == io::ErrorKind::NotFound => Ok(()),
+            synced => synced.map_err(|e| backend_error(&self.dir, &e)),
+        }
     }
 
     fn error(&self, name: &str, message: &str) -> StorageError {

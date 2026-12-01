@@ -131,7 +131,8 @@ added).
   `FileOps` works by file name in its one folder: `read` (`None` when
   not there), `write_synced`, `rename`, `remove` (not there is fine),
   `names` (strict, for the sweep),
-  `make_folder`, `sync_folder` (default nothing), `error` (the error
+  `make_folder`, `sync_folder` (default nothing; told whether a missing
+  folder may pass), `error` (the error
   naming a file), and three with defaults: `listed_names` (for `list`,
   `None` when the folder isn't there), `warn` (a read fell back to its backup) and
   `lists` (which keys `list` names). `RenameFallback` (`Never`,
@@ -155,12 +156,12 @@ added).
   shows a write never removes the `.ron` before its rename, even when
   the rename is refused.
 - Deviations: none. A delete syncs the folder every time, as native's
-  did, and lets a failed sync pass only in a folder that isn't there
-  (where native let `NotFound` pass); a write's sync is strict.
+  did; `sync_folder` is told whether a missing folder may pass (a
+  delete's, where native lets `NotFound` pass), and a write's is strict.
   `make_folder` is told whether the sweep is still to come, so the
   Playdate probes and makes its subfolder exactly as before, and a sweep
   that fails is tried again at the next write.
-- Size: 1,268 counted lines, past the planned 1,000 because the tests
+- Size: 1,289 counted lines, past the planned 1,000 because the tests
   sit in `key_files.rs` (about 330 of its 600 lines) and count as code;
   the three parts couldn't land apart without a second copy of the
   rules for a while.

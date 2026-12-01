@@ -30,6 +30,8 @@ struct Medium {
     /// Whether a rename fails, as on a file system that won't move a file
     /// onto another.
     refuse_renames: bool,
+    /// The error a sync of the folder gives, if it fails.
+    sync_error: Option<io::ErrorKind>,
 }
 
 impl Medium {
@@ -124,6 +126,9 @@ impl Disk for FakeDisk {
     fn sync_dir(&self, _dir: &Path) -> io::Result<()> {
         let mut medium = self.medium();
         medium.op()?;
+        if let Some(kind) = medium.sync_error {
+            return Err(io::Error::from(kind));
+        }
         medium.durable = medium.names.clone();
         Ok(())
     }
@@ -247,4 +252,17 @@ fn a_write_never_removes_the_main_file_before_its_rename() {
         rig.storage.read("save-slot-1").unwrap().as_deref(),
         Some("(gold: 2)")
     );
+}
+
+/// A folder sync that finds no folder fails a write, and passes in a
+/// delete (a key never written); any other failure fails both.
+#[test]
+fn only_a_delete_lets_a_missing_folder_pass_its_sync() {
+    let mut rig = Rig::new(false);
+    rig.storage.write("settings", "{}").unwrap();
+    rig.disk.medium().sync_error = Some(io::ErrorKind::NotFound);
+    rig.storage.write("settings", "{ }").unwrap_err();
+    rig.storage.delete("settings").unwrap();
+    rig.disk.medium().sync_error = Some(io::ErrorKind::PermissionDenied);
+    rig.storage.delete("settings").unwrap_err();
 }

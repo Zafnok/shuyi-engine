@@ -45,10 +45,10 @@ pub trait FileOps: fmt::Debug {
     /// an adapter may do it only then.
     fn make_folder(&mut self, unswept: bool) -> Result<(), StorageError>;
     /// Flushes the folder's names, so a rename or a remove survives the
-    /// power: after every write and every delete. A delete in a folder
-    /// that isn't there ([`listed_names`](Self::listed_names) is `None`)
-    /// lets its failure pass. Without it, nothing.
-    fn sync_folder(&mut self) -> Result<(), StorageError> {
+    /// power: after every write, and every delete with `missing_ok`, when
+    /// a folder that isn't there (a delete of a key never written) is not
+    /// an error. Without it, nothing.
+    fn sync_folder(&mut self, _missing_ok: bool) -> Result<(), StorageError> {
         Ok(())
     }
     /// The error `message` about file `name`.
@@ -188,17 +188,14 @@ impl<F: FileOps> Storage for KeyFiles<F> {
             self.files.remove(&bak)?;
         }
         self.replace(&tmp, &dest)?;
-        self.files.sync_folder()
+        self.files.sync_folder(false)
     }
 
     fn delete(&mut self, key: &str) -> Result<(), StorageError> {
         check_key(key)?;
         self.files.remove(&bak_name(key))?;
         self.files.remove(&main_name(key))?;
-        match self.files.sync_folder() {
-            Err(_) if matches!(self.files.listed_names(), Ok(None)) => Ok(()),
-            synced => synced,
-        }
+        self.files.sync_folder(true)
     }
 
     fn list(&self) -> Result<Vec<String>, StorageError> {
@@ -347,7 +344,7 @@ mod tests {
             Ok(())
         }
 
-        fn sync_folder(&mut self) -> Result<(), StorageError> {
+        fn sync_folder(&mut self, _: bool) -> Result<(), StorageError> {
             let mut folder = self.0.borrow_mut();
             folder.op()?;
             folder.calls.push("sync".to_owned());
@@ -692,13 +689,17 @@ mod tests {
                 Ok(())
             }
             fn names(&self) -> Result<Vec<String>, StorageError> {
-                Err(StorageError::Backend("no folder".to_owned()))
+                Ok(Vec::new())
             }
             fn listed_names(&self) -> Result<Option<Vec<String>>, StorageError> {
                 Ok(None)
             }
-            fn sync_folder(&mut self) -> Result<(), StorageError> {
-                Err(StorageError::Backend("no folder".to_owned()))
+            fn sync_folder(&mut self, missing_ok: bool) -> Result<(), StorageError> {
+                if missing_ok {
+                    Ok(())
+                } else {
+                    Err(StorageError::Backend("no folder".to_owned()))
+                }
             }
             fn make_folder(&mut self, _: bool) -> Result<(), StorageError> {
                 Ok(())
@@ -710,6 +711,7 @@ mod tests {
         let mut files = KeyFiles::new(NoFolder, RenameFallback::Never);
         assert_eq!(files.list(), Ok(Vec::new()));
         assert_eq!(files.delete("slot"), Ok(()));
+        assert!(files.write("slot", "(a)").is_err());
         assert!(matches!(
             files.read("a/b"),
             Err(StorageError::InvalidKey(_))
