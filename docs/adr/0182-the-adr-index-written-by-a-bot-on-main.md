@@ -62,7 +62,8 @@ after each merge.
    writes a notice and ends green, as `notify-dependents.yml` does.
 5. **The PR guard is `check-docs`.** It picks its mode from where it runs:
    in CI on a PR, `--untouched` against the PR's base branch
-   (`origin/$GITHUB_BASE_REF`, else the merge ref's first parent); by hand
+   (the merge ref's first parent, the base it was built from, else
+   `origin/$GITHUB_BASE_REF`); by hand
    on any branch but `main`, against its merge base with `origin/main`;
    on `main`, nothing. A shallow clone without the base (CI's `test` and
    `mutants` jobs) warns and passes; CI's `tickets` job fetches the whole

@@ -147,17 +147,23 @@ pub fn compare_blocks(base: &str, head: &str) -> Result<(), String> {
 pub fn guard_base(root: &Path) -> Result<Option<String>, String> {
     let env = |name: &str| std::env::var(name).ok().filter(|v| !v.is_empty());
     if let Some(base) = env("GITHUB_BASE_REF") {
-        // The tickets job fetches every branch; a shallow job has the
-        // merge ref's first parent, the base's tip, at depth 2.
-        for rev in [format!("origin/{base}"), "HEAD^1".to_owned()] {
-            if git(
+        // CI checks out GitHub's merge of the PR: its first parent is the
+        // base it was built from, which `origin/{base}` may have passed
+        // since (the bot's own push, for one). A shallow job has both
+        // parents at depth 2.
+        let resolves = |rev: &str| {
+            git(
                 root,
                 &["rev-parse", "--verify", "-q", &format!("{rev}^{{commit}}")],
             )
             .is_ok()
-            {
-                return Ok(Some(rev));
-            }
+        };
+        if resolves("HEAD^2") && resolves("HEAD^1") {
+            return Ok(Some("HEAD^1".to_owned()));
+        }
+        let origin = format!("origin/{base}");
+        if resolves(&origin) {
+            return Ok(Some(origin));
         }
         return Err(format!(
             "{ADR_INDEX}: neither origin/{base} nor HEAD^1 is fetched; the check of the ADR \
