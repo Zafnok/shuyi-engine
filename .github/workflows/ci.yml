@@ -25,8 +25,14 @@ jobs:
     name: changes
     uses: ./.github/workflows/changes.yml
 
-  fmt:
-    name: fmt
+  # The short checks that build nothing, in one job (ticket 3593,
+  # ADR-0188): each alone ran under a minute, most of it the runner's
+  # setup, and held a runner of its own at CI's busiest moment. Each step
+  # after the first runs when an earlier one failed, so one failure still
+  # reports the rest. A new check of this kind is a step here, not a job
+  # (`tools/ci-jobs.ron`).
+  lint:
+    name: lint
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
@@ -35,7 +41,29 @@ jobs:
         with:
           persist-credentials: false
       - run: rustup show
-      - run: cargo fmt --all --check
+      - name: Format
+        run: cargo fmt --all --check
+      # Dependencies no crate uses.
+      - uses: taiki-e/install-action@75a7c0f87bd666af3cdb75c5b9e9d03ab6044e6f # v2.90.6
+        if: ${{ !cancelled() }}
+        with:
+          tool: cargo-machete
+      - name: Unused dependencies
+        if: ${{ !cancelled() }}
+        run: cargo machete
+      # The workflows audited (ticket 2011, ADR-0037 §4): `.` collects every
+      # `.github/workflows` folder below it, the templates' included. Findings
+      # fail the step and show in its log; a finding wrong for this repository
+      # goes in .github/zizmor.yml with why.
+      - uses: zizmorcore/zizmor-action@45d7276c9ca790aabd705e31ca99c6185c3e76dd # v0.8.1
+        if: ${{ !cancelled() }}
+        with:
+          inputs: .
+          min-severity: medium
+          advanced-security: false
+      # Licenses, advisories, bans and sources (deny.toml).
+      - uses: EmbarkStudios/cargo-deny-action@17aeb3c839e42274e2b8adf721c8c65edfdc74dd # v2.1.3
+        if: ${{ !cancelled() }}
 
   # Pedantic: the workspace's lints (Cargo.toml) turn it on.
   clippy:
@@ -79,48 +107,102 @@ jobs:
         if: matrix.os == 'ubuntu-latest'
         run: cargo run -q -p shuyi-cli --locked -- lint
 
-  docs:
-    name: docs
+  # The short checks that build the workspace, in one job (ticket 3593,
+  # ADR-0188): the docs, the docs as docs.rs builds them, the compiler's
+  # messages and the layers. Alone, each spent a third of its run on the
+  # same setup. Each step after the first runs when an earlier one failed,
+  # so one failure still reports the rest. A new check of this kind is a
+  # step here, not a job (`tools/ci-jobs.ron`).
+  checks:
+    name: checks
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
-    env:
-      RUSTDOCFLAGS: -D warnings
+    # `layers`' 20 minutes, with the time of the steps it gained.
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - run: rustup show
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-      - name: Set up Linux
-        run: bash scripts/setup-linux.sh
-      - run: cargo doc --workspace --no-deps --locked
-      # Each entry point of tools/doc-entry-points.ron has an example in its
-      # doc comment (ticket 2842).
-      - run: cargo xtask check-doc-examples
-
-  # Each engine crate documented as docs.rs will (ticket 2872): in a copy
-  # of the workspace without the root's patch, each crate the root of its
-  # own build, offline, on the api job's nightly, with its manifest's
-  # `[package.metadata.docs.rs]` features and `--cfg docsrs`, warnings
-  # denied; and `Harness`'s page carries the `harness` feature's label.
-  docs-rs:
-    name: docs-rs
-    needs: changes
-    if: needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - run: rustup show
-      # `NIGHTLY` in crates/xtask/src/api.rs, the api job's.
+      # `NIGHTLY` in crates/xtask/src/api.rs, the api job's: docs-rs's.
       - run: rustup toolchain install nightly-2026-08-16 --profile minimal
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-      # `shuyi-app`'s dependencies need them to be documented.
+      # `shuyi-app`'s dependencies need them to be documented, and the
+      # macroquad backend's build scripts need them (libudev for its
+      # gamepads) for the compiler's messages, as clippy's do.
       - name: Set up Linux
         run: bash scripts/setup-linux.sh
-      - run: cargo xtask docs-rs
+      - name: The docs build without a warning
+        env:
+          RUSTDOCFLAGS: -D warnings
+        run: cargo doc --workspace --no-deps --locked
+      # Each entry point of tools/doc-entry-points.ron has an example in its
+      # doc comment (ticket 2842).
+      - name: Each entry point has an example
+        if: ${{ !cancelled() }}
+        run: cargo xtask check-doc-examples
+      # Each engine crate documented as docs.rs will (ticket 2872): in a copy
+      # of the workspace without the root's patch, each crate the root of its
+      # own build, offline, on the api job's nightly, with its manifest's
+      # `[package.metadata.docs.rs]` features and `--cfg docsrs`, warnings
+      # denied; and `Harness`'s page carries the `harness` feature's label.
+      - name: The docs as docs.rs builds them
+        if: ${{ !cancelled() }}
+        run: cargo xtask docs-rs
+      # What the compiler tells a game that misses an impl of an engine trait
+      # (ticket 2510): each fixture of crates/xtask/compile-messages/ is
+      # checked in a package of its own, and its `//~` texts must be in its
+      # errors.
+      - name: The compiler's messages
+        if: ${{ !cancelled() }}
+        run: cargo xtask compile-messages
+      # The crates' layers as tools/layers.ron writes them (ticket 2015,
+      # ADR-0032): which engine crate depends on which, the outside crates of
+      # the pure ones, no device crate below any crate but the backend's, and
+      # the float ban in the simulations.
+      - name: The layers
+        if: ${{ !cancelled() }}
+        run: cargo xtask check-layers
+      # The template's, the examples', the snippets' and the skills' imports
+      # through the preludes (ticket 3438, ADR-0161).
+      - name: The imports through the preludes
+        if: ${{ !cancelled() }}
+        run: cargo xtask check-imports
+      # A crate's copy of the workspace's lints equals it, apart from the
+      # entries the check allows (ticket 3261).
+      - name: Each crate's copy of the lints
+        if: ${{ !cancelled() }}
+        run: cargo xtask lint-copy
+      # No two packages build a binary or an example of one name: on
+      # Windows their links collide (ticket 2056).
+      - name: No two targets of one name
+        if: ${{ !cancelled() }}
+        run: cargo xtask check-targets
+      # The publish list, the exact pins and every name held on crates.io
+      # (ticket 3510, ADR-0152).
+      - name: The publish list
+        if: ${{ !cancelled() }}
+        run: |
+          cargo xtask check-publish
+          cargo xtask check-publish --index
+      # Last: it turns the workspace's `publish` on in this checkout.
+      # The engine crates packaged together, each resolved against the
+      # others' packages: a dependency with no version, or on a member
+      # that isn't published, fails here. Cargo reads the others' packages
+      # only for crates it may publish, so the workspace's `publish` is
+      # turned on in this checkout alone (hence --allow-dirty). No lockfile:
+      # a package's resolve doesn't carry the root's [patch] of alsa-sys,
+      # so shuyi-app's two `links = "alsa"` can't resolve there (ADR-0152,
+      # 2005 settles it). --no-verify: the packages build only once 2005
+      # moves templates/, targets/ and skills/ into them.
+      - name: Package the engine crates together
+        if: ${{ !cancelled() }}
+        run: |
+          sed -i 's/^publish = false$/publish = true/' Cargo.toml
+          mapfile -t crates < <(cargo xtask check-publish --order)
+          cargo package --no-verify --locked --allow-dirty --exclude-lockfile \
+            "${crates[@]/#/--package=}"
 
   # The examples built for the web, as Pages publishes them (pages.yml);
   # natively, `test` builds and plays them.
@@ -541,25 +623,27 @@ jobs:
   # Steps 02 to 10 are made from 01-new and a patch each (ticket 2858,
   # ADR-0168): the `tickets` job, which builds xtask already, checks they
   # are, so this job builds the folders as checked in.
+  # The steps run a few to a leg (ticket 3593, ADR-0188), in
+  # the root's target folder. Each step is a workspace of its own whose
+  # engine crates are path dependencies, so a leg builds the engine once
+  # for its steps, where a leg of one step built it ten times over. A leg
+  # is a line of the matrix, so the count is one edit; each step's checks
+  # run even after another step's failed, and the leg fails if any did.
   tutorial:
-    name: tutorial (${{ matrix.step }})
+    name: tutorial (${{ matrix.leg }})
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        step:
-          - 01-new
-          - 02-board
-          - 03-walk
-          - 04-push
-          - 05-undo
-          - 06-levels
-          - 07-save
-          - 08-polish
-          - 09-test
-          - 10-ship
+        include:
+          - leg: 1/2
+            steps: 01-new 02-board 03-walk 04-push 05-undo
+          - leg: 2/2
+            steps: 06-levels 07-save 08-polish 09-test 10-ship
+    env:
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -567,20 +651,37 @@ jobs:
       - run: rustup show
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          workspaces: site/tutorial/${{ matrix.step }}
+          key: tutorial-${{ strategy.job-index }}
       - name: Set up Linux
         run: bash scripts/setup-linux.sh
-      - name: Format
-        working-directory: site/tutorial/${{ matrix.step }}
-        run: cargo fmt --all --check
-      - name: Lint
-        working-directory: site/tutorial/${{ matrix.step }}
-        run: cargo clippy --workspace --all-targets --features box-pusher/tools --locked -- -D warnings
-      - name: Test
-        working-directory: site/tutorial/${{ matrix.step }}
-        run: cargo test --workspace --locked
-      - name: The step's files are as checked in
-        run: git diff --exit-code -- site/tutorial/${{ matrix.step }}
+      - name: Each step's fmt, Clippy, tests and files
+        shell: bash
+        env:
+          STEPS: ${{ matrix.steps }}
+        run: |
+          failed=()
+          for step in $STEPS; do
+            echo "::group::$step"
+            if (
+              set -e
+              cd "site/tutorial/$step"
+              cargo fmt --all --check
+              cargo clippy --workspace --all-targets --features box-pusher/tools --locked -- -D warnings
+              cargo test --workspace --locked
+              cd "$GITHUB_WORKSPACE"
+              git diff --exit-code -- "site/tutorial/$step"
+            ); then
+              echo "::endgroup::"
+            else
+              echo "::endgroup::"
+              echo "::error::tutorial step $step failed"
+              failed+=("$step")
+            fi
+          done
+          if [ "${#failed[@]}" -ne 0 ]; then
+            echo "::error::failed steps: ${failed[*]}"
+            exit 1
+          fi
 
   # The tutorial's pictures (ticket 2818): each edit a page tells the reader
   # to make still applies, builds and draws what its checked-in picture shows.
@@ -1207,26 +1308,6 @@ jobs:
       contents: read
     uses: ./.github/workflows/compile-times.yml
 
-  # What the compiler tells a game that misses an impl of an engine trait
-  # (ticket 2510): each fixture of crates/xtask/compile-messages/ is checked
-  # in a package of its own, and its `//~` texts must be in its errors.
-  compile-messages:
-    name: compile-messages
-    needs: changes
-    if: needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - run: rustup show
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-      # The macroquad backend's build scripts need the system libraries
-      # (libudev for its gamepads), as clippy's do.
-      - name: Set up Linux
-        run: bash scripts/setup-linux.sh
-      - run: cargo xtask compile-messages
-
   # The crates a Playdate game builds without `std` (ADR-0008 §5, ticket
   # 3005): built for a target that has no `std` at all, their tests run
   # without `std` on the host, and no `std::` path outside
@@ -1409,51 +1490,6 @@ jobs:
             examples/hello-grid/dist/bench/run-*/bench-report.*
           retention-days: 7
 
-  # The crates' layers as tools/layers.ron writes them (ticket 2015,
-  # ADR-0032): which engine crate depends on which, the outside crates of
-  # the pure ones, no device crate below any crate but the backend's, and
-  # the float ban in the simulations. It replaces the `platform-deps` job.
-  layers:
-    name: layers
-    needs: changes
-    if: needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - run: rustup show
-      - run: cargo xtask check-layers
-      # The template's, the examples', the snippets' and the skills' imports
-      # through the preludes (ticket 3438, ADR-0161).
-      - run: cargo xtask check-imports
-      # A crate's copy of the workspace's lints equals it, apart from the
-      # entries the check allows (ticket 3261).
-      - run: cargo xtask lint-copy
-      # No two packages build a binary or an example of one name: on
-      # Windows their links collide (ticket 2056).
-      - run: cargo xtask check-targets
-      # The publish list, the exact pins and every name held on crates.io
-      # (ticket 3510, ADR-0152).
-      - run: cargo xtask check-publish
-      - run: cargo xtask check-publish --index
-      # The engine crates packaged together, each resolved against the
-      # others' packages: a dependency with no version, or on a member
-      # that isn't published, fails here. Cargo reads the others' packages
-      # only for crates it may publish, so the workspace's `publish` is
-      # turned on in this checkout alone (hence --allow-dirty). No lockfile:
-      # a package's resolve doesn't carry the root's [patch] of alsa-sys,
-      # so shuyi-app's two `links = "alsa"` can't resolve there (ADR-0152,
-      # 2005 settles it). --no-verify: the packages build only once 2005
-      # moves templates/, targets/ and skills/ into them.
-      - name: Package the engine crates together
-        run: |
-          sed -i 's/^publish = false$/publish = true/' Cargo.toml
-          mapfile -t crates < <(cargo xtask check-publish --order)
-          cargo package --no-verify --locked --allow-dirty --exclude-lockfile \
-            "${crates[@]/#/--package=}"
-
   # The modules (ticket 2003, ADR-0009 §2 and §6): each against the
   # catalog (docs/modules.md, docs/modules.ron), then the `shuyi` crate
   # built as the default engine, with each module's feature alone, and
@@ -1596,52 +1632,6 @@ jobs:
           done < <(gh api "repos/$GH_REPO/issues/$PR/labels" --paginate --jq '.[].name | select(startswith("api: ") | not)')
           gh api -X PUT "repos/$GH_REPO/issues/$PR/labels" "${labels[@]}" -f "labels[]=api: $VERDICT" --jq '[.[].name] | join(", ")'
 
-  # Licenses, advisories, bans and sources (deny.toml).
-  deny:
-    name: deny
-    needs: changes
-    if: needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: EmbarkStudios/cargo-deny-action@17aeb3c839e42274e2b8adf721c8c65edfdc74dd # v2.1.3
-
-  # The workflows audited (ticket 2011, ADR-0037 §4): `.` collects every
-  # `.github/workflows` folder below it, the templates' included. Findings
-  # fail the job and show in its log; a finding wrong for this repository
-  # goes in .github/zizmor.yml with why.
-  zizmor:
-    name: zizmor
-    needs: changes
-    if: needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: zizmorcore/zizmor-action@45d7276c9ca790aabd705e31ca99c6185c3e76dd # v0.8.1
-        with:
-          inputs: .
-          min-severity: medium
-          advanced-security: false
-
-  # Dependencies no crate uses.
-  machete:
-    name: machete
-    needs: changes
-    if: needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: taiki-e/install-action@75a7c0f87bd666af3cdb75c5b9e9d03ab6044e6f # v2.90.6
-        with:
-          tool: cargo-machete
-      - run: cargo machete
-
   # Coverage without the platform backend, a Clippy report, and the
   # SonarCloud scan (ticket 2007, ADR-0017; copied from the game's job).
   # The scan is skipped where the secret is absent, as on a fork's PR.
@@ -1761,6 +1751,11 @@ jobs:
         run: cargo xtask check-pins
       - name: Check the pinned Rust
         run: cargo xtask check-toolchain
+      # Each job of this workflow has a row of tools/ci-jobs.ron, and a job
+      # under 90 seconds is a step of `lint` or `checks` or says why it
+      # stands alone (ticket 3593, ADR-0188).
+      - name: Check the CI jobs' ledger
+        run: cargo xtask ci-jobs --check
       - name: Check the book's dev container against the steps and the root's
         run: cargo xtask check-devcontainers
       # The book's project's steps 02 to 10 are what 01-new and their patches
@@ -1853,13 +1848,45 @@ jobs:
       - name: Check the editors' colors
         run: node site/tests/ron-paint.mjs "$RUNNER_TEMP/site"
 
+  # Fuzz, Mutants and CodeQL on a pull request (and CodeQL on a push), with
+  # this run's classifier (ticket 3593, ADR-0188): each ran a `changes` job
+  # of its own before. Their schedules run from their own files. They keep
+  # their own result jobs (`fuzz`'s legs, `mutants (diff)`,
+  # `codeql-result`), outside `ci-result`, as when they were workflows of
+  # their own.
+  fuzz:
+    name: fuzz
+    needs: changes
+    if: github.event_name == 'pull_request'
+    uses: ./.github/workflows/fuzz.yml
+    with:
+      assets: ${{ needs.changes.outputs.assets }}
+
+  mutants:
+    name: mutants
+    needs: changes
+    if: github.event_name == 'pull_request'
+    uses: ./.github/workflows/mutants.yml
+    with:
+      code: ${{ needs.changes.outputs.code }}
+
+  codeql:
+    name: codeql
+    needs: changes
+    permissions:
+      contents: read
+      security-events: write
+    uses: ./.github/workflows/codeql.yml
+    with:
+      code: ${{ needs.changes.outputs.code }}
+
   # Single required check for this workflow. Matrix jobs skipped by `if:`
   # report one check with an unexpanded name, never the per-leg names, so
   # branch protection requires this job instead (game ADR-0014).
   ci-result:
     name: ci-result
     if: always()
-    needs: [changes, fmt, clippy, test, docs, docs-rs, wasm, export, render, web-render, sound-parity, sound-give-up, templates, perspectives, tutorial, tutorial-tries, exercises, playtest, mcp-client, skills, eval, compile-times, compile-messages, no-std, determinism, bench, layers, modules, api, api-label, deny, zizmor, machete, coverage, tickets, site]
+    needs: [changes, lint, clippy, test, checks, wasm, export, render, web-render, sound-parity, sound-give-up, templates, perspectives, tutorial, tutorial-tries, exercises, playtest, mcp-client, skills, eval, compile-times, no-std, determinism, bench, modules, api, api-label, coverage, tickets, site]
     runs-on: ubuntu-latest
     # `actions: read` reads the attempt before a re-run (ticket 2064).
     permissions:

@@ -1,7 +1,15 @@
 name: Mutants
 
 on:
-  pull_request:
+  # A pull request's run is CI's (ticket 3593, ADR-0188): `ci.yml` calls
+  # this workflow with its own `changes` job's outputs, so a pull request
+  # classifies its files once. No input (the schedule, a dispatch) runs it.
+  workflow_call:
+    inputs:
+      code:
+        description: "`changes.yml`'s `code` output; 'false' skips the run"
+        type: string
+        default: ""
   schedule:
     - cron: "0 6 * * 1" # Monday 06:00 UTC
   workflow_dispatch:
@@ -43,16 +51,10 @@ env:
   MUTANTS_TOTAL_MEMORY: 12G
 
 jobs:
-  changes:
-    if: github.event_name == 'pull_request'
-    name: changes
-    uses: ./.github/workflows/changes.yml
-
   # Counts the mutants in the PR's diff and picks how many shards to run
   # them on. Nothing is built here: `--list` only reads the sources.
   plan:
-    needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: github.event_name == 'pull_request' && inputs.code != 'false'
     name: mutants (diff, plan)
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -123,7 +125,7 @@ jobs:
   # beside the shards instead of before each of them (game ticket 0127). It
   # runs every crate the mutants can be in, with the shards' profile.
   baseline:
-    needs: [changes, plan]
+    needs: plan
     if: needs.plan.outputs.mutants != '0'
     name: mutants (diff, baseline)
     runs-on: ubuntu-latest
@@ -143,7 +145,7 @@ jobs:
         run: cargo nextest run --workspace --exclude shuyi-app --profile mutants
 
   pr:
-    needs: [changes, plan]
+    needs: plan
     if: needs.plan.outputs.mutants != '0'
     name: mutants (diff, shard ${{ matrix.shard }})
     runs-on: ubuntu-latest
@@ -208,7 +210,7 @@ jobs:
   # builds only `shuyi-sound`. The shared baseline is without the features,
   # so this run tests its tree unmutated first.
   adapters:
-    needs: [changes, plan]
+    needs: plan
     if: needs.plan.outputs.adapters != '0'
     name: mutants (diff, sound adapters)
     runs-on: ubuntu-latest
@@ -253,7 +255,7 @@ jobs:
   mutants-result:
     name: mutants (diff)
     if: always() && github.event_name == 'pull_request'
-    needs: [changes, plan, baseline, pr, adapters]
+    needs: [plan, baseline, pr, adapters]
     runs-on: ubuntu-latest
     steps:
       - name: Fail if any needed job failed or was cancelled

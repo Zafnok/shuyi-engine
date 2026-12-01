@@ -61,16 +61,17 @@ What Shuyi has today:
     of that workflow and runs on every pull request. 2002 left requiring
     it to Nick (its completion notes: "Branch protection is Nick's
     setting: if he wants it, `ci-result` is the one check to require");
-  - `mutants (diff)`, the name of the `mutants-result` job in
-    `.github/workflows/mutants.yml`, which also reports on every pull
-    request. Its comment says branch protection requires it. ADR-0002
+  - `mutants / mutants (diff)`, the name of the `mutants-result` job in
+    `.github/workflows/mutants.yml`, which `ci.yml` calls on every pull
+    request (ticket 3593: the check was `mutants (diff)` before). Its
+    comment says branch protection requires it. ADR-0002
     §7 runs mutation testing on every pull request, and the `run-gates`
     skill calls it a gate. The game's ruleset requires both checks;
   - SonarCloud's scan is not a gate: its findings come back as `sonar`
     issues (ADR-0017).
 - **From 2011 (done):** `.github/dependabot.yml` (version updates for
   the crates and the pinned actions), `security.yml`'s weekly advisory
-  check, zizmor as a job under `ci-result`, `codeql.yml` with a
+  check, zizmor as a step of the `lint` job under `ci-result` (ticket 3593), `codeql.yml` with a
   `codeql-result` that stays optional, and `scorecard.yml`. ADR-0037
   rules out a publishing token in CI (2005 builds trusted publishing)
   and keeps Dependabot security updates off. 2011's Out puts Dependabot
@@ -152,7 +153,7 @@ so check them and go on.
    - turn on "Require a pull request before merging", with "Required
      approvals" at 0 (nobody else reviews; the gates are the review);
    - turn on "Require status checks to pass", pick "Add checks", and
-     add each of `ci-result` and `mutants (diff)`, picking the one from
+     add each of `ci-result` and `mutants / mutants (diff)`, picking the one from
      GitHub Actions. Leave "Require branches to be up to date before
      merging" off (*Scope*, *From 2026*);
    - under "Bypass list", remove every entry, your own account included.
@@ -237,9 +238,9 @@ Then tell the session "done". It checks the result, read-only, with
     `ok`; `off`, with what is wrong and the settings page that fixes it;
     or `can't read`, with `gh`'s message (most of these need the
     admin's sign-in). It exits 1 unless every check is `ok`.
-  - `REQUIRED_CHECKS`, a constant: `ci-result` and `mutants (diff)`.
+  - `REQUIRED_CHECKS`, a constant: `ci-result` and `mutants / mutants (diff)`.
     `NOT_REQUIRED`, a constant of check names that stay optional, each
-    with a comment saying why (today `codeql.yml`'s `codeql-result`,
+    with a comment saying why (today `codeql.yml`'s `codeql / codeql-result`,
     below). A unit test reads every
     `.github/workflows/*.yml` with `serde_norway` (already a dependency
     of xtask) and fails when a job whose key ends in `-result` has a
@@ -300,7 +301,7 @@ Then tell the session "done". It checks the result, read-only, with
   page (`site/content/community.md`).
 - **With 2011 (done):** `NOT_REQUIRED` holds `codeql.yml`'s
   `codeql-result`, with a comment naming ADR-0037 (CodeQL is not a
-  required check; the zizmor job is under `ci-result`).
+  required check; zizmor is a step of `lint`, under `ci-result`).
 - **From 2026 (done):** #83 and #84, each green on its own base,
   merged 23 seconds apart and broke `clippy` on `main`. Required checks
   alone don't stop that, and 2026 left the setting to this ticket. Nick
@@ -358,7 +359,7 @@ Then tell the session "done". It checks the result, read-only, with
    output and the date in `docs/continuity.md`, and save the answers as
    `after/` fixtures.
 8. Run the gates. This ticket's own pull request is the first that
-   needs `ci-result` and `mutants (diff)` under the new ruleset.
+   needs `ci-result` and `mutants / mutants (diff)` under the new ruleset.
 
 ## Acceptance criteria
 
@@ -375,7 +376,7 @@ Then tell the session "done". It checks the result, read-only, with
       7 `ok`; on the `after/` fixtures all seven give `ok`.
 - [ ] `cargo xtask repo-settings` exits 0 on the day the pull request
       opens. Its output and the date are in `docs/continuity.md`.
-- [ ] `REQUIRED_CHECKS` holds `ci-result` and `mutants (diff)` (and
+- [ ] `REQUIRED_CHECKS` holds `ci-result` and `mutants / mutants (diff)` (and
       `NOT_REQUIRED` 2011's `codeql-result`), and the
       workflow test passes:
       every `*-result` job's check is in `REQUIRED_CHECKS` or
