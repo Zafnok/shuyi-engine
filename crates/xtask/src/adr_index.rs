@@ -307,6 +307,17 @@ fn block(index: &str) -> Option<&str> {
     Some(&index[start..end])
 }
 
+/// The lines of `index`, counted from 1, from [`START`]'s to [`END`]'s, or
+/// `None` without both. `check-links` leaves their links to the bot: they
+/// are the files' own names, which a PR that renames an ADR can't change
+/// there (ticket 3592), and the bot's run checks the table on `main`.
+pub fn block_lines(index: &str) -> Option<std::ops::RangeInclusive<usize>> {
+    let start = index.find(START)?;
+    let end = start + index[start..].find(END)?;
+    let line = |at: usize| index[..at].matches('\n').count() + 1;
+    Some(line(start)..=line(end))
+}
+
 /// `index` with the block between the markers made `table`, the text
 /// around it kept byte for byte.
 pub fn replace_block(index: &str, table: &str) -> Result<String, String> {

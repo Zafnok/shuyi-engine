@@ -87,8 +87,12 @@
         ),
         (
             path: "shuyi::assets::keymap",
-            in: ["examples/hello-grid", "site/snippets"],
-            why: "the keymap file and its keys and chords, which a game's loading, its tools and the actions chapter read; a screen names actions (`ActionSet`, `UiAction`, in `shuyi::prelude`)",
+            in: [
+                "examples/hello-grid",
+                "site/snippets",
+                "templates/shuyi-default/door/crates/game/src/stages/door.rs",
+            ],
+            why: "the keymap file and its keys and chords, which a game's loading, its tools, an action set's fixed keys (the door's `Action`) and the actions chapter read; a screen names actions (`ActionSet`, `UiAction`, in `shuyi::prelude`)",
         ),
         (
             path: "shuyi::assets::onebit",
@@ -219,8 +223,9 @@
                 "examples/hello-grid",
                 "site/snippets",
                 "templates/shuyi-default/stages/top-down-grid/crates/game/src/stages/top_down_grid.rs",
+                "templates/shuyi-default/flow/crates/game/src/stages/flow.rs",
             ],
-            why: "the debug menu and the gizmos, a debug build's own, named by their module",
+            why: "the debug menu and the gizmos, a debug build's own, named by their module; the flow passes its stage's on",
         ),
         (
             path: "shuyi::ui::input",

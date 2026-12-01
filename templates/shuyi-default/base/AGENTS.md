@@ -34,8 +34,9 @@ the engine this game builds with, read:
 - **Graphics are a skin.** A screen builds plain data (a view) and a
   skin paints it. Tests of what happened read the view or the state;
   only tests of a look read cells and colors.
-- **Never hard-code a key.** Code reacts to actions (the six moves of
-  `UiAction`); the keys are the player's, in `files/keymap.ron`, and text
+- **Never hard-code a key.** Code reacts to actions (`stages::Action`:
+  the six moves of `UiAction`, and `Travel` in a game with a door between
+  two stages); the keys are the player's, in `files/keymap.ron`, and text
   names a key as `{Confirm}`, which shows the player's own key.
 - **Ask `ctx.platform`, never `cfg!`:** offer Quit only where
   `ctx.platform.can_quit()`. Screens read the facts; the rules crate never
@@ -123,7 +124,7 @@ checks a skill the game writes for itself.
 ## The short path
 
 The game is on the engine's short path: `crates/game/src/lib.rs` names
-its files, its data type (`BasicData<UiAction, stages::Own>`: the text,
+its files, its data type (`BasicData<stages::Action, stages::Own>`: the text,
 the keys, the palette and the font from `files/`, and its stages' own
 part), its first screen (the title) and every screen it can show in a
 `BasicGame`, which installs the engine's modules its `Cargo.toml` turns
@@ -148,8 +149,15 @@ window's icons (`crates/game/icon`), which `APP` carries.
 
 `crates/game/src/stages.rs` lists the game's stages, in order: `shuyi
 new` wrote it from the parts it was made with. The title's Confirm
-starts the first. Each stage is a module, `crates/game/src/stages/`,
-that gives:
+starts the first (`stages::start`). `stages::Own` holds each stage's own
+part as the field of its module's name. With more than one stage, the
+flow (`crates/game/src/stages/flow.rs`) holds the stage on screen and
+moves from each to the next and from the last back to the first: by a
+move a part declares (`stages/moves/`), or by a door, which the action
+`Travel` takes. What crosses between stages is the flow's (`Carry`); grow
+it there. The README's "Stages and moves" lists them, and
+`crates/game/tests/moves.rs` crosses each. Each stage is a module,
+`crates/game/src/stages/`, that gives:
 
 - `Own`, its part of the game's data, and `own`, which reads it from the
   files (a map, a table of rules), or `()` and `Ok(())`;

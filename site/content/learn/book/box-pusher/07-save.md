@@ -68,7 +68,12 @@ Take this piece by piece.
 `Progress` is what's kept. It derives `Serialize` and `Deserialize`, so serde can write it as text and read
 it back. `SaveFormat` gives it a name and a version number, which you raise whenever the type changes.
 
-`furthest` reads it. Its job is to never fail: if anything's wrong, the answer is level 0.
+`saved` reads it, and tells three answers apart. `Ok(Some(level))` is a save it could read.
+`Ok(None)` is no save it can use: none at all, one from another version, or a damaged one. And `Err` is
+a storage that couldn't be read at all, a file another program holds or a browser refusing once: then
+nobody knows what's kept.
+
+`furthest` is what the menu shows. Its job is to never fail: if anything's wrong, the answer is level 0.
 
 {% newcomer(to="rust", topic="`&dyn Storage`") %}
 `storage: &dyn Storage` means "a borrow of anything that implements the `Storage` trait". This
@@ -76,22 +81,29 @@ function doesn't care whether that's a file or the browser. It's the same `dyn` 
 {% end %}
 
 {% newcomer(to="rust", topic="let-else") %}
-`let Ok(Some(text)) = storage.read(KEY) else { return 0; };` is **let-else**: "this must match, or else do
-this". `read` returns a `Result` holding an `Option`: it could have failed, and if not, there might still
-be nothing saved. This handles both, in one line, and from here on `text` is the saved text.
+`let Some(text) = storage.read(KEY)? else { return Ok(None); };` is **let-else**: "this must match, or else
+do this". `read` returns a `Result` holding an `Option`: it could have failed, and if not, there might
+still be nothing saved. The `?` passes a failure up, and the `else` handles nothing saved, so from here on
+`text` is the saved text.
 {% end %}
 
-{% newcomer(to="rust", topic="a match guard and `map_or`") %}
-`header.is_current()` is checked in a match guard, like you saw in the last step, and `_ => 0` catches
-everything else: a version it doesn't know, or text it can't read. `map_or(0, ...)` says "use 0 if this
-failed, and otherwise get this from it".
+{% newcomer(to="rust", topic="a match guard, `ok` and `flatten`") %}
+`header.is_current()` is checked in a match guard, like you saw in the last step, and `_ => Ok(None)`
+catches everything else: a version it doesn't know, or text it can't read. `.ok()` turns a `Result` into
+an `Option`, dropping the error; `furthest` then has an `Option` inside an `Option`, which `.flatten()`
+makes one, and `.unwrap_or(0)` gives 0 for `None`.
 {% end %}
 
 A `SaveHeader` reads only the version of a save, even one whose other fields can't be read any
 more. So a game can tell "this is from another version" apart from "this is damaged".
 
-`reached` writes it, only if it's further than what's there. It returns a `Result`, as writing can fail,
-for instance on a full disk.
+`reached` writes it, only if it's further than what's there. It asks `saved`, not `furthest`, and that
+matters: had it asked `furthest`, a read that failed once would look like "level 0", and winning level 1
+would write level 1 over a save that held level 4. With `saved(storage)?`, a failed read returns its error
+and writes nothing. It returns a `Result`, as reading and writing can fail, for instance on a full disk.
+
+Keep the two apart in any game: a value you show can fall back to a default, but a value that decides a
+write must be one you actually read.
 
 {% newcomer(to="rust", topic="`map_err`") %}
 `map_err` turns one kind of error into another, so `ron`'s error can be returned as a `StorageError`.
@@ -151,11 +163,12 @@ the menu remembers. That save is in the browser's storage, and your code didn't 
 ## What you learned
 
 {% newcomer(to="rust", topic="the Rust in this step") %}
-In Rust: `let ... else`, `&dyn`, `map_err` and `map_or`, and that a trait must be named to use it.
+In Rust: `let ... else`, `&dyn`, `map_err`, `ok` and `flatten`, and that a trait must be named to use it.
 {% end %}
 
 {% newcomer(to="games", topic="the ideas of making games in this step") %}
-In making games: versions in saves, and treating a bad save as no save.
+In making games: versions in saves, treating a bad save as no save, and never writing over a save
+you couldn't read.
 {% end %}
 
 In Shuyi: `Storage`, `SaveFormat` and `SaveHeader`.
@@ -169,7 +182,7 @@ make it pleasant.
 The text under `progress` was written by a build whose `Progress` has another version.
 What does `furthest` answer?
 
-- [x] 0, the first level, as if nothing were saved. — The match guard `header.is_current()` doesn't hold, so `_ => 0` answers ([what is kept](#what-is-kept)).
+- [x] 0, the first level, as if nothing were saved. — The match guard `header.is_current()` doesn't hold, so `saved` answers `Ok(None)`, which `furthest` makes 0 ([what is kept](#what-is-kept)).
 - [ ] An error that says the save is from another version. — `furthest` never fails: it returns a plain number ([what is kept](#what-is-kept)).
 - [ ] The level it holds, read as well as it can be. — Reading a save of another shape is how a game reads it wrong. `SaveHeader` reads the version first ([what is kept](#what-is-kept)).
 {% end %}
@@ -181,6 +194,15 @@ In `uncovered`, `let _ = progress::reached(&mut ctx.storage, self.focus);` drops
 - [ ] `reached` can't fail, so there is nothing to handle. — Writing can fail, for instance on a full disk, which is why `reached` returns a `Result` ([what is kept](#what-is-kept)).
 - [x] If saving fails, the player loses only their progress, which is no reason to stop their game. — The comment says so, and the `let _ =` is a decision ([using it](#using-it)).
 - [ ] The Harness has no storage, and the `Result` would stop the tests. — The Harness has a storage of its own, in memory ([the test](#the-test)).
+{% end %}
+
+{% check() %}
+Level 4 is saved. The storage fails to read once, and the player then wins level 1. What does
+`reached` do?
+
+- [ ] Writes level 1, as `furthest` answered 0. — `reached` asks `saved`, not `furthest`, so a failed read isn't taken for "nothing saved" ([what is kept](#what-is-kept)).
+- [x] Returns the read's error and writes nothing, so level 4 stays saved. — `saved(storage)?` passes the error up before any write ([what is kept](#what-is-kept)).
+- [ ] Writes level 4 again, to be safe. — It couldn't read the 4, so it has nothing to write back ([what is kept](#what-is-kept)).
 {% end %}
 
 {% check() %}
