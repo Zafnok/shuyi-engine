@@ -50,7 +50,8 @@ None.
 ## Scope
 
 **In:**
-- `shuyi work context <item> --budget BYTES [--since DIGEST]`: the item
+- `shuyi work context <item> --budget BYTES [--since DIGEST]` (24,576
+  bytes by default, ADR-0187 §4), in this fixed section order: the item
   and its acceptance; standing rules; the decisions governing its paths
   (3516's `Governs:` for the engine, `decisions/` for a game); the
   footprint's files as outlines (items and line ranges, from the rustdoc

@@ -47,10 +47,11 @@ refusal (3705) does the same job.
 
 ## Nick input
 
-None, beyond Q10 of the study (one chat conducting several tickets, each
-worker still one ticket, one branch and one PR), recorded in
-`docs/decisions.md` before this starts. Nick's agent count is a hard cap;
-the conductor takes it as `Params::cap`.
+None. Nick answered on 2026-11-28 (`docs/decisions.md`, *the north
+star*): rule 1 holds per worker, so one chat conducts several tickets
+and each worker still works one ticket, one branch and one PR. Nick's
+agent count is a hard cap; the conductor takes it as `Params::cap`
+(ADR-0187 §2).
 
 ## Scope
 
@@ -67,18 +68,23 @@ the conductor takes it as `Params::cap`.
 - An example Claude Code workflow script under the skill, and hooks for
   `PreCompact` (`shuyi work journal --handoff`) and `SessionStart` on
   compaction (`shuyi work status --brief`) in this repository's
-  `.claude/settings.json`; Codex gets the ritual in `AGENTS.md`. A game's
-  copy is 3719's (the template has no `.claude/` today).
+  `.claude/settings.json`; Codex gets the same `SessionStart` hook on
+  `compact` (ADR-0187 §6's matrix), checked against its docs on the day.
+  These hooks only re-inject state and add no rule of their own: claims,
+  the charter refusal, done and landing are checked by git's hooks and
+  `shuyi work` whatever the harness (ADR-0187 §6). A game's copy is
+  3719's (the template has no `.claude/` today).
 - **Fresh workers instead of long ones.** A worker writes its ticket's
   `## Progress` (3573) after each step. A worker that reports a
   compaction, or passes a tool-call or byte budget in `harnesses.ron`, is
   stopped at its next step and a fresh worker continues from the progress
   note and its branch. The user never compacts a worker.
 - `AGENTS.md` hard rule 1 and the `work-ticket` skill say how a conducted
-  run keeps "one ticket = one branch = one PR", in the words of Nick's
-  answer to Q10.
-- The capability matrix of 2923 as data in the skill
-  (`harnesses.ron`).
+  run keeps "one ticket = one branch = one PR", in the words of
+  `docs/decisions.md`'s rule "Rule 1 holds per worker".
+- ADR-0187 §6's capability matrix as data in the skill
+  (`harnesses.ron`); a missing capability degrades to the CLI's check,
+  never to no check.
 - One run on the engine with a cap of 3 over at least six tickets,
   recorded in the completion notes: tickets landed, conflicts, renumbers,
   compactions and their refusals.

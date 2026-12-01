@@ -62,11 +62,14 @@ None.
   last failing checks, the last playtest, open questions, standing rule
   ids, the next action. Default budget 6,144 bytes; deterministic order,
   no clock in the body; every detail a `ref` (`journal:E123`,
-  `decision:D0042`) with a digest; `limits` says what was cut.
-- The MCP resource `shuyi://status`.
+  `decision:D-0042`) with a digest; `limits` says what was cut.
+- The MCP resource `shuyi://status`, and the same answer as a tool,
+  since a bare MCP client need not read resources (ADR-0187 §4, §6).
 - `shuyi work charter`: the standing rules verbatim and their digest.
-- `--ack DIGEST` on `claim`, `land`, `answer` and `decide`: missing or
-  stale is refused with a new problem code and its `explain` text ("read
+- `--ack DIGEST` on every call that changes state (ADR-0187 §4:
+  `claim`, `land`, `answer`, `decide`, `done`, `stack`, `level`; one
+  not built yet takes it in the ticket that adds it): missing or stale
+  is refused with a new problem code and its `explain` text ("read
   `shuyi work charter`").
 
 **Out (do not do):**
@@ -78,16 +81,17 @@ here, and 3434 keeps its own resources static.
 
 **Estimated size:** about 1,200 lines (code 500, tests 500, docs 200).
 
-**Split:** past 1,000 lines, split off the MCP resource into a new ticket.
+**Split:** past 1,000 lines, split off the MCP resource and tool into a
+new ticket.
 
 ## Implementation steps
 
 1. The status builder as a pure function in `shuyi-work` over the store's
    data, then the CLI.
 2. The charter and its digest (SHA-256 of the canonical text).
-3. The ack check on the four commands; the problem code with
-   `cargo xtask` codes listing.
-4. The resource; docs; schema in `crates/cli/schemas/`.
+3. The ack check on the state-changing commands that exist; the
+   problem code with `cargo xtask` codes listing.
+4. The resource and the tool; docs; schema in `crates/cli/schemas/`.
 
 ## Acceptance criteria
 

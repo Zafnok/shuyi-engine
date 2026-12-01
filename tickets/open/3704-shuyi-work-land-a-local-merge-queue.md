@@ -52,7 +52,8 @@ None.
 ## Scope
 
 **In:**
-- `shuyi work land <item>`: one lander at a time (a lock in the store);
+- `shuyi work land <item>`: one lander at a time (`land.lock` in the
+  store, ADR-0187 §1);
   rebase on `origin/main`; renumber an id or ADR number that `main` took
   without a reservation; **assign** the contract and pack versions: an
   item whose schemas break a client gets `main`'s `VERSION` plus one and
@@ -60,14 +61,19 @@ None.
   doesn't keeps `main`'s (the steps the `work-ticket` skill does by hand:
   the constant, the `versions.json` entry, an ADR file and its links);
   regenerate the indexes that have a generator (3514's marks, 3516's
-  index when they exist); re-bless golden sets marked `mechanical` in
-  `tools/resources.ron` with their regenerate command; run the item's
-  checks (the engine: `cargo xtask gates --fast` plus the touched
-  crates' tests; a game: `shuyi check` and its golden replays); then
-  push for the PR (the engine) or merge locally (a game without a
-  remote). A replay or scene golden that moves is never re-blessed: the
-  item fails, with the diff.
-- A `mechanical` flag and a `regenerate` command per golden resource.
+  index when they exist); re-bless `Ordinary` golden sets marked
+  `mechanical: true` (in `tools/resources.ron` for the engine) with
+  their `regenerate` command; re-run the check of each `Semantic` set
+  the item touches (ADR-0187 §3); run the item's checks (the engine:
+  `cargo xtask gates --fast` plus the touched crates' tests; a game:
+  `shuyi check` and its golden replays); then push for the PR (the
+  engine, whose profile counts a PR's push as approved, ADR-0187 §6),
+  push a game only with a floor answer recorded in the journal, or merge
+  locally (a game without a remote). A replay or scene
+  golden is `Semantic`: one that moves is never re-blessed, and the
+  item fails with the diff.
+- A `mechanical` flag and a `regenerate` command per `Ordinary` golden
+  resource.
 - Journal events for each step.
 
 **Out (do not do):**

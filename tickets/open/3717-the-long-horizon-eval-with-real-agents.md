@@ -8,7 +8,7 @@ model: opus-5.5 / gpt-6.1-sol
 effort: high
 status: todo
 blocked_by: ["3716", "3708", "2525", "3433"]
-nick_input: decision
+nick_input: none
 completed:
 ---
 
@@ -45,10 +45,16 @@ plain harness, and the same harness with Shuyi's conductor and skills.
 The difference between the arms is the only evidence that the studio
 helps.
 
+The arms run on Nick's subscription, not on 2525's API key and its
+budget (ADR-0187 §7). 2525 stays a blocker for its adapter and grader
+code. Where the runs execute is this ticket's to settle against each
+vendor's terms on the day.
+
 ## Nick input
 
-**Decision**, with `ask-nick`: what a round may spend (a 30-item run is
-many times 2525's), and how often it runs.
+None. Nick's answer of 2026-11-28 ("No token budget questions: the evals
+run on Nick's subscription", `docs/decisions.md`, *the north star*)
+settles the spend. How often a round runs is a technical choice.
 
 ## Scope
 
@@ -65,7 +71,8 @@ many times 2525's), and how often it runs.
 
 ## Implementation steps
 
-1. Ask Nick; record.
+1. Settle where the runs execute on Nick's subscription, against each
+   vendor's terms, and how often a round runs.
 2. The arms in 2525's adapter.
 3. The page's rows.
 4. One round; results in the PR.

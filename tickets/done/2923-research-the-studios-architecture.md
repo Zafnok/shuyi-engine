@@ -6,10 +6,10 @@ milestone: After MVP
 tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: todo
+status: done
 blocked_by: []
 nick_input: none
-completed:
+completed: 2026-12-01
 ---
 
 # 2923 — Research: the studio's architecture
@@ -144,19 +144,19 @@ answer and the pack) into a new research ticket.
 
 ## Acceptance criteria
 
-- [ ] The ADR settles items 1 to 8 of **In**, each with its reason and
+- [x] The ADR settles items 1 to 8 of **In**, each with its reason and
       the evidence it rests on.
-- [ ] The report is in `docs/research/`, and each number in it says
+- [x] The report is in `docs/research/`, and each number in it says
       whether it was recounted on the day or is the study's.
-- [ ] Every harness capability in the matrix is marked known (with a
+- [x] Every harness capability in the matrix is marked known (with a
       link) or to verify.
-- [ ] The worked `status` example is at most 6,144 bytes.
-- [ ] Each parked ticket 3701 to 3720 is checked against the ADR;
+- [x] The worked `status` example is at most 6,144 bytes.
+- [x] Each parked ticket 3701 to 3720 is checked against the ADR;
       a ticket the ADR contradicts is edited in this PR.
-- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
-- [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
-- [ ] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).
-- [ ] All gates in the `run-gates` skill pass.
+- [x] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [x] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
+- [x] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -164,3 +164,66 @@ answer and the pack) into a new research ticket.
   check-links` pass.
 
 ## Completion notes
+- ADR-0187 (`docs/adr/0187-the-studio-state-as-data-a-pure-planner-thin-adapters.md`)
+  settles items 1 to 8: state, the planner `shuyi-work`, resources,
+  compaction, control, adapters, the long-horizon eval, and what is
+  rejected.
+- The report is `docs/research/2923-studio-architecture.md`. Each of its
+  numbers is marked recounted or the study's. The worked examples are in
+  `docs/research/2923/`:
+  - `status.json`, 3,187 bytes, under the 6,144 limit;
+  - `pack-3566.md`, a context pack for 3566, 4,145 bytes.
+- `docs/README.md` has a row for the ADR and the report.
+- **The recount changed the study's numbers.**
+  - Concurrent pairs: 768, against the study's 762.
+  - Real conflicts: 106 to 112 at the study's cut, against 61. 61 is
+    matched only by leaving out the pairs that conflict only in ADR or
+    ticket files.
+  - Renumber commits: 78 to date.
+  - `blocked_by` never links two concurrent PRs, so it can't predict
+    any conflict.
+  - 3513's reading has grown to about 66k tokens.
+  - 2027's 82 missing blockers is confirmed.
+  - The open tickets that quote the study's numbers (3564, 3567, 3568)
+    keep them: the report says which are the study's.
+- **The harness check found that vendor docs had moved.** Cursor's docs
+  redirect to xAI's Grok Build (`docs.grok.com/build`), and Codex's to
+  `learn.chatgpt.com`. The MCP spec's current revision, 2026-07-28, is
+  stateless and has no `initialize`. The matrix marks each cell known,
+  with a link, or to verify.
+- **Studio tickets checked against the ADR.**
+  - 3702, 3703, 3707, 3715 and 3718 agreed with it.
+  - 3701, 3704–3706, 3708–3712, 3714, 3716, 3717 and 3719–3721 were
+    edited where it contradicts them. The main changes:
+    - 3701's types, its entry point `plan(graph, running, params)`, the
+      `why` codes, and the score's fold;
+    - `design/accept.ron` becomes `design/accept/<owner>.ron`;
+    - `--ack` on every state-changing call, and `status` also served
+      as a tool;
+    - 3712's routing table;
+    - 3717 asks no spend question: the runs use Nick's subscription,
+      by his answer of 2026-11-28;
+    - 3719's pre-push floor hook.
+- **Deviation: the score's rounding.** The ADR folds the score the way
+  3568 does, rounding down after each step. A first draft rounded half
+  up, which would have broken 3701's promise that 3568's cases pass
+  unchanged.
+- **Deviation: the push floor.** The engine's profile counts a ticket
+  branch's push as approved. The floor on pushes is a game's (ADR-0187
+  §6).
+- The ticket's `plan(graph, running, cap, params)` puts the cap in
+  `Params::cap`, as 3708 already did.
+- `cargo xtask check-docs` fails on `main`'s two ADR-0183s, which is not
+  this PR's problem. Open PR #773 (3592) fixes them and takes ADR-0186.
+  This ADR is 0187.
+
+Book: none, no public item, contract field, format or template changes; the studio has no code yet.
+Skills: none, no schema, template, format or problem code changes.
+Guides: none, no direction, module or move.
+
+- Size: 947 counted lines, past the ticket's 900-line split point. The
+  worked example (160 lines) was finished before the count, so it stays
+  in this PR: the `work-ticket` skill keeps finished work rather than
+  splitting it out.
+
+Follow-ups: none

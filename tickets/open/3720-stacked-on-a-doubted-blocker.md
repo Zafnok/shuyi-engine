@@ -42,7 +42,8 @@ those, and 82 missing blockers). A report alone still makes the blocked
 item wait. Where the user's level lets the agent decide technical
 questions, the item can start on top of its blocker's branch instead:
 if the blocker was right, nothing is lost; if it changes, the item is
-rebased. The edge is never deleted silently.
+rebased. The edge stays hard and is marked doubted (`Item::doubted`);
+the planner never deletes it (ADR-0187 §2).
 
 ## Nick input
 
@@ -52,8 +53,10 @@ None.
 
 **In:**
 - `shuyi work stack <item> --on <blocker>`: a branch from the blocker's
-  live branch, a `stacked` journal event, the edge kept and marked
-  `doubted` with 3570's evidence.
+  live branch, a `stacked` journal event, the edge kept hard and marked
+  `doubted` with 3570's evidence. Both marks are live state, in the
+  journal, never in the item's file (ADR-0187 §1); `stack` changes
+  state, so it takes `--ack <digest>` (ADR-0187 §4).
 - The watcher (3703) rebases a stacked item when its base moves; a
   conflicting rebase pauses the item with a journal event.
 - `land` (3704) refuses a stacked item before its base lands.

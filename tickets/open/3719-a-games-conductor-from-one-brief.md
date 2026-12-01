@@ -56,7 +56,9 @@ None. Nick's answers of 2026-11-28 (above, and `docs/decisions.md`,
 **In:**
 - In the `shuyi-conduct` pack skill, a **plan from the brief** step:
   `design/brief.ron` → milestones → work items (`work/W-NNNN.md`) with
-  `touches`, `blocked_by` and `accept.ron` lines, checked by `shuyi check`
+  `touches` and `blocked_by`, and acceptance lines in
+  `design/accept/<owner>.ron`, one file per item or pillar (ADR-0187
+  §1), checked by `shuyi check`
   and `shuyi_work::check` before any worker starts. At engineer level the
   plan is shown and approved; at designer, each milestone's plan in
   player words; at one-shot, none.
@@ -74,8 +76,10 @@ None. Nick's answers of 2026-11-28 (above, and `docs/decisions.md`,
   how much would change.
 - The template's `.claude/settings.json` (new) with the `PreCompact` and
   `SessionStart` hooks of 3708, and the game's copy of 3703's
-  pre-commit claim hook in the template's `scripts/`; `AGENTS.md` of the
-  template gets the session ritual for Codex.
+  pre-commit claim hook in the template's `scripts/`, beside a pre-push
+  hook that refuses a push `shuyi work land` did not make (ADR-0187 §6,
+  the floor); `AGENTS.md` of the template gets the session ritual for
+  Codex.
 
 **Out (do not do):**
 - A pane of Shuyi's own: 3718.
@@ -98,8 +102,8 @@ cap into a new ticket.
 ## Acceptance criteria
 
 - [ ] From a fixed brief, the plan step writes items that pass
-      `shuyi check` with no cycle, each with at least one `accept.ron`
-      line.
+      `shuyi check` with no cycle, each with at least one acceptance
+      line in its `design/accept/<owner>.ron`.
 - [ ] At one-shot, a scripted run on a template game asks no question
       but the floor, and ends with an assumptions list ranked largest
       first.
@@ -110,6 +114,8 @@ cap into a new ticket.
 - [ ] Two planned items that both add images never run in one wave.
 - [ ] `shuyi new` makes a game with `.claude/settings.json` holding the
       two hooks, and `template-lines --check` passes.
+- [ ] In a template game, the pre-push hook refuses a push that
+      `shuyi work land` did not make.
 - [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
 - [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
 - [ ] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).
