@@ -10,8 +10,12 @@
 //! that it read `main` and this checkout only.
 //!
 //! `check-docs` runs [`duplicate_adrs`]: two files of `docs/adr/` with one
-//! number, or the index listing a number twice, fail. CI runs it on the
-//! merge ref, so the second PR to take a number fails before it merges.
+//! number fail. CI runs it on the merge ref of each push, so the second PR
+//! to take a number fails when its CI runs after the first one merged.
+//! The index's rows are not read: a bot writes them on `main` from the
+//! files (ticket 3565), and a PR may not edit them, so a row listed twice
+//! on `main` is fixed by the PR that renumbers the file, after its merge
+//! (ticket 3592).
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -210,8 +214,12 @@ fn pr_paths(json: &str) -> Result<Vec<String>, String> {
         .collect())
 }
 
-/// An error for each ADR number two files of `docs/adr/` share, and for
-/// each the index lists twice.
+/// An error for each ADR number two files of `docs/adr/` share. The
+/// index's table is not read: on a PR it is held to the base's
+/// (`adr_index::guard`), so a row listed twice there could fail every PR,
+/// the one that renumbers the file included, until the bot runs after
+/// that PR's merge (ticket 3592). The bot writes one row a file, and its
+/// run checks the table on `main`.
 pub fn duplicate_adrs(root: &Path) -> Vec<String> {
     let Ok(entries) = fs::read_dir(root.join(ADR_DIR)) else {
         return Vec::new();
@@ -221,20 +229,18 @@ pub fn duplicate_adrs(root: &Path) -> Vec<String> {
         .map(|entry| entry.file_name().to_string_lossy().into_owned())
         .collect();
     names.sort();
-    let index = fs::read_to_string(root.join(ADR_INDEX)).unwrap_or_default();
-    check_adr_numbers(&names, &index)
+    check_adr_numbers(&names)
 }
 
-/// [`duplicate_adrs`] over the file names of `docs/adr/` and its index's
-/// text.
-fn check_adr_numbers(names: &[String], index: &str) -> Vec<String> {
+/// [`duplicate_adrs`] over the file names of `docs/adr/`.
+fn check_adr_numbers(names: &[String]) -> Vec<String> {
     let mut files: BTreeMap<u32, Vec<&str>> = BTreeMap::new();
     for name in names {
         if let Some(number) = leading_number(name) {
             files.entry(number).or_default().push(name);
         }
     }
-    let mut errors: Vec<String> = files
+    files
         .iter()
         .filter(|(_, names)| names.len() > 1)
         .map(|(number, names)| {
@@ -244,28 +250,7 @@ fn check_adr_numbers(names: &[String], index: &str) -> Vec<String> {
                 names.join(" and ")
             )
         })
-        .collect();
-    let mut rows: BTreeMap<u32, usize> = BTreeMap::new();
-    for number in index.lines().filter_map(index_row) {
-        *rows.entry(number).or_default() += 1;
-    }
-    errors.extend(
-        rows.iter()
-            .filter(|(_, count)| **count > 1)
-            .map(|(number, count)| {
-                format!("{ADR_INDEX}: ADR-{number:04} has {count} rows; keep one")
-            }),
-    );
-    errors
-}
-
-/// The number of an index row, `| [NNNN](NNNN-<slug>.md) | …`.
-fn index_row(line: &str) -> Option<u32> {
-    let rest = line.trim_start().strip_prefix("| [")?;
-    let digits = rest.get(..4)?;
-    (rest.get(4..)?.starts_with("](") && digits.bytes().all(|b| b.is_ascii_digit()))
-        .then(|| digits.parse().ok())
-        .flatten()
+        .collect()
 }
 
 #[cfg(test)]
@@ -372,7 +357,7 @@ mod tests {
     fn two_adrs_with_one_number_are_named() {
         let names = paths(&["0089-x.md", "0090-a.md", "0090-b.md", "README.md"]);
         assert_eq!(
-            check_adr_numbers(&names, ""),
+            check_adr_numbers(&names),
             vec![
                 "docs/adr: ADR-0090 is taken by 0090-a.md and 0090-b.md; renumber the newer one \
                  (`cargo xtask next-id adr`) and its links"
@@ -381,17 +366,27 @@ mod tests {
         );
     }
 
+    /// The PR that renumbers a file passes while the table it may not edit
+    /// still lists the number twice (ticket 3592).
     #[test]
-    fn an_index_listing_a_number_twice_fails() {
-        let index = "| ADR | Title | Status |\n|---|---|---|\n\
-                     | [0089](0089-x.md) | X | Accepted |\n\
-                     | [0090](0090-a.md) | A | Accepted |\n\
-                     | [0090](0090-b.md) | B | Accepted |\n\
-                     Text naming [0090](0090-a.md) again.\n";
-        assert_eq!(
-            check_adr_numbers(&[], index),
-            vec!["docs/adr/README.md: ADR-0090 has 2 rows; keep one".to_string()]
-        );
+    fn the_renumbering_pr_passes_under_the_bots_stale_table() {
+        let root = std::env::temp_dir().join(format!("xtask-ids-stale-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(root.join(ADR_DIR)).unwrap();
+        for name in ["0089-x.md", "0090-a.md", "0091-b.md"] {
+            fs::write(root.join(ADR_DIR).join(name), "# X\n").unwrap();
+        }
+        fs::write(
+            root.join(ADR_INDEX),
+            "| ADR | Title | Status |\n|---|---|---|\n\
+             | [0089](0089-x.md) | X | Accepted |\n\
+             | [0090](0090-a.md) | A | Accepted |\n\
+             | [0090](0090-b.md) | B | Accepted |\n",
+        )
+        .unwrap();
+        let errors = duplicate_adrs(&root);
+        let _ = fs::remove_dir_all(&root);
+        assert!(errors.is_empty(), "{errors:?}");
     }
 
     #[test]

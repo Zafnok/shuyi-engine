@@ -1,5 +1,5 @@
 //! The Rust and Markdown `shuyi new` writes from a game's stages (ADR-0042
-//! §2, ADR-0183): the flow's list of stages, `crates/game/src/stages.rs`
+//! §2, ADR-0186): the flow's list of stages, `crates/game/src/stages.rs`
 //! ([`stages_rs`]); the moves between them ([`crossings`]); the test that
 //! crosses each ([`moves_rs`]); and the README's section that lists them.
 //! The text is laid out as rustfmt lays it out, so each game's

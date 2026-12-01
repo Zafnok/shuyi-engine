@@ -10,6 +10,8 @@ use alloc::collections::BTreeMap;
 use core::fmt;
 
 pub mod bundle;
+mod key_files;
+pub use key_files::{FileOps, KeyFiles, RenameFallback};
 #[cfg(any(test, feature = "toy"))]
 mod faulty;
 #[cfg(any(test, feature = "toy"))]
