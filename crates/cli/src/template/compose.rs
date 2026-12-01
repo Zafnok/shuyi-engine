@@ -844,6 +844,33 @@ fn moves_of(
             door = true;
         }
     }
+    // A stage's id may hold `-to-`, so two declared moves can take one
+    // module (`a-to-b` to `c`, and `a` to `b-to-c`): the game would declare
+    // it twice.
+    let declared: Vec<&Crossing> = moves.iter().filter(|m| m.by.is_some()).collect();
+    for (i, crossing) in declared.iter().enumerate() {
+        if let Some(other) = declared[..i]
+            .iter()
+            .find(|o| o.module() == crossing.module())
+        {
+            return Err(ComposeError::Stage {
+                parts: [&other.by, &crossing.by]
+                    .into_iter()
+                    .flatten()
+                    .cloned()
+                    .collect(),
+                message: format!(
+                    "the moves from `{}` to `{}` and from `{}` to `{}` both take the module `{}`: \
+                     rename a stage",
+                    other.from,
+                    other.to,
+                    crossing.from,
+                    crossing.to,
+                    crossing.module()
+                ),
+            });
+        }
+    }
     Ok(moves)
 }
 

@@ -1267,6 +1267,58 @@ fn the_generated_rust_is_as_rustfmt_lays_it_out() {
 }
 
 #[test]
+fn two_declared_moves_that_take_one_module_fail_naming_both() {
+    // Stages `a-to-b`, `c`, `a` and `b-to-c`: the moves `a-to-b` to `c` and
+    // `a` to `b-to-c` are both `a_to_b_to_c`.
+    let manifest = r#"Template(
+    id: "t", name: "T", version: "1.0.0", engine: ">=0.1, <0.2",
+    license: "MIT OR Apache-2.0", format_version: 1,
+    questions: [Question(id: "s", text: "S?", pick: Many, answers: [
+        Answer(id: "w", text: "w"), Answer(id: "x", text: "x"),
+        Answer(id: "y", text: "y"), Answer(id: "z", text: "z"),
+    ])],
+    parts: [
+        Part(id: "base", when: Always, files: "base", flow: Some("flow"), door: Some("door")),
+        Part(id: "p1", when: Picked("s", "w"), files: "p1", stage: Some("a-to-b"),
+            moves: [Move(from: "a-to-b", to: "c", files: "m1")]),
+        Part(id: "p2", when: Picked("s", "x"), files: "p2", stage: Some("c")),
+        Part(id: "p3", when: Picked("s", "y"), files: "p3", stage: Some("a"),
+            moves: [Move(from: "a", to: "b-to-c", files: "m2")]),
+        Part(id: "p4", when: Picked("s", "z"), files: "p4", stage: Some("b-to-c")),
+    ],
+)"#;
+    let mut all = files(&[
+        (MANIFEST, manifest),
+        ("base/README.md", "# {{name}}\n"),
+        ("flow/crates/game/src/stages/flow.rs", "//! F.\n"),
+        ("door/crates/game/src/stages/door.rs", "//! D.\n"),
+        ("p1/crates/game/src/stages/a_to_b.rs", "//! S.\n"),
+        ("p2/crates/game/src/stages/c.rs", "//! S.\n"),
+        ("p3/crates/game/src/stages/a.rs", "//! S.\n"),
+        ("p4/crates/game/src/stages/b_to_c.rs", "//! S.\n"),
+    ]);
+    for folder in ["m1", "m2"] {
+        all.extend(files(&[
+            (
+                &format!("{folder}/crates/game/src/stages/moves/a_to_b_to_c.rs"),
+                "//! M.\n",
+            ),
+            (
+                &format!("{folder}/crates/game/tests/moves/a-to-b-to-c.rs"),
+                "//! M.\n",
+            ),
+        ]));
+    }
+    let template = Template::read("fixtures/t", all, &engine()).unwrap();
+    let error = composed(&template, &answers(&[("s", &["w", "x", "y", "z"])])).unwrap_err();
+    assert_eq!(
+        error.to_string(),
+        "the stages of `p1` and `p3`: the moves from `a-to-b` to `c` and from `a` to `b-to-c` \
+         both take the module `a_to_b_to_c`: rename a stage"
+    );
+}
+
+#[test]
 fn two_parts_declaring_the_same_move_fail_naming_both() {
     let both = answers(&[("look", &["a", "b"])]);
     let error = composed(&two_stages(true, true), &both).unwrap_err();
