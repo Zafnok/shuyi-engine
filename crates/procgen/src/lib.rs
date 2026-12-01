@@ -3,7 +3,7 @@
 //!
 //! [`noise`] is value and gradient noise with octaves, in integers only:
 //! the same seed and settings give the same values on every target, wasm32
-//! included, in every version (ADR-0182). A game reads its [`Noise`]
+//! included, in every version (ADR-0183). A game reads its [`Noise`]
 //! settings from a text file, samples a rectangle of them as a
 //! [`Grid`](shuyi_core::grid::Grid), and turns the samples into its own
 //! terrain with [`Grid::map`](shuyi_core::grid::Grid::map):

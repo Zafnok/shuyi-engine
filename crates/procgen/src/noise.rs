@@ -5,7 +5,7 @@
 //! tiles one lattice cell spans. Every value is a function of the seed,
 //! the settings and the position alone: no state, no float and no
 //! `usize`, so a 32-bit target gives the same bits as a 64-bit one, and a
-//! seed gives the same map in every version (ADR-0182). New behaviour
+//! seed gives the same map in every version (ADR-0183). New behaviour
 //! comes as a new [`NoiseKind`], never in place of an old one.
 //!
 //! - [`lattice`]: the hash of one lattice point, through the engine's one

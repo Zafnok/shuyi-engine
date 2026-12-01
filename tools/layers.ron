@@ -185,7 +185,7 @@
             floats: false,
         ),
         "shuyi-procgen": (
-            // Maps made from a seed (ADR-0182), a module: noise in integers,
+            // Maps made from a seed (ADR-0183), a module: noise in integers,
             // pure, over the core's `Pos`, `Grid` and `mix_at`.
             engine: ["shuyi-core"],
             outside: Only([

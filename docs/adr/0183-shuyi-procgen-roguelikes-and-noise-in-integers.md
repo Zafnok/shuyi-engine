@@ -1,4 +1,4 @@
-# ADR-0182: Roguelikes are served by shuyi-procgen, a module whose noise is in integers and whose seeds are frozen
+# ADR-0183: Roguelikes are served by shuyi-procgen, a module whose noise is in integers and whose seeds are frozen
 
 - **Status:** Accepted
 - **Date:** 2026-11-30

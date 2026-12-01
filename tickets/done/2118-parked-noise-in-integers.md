@@ -323,7 +323,7 @@ adding it later breaks nothing. Add that ticket to 2735's `blocked_by`
 - [x] `crates/procgen/src/lib.rs` denies `clippy::float_arithmetic`
       outside tests, and `grep -rnE "f32|f64" crates/procgen/src` finds
       nothing.
-- [x] The ADR (ADR-0182) is in `docs/adr/` and listed in `docs/adr/README.md`.
+- [x] The ADR (ADR-0183) is in `docs/adr/`; the adr-index bot lists it in `docs/adr/README.md` on `main` (ticket 3565).
 - [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
@@ -381,9 +381,9 @@ Done on 2026-11-30.
   to building. `contract::VERSION` stays (a new variant of a
   `#[non_exhaustive]` enum, ADR-0150), with the schemas' new line in
   `versions.json`.
-- **ADR-0182**: roguelikes as the `roguelike` answer, why a module and
+- **ADR-0183**: roguelikes as the `roguelike` answer, why a module and
   why integers and not `Fx`, and what a seed promises. It extends
-  ADR-0009 §4 and ADR-0143, whose status lines and index rows say so.
+  ADR-0009 §4 and ADR-0143, whose status lines say so; the adr-index bot writes its row on `main`.
 - **The skill** `skills/shuyi-procgen/SKILL.md`, `waits_for: "2735"`,
   listed in `skills/README.md`; the site's *How do I* and API pages, and
   the docs map's module README row, name the crate.
@@ -402,7 +402,7 @@ Deviations:
 - **`shuyi new` doesn't count a building answer** as one to pick
   between (`skipped` in `crates/cli/src/contract/new/wizard.rs` keeps
   `Ready | Planned`), so *Kind of game* is still not asked of a new game
-  until 2735 makes roguelikes ready, as before. ADR-0182 §1 says so.
+  until 2735 makes roguelikes ready, as before. ADR-0183 §1 says so.
 - **`tools/sound-parity/footprint.ron`** quotes the `no-std` and
   `determinism` jobs' test lines and the run-gates skill's: its `find`
   and `with` follow the new `-p shuyi-procgen`.
@@ -421,7 +421,7 @@ Deviations:
   `shuyi-procgen`; and `.cargo/mutants.toml` leaves out `|` to `^` in
   `lattice`, which gives the same index since `x`'s and `y`'s bits never
   overlap.
-- **Size:** 1,177 counted lines (`cargo xtask pr-size`), past the 1,000
+- **Size:** 1,206 counted lines (`cargo xtask pr-size`), past the 1,000
   planned. The ticket's split, `NoiseKind::Gradient` to its own ticket,
   was finished and tested by then, so it stays (work-ticket §3); 2735
   needs no new blocker.

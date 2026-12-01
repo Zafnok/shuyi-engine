@@ -5,7 +5,7 @@ farming or survival game's terrain. Its `noise` module is value and
 gradient noise with octaves, in integers only, so the same seed and
 settings give the same samples on every target, the web's wasm32
 included, and in every later version of the engine
-([ADR-0182](../../docs/adr/0182-shuyi-procgen-roguelikes-and-noise-in-integers.md)).
+([ADR-0183](../../docs/adr/0183-shuyi-procgen-roguelikes-and-noise-in-integers.md)).
 Players who share a seed share a map. A game reads its `Noise` settings
 from a text file, samples a rectangle of tiles as a `Grid<i32>`, and
 turns the samples into its own terrain with `Grid::map`. It is built for
