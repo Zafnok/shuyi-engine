@@ -66,7 +66,10 @@ pieces into the other 10 (`make: Rotated(image, size, pieces: [...])`,
 the pieces of mixes 8, 12, 9, 14 and 15 in that order), or cuts a
 bought Tiled tileset's 15 by its tagged corners (`make: Tiled(tsx,
 terrain, outside, pick)`, older `terrain=` tags or a Wang set of
-corners). `cargo shuyi corners <recipe>` writes the PNG
+corners), a 3 × 3 patch and its 2 × 2 inside corners beside it (`make:
+Patch(image, origin, size, inside)`), or a quarter kit joined the RPG
+Maker way (`make: Quarters(image, origin, size, layout: RpgMaker)`, or
+`Cells(outer, across, down, inside, middle)`). `cargo shuyi corners <recipe>` writes the PNG
 sheet (8 × 2 pictures, mix `m` at column `m % 8`, row `m / 8`); the
 `terrain-tiles` file's corner layer names it as its own `image:
 "tiles/water-corners.png"`, its cells counted in the sheet, rather than

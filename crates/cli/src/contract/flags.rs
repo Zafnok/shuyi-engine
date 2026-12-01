@@ -14,7 +14,7 @@
 //! each flag it names, to check that the parser takes it.
 
 use super::{
-    Op, add, attach, autobalance, bake, changes, check, crash, docs, doctor, explain, export,
+    Op, add, attach, autobalance, bake, changes, check, clip, crash, docs, doctor, explain, export,
     import, lint, modules, new, playtest, replay, run, sfx,
 };
 
@@ -111,6 +111,24 @@ pub(crate) const RENAMED: &[(Op, &str, &str)] = &[
     (Op::Scene, "--wait", "script"),
     (Op::Scene, "--drop", "script"),
     (Op::Scene, "--any-stamp", "session"),
+    // A clip's steps, and `compare`'s clip.
+    (Op::Clip, "--keys", "script"),
+    (Op::Clip, "--pad", "script"),
+    (Op::Clip, "--act", "script"),
+    (Op::Clip, "--wait", "script"),
+    (Op::Clip, "--drop", "script"),
+    (Op::Compare, "--keys", "clip"),
+    (Op::Compare, "--pad", "clip"),
+    (Op::Compare, "--act", "clip"),
+    (Op::Compare, "--wait", "clip"),
+    (Op::Compare, "--drop", "clip"),
+    (Op::Compare, "--frames", "clip"),
+    (Op::Compare, "--from", "clip"),
+    (Op::Compare, "--to", "clip"),
+    (Op::Compare, "--stride", "clip"),
+    (Op::Compare, "--scale", "clip"),
+    (Op::Compare, "--max-frames", "clip"),
+    (Op::Compare, "--max-bytes", "clip"),
     (Op::Playtest, "--entrant", "entrants"),
     (Op::Autobalance, "--entrant", "entrants"),
     (Op::Attach, "--for", "follow_for"),
@@ -157,6 +175,7 @@ pub(crate) fn usage(op: Op) -> String {
         Op::Add => add::usage(command),
         Op::Run | Op::Scene => run::usage(command, op, &[]),
         Op::Replay => replay::usage(command),
+        Op::Clip | Op::Compare => clip::usage(command, op, &[]),
         Op::Crash => crash::usage(command),
         Op::Playtest => playtest::usage(command, &[]),
         Op::Autobalance => autobalance::usage(command, &[]),

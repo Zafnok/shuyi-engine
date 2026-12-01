@@ -1,6 +1,6 @@
 # ADR-0161: Domain preludes beside the short path's, and an import check on the code a game learns from
 
-- **Status:** Accepted
+- **Status:** Accepted; amends ADR-0036 §6
 - **Date:** 2026-11-27
 - **Related tickets:** 3438 (this), 3413 (doc aliases and the plain-text
   API), 3442 (one spelling of identifiers), 3520 (the genre kits behind

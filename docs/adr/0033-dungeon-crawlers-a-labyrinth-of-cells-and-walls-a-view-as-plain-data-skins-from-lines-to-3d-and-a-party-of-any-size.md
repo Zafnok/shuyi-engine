@@ -1,6 +1,6 @@
 # ADR-0033: Dungeon crawlers: a labyrinth of cells and walls, a view as plain data, skins from lines to 3D, and a party of any size
 
-- **Status:** Accepted
+- **Status:** Accepted; its tickets are parked until after the game launches
 - **Date:** 2026-10-22
 - **Related tickets:** 2741–2755, all parked until after Visions of
   Shuyi launches; 2003 (modules and the catalog), 2109 (tweens), 2114

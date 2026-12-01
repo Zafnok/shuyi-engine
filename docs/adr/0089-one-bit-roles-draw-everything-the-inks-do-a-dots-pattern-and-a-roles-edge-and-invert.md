@@ -1,6 +1,6 @@
 # ADR-0089: One-bit roles draw everything the inks do: a `Dots` pattern, and a role's `edge` and `invert`
 
-- **Status:** Accepted
+- **Status:** Accepted; amends ADR-0026
 - **Date:** 2026-11-06
 - **Related tickets:** 2388 (this), 2389 (removing the inks)
 

@@ -1,6 +1,6 @@
 # ADR-0133: A game's release publishes nowhere by default, keeps its debug files in a draft of their own, and hands a public game's packages between jobs sealed
 
-- **Status:** Accepted
+- **Status:** Accepted; amends ADR-0114 §2 and §3, and ADR-0111 §5
 - **Date:** 2026-11-18
 - **Related tickets:** 3406, 3050, 3407, 2520, 3321, 3322, 3323, 3410
 - **Amends:** ADR-0114 §2 and §3 (where a tag's release publishes, and

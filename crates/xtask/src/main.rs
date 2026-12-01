@@ -3,6 +3,7 @@
 //! - `cargo xtask ticket-lint [--pr-branch <branch>] [--pr-title <title>] [--base <rev>] [--game-repo <path>]`
 //! - `cargo xtask check-links`
 //! - `cargo xtask check-docs`
+//! - `cargo xtask adr-index (--write | --check | --untouched <base-ref>)`
 //! - `cargo xtask check-paths`
 //! - `cargo xtask check-install`
 //! - `cargo xtask cli-notices --target <triple> --out <dir>`
@@ -52,6 +53,7 @@
 //! - `cargo xtask sound-parity port-ready <platform> --matrix <file>`
 //! - `cargo xtask sound-parity give-up [--apply]`
 
+mod adr_index;
 mod api;
 mod api_text;
 mod book;
@@ -120,7 +122,14 @@ usage:
       every docs/ path a Rust comment under crates/ or examples/ names.
   cargo xtask check-docs
       Check that the docs map (docs/README.md) links every Markdown file, and
-      that no two ADRs, or two rows of docs/adr/README.md, share a number.
+      that no two ADRs, or two rows of docs/adr/README.md, share a number,
+      and that a branch other than main leaves the ADR index's table as its
+      base has it (`adr-index --untouched`; ticket 3565).
+  cargo xtask adr-index (--write | --check | --untouched <base-ref>)
+      Write the table of docs/adr/README.md from the ADR files' headings and
+      Status lines (--write, the adr-index bot on main), fail when it differs
+      from them (--check), or fail when it differs from <base-ref>'s (a PR
+      edited it). ADR-0182.
   cargo xtask check-install
       Check that the book's quick start, llms.txt's header, the README and
       the shuyi-new-game skill give the same install lines, which the
@@ -453,8 +462,11 @@ fn main() -> ExitCode {
         Some("check-docs") if args.len() == 1 => {
             let mut errors = docs::run(&root);
             errors.extend(ids::duplicate_adrs(&root));
-            report("check-docs", &errors, &[])
+            let (guard_errors, warnings) = adr_index::guard(&root);
+            errors.extend(guard_errors);
+            report("check-docs", &errors, &warnings)
         }
+        Some("adr-index") => adr_index_command(&root, &args[1..]),
         Some("check-paths") if args.len() == 1 => report("check-paths", &paths::run(&root), &[]),
         Some("check-install") if args.len() == 1 => {
             report("check-install", &install_lines::run(&root), &[])
@@ -537,6 +549,15 @@ fn main() -> ExitCode {
             ExitCode::FAILURE
         }
     }
+}
+
+/// `adr-index (--write | --check | --untouched <base-ref>)` (ticket 3565).
+fn adr_index_command(root: &Path, args: &[String]) -> ExitCode {
+    let Some(mode) = adr_index::Mode::parse(args) else {
+        eprintln!("{USAGE}");
+        return ExitCode::FAILURE;
+    };
+    report("adr-index", &adr_index::run(root, &mode), &[])
 }
 
 /// `check-publish [--order | --index]` (ticket 3510).

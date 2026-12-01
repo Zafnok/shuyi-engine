@@ -1,6 +1,6 @@
 # ADR-0167: The trim after `--fast` gates, once a day in the background
 
-- **Status:** Accepted
+- **Status:** Accepted; amends ADR-0121 §4 and ADR-0166 §4
 - **Date:** 2026-11-28
 - **Related tickets:** 3545 (this), 2076 (the trim), 3544 (fast gates
   locally)

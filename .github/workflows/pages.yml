@@ -55,14 +55,23 @@ jobs:
       - name: Write the feature cards' statuses
         run: cargo xtask site-data --site site
       # The base URL is what GitHub serves the site at, so a custom domain
-      # (2807) changes it without a change here.
+      # (2807) changes it without a change here. The API answers `http://`
+      # for a custom domain (it did for shuyi.dev), and a page served over
+      # HTTPS doesn't load a stylesheet or a script from `http://`, so the
+      # site is always linked over HTTPS, and a base URL that isn't
+      # HTTPS fails the build (ticket 3589).
       - name: Read the site's address
         id: address
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           url="$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .html_url)"
+          case "$url" in http://*) url="https://${url#http://}" ;; esac
           case "$url" in */) ;; *) url="$url/" ;; esac
+          case "$url" in
+            https://*) ;;
+            *) echo "::error::the site's address is not HTTPS: $url"; exit 1 ;;
+          esac
           echo "base_url=$url" >> "$GITHUB_OUTPUT"
           echo "The site's address: $url"
       # Learn's problem codes, from crates/cli/errors/ (ticket 2802).

@@ -1,6 +1,6 @@
 # ADR-0171: A game reads the change feed itself: `changes`, the first op on the network, through `curl`, from the game's pin
 
-- **Status:** Accepted
+- **Status:** Accepted; extends ADR-0169 and ADR-0022
 - **Date:** 2026-11-28
 - **Related tickets:** 3456; 3722 (a new game's weekly workflow); 3455 (the feed), 2523 (the `shuyi-upgrade`
   skill runs `changes` first)

@@ -3,7 +3,7 @@ name: shuyi-test
 description: Test a Shuyi Engine game at every layer, with unit and property tests of its rules, its screens played through the engine's headless Harness, the tool contract in tests, text snapshots of a look, and pictures of frames to review. Use when adding or changing rules, a screen or a stage, when a change needs a test that proves it, or when you want to see a frame without a window. Not for running the checks before a commit (shuyi-gates), for a bug only a record reproduces (shuyi-debug-replay), or for measuring how hard a stage is (shuyi-balance-bots).
 license: MIT OR Apache-2.0
 metadata:
-  version: "1.5"
+  version: "1.6"
 ---
 
 # Test a game
@@ -119,6 +119,21 @@ colours or the frame's text.
    ```bash
    cargo shuyi frame-png walk.png --keys "Enter Right" --every 0.05 --count 8
    ```
+
+   A moving picture is a clip: `clip` plays the game as `run` does and
+   writes the frames from `--from` to `--to`, every `--stride` frames, as
+   a GIF (`clip.gif`). The same replay gives the same bytes, its answer's
+   `digest`. To show a feel choice, `compare` plays one replay twice, a
+   field of one of the game's RON files set to `--a`, then `--b`, and
+   writes the two clips side by side, with the scene's numbers that
+   differ at the end:
+
+   ```bash
+   cargo shuyi clip jump.gif --keys "Enter Space" --frames 60 --stride 2
+   cargo shuyi compare --file tuning.ron --field first_period --a 8 --b 6 --keys "Enter" --frames 120
+   ```
+
+   Show the GIF to whoever decides; don't read pictures in a test.
 
 7. **Play it live, headless.** The engine's MCP server keeps one game
    running between calls: `start` (with the game's options), `step` (a
