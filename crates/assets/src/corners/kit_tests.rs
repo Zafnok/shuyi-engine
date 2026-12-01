@@ -1,5 +1,5 @@
-//! The sheets cut from bought kits: a Tiled tileset (`.tsx`), against a
-//! sheet built by hand from its tags.
+//! The sheets cut from bought kits: a Tiled tileset (`.tsx`), a patch and
+//! a quarter kit, each against a sheet built by hand from its layout.
 
 use super::recipe::{self, Make};
 use super::tsx::{self, Kind};
@@ -61,7 +61,7 @@ fn every_recipe_in_the_module_docs_is_read() {
         .skip(1)
         .map(|block| block.split("```").next().unwrap())
         .collect();
-    assert_eq!(blocks.len(), 3);
+    assert_eq!(blocks.len(), 5);
     for block in blocks {
         assert!(recipe::parse("doc.corners.ron", block).is_ok(), "{block}");
     }
@@ -469,6 +469,290 @@ fn crop(image: &Image, size: (u32, u32)) -> Image {
     out
 }
 
+// Patch.
+
+/// The kit's quarter `q` (top-left, top-right, bottom-left, bottom-right)
+/// that `(x, y)` of a tile is in.
+fn quarter(x: u32, y: u32) -> usize {
+    usize::from(x >= N / 2) + 2 * usize::from(y >= N / 2)
+}
+
+/// A patch of 5 × 3 tiles at (8, 4) of a 48 × 20 picture: the tile at
+/// (column, row) holds `[column, row, 10 x + y, 255]` in the quarters of
+/// its mix that are in (as a drawn kit does), and is clear in the rest.
+fn patch_png() -> Image {
+    let mut mixes = [0u8; 15];
+    for (m, (column, row)) in [
+        (1, (0, 0)),
+        (3, (1, 0)),
+        (2, (2, 0)),
+        (5, (0, 1)),
+        (15, (1, 1)),
+        (10, (2, 1)),
+        (4, (0, 2)),
+        (12, (1, 2)),
+        (8, (2, 2)),
+        (14, (3, 0)),
+        (13, (4, 0)),
+        (11, (3, 1)),
+        (7, (4, 1)),
+    ] {
+        mixes[row * 5 + column] = m;
+    }
+    let mut image = Image::filled(48, 20, [0; 4]);
+    for (cell, m) in (0u32..).zip(mixes) {
+        let (column, row) = (cell % 5, cell / 5);
+        for y in 0..N {
+            for x in 0..N {
+                let bit = [8, 4, 2, 1][quarter(x, y)];
+                if m & bit != 0 {
+                    let pixel = [byte(column), byte(row), byte(10 * x + y), 255];
+                    put(&mut image, (8 + column * N + x, 4 + row * N + y), pixel);
+                }
+            }
+        }
+    }
+    image
+}
+
+fn patch_picture(path: &str) -> Result<Image, String> {
+    match path {
+        "tiles/cliffs.png" => Ok(patch_png()),
+        _ => Err("no such file".to_owned()),
+    }
+}
+
+const PATCH: &str = r#"(
+    make: Patch(image: "tiles/cliffs.png", origin: (8, 4), size: (4, 4)),
+    out: "tiles/cliff-corners.png",
+)
+"#;
+
+#[test]
+fn a_patch_cuts_each_mix_from_its_tile_and_two_across_from_two() {
+    // Each mix's in quarter `q` is from the tile at `cell(m, q)`.
+    let cell = |m: u8, q: usize| -> (u8, u8) {
+        // Two across: `#...`'s tile in the top-left, `...#`'s in the
+        // bottom-right; `.#..`'s and `..#.`'s.
+        let one = match (m, q) {
+            (9, 0) => 8,
+            (9, _) => 1,
+            (6, 1) => 4,
+            (6, _) => 2,
+            (m, _) => m,
+        };
+        match one {
+            1 => (0, 0),
+            3 => (1, 0),
+            2 => (2, 0),
+            5 => (0, 1),
+            15 => (1, 1),
+            10 => (2, 1),
+            4 => (0, 2),
+            12 => (1, 2),
+            8 => (2, 2),
+            14 => (3, 0),
+            13 => (4, 0),
+            11 => (3, 1),
+            7 => (4, 1),
+            _ => panic!("mix {one}"),
+        }
+    };
+    let want = by_hand((N, N), |m, x, y| {
+        let q = quarter(x, y);
+        if m & [8, 4, 2, 1][q] == 0 {
+            return [0; 4];
+        }
+        let (column, row) = cell(m, q);
+        [column, row, byte(10 * x + y), 255]
+    });
+    assert_eq!(made(PATCH, no_text, patch_picture), Ok(want.clone()));
+    // Its inside corners given where they are: the same.
+    let inside = PATCH.replace(
+        "size: (4, 4)",
+        "size: (4, 4), inside: Some([(20, 4), (24, 4), (20, 8), (24, 8)])",
+    );
+    assert_eq!(made(&inside, no_text, patch_picture), Ok(want));
+}
+
+#[test]
+fn a_patch_outside_its_picture_names_its_line() {
+    // The first tile past the picture's right edge, in the table's order.
+    let e = made(&PATCH.replace("(8, 4)", "(40, 4)"), no_text, patch_picture).unwrap_err();
+    let want = "w.corners.ron:2: the patch's tile (2, 0), 4×4 pixels at (48, 4), lies \
+                outside tiles/cliffs.png, 48×20 pixels";
+    assert_eq!(e, want);
+    let inside = PATCH.replace(
+        "size: (4, 4)",
+        "size: (4, 4),\n        inside: Some([(20, 4), (24, 4), (20, 8), (46, 8)])",
+    );
+    let e = made(&inside, no_text, patch_picture).unwrap_err();
+    let want = "w.corners.ron:3: inside corner .###, 4×4 pixels at (46, 8), lies outside \
+                tiles/cliffs.png, 48×20 pixels";
+    assert_eq!(e, want);
+    let e = made(&PATCH.replace("(4, 4)", "(0, 4)"), no_text, patch_picture).unwrap_err();
+    assert_eq!(
+        e,
+        "w.corners.ron: the tile is empty: (0, 4) pixels across and down"
+    );
+    let e = made(&inside.replace("(46, 8)]", "]"), no_text, patch_picture).unwrap_err();
+    assert!(e.contains("`inside` lists 4 places, not 3"), "{e}");
+}
+
+#[test]
+fn one_drawn_over_another_is_blended_by_its_alpha() {
+    let pixel = |p: [u8; 4]| Image::filled(1, 1, p);
+    let blend = |under, top| recipe_over(&pixel(under), &pixel(top));
+    assert_eq!(blend([1, 2, 3, 255], [0; 4]), [1, 2, 3, 255]);
+    assert_eq!(blend([1, 2, 3, 255], [9, 9, 9, 255]), [9, 9, 9, 255]);
+    assert_eq!(blend([0; 4], [9, 9, 9, 100]), [9, 9, 9, 100]);
+    // Half over opaque: half of each; half over half: three quarters.
+    assert_eq!(
+        blend([0, 0, 200, 255], [200, 0, 0, 128]),
+        [100, 0, 100, 255]
+    );
+    assert_eq!(blend([0, 0, 200, 128], [200, 0, 0, 128]), [134, 0, 66, 192]);
+}
+
+/// [`recipe`]'s blend of one pixel, read from a patch's two across.
+fn recipe_over(under: &Image, top: &Image) -> [u8; 4] {
+    // A patch of 1-pixel tiles, `#...`'s `under` and `...#`'s `top`:
+    // mix 9 is one over the other.
+    let mut kit = Image::filled(5, 3, [0; 4]);
+    put(&mut kit, (2, 2), under.pixel(0, 0).unwrap());
+    put(&mut kit, (0, 0), top.pixel(0, 0).unwrap());
+    let text = "(make: Patch(image: \"k.png\", origin: (0, 0), size: (1, 1)), out: \"o.png\")";
+    let sheet = made(text, no_text, |_| Ok(kit.clone())).unwrap();
+    let at = sheet_rect((0, 0), (1, 1), 9);
+    sheet.pixel(at.x, at.y).unwrap()
+}
+
+// Quarters.
+
+/// An RPG Maker autotile of 2 × 3 tiles of 4 pixels at (4, 0) of a 12 ×
+/// 12 picture: its quarter at (column, row), counted in quarters, holds
+/// `[16 column + row, x, y, 255]` at its pixel `(x, y)`.
+fn autotile_png() -> Image {
+    let mut image = Image::filled(12, 12, [7, 7, 7, 255]);
+    for y in 0..12 {
+        for x in 0..8 {
+            let (column, row) = (x / 2, y / 2);
+            let pixel = [byte(16 * column + row), byte(x % 2), byte(y % 2), 255];
+            put(&mut image, (4 + x, y), pixel);
+        }
+    }
+    image
+}
+
+fn autotile_picture(path: &str) -> Result<Image, String> {
+    match path {
+        "tiles/water.png" => Ok(autotile_png()),
+        _ => Err("no such file".to_owned()),
+    }
+}
+
+const QUARTERS: &str = r#"(
+    make: Quarters(image: "tiles/water.png", origin: (4, 0), size: (4, 4), layout: RpgMaker),
+    out: "tiles/water-corners.png",
+)
+"#;
+
+/// RPG Maker's quarter, in quarters of its block, for a tile's quarter
+/// `q` whose neighbours toward it are in or not: across, up or down, and
+/// diagonal.
+fn rpg_maker(q: u32, across: bool, down: bool, diagonal: bool) -> (u32, u32) {
+    let (qx, qy) = (q % 2, q / 2);
+    match (across, down, diagonal) {
+        (false, false, _) => (3 * qx, 2 + 3 * qy),
+        (true, false, _) => (2 - qx, 2 + 3 * qy),
+        (false, true, _) => (3 * qx, 4 - qy),
+        (true, true, false) => (2 + qx, qy),
+        (true, true, true) => (2 - qx, 4 - qy),
+    }
+}
+
+/// The sheet an RPG Maker autotile makes, by hand: picture quarter `p`
+/// (in its tile `p`) is that tile's quarter `p ^ 3`.
+fn autotile_sheet() -> Image {
+    by_hand((N, N), |m, x, y| {
+        let p = quarter(x, y);
+        let is_in = |place: usize| m & [8, 4, 2, 1][place] != 0;
+        if !is_in(p) {
+            return [0; 4];
+        }
+        let q = u32::try_from(p ^ 3).unwrap();
+        let (column, row) = rpg_maker(q, is_in(p ^ 1), is_in(p ^ 2), is_in(p ^ 3));
+        [byte(16 * column + row), byte(x % 2), byte(y % 2), 255]
+    })
+}
+
+#[test]
+fn an_rpg_maker_autotile_joins_each_mix_from_its_quarters() {
+    let sheet = made(QUARTERS, no_text, autotile_picture).unwrap();
+    assert_eq!(sheet, autotile_sheet());
+    // RPG Maker's own table: all round, the middle's (2, 4), (1, 4), (2,
+    // 3), (1, 3); one alone, the outside corners (0, 2), (3, 2), (0, 5),
+    // (3, 5). Mix 15 holds the tiles' quarters nearest its point, so a
+    // tile's top-left quarter is its bottom-right.
+    let at = |m: u8, x: u32, y: u32| {
+        let rect = sheet_rect((0, 0), (N, N), m);
+        sheet.pixel(rect.x + x, rect.y + y).unwrap()[0]
+    };
+    assert_eq!(
+        [at(15, 0, 0), at(15, 2, 0), at(15, 0, 2), at(15, 2, 2)],
+        [16 + 3, 32 + 3, 16 + 4, 32 + 4]
+    );
+    assert_eq!(at(8, 0, 0), 48 + 5);
+    assert_eq!(at(1, 2, 2), 2);
+    // Three in: the out tile's quarter is clear, the inside corner's is
+    // the top-right tile's.
+    assert_eq!(at(14, 2, 2), 0);
+    assert_eq!(at(7, 0, 0), 0);
+    assert_eq!(at(7, 2, 2), 32);
+}
+
+#[test]
+fn a_kits_cells_give_the_same_as_its_layout() {
+    let cells = "Cells(\n            outer: [(0, 1), (1, 1), (0, 2), (1, 2)],\n            \
+                 across: [(1, 1), (0, 1), (1, 2), (0, 2)],\n            \
+                 down: [(0, 2), (1, 2), (0, 1), (1, 1)],\n            \
+                 inside: [(1, 0), (1, 0), (1, 0), (1, 0)],\n            \
+                 middle: [(1, 2), (0, 2), (1, 1), (0, 1)],\n        )";
+    let text = QUARTERS.replace("RpgMaker", cells);
+    assert_eq!(made(&text, no_text, autotile_picture), Ok(autotile_sheet()));
+    let e = made(
+        &text.replace("(1, 0), (1, 0)],", "(1, 0)],"),
+        no_text,
+        autotile_picture,
+    );
+    assert!(e.unwrap_err().contains("this lists 4 places, not 3"));
+}
+
+#[test]
+fn a_quarter_kit_outside_its_picture_or_odd_says_so() {
+    let e = made(
+        &QUARTERS.replace("(4, 0)", "(6, 0)"),
+        no_text,
+        autotile_picture,
+    )
+    .unwrap_err();
+    assert!(
+        e.starts_with("w.corners.ron:2: the kit's tile (1, ")
+            && e.ends_with("lies outside tiles/water.png, 12×12 pixels"),
+        "{e}"
+    );
+    let e = made(
+        &QUARTERS.replace("(4, 4)", "(4, 3)"),
+        no_text,
+        autotile_picture,
+    )
+    .unwrap_err();
+    assert_eq!(
+        e,
+        "w.corners.ron:2: a quarter kit's tile is 4×3 pixels: its sides are even, to halve"
+    );
+}
+
 // Any size.
 
 /// A `.tsx` of 16 `w × h` tiles, tile `m` mix `m`'s, with no `columns`.
@@ -503,6 +787,44 @@ proptest! {
             let at = sheet_rect((0, 0), (w, h), m);
             for (x, y) in (0..h).flat_map(|y| (0..w).map(move |x| (x, y))) {
                 prop_assert_eq!(sheet.pixel(at.x + x, at.y + y), Some(colour), "mix {}", m);
+            }
+        }
+    }
+}
+
+proptest! {
+    /// A patch's and a quarter kit's sheets are their tiles' size, and a
+    /// flat kit gives flat pictures, a quarter kit's out quarters clear.
+    #[test]
+    fn a_patch_or_quarter_sheet_is_its_tiles_size_and_flat_from_a_flat_kit(
+        half_w in 1..=16u32,
+        half_h in 1..=16u32,
+        odd in any::<bool>(),
+        colour in any::<[u8; 3]>(),
+    ) {
+        let colour = [colour[0], colour[1], colour[2], 255];
+        let (w, h) = (2 * half_w, 2 * half_h);
+        // A patch's side may be odd; a quarter kit's halves.
+        let kits = [
+            ("Patch(", (w - u32::from(odd), h)),
+            ("Quarters(layout: RpgMaker, ", (w, h)),
+        ];
+        for (make, (w, h)) in kits {
+            let image = Image::filled(5 * w, 3 * h, colour);
+            let text = format!(
+                "(make: {make}image: \"k.png\", origin: (0, 0), size: ({w}, {h})), out: \"o.png\")"
+            );
+            let sheet = made(&text, no_text, |_| Ok(image.clone())).unwrap();
+            prop_assert_eq!((sheet.width, sheet.height), (8 * w, 2 * h));
+            let quarters = make.starts_with("Quarters");
+            for m in 1..16u8 {
+                let at = sheet_rect((0, 0), (w, h), m);
+                for (x, y) in (0..h).flat_map(|y| (0..w).map(move |x| (x, y))) {
+                    let q = usize::from(x >= half_w) + 2 * usize::from(y >= half_h);
+                    let out = quarters && m & [8, 4, 2, 1][q] == 0;
+                    let want = if out { [0; 4] } else { colour };
+                    prop_assert_eq!(sheet.pixel(at.x + x, at.y + y), Some(want), "mix {} of {}", m, make);
+                }
             }
         }
     }

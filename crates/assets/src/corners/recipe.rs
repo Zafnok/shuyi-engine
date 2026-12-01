@@ -34,8 +34,9 @@
 //! # From a bought kit
 //!
 //! A kit already drawn as tiles gives its 15 pictures as they are, cut by
-//! its layout: a Tiled tileset ([`Make::Tiled`]). It makes the same sheet
-//! as the others, so a tileset's layer doesn't know which drew it.
+//! one of three layouts ([`Make::Tiled`], [`Make::Patch`],
+//! [`Make::Quarters`]). Each makes the same sheet as the others, so a
+//! tileset's layer doesn't know which drew it.
 //!
 //! A Tiled tileset whose terrains, or a Wang set of corners, tag each
 //! tile's corners: the tiles of the terrain `terrain`, its other corners
@@ -46,6 +47,29 @@
 //! (
 //!     make: Tiled(tsx: "tiles/farm.tsx", terrain: "soil", outside: Some("grass")),
 //!     out: "tiles/soil-corners.png",
+//! )
+//! ```
+//!
+//! A patch of 3 × 3 tiles from `origin`, a blob of the terrain, and its
+//! four inside corners as a hole of 2 × 2 tiles beside it, its top two rows
+//! of tiles 3 and 4 ([`Make::Patch`]'s table); `inside` gives their four
+//! top-lefts when they are elsewhere:
+//!
+//! ```ron
+//! (
+//!     make: Patch(image: "tiles/cliffs.png", origin: (0, 48), size: (16, 16)),
+//!     out: "tiles/cliff-corners.png",
+//! )
+//! ```
+//!
+//! A kit of quarter tiles, each picture joined from four, the RPG Maker
+//! way: a block of 2 × 3 tiles from `origin` (`layout: RpgMaker`), or the
+//! cells a kit names (`layout: Cells(…)`, [`Layout`]):
+//!
+//! ```ron
+//! (
+//!     make: Quarters(image: "tiles/water.png", origin: (0, 0), size: (32, 32), layout: RpgMaker),
+//!     out: "tiles/water-corners.png",
 //! )
 //! ```
 
@@ -88,6 +112,10 @@ struct Source {
     tsx: usize,
     /// The line of its `terrain`.
     terrain: usize,
+    /// The line of a kit's `origin`.
+    origin: usize,
+    /// The line of a patch's `inside`.
+    inside: usize,
 }
 
 /// How a sheet is made. It grows (`#[non_exhaustive]`, ADR-0039): a
@@ -136,7 +164,137 @@ pub enum Make {
         #[serde(default)]
         pick: u32,
     },
+    /// From a patch of 3 × 3 tiles: a blob of the terrain, its outside
+    /// corners, edges and middle, and its four inside corners. A tile of
+    /// the patch at (column, row) is the mix whose corners it holds:
+    ///
+    /// ```text
+    /// ...#  ..##  ..#.      inside:  ###.  ##.#
+    /// .#.#  ####  #.#.               #.##  .###
+    /// .#..  ##..  #...
+    /// ```
+    ///
+    /// (top-left, top-right, bottom-left, bottom-right; `#` is in). Two
+    /// across, `#..#` and `.##.`, are two outside corners, `...#` over
+    /// `#...` and `..#.` over `.#..`.
+    Patch {
+        /// The picture, from the recipe's folder.
+        image: String,
+        /// The patch's top-left in it.
+        origin: (u32, u32),
+        /// A tile's size, across and down.
+        size: (u32, u32),
+        /// The top-lefts of the inside corners `###.`, `##.#`, `#.##` and
+        /// `.###`, in that order. Left out, a hole of 2 × 2 tiles beside
+        /// the patch: its tiles 3 and 4 of rows 0 and 1, as drawn above.
+        #[serde(default, deserialize_with = "four_or_none")]
+        inside: Option<[(u32, u32); 4]>,
+    },
+    /// From a kit of quarter tiles, each picture joined from four quarter
+    /// cells. A picture's quarter is the nearest quarter of one of the four
+    /// tiles round its point; that tile in, the quarter is a cell's same
+    /// quarter, chosen by the two tiles beside it toward the point and the
+    /// one across: neither in, an outside corner; only the one across, an
+    /// edge along the top or bottom; only the one up or down, an edge down
+    /// a side; both but not the diagonal, an inside corner; all three, the
+    /// middle. The tile out, the quarter is clear.
+    Quarters {
+        /// The picture, from the recipe's folder.
+        image: String,
+        /// The kit's top-left in it.
+        origin: (u32, u32),
+        /// A tile's size, across and down: even, to halve.
+        size: (u32, u32),
+        /// Which cells each kind of quarter is from.
+        layout: Layout,
+    },
 }
+
+/// Where a [`Make::Quarters`] kit's quarters are. It grows
+/// (`#[non_exhaustive]`, ADR-0039).
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[non_exhaustive]
+pub enum Layout {
+    /// RPG Maker's autotile of 2 × 3 tiles: its top-right tile the four
+    /// inside corners, and the 2 × 2 tiles below a blob of the terrain (its
+    /// outside corners, edges and, in the middle, the middle's quarters).
+    /// Its top-left tile, the terrain alone, isn't read.
+    RpgMaker,
+    /// The cells a kit names, each a `(column, row)` tile from the
+    /// kit's top-left, by quarter: top-left, top-right, bottom-left,
+    /// bottom-right. A quarter is that quarter of its cell.
+    Cells {
+        /// The outside corners.
+        #[serde(deserialize_with = "four")]
+        outer: [(u32, u32); 4],
+        /// The edges along the top (the top quarters) and along the
+        /// bottom.
+        #[serde(deserialize_with = "four")]
+        across: [(u32, u32); 4],
+        /// The edges down the left (the left quarters) and down the right.
+        #[serde(deserialize_with = "four")]
+        down: [(u32, u32); 4],
+        /// The inside corners.
+        #[serde(deserialize_with = "four")]
+        inside: [(u32, u32); 4],
+        /// The middle.
+        #[serde(deserialize_with = "four")]
+        middle: [(u32, u32); 4],
+    },
+}
+
+/// A kit's cells: by kind (outside corner, edge across, edge down, inside
+/// corner, middle), then by quarter.
+type Cells = [[(u32, u32); 4]; 5];
+
+impl Layout {
+    /// Its cells, by kind and quarter.
+    const fn cells(&self) -> Cells {
+        match *self {
+            // RPG Maker's quarter of tile quarter `q` (`qx = q & 1`, `qy =
+            // q >> 1`), in quarters of the 4 × 6 block: an outside corner
+            // `(3qx, 2 + 3qy)`, an edge across `(2 − qx, 2 + 3qy)`, an edge
+            // down `(3qx, 4 − qy)`, an inside corner `(2 + qx, qy)` and the
+            // middle `(2 − qx, 4 − qy)`; each is quarter `q` of its tile.
+            Self::RpgMaker => [
+                [(0, 1), (1, 1), (0, 2), (1, 2)],
+                [(1, 1), (0, 1), (1, 2), (0, 2)],
+                [(0, 2), (1, 2), (0, 1), (1, 1)],
+                [(1, 0), (1, 0), (1, 0), (1, 0)],
+                [(1, 2), (0, 2), (1, 1), (0, 1)],
+            ],
+            Self::Cells {
+                outer,
+                across,
+                down,
+                inside,
+                middle,
+            } => [outer, across, down, inside, middle],
+        }
+    }
+}
+
+/// A [`Make::Patch`]'s tiles: each mix's (column, row) in the patch.
+const PATCH: [(u8, (u32, u32)); 9] = [
+    (0b0001, (0, 0)),
+    (0b0011, (1, 0)),
+    (0b0010, (2, 0)),
+    (0b0101, (0, 1)),
+    (0b1111, (1, 1)),
+    (0b1010, (2, 1)),
+    (0b0100, (0, 2)),
+    (0b1100, (1, 2)),
+    (0b1000, (2, 2)),
+];
+
+/// A [`Make::Patch`]'s inside corners' mixes, in the order of its `inside`,
+/// and their tiles when it is left out, from the patch's top-left.
+const INSIDE: [(u8, (u32, u32)); 4] = [
+    (0b1110, (3, 0)),
+    (0b1101, (4, 0)),
+    (0b1011, (3, 1)),
+    (0b0111, (4, 1)),
+];
 
 /// The bits of a mix's corners: top-left, top-right, bottom-left,
 /// bottom-right.
@@ -149,6 +307,30 @@ fn five<'de, D: serde::Deserializer<'de>>(d: D) -> Result<[(u32, u32); 5], D::Er
     places
         .try_into()
         .map_err(|_| serde::de::Error::custom(format!("`pieces` lists 5 places, not {count}")))
+}
+
+/// Four places, written as a list, as [`five`].
+fn four<'de, D: serde::Deserializer<'de>>(d: D) -> Result<[(u32, u32); 4], D::Error> {
+    let places = Vec::<(u32, u32)>::deserialize(d)?;
+    let count = places.len();
+    places
+        .try_into()
+        .map_err(|_| serde::de::Error::custom(format!("this lists 4 places, not {count}")))
+}
+
+/// Four places in `Some(…)`, as [`four`].
+fn four_or_none<'de, D: serde::Deserializer<'de>>(
+    d: D,
+) -> Result<Option<[(u32, u32); 4]>, D::Error> {
+    let places = Option::<Vec<(u32, u32)>>::deserialize(d)?;
+    places
+        .map(|places| {
+            let count = places.len();
+            places.try_into().map_err(|_| {
+                serde::de::Error::custom(format!("`inside` lists 4 places, not {count}"))
+            })
+        })
+        .transpose()
 }
 
 /// A tile in a picture.
@@ -179,6 +361,8 @@ pub fn parse(file: &str, text: &str) -> Result<Recipe, ContentError> {
         pieces: line("pieces"),
         tsx: line("tsx"),
         terrain: line("terrain"),
+        origin: line("origin"),
+        inside: line("inside"),
     };
     Ok(recipe)
 }
@@ -238,6 +422,28 @@ fn copy(from: &Image, at: (u32, u32), to: &mut Image, into: (u32, u32), size: (u
     }
 }
 
+/// `top` drawn over `under`, of its size: each pixel blended by `top`'s
+/// alpha (source over), in integers.
+fn over(under: &Image, top: &Image) -> Image {
+    let mut out = under.clone();
+    let (pixels, _) = out.rgba.as_chunks_mut::<4>();
+    for (to, from) in pixels.iter_mut().zip(top.rgba.as_chunks::<4>().0) {
+        let (a, b) = (u32::from(from[3]), u32::from(to[3]));
+        if a == 255 || b == 0 {
+            to.copy_from_slice(from);
+        } else if a > 0 {
+            // The alpha, times 255: `255a + b(255 − a)`.
+            let alpha = 255 * a + b * (255 - a);
+            for (c, &f) in to.iter_mut().zip(from).take(3) {
+                let mixed = u32::from(f) * a * 255 + u32::from(*c) * b * (255 - a);
+                *c = u8::try_from((mixed + alpha / 2) / alpha).unwrap_or(u8::MAX);
+            }
+            to[3] = u8::try_from((alpha + 127) / 255).unwrap_or(u8::MAX);
+        }
+    }
+    out
+}
+
 impl Recipe {
     /// The file it was read from, as [`parse`] was given it.
     pub fn file(&self) -> &str {
@@ -267,9 +473,9 @@ impl Recipe {
     ///
     /// # Errors
     /// `text`'s and `picture`'s, with their paths; and with the recipe's
-    /// file and line: a tile or piece outside its picture, a terrain the
-    /// `.tsx` doesn't have, a mix no tile of it has, or the sheet's
-    /// ([`CornersError`](super::CornersError)).
+    /// file and line: a tile, piece or kit outside its picture, a terrain
+    /// the `.tsx` doesn't have, a mix no tile of it has, a quarter kit's
+    /// odd side, or the sheet's ([`CornersError`](super::CornersError)).
     /// A `.tsx` that can't be read names its own file and line.
     pub fn sheet_reading(
         &self,
@@ -312,6 +518,32 @@ impl Recipe {
                 let kit = (&read, tsx.as_str());
                 return self.tiled(kit, (&image, &path), (terrain, outside.as_deref()), *pick);
             }
+            Make::Patch {
+                image: path,
+                origin,
+                size,
+                inside,
+            } => {
+                super::tile_size_of(*size).map_err(|e| format!("{file}: {e}"))?;
+                let image = open(path)?;
+                return self.patch((&image, path), (*origin, *size), inside.as_ref());
+            }
+            Make::Quarters {
+                image: path,
+                origin,
+                size,
+                layout,
+            } => {
+                super::tile_size_of(*size).map_err(|e| format!("{file}: {e}"))?;
+                if size.0 % 2 == 1 || size.1 % 2 == 1 {
+                    return Err(format!(
+                        "{file}:{}: a quarter kit's tile is {}×{} pixels: its sides are even, to halve",
+                        self.from.origin, size.0, size.1
+                    ));
+                }
+                let image = open(path)?;
+                return self.quarters((&image, path), (*origin, *size), &layout.cells());
+            }
         };
         made.map_err(|e| format!("{file}: {e}"))
     }
@@ -351,6 +583,88 @@ impl Recipe {
                 }
             }
             Ok(cut)
+        })
+    }
+
+    /// A [`Make::Patch`] sheet from `image`, the picture at `path`.
+    fn patch(
+        &self,
+        (image, path): (&Image, &str),
+        (origin, size): ((u32, u32), (u32, u32)),
+        inside: Option<&[(u32, u32); 4]>,
+    ) -> Result<Image, String> {
+        let mut pictures: [Option<Image>; 16] = Default::default();
+        for (m, cell) in PATCH {
+            let rect = ImageRect::cell(cell, size, origin);
+            let what = format!("the patch's tile {cell:?}");
+            let cut = self.cut(
+                image,
+                path,
+                ((rect.x, rect.y), size),
+                &what,
+                self.from.origin,
+            )?;
+            pictures[usize::from(m)] = Some(cut);
+        }
+        for (n, (m, cell)) in INSIDE.into_iter().enumerate() {
+            let (at, line) = if let Some(places) = inside {
+                (places[n], self.from.inside)
+            } else {
+                let rect = ImageRect::cell(cell, size, origin);
+                ((rect.x, rect.y), self.from.origin)
+            };
+            let what = format!("inside corner {}", written(m));
+            pictures[usize::from(m)] = Some(self.cut(image, path, (at, size), &what, line)?);
+        }
+        // Two across: `...#` over `#...`, and `..#.` over `.#..`.
+        let pair = |under: usize, top: usize| match (&pictures[under], &pictures[top]) {
+            (Some(under), Some(top)) => Some(over(under, top)),
+            _ => None,
+        };
+        let across = [pair(8, 1), pair(4, 2)];
+        [pictures[9], pictures[6]] = across;
+        sheet_of(size, |m| {
+            pictures[usize::from(m)]
+                .take()
+                .ok_or_else(|| format!("{}: mix {m} has no picture", self.from.file))
+        })
+    }
+
+    /// A [`Make::Quarters`] sheet from `image`, the picture at `path`, its
+    /// quarters from `cells`.
+    fn quarters(
+        &self,
+        (image, path): (&Image, &str),
+        (origin, size): ((u32, u32), (u32, u32)),
+        cells: &Cells,
+    ) -> Result<Image, String> {
+        let half = (size.0 / 2, size.1 / 2);
+        let corner = |q: usize| {
+            let (column, row) = (u32::from(q & 1 == 1), u32::from(q >= 2));
+            (column * half.0, row * half.1)
+        };
+        sheet_of(size, |m| {
+            let is_in = |place: usize| m & BITS[place] != 0;
+            let mut picture = Image::filled(size.0, size.1, [0; 4]);
+            for place in (0..4).filter(|&p| is_in(p)) {
+                // The tile's quarter nearest the point, and its neighbours
+                // toward it: across, up or down, and diagonal.
+                let quarter = place ^ 3;
+                let kind = match (is_in(place ^ 1), is_in(place ^ 2), is_in(place ^ 3)) {
+                    (false, false, _) => 0,
+                    (true, false, _) => 1,
+                    (false, true, _) => 2,
+                    (true, true, false) => 3,
+                    (true, true, true) => 4,
+                };
+                let cell = cells[kind][quarter];
+                let rect = ImageRect::cell(cell, size, origin);
+                let what = format!("the kit's tile {cell:?}");
+                let at = ((rect.x, rect.y), size);
+                let tile = self.cut(image, path, at, &what, self.from.origin)?;
+                copy(&tile, corner(quarter), &mut picture, corner(place), half);
+            }
+            Ok(picture)
         })
     }
 
