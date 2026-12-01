@@ -190,7 +190,7 @@ step when `pacman` failed; a failed step puts no folder on the `PATH`
 of setup's next checks, so setup never says done on that `PATH` alone; `setup`'s checks run with
 `RUSTUP_AUTO_INSTALL=0`, so listing never installs a pinned toolchain.
 
-Size: 1,350 counted lines, past the ticket's split point of 1,200, not
+Size: 1,411 counted lines, past the ticket's split point of 1,200, not
 split: the macOS `xcode-tools` check the **Split** names was already
 written and tested on the branch (about 40 lines), and finished work
 isn't reverted (work-ticket §3); taking it out would leave the PR past
