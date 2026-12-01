@@ -57,8 +57,11 @@ None.
 ## Implementation steps
 
 1. Add the retry: `curl --retry 5 --retry-all-errors --retry-delay 5` in the shell
-   ones; in `install-endpoint.ps1`, `Invoke-WebRequest -MaximumRetryCount 5
-   -RetryIntervalSec 5` (PowerShell 7, which the step runs in).
+   ones (with `-f`, `--retry-all-errors` retries any status, 618 included). In
+   `install-endpoint.ps1`, a loop of at most five tries around the whole
+   `Invoke-WebRequest`, a pause of 5 seconds between, that retries on any exception:
+   not `-MaximumRetryCount`, which retries only 304 and 400–599, so never the 618
+   the CDN answered.
 2. Write the guard (step **In**), with a test that a bare download fails it and each
    form of step 1 passes.
 3. Run the Windows sound job a few times (`calibrate.yml`, `-f job=sound-parity -f
@@ -67,7 +70,7 @@ None.
 ## Acceptance criteria
 
 - [ ] Every release download in `.github/`, `scripts/` and `tools/` retries and
-      checks its hash.
+      checks its hash, and retries a status outside 400–599 (the 618 seen) too.
 - [ ] The guard fails a download added without the retry.
 - [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
 - [ ] All gates in the `run-gates` skill pass.
