@@ -774,7 +774,10 @@ function Sync-BatchIssue {
         # The readable part can repeat ('a_b.rs' and 'a/b.rs'), so a hash of the key follows it.
         $hash = [BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash(
                 [Text.Encoding]::UTF8.GetBytes($Batch.Key))).Replace('-', '').Substring(0, 8).ToLowerInvariant()
-        $name = ($Batch.Key -replace '[^\w.-]', '_') + "-$hash.md"
+        $readable = $Batch.Key -replace '[^\w.-]', '_'
+        # A file name stays well under the 255 characters a folder entry may hold.
+        if ($readable.Length -gt 120) { $readable = $readable.Substring(0, 120) }
+        $name = "$readable-$hash.md"
         [System.IO.File]::WriteAllText((Join-Path $BodyDirectory $name), $body, [System.Text.UTF8Encoding]::new($false))
     }
     # The cut keeps every body under the bound; this is what fails if it ever doesn't.
@@ -818,11 +821,14 @@ function Close-StaleIssue {
     param([hashtable]$Existing, [object[]]$Batches, $Failures, [string[]]$FailedKeys = @())
     $liveKeys = [System.Collections.Generic.HashSet[string]]::new([string[]]@($Batches | ForEach-Object { $_.Key }))
     $closed = 0
+    # The batches with a failed sync, the parent's own or any of its parts': a stale part of one
+    # may hold findings whose new issue doesn't exist yet.
+    $failedBatches = @($FailedKeys | ForEach-Object { ($_ -split '@', 2)[0] })
     foreach ($key in @($Existing.Keys | Where-Object { -not $liveKeys.Contains($_) })) {
         $issue = $Existing[$key]
         $parentKey = ($key -split '@', 2)[0]
-        # A part of a batch whose sync failed stays open: its findings have no other issue yet.
-        if ($key.Contains('@') -and $FailedKeys -contains $parentKey) {
+        # A part of a batch whose sync failed stays open: its findings may have no other issue yet.
+        if ($key.Contains('@') -and $failedBatches -contains $parentKey) {
             Write-Host "  keep    #$($issue.number)  $($issue.title) (its batch failed to sync)" -ForegroundColor DarkGray
             continue
         }
