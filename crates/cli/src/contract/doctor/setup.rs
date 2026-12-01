@@ -239,11 +239,21 @@ impl Here {
         }
         command
     }
+
+    /// `program`, to run as a check: as [`Here::command`], with rustup's
+    /// automatic install off (`RUSTUP_AUTO_INSTALL=0`), so a check's
+    /// `rustc -vV` in a game whose pinned toolchain is missing never
+    /// installs it. A check looks; only a step installs.
+    fn probe(&self, program: &str) -> Command {
+        let mut command = self.command(program);
+        command.env("RUSTUP_AUTO_INSTALL", "0");
+        command
+    }
 }
 
 impl Probe for Here {
     fn output(&self, program: &str, args: &[&str]) -> Option<String> {
-        let out = self.command(program).args(args).output().ok()?;
+        let out = self.probe(program).args(args).output().ok()?;
         out.status
             .success()
             .then(|| String::from_utf8_lossy(&out.stdout).into_owned())
@@ -258,7 +268,7 @@ impl Probe for Here {
     }
 
     fn starts(&self, program: &str, args: &[&str]) -> bool {
-        self.command(program).args(args).output().is_ok()
+        self.probe(program).args(args).output().is_ok()
     }
 
     fn is_folder(&self, path: &Path) -> bool {
@@ -323,7 +333,7 @@ pub(crate) fn main(args: &[String], command: &str) -> u8 {
         }
     };
     if !yes {
-        let output = checks(&ThisMachine);
+        let output = checks(&Here::default());
         print!("{}", listed(&output, command));
         return if plan(&output).is_empty() { 0 } else { 3 };
     }
@@ -594,5 +604,22 @@ mod tests {
     fn a_wrong_argument_is_refused() {
         assert_eq!(main(&["--no".to_owned()], "shuyi"), 2);
         assert_eq!(main(&["--help".to_owned()], "shuyi"), 0);
+    }
+
+    #[test]
+    fn a_check_never_lets_rustup_install_but_a_step_may() {
+        let auto_install = |command: &Command| {
+            command
+                .get_envs()
+                .find(|(key, _)| *key == "RUSTUP_AUTO_INSTALL")
+                .and_then(|(_, value)| value.map(|v| v.to_string_lossy().into_owned()))
+        };
+        let mut here = Here::default();
+        here.add_to_path(PathBuf::from("first"));
+        let probe = here.probe("rustc");
+        assert_eq!(auto_install(&probe).as_deref(), Some("0"));
+        // The PATH still puts the added folder first.
+        assert!(probe.get_envs().any(|(key, _)| key == "PATH"));
+        assert_eq!(auto_install(&here.command("sh")), None);
     }
 }

@@ -118,9 +118,10 @@ shuyi setup --yes
 ```
 
 It says each thing it installs, and its command, as it goes. On Linux it may ask
-for your password, to install the system's libraries; on a Mac, a window asks you
-to click Install. When it finishes, close your terminal and open a new one, then
-check it worked:
+for your password, to install the system's libraries. On a Mac, if it says Apple's
+Command Line Tools are missing, run `xcode-select --install`, click Install in the
+window that opens, wait for it to finish, then run `shuyi setup --yes` again. When
+it finishes, close your terminal and open a new one, then check it worked:
 
 ```bash
 cargo --version

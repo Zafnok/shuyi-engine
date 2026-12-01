@@ -181,7 +181,14 @@ Deviations, each from what `main` brought since the branch was written:
 - The Scope's *Either order with 2843*: 2843 is open, so nothing to do
   here; its clause now says the line ends with `shuyi setup --yes`.
 
-Size: 1,267 counted lines, past the ticket's split point of 1,200, not
+From the review: a `rust-toolchain.toml` channel that isn't a plain
+toolchain name never reaches the shell (setup falls back to `stable`);
+the MSYS2 GCC step puts `C:\msys64\mingw64\bin` on the user's `PATH`
+itself, since its binutils pass the `windres` and `objcopy` checks and
+their step never runs; `setup`'s checks run with
+`RUSTUP_AUTO_INSTALL=0`, so listing never installs a pinned toolchain.
+
+Size: 1,350 counted lines, past the ticket's split point of 1,200, not
 split: the macOS `xcode-tools` check the **Split** names was already
 written and tested on the branch (about 40 lines), and finished work
 isn't reverted (work-ticket §3); taking it out would leave the PR past
@@ -194,11 +201,9 @@ Skills: `skills/shuyi-new-game/SKILL.md`'s first step installs with
 
 No break: `doctor`'s answer gains a field (`install`, string or null),
 and the contract stays at 62.
-Behaviour: shuyi-cli: `shuyi doctor` on macOS has a new check,
-`xcode-tools` (`xcode-select -p`), which fails on a Mac without Apple's
-Command Line Tools; each failed check that isn't optional names its
-`install` command; the install scripts' last line says `shuyi setup
---yes` instead of `shuyi doctor`.
+Behaviour: shuyi-cli: `shuyi doctor` on macOS has a new check, `xcode-tools` (`xcode-select -p`), which fails on a Mac without Apple's Command Line Tools.
+Behaviour: shuyi-cli: each failed check of `shuyi doctor` that isn't optional names the command that installs it (`install`).
+Behaviour: shuyi-cli: the install scripts' last line says `shuyi setup --yes` instead of `shuyi doctor`.
 Searched the game (`gh search code --repo ibasho-corp/visions-of-shuyi
 doctor`): its copy of `shuyi-new-game` comes from the engine's skill
 pack and follows it at its next skill-pack update; no game code reads

@@ -116,10 +116,14 @@ cargo install --locked --git https://github.com/ibasho-corp/shuyi-engine shuyi-c
 
 This takes some minutes. If it stops with ``linker `cc` not found``, or a similar
 line about a linker, the linker is what's missing: `shuyi doctor` says how to
-install it once `shuyi` is built, and before that, on Windows, either Visual
-Studio's C++ build tools (with Rust's MSVC toolchain, rustup's default) or MSYS2's:
+install it once `shuyi` is built. Before that, on Windows, the linker follows
+Rust's toolchain: Visual Studio's C++ build tools with the MSVC one (rustup's
+default), or MSYS2's GCC with the GNU one. For the GNU one, make it Rust's default
+first, then install MSYS2's GCC:
 
 ```bash
+rustup set default-host x86_64-pc-windows-gnu
+rustup default stable-x86_64-pc-windows-gnu
 winget install -e --id MSYS2.MSYS2
 C:\msys64\usr\bin\pacman.exe -S mingw-w64-x86_64-gcc
 ```
