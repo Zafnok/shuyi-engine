@@ -1,6 +1,6 @@
 ---
 name: shuyi-balance-bots
-description: Bots that play a turn-based Shuyi Engine game and report on it, from a plain bot run (`shuyi playtest` with no checks) to named bots judged by bands in a data file (`shuyi playtest`) and the autobalance search whose knobs change a stage until each bot lands in its band (`shuyi autobalance`). Use when a game needs to know how hard a stage is, whether it can be won, whether a change made it easier, or which setting of a stage puts the bots where the designer wants. Not for writing a game's rules (shuyi-stage-grid), for tests of exact outcomes (shuyi-test), or for a record that replays differently (shuyi-debug-replay).
+description: Bots that play a Shuyi Engine game and report on it (turn bots, or pilots for a game that steps in time), from a plain bot run (`shuyi playtest` with no checks) to named bots judged by bands in a data file (`shuyi playtest`) and the autobalance search whose knobs change a stage until each bot lands in its band (`shuyi autobalance`). Use when a game needs to know how hard a stage is, whether it can be won, whether a change made it easier, or which setting of a stage puts the bots where the designer wants. Not for writing a game's rules (shuyi-stage-grid), for tests of exact outcomes (shuyi-test), or for a record that replays differently (shuyi-debug-replay).
 license: MIT OR Apache-2.0
 metadata:
   version: "1.0"
@@ -185,6 +185,46 @@ same report on every machine and every thread count.
    `describe`. The game writes no command, thread or time limit of its
    own. A new `grid` game has no plan: [references/autobalance.md](references/autobalance.md)
    writes one, with a knob of the wanderer's start.
+
+## A game that steps in time: pilots
+
+A `TickSim` game (snake, an arcade game) has no commands to choose, so
+its bots are **pilots**: one a seat, each giving its seat's
+`SeatInput` every step (`Pilot<S>::input(&sim)`, in
+`shuyi::core::prelude` with the `bots` feature). Seed each from
+`bot_seed(seed)` and its seat, `bot_seed(seed).wrapping_add(seat)`, so
+two pilots of one kind don't press alike.
+
+- `RandomPilot::new(actions, seed).with_every(n)` taps one of its
+  `ActionId`s every `n` steps: the baseline.
+- `LookaheadPilot::new(moves, evaluate, seed)` plans on clones of the
+  whole state (`Clone`), so it sees what the state holds: the luck to
+  come, and anything the game hides from a seat. A game whose seats
+  mustn't see it hands the pilot a seat's view to clone, or deals the
+  hidden things again before cloning, as `Determinize` does for turn
+  games (ADR-0183). Every `.with_every(n)` steps it gives each
+  `Move` (a `SeatInput` held for some steps, `Move::new(input, steps)`)
+  to a clone, rolls it `.with_horizon(n)` steps on, scores it with
+  `evaluate: Fn(&S) -> i64` and plays the best, ties drawn by its seed.
+  A decision costs moves × horizon work units (`units()`). Score so a
+  clone that scores then dies still looks good when the pilot decides
+  again before the death: snake's `promise` makes a meal worth more than
+  a death, so it eats food by a wall.
+
+The entrant is a `TickEntrant<St, S>` (`shuyi::prelude::test`):
+`name`, `start(stage, seed)`, `pilots(seed)` (by seat: a lookahead
+pilot of any seat but 0 is told its seat, `.with_seat(seat)`, or it
+plans as seat 0), a `TickMeasure`
+(`observe` each step's events, `finish` at the end), `outcome` (the
+end's `Debug` text, `None` while it plays on) and `record(seed)` (an
+empty `TickRecord`, filled step by step for `replay`). Its tries are
+the same `Tried`, judged by the same checks: `run_ticks` plays them on
+one thread, and `PlaytestPlan::ticks(title, stage, entrants, checks)`
+gives `playtest` a plan. On a short-path game a function of its own
+part builds it, `fn plan(own: &Own) -> Result<PlaytestPlan, String>`,
+given as `BasicTools::with_playtest(plan, Tries::new(20).with_turns(3600))`.
+A try's turns are its steps: `--turns 3600` is a minute.
+`examples/snake/src/tools.rs` is the whole of it.
 
 ## Targets by tier, and personas as data
 

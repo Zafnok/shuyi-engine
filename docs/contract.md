@@ -519,7 +519,10 @@ thread count. It fails only when a bot falls under a check's floor. A
 plan with no checks is a plain bot run (the grid template's, one bot): it
 judges nothing, passes when every try played, and its text adds each
 bot's outcomes counted and the spread of its turns and measures after the
-line per try.
+line per try. A game that steps in time plays pilots, one a seat
+(`shuyi_core::bots::tick`), each try's turns its steps, so `--turns 3600`
+is a minute; a try's commands are its steps and its record a
+`TickRecord`.
 
 Flags (a number not given is the game's default: 100 tries from seed 0,
 to turn 200, unless it says):
@@ -530,7 +533,7 @@ to turn 200, unless it says):
 - `--entrant <name>`: picks entrants or a group of them (the game's
   choice by default, all of them if it has none).
 - `--tries N`, `--seed N` and `--turns N`: the tries, the first seed and
-  the turn each stops at.
+  the turn each stops at (a tick game's: the steps).
 - `--threads N`: the cores the tries run on.
 - `--report <file>`: also writes the JSON answer to a file.
 - `--history <dir>`: the history's folder.
@@ -1871,7 +1874,7 @@ doesn't offer it:
 | `session_on` | `bench` on a one-bit target | its `Harness` on the target's console, with `set_present_hook` running `to_one_bit` on each frame presented, as the device's backend converts it; left out, `bench` measures `session` there and says so |
 | `replay` | `replay` | its record parsed, and for a turn game `replay::turns(file, first_state, &commands)`, its `made` set to the record's stamp; for a tick game (ADR-0148) `replay::ticks::<Action, _>(file, first_state, &tick_record, outcome)`, the state built from the record's seed and `outcome` saying how it ended in the game's words, which carries the record's stamp itself: each step's `command` is its input in words (`pressed Up`) |
 | `made` | `replay`, `playtest` | this build's stamp, `shuyi_core::Made::new(its word for its build, bundle.fingerprint())`: `replay` refuses a record stamped otherwise, and `playtest` keeps it in each line of its history. The records its playtest's tries keep carry it |
-| `playtest_plan`, `playtest_stages`, `playtest_defaults` | `playtest` | a `PlaytestPlan` for a stage: a title, its entrants by name (each with a label, a mode, if it has one), named groups of them (`"all"`), the default ones, its checks over the entrants that play (a data file of `shuyi_core::bots::playtest::Check`s, or a `playtest::Targets` file by tier whose `checks` gives a stage's, keeping those whose `Check::entrants` all play), a `Sync` function playing one try of one entrant from one seed and giving a `PlayedTry` (the try, the commands applied and its record for `replay`, if it keeps one), most simply `playtest::play_try`, whose entrant gives the record from the try's seed and commands (`Entrant::record`), and each entrant's `summary` items (`Sum`, `Spread`, `Most`, `Median`, `Max` over its measures, serde so they may live in a data file); its stages' ids, if it has several; and its own default tries, seed and turn limit, if not the engine's. A game's bot run is a plan with one entrant and no checks |
+| `playtest_plan`, `playtest_stages`, `playtest_defaults` | `playtest` | a `PlaytestPlan` for a stage: a title, its entrants by name (each with a label, a mode, if it has one), named groups of them (`"all"`), the default ones, its checks over the entrants that play (a data file of `shuyi_core::bots::playtest::Check`s, or a `playtest::Targets` file by tier whose `checks` gives a stage's, keeping those whose `Check::entrants` all play), a `Sync` function playing one try of one entrant from one seed and giving a `PlayedTry` (the try, the commands applied and its record for `replay`, if it keeps one), most simply `playtest::play_try`, whose entrant gives the record from the try's seed and commands (`Entrant::record`); a tick game's plan is `PlaytestPlan::ticks`, its tries played by `playtest::play_tick_try` from `TickEntrant`s, each record a `TickRecord` in RON; and each entrant's `summary` items (`Sum`, `Spread`, `Most`, `Median`, `Max` over its measures, serde so they may live in a data file); its stages' ids, if it has several; and its own default tries, seed and turn limit, if not the engine's. A game's bot run is a plan with one entrant and no checks |
 | `autobalance_plan` | `autobalance` | an `AutobalancePlan` for a stage: a title, its entrants, groups, default entrants and checks as its `PlaytestPlan` has them, and the stage it may change, a boxed `Tunable` over the game's own stage type `S`: the stage as authored, its knobs (`shuyi_core::Knob<S>`, in the order the search tries them), a `Sync` function playing one try of one entrant from one seed on a given stage (most simply `playtest::play_try`), and one writing a changed stage to the game's files, giving the files it wrote. Its stages and tries are `playtest`'s |
 | `importers` | `import` | `Importers::standard()` and its own formats and kinds |
 | `bake` | `bake`, `check --baked` | a `GameBake`: its `Bake` (the assets it bakes and its stamp), the bundle of its sources for the target, and its formats |
@@ -1889,12 +1892,14 @@ the error "no run is open" while no `S` is on the stack), `with_events` (the
 events of `S`, each as its `Debug` text, or `with_events_in_words`),
 `with_seed` (`--seed N` for `frame-png`, `run` and `scene`, set in the game's
 part), `with_replay` (a `TickRecord` played with `replay::ticks` from a first
-state of the game's part and the record's seed) and `with_one_bit` (the
-pattern map beside `palette.ron`, `palette@onebit.ron` unless
-`with_one_bit_from` names another, on every one-bit target). Snake
-(`examples/snake/src/tools.rs`) uses them all. A game that adds a playtest
-or importers writes its own `GameTools` and calls `BasicTools`' methods for
-the rest.
+state of the game's part and the record's seed), `with_playtest` (a
+function making the playtest's plan of the game's part, most simply a
+`PlaytestPlan::ticks`, and its default tries; one unnamed stage) and
+`with_one_bit` (the pattern map beside `palette.ron`, `palette@onebit.ron`
+unless `with_one_bit_from` names another, on every one-bit target). Snake
+(`examples/snake/src/tools.rs`) uses them all. A game with several playtest
+stages or importers writes its own `GameTools` and calls `BasicTools`'
+methods for the rest.
 
 Hello, Grid's `src/tools.rs` writes every one. A game made with `shuyi
 new --template grid` writes every one but `autobalance_plan`, which needs

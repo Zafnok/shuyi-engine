@@ -194,6 +194,12 @@ interval (`band 50–75% · 95% 40–58%` for 49 wins in 100): a bot is marked t
 only when the whole interval misses the band, and `~ maybe` when the share misses but the
 interval still reaches it. A `grid` game starts with one bot and no checks, a plain bot run.
 
+A game that steps in time has no commands to pick, so its bots are **pilots**: each gives its
+seat's input every step. `RandomPilot` taps an action at random; `LookaheadPilot` tries each of
+a few moves on a copy of the game, a little way ahead, and plays the one your score likes
+best. Snake's `cargo shuyi playtest` has both play a minute 20 times, and its `playtest.ron`
+says the one that looks ahead eats more (`examples/snake/src/tools.rs`).
+
 ## Proving a level winnable
 
 A bot tells you how often a player wins. For a puzzle, you want more: that a level *can* be won
