@@ -87,6 +87,16 @@ the build scripts don't go through the runner and stay uncapped; a
 process a test spawns inherits the cap, each one on its own. The
 workflow's comment says why, naming this ticket.
 
+Each `cargo mutants` step also runs in a cgroup of its own whose
+processes together are capped at 12 GiB, with no swap
+(`.github/mutants-total-memory.sh`, a review's point on #755): a diff
+shard runs two mutants at once with four tests each, and eight tests
+each under 4 GiB could still hold more than the runner's 16 GB. Past
+the total, the kernel ends the cgroup's largest process, a growing
+test, and nextest reports its test as killed. The sound give-up
+footprint (`tools/sound-parity/footprint.ron`) quotes the two weekly
+steps this changes, and quotes them anew.
+
 The branch run, on the scratch draft PR #750 (closed unmerged; its
 proof commits never reached this branch):
 
@@ -104,6 +114,12 @@ proof commits never reached this branch):
   passed; a bare test that pushes forever aborted with "memory
   allocation of 4294967296 bytes failed", exit 134
   (https://github.com/ibasho-corp/shuyi-engine/actions/runs/46568070548/job/142372551521).
+- The total: a mutant that makes four tests at once each fill written
+  memory (`Vec`s of MiB chunks), 16 GiB together, past the 12 GiB
+  total before any test reaches its own 4 GiB. The kernel killed one
+  (`SIGKILL` at 4.2 s), the mutant was **caught**, and the shard
+  finished, 9 of 9 caught; scratch draft PR #758, closed unmerged
+  (https://github.com/ibasho-corp/shuyi-engine/actions/runs/46573887979/job/142394591373).
 - Measured (step 2, GNU `time` as the runner): the baseline's largest
   resident set was 1.4 GB, `shuyi-cli`'s
   `mcp::an_agent_starts_hello_grid`, which builds `hello-grid` with
