@@ -821,12 +821,17 @@ function Invoke-GhWithBodyFile {
 
 # Whether a batch key's scope (its rule, file or area, a part's by its parent's) takes in any of
 # the findings.
+# A key is matched against each finding's whole scope, then an optional part suffix: a path
+# may hold an '@' of its own.
 function Test-KeyCoversFinding {
     param([string]$Key, [object[]]$Findings)
-    $kind, $value = (($Key -split '@', 2)[0]) -split ':', 2
-    $property = switch ($kind) { 'rule' { 'Rule' } 'file' { 'Path' } 'tail' { 'Area' } default { $null } }
-    if ($null -eq $property) { return $true }
-    return @($Findings | Where-Object { $_.$property -eq $value }).Count -gt 0
+    if ($Key -notmatch '^(rule|file|tail):') { return $true }
+    foreach ($finding in $Findings) {
+        foreach ($scope in @("rule:$($finding.Rule)", "file:$($finding.Path)", "tail:$($finding.Area)")) {
+            if ($Key -eq $scope -or $Key.StartsWith("$scope@", [StringComparison]::Ordinal)) { return $true }
+        }
+    }
+    return $false
 }
 
 # Closes every marked issue whose batch no longer exists. Returns how many.
