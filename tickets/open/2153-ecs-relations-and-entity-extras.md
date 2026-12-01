@@ -39,7 +39,14 @@ replaced, and `iter_combinations` for every pair of matches
 
 Here every one of these keeps 2107's rules: no floats, iteration in a
 fixed order, and everything in the world's hash and its text dump.
-2904's ADR wins where it differs from this ticket's shape.
+**From 2904 (done):**
+[ADR-0188](../../docs/adr/0188-an-opt-in-ecs-of-our-own-beside-the-arena.md)
+§2 builds `shuyi-ecs` with no derive and no macro crate: a component is
+any `'static` serde type, registered by name, so what this ticket
+declared in a derive is declared at registration. An `Entity` inside a
+component serializes as one `u64` (§3). Parent and child transforms
+are 2157's kit, run by 2168's system over this ticket's `ChildOf`
+(§7). ADR-0188 wins where it differs from this ticket's shape.
 
 ## Nick input
 
@@ -49,16 +56,17 @@ None.
 
 **In:**
 - **Relations**, in `shuyi-ecs`:
-  - a `#[relation]` derive on a component holding one `Entity` (the
-    forward side). The world keeps the reverse list itself, in
+  - a relation is a component holding one `Entity` (the forward side),
+    registered as one (`world.register_relation::<Owner>("owner")`,
+    the name the session settles). The world keeps the reverse list itself, in
     insertion order, so iteration and the hash are the same on every
     run;
   - `ChildOf(Entity)` and `Children` as the engine's one built-in
     relation; a game declares its own the same way;
   - ordered children: insert at an index, move within the list;
   - `Commands::despawn_tree(entity)`, applied in schedule order, and a
-    relation's `on_despawn` policy (`Despawn`, `Detach`), declared in
-    the derive;
+    relation's `on_despawn` policy (`Despawn`, `Detach`), given when it
+    is registered;
   - traversal: `ancestors`, `descendants` (depth first, child order),
     `root_of`;
   - a relation to a despawned entity is an error the world reports at
@@ -68,11 +76,13 @@ None.
     (`With<Disabled>`, `Allow<Disabled>`); a disabled entity keeps its
     id, its save and its place in the hash (object pools, units held
     off the board);
-  - required components declared in the derive
-    (`#[require(Health, Facing)]`), inserted with `Default` in
+  - required components declared at registration (`.require::<Health>()`
+    then `.require::<Facing>()`), inserted with `Default` in
     declaration order when missing;
-  - immutable components (`#[component(immutable)]`): no `&mut`
-    access, only replacement through `Commands`;
+  - immutable components, declared at registration (`.immutable()`): a
+    system that asks `&mut` of one is refused when the schedule is
+    built, as 2107's access check refuses a clash; only replacement
+    through `Commands` changes it;
   - `Query::iter_combinations::<K>()` for K up to 4, in entity-id order.
 - **Saved and dumped:** the text dump and the hash include relations
   and the disabled marker. 2221's scene writes only the forward side
@@ -84,13 +94,15 @@ None.
   `#[non_exhaustive]`.
 
 **Out (do not do):**
-- parent and child transforms: 2157 (parked) gives the fixed-point
-  pose table, and 2904's ADR says whether an ECS uses it;
+- parent and child transforms: 2157 gives the fixed-point pose table,
+  and 2168 is the `shuyi-ecs` system that resolves it over `ChildOf`
+  (ADR-0188 §7);
 - observers and hooks on these relations, and events that travel up a
   tree: 2154;
 - many-to-many relations and relations carrying data beyond the target:
   a follow-up if a game asks;
-- relations in the arena of plain structs (1119, parked).
+- relations in the arena of plain structs: an arena thing keeps a
+  `parent` field (ADR-0188 §7).
 
 **Estimated size:** about 1,400 lines (code 700, tests 550, docs 150).
 
@@ -99,11 +111,12 @@ required, immutable, combinations) into a new ticket.
 
 ## Implementation steps
 
-1. Read 2904's ADR, 2107's code (`crates/ecs/`) and its derive crate.
+1. Read ADR-0188 and 2107's code (`crates/ecs/`), its registration
+   above all.
 2. Add the relation storage: forward component plus a reverse
    `Vec<Entity>` per target, kept in insertion order, updated by the
    world when the forward component is inserted, replaced or removed.
-3. Add the derive attribute and `ChildOf`/`Children`.
+3. Add relation registration and `ChildOf`/`Children`.
 4. Add `despawn_tree` and the `on_despawn` policy; check that the order
    of despawns is the same in serial and parallel runs (2108).
 5. Add traversal helpers and the error for a missing target.
@@ -123,8 +136,9 @@ required, immutable, combinations) into a new ticket.
   `RelationError::MissingTarget`.
 - [ ] A disabled entity is skipped by a plain query, found by
   `Allow<Disabled>`, and still in the hash and the dump.
-- [ ] A required component is inserted with its default; an immutable
-  one has no `&mut` access (a compile-fail test).
+- [ ] A required component is inserted with its default; a system
+  asking `&mut` of an immutable one is refused when the schedule is
+  built, naming the system and the component.
 - [ ] `iter_combinations::<2>()` over 5 entities gives the 10 pairs in
   id order.
 - [ ] The hash of a world built in two different insertion orders of

@@ -22,6 +22,17 @@ one of those. Bevy's homepage promises "a lock-free parallel
 scheduler"; here it must give the same hash as running the systems one
 by one, or it isn't allowed.
 
+**From 2904 (done):**
+[ADR-0188](../../docs/adr/0188-an-opt-in-ecs-of-our-own-beside-the-arena.md)
+§3 gives the parallel schedule's rules and §8 `EcsTickSim`'s steps.
+`bevy_ecs`'s multi-threaded executor kept the hashes on 24 threads, but
+on 2904's workload it was slower than its single-threaded one at 1 000
+and 10 000 units (59–72 µs a step against 24.3, and 368–381 against
+257–266), its only parallel part being `par_iter_mut` in one system
+([`docs/research/ecs.md`](../../docs/research/ecs.md), rule 7). So the
+parallel schedule here is measured on this ticket's example before the
+book recommends it.
+
 ## Nick input
 
 None.
@@ -31,20 +42,67 @@ None.
 **In:**
 - **Turn games:** an `EcsRules` adapter in `shuyi-ecs` (behind its
   `ui` feature, depending on `shuyi-core`'s turn types) that applies a
-  command by inserting it as a resource and running a schedule. History
+  command by inserting it as a resource and running a schedule, and
+  whose `check` runs it on a clone of the world (2107's `World:
+  Clone`). History
   and undo (`shuyi_core::history`) work on the world's dump or on a
   diff, whichever 2107's dump makes cheaper (measure).
 - **Tick games. From 2137 (done):** an `EcsTickSim`, implementing
-  `shuyi_core::tick::TickSim`, that runs a schedule per step with the
-  step's `TickInput` as a resource.
+  `shuyi_core::tick::TickSim`, holding a `World` and a `Schedule`. Each
+  `step`, as ADR-0188 §8 lists it:
+  1. puts the step's `TickInput` in the world as a resource, replacing
+     the last one;
+  2. runs the step's fixed start: a set of systems the schedule runs
+     before any other, where a game turns its event queues (2166's
+     `Events<E>::turn`) and applies a pending state change with its exit
+     and enter hooks (2167's rule; 2154's messages and 2155's states put
+     their own there when they land);
+  3. forks each luck-drawing system's `SimRng` by name, in schedule
+     order;
+  4. runs the schedule, its commands applied at fixed points in schedule
+     order. A transform pass (2168) is one of its systems, after the
+     systems that move things and before those that read where things
+     are;
+  5. drains the world's outward events into the returned `Vec<Event>`:
+     a `Vec<Event>` resource the game names, emptied each step;
+  6. moves the change ticks on, so the next step's `Added` and `Changed`
+     see only that step.
+
+  `hash` is `World::hash()` without the `TickInput` (the record's, not
+  the state's). `World` is `Clone` (2107), so the pilots' search
+  (`S: TickSim + Clone`, `crates/core/src/bots/tick.rs`), `TickRecord`
+  and `replay`, and `TickDriver`'s rewind work on an ECS game
+  unchanged; a test runs a pilot on a small tick world.
 - **Views:** a system can build the frame's plain-data view from
   queries; the skin paints it as any other (`AGENTS.md` rule 9).
-- **A parallel schedule:** a `parallel` feature, native only, that runs
-  systems with no conflicting access at the same time (on `std`
-  threads or `rayon` if 2904 allows it). Commands are applied in the
-  systems' schedule order, never in finishing order, so the result is
-  the same. A property test runs random schedules both ways and
-  compares hashes.
+- **A parallel schedule:** a `parallel` feature, native only, on
+  `std::thread::scope` with no `rayon`. Without `unsafe`, 2107's
+  `RefCell` per column becomes a lock per column under the feature. The
+  web build and the Playdate run the serial schedule. ADR-0188 §3's
+  rules:
+  1. each system's access (the columns and resources it reads and
+     writes) is known when the schedule is built. **A system with
+     `Commands` conflicts with every system that reads or writes a
+     component**, since its spawns, despawns, inserts and removes change
+     what they see, **and with every other system with `Commands`**,
+     since each reserves ids from the one allocator. Two systems that
+     conflict and aren't ordered (`.before`, `.after` or the order
+     added) are a build error naming both;
+  2. only systems with no conflict run at the same time. Commands are
+     applied at the same points and in the same order as in the serial
+     schedule, never in the order threads finish. A deferred spawn
+     reserves its id when its system runs (2107); two systems with
+     `Commands` never run at once, so ids are reserved in schedule
+     order and are the same;
+  3. luck as below;
+  4. no resource or component holds interior mutability (atomics, a
+     `Mutex`, a `Cell`) two systems can share: the module's docs say
+     so;
+  5. no parallel iteration inside a system.
+
+  A property test runs random schedules both ways and compares hashes.
+  The example's command is timed serial and parallel, and the book says
+  when parallel helps (and that on 2904's workload it didn't).
   Systems that draw luck: **from 2114 (done):** each such system gets
   its own stream, made with `SimRng::fork(<system name>)` on the world's
   `SimRng` in schedule order before the systems run, in both the serial
@@ -68,16 +126,24 @@ None.
   node, a GameObject and a Bevy entity, linked to the new chapter.
   The page's table is drawn from `site/data/engine-terms.toml` (3413,
   done): write the entity words of that row there, with the paths they
-  name; `cargo xtask api-text --check` checks the paths.
+  name; `cargo xtask api-text --check` checks the paths. The chapter
+  says when an ECS fits (many things that mix their parts) and when the
+  arena is faster (a few hundred things of a few kinds, ADR-0188 §1),
+  and that code written for Bevy doesn't paste in: no derive,
+  components registered by name, queries iterated with `for_each`.
+  **Either order with 2168:** if 2168 is done, the chapter says where
+  its transform pass runs in a step, with a snippet; if not, nothing to
+  do (2168 adds that paragraph).
 - **The catalog:** with the example passing CI, set `shuyi-ecs`'s
   answer in `docs/modules.ron` and its row in `docs/modules.md` to
   `ready` (2107 adds both as `planned`).
 
 **Out (do not do):**
-- messages from 2154 collected as a command's events. **Either order
-  with 2154:** if 2154 is done, `EcsRules` may name one message type
-  whose messages become the command's `Vec<Event>`, with a test; if not,
-  nothing to do (2154 adds that option to `EcsRules`).
+- messages from 2154 collected as a command's or a step's events.
+  **Either order with 2154:** if 2154 is done, `EcsRules` and
+  `EcsTickSim` may name one message type whose messages become the
+  command's or the step's `Vec<Event>`, with a test; if not, nothing to
+  do (2154 adds that option to `EcsRules` and `EcsTickSim`).
 - moving the kit or any existing example to the ECS;
 - the parallel schedule on the web (no threads there today).
 
@@ -85,8 +151,8 @@ None.
 
 1. Write `EcsRules`, with history.
 2. Write the tick adapter.
-3. Write the parallel schedule and its property test, with a forked
-   stream for each system that draws.
+3. Write the parallel schedule (ADR-0188 §3) and its property test, with
+   a forked stream for each system that draws.
 4. Write the example, with its tests and web build.
 5. Run the gates.
 
@@ -98,6 +164,13 @@ None.
       undo).
 - [ ] The parallel and serial schedules give the same hash over 1 000
       random schedules (property test).
+- [ ] Two conflicting systems left unordered, one of them with
+      `Commands`, fail the schedule's build with both names, and so do
+      two systems with `Commands` that touch no component.
+- [ ] `EcsTickSim::hash` leaves the `TickInput` out, and a pilot plays
+      a small tick world through `S: TickSim + Clone`.
+- [ ] The example's command is timed serial and parallel, and the book
+      gives both numbers.
 - [ ] All gates in the `run-gates` skill pass.
 
 ## Tests required
