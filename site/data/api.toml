@@ -57,7 +57,7 @@ text = "a module: the `Transport` trait a game's online play talks through, and 
 
 [[crate]]
 name = "shuyi_sound"
-text = "decoded sound, its WAV and Ogg Vorbis adapters and an integer mixer, which only the backend of `shuyi-app`'s `in-house-sound` feature plays through yet"
+text = "decoded sound, its WAV, Ogg Vorbis, FLAC and MP3 adapters and an integer mixer, which only the backend of `shuyi-app`'s `in-house-sound` feature plays through yet"
 
 [[crate]]
 name = "shuyi_sound_out"

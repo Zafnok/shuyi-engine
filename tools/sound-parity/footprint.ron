@@ -42,7 +42,7 @@
             find: "
 [[crate]]
 name = \"shuyi_sound\"
-text = \"decoded sound, its WAV and Ogg Vorbis adapters and an integer mixer, which only the backend of `shuyi-app`'s `in-house-sound` feature plays through yet\"
+text = \"decoded sound, its WAV, Ogg Vorbis, FLAC and MP3 adapters and an integer mixer, which only the backend of `shuyi-app`'s `in-house-sound` feature plays through yet\"
 
 [[crate]]
 name = \"shuyi_sound_out\"
@@ -133,7 +133,7 @@ text = \"hands a mix to the system: CPAL on Windows, a Web Audio worklet in the 
             file: "crates/xtask/src/api.rs",
             find: r##"    ApiCrate {
         name: "shuyi-sound",
-        features: Features::Only(&["std", "wav", "vorbis"]),
+        features: Features::Only(&["std", "wav", "vorbis", "flac", "mp3"]),
     },
     ApiCrate {
         name: "shuyi-sound-out",
@@ -198,7 +198,7 @@ text = \"hands a mix to the system: CPAL on Windows, a Web Audio worklet in the 
         ),
         Replace(
             file: "crates/xtask/src/api/tests.rs",
-            find: r##"    ("shuyi-sound", &["std", "wav", "vorbis"]),
+            find: r##"    ("shuyi-sound", &["std", "wav", "vorbis", "flac", "mp3"]),
     ("shuyi-sound-out", &[]),
 "##,
             with: "",
@@ -475,7 +475,7 @@ in-house-sound = []
         Replace(
             file: "crates/app/Cargo.toml",
             find: r##"# The `in-house-sound` feature's mixer, adapters and output.
-shuyi-sound = { workspace = true, features = ["default", "wav", "vorbis"], optional = true }
+shuyi-sound = { workspace = true, features = ["default", "wav", "vorbis", "flac", "mp3"], optional = true }
 shuyi-sound-out = { workspace = true, optional = true }
 "##,
             with: "",
@@ -527,6 +527,20 @@ pub(crate) mod device {
             file: "docs/platform-backends.md",
             find: "`load_sound_file`, for a device that\n  loads a sound from its own path, `hold_output`, for a device whose whole output\n  can stop while the system suspends the game, and `warn`, which says the player's\n  problems in the backend's log.\n",
             with: "`load_sound_file`, for a device that\n  loads a sound from its own path, and `warn`, which says the player's problems\n  in the backend's log.\n",
+        ),
+        // Ticket 2275: what streams a FLAC or MP3 track on the in-house backend.
+        Replace(
+            file: "docs/formats.md",
+            find: r##"off the page's thread. The
+  in-house backend (`shuyi-app`'s `in-house-sound`) streams one instead,
+  never decoded whole: `shuyi-sound`'s `FlacSource` and `Mp3Source`
+  (its `flac` and `mp3` features, over the same `claxon` and `nanomp3`)
+  decode a block or a frame at a time ahead of the mix, to the samples
+  `decode_to_wav` makes, and a loop starts the decoder again from the
+  file's start (ticket 2275). Its file's kind is what it starts with:
+  `fLaC`, or an `ID3` tag or a frame's sync.
+"##,
+            with: "off the page's thread.\n",
         ),
         Replace(
             file: "docs/platform-backends.md",

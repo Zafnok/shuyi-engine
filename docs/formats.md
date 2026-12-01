@@ -818,8 +818,13 @@ reaches them:
 - **Music.** On native, a FLAC or MP3 track is decoded to that WAV on
   the music's worker thread; on the web, the browser decodes the file as
   it is (Web Audio's `decodeAudioData`), off the page's thread. The
-  in-house backend plays them as sounds; its streamed tracks get them
-  with ticket 2275.
+  in-house backend (`shuyi-app`'s `in-house-sound`) streams one instead,
+  never decoded whole: `shuyi-sound`'s `FlacSource` and `Mp3Source`
+  (its `flac` and `mp3` features, over the same `claxon` and `nanomp3`)
+  decode a block or a frame at a time ahead of the mix, to the samples
+  `decode_to_wav` makes, and a loop starts the decoder again from the
+  file's start (ticket 2275). Its file's kind is what it starts with:
+  `fLaC`, or an `ID3` tag or a frame's sync.
 
 An MP3 starts and ends with silence its encoder added, and the
 decoders cut it only when a LAME tag says how much; the browser may

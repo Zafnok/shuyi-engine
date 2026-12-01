@@ -2148,8 +2148,10 @@ dependencies = [
 name = "shuyi-sound"
 version = "0.1.0"
 dependencies = [
+ "claxon",
  "hound",
  "lewton",
+ "nanomp3",
  "proptest",
  "shuyi-alloc-count",
  "shuyi-assets",
