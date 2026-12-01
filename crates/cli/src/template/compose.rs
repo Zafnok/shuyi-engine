@@ -844,9 +844,14 @@ fn moves_of(
             door = true;
         }
     }
-    // A stage's id may hold `-to-`, so two declared moves can take one
-    // module (`a-to-b` to `c`, and `a` to `b-to-c`): the game would declare
-    // it twice.
+    one_module_each(&moves)?;
+    Ok(moves)
+}
+
+/// Whether each declared move of `moves` takes a module of its own. A
+/// stage's id may hold `-to-`, so two declared moves can take one module
+/// (`a-to-b` to `c`, and `a` to `b-to-c`): the game would declare it twice.
+fn one_module_each(moves: &[Crossing]) -> Result<(), ComposeError> {
     let declared: Vec<&Crossing> = moves.iter().filter(|m| m.by.is_some()).collect();
     for (i, crossing) in declared.iter().enumerate() {
         if let Some(other) = declared[..i]
@@ -871,7 +876,7 @@ fn moves_of(
             });
         }
     }
-    Ok(moves)
+    Ok(())
 }
 
 /// The game `template` makes for `answers` (each question they leave out
