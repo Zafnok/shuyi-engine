@@ -30,7 +30,7 @@ use crate::contract::perf::{self, PerfRead};
 use crate::contract::run::{self, RunInput};
 use crate::contract::session::{Session, SessionInput, SessionPlayed, from_record, measured_start};
 use crate::contract::{
-    Answer, Op, add, attach, autobalance, bake, changes, check, crash, docs, doctor, explain,
+    Answer, Op, add, attach, autobalance, bake, changes, check, clip, crash, docs, doctor, explain,
     export, import, lint, modules, new, playtest, replay, sfx,
 };
 use crate::frame_png::{Capture, Image, MAX_SCALE, Shot, every_frames, sheet};
@@ -225,6 +225,7 @@ pub fn one_off(
         Op::Replay => {
             needs(&|game, p| answered(op, input.clone(), |i| replay::replay(game, &p.root, &i)))
         }
+        Op::Clip | Op::Compare => needs(&|game, p| clips(op, input.clone(), game, &p.root)),
         Op::Playtest => {
             needs(&|game, p| answered(op, input.clone(), |i| playtest::kept(game, &p.root, &i)))
         }
@@ -239,6 +240,16 @@ pub fn one_off(
                 format!("{} is a session tool, not an operation", op.name()),
             )
         }
+    }
+}
+
+/// `clip`'s answer to `input`, or `compare`'s if `op` is, on `game` in the
+/// project's folder `root`.
+fn clips(op: Op, input: Value, game: &dyn GameTools, root: &Path) -> Value {
+    if op == Op::Clip {
+        answered(op, input, |i| clip::clip(game, root, &i))
+    } else {
+        answered(op, input, |i| clip::compare(game, root, &i))
     }
 }
 

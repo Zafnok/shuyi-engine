@@ -1,6 +1,6 @@
 # ADR-0143: The seeded RNG's outputs are frozen: its helpers, named streams and forks too
 
-- **Status:** Accepted
+- **Status:** Accepted; extends ADR-0002 §2
 - **Date:** 2026-11-23
 - **Related tickets:** 2114
 - **Extends:** ADR-0002 §2

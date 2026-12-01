@@ -1,6 +1,6 @@
 # ADR-0132: A message's walk borrows its values, lent through a callback
 
-- **Status:** Accepted
+- **Status:** Accepted; amends ADR-0131
 - **Date:** 2026-11-18
 - **Related tickets:** 2268; 2266 (the stored parse), 3219 (the plain check), 3221 (a frame's allocations pinned)
 - **Amends:** ADR-0131 (a fill copies none of its values; its last consequence is done)

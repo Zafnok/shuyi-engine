@@ -1,6 +1,6 @@
 # ADR-0181: Lossless where pixels must be exact
 
-- **Status:** Accepted
+- **Status:** Accepted; amends ADR-0007 §5
 - **Date:** 2026-11-29
 - **Related tickets:** 2297 (this rule), 2203 (the JPEG XL format), 2285
   (JPEG XL past 4 GiB)

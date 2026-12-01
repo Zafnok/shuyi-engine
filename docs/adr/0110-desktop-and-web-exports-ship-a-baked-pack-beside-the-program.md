@@ -1,6 +1,6 @@
 # ADR-0110: Desktop and web exports ship a baked pack beside the program
 
-- **Status:** Accepted
+- **Status:** Accepted; extends ADR-0023, ADR-0058 and ADR-0101 §4
 - **Date:** 2026-11-11
 - **Related tickets:** 3300; 2204 (the pack); 3081 (the disclosure gate);
   3304 (an edition's pack); 2215 (the embedded files' table, parked);

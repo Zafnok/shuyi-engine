@@ -1,6 +1,6 @@
 # ADR-0140: A frame may fill the window at a fraction of a pixel, drawn sharp, from one placement the window and the check share
 
-- **Status:** Accepted
+- **Status:** Accepted; amends ADR-0008 §1
 - **Date:** 2026-11-23
 - **Related tickets:** 2333; 3240 (the player's pick), 3241 (the capture
   of a filled frame), 3242 (the check compares the game's default);

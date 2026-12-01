@@ -48,7 +48,9 @@
 //!
 //! A kit drawn as tiles has the 15 pictures already, laid out its own way.
 //! A [`recipe`] cuts them from a Tiled tileset whose tiles' corners are
-//! tagged ([`recipe::Make::Tiled`]) into the same sheet.
+//! tagged, a patch of 3 × 3 tiles and its inside corners, or a kit of
+//! quarter tiles joined the RPG Maker way ([`recipe::Make`]), into the
+//! same sheet.
 
 use crate::prelude::*;
 

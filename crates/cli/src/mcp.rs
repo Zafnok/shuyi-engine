@@ -704,6 +704,30 @@ const REPLAY: &str = "Re-run a record (a file in the game's folder) by the game'
      record it holds runs once, ok when it plays to its end without a panic, and `crash` says \
      where the replay panicked beside the report's panic.";
 
+/// What `clip`'s tool does.
+const CLIP: &str = "Make a GIF of the game's play, with no window: start it headless as its \
+     start options say (its `--seed`), play a script of keys, pad buttons and waits, then \
+     `frames` idle frames, and paint the frames `from` to `to` every `stride` frames, as \
+     `frame_png` paints one. The same replay gives the same bytes (`digest`). It writes the \
+     GIF to `out` (`clip.gif`) in the game's folder and answers its frames and size; at most \
+     `max_frames` frames (the rest cut, `cut_at`), and a GIF over `max_bytes` is refused.";
+
+/// What `compare`'s tool does.
+const COMPARE: &str = "Show a feel choice side by side: play one replay (as `clip` takes it) \
+     twice, the `field` (`hero.jump`) of the game's RON `file` set to the RON value `a`, then \
+     to `b`, before the game loads; the two clips side by side in one GIF (`a` on the left, \
+     `out`: `compare.gif`), whether their pictures are the same, and the numbers of the \
+     scene's data at the end of each run, those that differ first.";
+
+/// What `replay`'s, `clip`'s or `compare`'s tool does, as `op` is.
+fn replays(op: Op) -> &'static str {
+    match op {
+        Op::Clip => CLIP,
+        Op::Compare => COMPARE,
+        _ => REPLAY,
+    }
+}
+
 /// What `crash`'s tool does.
 const CRASH: &str = "Read a crash report (`crash-<when>.ron`, from the server's working folder), \
      with no game: the panic's message and place, the versions, the frame, the top screen, the \
@@ -843,7 +867,7 @@ fn description(op: Op, session: bool) -> &'static str {
              scene left out when it is the last one an answer carried (`scene_unchanged`), and \
              the log's new lines."
         }
-        (Op::Replay, _) => REPLAY,
+        (Op::Replay | Op::Clip | Op::Compare, _) => replays(op),
         (Op::Crash, _) => CRASH,
         (Op::Playtest, _) => {
             "Each of the game's named bots (its `entrants`, or the game's choice) plays `tries` \

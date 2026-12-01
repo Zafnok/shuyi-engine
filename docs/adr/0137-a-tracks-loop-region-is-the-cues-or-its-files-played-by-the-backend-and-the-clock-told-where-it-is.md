@@ -1,6 +1,6 @@
 # ADR-0137: A track's loop region is the cue's or its file's, played by the backend, and the clock told where it is
 
-- **Status:** Accepted
+- **Status:** Accepted; extends ADR-0063 and ADR-0054
 - **Date:** 2026-11-22
 - **Related tickets:** 2397, 2365, 3027, 2902
 - **Extends:** ADR-0063 (a provided `Backend` method), ADR-0054 (the clock on

@@ -1,6 +1,6 @@
 # ADR-0028: Problem codes: a stable code by class, a help line, a page, and exit code 3 for the setup
 
-- **Status:** Accepted
+- **Status:** Accepted; extends ADR-0022 §1
 - **Date:** 2026-10-21
 - **Related tickets:** 2509 (this), 1133 (the MCP server), 1134 (the
   skills), 2005 (the first release), 2802 (the book), 3040 (the log in

@@ -1,6 +1,6 @@
 # ADR-0005: AI-native tooling: one contract, three surfaces (CLI, MCP, skills); visual scripting as a view over text
 
-- **Status:** Accepted (Nick chose plan B, 2026-10-14; see `docs/decisions.md`). First proposed as the game repository's ADR-0066 (game ticket 1101)
+- **Status:** Accepted (Nick chose plan B, 2026-10-14; see `docs/decisions.md`). First proposed as the game repository's ADR-0066 (game ticket 1101); extended by ADR-0022 (the contract as built) and ADR-0084 (§1's `scene` dump)
 - **Date:** 2026-10-14
 - **Related tickets:** 1117 (tools move), 1129 (`shuyi new` and the
   contract), 1133 (MCP server), 1134 (the skill pack), 1135 (visual

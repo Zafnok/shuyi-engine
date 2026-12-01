@@ -43,6 +43,13 @@ const TOOL: &str = "tools/sound-parity";
 const SCHEMA: u64 = 1;
 /// How many interleaved pairs per workload the performance verdict needs.
 const MIN_PAIRS: usize = 9;
+/// The least median ratio an equal-work measure must show of the doubling the
+/// `burn` side injects, as the mixer's `min_slowdown` (ticket 2068). A measure that
+/// reads a doubling as less is too coarse to judge a limit near 1: the browser's
+/// file reads, each ended at a frame, read 1.25 and 1.47 in 100 jobs, where every
+/// other measure read 1.55 at the least but one browser Ogg decode (1.34, its burned
+/// side's decodes half as long as its pairs').
+const MIN_SLOWDOWN: f64 = 1.5;
 
 /// `tools/sound-parity/corpus.ron`: each file's hash and how it was made.
 #[derive(Debug, Deserialize)]
@@ -1078,8 +1085,11 @@ fn performance_cells(platform: &str, base: &Path, budget: &Budget) -> Vec<Value>
             continue;
         }
         let burned = ratios(&before, &side("burn", metric));
-        // Noise is `perf:`'s to judge: a slowdown only has to show above the limit.
-        let caught = burned.pairs >= MIN_PAIRS && burned.median > limit.max_ratio;
+        // Noise is `perf:`'s to judge: a slowdown has to show above the limit, and
+        // as at least `MIN_SLOWDOWN` of the doubling injected.
+        let caught = burned.pairs >= MIN_PAIRS
+            && burned.median > limit.max_ratio
+            && burned.median >= MIN_SLOWDOWN;
         let detail = format!(
             "with the injected slowdown: median ratio {:.3}, spread {:.3}",
             burned.median, burned.spread

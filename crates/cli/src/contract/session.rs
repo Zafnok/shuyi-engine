@@ -574,6 +574,25 @@ pub trait Session {
             "session, with Headless::with_picture",
         ))
     }
+
+    /// Plays `script` as [`play`](Self::play) does, painting the frame after
+    /// each frame it runs whose number `wants` picks (as
+    /// [`frame_count`](Self::frame_count) counts it), each console pixel
+    /// `scale` × `scale`: those pictures with their frames' numbers, in
+    /// order (`clip` and `compare`). A frame before the game has loaded is
+    /// not painted. By default the game offers none.
+    fn play_painting(
+        &mut self,
+        script: &Script,
+        scale: Option<u32>,
+        wants: &mut dyn FnMut(u32) -> bool,
+    ) -> Result<Vec<(u32, Image)>, String> {
+        let _ = (script, scale, wants);
+        Err(unsupported(
+            "a clip of a session's frames",
+            "session, with Headless::with_picture",
+        ))
+    }
 }
 
 /// What a game says its scene is, from its Harness.
@@ -1040,6 +1059,36 @@ impl<G: GameData> Session for Headless<G> {
                 "session, with Headless::with_picture",
             )),
         }
+    }
+
+    fn play_painting(
+        &mut self,
+        script: &Script,
+        scale: Option<u32>,
+        wants: &mut dyn FnMut(u32) -> bool,
+    ) -> Result<Vec<(u32, Image)>, String> {
+        let Some(picture) = &self.picture else {
+            return Err(unsupported(
+                "a clip of a session's frames",
+                "session, with Headless::with_picture",
+            ));
+        };
+        let mut painted: Vec<(u32, Image)> = Vec::new();
+        let mut error = None;
+        script.play_each(&mut self.harness, &mut |h| {
+            let frame = h.frame_count();
+            // A crank, debug or drop step, or a wait of 0, may end on a
+            // frame already painted.
+            let new = painted.last().is_none_or(|(last, _)| *last < frame);
+            if error.is_some() || !new || h.app().game().is_none() || !wants(frame) {
+                return;
+            }
+            match picture(h, scale) {
+                Ok(image) => painted.push((frame, image)),
+                Err(e) => error = Some(e),
+            }
+        });
+        error.map_or(Ok(painted), Err)
     }
 }
 

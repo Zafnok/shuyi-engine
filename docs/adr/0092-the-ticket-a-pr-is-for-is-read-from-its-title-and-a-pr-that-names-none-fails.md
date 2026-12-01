@@ -1,6 +1,6 @@
 # ADR-0092: The ticket a PR is for is read from its title, and a PR that names none fails
 
-- **Status:** Accepted
+- **Status:** Accepted; amends ADR-0038 §5
 - **Date:** 2026-11-08
 - **Related tickets:** 2051 (this), game#0143 (the game's twin), 2052
   (number collisions between open PRs)

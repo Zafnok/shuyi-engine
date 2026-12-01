@@ -1,6 +1,6 @@
 # ADR-0151: Constructors take no two neighbouring numbers, checked by `cargo xtask api`
 
-- **Status:** Accepted
+- **Status:** Accepted; amends ADR-0039 kinds 2 to 5
 - **Date:** 2026-11-25
 - **Related tickets:** 3503 (this), 3537 (the constructors it left), 2096
   (the same listing, for exhaustive types), 2095 (`FontAtlasDef::new`)
