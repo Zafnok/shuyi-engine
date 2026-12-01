@@ -146,7 +146,8 @@ Done as the scope says, with the deviations below.
   (`Reads`, `Writes`, `Loses`: `readOnlyHint` and `destructiveHint`),
   `idempotent` and `open_world`. Every tool lists all four hints and
   its `title`; `step`'s is `Play the session's game on`. `frame_png`'s
-  description says it plays the game on with `every`.
+  description says it plays the game on with `every`, and it is read-only
+  but not idempotent (each such call plays on: CodeRabbit's review).
 - **Size, before and after** (the old protocol's `tools/list` result,
   compact JSON, 29 tools): **264,746 bytes before, 158,864 after**
   (annotations added, output schemas compacted). `TOOLS_LIST_BUDGET` is
@@ -161,7 +162,7 @@ Done as the scope says, with the deviations below.
   (done)**).
 - **Groups:** `shuyi mcp --tools <groups>`, `SHUYI_MCP_TOOLS` (the flag
   wins), `shuyi mcp install --tools <groups>` (it writes `--tools` after
-  `mcp` in each entry, nothing for `all`). A tool left out is `-32602`
+  `mcp` in each entry, `all` too, so it wins over the environment). A tool left out is `-32602`
   naming its group, on both protocols, and on 2026-07-28 makes no task.
   `shuyi mcp --help` lists each group's tools from the table.
 
@@ -186,9 +187,11 @@ Deviations:
   `test`, beside `replay`.
 - **`run` stays read-only** as the ticket says, though `perf_out` (and
   `attach`'s `screenshot`) write a file the call names.
-- **A forwarded server gets the groups in `SHUYI_MCP_TOOLS`**, not as
-  `--tools` on its command line: an older engine's server refuses a flag
-  it doesn't know, and would then answer nothing. Its list is also cut
+- **A forwarded server gets the groups in `SHUYI_MCP_TOOLS`**, `all`
+  too, not as `--tools` on its command line: an older engine's server
+  refuses a flag it doesn't know, and would then answer nothing. A
+  `--tools` in its own `.mcp.json` entry is left out of its words, so
+  this server's groups govern it. Its list is also cut
   to the groups here, so an older one that lists every tool is cut too.
 - **The budget test is a unit test** (`mcp::tests`), reading the
   server's own `tools/list` answer through `Server::handle`, so it runs

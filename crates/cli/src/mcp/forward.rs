@@ -36,18 +36,32 @@ use crate::project::Project;
 /// nothing on, so a server is never forwarded twice.
 pub const FORWARDED: &str = "SHUYI_MCP_FORWARDED";
 
-/// The groups of tools this server lists, when not all: a forwarded
-/// server is started with them in [`super::TOOLS_VAR`], so it lists and
-/// refuses the same ([`hand_on_groups`]).
+/// The groups of tools this server lists: a forwarded server is started
+/// with them in [`super::TOOLS_VAR`], so it lists and refuses the same
+/// ([`hand_on_groups`]).
 static GROUPS: OnceLock<String> = OnceLock::new();
 
-/// Hands `groups` on to every forwarded server this process starts, if
-/// they aren't all (a server started without `--tools` hands on what its
-/// own environment says, as every child inherits it).
+/// Hands `groups` on to every forwarded server this process starts, `all`
+/// too, so a `--tools` here wins over the environment there as it does
+/// here.
 pub(crate) fn hand_on_groups(groups: super::Groups) {
-    if groups != super::Groups::ALL {
-        let _ = GROUPS.set(groups.to_string());
+    let _ = GROUPS.set(groups.to_string());
+}
+
+/// `args` without a `--tools` and the groups after it: a forwarded
+/// server's entry may name its own, and the groups this server hands on
+/// ([`hand_on_groups`]) are the ones it lists.
+fn without_tools(args: &[String]) -> Vec<String> {
+    let mut kept = Vec::with_capacity(args.len());
+    let mut words = args.iter();
+    while let Some(word) = words.next() {
+        if word == "--tools" {
+            words.next();
+        } else {
+            kept.push(word.clone());
+        }
     }
+    kept
 }
 
 /// The id of the `initialize` request a forwarded server gets.
@@ -297,7 +311,7 @@ impl Process {
             command.env(super::TOOLS_VAR, groups);
         }
         let spawned = command
-            .args(args)
+            .args(without_tools(args))
             .current_dir(root)
             .env(FORWARDED, "1")
             // So `cargo` picks the toolchain of the project's checkout.

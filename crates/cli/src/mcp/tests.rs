@@ -304,6 +304,8 @@ fn every_tool_says_its_access_with_all_four_hints_and_a_title() {
         );
     }
     assert!(hint("add", "idempotentHint"));
+    // `frame_png` with `every` plays on at each call: no harmless retry.
+    assert!(hint("frame_png", "readOnlyHint") && !hint("frame_png", "idempotentHint"));
     // Only `changes` reaches the network, for the change feed.
     let open: Vec<(Op, bool)> = every_tool()
         .into_iter()

@@ -254,7 +254,8 @@ fn its_arguments_are_a_dry_run_yes_and_a_command() {
     // The groups of tools, as `shuyi mcp --tools` takes them: all is none.
     let tools = parse_args(&args(&["--tools", "look, play"])).unwrap();
     assert_eq!(tools.tools.as_deref(), Some("play,look"));
-    assert_eq!(parse_args(&args(&["--tools", "all"])).unwrap().tools, None);
+    let all = parse_args(&args(&["--tools", "all"])).unwrap();
+    assert_eq!(all.tools.as_deref(), Some("all"));
     assert!(parse_args(&args(&["--tools"])).is_err());
     assert!(parse_args(&args(&["--tools", "fly"])).is_err());
     assert!(parse_args(&args(&["--command"])).is_err());

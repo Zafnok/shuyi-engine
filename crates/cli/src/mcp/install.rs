@@ -339,9 +339,9 @@ pub fn parse_args(args: &[String]) -> Result<Options, String> {
             }
             "--tools" => {
                 let tools = iter.next().ok_or("--tools needs the groups to list")?;
-                let groups = super::Groups::parse(tools)?;
-                // All of them is what the server lists without the flag.
-                options.tools = (groups != super::Groups::ALL).then(|| groups.to_string());
+                // Written as given, `all` too: without the flag the server
+                // lists what its environment names.
+                options.tools = Some(super::Groups::parse(tools)?.to_string());
             }
             other => return Err(format!("unknown argument: {other}")),
         }

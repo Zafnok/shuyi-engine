@@ -789,8 +789,12 @@ pub(crate) fn access(op: Op, session: bool) -> Access {
         // The running game is lost.
         (Op::Start, _) => Access::loses("Start the session's game", false),
         (Op::Step, _) => Access::writes("Play the session's game on", false),
-        // With `every`, it runs idle frames: its description says so.
-        (Op::FramePng, _) => Access::reads("Picture the session's frame"),
+        // With `every`, it runs idle frames, again at each call: its
+        // description says so, and a client mustn't retry it as harmless.
+        (Op::FramePng, _) => Access {
+            idempotent: false,
+            ..Access::reads("Picture the session's frame")
+        },
         (Op::Events, _) => Access::reads("Read the session's events"),
         (Op::Perf, _) => Access::reads("Read the session's frame times"),
         (Op::Reset, _) => Access::loses("Start the session's game again", false),

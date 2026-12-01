@@ -1598,7 +1598,7 @@ game's folder from the session's folder (the session folder's own
 project if it is left out). `lint` runs in the server, not the game's
 tool program.
 
-**What `tools/list` sends** (ticket 3471): a client puts the list in the
+**What `tools/list` sends**: a client puts the list in the
 model's context, so it is kept small.
 
 - **Annotations.** Every tool has MCP's `annotations`: a `title` and all
@@ -1610,7 +1610,7 @@ model's context, so it is kept small.
   | `readOnlyHint: true` | `check`, `lint`, `modules`, `run`, `replay`, `crash`, `import`, `doctor`, `explain`, `docs`, `changes`, and the session's `scene`, `frame_png`, `events`, `perf` |
   | writes, `destructiveHint: false` | `new`, `add`, `bake`, `sfx`, `clip`, `compare`, `playtest` (its history), `attach` (a player's keys), `step` |
   | `destructiveHint: true` | `autobalance` (`apply` writes the stage's files), `export` (replaces its `out`), `start`, `reset`, `stop` (the running game is lost) |
-  | `idempotentHint: true` | the read-only tools, `add` (`changed: false` the second time), `bake`, `sfx`, `clip`, `compare`, `stop` |
+  | `idempotentHint: true` | the read-only tools but `frame_png` (with `every`, each call plays on), `add` (`changed: false` the second time), `bake`, `sfx`, `clip`, `compare`, `stop` |
   | `openWorldHint: true` | `changes` alone (it fetches the change feed); `new` never makes a repository through MCP |
 
   `frame_png` with `every` plays idle frames, so it isn't read-only then:
@@ -1641,11 +1641,12 @@ model's context, so it is kept small.
 
   A call of a tool left out is `-32602`, its message naming the tool's
   group and the groups listed; on 2026-07-28 it makes no task. A
-  forwarded server is started with the same groups in `SHUYI_MCP_TOOLS`,
-  and its list is cut to them too (a tool this server doesn't know is
-  that server's to list). `shuyi mcp install --tools <groups>` writes
-  `--tools <groups>` after `mcp` in each agent's entry (nothing for
-  `all`). An unknown group is refused, naming the groups.
+  forwarded server is started with the same groups in `SHUYI_MCP_TOOLS`
+  (`all` too), a `--tools` in its own entry left out, and its list is cut
+  to them too (a tool this server doesn't know is that server's to list).
+  `shuyi mcp install --tools <groups>` writes `--tools <groups>` after
+  `mcp` in each agent's entry, `all` too, so it wins over the
+  environment. An unknown group is refused, naming the groups.
 
 **Two generations of the protocol**, chosen per request
 ([ADR-0156](adr/0156-the-mcp-server-speaks-2026-07-28-beside-the-old-protocol.md)):
