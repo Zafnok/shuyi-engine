@@ -25,22 +25,33 @@ impl SaveFormat for Progress {
 // check-text: not player text, a storage key
 pub const KEY: &str = "progress";
 
-/// The furthest level reached: the first, if nothing readable is kept.
-pub fn furthest(storage: &dyn Storage) -> usize {
-    let Ok(Some(text)) = storage.read(KEY) else {
-        return 0;
+/// The furthest level kept, or `None` if nothing readable is kept: no
+/// save, another version's, or a damaged one. An error if the storage
+/// couldn't be read: then what is kept is unknown.
+pub fn saved(storage: &dyn Storage) -> Result<Option<usize>, StorageError> {
+    let Some(text) = storage.read(KEY)? else {
+        return Ok(None);
     };
     match ron::from_str::<SaveHeader<Progress>>(&text) {
         Ok(header) if header.is_current() => {
-            ron::from_str::<Progress>(&text).map_or(0, |progress| progress.furthest)
+            let progress = ron::from_str::<Progress>(&text).ok();
+            Ok(progress.map(|progress| progress.furthest))
         }
-        _ => 0,
+        _ => Ok(None),
     }
 }
 
-/// Keeps `level` as the furthest reached, if it is further.
+/// The furthest level reached, to show: the first, if nothing readable is
+/// kept or the storage couldn't be read.
+pub fn furthest(storage: &dyn Storage) -> usize {
+    saved(storage).ok().flatten().unwrap_or(0)
+}
+
+/// Keeps `level` as the furthest reached, if it is further than what is
+/// kept. A failed read writes nothing and returns its error: the save it
+/// couldn't read may hold a further level.
 pub fn reached(storage: &mut dyn Storage, level: usize) -> Result<(), StorageError> {
-    if level <= furthest(storage) {
+    if level <= saved(storage)?.unwrap_or(0) {
         return Ok(());
     }
     let progress = Progress {
@@ -51,3 +62,48 @@ pub fn reached(storage: &mut dyn Storage, level: usize) -> Result<(), StorageErr
     storage.write(KEY, &text)
 }
 // ANCHOR_END: progress
+
+#[cfg(test)]
+mod tests {
+    use std::cell::Cell;
+
+    use shuyi::ui::storage::MemoryStorage;
+
+    use super::*;
+
+    /// A storage whose next read fails, as a busy file or a browser's
+    /// storage refusing once does.
+    #[derive(Debug, Default)]
+    struct FailsOnce {
+        kept: MemoryStorage,
+        failed: Cell<bool>,
+    }
+
+    impl Storage for FailsOnce {
+        fn read(&self, key: &str) -> Result<Option<String>, StorageError> {
+            if self.failed.replace(true) {
+                self.kept.read(key)
+            } else {
+                Err(StorageError::Backend("busy".to_owned()))
+            }
+        }
+        fn write(&mut self, key: &str, value: &str) -> Result<(), StorageError> {
+            self.kept.write(key, value)
+        }
+        fn delete(&mut self, key: &str) -> Result<(), StorageError> {
+            self.kept.delete(key)
+        }
+        fn list(&self) -> Result<Vec<String>, StorageError> {
+            self.kept.list()
+        }
+    }
+
+    #[test]
+    fn a_save_that_couldnt_be_read_isnt_written_over() {
+        let mut storage = FailsOnce::default();
+        reached(&mut storage.kept, 4).unwrap();
+        assert!(reached(&mut storage, 1).is_err());
+        assert_eq!(saved(&storage), Ok(Some(4)));
+        assert_eq!(furthest(&storage), 4);
+    }
+}
