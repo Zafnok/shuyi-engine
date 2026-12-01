@@ -1,6 +1,6 @@
-# ADR-0182: Several stages in one new game: a flow screen that holds the stage, declared moves, and a door
+# ADR-0183: Several stages in one new game: a flow screen that holds the stage, declared moves, and a door
 
-- **Status:** Accepted
+- **Status:** Accepted; extends ADR-0013 §4 and ADR-0042 §1 and §2
 - **Date:** 2026-11-30
 - **Related tickets:** 2503 (several perspectives in one game), 2501
   (the composer), 2502 (the wizard), 1125 (the first real move), 1122,
@@ -47,7 +47,9 @@ cap holds (`tools/line-budget.ron`), carries none of it.
 
 - Before the stage's update, the flow takes the door
   (`stages::door(at)`, the action `Travel` where one leads out); after
-  it, a declared move (`stages::leaves(at, screen, ctx)`). Either
+  it, a declared move (`stages::leaves(at, screen, ctx)`), on a frame
+  the stage returned no transition of its own, so its Cancel or what it
+  pops with is never lost to a move. Either
   replaces the flow with a new one in the next stage
   (`Transition::Replace`), so the stack releases the old stage's sounds.
 - A stage that replaces itself is held in a new flow in its place; its

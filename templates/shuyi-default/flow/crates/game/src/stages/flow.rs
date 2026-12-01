@@ -10,7 +10,7 @@
 //!   `Travel` takes it ([`stages::door`]), bound in `files/keymap.ron`;
 //! - by a **move** a part declares, such as a touch that starts a battle:
 //!   the move's module says when the stage it leaves is done
-//!   ([`stages::leaves`]).
+//!   ([`stages::leaves`]), on a frame the stage asks for nothing itself.
 //!
 //! What crosses between stages is the flow's to keep, never a stage's:
 //! [`Carry`], which says where the game came from. Grow it with what your
@@ -130,7 +130,11 @@ impl Screen<Data> for Flow {
             return self.travel(ctx);
         }
         let transition = self.stage.update(ctx, input);
-        if stages::leaves(self.at.0, self.stage.as_ref(), ctx) {
+        // What the stage asked for itself comes first: a Cancel, a screen
+        // it pushes or what it pops with is never lost to a move.
+        if matches!(transition, Transition::None)
+            && stages::leaves(self.at.0, self.stage.as_ref(), ctx)
+        {
             return self.travel(ctx);
         }
         self.hold(transition)
