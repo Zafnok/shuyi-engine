@@ -751,6 +751,13 @@ fn a_quarter_kit_outside_its_picture_or_odd_says_so() {
         e,
         "w.corners.ron:2: a quarter kit's tile is 4×3 pixels: its sides are even, to halve"
     );
+    // An odd side across, too.
+    let e = made(
+        &QUARTERS.replace("(4, 4)", "(3, 4)"),
+        no_text,
+        autotile_picture,
+    );
+    assert!(e.unwrap_err().contains("is 3×4 pixels: its sides are even"));
 }
 
 // Any size.

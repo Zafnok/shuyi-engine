@@ -429,17 +429,18 @@ fn over(under: &Image, top: &Image) -> Image {
     let (pixels, _) = out.rgba.as_chunks_mut::<4>();
     for (to, from) in pixels.iter_mut().zip(top.rgba.as_chunks::<4>().0) {
         let (a, b) = (u32::from(from[3]), u32::from(to[3]));
-        if a == 255 || b == 0 {
-            to.copy_from_slice(from);
-        } else if a > 0 {
-            // The alpha, times 255: `255a + b(255 − a)`.
-            let alpha = 255 * a + b * (255 - a);
-            for (c, &f) in to.iter_mut().zip(from).take(3) {
-                let mixed = u32::from(f) * a * 255 + u32::from(*c) * b * (255 - a);
-                *c = u8::try_from((mixed + alpha / 2) / alpha).unwrap_or(u8::MAX);
-            }
-            to[3] = u8::try_from((alpha + 127) / 255).unwrap_or(u8::MAX);
+        // The alpha, times 255: `255a + b(255 − a)`. It is exact without a
+        // case of its own: `top` opaque or `under` clear gives `top`, and
+        // `top` clear gives `under`; both clear stay as they are.
+        let alpha = 255 * a + b * (255 - a);
+        if alpha == 0 {
+            continue;
         }
+        for (c, &f) in to.iter_mut().zip(from).take(3) {
+            let mixed = u32::from(f) * a * 255 + u32::from(*c) * b * (255 - a);
+            *c = u8::try_from((mixed + alpha / 2) / alpha).unwrap_or(u8::MAX);
+        }
+        to[3] = u8::try_from((alpha + 127) / 255).unwrap_or(u8::MAX);
     }
     out
 }
