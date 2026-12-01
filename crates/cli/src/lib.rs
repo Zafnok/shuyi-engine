@@ -1,5 +1,5 @@
 //! Shuyi Engine's tools, `shuyi`: the tool contract's operations (`new`,
-//! `check`, `lint`, `modules`, `add`, `run`, `scene`, `replay`, `crash`, `playtest`, `autobalance`,
+//! `check`, `lint`, `modules`, `add`, `run`, `scene`, `replay`, `clip`, `compare`, `crash`, `playtest`, `autobalance`,
 //! `import`, `bake`, `export`, `doctor`, `explain`, `docs`, `changes`, `attach`, each with `--json`; [`contract`]),
 //! the exporters `export` runs ([`export`]), the contract as
 //! an MCP server with a session (`mcp`, `mcp install`; [`mcp`]), and `frame-png`, `font-atlas`, `app-info`,
@@ -103,6 +103,9 @@ pub mod prelude {
     pub use crate::contract::autobalance::{AutobalanceInput, AutobalanceOutput, autobalance};
     pub use crate::contract::bake::{BakeInput, bake};
     pub use crate::contract::check::{CheckInput, check, targets};
+    pub use crate::contract::clip::{
+        ClipInput, ClipOutput, CompareInput, CompareOutput, clip, compare,
+    };
     pub use crate::contract::import::{ImportInput, Importers, import};
     pub use crate::contract::playtest::{PlaytestInput, PlaytestOutput, Summary, playtest};
     pub use crate::contract::replay::{Record, ReplayInput, ReplayRun, replay, ticks, turns};
@@ -169,6 +172,12 @@ the tool contract (each also with --json; a wrong argument prints its usage):
   replay --crash <report> [--any-stamp]
                                      a crash report's record of play, run once: ok while
                                      it plays to its end, and where it panics if it does
+  clip [<out.gif>] [steps] [--from N] [--to N] [--stride N]
+                                     a span of a headless run's frames as a GIF, with no
+                                     window: the same replay gives the same bytes
+  compare [<out.gif>] --file <path> --field <name> --a <ron> --b <ron> [steps]
+                                     one replay played with a setting at two values: the
+                                     clips side by side, and the scene's numbers at the end
   crash <report> [--symbols <file>]  read a crash report: the panic, the versions, the
                                      frames (named from its build's debug file with
                                      --symbols) and the log (no project needed)

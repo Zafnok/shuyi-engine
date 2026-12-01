@@ -5,10 +5,10 @@ type: feature
 milestone: After MVP
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
-status: todo
+status: done
 blocked_by: []
 nick_input: none
-completed:
+completed: 2026-11-30
 ---
 
 # 2291 — Text padded and clipped in cells, and a hanging wrap
@@ -89,18 +89,18 @@ None.
 
 ## Acceptance criteria
 
-- [ ] `pad_cells("剑", 4, widths)` is the character and two spaces;
+- [x] `pad_cells("剑", 4, widths)` is the character and two spaces;
       `pad_cells_left` puts them before it; a text wider than `w` comes
       back unchanged (unit tests).
-- [ ] `clip_cells` never ends inside a wide character and never adds a
+- [x] `clip_cells` never ends inside a wide character and never adds a
       mark.
-- [ ] `wrap_hanging` with `first = "- "` and `rest = "  "` gives lines
+- [x] `wrap_hanging` with `first = "- "` and `rest = "  "` gives lines
       no wider than `width`, each later line starting with two spaces.
-- [ ] The dialogue preview's tests pass unchanged.
-- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
-- [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
-- [ ] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).
-- [ ] All gates in the `run-gates` skill pass.
+- [x] The dialogue preview's tests pass unchanged.
+- [x] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [x] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
+- [x] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -111,5 +111,33 @@ None.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done,
-deviations, follow-up tickets created, notes for Nick.)*
+- `shuyi_assets::text` gains `pad_cells`, `pad_cells_left`,
+  `clip_cells`, `column_width` and `wrap_hanging`, beside `word_wrap`,
+  each with a doc example; unit tests in English and with wide
+  characters, and properties: a padded text is `max(w, width)` cells, a
+  clipped one at most `w` (and at most one cell short, only where a wide
+  character went whole), and hanging lines fit and start with their
+  marker or indent.
+- `word_wrap`'s line builder now takes the first line's width apart from
+  the rest's; `word_wrap` passes the same for both, so it wraps as
+  before (its tests unchanged).
+- `frame::draw::cut`'s doc points to `clip_cells` for a cut with no
+  mark.
+- The dialogue preview's problem fixes wrap with `wrap_hanging` (its
+  `FIX_INDENT` is now the indent's text); its tests pass unchanged. A
+  list narrower than the indent no longer underflows (`width -
+  FIX_INDENT` was a `usize` subtraction).
+- Deviation: the five are also re-exported from `shuyi_ui::widgets`
+  beside `word_wrap`, where a screen finds it. The game has no glob
+  import of `widgets` or `text` that they could make ambiguous (`gh
+  search code` for `widgets::*` and `text::*`: no hits).
+- Docs: the book's *Assets and formats* (text measured in cells), the
+  `shuyi-screen` skill's widget list, and the module docs. Guides: none,
+  no new direction, module or move (free functions in an existing
+  module).
+
+Book: the chapter *Assets and formats* names the five beside `text_width`.
+Skills: `shuyi-screen` lists them with `word_wrap`; no schema, template, format or problem code changed.
+Game: game#1410 adopts them (its menus' `clip`, `pad_cells` and hanging wraps).
+No break: additive free functions and re-exports.
+Follow-ups: none
