@@ -164,7 +164,7 @@ pub struct Lift(u32);                     // permille of the base rate, unbounde
 
 **The one entry point** is `plan(graph: &Graph, running: &[Running],
 params: &Params) -> Plan`. The cap is `Params::cap`, the user's agent
-count (3708). Beside it: `pair(a, b, graph, weights) -> Verdict` (3568's
+count (3708). Beside it: `pair(a, b, graph, params) -> Verdict` (3568's
 score, moved here unchanged by 3701), `check(graph) -> Vec<Problem>`
 (cycles, unknown ids, dangling resources and `assumes`), and later
 `route` (§5) and `land_steps` (3704), all pure.
@@ -283,11 +283,16 @@ it.
   is the target's shape, written by hand.
 - **The charter and the refusal** (3705). `shuyi work charter` prints
   the standing rules verbatim, their digest (SHA-256 of the canonical
-  text), and a **read id** (`R<n>`, a journal event). Each call that
-  changes state (`claim`, `land`, `answer`, `decide`, `done`, `stack`,
-  `level`) takes `--ack R<n>`. Only `charter` issues a read id: `status`
-  shows the digest but never an ack, so one can't be copied without
-  printing the rules. A read id is refused, with a problem code whose
+  text), and a **read id** (`R<n>`, a journal event) bound to the
+  worker or chat that asked (`--as <worker>`; the conductor is `main`).
+  Each call that changes state (`claim`, `land`, `answer`, `decide`,
+  `done`, `stack`, `level`) takes `--as <worker> --ack R<n>`, and an id
+  issued to another worker is refused. Only `charter` and `context`
+  (whose pack prints the rules verbatim, §4's next point) issue a read
+  id; `status` shows the digest but never an ack. So a chat cannot get
+  an id without the rules printed into it. The pre-commit hook's `claim
+  --staged` takes none: it is git's guard, run for any commit, a
+  person's too, not a choice of an agent's. A read id is refused, with a problem code whose
   `explain` says to read the charter, when it is missing, when the
   charter changed since, when a `compacted` journal event came after
   it, or after 25 state-changing calls. The `compacted` event comes

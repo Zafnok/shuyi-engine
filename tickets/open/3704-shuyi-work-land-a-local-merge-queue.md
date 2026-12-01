@@ -55,8 +55,10 @@ None.
 - `shuyi work land <item>`: one lander at a time (`land.lock` in the
   store, ADR-0187 §1), the lock held until the item is on `main` (the
   engine: its PR merged; a game: the local merge), so the next item
-  rebases on a `main` that has it;
-  rebase on `origin/main`; renumber an id or ADR number that `main` took
+  rebases on a `main` that has it, and released at once when a step
+  fails or the landing is stopped (a retry takes it again);
+  rebase on `origin/main`, or on local `main` for a game with no
+  remote; renumber an id or ADR number that `main` took
   without a reservation; **assign** the contract and pack versions: an
   item whose schemas break a client gets `main`'s `VERSION` plus one and
   its `versions.json` line, as ADR-0150's gate requires, and an item that
@@ -109,6 +111,9 @@ None.
 - [ ] A moved golden replay fails the landing with the replay diff.
 - [ ] Two landers at once: the second waits for the lock, and starts
       only after the first item is on `main`.
+- [ ] A landing that fails (a moved replay) releases the lock, and the
+      next item lands.
+- [ ] A game with no remote lands on local `main`.
 - [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
 - [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
 - [ ] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).

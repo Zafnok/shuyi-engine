@@ -61,6 +61,9 @@ None.
   the acceptance and the standing rules. Each section has a digest and a
   ref to its whole.
 - Over budget: an error naming each section's size and "split the item".
+- The pack prints the standing rules verbatim, so it issues the worker's
+  charter read id (`--as <worker>`, 3705, ADR-0187 §4) in its closing
+  block.
 - The `work-ticket` skill, §0 and §1: with the studio present, the pack
   replaces the reading list; 3513's budget caps the pack's fixed part.
 

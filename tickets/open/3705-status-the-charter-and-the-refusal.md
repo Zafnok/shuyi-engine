@@ -72,13 +72,17 @@ None.
   read id.
 - `shuyi work journal --compacted`: the event a harness hook writes
   after a compaction.
+- Read ids bound to the worker that asked (`--as <worker>`); `shuyi work
+  context` (3706) issues one too, since its pack prints the rules; an id
+  used by another worker is refused.
 - `--ack R<n>` on every call that changes state (ADR-0187 §4: `claim`,
   `land`, `answer`, `decide`, `done`, `stack`, `level`; one not built
   yet takes it in the ticket that adds it: `answer` and `level` in
   3712, `done` in 3714, `stack` in 3720). Refused with a new problem
   code and its `explain` text ("read `shuyi work charter`") when the
   id is missing, the charter changed since, a `compacted` event came
-  after it, or 25 state-changing calls used it.
+  after it, or 25 state-changing calls used it. The pre-commit hook's
+  `claim --staged` (3703) takes none.
 
 **Out (do not do):**
 - Context packs: 3706. Refs on every contract answer: 3707.

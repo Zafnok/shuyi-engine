@@ -66,7 +66,14 @@ None.
   journal's `rework` events whose `caused_by` is another item or a
   decision, 3703);
   wall-clock time at three workers against one, from the run record.
+  A score whose source an arm doesn't have (the plain harness writes no
+  journal, so no `rework` events) is graded `unavailable` for that arm,
+  never 0, unless 3717's arm setup records it.
 - Tested with a fake run: a fixture repository and journal.
+
+**Either order with 3703:** if 3703 is done, the grader reads its
+`rework` events; if not, the fixture defines the event's shape (`kind:
+rework`, `item`, `caused_by`), and 3703 adopts it.
 
 **Out (do not do):**
 - Real agent runs: 3717.

@@ -64,12 +64,18 @@ None.
 - A pre-commit hook in `scripts/git-hooks/` (the engine only; a game's
   copy is 3719's): maps the staged paths to resources with 3567's
   table and claims them; refuses a commit that writes another live run's
-  exclusive resource, naming the holder and `shuyi work release`.
+  exclusive resource, naming the holder and `shuyi work release`. This
+  `claim --staged` takes no `--ack`: it is git's guard on every commit,
+  not an agent's choice (ADR-0187 §4).
 - `shuyi work watch [--every SECONDS]`: `git merge-tree --write-tree`
   for every pair of live branches and each against `origin/main`; a new
   conflict is a journal event.
 - Playtest history's default moves to `<git common dir>/shuyi/playtest/`,
   with a `Behaviour:` line; `--history` keeps working.
+
+**Either order with 3716:** if 3716 is done, the `rework` event takes
+the shape its grader's fixture defines; if not, 3716's grader reads
+this schema's `rework` event.
 
 **Out (do not do):**
 - Pausing a run on a conflict: the conductor (3708) reads the event.

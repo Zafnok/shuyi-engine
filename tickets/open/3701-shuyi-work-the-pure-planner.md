@@ -76,7 +76,8 @@ None.
   in ADR-0187 §2's form (at most 160 bytes; its JSON carries the code:
   `blocked`, `exclusive`, `lift`, `score`, `cap`, `question`, `discovered`
   or `cycle`).
-- `pair(a, b, graph, weights) -> Verdict`, 3568's score moved here, in
+- `pair(a, b, graph, params) -> Verdict` (`params` for `weights`,
+  `hold_at` and `hold_lift`), 3568's score moved here, in
   ADR-0187 §2's fixed point, 3568's own: `1000 − Π(1000 − p)` folded
   from `acc = 1000` in ascending `p` (then id) with `acc = acc × (1000 −
   p) / 1000`, floored after each step; an `Exclusive` resource or a word at or over `hold_lift`
