@@ -33,8 +33,8 @@ scales the whole of it:
   fit, still for the one frame.
 - 2224 (done) wrote ADR-0178 and the proportional font kind
   (`font::ProportionalFont`, read from its RON form or a BMFont);
-  3804 (todo) bakes TTF and OTF to it at one pixel size each
-  (`--px`). ADR-0178 §3 and §8 put rasterising at run time, SDF and
+  3804 (done) bakes TTF and OTF to it at one pixel size each
+  (`text-font --px`). ADR-0178 §3 and §8 put rasterising at run time, SDF and
   MSDF out.
 - 2334 (todo) lays text runs out as sprites. Its "pixel-placed UI" means
   pixels of the logical frame.
@@ -171,7 +171,8 @@ change, and the game's look stays its own choice.
 - **An example:** hello-grid's title screen draws its version line in
   the layer, anchored bottom right of the safe rectangle, in a font
   baked at two sizes with 3804's `text-font` (a font whose license the
-  example already ships, or the engine's fixture TTF of 3804). Its frame
+  example already ships; 3804's fixture TTF is built in `shuyi-cli`'s
+  tests, `font_atlas::outline::tests::fixture_ttf`, and is no file). Its frame
   snapshots don't change: the layer is a new snapshot.
 - **Docs:** `docs/platform-backends.md` gets the layer and the event
   (a backend that shows its display 1:1 sends no `SystemEvent::Window`

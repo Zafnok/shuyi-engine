@@ -521,8 +521,16 @@ What each one reads:
   refused with a message saying to export the text form. `shuyi import
   <file>.fnt --print` prints a BMFont in the RON form. Layout reads a font
   through `ProportionalFont::glyph`, `get` and `kerning` alone, so a
-  shaper can come later (ADR-0178 §7). TTF and OTF are baked to it by the
-  tools (ticket 3804).
+  shaper can come later (ADR-0178 §7). A TTF or OTF is baked to it at
+  tool time, never read at run time (ADR-0178 §3): `shuyi text-font
+  <font.ttf|.otf> <out-dir> --px <n> [--smooth] [--glyphs <chars>]`
+  writes `<name>.ron` and one page `<name>_0.png`, white with the glyphs'
+  alpha, 256 pixels wide or as wide as its widest glyph, the glyphs in
+  code-point order one pixel apart. It keeps the font's glyphs of the
+  atlas's ranges and of `--glyphs`, and fails if the font lacks one of
+  `--glyphs`. A pixel half covered or more is opaque and the rest clear;
+  `--smooth` keeps the coverage. No kerning is read from the font.
+  `font-atlas` cuts a TTF or OTF into cells the same way, with `--px`.
 - **A language pack** is read from its `lang.ron`, in a folder named by
   its BCP 47 tag as BCP 47 writes it (`lang/fr/lang.ron`,
   `lang/pt-BR/lang.ron`, `lang/zh-Hans/lang.ron`; `lang::LangCode`):

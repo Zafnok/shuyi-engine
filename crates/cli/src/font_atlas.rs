@@ -1,6 +1,6 @@
-//! `font-atlas [--no-text] [--wide [<set>=]<wide.bdf>]... [--bold <bold.bdf>] <font.bdf>... <out-dir>`: turns a BDF
-//! bitmap font into a
-//! font atlas (`atlas.png` + `atlas.ron`, read as
+//! `font-atlas [--no-text] [--wide [<set>=]<wide.bdf>]... [--bold <bold.bdf>] [--px <n> [--cell <w>x<h>]] <font.bdf>... <out-dir>`:
+//! turns a BDF bitmap font, or a TTF or OTF drawn at `--px` pixels per em,
+//! into a font atlas (`atlas.png` + `atlas.ron`, read as
 //! [`shuyi_assets::font::FontAtlasDef`]) and its one-bit copy for a one-bit
 //! screen (`atlas_1bit.bin`). It keeps the glyphs the font has of
 //! [`ATLAS_RANGES`], of the characters the game's text uses and of the
@@ -35,6 +35,16 @@
 //!
 //! Every atlas says where its glyphs put ink (`ink`, [`ink_of`], and
 //! `bold_ink` for the bold face's), which a key cap places its name by.
+//!
+//! A TTF or OTF font is read at tool time only (ADR-0178 §3), with
+//! `--px <n>` ([`OutlineSize`], [`read_any`]): its glyphs the atlas keeps
+//! are drawn unhinted at `n` pixels per em, a pixel half covered or more
+//! set. Each cell is the widest advance of those glyphs by the font's line,
+//! or `--cell <w>x<h>`; each glyph sits at its place from the pen and the
+//! line's top, and one past its cell is cut and named in the summary. Every
+//! other font drawn from outlines takes the font's cells, and a wide one
+//! cells twice as wide. `text-font` ([`crate::text_font`]) bakes the same
+//! fonts into a proportional font instead.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -719,6 +729,138 @@ pub fn read_font(path: &Path) -> Result<BitmapFont, String> {
     parse_bdf(&text).map_err(|e| format!("{}: {e}", path.display()))
 }
 
+/// The size a TTF or OTF font is drawn at for an atlas (`--px`), and its
+/// cell when pinned (`--cell`): without one, the cell is the widest
+/// advance of the glyphs kept by the line's height ([`read_any`]).
+///
+/// `#[non_exhaustive]` (ADR-0039, kind 4): built with [`OutlineSize::new`]
+/// and [`OutlineSize::with_cell`].
+///
+/// ```
+/// # use shuyi_cli::font_atlas::OutlineSize;
+/// let size = OutlineSize::new(8).with_cell((8, 8));
+/// assert_eq!((size.px, size.cell), (8, Some((8, 8))));
+/// ```
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct OutlineSize {
+    /// Pixels per em: the font's size.
+    pub px: u16,
+    /// Each cell's width and height in pixels, if pinned.
+    pub cell: Option<(u32, u32)>,
+}
+
+impl OutlineSize {
+    /// The size `px` pixels per em, its cell measured from the font.
+    pub const fn new(px: u16) -> Self {
+        Self { px, cell: None }
+    }
+
+    /// The same size, each cell `cell`: a width then a height in pixels.
+    #[must_use]
+    pub const fn with_cell(self, cell: (u32, u32)) -> Self {
+        Self {
+            cell: Some(cell),
+            ..self
+        }
+    }
+}
+
+/// The cell `--cell` names: `<w>x<h>` in pixels, each more than 0.
+pub(crate) fn parse_cell(arg: &str) -> Option<(u32, u32)> {
+    let (w, h) = arg.split_once(['x', 'X', '×'])?;
+    let size = |v: &str| v.parse::<u32>().ok().filter(|&v| v > 0);
+    Some((size(w)?, size(h)?))
+}
+
+/// Reads the font at `path` by its extension: a `.bdf` whole
+/// ([`read_font`]; `wants` unused, as [`build_atlas`] keeps the characters
+/// the atlas wants), a `.ttf` or `.otf` drawn at `outline`'s size with the
+/// glyphs `wants` keeps, each cut into a cell ([`OutlineSize`]). Returns
+/// the font and the characters of the glyphs that reached past their cells
+/// and were cut, in code-point order. Fails on a TTF or OTF without a size
+/// and on any other extension.
+pub fn read_any(
+    path: &Path,
+    outline: Option<OutlineSize>,
+    wants: &dyn Fn(char) -> bool,
+) -> Result<(BitmapFont, Vec<char>), String> {
+    let extension = path
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(str::to_ascii_lowercase);
+    match extension.as_deref() {
+        Some("bdf") => Ok((read_font(path)?, Vec::new())),
+        Some("ttf" | "otf") => {
+            let shown = path.display();
+            let size = outline.ok_or_else(|| {
+                format!(
+                    "{shown}: a TTF or OTF font is drawn at a size: give it in pixels per em with \
+                     --px <n>"
+                )
+            })?;
+            let bytes = fs::read(path).map_err(|e| format!("reading {shown}: {e}"))?;
+            let outlines = outline::rasterize(&bytes, size.px, false, wants)
+                .map_err(|e| format!("{shown}: {e}"))?;
+            in_cells(&outlines, size.cell).map_err(|e| format!("{shown}: {e}"))
+        }
+        _ => Err(format!(
+            "{}: font-atlas reads .bdf, .ttf and .otf fonts, not this one",
+            path.display()
+        )),
+    }
+}
+
+/// `outlines` as a cell font: each cell `cell`, or else the widest advance
+/// by the line's height, each glyph's opaque pixels at its place in it.
+/// Returns the characters of the glyphs cut at their cell's edge too.
+fn in_cells(
+    outlines: &outline::Outlines,
+    cell: Option<(u32, u32)>,
+) -> Result<(BitmapFont, Vec<char>), String> {
+    let widest = outlines.glyphs.values().map(|g| g.advance).max();
+    let (cell_w, cell_h) = match cell {
+        Some(cell) => cell,
+        None => (widest.unwrap_or(0), outlines.line_height),
+    };
+    if cell_w == 0 || cell_h == 0 {
+        return Err(format!(
+            "cells of {cell_w}×{cell_h} pixels: the font has no glyph of the characters the \
+             atlas keeps with an advance, or no line height"
+        ));
+    }
+    let to_index = |v: u32| to_usize(i64::from(v));
+    let mut glyphs = BTreeMap::new();
+    let mut cut = Vec::new();
+    for (&c, raster) in &outlines.glyphs {
+        let mut pixels = vec![false; to_index(cell_w) * to_index(cell_h)];
+        let mut past = false;
+        for y in 0..raster.h {
+            for x in (0..raster.w).filter(|&x| raster.at(x, y) > 0) {
+                let at = |origin: i32, v: u32| i64::from(origin) + i64::from(v);
+                let (cx, cy) = (at(raster.left, x), at(raster.top, y));
+                let inside =
+                    (0..i64::from(cell_w)).contains(&cx) && (0..i64::from(cell_h)).contains(&cy);
+                if inside {
+                    pixels[to_usize(cy * i64::from(cell_w) + cx)] = true;
+                } else {
+                    past = true;
+                }
+            }
+        }
+        if past {
+            cut.push(c);
+        }
+        glyphs.insert(c, pixels);
+    }
+    let font = BitmapFont {
+        cell_w,
+        cell_h,
+        glyphs,
+    };
+    Ok((font, cut))
+}
+
 /// A wide font `font-atlas` reads: the set it makes and its BDF file.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WideFont {
@@ -804,6 +946,9 @@ pub struct RunOptions {
     pub chars: AtlasChars,
     /// The font's bold face, if there is one ([`add_bold`]).
     pub bold: Option<PathBuf>,
+    /// The size a TTF or OTF font is drawn at, and its cell if pinned
+    /// (`--px`, `--cell`); `None` reads BDF fonts only ([`read_any`]).
+    pub outline: Option<OutlineSize>,
 }
 
 /// Runs the command: reads the fonts `options.fonts` and the wide fonts
@@ -821,28 +966,15 @@ pub fn run(options: &RunOptions) -> Result<String, String> {
         out_dir,
         chars,
         bold,
+        outline,
     } = options;
-    let (font_path, extras) = font_paths.split_first().ok_or("no font given")?;
-    let mut font = read_font(font_path)?;
-    for path in extras {
-        let extra = read_font(path)?;
-        font.add(extra)
-            .map_err(|e| format!("{}: {e}", path.display()))?;
-    }
-    let mut sets = BTreeSet::new();
-    let mut wide_fonts = Vec::new();
-    for wide in wides {
-        if !sets.insert(wide.set.as_deref()) {
-            return Err(match &wide.set {
-                Some(set) => format!("two wide fonts for the set {set:?}"),
-                None => "two wide fonts for the unnamed set".to_owned(),
-            });
-        }
-        let path = &wide.path;
-        let read = read_font(path)?;
-        check_wide(&font, &read).map_err(|e| format!("{}: {e}", path.display()))?;
-        wide_fonts.push(read);
-    }
+    let font_path = font_paths.first().ok_or("no font given")?;
+    let wants = |c: char| chars.wants(c);
+    let (font, mut cut) = read_fonts(font_paths, *outline, &wants)?;
+    // Every other font drawn from outlines fits the font's cells.
+    let pinned = outline.map(|size| size.with_cell((font.cell_w, font.cell_h)));
+    let (wide_fonts, wide_cut) = read_wides(wides, &font, *outline, chars)?;
+    cut.extend(wide_cut);
     let by_set: Vec<(Option<&str>, &BitmapFont)> = wides
         .iter()
         .map(|wide| wide.set.as_deref())
@@ -850,7 +982,8 @@ pub fn run(options: &RunOptions) -> Result<String, String> {
         .collect();
     let mut atlas = build_atlas_with_sets(&font, &by_set, chars);
     if let Some(path) = bold {
-        let face = read_font(path)?;
+        let (face, bold_cut) = read_any(path, pinned, &wants)?;
+        cut.extend(bold_cut);
         atlas = add_bold(atlas, &face).map_err(|e| format!("{}: {e}", path.display()))?;
     }
     let problems = atlas.def.problems(&rules.required_glyphs);
@@ -901,7 +1034,81 @@ pub fn run(options: &RunOptions) -> Result<String, String> {
         summary.push('\n');
         summary.push_str(&lacked);
     }
+    if let Some(cut) = cut_line(cut) {
+        summary.push('\n');
+        summary.push_str(&cut);
+    }
     Ok(summary)
+}
+
+/// The line of [`run`]'s summary naming the glyphs that reached past
+/// their cells and were cut ([`read_any`]); `None` if none was.
+fn cut_line(mut cut: Vec<char>) -> Option<String> {
+    cut.sort_unstable();
+    cut.dedup();
+    if cut.is_empty() {
+        return None;
+    }
+    let named: Vec<String> = cut.iter().map(|&c| describe(c)).collect();
+    Some(format!(
+        "font-atlas: {} glyph(s) reach past their cells and are cut: {} (a larger --cell keeps \
+         them whole)",
+        cut.len(),
+        named.join(", ")
+    ))
+}
+
+/// The font of `paths`: the first, and the glyphs each other adds, every
+/// one read with [`read_any`] keeping what `wants` keeps, the others' cells
+/// pinned to the first's when drawn from outlines. Returns the characters
+/// of the glyphs cut at their cells' edges too.
+fn read_fonts(
+    paths: &[PathBuf],
+    outline: Option<OutlineSize>,
+    wants: &dyn Fn(char) -> bool,
+) -> Result<(BitmapFont, Vec<char>), String> {
+    let (first, extras) = paths.split_first().ok_or("no font given")?;
+    let (mut font, mut cut) = read_any(first, outline, wants)?;
+    let pinned = outline.map(|size| size.with_cell((font.cell_w, font.cell_h)));
+    for path in extras {
+        let (extra, extra_cut) = read_any(path, pinned, wants)?;
+        cut.extend(extra_cut);
+        font.add(extra)
+            .map_err(|e| format!("{}: {e}", path.display()))?;
+    }
+    Ok((font, cut))
+}
+
+/// The wide fonts `wides` beside `font`, one a set, each read with
+/// [`read_any`] keeping what `chars` wants in its set, its cells twice as
+/// wide as `font`'s when drawn from outlines ([`check_wide`]). Returns the
+/// characters of the glyphs cut at their cells' edges too.
+fn read_wides(
+    wides: &[WideFont],
+    font: &BitmapFont,
+    outline: Option<OutlineSize>,
+    chars: &AtlasChars,
+) -> Result<(Vec<BitmapFont>, Vec<char>), String> {
+    let wide_size = outline.map(|size| size.with_cell((font.cell_w * 2, font.cell_h)));
+    let mut sets = BTreeSet::new();
+    let mut read = Vec::new();
+    let mut cut = Vec::new();
+    for wide in wides {
+        let set = wide.set.as_deref();
+        if !sets.insert(set) {
+            return Err(match set {
+                Some(set) => format!("two wide fonts for the set {set:?}"),
+                None => "two wide fonts for the unnamed set".to_owned(),
+            });
+        }
+        let path = &wide.path;
+        let wants = |c: char| chars.wants_wide(c, font, set);
+        let (wide_font, wide_cut) = read_any(path, wide_size, &wants)?;
+        cut.extend(wide_cut);
+        check_wide(font, &wide_font).map_err(|e| format!("{}: {e}", path.display()))?;
+        read.push(wide_font);
+    }
+    Ok((read, cut))
 }
 
 /// What [`run`]'s summary says of the wide glyphs: ` and 3 wide` for the
@@ -924,6 +1131,11 @@ fn wide_count(def: &FontAtlasDef, wides: &[WideFont]) -> String {
         }
     }
 }
+
+pub(crate) mod outline;
+
+#[cfg(test)]
+mod outline_tests;
 
 #[cfg(test)]
 mod ink_tests;
@@ -952,6 +1164,7 @@ mod tests {
             out_dir: out_dir.to_owned(),
             chars: chars.clone(),
             bold: None,
+            outline: None,
         })
     }
     use crate::codec::decode_png;

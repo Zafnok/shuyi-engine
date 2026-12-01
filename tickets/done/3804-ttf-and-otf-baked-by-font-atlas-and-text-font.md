@@ -5,10 +5,10 @@ type: feature
 milestone: After MVP
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: todo
+status: done
 blocked_by: ["2224"]
 nick_input: none
-completed:
+completed: 2026-12-01
 ---
 
 # 3804 — TTF and OTF baked by the font tools: `font-atlas --px` for cells, and `text-font` for proportional fonts
@@ -192,26 +192,26 @@ crates, `rasterize`, `read_any` and `font-atlas --px`/`--cell` here.
 
 ## Acceptance criteria
 
-- [ ] `text-font` on the fixture TTF writes a PNG and a RON byte-equal
+- [x] `text-font` on the fixture TTF writes a PNG and a RON byte-equal
       to the committed references. CI runs the tests on Windows, Linux
       and macOS, so the output is the same on all three.
-- [ ] The RON `text-font` writes loads through `Formats::standard()` as a
+- [x] The RON `text-font` writes loads through `Formats::standard()` as a
       `ProportionalFont` beside its page (test).
-- [ ] Each fixture glyph's opaque pixels are exactly the squares it was
+- [x] Each fixture glyph's opaque pixels are exactly the squares it was
       drawn with (a test of a look, reading pixels).
-- [ ] `read_any` on the fixture TTF at `--px 8` gives 11 by 8 cells;
+- [x] `read_any` on the fixture TTF at `--px 8` gives 11 by 8 cells;
       with `--cell 8x8` it cuts `W` and lists it; a TTF without `--px` is
       refused; a `.woff` is refused naming the three it reads (tests).
-- [ ] `font-atlas <fixture.ttf> <out-dir> --px 8 --cell 8x8` writes an
+- [x] `font-atlas <fixture.ttf> <out-dir> --px 8 --cell 8x8` writes an
       atlas that `FontAtlasDef::from_source` accepts, and its summary
       names `W` as cut (test).
-- [ ] `rasterize` keeps `Ж` only when `wants` does (test).
-- [ ] `read_font` keeps its signature, and every BDF test and output is
+- [x] `rasterize` keeps `Ж` only when `wants` does (test).
+- [x] `read_font` keeps its signature, and every BDF test and output is
       unchanged (Hello, Grid's `files` test among them).
-- [ ] `cargo deny check` passes and `cargo tree -i ttf-parser` shows
+- [x] `cargo deny check` passes and `cargo tree -i ttf-parser` shows
       only macroquad's path.
-- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
-- [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
+- [x] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [x] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
 - [ ] All gates in the `run-gates` skill pass.
 
 ## Tests required
@@ -225,4 +225,85 @@ crates, `rasterize`, `read_any` and `font-atlas --px`/`--cell` here.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket.)*
+`font-atlas` reads a TTF or OTF with `--px <n>` (and `--cell <w>x<h>`),
+and `text-font` bakes one into a proportional font, both through
+`font_atlas::outline::rasterize` (`skrifa` draws each glyph unhinted into
+`ab_glyph_rasterizer`). `read_font` is untouched; `read_any` sends a
+`.bdf` to it and nothing else changes for a BDF. The fixture TTF is built
+in the tests with `write-fonts`; no font file is committed.
+`text-font`'s references are `crates/cli/src/text_font/fixture.ron` and
+`fixture_0.png` (`SHUYI_BLESS=1 cargo test -p shuyi-cli --lib text_font`
+rewrites them); I looked at the page: `,` `?` `A` `B` `W`, one pixel
+apart.
+
+Deviations:
+
+- **Newer crates**, as the ticket allows: `skrifa` 0.50 and `write-fonts`
+  0.56, which share `read-fonts` 0.47; `ab_glyph_rasterizer` 0.1.10.
+  `write-fonts` also brings `arrayvec`, `euclid` and `polycool` (MIT OR
+  Apache-2.0) through `kurbo`, in the tests only. `cargo deny check`
+  passes; `cargo tree -i ttf-parser` shows only `fontdue` under macroquad.
+- **Not `OutlinePen`:** `skrifa` 0.50 keeps its older API
+  (`MetadataProvider`, `OutlinePen`, `outline_glyphs`) "so that existing
+  code builds, and hidden from the documentation". `rasterize` uses the
+  documented one: `skrifa::Font` for the metrics (`h_line`: `hhea`, or
+  `OS/2`'s when the font asks) and the character map, and
+  `ScalerFont::force_unhinted` drawing into a `PathSink`.
+- **The fixture has a `,` too** (a left bearing of one pixel and a tail
+  below the baseline), so a glyph's offset and the descent are tested,
+  in cells and on the page. `Ж` is 7 pixels wide with an advance of 8,
+  the space an advance of 3. The cell stays 11 by 8.
+- **A glyph's raster is trimmed** to the pixels with any coverage, so a
+  page's rects are tight.
+- **Every other font drawn from outlines takes the first font's cell**
+  (the extra fonts and `--bold`), as `--wide` takes twice its width:
+  measured on its own, `BitmapFont::add` would refuse its size.
+- `--cell` without `--px` is a usage error, and `--px`'s and `--cell`'s
+  values aren't moved to the project's root as paths are when
+  `font-atlas` runs in the game's tool program.
+- `text-font`'s RON header names the size too: "Generated by `shuyi
+  text-font --px 8` from fixture.ttf".
+- `text_font` is a `pub mod` with `RunOptions` (`#[non_exhaustive]`),
+  `run` and `PAGE_WIDTH`, as `font_atlas` has.
+- **The compile budget** (`tools/compile-budget.ron`) goes from 159 to
+  171: `cargo xtask compile-times --count-only` counts 12 more crates in a
+  new game's tree, all in its tools (the file lists them). The ticket
+  didn't name it.
+
+Book: chapter 3 (`assets-and-formats.md`) says how `font-atlas --px` and
+`text-font` read a TTF or OTF, and that nothing draws a proportional font
+yet; 2334's clause now says to rewrite that sentence.
+Skills: `shuyi-import-art`'s font atlas row says a TTF or OTF works with
+`--px`; the proportional font's own row is 2334's (its **From 2224
+(done)** clause).
+Formats: `docs/formats.md`'s proportional-font paragraph names
+`text-font`; ADR-0178 §3 and §4 already matched.
+
+Behaviour: shuyi-cli: `font-atlas` reads a font by its extension: a
+`.ttf` or `.otf` with `--px`, a `.bdf` as before, and refuses any other
+(a BDF file named otherwise was read before).
+Behaviour: shuyi-cli: `font-atlas`'s summary has a second line naming the
+glyphs cut at their cells' edges, for a TTF or OTF.
+Behaviour: shuyi-cli: `font_atlas::RunOptions` has `outline` (no break:
+`#[non_exhaustive]`), and `shuyi text-font` is a new command.
+
+No break. `gh search code --repo ibasho-corp/visions-of-shuyi` for
+`font_atlas::RunOptions`, `read_font` and `text_font`: the game's
+`crates/tools/src/game_tools/tests.rs` builds `RunOptions` with
+`default()` and runs it on BDF fonts only, which `read_any` reads with
+`read_font` as before, so its atlas test sees the same files.
+Game: nothing to adopt, the game's fonts are BDF and its atlas is
+unchanged.
+
+No ticket: a page past 4,096 pixels is refused; more pages wait until a
+font needs them (the ticket's **Scope**). No ticket: TTF read at run
+time waits for a game that asks (ADR-0178 §3).
+
+Size: 2,009 counted lines, not split at the ticket's valve: `text-font`
+(its command, page layout, references and tests, about 600 of them) was
+finished and tested before the count passed 1,000, and a split keeps
+finished work (work-ticket §3). Most of the rest is tests (849).
+
+Follow-ups: none
+
+Nick input: none.

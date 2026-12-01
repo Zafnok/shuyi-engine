@@ -42,7 +42,9 @@ What Shuyi has today:
 (`crates/assets/src/font/proportional.rs`), with `Glyph`, `GlyphRef`
 and `glyph`, `get` and `kerning`, read from its RON form
 (`ProportionalFontRon`) or a BMFont (`font::bmfont::BmFont`), both
-standard formats; 3804 bakes TTF and OTF to it. Its ADR, ADR-0178,
+standard formats. **From 3804 (done):** `shuyi text-font <font.ttf>
+<out-dir> --px <n>` bakes a TTF or OTF to it (`shuyi_cli::text_font`),
+one page each. Its ADR, ADR-0178,
 decides how text sits in the frame: a run is ordinary sprites tagged
 with the run, plus a record the snapshot prints as one line. This ticket
 builds that, and fonts by id. The same ADR (its step 7) makes a run
@@ -284,7 +286,10 @@ None.
     `shuyi-import-art` skill (`skills/shuyi-import-art/SKILL.md`, its
     table of files) without the proportional font, since nothing drew
     one: each gets it here, a BMFont `.fnt` and its pages (or the RON
-    form) named by id, beside the font atlas's row.
+    form) named by id, beside the font atlas's row. **From 3804 (done):**
+    chapter 3 has a paragraph on `text-font` that ends "nothing draws one
+    on the screen yet": this ticket rewrites that sentence to say how a
+    run draws it.
   - **Either order with 2353:** if 2353 is done, its walk
     (`shuyi_platform::harness::walk`) also reads the buffer's runs
     (`texts()`), leaving out a run inside a stop's `skip`: a run with
