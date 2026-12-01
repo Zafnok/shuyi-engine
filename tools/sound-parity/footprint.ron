@@ -827,8 +827,8 @@ pub(crate) mod device {
         // Ticket 2054: the local gates mirror CI's jobs.
         Replace(
             file: "crates/xtask/src/gates.rs",
-            find: " -p shuyi-platform -p shuyi-sound --no-default-features",
-            with: " -p shuyi-platform --no-default-features",
+            find: " -p shuyi-platform -p shuyi-sound -p shuyi-procgen --no-default-features",
+            with: " -p shuyi-platform -p shuyi-procgen --no-default-features",
         ),
         Replace(
             file: "crates/xtask/src/gates.rs",
