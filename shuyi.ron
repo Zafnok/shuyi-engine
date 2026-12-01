@@ -43,6 +43,7 @@
             // done tickets' criteria (`criteria.rs`, ticket 3554).
             "crates/cli/src/check_keys.rs",
             "crates/cli/src/contract/attach.rs",
+            "crates/cli/src/contract/clip.rs",
             // `shuyi new`'s prompts, in the developer's terminal: their help
             // lines ("space to tick, Enter when done") name the terminal's
             // keys, no game's (ticket 3423).

@@ -12,6 +12,7 @@
 //! screen ([`BasicTools::with_one_bit`]). A game with bots or importers writes
 //! its own `GameTools` and calls these methods for the rest.
 
+use std::collections::BTreeMap;
 use std::fmt::{self, Debug};
 use std::panic::{RefUnwindSafe, UnwindSafe};
 use std::sync::Arc;
@@ -19,6 +20,7 @@ use std::sync::Arc;
 use schemars::JsonSchema;
 use serde::Serialize;
 use shuyi_assets::ContentError;
+use shuyi_assets::bundle::Layer;
 use shuyi_assets::font::FontAtlasDef;
 use shuyi_assets::keymap::ActionSet;
 use shuyi_assets::onebit::PatternMapDef;
@@ -230,17 +232,26 @@ impl<A: ActionSet, T: Debug + 'static> BasicTools<A, T> {
 
     /// The game in the Harness, its part's seed set to `seed` if given.
     fn harness_with(&self, seed: Option<u64>) -> Result<Harness<BasicData<A, T>>, String> {
-        let mut ctx = self.game.ctx()?;
+        self.harness_of_game(&self.game, seed)
+    }
+
+    /// `game` in the Harness, its part's seed set to `seed` if given.
+    fn harness_of_game(
+        &self,
+        game: &BasicGame<A, T>,
+        seed: Option<u64>,
+    ) -> Result<Harness<BasicData<A, T>>, String> {
+        let mut ctx = game.ctx()?;
         if let (Some(set), Some(seed)) = (self.seed, seed) {
             set(&mut ctx.game.own, seed);
         }
-        let game = self.game.game(ctx);
-        Ok(self.game.harness_on(game.map_err(|e| e.to_string())?))
+        let started = game.game(ctx);
+        Ok(game.harness_on(started.map_err(|e| e.to_string())?))
     }
 
-    /// The game in the Harness as `options` say: its `--seed`, if the tools
-    /// take one; an error naming any other option.
-    fn harness_of(&self, options: &[GameArg]) -> Result<Harness<BasicData<A, T>>, String> {
+    /// The seed `options` give: its `--seed`, if the tools take one; an
+    /// error naming any other option.
+    fn seed_of(&self, options: &[GameArg]) -> Result<Option<u64>, String> {
         let mut seed = None;
         for option in options {
             match (option.flag.as_str(), option.value.as_deref()) {
@@ -250,7 +261,12 @@ impl<A: ActionSet, T: Debug + 'static> BasicTools<A, T> {
                 (flag, _) => return Err(format!("unknown option {flag}")),
             }
         }
-        self.harness_with(seed)
+        Ok(seed)
+    }
+
+    /// The game in the Harness as `options` say ([`seed_of`](Self::seed_of)).
+    fn harness_of(&self, options: &[GameArg]) -> Result<Harness<BasicData<A, T>>, String> {
+        self.harness_with(self.seed_of(options)?)
     }
 
     /// The scene of the stage in `h`, as `run` and `scene` answer it.
@@ -356,6 +372,28 @@ impl<A: ActionSet, T: Debug + 'static> GameTools for BasicTools<A, T> {
 
     fn session(&self, options: &[GameArg]) -> Result<Box<dyn Session>, String> {
         Ok(self.session_of(self.harness_of(options)?))
+    }
+
+    /// The file changed in a layer of its own, `compare`, laid over the
+    /// game's files in place of any layer laid there
+    /// (`BasicGame::over`).
+    fn session_edited(
+        &self,
+        options: &[GameArg],
+        file: &str,
+        edit: &dyn Fn(&str) -> Result<String, String>,
+    ) -> Result<Box<dyn Session>, String> {
+        let seed = self.seed_of(options)?;
+        let text = self
+            .game
+            .bundle()
+            .file(file)
+            .ok_or_else(|| format!("{file}: no such text file in the game's files"))?;
+        let edited = edit(&text).map_err(|e| format!("{file}: {e}"))?;
+        let files = BTreeMap::from([(file.to_owned(), edited.into_bytes())]);
+        let layer = Layer::owned("compare".to_owned(), files).map_err(|e| e.to_string())?;
+        let game = self.game.over(layer);
+        Ok(self.session_of(self.harness_of_game(&game, seed)?))
     }
 
     /// The record played from the game's real start (`BasicGame::start`).
