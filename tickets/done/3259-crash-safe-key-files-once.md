@@ -143,7 +143,7 @@ added).
   makes its subfolder at the first write, filters `list` by
   `is_valid_key` and lists a subfolder it can't read as empty. Its tests
   are unchanged and pass.
-- Tests: 11 in `key_files.rs` over a fake folder that records its calls
+- Tests: 12 in `key_files.rs` over a fake folder that records its calls
   (the conformance suite and `power_cut_suite` with both fallbacks, for
   a crash of the game and a power cut; a bad main file and a good backup;
   a bad backup; the sweep; `list` with a lone `.bak`; the order of a
@@ -164,7 +164,7 @@ added).
   - the Playdate's subfolder is probed and made at most once per
     storage, where before a first write whose sweep failed probed it
     again at the next.
-- Size: 1,151 counted lines, past the planned 1,000 because the tests
+- Size: 1,188 counted lines, past the planned 1,000 because the tests
   sit in `key_files.rs` (about 330 of its 600 lines) and count as code;
   the three parts couldn't land apart without a second copy of the
   rules for a while.

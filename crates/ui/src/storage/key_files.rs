@@ -47,9 +47,7 @@ pub trait FileOps: fmt::Debug {
     fn error(&self, name: &str, message: &str) -> StorageError;
     /// A read of `key` gave its backup, because its main file (`None`:
     /// missing) is not a good copy. Without it, nothing.
-    fn warn(&self, key: &str, main: Option<&[u8]>) {
-        let _ = (key, main);
-    }
+    fn warn(&self, _key: &str, _main: Option<&[u8]>) {}
     /// Whether [`Storage::list`] names `key`, a file's name without its
     /// `.ron` or `.ron.bak`. Without it, every one.
     fn lists(&self, key: &str) -> bool {
@@ -546,6 +544,45 @@ mod tests {
         }
         let files = storage(&fake, RenameFallback::Never);
         assert_eq!(files.list().unwrap(), ["lone-backup", "main"]);
+    }
+
+    /// The fake with [`FileOps`]' own `warn` and `lists`.
+    #[derive(Debug)]
+    struct Plain(Fake);
+
+    impl FileOps for Plain {
+        fn read(&self, name: &str) -> Result<Option<Vec<u8>>, StorageError> {
+            self.0.read(name)
+        }
+        fn write_synced(&mut self, name: &str, bytes: &[u8]) -> Result<(), StorageError> {
+            self.0.write_synced(name, bytes)
+        }
+        fn rename(&mut self, from: &str, to: &str) -> Result<(), StorageError> {
+            self.0.rename(from, to)
+        }
+        fn remove(&mut self, name: &str) -> Result<(), StorageError> {
+            self.0.remove(name)
+        }
+        fn names(&self) -> Result<Option<Vec<String>>, StorageError> {
+            FileOps::names(&self.0)
+        }
+        fn make_folder(&mut self) -> Result<(), StorageError> {
+            self.0.make_folder()
+        }
+        fn error(&self, name: &str, message: &str) -> StorageError {
+            self.0.error(name, message)
+        }
+    }
+
+    #[test]
+    fn by_default_every_key_is_listed_and_a_backup_read_warns_nothing() {
+        let fake = Fake::default();
+        fake.put("hidden.ron", b"1");
+        fake.put("lone.ron.bak", b"1");
+        let files = KeyFiles::new(Plain(fake.clone()), RenameFallback::Never);
+        assert_eq!(files.list().unwrap(), ["hidden", "lone"]);
+        assert_eq!(files.read("lone").unwrap().as_deref(), Some("1"));
+        assert_eq!(fake.take_warnings(), Vec::<String>::new());
     }
 
     #[test]
