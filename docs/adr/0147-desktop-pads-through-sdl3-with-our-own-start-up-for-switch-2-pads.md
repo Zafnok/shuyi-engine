@@ -1,6 +1,6 @@
 # ADR-0147: Desktop pads through SDL3, with our own start-up for Switch 2 pads
 
-- **Status:** Accepted
+- **Status:** Accepted; resolves ADR-0021's controllers choice, narrows its §4 and §6
 - **Date:** 2026-11-24
 - **Related tickets:** 2903 (the research), 2402, 2403, 2414, 2408, 2008
 - **Resolves:** ADR-0021 §1's controllers choice. **Narrows** ADR-0021 §4's

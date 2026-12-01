@@ -1,6 +1,6 @@
 # ADR-0046: Perf traces: measured by the backend, kept by App beside the log, and read by agents as JSON lines
 
-- **Status:** Accepted
+- **Status:** Accepted; extends ADR-0002, ADR-0009 §4, ADR-0024, ADR-0030 and ADR-0039
 - **Date:** 2026-10-25
 - **Related tickets:** 3063 (this: frame times and spans), 2553 (the
   trace agents read), 3064 (the heap counter), 3065 (memory tags), 2554

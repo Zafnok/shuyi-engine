@@ -1,6 +1,6 @@
 # ADR-0100: Editions: named builds in shuyi.ron, a content root handed to the build, and default features always said
 
-- **Status:** Accepted
+- **Status:** Accepted; builds on ADR-0070 and ADR-0096
 - **Date:** 2026-11-10
 - **Related tickets:** 3082, 3081, 3075, 3085
 

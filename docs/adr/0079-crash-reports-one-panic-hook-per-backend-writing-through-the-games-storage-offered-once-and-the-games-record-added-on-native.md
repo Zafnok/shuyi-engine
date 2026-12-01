@@ -1,6 +1,6 @@
 # ADR-0079: Crash reports: one panic hook per backend, writing through the game's storage, offered once, and the game's record added on native
 
-- **Status:** Accepted
+- **Status:** Accepted; extends ADR-0024 and ADR-0030
 - **Date:** 2026-11-05
 - **Related tickets:** 3046; 2520, 3041, 3047, 3060 follow from it
 

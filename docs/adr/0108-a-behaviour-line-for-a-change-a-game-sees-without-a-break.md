@@ -1,6 +1,6 @@
 # ADR-0108: A `Behaviour:` line for a change a game sees without a break
 
-- **Status:** Accepted; extended by ADR-0169 (the change feed carries the lines to every game)
+- **Status:** Accepted; extended by ADR-0169 (the change feed carries the lines to every game); amends ADR-0038 §6
 - **Date:** 2026-11-11
 - **Related tickets:** 2066, game#1254 (the game's pin review reads the
   line)

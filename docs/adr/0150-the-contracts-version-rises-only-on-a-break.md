@@ -1,6 +1,6 @@
 # ADR-0150: The contract's version rises only on a break, and every other schema change is a fingerprint under it
 
-- **Status:** Accepted
+- **Status:** Accepted; amends ADR-0022 §5
 - **Date:** 2026-11-25
 - **Related tickets:** 2088, 2052 (the version raised by exactly one), 2086
   (the contract's Rust types under ADR-0039), 2005 (the first release on

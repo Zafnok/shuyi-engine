@@ -21,15 +21,20 @@ description: Record a technical/architecture decision as an ADR in docs/adr/. Us
      crates, types and files;
    - **Consequences**: good and bad;
    - **Alternatives considered**: each with why it lost.
-4. Add a row to the table in `docs/adr/README.md`.
+4. **Don't touch the index** (`docs/adr/README.md`): the adr-index bot
+   adds the row on `main` after the merge, from the file's heading (after
+   `ADR-NNNN: `) and its `Status:` line, so write those as the row should
+   read. `cargo xtask check-docs` fails a PR that edits the table (ticket
+   3565, ADR-0182). Until the merge, the new ADR has no row; that is
+   expected.
 5. **Superseding:** never rewrite an accepted ADR's decision. Write the new
    ADR, then change only the old one's `Status:` line to `Superseded by
-   ADR-NNNN`, and update both rows in the index.
+   ADR-NNNN`; the bot rewrites its row.
    **Extending, narrowing or amending** works the same way: the new ADR
    says so in its own `Extends:` (or `Amends:`) line, and the old one's
    `Status:` line names it ("extended by ADR-NNNN (§N: what)", "§N
-   narrowed by ADR-NNNN", "amended by ADR-NNNN"), with both rows in the
-   index. Why: ADR-0081 extends and narrows ADR-0008 §6, and ADR-0008's
+   narrowed by ADR-NNNN", "amended by ADR-NNNN"); no row is edited by
+   hand. Why: ADR-0081 extends and narrows ADR-0008 §6, and ADR-0008's
    status didn't say so, so a reader of ADR-0008 alone gated every
    `supported` profile.
 6. Include the ADR in the same PR as the ticket that needed it.

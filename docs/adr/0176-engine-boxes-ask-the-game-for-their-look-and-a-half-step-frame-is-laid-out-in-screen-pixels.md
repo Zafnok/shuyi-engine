@@ -1,6 +1,6 @@
 # ADR-0176: Engine boxes ask the game for their look by kind, and a half-step frame is laid out in screen pixels
 
-- **Status:** Accepted
+- **Status:** Accepted; extends ADR-0163, amends its §5
 - **Date:** 2026-11-30
 - **Related tickets:** 3280 (this), 3249 (picture frames on panels),
   2338 (tiled pictures, which builds on this hook), game#1433 (the

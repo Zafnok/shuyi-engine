@@ -1,6 +1,6 @@
 # ADR-0106: Files the player keeps: requests queued on Ctx, three Platform methods, and answers as recorded system events
 
-- **Status:** Accepted
+- **Status:** Accepted; builds on ADR-0050, ADR-0072 and ADR-0103
 - **Date:** 2026-11-11
 - **Related tickets:** 3309, game#0872, game#0873
 
