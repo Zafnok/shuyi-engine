@@ -185,7 +185,9 @@ From the review: a `rust-toolchain.toml` channel that isn't a plain
 toolchain name never reaches the shell (setup falls back to `stable`);
 the MSYS2 GCC step puts `C:\msys64\mingw64\bin` on the user's `PATH`
 itself, since its binutils pass the `windres` and `objcopy` checks and
-their step never runs; `setup`'s checks run with
+their step never runs, and only when `gcc.exe` is there, failing the
+step when `pacman` failed; a failed step puts no folder on the `PATH`
+of setup's next checks, so setup never says done on that `PATH` alone; `setup`'s checks run with
 `RUSTUP_AUTO_INSTALL=0`, so listing never installs a pinned toolchain.
 
 Size: 1,350 counted lines, past the ticket's split point of 1,200, not

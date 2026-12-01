@@ -82,13 +82,16 @@ pub(crate) fn command(
     // links with its `gcc`, and `export` runs `windres` and `objcopy` by
     // name. Each MSYS2 step adds it: once `gcc` is in, its binutils make
     // the `windres` and `objcopy` checks pass, and their step never runs.
-    // Only once `pacman` succeeded: a failed install leaves the PATH as it
-    // was.
+    // Only when the folder holds `gcc.exe`: an install that brought none
+    // leaves the PATH as it was. A failed `pacman` fails the step all the
+    // same, so setup never says done on this run's PATH alone.
     let user_path = format!(
-        "if ($LASTEXITCODE -eq 0) {{ $d = '{MINGW_BIN}'; \
+        "$ok = $LASTEXITCODE -eq 0; $d = '{MINGW_BIN}'; \
+         if (Test-Path (Join-Path $d 'gcc.exe')) {{ \
          $p = [Environment]::GetEnvironmentVariable('Path', 'User'); \
          if (($p -split ';') -notcontains $d) {{ \
-         [Environment]::SetEnvironmentVariable('Path', \"$d;$p\", 'User') }} }}"
+         [Environment]::SetEnvironmentVariable('Path', \"$d;$p\", 'User') }} }}; \
+         if (-not $ok) {{ exit 1 }}"
     );
     let command = match name {
         "rust" | "cargo" | "rustup" => rustup(os, toolchain),
@@ -190,15 +193,21 @@ mod tests {
         );
         // gcc's step puts MSYS2's folder on the user's PATH too: its
         // binutils pass the windres and objcopy checks, whose step then
-        // never runs. Only after pacman succeeded.
+        // never runs. Only when gcc is there, and a failed pacman fails
+        // the step.
         assert!(
-            msys.contains("mingw-w64-x86_64-gcc; if ($LASTEXITCODE -eq 0) { $d = "),
+            msys.contains("mingw-w64-x86_64-gcc; $ok = $LASTEXITCODE -eq 0; $d = "),
             "{msys}"
         );
         assert!(
-            msys.ends_with("[Environment]::SetEnvironmentVariable('Path', \"$d;$p\", 'User') } }"),
+            msys.contains("if (Test-Path (Join-Path $d 'gcc.exe')) { "),
             "{msys}"
         );
+        assert!(
+            msys.contains("[Environment]::SetEnvironmentVariable('Path', \"$d;$p\", 'User') } }"),
+            "{msys}"
+        );
+        assert!(msys.ends_with("; if (-not $ok) { exit 1 }"), "{msys}");
         assert!(msys.contains(r"$d = 'C:\msys64\mingw64\bin'"), "{msys}");
         // windres and objcopy share one command: setup runs it once.
         let windres = command("windres", "windows", "stable", None).unwrap();

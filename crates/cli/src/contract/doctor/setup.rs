@@ -168,10 +168,15 @@ pub(crate) fn run_steps(machine: &mut dyn Machine, out: &mut String) -> (bool, V
         println_or_keep(out, &format!("setup: {}: {command}", step.title()));
         let succeeded = machine.run(&command);
         ran.push(command);
-        for dir in step.names.iter().filter_map(|name| folder_of(name)) {
-            if !added.contains(&dir) {
-                machine.add_to_path(dir.clone());
-                added.push(dir);
+        // Only a step that succeeded: a failed one's folder (MSYS2's,
+        // whose tools may be there already) would pass the next checks
+        // through this run's PATH alone, which no new terminal has.
+        if succeeded {
+            for dir in step.names.iter().filter_map(|name| folder_of(name)) {
+                if !added.contains(&dir) {
+                    machine.add_to_path(dir.clone());
+                    added.push(dir);
+                }
             }
         }
         let after = checks(machine);
@@ -370,11 +375,16 @@ mod tests {
     use super::*;
 
     /// A fake machine whose commands each bring the program outputs they
-    /// map to, and remember that they ran.
+    /// map to, and remember that they ran. A command in `fails` brings
+    /// them all the same and fails (a failed `pacman` on tools already
+    /// there).
+    #[derive(Default)]
     struct Installs {
         machine: Fake,
         brings: BTreeMap<String, Vec<(String, String)>>,
         ran: Vec<String>,
+        fails: Vec<String>,
+        added: Vec<PathBuf>,
     }
 
     impl Probe for Installs {
@@ -401,10 +411,12 @@ mod tests {
             for (program, output) in self.brings.remove(command).unwrap_or_default() {
                 self.machine.programs.insert(program, output);
             }
-            true
+            !self.fails.iter().any(|c| c == command)
         }
 
-        fn add_to_path(&mut self, _dir: PathBuf) {}
+        fn add_to_path(&mut self, dir: PathBuf) {
+            self.added.push(dir);
+        }
     }
 
     /// A Linux machine with no Rust, with every Linux row but the C
@@ -536,6 +548,7 @@ mod tests {
             machine: bare_linux(),
             brings,
             ran: Vec::new(),
+            ..Installs::default()
         };
         let mut out = String::new();
         let (ok, _) = run_steps(&mut machine, &mut out);
@@ -553,6 +566,36 @@ mod tests {
     }
 
     #[test]
+    fn a_failed_step_puts_no_folder_on_the_path() {
+        let host = "rustc 1.98.1\nbinary: rustc\nhost: x86_64-unknown-linux-gnu\n";
+        let brings = vec![("rustc -vV".to_owned(), host.to_owned())];
+        // Its programs there all the same (a failed install on tools
+        // already in its folder): the folder stays off this run's PATH.
+        let mut machine = Installs {
+            machine: bare_linux(),
+            brings: BTreeMap::from([(RUSTUP.to_owned(), brings.clone())]),
+            fails: vec![RUSTUP.to_owned()],
+            ..Installs::default()
+        };
+        let mut out = String::new();
+        run_steps(&mut machine, &mut out);
+        assert_eq!(machine.ran.first().map(String::as_str), Some(RUSTUP));
+        assert_eq!(machine.added, Vec::<PathBuf>::new(), "{out}");
+        assert!(
+            out.contains("  the command failed: its output is above"),
+            "{out}"
+        );
+        // The same step succeeding puts rustup's folder first.
+        let mut machine = Installs {
+            machine: bare_linux(),
+            brings: BTreeMap::from([(RUSTUP.to_owned(), brings)]),
+            ..Installs::default()
+        };
+        run_steps(&mut machine, &mut String::new());
+        assert_eq!(machine.added, [folder_of("rust").unwrap()]);
+    }
+
+    #[test]
     fn a_step_that_fixes_nothing_runs_once_and_is_said_still_missing() {
         let mut machine = Installs {
             machine: rust("x86_64-unknown-linux-gnu").with(
@@ -561,6 +604,7 @@ mod tests {
             ),
             brings: BTreeMap::new(),
             ran: Vec::new(),
+            ..Installs::default()
         };
         let mut out = String::new();
         let (ok, _) = run_steps(&mut machine, &mut out);
@@ -585,6 +629,7 @@ mod tests {
                 .with("rustup target list --installed", "wasm32-unknown-unknown\n"),
             brings: BTreeMap::new(),
             ran: Vec::new(),
+            ..Installs::default()
         };
         let said = listed(&checks(&machine), "shuyi");
         assert!(
