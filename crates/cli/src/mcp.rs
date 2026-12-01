@@ -36,12 +36,12 @@
 //! `docs` searches the engine's docs as the server embeds them, at the
 //! engine's revision it was built from (ADR-0154).
 //!
-//! `tools/list` stays cheap for the model that reads it (ticket 3471):
-//! each tool's `annotations` say what it does to the world ([`access`]),
-//! its output schema keeps what validates an answer and none of the
-//! words below its top ([`compact`]; `shuyi schema` prints them), the
-//! whole list stays under [`TOOLS_LIST_BUDGET`], and `--tools` (or
-//! [`TOOLS_VAR`]) lists only some groups of tools ([`group`]).
+//! `tools/list` stays cheap for the model that reads it: each tool's
+//! `annotations` say what it does to the world, its output schema keeps
+//! what validates an answer and none of the words below its top (`shuyi
+//! schema` prints them), the whole list stays under
+//! [`TOOLS_LIST_BUDGET`], and `--tools` (or [`TOOLS_VAR`]) lists only some
+//! groups of tools.
 //!
 //! The server runs no game itself. A tool that runs the game runs it in
 //! the game's tool program (`shuyi.ron`'s `game`), started with `cargo
@@ -1400,9 +1400,9 @@ pub(crate) fn tools_in(groups: Groups) -> Vec<Value> {
 
 /// The most bytes the old protocol's `tools/list` result (`{"tools":
 /// [...]}`, compact JSON) may take with every tool listed, so what a
-/// client puts in the model's context doesn't grow unseen. Set by ticket
-/// 3471 to its measured size, 158,864 bytes, rounded up to 4 KiB (264,746
-/// bytes before the output schemas were compacted). It only goes down, as
+/// client puts in the model's context doesn't grow unseen. Set to its
+/// measured size, 158,864 bytes, rounded up to 4 KiB (264,746 bytes before
+/// the output schemas were compacted). It only goes down, as
 /// `tools/line-budget.ron`'s budgets do: a tool that needs more makes
 /// room first.
 pub const TOOLS_LIST_BUDGET: usize = 159_744;
