@@ -25,6 +25,11 @@ struct Medium {
     durable: BTreeMap<String, usize>,
     /// Operations left before the power goes, if a cut is pending.
     ops_left: Option<u32>,
+    /// Each change, in order: `write a`, `rename a b`, `remove a`.
+    calls: Vec<String>,
+    /// Whether a rename fails, as on a file system that won't move a file
+    /// onto another.
+    refuse_renames: bool,
 }
 
 impl Medium {
@@ -79,6 +84,7 @@ impl Disk for FakeDisk {
     fn write_synced(&self, path: &Path, bytes: &[u8]) -> io::Result<()> {
         let mut medium = self.medium();
         medium.op()?;
+        medium.calls.push(format!("write {}", name(path)));
         if let Ok(inode) = medium.inode(path) {
             medium.inodes[inode].clear();
             medium.op()?;
@@ -94,7 +100,13 @@ impl Disk for FakeDisk {
     fn rename(&self, from: &Path, to: &Path) -> io::Result<()> {
         let mut medium = self.medium();
         medium.op()?;
+        if medium.refuse_renames {
+            return Err(io::Error::other("the rename is refused"));
+        }
         let inode = medium.inode(from)?;
+        medium
+            .calls
+            .push(format!("rename {} {}", name(from), name(to)));
         medium.names.remove(&name(from));
         medium.names.insert(name(to), inode);
         Ok(())
@@ -105,6 +117,7 @@ impl Disk for FakeDisk {
         medium.op()?;
         medium.inode(path)?;
         medium.names.remove(&name(path));
+        medium.calls.push(format!("remove {}", name(path)));
         Ok(())
     }
 
@@ -202,4 +215,36 @@ fn a_restarted_storage_sweeps_the_tmp_files_again() {
     assert_eq!(names(&rig), ["save-slot-1.ron.tmp", "settings.ron"]);
     rig.storage.write("settings", "{}").unwrap();
     assert_eq!(names(&rig), ["settings.ron", "settings.ron.bak"]);
+}
+
+/// The native storage never removes a `.ron` to make way for its `.tmp`:
+/// a rename that fails fails the write, and the old value stays (ticket
+/// 3259; `RenameFallback::Never`).
+#[test]
+fn a_write_never_removes_the_main_file_before_its_rename() {
+    let mut rig = Rig::new(false);
+    rig.storage.write("save-slot-1", "(gold: 1)").unwrap();
+    rig.storage.write("save-slot-1", "(gold: 2)").unwrap();
+    let calls = std::mem::take(&mut rig.disk.medium().calls);
+    assert_eq!(
+        calls,
+        [
+            "write save-slot-1.ron.tmp",
+            "rename save-slot-1.ron.tmp save-slot-1.ron",
+            "write save-slot-1.ron.tmp",
+            "write save-slot-1.ron.bak",
+            "rename save-slot-1.ron.tmp save-slot-1.ron",
+        ]
+    );
+    rig.disk.medium().refuse_renames = true;
+    rig.storage.write("save-slot-1", "(gold: 3)").unwrap_err();
+    let calls = std::mem::take(&mut rig.disk.medium().calls);
+    assert_eq!(
+        calls,
+        ["write save-slot-1.ron.tmp", "write save-slot-1.ron.bak"]
+    );
+    assert_eq!(
+        rig.storage.read("save-slot-1").unwrap().as_deref(),
+        Some("(gold: 2)")
+    );
 }
