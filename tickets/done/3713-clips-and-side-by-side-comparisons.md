@@ -140,6 +140,12 @@ Deviations:
   comparison (none of the engine's do; it's in the rustdoc and
   `docs/contract.md`).
 
+- Size: 1,497 counted lines against the 900 estimated, the four new
+  schemas left out. It would have split cleanly at `compare`
+  (`GameTools::session_edited`, the side-by-side picture and the numbers'
+  table) after `clip`; it stayed one PR as both were done and tested
+  together, under the 1,500 line.
+
 Follow-ups: none
 Book: the tools chapter (`tools-for-agents.md`) has a section, *A clip, and two values side by side*.
 Skills: `shuyi-test` 1.6 shows `clip` and `compare` in its step on pictures.
