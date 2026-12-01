@@ -233,7 +233,7 @@ Deviations:
   fails such a PR with a message naming the bot, and `write-adr` says
   not to.
 
-Size: 1,191 counted lines, the generator and the migration it regenerates
+Size: 1,193 counted lines, the generator and the migration it regenerates
 can't land apart (the table's 181 rows and 121 Status lines are most of
 it, and the guard holds only once both are in).
 
