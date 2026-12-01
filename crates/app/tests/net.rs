@@ -208,6 +208,21 @@ fn a_port_that_refuses_is_refused_within_the_timeout() {
 }
 
 #[test]
+fn a_timeout_past_what_the_clock_holds_still_connects() {
+    // `Duration::MAX` overflows an `Instant`: the deadline must not panic
+    // the thread, which then never says how the link ended.
+    let address = TcpListener::bind("127.0.0.1:0")
+        .unwrap_or_else(|e| panic!("{e}"))
+        .local_addr()
+        .unwrap_or_else(|e| panic!("{e}"));
+    let options = WsOptions::new().with_connect_timeout(Duration::MAX);
+    let mut client =
+        WsClient::connect(&format!("ws://{address}"), options).unwrap_or_else(|e| panic!("{e}"));
+    let events = poll_until(&mut client, Duration::from_secs(10), closed);
+    assert_eq!(events, [WsEvent::Closed(WsClose::Refused)]);
+}
+
+#[test]
 fn a_server_that_never_answers_times_out_within_the_timeout() {
     // It listens, so the TCP connect succeeds, and never answers the
     // WebSocket's handshake.

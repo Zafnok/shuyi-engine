@@ -27,6 +27,8 @@ use super::{ConnectError, WsClose, WsError, WsEvent, WsOptions};
 
 /// The longest the thread waits for a send when nothing came in.
 const IDLE: Duration = Duration::from_millis(1);
+/// The connect deadline of a timeout the clock can't hold.
+const FAR: Duration = Duration::from_hours(365 * 24);
 /// How long a close waits for the server's answer before it lets go.
 const CLOSE_WAIT: Duration = Duration::from_secs(1);
 /// The most bytes of received messages waiting for `poll`: past it the
@@ -208,7 +210,11 @@ fn run(
     commands: &Receiver<Command>,
     events: &Sender<WsEvent>,
 ) {
-    let deadline = Instant::now() + options.connect_timeout();
+    // A timeout past what the clock can hold (`Duration::MAX`) waits a year.
+    let start = Instant::now();
+    let deadline = start
+        .checked_add(options.connect_timeout())
+        .unwrap_or_else(|| start + FAR);
     let close = match open(target, options, deadline, shared) {
         Ok(socket) => {
             let _ = events.send(WsEvent::Open);
