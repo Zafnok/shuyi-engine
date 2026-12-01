@@ -15,6 +15,22 @@ concurrency:
 
 env:
   CARGO_TERM_COLOR: always
+  # Every test binary of every job here runs capped (ticket 3587). A mutant
+  # that stops a loop while it pushes to a `Vec` or a `String` grows its
+  # test without end: the 720-second timeout below turns a loop that only
+  # spins into a TIMEOUT, but one that allocates filled the runner's 16 GB
+  # first, and the shard died as a lost runner ("The runner has received a
+  # shutdown signal") with every other mutant of it untested (2286, #734).
+  # Under the cap the test's allocation fails, the test aborts, and the
+  # mutant is caught like any other. cargo and nextest run the test
+  # binaries (and only them, never rustc or a build script) through this
+  # runner, which sets the cap and runs the binary.
+  #
+  # The cap is per process: about 8 run at once in a diff shard (two
+  # mutants, nextest's four test threads each), so it stays near the
+  # runner's memory over 8.
+  CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER: ${{ github.workspace }}/.github/mutants-memory-cap.sh
+  MUTANTS_TEST_MEMORY_KIB: "2097152" # 2 GiB of address space
 
 jobs:
   changes:
