@@ -51,6 +51,16 @@ None.
   sides first (a Windows checkout's CRLF is the same script). Any other
   file, or one that can't be read, gets the package manager's line, as a
   folder without the script does.
+- **Setup runs the bytes it compared, never the file again.** When the
+  step's command is that script line, `setup --yes` runs the embedded
+  template's script (LF) as `bash -c <the script> scripts/setup-linux.sh`
+  in the working folder, not `bash scripts/setup-linux.sh`: the script
+  goes to its own folder's parent through `$0` (`cd "$(dirname "$0")/.."`),
+  so `$0` is the path it would have had. So a file changed between the check and
+  the run never runs, and a CRLF copy, which bash would stop on at its
+  first `then\r`, runs as the engine's LF script. The `install` field and
+  `shuyi setup`'s listing keep `bash scripts/setup-linux.sh`, the line a
+  person runs, and the listing adds that setup runs its own copy.
 - `shuyi setup` (without `--yes`) says, when it passes over a script
   that differs, that it did and why, in one line under the step: the
   file isn't the engine's, so setup installs the same packages with the
@@ -69,7 +79,7 @@ None.
 - A prompt that asks before running the script: `--yes` stays one
   answer for every step.
 
-**Estimated size:** about 300 lines (code 70, tests 150, docs 80).
+**Estimated size:** about 400 lines (code 110, tests 200, docs 90).
 
 ## Implementation steps
 
@@ -85,7 +95,14 @@ None.
    passed over (a field of `DoctorOutput` that isn't serialized, or a
    second return of `install_all`), and print the one line under the
    Linux step.
-4. The docs the last line of **In** names.
+4. In `crates/cli/src/contract/doctor/setup.rs`, `Machine` gains a
+   method that runs a script's bytes (`run_script(&mut self, script:
+   &[u8]) -> bool`): `Here` spawns `bash -c <script>
+   scripts/setup-linux.sh` (the script as one argument, `$0` its path)
+   with the same `PATH` as `run`. `run_steps` calls it
+   with the embedded template's script when a step's command is
+   `linux::install_all`'s script line, and `run` for every other step.
+5. The docs the last line of **In** names.
 
 ## Acceptance criteria
 
@@ -96,6 +113,11 @@ None.
       passed over the script.
 - [ ] With an absent or unreadable script, the package manager's line,
       as now.
+- [ ] `setup --yes` on a matching script runs the embedded template's
+      bytes through `run_script`, never `bash scripts/setup-linux.sh`
+      through `run`: on a fake machine whose folder's script is replaced
+      after the checks, the bytes run are still the engine's, and a CRLF
+      copy runs LF bytes.
 - [ ] `docs/contract.md` and the quick start say setup runs only the
       engine's copy.
 - [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
@@ -111,7 +133,11 @@ None.
   says it passed over it, and the step's command is the package
   manager's.
 - The existing `a_games_linux_script_installs_every_missing_row_once`
-  gives the fake machine the engine's script's text, not an empty file.
+  gives the fake machine the engine's script's text, not an empty file,
+  and checks that its step ran through `run_script` with the template's
+  bytes.
+- Unit (`doctor/setup.rs`): the folder's script swapped for other bytes
+  after the first checks; the bytes `run_script` got are the template's.
 
 ## Completion notes
 
