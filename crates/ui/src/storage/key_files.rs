@@ -50,8 +50,7 @@ pub trait FileOps: fmt::Debug {
     fn warn(&self, _key: &str, _main: Option<&[u8]>) {}
     /// Whether [`Storage::list`] names `key`, a file's name without its
     /// `.ron` or `.ron.bak`. Without it, every one.
-    fn lists(&self, key: &str) -> bool {
-        let _ = key;
+    fn lists(&self, _key: &str) -> bool {
         true
     }
 }
