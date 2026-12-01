@@ -1055,6 +1055,60 @@ fn the_windows_port_needs_its_evidence_and_the_budget_says_so() {
     assert_eq!(cells[0]["status"], "failed");
 }
 
+// -- mutants --
+
+/// Each adapter of `shuyi-sound`, built only with its feature, is on every list of
+/// the mutants workflow that sets the adapters apart, and its feature is on where
+/// they run: a shard builds without the features, and every mutant of a file it
+/// can't build is missed (2275's first run missed all of `flac.rs` and `mp3.rs`).
+#[test]
+fn the_mutants_workflow_tests_every_sound_adapter_with_its_feature() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let read =
+        |path: &str| fs::read_to_string(root.join(path)).unwrap_or_else(|e| panic!("{path}: {e}"));
+    let lib = read("crates/sound/src/lib.rs");
+    let lines: Vec<&str> = lib.lines().map(str::trim).collect();
+    // `#[cfg(feature = "x")]` right above `pub mod m;`: adapter `m`, feature `x`.
+    let adapters: Vec<(&str, &str)> = lines
+        .windows(2)
+        .filter_map(|pair| {
+            let feature = pair[0]
+                .strip_prefix("#[cfg(feature = \"")?
+                .strip_suffix("\")]")?;
+            let module = pair[1].strip_prefix("pub mod ")?.strip_suffix(';')?;
+            Some((module, feature))
+        })
+        .collect();
+    let names: Vec<&str> = adapters.iter().map(|(module, _)| *module).collect();
+    assert_eq!(names, ["flac", "mp3", "vorbis", "wav"]);
+    let workflow = read(".github/workflows/mutants.yml");
+    let mut lists = 0;
+    let mut runs = 0;
+    for line in workflow.lines() {
+        if let Some(at) = line.find(" crates/sound/src/") {
+            lists += 1;
+            let flag = &line[at - 2..at];
+            for (module, _) in &adapters {
+                let listed = format!("{flag} crates/sound/src/{module}.rs");
+                assert!(line.contains(&listed), "{listed} is missing from: {line}");
+            }
+        }
+        if let Some((_, features)) = line.split_once("--features ") {
+            runs += 1;
+            let on: Vec<&str> = features
+                .split_whitespace()
+                .next()
+                .unwrap_or("")
+                .split(',')
+                .collect();
+            for (_, feature) in &adapters {
+                assert!(on.contains(feature), "{feature} is missing from: {line}");
+            }
+        }
+    }
+    assert_eq!((lists, runs), (6, 2), "the lists and runs this test knows");
+}
+
 // -- giving up --
 
 #[test]

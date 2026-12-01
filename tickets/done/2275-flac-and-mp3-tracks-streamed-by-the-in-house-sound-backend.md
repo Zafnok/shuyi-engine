@@ -165,6 +165,23 @@ Done on 2026-11-30.
   - Three `assert!(a == b)` already in `in_house/tests.rs` became
     `assert_eq!`. The pinned Rust's `clippy::manual_assert_eq` failed the
     file's clippy run.
+  - The mutants workflow (`.github/workflows/mutants.yml`) tests
+    `shuyi-sound`'s adapters with their features in a job of their own, and
+    leaves them out of the shards, which build without them. Its lists named
+    only `wav.rs` and `vorbis.rs`, so the first run built `flac.rs` and
+    `mp3.rs` without their code and missed every mutant. The lists and
+    `--features` now name all four. `.cargo/mutants.toml` and the footprint
+    follow. Guard: `the_mutants_workflow_tests_every_sound_adapter_with_its_feature`
+    (`crates/xtask/src/sound_parity/tests.rs`) reads the adapters from
+    `shuyi-sound`'s `lib.rs` and fails a list or a `--features` that misses
+    one.
+  - Three mutants are excluded in `.cargo/mutants.toml`, each with its reason.
+    One is `FlacSource::next_block` decoding nothing, which never ends a read,
+    as Vorbis's `next_packet` is already excluded. The other two divide or
+    multiply by the channel count in `mp3.rs`, which is the same on 2203's
+    mono MP3 files, and no encoder here makes a stereo one. New tests hold
+    the other boundaries: a file decoded to exactly the limit, an MP3 read
+    with no room, and an exact first read.
   - The ticket was 7 days old. Every name its steps give (`Kind`, `decode`,
     `Track`, `track_source`, `guard::guarded`, `Limits`, the footprint's
     lists) still held. It needed no fix.

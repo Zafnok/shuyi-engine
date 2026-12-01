@@ -19,10 +19,10 @@
 # device; what is tested of them is `system/rules.rs`, `convert_impl.rs`, the null
 # output, and CI's sound parity gates (ticket 3032).
 #
-# `shuyi-sound`'s `wav.rs` and `vorbis.rs` are built only with its features, which a
-# run with each package's default ones doesn't turn on: the workflow leaves them out
-# of that run with `-e` and tests them in a run of their own with the features on
-# (ticket 2043).
+# `shuyi-sound`'s `wav.rs`, `vorbis.rs`, `flac.rs` and `mp3.rs` are built only with
+# its features, which a run with each package's default ones doesn't turn on: the
+# workflow leaves them out of that run with `-e` and tests them in a run of their own
+# with the features on (tickets 2043 and 2275).
 exclude_globs = [
     "crates/app/**",
     "crates/sound-out/src/system.rs",
@@ -241,4 +241,10 @@ exclude_re = [
     # that decodes nothing never ends, so it costs a shard its whole timeout and
     # fails it as one, though every test that reads a file would hang on it.
     'VorbisSource<\w+>::next_packet -> Result<\(\), Error> with Ok\(\(\)\)',
+    # So does a FLAC source's: the mutant that decodes no block never ends a read.
+    'FlacSource<\w+>::next_block -> Result<\(\), Error> with Ok\(\(\)\)',
+    # Ticket 2203's MP3 files are mono (`lame -m m`), and no encoder here makes a
+    # stereo one: dividing or multiplying by one channel gives the same frames.
+    'mp3\.rs:\d+:\d+: replace / with \* in Mp3Source<\w+>::fill',
+    'mp3\.rs:\d+:\d+: replace \* with / in <impl Source for Mp3Source<\w+>>::read',
 ]

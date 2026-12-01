@@ -34,6 +34,12 @@
     # that decodes nothing never ends, so it costs a shard its whole timeout and
     # fails it as one, though every test that reads a file would hang on it.
     'VorbisSource<\w+>::next_packet -> Result<\(\), Error> with Ok\(\(\)\)',
+    # So does a FLAC source's: the mutant that decodes no block never ends a read.
+    'FlacSource<\w+>::next_block -> Result<\(\), Error> with Ok\(\(\)\)',
+    # Ticket 2203's MP3 files are mono (`lame -m m`), and no encoder here makes a
+    # stereo one: dividing or multiplying by one channel gives the same frames.
+    'mp3\.rs:\d+:\d+: replace / with \* in Mp3Source<\w+>::fill',
+    'mp3\.rs:\d+:\d+: replace \* with / in <impl Source for Mp3Source<\w+>>::read',
 "##,
             with: "",
         ),
@@ -400,10 +406,10 @@ pub use crate::audio::Chosen as SoundProbeBackend;
 # device; what is tested of them is `system/rules.rs`, `convert_impl.rs`, the null
 # output, and CI's sound parity gates (ticket 3032).
 #
-# `shuyi-sound`'s `wav.rs` and `vorbis.rs` are built only with its features, which a
-# run with each package's default ones doesn't turn on: the workflow leaves them out
-# of that run with `-e` and tests them in a run of their own with the features on
-# (ticket 2043).
+# `shuyi-sound`'s `wav.rs`, `vorbis.rs`, `flac.rs` and `mp3.rs` are built only with
+# its features, which a run with each package's default ones doesn't turn on: the
+# workflow leaves them out of that run with `-e` and tests them in a run of their own
+# with the features on (tickets 2043 and 2275).
 "##,
             with: "",
         ),
@@ -723,10 +729,10 @@ pub(crate) mod device {
         Replace(
             file: ".github/workflows/mutants.yml",
             find: r##"      #
-      # `shuyi-sound`'s adapters (`wav.rs`, `vorbis.rs`) are built only with
-      # its `wav` and `vorbis` features, which a run with each package's
+      # `shuyi-sound`'s adapters (`wav.rs`, `vorbis.rs`, `flac.rs`, `mp3.rs`)
+      # are built only with their features, which a run with each package's
       # default features never turns on: they are counted apart, and tested
-      # with them on in the `adapters` job (ticket 2043).
+      # with them on in the `adapters` job (tickets 2043 and 2275).
 "##,
             with: "",
         ),
@@ -735,10 +741,10 @@ pub(crate) mod device {
             find: r##"          adapters=0
           if [ -s git.diff ]; then
             cargo mutants --in-diff git.diff --list \
-              -e crates/sound/src/wav.rs -e crates/sound/src/vorbis.rs > mutants.txt
+              -e crates/sound/src/wav.rs -e crates/sound/src/vorbis.rs -e crates/sound/src/flac.rs -e crates/sound/src/mp3.rs > mutants.txt
             mutants=$(wc -l < mutants.txt)
             cargo mutants --in-diff git.diff --list \
-              -f crates/sound/src/wav.rs -f crates/sound/src/vorbis.rs > adapters.txt
+              -f crates/sound/src/wav.rs -f crates/sound/src/vorbis.rs -f crates/sound/src/flac.rs -f crates/sound/src/mp3.rs > adapters.txt
             adapters=$(wc -l < adapters.txt)
 "##,
             with: r##"          if [ -s git.diff ]; then
@@ -760,7 +766,7 @@ pub(crate) mod device {
         ),
         Replace(
             file: ".github/workflows/mutants.yml",
-            find: r##"          -e crates/sound/src/wav.rs -e crates/sound/src/vorbis.rs
+            find: r##"          -e crates/sound/src/wav.rs -e crates/sound/src/vorbis.rs -e crates/sound/src/flac.rs -e crates/sound/src/mp3.rs
           --shard "$SHARD/$OF" --sharding round-robin
 "##,
             with: r##"          --shard "$SHARD/$OF" --sharding round-robin
@@ -780,7 +786,7 @@ pub(crate) mod device {
             file: ".github/workflows/mutants.yml",
             find: r##"        run: >
           cargo mutants --shard ${{ matrix.shard }}/4 --baseline=skip
-          -e crates/sound/src/wav.rs -e crates/sound/src/vorbis.rs
+          -e crates/sound/src/wav.rs -e crates/sound/src/vorbis.rs -e crates/sound/src/flac.rs -e crates/sound/src/mp3.rs
 "##,
             with: r##"        run: cargo mutants --shard ${{ matrix.shard }}/4 --baseline=skip
 "##,
@@ -814,8 +820,8 @@ pub(crate) mod device {
         env:
           NEXTEST_PROFILE: mutants
         run: >
-          cargo mutants --features wav,vorbis
-          -f crates/sound/src/wav.rs -f crates/sound/src/vorbis.rs
+          cargo mutants --features wav,vorbis,flac,mp3
+          -f crates/sound/src/wav.rs -f crates/sound/src/vorbis.rs -f crates/sound/src/flac.rs -f crates/sound/src/mp3.rs
           --test-tool=nextest -vV
       - name: Upload mutants.out
         if: always()

@@ -129,6 +129,33 @@ fn a_flac_file_is_held_to_the_limits() {
     ));
 }
 
+/// Its length unsaid, a file of exactly the limit's frames is read whole: only one
+/// more is too long.
+#[test]
+fn a_flac_file_decoded_to_exactly_the_limit_is_read() {
+    let unsaid = flac_without_length();
+    let exact = Limits::DEFAULT.with_max_frames(2205);
+    let pcm = flac(&unsaid, &exact).unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(pcm.frames(), 2205);
+    assert!(matches!(
+        flac(&unsaid, &Limits::DEFAULT.with_max_frames(2204)),
+        Err(Error::TooLong { limit: 2204, .. })
+    ));
+}
+
+/// One read with room for the whole sound gives it all at once, and the next
+/// gives nothing.
+#[test]
+fn a_first_read_gives_all_it_has_room_for() {
+    let mut flac = FlacSource::new(FLAC, &Limits::default()).unwrap_or_else(|e| panic!("{e}"));
+    let mut out = vec![0; 2 * 4096];
+    assert_eq!(flac.read(&mut out), Ok(2205));
+    assert_eq!(flac.read(&mut out), Ok(0));
+    let mut mp3 = Mp3Source::new(MP3, &Limits::default()).unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(mp3.read(&mut out), Ok(2205));
+    assert_eq!(mp3.read(&mut out), Ok(0));
+}
+
 #[test]
 fn a_flac_read_without_room_for_a_frame_says_so() {
     let mut source = FlacSource::new(FLAC, &Limits::default()).unwrap_or_else(|e| panic!("{e}"));
@@ -231,6 +258,33 @@ fn an_unscanned_mp3_source_reads_the_same_and_knows_only_a_tags_length() {
     assert!(
         matches!(refused, Err(Error::TooLong { limit: 100, .. })),
         "{refused:?}"
+    );
+}
+
+#[test]
+fn an_mp3_file_decoded_to_exactly_the_limit_is_read() {
+    let frames = mp3_whole(MP3_UNTAGGED).len() as u64;
+    let exact = Limits::DEFAULT.with_max_frames(frames);
+    let mut source = Mp3Source::unscanned(MP3_UNTAGGED, &exact).unwrap_or_else(|e| panic!("{e}"));
+    let pcm = read_all(&mut source, &exact).unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(pcm.frames(), frames);
+    let short = Limits::DEFAULT.with_max_frames(frames - 1);
+    let mut source = Mp3Source::unscanned(MP3_UNTAGGED, &short).unwrap_or_else(|e| panic!("{e}"));
+    assert!(matches!(
+        read_all(&mut source, &short),
+        Err(Error::TooLong { .. })
+    ));
+}
+
+#[test]
+fn an_mp3_read_without_room_for_a_frame_says_so() {
+    let mut source = Mp3Source::new(MP3, &Limits::default()).unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(
+        source.read(&mut []),
+        Err(Error::NoRoom {
+            samples: 0,
+            channels: 1
+        })
     );
 }
 
