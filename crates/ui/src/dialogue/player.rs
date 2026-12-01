@@ -536,11 +536,12 @@ impl<H: DialogueHooks> DialoguePlayer<H> {
                     step: r.choice,
                     reaction: Some((r.option, i)),
                 };
-                if matches!(step, Step::IfTest { .. }) {
-                    self.take_part(at);
+                let step = step.clone();
+                // The part that plays takes the block's place, and is read
+                // next; a block it can't take is passed over, never spun on.
+                if matches!(step, Step::IfTest { .. }) && self.take_part(at) {
                     continue;
                 }
-                let step = step.clone();
                 if self.apply(&step, at) {
                     self.reaction = Some(Reaction { next: i + 1, ..r });
                     return;
@@ -566,8 +567,9 @@ impl<H: DialogueHooks> DialoguePlayer<H> {
                     return;
                 }
                 Step::IfTest { .. } => {
-                    self.take_part(at);
-                    continue;
+                    if self.take_part(at) {
+                        continue;
+                    }
                 }
                 _ => {
                     let step = step.clone();
@@ -583,8 +585,8 @@ impl<H: DialogueHooks> DialoguePlayer<H> {
     }
 
     /// Tests the `@if <test>` at `at` over the story as it is now, and puts
-    /// the part that plays in its place.
-    fn take_part(&mut self, at: At) {
+    /// the part that plays in its place. Whether there was one to take.
+    fn take_part(&mut self, at: At) -> bool {
         let scene = Arc::make_mut(&mut self.scene);
         let Some(steps) = (match at.reaction {
             None => Some(&mut scene.steps),
@@ -593,7 +595,7 @@ impl<H: DialogueHooks> DialoguePlayer<H> {
                 _ => None,
             },
         }) else {
-            return;
+            return false;
         };
         let i = at.reaction.map_or(at.step, |(_, i)| i);
         let Some(Step::IfTest {
@@ -602,7 +604,7 @@ impl<H: DialogueHooks> DialoguePlayer<H> {
             otherwise,
         }) = steps.get_mut(i)
         else {
-            return;
+            return false;
         };
         let present = &self.present;
         let part = if test.holds(&self.story, &|c| present.has(c)) {
@@ -611,6 +613,7 @@ impl<H: DialogueHooks> DialoguePlayer<H> {
             core::mem::take(otherwise)
         };
         steps.splice(i..=i, part);
+        true
     }
 
     /// Applies `step` (found at `at`). Returns whether it is a text box,

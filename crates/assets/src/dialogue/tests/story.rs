@@ -347,6 +347,34 @@ fn a_test_that_would_read_as_an_id_prints_in_parentheses() {
 }
 
 #[test]
+fn a_scene_lists_its_tests_in_every_block() {
+    let body = "@if $paid
+@if scout
+@if $gold > 1
+> A.
+@endif
+@endif
+@endif
+@choice
+* earnest: Yes.
+  @if not $paid
+  > B.
+  @endif
+* wry: No.
+@endchoice
+@if guide
+> C.
+@else
+@if $road == \"x\"
+> D.
+@endif
+@endif";
+    let scene = &scenes(&story(body))[0];
+    let tests: Vec<String> = scene.tests().iter().map(ToString::to_string).collect();
+    assert_eq!(tests, ["$paid", "$gold > 1", "not $paid", "$road == \"x\""]);
+}
+
+#[test]
 fn a_var_after_the_first_scene_is_an_error() {
     let src = format!(
         "{VARS}{}@var $late 1

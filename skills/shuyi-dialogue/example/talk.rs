@@ -12,11 +12,11 @@
 use std::any::Any;
 
 use shuyi::assets::Formats;
-use shuyi::core::prelude::StoryDecls;
 use shuyi::assets::dialogue::{
     DialogueFile, DialogueLimits, DialogueTable, NoDirective, NoTokens, Present, SceneRules, Side,
     Tokens, scripts_from_parsed,
 };
+use shuyi::core::prelude::StoryDecls;
 use shuyi::prelude::*;
 use shuyi::ui::dialogue::text_box::glyph::{self, BoxPlace};
 use shuyi::ui::dialogue::{DialoguePlayer, Plain, Step, TextBox, TextView, WaitView};

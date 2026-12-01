@@ -363,6 +363,47 @@ proptest! {
 }
 
 #[test]
+fn values_give_their_own_kind_only() {
+    let text = Value::Text("north".into());
+    assert_eq!(text.as_text(), Some("north"));
+    assert_eq!(text.as_int(), None);
+    assert_eq!(Value::Int(3).as_text(), None);
+    assert_eq!(Value::Bool(true).as_bool(), Some(true));
+    assert_eq!(Value::Int(3).as_int(), Some(3));
+}
+
+#[test]
+fn a_test_holds_and_reads_as_written() {
+    let decls = decls();
+    let test = Test::parse("$gold > 2 and   not $paid").unwrap();
+    assert!(test.holds(&decls.start(), &|_| false));
+    assert_eq!(test.to_string(), "$gold > 2 and not $paid");
+    // The fewest parentheses: none where the operators bind as written,
+    // and those that change the meaning.
+    let written = [
+        "$a or $b and not $c",
+        "($a or $b) and $c",
+        "not ($a and $b)",
+        "$a - ($b - 1) == 2",
+        "($a == 1) == true",
+    ];
+    for text in written {
+        assert_eq!(Expr::parse(text).unwrap().to_string(), text);
+    }
+}
+
+#[test]
+fn a_number_runs_up_to_the_next_operator() {
+    let state = StoryState::default();
+    assert_eq!(eval("1+2", &state), Some(Value::Int(3)));
+    assert_eq!(eval("10-4", &state), Some(Value::Int(6)));
+    assert!(matches!(
+        Expr::parse("1."),
+        Err(StoryError::Syntax(m)) if m.contains("\".\"")
+    ));
+}
+
+#[test]
 fn declarations_start_at_their_defaults() {
     let start = decls().start();
     assert_eq!(start.get("$road"), Some(&Value::Text("north".to_owned())));

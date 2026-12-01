@@ -804,6 +804,40 @@ guide: Someone.
     }
 
     #[test]
+    fn a_test_inside_a_reaction_is_tested_as_the_reaction_reaches_it() {
+        let src = "@var $met false
+@scene s
+@left guide neutral
+guide: Hello.
+@choice
+* earnest: Hi.
+  @set $met = true
+  @if $met
+  guide: Nice to meet you.
+  @else
+  guide: Who are you?
+  @endif
+* wry: Bye.
+  @if $met
+  guide: See you.
+  @endif
+@endchoice
+> The end.
+@end
+";
+        let (file, errors) = parse_dlg_file::<NoDirective>("t.dlg", src);
+        assert_eq!(errors, []);
+        let scene = &file.scenes[0].scene;
+        let start = file.story.start();
+        let play = |reply| {
+            let mut p = DialoguePlayer::with_story(scene, Plain, &Present::Everyone, &start);
+            read_all(&mut p, reply)
+        };
+        assert_eq!(play(0), ["Hello.", "Nice to meet you.", "The end."]);
+        assert_eq!(play(1), ["Hello.", "The end."]);
+    }
+
+    #[test]
     fn a_set_past_the_largest_number_stays_at_it() {
         let src = "@var $gold 0
 @scene s
