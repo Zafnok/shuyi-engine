@@ -299,7 +299,7 @@ No ticket: a page past 4,096 pixels is refused; more pages wait until a
 font needs them (the ticket's **Scope**). No ticket: TTF read at run
 time waits for a game that asks (ADR-0178 §3).
 
-Size: 2,009 counted lines, not split at the ticket's valve: `text-font`
+Size: 2,120 counted lines, not split at the ticket's valve: `text-font`
 (its command, page layout, references and tests, about 600 of them) was
 finished and tested before the count passed 1,000, and a split keeps
 finished work (work-ticket §3). Most of the rest is tests (849).
