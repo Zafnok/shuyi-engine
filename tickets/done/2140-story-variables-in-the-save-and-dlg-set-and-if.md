@@ -317,7 +317,7 @@ story and the preview's switches) into a new ticket.
 - Not split at steps 7 and 8: they were finished and tested by the time
   the size was measured (below).
 
-Size: 4,136 counted lines, the steps past the split point (7 and 8, about 350 lines) were finished and tested, and the core module alone (about 1,575 lines with its tests) is past 1,500, so no split brings a part under the limit
+Size: 4,167 counted lines, the steps past the split point (7 and 8, about 350 lines) were finished and tested, and the core module alone (about 1,575 lines with its tests) is past 1,500, so no split brings a part under the limit
 
 Follow-ups: none
 

@@ -838,6 +838,42 @@ guide: Hello.
     }
 
     #[test]
+    fn a_test_whose_part_starts_with_another_tests_that_one_too() {
+        let src = "@var $a true
+@var $b true
+@scene s
+@left guide neutral
+@choice
+* earnest: Go on.
+  @if $a
+  @if $b
+  guide: Both, in the reply.
+  @endif
+  @endif
+* wry: Stop.
+@endchoice
+@if $a
+@if not $b
+guide: Only a.
+@else
+guide: Both.
+@endif
+@endif
+> End.
+@end
+";
+        let (file, errors) = parse_dlg_file::<NoDirective>("t.dlg", src);
+        assert_eq!(errors, []);
+        let scene = &file.scenes[0].scene;
+        let mut p =
+            DialoguePlayer::with_story(scene, Plain, &Present::Everyone, &file.story.start());
+        assert_eq!(
+            read_all(&mut p, 0),
+            ["Both, in the reply.", "Both.", "End."]
+        );
+    }
+
+    #[test]
     fn a_set_past_the_largest_number_stays_at_it() {
         let src = "@var $gold 0
 @scene s

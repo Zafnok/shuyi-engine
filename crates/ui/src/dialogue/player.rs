@@ -527,40 +527,31 @@ impl<H: DialogueHooks> DialoguePlayer<H> {
     /// Applies steps up to the next text box or choice.
     fn step_on(&mut self) {
         if let Some(r) = self.reaction {
-            let mut i = r.next;
-            while let Some(step) = self.step(At {
-                step: r.choice,
-                reaction: Some((r.option, i)),
-            }) {
+            for i in r.next.. {
                 let at = At {
                     step: r.choice,
                     reaction: Some((r.option, i)),
                 };
-                let step = step.clone();
-                if matches!(step, Step::IfTest { .. }) {
-                    // The part that plays takes the block's place, to be
-                    // read next; a block left in place ends the reaction,
-                    // never spun on.
-                    self.take_part(at);
-                    if self.step(at) == Some(&step) {
-                        break;
-                    }
-                    continue;
-                }
+                self.open_tests(at);
+                let Some(step) = self.step(at).cloned() else {
+                    break;
+                };
                 if self.apply(&step, at) {
                     self.reaction = Some(Reaction { next: i + 1, ..r });
                     return;
                 }
-                i += 1;
             }
             // The reaction is over: on with the scene.
             self.reaction = None;
         }
-        let mut index = self.next;
-        while let Some(step) = self.scene.steps.get(index) {
+        for index in self.next.. {
             let at = At {
                 step: index,
                 reaction: None,
+            };
+            self.open_tests(at);
+            let Some(step) = self.scene.steps.get(index).cloned() else {
+                break;
             };
             match step {
                 // A choice without replies (which the validator rejects)
@@ -571,26 +562,32 @@ impl<H: DialogueHooks> DialoguePlayer<H> {
                     self.next = index + 1;
                     return;
                 }
-                Step::IfTest { .. } => {
-                    let step = step.clone();
-                    // As in a reaction: read the part next, or pass over a
-                    // block left in place.
-                    self.take_part(at);
-                    if self.scene.steps.get(index) != Some(&step) {
-                        continue;
-                    }
-                }
                 _ => {
-                    let step = step.clone();
                     if self.apply(&step, at) {
                         self.next = index + 1;
                         return;
                     }
                 }
             }
-            index += 1;
         }
         self.showing = Showing::Finished;
+    }
+
+    /// Puts in place of each `@if <test>` at `at` the part that plays
+    /// ([`Self::take_part`]), until what stands there is something else (a
+    /// part may start with another block). A block left in place stays, to
+    /// be passed over as a step that shows nothing, never spun on.
+    fn open_tests(&mut self, at: At) {
+        while let Some(block) = self
+            .step(at)
+            .filter(|s| matches!(s, Step::IfTest { .. }))
+            .cloned()
+        {
+            self.take_part(at);
+            if self.step(at) == Some(&block) {
+                return;
+            }
+        }
     }
 
     /// Tests the `@if <test>` at `at` over the story as it is now, and puts
