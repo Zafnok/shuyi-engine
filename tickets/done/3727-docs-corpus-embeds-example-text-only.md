@@ -131,3 +131,4 @@ Book: none, no public API, schema or template changed; the book doesn't describe
 Skills: none, no schema, template, format or problem code changed
 Guides: none, no new direction, module or move
 No break.
+Behaviour: shuyi-cli: `shuyi docs` finds the examples' tests again (their `//!` lines and public names), and no longer holds an example's files other than `.rs` and `.md` (it never searched them).

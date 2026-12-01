@@ -8,7 +8,7 @@
 //! book's snippets, the tutorial's files the snippets show, and the
 //! examples' `.md` files and what the search reads of their `.rs` files:
 //! [`example_text`] of each, which this script writes under `$OUT_DIR`
-//! and embeds instead of the file (ticket 3727).
+//! and embeds instead of the file.
 
 use std::fs;
 use std::path::{Path, PathBuf};

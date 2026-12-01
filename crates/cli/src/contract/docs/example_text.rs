@@ -1,7 +1,7 @@
 //! What `docs` reads of an example's Rust file (ADR-0154): its `//!` lines
 //! and its public names. One file for two crates: the corpus reads it, and
 //! `build.rs` includes it by `#[path]` to embed only this text of each
-//! example's `.rs` file, not the file (ticket 3727). So it uses nothing
+//! example's `.rs` file, not the file. So it uses nothing
 //! but `std`.
 
 /// What an example's Rust file says of itself: its `//!` lines, then the

@@ -655,7 +655,7 @@ fn skill_chunks(pack: &Pack) -> Vec<Chunk> {
 
 /// The chunks of the examples: each `.rs` file's [`example_text`], each
 /// `.md` file whole. The table holds them so already: `build.rs` embeds a
-/// Rust file's `example_text`, not the file (ticket 3727), so this only
+/// Rust file's `example_text`, not the file, so this only
 /// trims them.
 fn example_chunks() -> Vec<Chunk> {
     let mut out = Vec::new();
