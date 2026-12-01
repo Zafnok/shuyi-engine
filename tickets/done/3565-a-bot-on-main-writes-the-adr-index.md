@@ -226,6 +226,14 @@ Deviations:
 - The ruleset's bypass list holds the Admin role, mode Always, not Nick
   in pull-request mode as the ticket said (read with `gh api`, 2026-11-30);
   the setup adds Deploy keys beside it.
+- `tools/sound-parity/footprint.ron`'s cut of `main.rs`'s doc list now
+  ends at `mod adr_index;`, the first module since this ticket, so CI's
+  `sound-give-up` keeps it.
+- From the review: `--untouched` also parses every ADR file (a bad new
+  ADR fails on its PR, not in the bot's run) and fails on a base it
+  can't read; the workflow writes the key only around each push and runs
+  `cargo` without it; ADR-0032's Status line says it amends ADR-0024 §1,
+  as its body does.
 - The last criterion was split: the setup is checked before the merge;
   the first run can only be after it.
 - Open tickets that say "its row in `docs/adr/README.md`" (2028, 2110,
@@ -233,7 +241,7 @@ Deviations:
   fails such a PR with a message naming the bot, and `write-adr` says
   not to.
 
-Size: 1,193 counted lines, the generator and the migration it regenerates
+Size: 1,261 counted lines, the generator and the migration it regenerates
 can't land apart (the table's 181 rows and 121 Status lines are most of
 it, and the guard holds only once both are in).
 
