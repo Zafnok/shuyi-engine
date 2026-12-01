@@ -22,6 +22,11 @@ fn lattice_is_mix_ats_high_half_of_x_above_y() {
     assert_eq!(lattice(7, 1, 0), (mix_at(7, 1 << 32) >> 32) as u32);
     assert_eq!(lattice(7, 0, 1), (mix_at(7, 1) >> 32) as u32);
     assert_eq!(lattice(7, -1, -1), (mix_at(7, u64::MAX) >> 32) as u32);
+    // ADR-0183's example: unsigned halves, `x` above `y`.
+    assert_eq!(
+        lattice(7, 1, -1),
+        (mix_at(7, 0x0000_0001_FFFF_FFFF) >> 32) as u32
+    );
     assert_ne!(lattice(7, 1, 0), lattice(7, 0, 1));
     assert_ne!(lattice(7, 3, 4), lattice(8, 3, 4));
 }
@@ -227,6 +232,14 @@ fn noise_reads_from_ron_with_its_defaults() {
     let n: Noise = ron::from_str("(kind: Value, period: 8)").unwrap();
     assert_eq!(n, Noise::new(NoiseKind::Value, 8, 1, 50).unwrap());
     let text = ron::to_string(&n).unwrap();
+    assert_eq!(ron::from_str::<Noise>(&text).unwrap(), n);
+    // With the struct's name, as RON writes it when asked to.
+    let named: Noise = ron::from_str("Noise(kind: Value, period: 8)").unwrap();
+    assert_eq!(named, n);
+    let options = ron::Options::default();
+    let config = ron::ser::PrettyConfig::default().struct_names(true);
+    let text = options.to_string_pretty(&n, config).unwrap();
+    assert!(text.starts_with("Noise("), "{text}");
     assert_eq!(ron::from_str::<Noise>(&text).unwrap(), n);
 }
 

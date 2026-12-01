@@ -295,9 +295,10 @@ impl Noise {
     }
 }
 
-/// [`Noise`] as a file writes it, before its check.
+/// [`Noise`] as a file writes it, before its check. Named `Noise`, so a
+/// file may write the struct's name as [`Noise`]'s `Serialize` does.
 #[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
+#[serde(rename = "Noise", deny_unknown_fields)]
 struct RawNoise {
     kind: NoiseKind,
     period: u16,

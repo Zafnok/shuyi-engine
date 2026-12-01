@@ -66,7 +66,10 @@ The maths runs in `i64`. Every division is `div_euclid` by a positive
 divisor, so it rounds toward negative infinity, as `Fx` will. Positions
 wrap at the `i32` edges. There is no `usize` in the maths, so wasm32's
 32 bits give the same values as 64. A lattice point's hash is the high
-half of `mix_at(seed, x << 32 | y)` (ADR-0143): no second mixer.
+32 bits of `mix_at(seed, index)` (ADR-0143), no second mixer, where
+`index` packs the coordinates' unsigned 32-bit forms, `x`'s above `y`'s:
+`(u64::from(x.cast_unsigned()) << 32) | u64::from(y.cast_unsigned())`
+(`x = 1`, `y = -1` give `0x0000_0001_FFFF_FFFF`).
 
 ### 4. What a seed promises
 
