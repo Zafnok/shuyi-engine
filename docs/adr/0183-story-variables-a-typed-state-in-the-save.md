@@ -83,7 +83,11 @@ commands (`AGENTS.md` rule 5).
   `@if scout` stays `Step::If`, settled when the scene starts as before
   (game ADR-0055 is unchanged). A test that mixes the two (`@if scout and
   $trust > 2`) is an `IfTest`, and `Scene::conditions` lists its
-  characters too.
+  characters too. Any one word that reads as an id is a character, as
+  it always was: `@if true` asks whether a character called `true` is
+  there, and `@if 7th` whether `7th` is. A test that is one word is
+  written in parentheses, `@if (true)` or `@if (3)`, and `print_scene`
+  writes it so.
 - `Step` is `#[non_exhaustive]` from this change on: a game's match over
   it ends with `_`, and later steps break nothing.
 

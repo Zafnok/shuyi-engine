@@ -232,7 +232,9 @@ keeper: Mind the step.
   lines before it: `not`, `and`, `or`, parentheses, `== != < <= > >=`,
   at most 16 levels. A bare id in a test is "this character is there"
   (`@if scout and $trust > 2`). `@if scout` alone is settled when the
-  scene starts, as always.
+  scene starts, as always: any one word that reads as an id names a
+  character, `@if true` too, so a test of one word goes in parentheses
+  (`@if (true)`).
 - One name declared in two files with two defaults is an error naming
   both. `check` names a variable set or read but never declared, and a
   value of the wrong type (`$gold == true`), each with its line.
