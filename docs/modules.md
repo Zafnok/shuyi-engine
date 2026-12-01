@@ -37,7 +37,8 @@ part of a default crate gets its feature when it arrives.
   never drive the same thing in one stage. They can still share a game,
   in different stages, or on different things when their READMEs say
   how. *Kind of game* is the exception: its answers can share a stage.
-- **Status:** *ready* (built, with an example passing CI), *planned*
+- **Status:** *ready* (built, with an example passing CI), *building*
+  (its crate is begun and usable, its example not yet passing), *planned*
   (ticketed, not built yet), or *parked* (not started until the plan
   says, [`ROADMAP.md`](ROADMAP.md)).
 - Each module has a README in a fixed order: what it is for, what it is
@@ -94,7 +95,7 @@ visual novel.
 | `shuyi-crawl` | dungeon crawlers: a first-person grid | parked | 2741–2744, 2753–2755 |
 | `shuyi-rpg` | party RPGs: a party, rows, stats and levels | parked | 2745–2752, 2758, 2759 |
 | `shuyi-action` | action RPGs: hits, hurts and loot in real time | parked | 2756, 2757, 2760–2762, 2764 |
-| `shuyi-procgen` | roguelikes: noise and generated levels; its field of view is in `shuyi-core` (2120) | parked | 2118, 2119, 2735 |
+| `shuyi-procgen` | roguelikes: noise (built) and generated levels; its field of view is in `shuyi-core` (2120) | building | 2118, 2119, 2735 |
 
 ## Scripted rules
 

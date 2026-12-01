@@ -20,6 +20,8 @@
 //!   which the game's rules call.
 //! - `net` (feature `net`): `shuyi-net`, the transport a game's online
 //!   play talks through, and an in-memory network for its tests.
+//! - `procgen` (feature `procgen`): `shuyi-procgen`, maps made from a seed
+//!   for grid games: noise in integers, the same on every target.
 //! - `system-languages` (feature, on by default): the macroquad backend
 //!   reads the system's preferred languages on a desktop (`sys-locale`),
 //!   so a new player starts in the system's language when the game has
@@ -163,6 +165,8 @@ pub use shuyi_core as core;
 #[cfg(feature = "net")]
 pub use shuyi_net as net;
 pub use shuyi_platform as platform;
+#[cfg(feature = "procgen")]
+pub use shuyi_procgen as procgen;
 #[cfg(feature = "script")]
 pub use shuyi_script as script;
 pub use shuyi_ui as ui;

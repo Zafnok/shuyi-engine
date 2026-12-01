@@ -964,6 +964,7 @@ dependencies = [
  "shuyi-assets",
  "shuyi-core",
  "shuyi-platform",
+ "shuyi-procgen",
  "shuyi-ui",
 ]
 
@@ -1068,6 +1069,14 @@ dependencies = [
  "shuyi-assets",
  "shuyi-core",
  "shuyi-ui",
+]
+
+[[package]]
+name = "shuyi-procgen"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "shuyi-core",
 ]
 
 [[package]]

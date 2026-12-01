@@ -162,7 +162,8 @@ default, its flag and why it is `skipped` if it isn't asked
 
 Refuses:
 
-- a planned or parked answer, with its tickets;
+- an answer that isn't ready (building, planned or parked), with its
+  tickets;
 - `--set private-files=yes` without `--private-url`, and `--private-url`
   without it;
 - `--github` with `--json` or through MCP.
@@ -261,7 +262,7 @@ The catalog of the engine the game builds with
 Flags: none.
 
 Answers: each answer, who gives it (`default` or a module's crate), its
-status and its tickets; every module the engine builds, with its feature
+status (`ready`, `building`, `planned` or `parked`) and its tickets; every module the engine builds, with its feature
 of `shuyi` and its metadata (what it answers, serves and sits beside);
 and the modules the game has on, from its `Cargo.toml`.
 

@@ -184,6 +184,17 @@
             devices: false,
             floats: false,
         ),
+        "shuyi-procgen": (
+            // Maps made from a seed (ADR-0182), a module: noise in integers,
+            // pure, over the core's `Pos`, `Grid` and `mix_at`.
+            engine: ["shuyi-core"],
+            outside: Only([
+                // The settings as data, by their serde derives (ADR-0009 §4).
+                "serde",
+            ]),
+            devices: false,
+            floats: false,
+        ),
         "shuyi-app": (
             // The macroquad backend: the one crate that reaches devices.
             engine: ["shuyi-core", "shuyi-assets", "shuyi-ui", "shuyi-platform", "shuyi-alloc-count", "shuyi-sound", "shuyi-sound-out"],
@@ -244,7 +255,7 @@
         "shuyi": (
             // The front door (ADR-0009 §6): the default engine's crates,
             // the backend among them, and each module behind its feature.
-            engine: ["shuyi-core", "shuyi-assets", "shuyi-ui", "shuyi-platform", "shuyi-app", "shuyi-script", "shuyi-net"],
+            engine: ["shuyi-core", "shuyi-assets", "shuyi-ui", "shuyi-platform", "shuyi-app", "shuyi-script", "shuyi-net", "shuyi-procgen"],
             outside: Only([]),
             devices: true,
             floats: true,

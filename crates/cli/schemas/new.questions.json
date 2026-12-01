@@ -216,6 +216,11 @@
           "const": "ready"
         },
         {
+          "description": "Its crate begun and usable, its example not passing CI yet.",
+          "type": "string",
+          "const": "building"
+        },
+        {
           "description": "Ticketed, not built yet.",
           "type": "string",
           "const": "planned"

@@ -69,6 +69,7 @@ runs on a new game, and every other check still holds for it.
   [`shuyi-perf`](shuyi-perf/SKILL.md),
   [`shuyi-balance-bots`](shuyi-balance-bots/SKILL.md).
 - Shipping: [`shuyi-ship`](shuyi-ship/SKILL.md).
-- A module's: [`shuyi-net`](shuyi-net/SKILL.md), online play.
+- A module's: [`shuyi-net`](shuyi-net/SKILL.md), online play;
+  [`shuyi-procgen`](shuyi-procgen/SKILL.md), maps made from a seed.
 
 Each skill's description, in its frontmatter, says what it is for.

@@ -27,6 +27,7 @@ shuyi-embed = { path = "crates/embed", version = "=0.1.0", default-features = fa
 shuyi-embed-macros = { path = "crates/embed-macros", version = "=0.1.0", default-features = false }
 shuyi-net = { path = "crates/net", version = "=0.1.0", default-features = false }
 shuyi-platform = { path = "crates/platform", version = "=0.1.0", default-features = false }
+shuyi-procgen = { path = "crates/procgen", version = "=0.1.0", default-features = false }
 shuyi-script = { path = "crates/script", version = "=0.1.0", default-features = false }
 shuyi-sound = { path = "crates/sound", version = "=0.1.0", default-features = false }
 shuyi-sound-out = { path = "crates/sound-out", version = "=0.1.0", default-features = false }

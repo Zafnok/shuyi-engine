@@ -49,13 +49,9 @@ None.
   - the `procanim` feature in the `shuyi` crate;
   - **From 2003 (done):** the `shuyi-procanim` row in `docs/modules.md`
     and the `procedural` answer in `docs/modules.ron` exist, parked:
-    set both to building. 2003's catalog has no building status
-    (`shuyi_cli::catalog::Status` is ready, planned or parked). If it
-    still has none, add `Status::Building`, named `building`, with its
-    doc, the `status` line of `docs/modules.ron`'s header, *How to read
-    it* in `docs/modules.md` and the `modules` schema. `Status` is
-    `#[non_exhaustive]` since 2086 (done), so the new variant is no
-    break;
+    set both to building. **From 2118 (done):** the catalog's
+    `Status::Building`, named `building`, is there, in the `modules`
+    schema and both docs' status lines;
   - the README's first two sections (what it is for, what it is not
     for). 2704 finishes the rest.
 - **`Body`** (ADR-0010 §2):

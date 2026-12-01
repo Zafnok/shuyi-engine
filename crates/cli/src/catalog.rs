@@ -126,6 +126,8 @@ pub struct Choice {
 pub enum Status {
     /// Built, with an example passing CI.
     Ready,
+    /// Its crate begun and usable, its example not passing CI yet.
+    Building,
     /// Ticketed, not built yet.
     Planned,
     /// Not started until the plan says.
@@ -137,6 +139,7 @@ impl Status {
     pub fn name(self) -> &'static str {
         match self {
             Status::Ready => "ready",
+            Status::Building => "building",
             Status::Planned => "planned",
             Status::Parked => "parked",
         }

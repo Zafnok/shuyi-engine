@@ -235,6 +235,17 @@ impl<T> Grid<T> {
         let (w, h) = (i32::from(self.width), i32::from(self.height));
         (0..h).flat_map(move |y| (0..w).map(move |x| Pos::new(x, y)))
     }
+
+    /// A grid of the same size whose every cell is `f` of this one's, in
+    /// row-major order: how a game turns samples (a noise grid's, say)
+    /// into its own terrain.
+    pub fn map<U>(&self, f: impl FnMut(&T) -> U) -> Grid<U> {
+        Grid {
+            width: self.width,
+            height: self.height,
+            cells: self.cells.iter().map(f).collect(),
+        }
+    }
 }
 
 /// A [`Grid`] as written in a save, before its cell count is checked.
@@ -514,6 +525,31 @@ mod tests {
         for (pos, cell) in g.positions().zip(g.cells()) {
             assert_eq!(g.get(pos), Some(cell));
         }
+    }
+
+    #[test]
+    fn map_keeps_the_size_and_the_order() {
+        let g = grid(3, 2);
+        let mut seen = Vec::new();
+        let m = g.map(|&c| {
+            seen.push(c);
+            i64::from(c) * 10 - 1
+        });
+        assert_eq!((m.width(), m.height()), (3, 2));
+        assert_eq!(m.cells(), [-1, 9, 19, 29, 39, 49]);
+        assert_eq!(seen, g.cells(), "row-major, once each");
+        for pos in g.positions() {
+            assert_eq!(
+                m.get(pos).copied(),
+                g.get(pos).map(|&c| i64::from(c) * 10 - 1)
+            );
+        }
+        let empty: Grid<u8> = Grid::filled(0, 4, 1);
+        let mapped = empty.map(|_| 'x');
+        assert_eq!(
+            (mapped.width(), mapped.height(), mapped.cells()),
+            (0, 4, &[][..])
+        );
     }
 
     #[test]

@@ -6,10 +6,10 @@ milestone: "Engine: roguelikes"
 tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: todo
+status: done
 blocked_by: ["2003", "2013", "2015", "2114", "2116"]
 nick_input: none
-completed:
+completed: 2026-11-30
 ---
 
 # 2118 — Noise in integers, and the shuyi-procgen module
@@ -307,24 +307,24 @@ adding it later breaks nothing. Add that ticket to 2735's `blocked_by`
 
 ## Acceptance criteria
 
-- [ ] `cargo build -p shuyi-procgen --no-default-features --target
+- [x] `cargo build -p shuyi-procgen --no-default-features --target
       thumbv7em-none-eabihf` passes, and its tests pass without `std`,
       in CI's `no-std` job. `cargo xtask check-no-std` covers
       `crates/procgen`.
-- [ ] Every row of the golden table matches in CI's `test` job (x64 and
+- [x] Every row of the golden table matches in CI's `test` job (x64 and
       ARM64) and its `determinism` job (wasm32).
-- [ ] Samples stay in `-ONE..=ONE` for any seed, settings and position
+- [x] Samples stay in `-ONE..=ONE` for any seed, settings and position
       (property test).
-- [ ] `Noise` reads from RON. A period of 0, 0 or 9 octaves, a gain over
+- [x] `Noise` reads from RON. A period of 0, 0 or 9 octaves, a gain over
       100 and an unknown field are refused, and the first three with a
       message naming the field. `Noise::new` refuses the same values.
-- [ ] `cargo xtask check-modules` and `cargo xtask check-layers` pass
+- [x] `cargo xtask check-modules` and `cargo xtask check-layers` pass
       with the new crate.
-- [ ] `crates/procgen/src/lib.rs` denies `clippy::float_arithmetic`
+- [x] `crates/procgen/src/lib.rs` denies `clippy::float_arithmetic`
       outside tests, and `grep -rnE "f32|f64" crates/procgen/src` finds
       nothing.
-- [ ] The ADR is in `docs/adr/` and listed in `docs/adr/README.md`.
-- [ ] All gates in the `run-gates` skill pass.
+- [x] The ADR (ADR-0182) is in `docs/adr/` and listed in `docs/adr/README.md`.
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -352,4 +352,76 @@ adding it later breaks nothing. Add that ticket to 2735's `blocked_by`
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket.)*
+Done on 2026-11-30.
+
+- **`shuyi-procgen`** (`crates/procgen`), a module: `no_std` with
+  `alloc` and a default `std` feature, depending on `shuyi-core` and
+  `serde` only, with the float ban in its `lib.rs`. Its metadata answers
+  `kind`/`roguelike` and serves the top-down grid. The `shuyi` crate's
+  `procgen` feature turns it on (`shuyi::procgen`), and `cargo shuyi add
+  procgen` now finds it. Its README has the first two sections of
+  ADR-0009 §4.
+- **`shuyi_procgen::noise`**: `ONE`, `lattice`, `value`, `gradient`,
+  `NoiseKind` (`#[non_exhaustive]`), `Noise` (private fields, a getter
+  each, read from RON through `RawNoise` with `deny_unknown_fields` and
+  the two defaults), `NoiseError` (`#[non_exhaustive]`, its message
+  naming the field and its range), `Noise::sample` and `Noise::grid`, as
+  the ticket specifies them: `i64` maths, `div_euclid` throughout, no
+  `usize`, no `as` cast clippy flags, positions wrapping at the `i32`
+  edges.
+- **`Grid::map`** in `shuyi-core`, with a test.
+- **The golden table** `crates/procgen/tests/golden/noise.ron` (16 rows
+  of 144 samples), blessed with `cargo xtask golden --bless`;
+  `-p shuyi-procgen` added to CI's `determinism` job (wasm32), and to the
+  `no-std` job's build for `thumbv7em-none-eabihf` and its test run
+  without `std`, and `crates/procgen` to `check-no-std`'s list.
+- **The catalog:** the `building` status (`Status::Building`, the
+  `modules` schema, `docs/modules.ron`'s header and *How to read it* in
+  `docs/modules.md`); the `roguelike` answer and `shuyi-procgen`'s row set
+  to building. `contract::VERSION` stays (a new variant of a
+  `#[non_exhaustive]` enum, ADR-0150), with the schemas' new line in
+  `versions.json`.
+- **ADR-0182**: roguelikes as the `roguelike` answer, why a module and
+  why integers and not `Fx`, and what a seed promises. It extends
+  ADR-0009 §4 and ADR-0143, whose status lines and index rows say so.
+- **The skill** `skills/shuyi-procgen/SKILL.md`, `waits_for: "2735"`,
+  listed in `skills/README.md`; the site's *How do I* and API pages, and
+  the docs map's module README row, name the crate.
+- **The registries a new engine crate joins**: `API_CRATES` (`std`),
+  `tools/layers.ron`, `tools/exhaustive.ron` (`Noise`, a private-field
+  type), the `shuyi` crate's API features (`procgen`), and the tests that
+  count them.
+
+Deviations:
+
+- **The quintic fade dips by rounding.** The ticket's `fade5` divides
+  after each product, so it is not monotonic: it falls by up to 3 of its
+  65 536 units in places (2215 among them). The formula stays as the
+  ticket specifies it (the golden table pins it); the fade's test
+  allows those 3 units and says why.
+- **`shuyi new` doesn't count a building answer** as one to pick
+  between (`skipped` in `crates/cli/src/contract/new/wizard.rs` keeps
+  `Ready | Planned`), so *Kind of game* is still not asked of a new game
+  until 2735 makes roguelikes ready, as before. ADR-0182 §1 says so.
+- **`tools/sound-parity/footprint.ron`** quotes the `no-std` and
+  `determinism` jobs' test lines and the run-gates skill's: its `find`
+  and `with` follow the new `-p shuyi-procgen`.
+- **Clauses that waited on 2118**, rewritten as what holds: 2139's
+  `to_fx` (2118 is done, so 2139 adds it), 2721's and 2701's `building`
+  status (there now), 2119's determinism run and skill, 2735's skill, and
+  the roguelike guide's opening.
+- The ticket was 20 days old: every type, file and ticket it names was
+  checked against `main` (`mix_at`, `Grid`, `Status`, the `no-std` and
+  `determinism` jobs, `no_std.rs`, `tools/layers.ron`); none had moved.
+  Its CI line numbers had (the `no-std` job is at line 1185 now).
+- **Size:** 1,144 counted lines (`cargo xtask pr-size`), past the 1,000
+  planned. The ticket's split, `NoiseKind::Gradient` to its own ticket,
+  was finished and tested by then, so it stays (work-ticket §3); 2735
+  needs no new blocker.
+
+Follow-ups: none
+Behaviour: shuyi-cli: `shuyi modules` answers `building` for the roguelike answer, a status it never gave before; `shuyi add procgen` turns the module on instead of failing with SH0003.
+Book: none, the module is building and its guide and example are 2735's; the book names no module of the `kind` concern yet.
+Skills: none, the schema gained a status no skill names; the new `shuyi-procgen` skill is in the pack, waiting for 2735's worked example.
+Nick input: none.
+No break.

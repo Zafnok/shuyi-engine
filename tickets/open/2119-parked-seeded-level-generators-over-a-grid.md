@@ -258,9 +258,9 @@ None.
     as four numbers;
   - the test's name has `golden` in it, and the table is written with
     `cargo xtask golden --bless`;
-  - `shuyi-procgen` must be in the `determinism` job's wasm32 run
-    (`.github/workflows/ci.yml`), as 2118's noise table needs too. If it
-    is missing, add `-p shuyi-procgen` to that run;
+  - `shuyi-procgen` is in the `determinism` job's wasm32 run
+    (`.github/workflows/ci.yml`): 2118 (done) put it there for its
+    noise table;
   - the rows change only under 2118's ADR's rule for seeds: a PR that
     moves one carries a `Breaking:` line.
 - **Public types (ADR-0039):** `CaveRules`, `RoomRules`, `WalkRules`,
@@ -274,7 +274,7 @@ None.
     `Grid::map`;
   - the README's "what it is for" section (2118 wrote it) names them;
   - **from 1134 (done):** the `shuyi-procgen` skill
-    (`skills/shuyi-procgen/SKILL.md`, which 2118 writes) lists them,
+    (`skills/shuyi-procgen/SKILL.md`, which 2118 wrote) lists them,
     and `check-skills` passes.
 
 - **Generate and test.** `procgen::generate_and_test(seeds: Range<u64>, make: impl Fn(u64) -> Grid<T>, test: impl Fn(&Grid<T>) -> Result<(), String>) -> Batch`. `Batch` holds the pass count, the first failing seeds with their reasons, and the `state_hash` of each passing grid. The test may be the level solver (2112, `solve`), so a generator is checked for "every floor can be won". The skill's worked example runs it over 100 seeds.
