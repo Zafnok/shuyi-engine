@@ -115,6 +115,19 @@ impl SeatInput {
     pub fn is_empty(&self) -> bool {
         self.pressed.is_empty() && self.held.is_empty() && self.released.is_empty()
     }
+
+    /// This input, each action of `held_before` (held on the step before)
+    /// that it doesn't hold added to its `released`, as a driver gives a
+    /// step after keys came up.
+    #[must_use]
+    pub fn releasing(mut self, held_before: &[ActionId]) -> Self {
+        for &action in held_before {
+            if !self.held.contains(&action) && !self.released.contains(&action) {
+                self.released.push(action);
+            }
+        }
+        self
+    }
 }
 
 /// What one step of a [`TickSim`] is given: one [`SeatInput`] per seat,
@@ -265,6 +278,42 @@ pub trait TickSim {
 
     /// The hash of the state, which a replay compares step by step.
     fn hash(&self) -> u64;
+}
+
+/// A move a bot or a search tries: one seat's input given for `steps`
+/// steps in a row, as a player gives it. The first step gets the input
+/// whole; each later one only its held actions, which stay down, so a
+/// press is pressed once. What a move lets go of is the next step's
+/// `released` ([`SeatInput::releasing`]).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+// It may grow (ADR-0039): built with `new`.
+#[non_exhaustive]
+pub struct Move {
+    /// The seat's input on the move's first step.
+    pub input: SeatInput,
+    /// The steps it lasts: at least 1.
+    pub steps: u32,
+}
+
+impl Move {
+    /// `input` for `steps` steps (0 counts as 1).
+    pub fn new(input: SeatInput, steps: u32) -> Self {
+        Self {
+            input,
+            steps: steps.max(1),
+        }
+    }
+
+    /// The seat's input on step `step` of the move, from 0; nothing past
+    /// its end.
+    pub fn input_at(&self, step: u32) -> SeatInput {
+        match step {
+            0 => self.input.clone(),
+            s if s < self.steps => SeatInput::new(Vec::new(), self.input.held.clone(), Vec::new()),
+            _ => SeatInput::default(),
+        }
+    }
 }
 
 /// One run of a [`TickRecord`]: an input and the steps in a row that saw

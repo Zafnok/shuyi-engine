@@ -271,12 +271,6 @@ const NOT_MODULES: [&str; 2] = ["shuyi", "xtask"];"##,
             to: "    ],
     entries: [",
         ),
-        Cut(
-            file: "tools/flaky.ron",
-            from: "        // The sound gate's timing cells (2068).",
-            to: "    ],
-)",
-        ),
         Replace(
             file: ".github/workflows/calibrate.yml",
             find: "          jobs=\"compile-times sound-parity\"
@@ -771,10 +765,13 @@ pub(crate) mod device {
         Replace(
             file: ".github/workflows/mutants.yml",
             find: r##"        run: >
+          bash .github/mutants-total-memory.sh
           cargo mutants --shard ${{ matrix.shard }}/4 --baseline=skip
           -e crates/sound/src/wav.rs -e crates/sound/src/vorbis.rs
 "##,
-            with: r##"        run: cargo mutants --shard ${{ matrix.shard }}/4 --baseline=skip
+            with: r##"        run: >
+          bash .github/mutants-total-memory.sh
+          cargo mutants --shard ${{ matrix.shard }}/4 --baseline=skip
 "##,
         ),
         Replace(
@@ -801,11 +798,16 @@ pub(crate) mod device {
       - uses: taiki-e/install-action@
         with:
           tool: cargo-mutants,cargo-nextest
+      # Its own step, without `continue-on-error`: a cgroup that can't be set
+      # up fails the job instead of passing as a run that tested nothing.
+      - name: Check the total-memory cgroup
+        run: bash .github/mutants-total-memory.sh true
       - name: Run cargo mutants on the sound adapters
         continue-on-error: true
         env:
           NEXTEST_PROFILE: mutants
         run: >
+          bash .github/mutants-total-memory.sh
           cargo mutants --features wav,vorbis
           -f crates/sound/src/wav.rs -f crates/sound/src/vorbis.rs
           --test-tool=nextest -vV

@@ -104,29 +104,31 @@ pub use threat::{
     Danger, GoalDistance, OrderHooks, Ranges, Strike, TacticsOrder, Threat, Threats, strike_area,
     strike_area_from,
 };
-pub use tick::{ActionId, SeatInput, TickInput, TickRecord, TickSim};
+pub use tick::{ActionId, Move, SeatInput, TickInput, TickRecord, TickSim};
 pub use timer::{Countdown, Every, STEPS_PER_SECOND, ms_from_steps, steps_from_ms};
 pub use turn::TurnRules;
 
 /// What a game's rules crate names (ADR-0161), with `use
 /// shuyi_core::prelude::*;` (a game's own crate, which depends on `shuyi`,
 /// writes `shuyi::core::prelude`): the RNG, the turn and step traits, the
-/// step's input, record and [`tick`] module (for [`tick::replay`]), the
-/// timers, the grid's positions and paths, the ease and tween types, a
-/// state's hash and a save's header, the bots that play a turn game (with
-/// the `bots` feature) and the level solver that proves a level winnable
+/// step's input, record, move and [`tick`] module (for [`tick::replay`]),
+/// the timers, the grid's positions and paths, the ease and tween types, a
+/// state's hash and a save's header, the bots that play a turn game and
+/// the pilots that play a tick game (with the `bots` feature) and the level solver that proves a level winnable
 /// (the playtest runner and the autobalance search are in
 /// `shuyi::prelude::test`). A game's code names nothing deeper than a
 /// prelude but the paths `cargo xtask check-imports` allows
 /// (`tools/imports.ron`).
 pub mod prelude {
+    #[cfg(feature = "bots")]
+    pub use crate::bots::tick::{LookaheadPilot, Pilot, RandomPilot};
     pub use crate::tick;
     pub use crate::{
         ActionId, Bag, ContentHash, Countdown, Dir, Ease, Every, Family, Grid, History, Limits,
-        Made, Pos, RandomSource, Reach, SaveFormat, SaveHeader, ScriptedRng, SearchKey, SeatInput,
-        SimRng, Solve, SolveError, Solver, StateHash, TerrainId, TerrainNames, TickInput,
-        TickRecord, TickSim, TurnRules, Tween, flow_field, reachable, solve, solve_keyed,
-        state_hash,
+        Made, Move, Pos, RandomSource, Reach, SaveFormat, SaveHeader, ScriptedRng, SearchKey,
+        SeatInput, SimRng, Solve, SolveError, Solver, StateHash, TerrainId, TerrainNames,
+        TickInput, TickRecord, TickSim, TurnRules, Tween, flow_field, reachable, solve,
+        solve_keyed, state_hash,
     };
     #[cfg(feature = "bots")]
     pub use crate::{
