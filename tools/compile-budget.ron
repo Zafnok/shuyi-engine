@@ -36,5 +36,8 @@ Budget(
     // `addr2line`, `gimli`, `object`, `memmap2`, `typed-arena`,
     // `stable_deref_trait`, `rustc-demangle`, and `ruzstd` and `twox-hash`
     // for the zstd-compressed debug sections `addr2line`'s loader reads.
-    dependencies: 159,
+    // 160: plus `shuyi-procgen`, the front door's optional `procgen` module
+    // (ticket 2118), which the lock holds though a game builds it only with
+    // the feature.
+    dependencies: 160,
 )

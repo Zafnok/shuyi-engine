@@ -216,11 +216,6 @@
           "const": "ready"
         },
         {
-          "description": "Its crate begun and usable, its example not passing CI yet.",
-          "type": "string",
-          "const": "building"
-        },
-        {
           "description": "Ticketed, not built yet.",
           "type": "string",
           "const": "planned"
@@ -229,6 +224,11 @@
           "description": "Not started until the plan says.",
           "type": "string",
           "const": "parked"
+        },
+        {
+          "description": "Its crate begun and usable, its example not passing CI yet. Last,\nso the variants before it keep their discriminants.",
+          "type": "string",
+          "const": "building"
         }
       ]
     },
