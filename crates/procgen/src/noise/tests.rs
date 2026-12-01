@@ -22,7 +22,7 @@ fn lattice_is_mix_ats_high_half_of_x_above_y() {
     assert_eq!(lattice(7, 1, 0), (mix_at(7, 1 << 32) >> 32) as u32);
     assert_eq!(lattice(7, 0, 1), (mix_at(7, 1) >> 32) as u32);
     assert_eq!(lattice(7, -1, -1), (mix_at(7, u64::MAX) >> 32) as u32);
-    // ADR-0183's example: unsigned halves, `x` above `y`.
+    // ADR-0185's example: unsigned halves, `x` above `y`.
     assert_eq!(
         lattice(7, 1, -1),
         (mix_at(7, 0x0000_0001_FFFF_FFFF) >> 32) as u32

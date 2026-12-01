@@ -79,7 +79,7 @@ script = ["std", "dep:shuyi-script"]
 # through, and an in-memory network for its tests; a library, so no
 # `Module`. It needs `std`.
 net = ["std", "dep:shuyi-net"]
-# `shuyi-procgen` (ADR-0183): maps made from a seed, noise in integers; a
+# `shuyi-procgen` (ADR-0185): maps made from a seed, noise in integers; a
 # library the rules call, so no `Module`. It builds without `std`.
 procgen = ["dep:shuyi-procgen"]
 

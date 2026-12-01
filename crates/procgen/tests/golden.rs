@@ -4,7 +4,7 @@
 //! (`test`) and on wasm32 under wasmtime (`determinism`): a seed gives the
 //! same map on every target.
 //!
-//! A row that moves is a break (ADR-0183): a game's seeded map would come
+//! A row that moves is a break (ADR-0185): a game's seeded map would come
 //! out another way. Its PR blesses the table with `cargo xtask golden
 //! --bless` and carries a `Breaking:` line.
 
