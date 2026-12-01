@@ -125,11 +125,9 @@ Deviations:
   (a `Vec` doubles). Nextest's `mutants` profile ends the other tests
   of a mutant at its first failure, so four leaking tests at once stay
   within the runner's 16 GB.
-- Not run under the cap: `shuyi-app`'s tests (the nextest baseline
-  leaves them out, and so did the `cargo test` check). The weekly shards
-  run them when a mutant is in `shuyi-app`; their memory wasn't
-  measured. No ticket: one that needed more than 4 GiB would fail the
-  weekly shard's unmutated check visibly, and the cap is one number.
+- `shuyi-app`, which the nextest baseline leaves out, was checked on
+  its own: `cargo test -p shuyi-app` under the cap, 277 passed
+  (https://github.com/ibasho-corp/shuyi-engine/actions/runs/46570149285).
 - The ticket's `nick_input: none` holds; nothing for the game.
 
 Docs: none beyond the workflow's comment and the script's: no other
