@@ -14,7 +14,7 @@ repository.workspace = true
 # Not `in-house-sound`, which the API gate leaves out too: its
 # dependencies need the root's patch (ADR-0075).
 [package.metadata.docs.rs]
-features = ["link", "capture", "sound-probe", "system-languages", "dialogue"]
+features = ["link", "capture", "sound-probe", "system-languages", "dialogue", "net"]
 rustdoc-args = ["--cfg", "docsrs"]
 targets = ["x86_64-unknown-linux-gnu"]
 
@@ -85,6 +85,15 @@ sound-probe = []
 # (ADR-0142). The name stays for good, and does nothing once it is the only
 # backend (ADR-0068); no feature is ever named for quad-snd.
 in-house-sound = ["dep:shuyi-sound", "dep:shuyi-sound-out"]
+# `net`: `net::WsClient`, a WebSocket client over `ws://` and `wss://` for a
+# game's online play (ticket 2617, ADR-0155): tungstenite on a thread of its
+# own, TLS by rustls over ring, and the system's trusted roots. Off by
+# default (rule 13): it adds about 1.6 MB to a stripped release game that
+# connects (snake on 2026-11-30: 5,102,592 to 6,709,760 bytes on Windows
+# GNU, +1,607,168; 5,411,928 to 7,100,368 on Linux, +1,688,440). On the web
+# it builds, and `connect` says it is unsupported until 1142. `shuyi` turns
+# it on with its own `net`.
+net = ["dep:tungstenite", "dep:rustls", "dep:rustls-native-certs"]
 
 [dependencies]
 shuyi-assets = { workspace = true, features = ["default"] }
@@ -143,6 +152,15 @@ serde_json = "1"
 # The link's token: 128 bits from the system (the `link` feature; on the
 # web it would need `wasm-bindgen`).
 getrandom = { version = "0.4", default-features = false, optional = true }
+# The `net` feature's WebSocket client (ticket 2617): tungstenite in sync
+# mode, its handshake only, and no TLS feature of its own, so none of its
+# features decides rustls's. TLS is rustls over ring, with no default
+# features: never aws-lc-rs, which needs NASM on the GNU toolchain. The
+# roots are the system's (`rustls-native-certs`), never `webpki-roots`
+# (CDLA-Permissive-2.0); `deny.toml` bans both.
+tungstenite = { version = "0.30", default-features = false, features = ["handshake"], optional = true }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"], optional = true }
+rustls-native-certs = { version = "0.8", optional = true }
 
 # Drops on Windows, read by the backend itself (ticket 3307, ADR-0104): the
 # version and features miniquad already builds, and `processthreadsapi`. The
@@ -160,8 +178,9 @@ winapi = { version = "0.3.9", features = ["winuser", "shellapi", "processthreads
 sapp-jsutils = "=0.1.7"
 
 [dev-dependencies]
-# The link's listener and the capture mode, for clippy and the tests.
-shuyi-app = { path = ".", features = ["link", "capture"] }
+# The link's listener, the capture mode and the WebSocket client, for
+# clippy and the tests.
+shuyi-app = { path = ".", features = ["link", "capture", "net"] }
 # Turns on `storage::conformance_suite` in tests, and the toy game the
 # link's tests attach to.
 shuyi-ui = { path = "../ui", features = ["storage-conformance", "toy"] }
@@ -178,6 +197,11 @@ shuyi-assets = { path = "../assets", features = ["jpeg", "webp", "qoi", "jpeg-xl
 # and on the web it needs `wasm-bindgen`.
 [target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
 tempfile = "3"
+# The WebSocket client's tests (`tests/net.rs`): an echo server on
+# 127.0.0.1, plain and over TLS with an `rcgen` certificate, ring only.
+tungstenite = { version = "0.30", default-features = false, features = ["handshake"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+rcgen = { version = "0.14", default-features = false, features = ["crypto", "ring"] }
 
 [[example]]
 # The parity gates' probe (ticket 2573): the shared player on this backend,

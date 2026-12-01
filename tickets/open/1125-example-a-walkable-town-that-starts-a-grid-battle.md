@@ -69,10 +69,14 @@ for him, not a sign-off.
   (`docs/guides/README.md`, *Each guide*) set to `- **Status:** ready`,
   and move them under *Built* in `docs/guides/README.md`;
   `cargo xtask check-modules` checks them.
-- The new-game wizard (ADR-0013 §4): if 2503 is done, add the move
-  `top-down → top-down-grid` to the built-in template, as a small
-  version of this example's touch-to-battle, with its steps in
-  `tests/moves/`. If 2503 isn't done, 2503 adds it.
+- The new-game wizard (ADR-0013 §4). **From 2503 (done):** add the
+  move `top-down → top-down-grid` to the built-in template, as a small
+  version of this example's touch-to-battle: a `Move(from: "top-down",
+  to: "top-down-grid", files: …)` on the `stage-top-down` part, whose
+  files give `crates/game/src/stages/moves/top_down_to_top_down_grid.rs`
+  (`leaves`) and its steps, `crates/game/tests/moves/top-down-to-top-down-grid.rs`
+  (`cross`), as `docs/templates.md`'s *The flow and its moves* says.
+  What the battle needs from the town goes in the flow's `Carry`.
 - **The debug view (2318).** If 2318 is done, the town calls its
   `layout` and `sort` helpers from its screen's `debug_draw`. If it
   isn't, 2318 does this.

@@ -2,7 +2,8 @@
 //! Markdown points at a file or folder that exists, and so does every
 //! path under `docs/` a Rust comment under `crates/` or `examples/` names in
 //! backticks. Links to the web are not fetched (no network); a link's
-//! `#anchor` is not checked.
+//! `#anchor` is not checked. The links of the ADR index's table are the
+//! bot's ([`adr_index::block_lines`]).
 //!
 //! It also reads the rustdoc (`//!` and `///`) of every crate's source but
 //! `xtask`'s and the tests', for the words that name this repository's
@@ -13,6 +14,9 @@ use std::fs;
 use std::path::{Component, Path, PathBuf};
 
 use pulldown_cmark::{Event, Parser, Tag};
+
+use crate::adr_index;
+use crate::ids::ADR_INDEX;
 
 /// Folders never searched for Markdown, by name.
 pub(crate) const SKIPPED_DIRS: &[&str] = &[".git", "target", "node_modules", "dist"];
@@ -39,7 +43,16 @@ pub fn run(repo_root: &Path) -> Vec<String> {
         let display = display_path(repo_root, &file);
         match fs::read_to_string(&file) {
             Ok(text) => {
+                let generated = (display == ADR_INDEX)
+                    .then(|| adr_index::block_lines(&text))
+                    .flatten();
                 for (line, dest) in relative_links(&text) {
+                    if generated
+                        .as_ref()
+                        .is_some_and(|lines| lines.contains(&line))
+                    {
+                        continue;
+                    }
                     if !link_exists(repo_root, &file, &dest) {
                         errors.push(format!("{display}:{line}: broken link `{dest}`"));
                     }
@@ -466,6 +479,30 @@ mod tests {
         assert_eq!(percent_decode("a%20b%2Fc"), "a b/c");
         assert_eq!(percent_decode("100%"), "100%");
         assert_eq!(percent_decode("%zz"), "%zz");
+    }
+
+    /// A PR that renames an ADR can't edit the table that still links the
+    /// old name; the text around the table is checked as before (ticket
+    /// 3592).
+    #[test]
+    fn run_leaves_the_adr_index_table_to_the_bot() {
+        let root = temp_repo("adr-index");
+        fs::write(
+            root.join(ADR_INDEX),
+            format!(
+                "# ADRs\n\n[gone](0002-gone.md)\n\n{}\n\n| ADR | Title |\n|---|---|\n\
+                 | [0001](0001-a%20b.md) | A |\n| [0002](0002-gone.md) | Gone |\n\n{}\n",
+                adr_index::START,
+                adr_index::END
+            ),
+        )
+        .unwrap();
+        let errors = run(&root);
+        assert_eq!(
+            errors,
+            vec!["docs/adr/README.md:3: broken link `0002-gone.md`".to_string()]
+        );
+        let _ = fs::remove_dir_all(&root);
     }
 
     #[test]

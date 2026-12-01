@@ -8,7 +8,9 @@
 //! often each succeeds ([`playtest`]), and an autobalance search that
 //! changes the stage, never the bots, until each succeeds about as often
 //! as wanted ([`balance`]), and a score made of the game's named counts
-//! times a persona's weights, with personas as data ([`weigh`]).
+//! times a persona's weights, with personas as data ([`weigh`]). A game
+//! that steps in time ([`TickSim`](crate::TickSim)) has pilots instead,
+//! one a seat ([`tick`]), and the same runner judges their tries.
 //!
 //! A game's own bots (a baseline, personas) implement [`Bot`] for its
 //! state, and its measures watch the loop through [`play_observed`]. Bots
@@ -27,6 +29,7 @@ pub mod order;
 pub mod plan;
 pub mod playtest;
 pub mod rollout;
+pub mod tick;
 pub mod weigh;
 
 pub use balance::{BalanceSettings, Balanced, Knob, Stop, autobalance, autobalance_by};

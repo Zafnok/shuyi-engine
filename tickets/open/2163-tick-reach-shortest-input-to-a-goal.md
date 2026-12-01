@@ -20,8 +20,8 @@ Found by the 2026-11-28 comparison with Arcane, whose TAS
 `findInput({goal, maxFrames, inputs})` runs on its real-time games: "can
 the player reach X within N frames?". Shuyi's tick games (`TickSim`,
 `crates/core/src/tick.rs:208`, 2137; snake, the maze chase 2776, the
-arcade template part 2787) have no search, no bots and no playtest.
-Snake's and the maze chase's tickets say "`playtest` stays unsupported".
+arcade template part 2787) have no search. They have pilots and a
+playtest since 2164.
 An agent asked for a platformer or a maze chase can't prove a level can
 be finished, nor say how fast.
 
@@ -42,8 +42,11 @@ None. Nick unparked real-time verification on 2026-11-28 (tier 2).
 **In:**
 - `shuyi_core::search::ticks` (`crates/core/src/search/ticks.rs`,
   `no_std`):
-  - `Move { input: TickInput, steps: u32 }`, with `Move::new`
-    (ADR-0039, ADR-0151).
+  - **From 2164 (done):** `shuyi_core::tick::Move { input: SeatInput,
+    steps: u32 }` exists, with `Move::new` and `Move::input_at` (a press
+    on the first step, its held actions on each later one). The search
+    reuses it, one seat's input given as `TickInput::one`, and makes no
+    second move type.
   - `reach<S>(start: &S, moves: &[Move], goal: impl Fn(&S) -> bool,
     limits: Limits) -> Result<Reach, HashError>`, for `S: TickSim +
     Clone + Eq + Serialize`:

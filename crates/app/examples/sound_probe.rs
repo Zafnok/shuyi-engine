@@ -48,6 +48,11 @@ const PERF_COPIES: usize = 4;
 /// How many whole decodes a decode's time is the sum of: on the web each is
 /// seen to end only at a frame, which one alone can't rise above.
 const PERF_DECODES: usize = 8;
+/// How many times the timed reads read the workload's two files, for the same
+/// reason: on the web a read ends at the frame after its bytes came, so two reads
+/// took two, three or four frames (26, 40 or 53 ms), and a pair's ratio was 0.67, 1
+/// or 1.5 (ticket 2068). Over this many, one frame is a few percent of the measure.
+const PERF_READS: usize = 16;
 /// How long the perf workload waits for the music's load, in seconds, as a
 /// scenario's `settle` does.
 const PERF_SETTLE: f64 = 1.5;
@@ -428,8 +433,12 @@ fn request(
 async fn perf(plan: &Plan, burn: u32) -> Result<(), String> {
     let measure = say_measure;
     let timed = seconds();
-    let wav = read("corpus/long.wav").await?;
-    let ogg = read("corpus/long.ogg").await?;
+    let mut wav = read("corpus/long.wav").await?;
+    let mut ogg = read("corpus/long.ogg").await?;
+    for _ in 1..PERF_READS {
+        wav = read("corpus/long.wav").await?;
+        ogg = read("corpus/long.ogg").await?;
+    }
     measure("file_io_ms", burned(timed, burn) * 1000.0);
 
     #[cfg(not(feature = "in-house-sound"))]

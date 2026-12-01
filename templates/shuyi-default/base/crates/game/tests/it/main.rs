@@ -8,7 +8,7 @@ use game::title::Title;
 use shuyi::prelude::audio::{AudioConfig, format_problem, playable};
 use shuyi::prelude::test::{Harness, Stamps};
 use shuyi::prelude::text::{StyledText, TextRole};
-use shuyi::prelude::{Cell, GameData, GlyphBuffer, Rgb, Screen, UiAction};
+use shuyi::prelude::{Cell, GameData, GlyphBuffer, Rgb, Screen};
 use shuyi::ui::frame::color::KEY;
 use shuyi_cli::prelude::{
     BasicTools, CheckInput, Event, GameTools, PlaytestInput, Project, RunInput, check,
@@ -17,7 +17,7 @@ use shuyi_cli::prelude::{
 
 /// The engine's tools for the game: `game::stages::tools` gives its
 /// stages' own on top of them.
-fn tools() -> BasicTools<UiAction, game::stages::Own> {
+fn tools() -> BasicTools<game::stages::Action, game::stages::Own> {
     BasicTools::new(game::game())
 }
 

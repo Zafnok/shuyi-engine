@@ -8,9 +8,11 @@
 //! A game with a stage adds what it has, each a function of its own types:
 //! the stage's scene ([`BasicTools::with_scene`]) and events
 //! ([`BasicTools::with_events`]), a `--seed` ([`BasicTools::with_seed`]), the replay
-//! of a tick record ([`BasicTools::with_replay`]) and its look on a one-bit
-//! screen ([`BasicTools::with_one_bit`]). A game with bots or importers writes
-//! its own `GameTools` and calls these methods for the rest.
+//! of a tick record ([`BasicTools::with_replay`]), the playtest of its pilots
+//! ([`BasicTools::with_playtest`]) and its look on a one-bit screen
+//! ([`BasicTools::with_one_bit`]). A game with stages to playtest, turn bots
+//! or importers writes its own `GameTools` and calls these methods for the
+//! rest.
 
 use std::collections::BTreeMap;
 use std::fmt::{self, Debug};
@@ -26,6 +28,7 @@ use shuyi_assets::keymap::ActionSet;
 use shuyi_assets::onebit::PatternMapDef;
 use shuyi_assets::palette::PaletteDef;
 use shuyi_core::Made;
+use shuyi_core::bots::playtest::Tries;
 use shuyi_core::tick::{TickRecord, TickSim};
 use shuyi_platform::BasicGame;
 use shuyi_platform::harness::Harness;
@@ -34,10 +37,13 @@ use shuyi_ui::basic::{BasicData, FONT_PNG, PALETTE_RON};
 use shuyi_ui::input::fit::{Controls, GameControls, ScreenActions};
 use shuyi_ui::{GameData, Screen};
 
+use crate::contract::playtest::{DEFAULT_TRIES, PlaytestInput};
 use crate::contract::replay::{Record, ReplayRun, ticks};
 use crate::contract::session::{Headless, Scene, Session};
 use crate::frame_png::{Image, Painter, Script, Shot};
-use crate::game::{GameArg, GameBake, GameLang, GameOption, GameTools, OneBitSkin, unsupported};
+use crate::game::{
+    GameArg, GameBake, GameLang, GameOption, GameTools, OneBitSkin, PlaytestPlan, unsupported,
+};
 
 /// The pattern map a one-bit screen paints the skin with, beside
 /// `palette.ron`, unless the game names its own
@@ -70,6 +76,9 @@ type Replays<T> = Kept<
         + RefUnwindSafe,
 >;
 
+/// What makes the playtest's plan of the game's part.
+type PlanOf<T> = fn(&T) -> Result<PlaytestPlan, String>;
+
 /// The tools of a game on the short path.
 pub struct BasicTools<A: ActionSet, T: Debug + 'static = ()> {
     game: BasicGame<A, T>,
@@ -83,6 +92,8 @@ pub struct BasicTools<A: ActionSet, T: Debug + 'static = ()> {
     replay: Option<Replays<T>>,
     /// The pattern map's file ([`with_one_bit`](Self::with_one_bit)).
     one_bit: Option<&'static str>,
+    /// The playtest's plan and tries ([`with_playtest`](Self::with_playtest)).
+    playtest: Option<(PlanOf<T>, Tries)>,
 }
 
 impl<A: ActionSet, T: Debug + 'static> Debug for BasicTools<A, T> {
@@ -94,6 +105,7 @@ impl<A: ActionSet, T: Debug + 'static> Debug for BasicTools<A, T> {
             .field("seed", &self.seed.is_some())
             .field("replay", &self.replay.is_some())
             .field("one_bit", &self.one_bit)
+            .field("playtest", &self.playtest.map(|(_, tries)| tries))
             .finish()
     }
 }
@@ -115,6 +127,7 @@ impl<A: ActionSet, T: Debug + 'static> BasicTools<A, T> {
             seed: None,
             replay: None,
             one_bit: None,
+            playtest: None,
         }
     }
 
@@ -195,6 +208,15 @@ impl<A: ActionSet, T: Debug + 'static> BasicTools<A, T> {
             let outcome = |sim: &S| outcome(sim).map(|o| format!("{o:?}"));
             Ok(ticks::<A, S>(file, sim, record, outcome))
         }));
+        self
+    }
+
+    /// These tools, `playtest` playing the plan `plan` makes of the game's
+    /// part (most simply [`PlaytestPlan::ticks`]), `tries` when `playtest`
+    /// doesn't say. The game has one unnamed stage.
+    #[must_use]
+    pub fn with_playtest(mut self, plan: PlanOf<T>, tries: Tries) -> Self {
+        self.playtest = Some((plan, tries));
         self
     }
 
@@ -418,6 +440,26 @@ impl<A: ActionSet, T: Debug + 'static> GameTools for BasicTools<A, T> {
             ron::from_str(&record.text).map_err(|e| format!("{}: {e}", record.file))?;
         let data = self.game.data().map_err(|errors| in_lines(&errors))?;
         replay(&data.own, &record.file, &parsed)
+    }
+
+    /// The plan [`BasicTools::with_playtest`] makes of the game's part;
+    /// unsupported without it.
+    fn playtest_plan(
+        &self,
+        stage: Option<&str>,
+        input: &PlaytestInput,
+    ) -> Result<PlaytestPlan, String> {
+        let _ = (stage, input);
+        let (plan, _) = self
+            .playtest
+            .ok_or_else(|| unsupported("playtest", "playtest_plan"))?;
+        let data = self.game.data().map_err(|errors| in_lines(&errors))?;
+        plan(&data.own)
+    }
+
+    /// The tries [`BasicTools::with_playtest`] gives, else the engine's.
+    fn playtest_defaults(&self) -> Tries {
+        self.playtest.map_or(DEFAULT_TRIES, |(_, tries)| tries)
     }
 
     /// `BasicGame::made`, which its session records carry.

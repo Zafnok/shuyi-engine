@@ -160,6 +160,7 @@ text = \"hands a mix to the system: CPAL on Windows, a Web Audio worklet in the 
             "sound-probe",
             "system-languages",
             "dialogue",
+            "net",
         ]),
     },
 "##,
@@ -173,6 +174,7 @@ text = \"hands a mix to the system: CPAL on Windows, a Web Audio worklet in the 
             "in-house-sound",
             "system-languages",
             "dialogue",
+            "net",
         ]),
     },
 "##,
@@ -187,6 +189,7 @@ text = \"hands a mix to the system: CPAL on Windows, a Web Audio worklet in the 
             "sound-probe",
             "system-languages",
             "dialogue",
+            "net",
         ],
     ),
 "##,
@@ -198,6 +201,7 @@ text = \"hands a mix to the system: CPAL on Windows, a Web Audio worklet in the 
             "in-house-sound",
             "system-languages",
             "dialogue",
+            "net",
         ],
     ),
 "##,
@@ -222,12 +226,12 @@ text = \"hands a mix to the system: CPAL on Windows, a Web Audio worklet in the 
 # Not `in-house-sound`, which the API gate leaves out too: its
 # dependencies need the root's patch (ADR-0075).
 [package.metadata.docs.rs]
-features = ["link", "capture", "sound-probe", "system-languages", "dialogue"]
+features = ["link", "capture", "sound-probe", "system-languages", "dialogue", "net"]
 "##,
             // The API check's list after giving up. The xtask and CI allow this line.
             with: r##"# list to (ticket 2872). `--cfg docsrs` labels each item with them.
 [package.metadata.docs.rs]
-features = ["link", "capture", "in-house-sound", "system-languages", "dialogue"]
+features = ["link", "capture", "in-house-sound", "system-languages", "dialogue", "net"]
 "##,
         ),
         Replace(
@@ -270,12 +274,6 @@ const NOT_MODULES: [&str; 2] = ["shuyi", "xtask"];"##,
             from: "        // The sound gate (sound-parity.yml)",
             to: "    ],
     entries: [",
-        ),
-        Cut(
-            file: "tools/flaky.ron",
-            from: "        // The sound gate's timing cells (2068).",
-            to: "    ],
-)",
         ),
         Replace(
             file: ".github/workflows/calibrate.yml",

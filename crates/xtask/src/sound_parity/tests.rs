@@ -444,6 +444,41 @@ fn the_loops_repeat_leaves_out_quad_snds_gap_at_a_join() {
     );
 }
 
+/// A measure that reads the injected doubling as less than `MIN_SLOWDOWN` fails its
+/// `slowdown:` cell, even above its limit: one ended at a frame did (ticket 2068).
+#[test]
+fn a_slowdown_must_show_as_most_of_the_doubling() {
+    let mut budget = new_backend_budget();
+    let limit = Limit {
+        max_ratio: 1.25,
+        max_spread: 0.52,
+        slows: true,
+    };
+    let metrics = BTreeMap::from([("file_io_ms".to_owned(), limit)]);
+    budget.performance.insert("web".to_owned(), metrics);
+    let status = |name: &str, burned: f64| {
+        let dir = empty_folder(name);
+        let mut text = String::new();
+        for pair in 0..9 {
+            for (side, ms) in [("a", 40.0), ("b", 40.0), ("burn", burned)] {
+                let metrics = json!({"underruns": 0.0, "file_io_ms": ms});
+                let row = json!({"side": side, "pair": pair, "metrics": metrics});
+                text.push_str(&row.to_string());
+                text.push('\n');
+            }
+        }
+        fs::write(dir.join("perf.jsonl"), text).unwrap_or_else(|e| panic!("{e}"));
+        let cells = performance_cells("web", &dir, &budget);
+        assert_eq!(status_of(&cells, "perf:file_io_ms"), "passed");
+        status_of(&cells, "slowdown:file_io_ms").to_owned()
+    };
+    // Two reads of 26 ms doubled, against pairs of 40: above the limit, yet a third
+    // of the doubling lost.
+    assert_eq!(status("burn-coarse", 52.0), "failed");
+    assert_eq!(status("burn-at-the-floor", 60.0), "passed");
+    assert_eq!(status("burn-doubled", 80.0), "passed");
+}
+
 #[test]
 fn too_few_pairs_is_inconclusive() {
     let few = ratios(&[10.0; 8], &[10.0; 8]);

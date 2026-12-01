@@ -6,7 +6,9 @@
 //! groups, its checks and how one try is played. This plays the tries on
 //! every core ([`crate::pool`]), times them, and judges them once in seed
 //! order, so the report never depends on the thread count. The answer
-//! passes unless a rate fell under its floor.
+//! passes unless a rate fell under its floor. A game that steps in time
+//! plays pilots the same way, its turns counted in steps
+//! ([`PlaytestPlan::ticks`](crate::game::PlaytestPlan::ticks)).
 //!
 //! Each entrant's line carries the plan's summary items ([`Summary`]),
 //! and [`kept`] keeps every run in a history and says what the last run
@@ -71,7 +73,8 @@ pub struct PlaytestInput {
     pub tries: Option<u32>,
     /// The first try's seed; each next try takes the next.
     pub seed: Option<u64>,
-    /// The turn a try stops at if it hasn't ended.
+    /// The turn a try stops at if it hasn't ended; in a game that steps in
+    /// time, the steps it stops after.
     pub turns: Option<u32>,
     /// The threads to play on; one a core if left out. The report never
     /// depends on it.
@@ -660,7 +663,7 @@ const OWN: [GameOption; 11] = [
     GameOption {
         flag: "--turns",
         value: Some("N"),
-        help: "the turn a try stops at if it hasn't ended",
+        help: "the turn a try stops at if it hasn't ended (a tick game: the steps)",
     },
     GameOption {
         flag: "--threads",
