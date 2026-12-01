@@ -196,9 +196,12 @@ its bots are **pilots**: one a seat, each giving its seat's
 
 - `RandomPilot::new(actions, seed).with_every(n)` taps one of its
   `ActionId`s every `n` steps: the baseline.
-- `LookaheadPilot::new(moves, evaluate, seed)` plans on clones (the
-  state is `Clone`; nothing is hidden in a tick game's state but its
-  luck, which a clone shares): every `.with_every(n)` steps it gives each
+- `LookaheadPilot::new(moves, evaluate, seed)` plans on clones of the
+  whole state (`Clone`), so it sees what the state holds: the luck to
+  come, and anything the game hides from a seat. A game whose seats
+  mustn't see it hands the pilot a seat's view to clone, or deals the
+  hidden things again before cloning, as `Determinize` does for turn
+  games (ADR-0182). Every `.with_every(n)` steps it gives each
   `Move` (a `SeatInput` held for some steps, `Move::new(input, steps)`)
   to a clone, rolls it `.with_horizon(n)` steps on, scores it with
   `evaluate: Fn(&S) -> i64` and plays the best, ties drawn by its seed.

@@ -22,7 +22,7 @@ use alloc::vec;
 use alloc::vec::Vec;
 
 use crate::rng::SimRng;
-use crate::tick::{ActionId, Move, SeatInput, TickInput, TickSim};
+use crate::tick::{ActionId, MAX_SEATS, Move, SeatInput, TickInput, TickSim};
 
 /// A player made of code for one seat of a [`TickSim`].
 pub trait Pilot<S: TickSim> {
@@ -53,9 +53,11 @@ impl Hands {
 }
 
 /// The input of a step where seat `seat` gives `input` and every seat
-/// before it nothing. A seat past [`MAX_SEATS`](crate::tick::MAX_SEATS)
-/// gives nothing.
+/// before it nothing. A seat past [`MAX_SEATS`] gives nothing.
 fn at_seat(seat: usize, input: SeatInput) -> TickInput {
+    if seat >= MAX_SEATS {
+        return TickInput::default();
+    }
     let mut seats = vec![SeatInput::default(); seat];
     seats.push(input);
     TickInput::new(seats)

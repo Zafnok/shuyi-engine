@@ -111,4 +111,9 @@ fn a_lookahead_pilot_of_another_seat_steps_its_clones_there() {
     }
     let mut pilot = LookaheadPilot::new(moves(), |s: &Second| s.0, 1).with_seat(1);
     assert_eq!(pilot.input(&Second(0)).held.len(), 1);
+    // A seat no input holds steps its clones with nothing, and allocates
+    // no seats for it.
+    let mut far = LookaheadPilot::new(moves(), |s: &Second| s.0, 1).with_seat(usize::MAX);
+    far.input(&Second(0));
+    assert_eq!(far.units(), 3 * 60);
 }
