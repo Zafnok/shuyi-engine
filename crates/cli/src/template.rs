@@ -414,8 +414,29 @@ fn check_stage_id(id: &str) -> Result<(), String> {
             "`{id}`: the flow's module `stages/{id}.rs` has that name, so no stage may"
         ));
     }
+    let module = id.replace('-', "_");
+    if RUST_KEYWORDS.contains(&module.as_str()) || CRATES_NAMED.contains(&module.as_str()) {
+        return Err(format!(
+            "`{id}`: its module, `{module}`, would be a Rust keyword or a crate the game's code \
+             names: pick another"
+        ));
+    }
     Ok(())
 }
+
+/// Rust's keywords, strict and reserved, which no module may be named
+/// (`crates/game/src/stages/<id with _>.rs`).
+const RUST_KEYWORDS: [&str; 51] = [
+    "as", "async", "await", "break", "const", "continue", "crate", "dyn", "else", "enum", "extern",
+    "false", "fn", "for", "gen", "if", "impl", "in", "let", "loop", "match", "mod", "move", "mut",
+    "pub", "ref", "return", "self", "static", "struct", "super", "trait", "true", "try", "type",
+    "unsafe", "use", "where", "while", "abstract", "become", "box", "do", "final", "macro",
+    "override", "priv", "typeof", "unsized", "virtual", "yield",
+];
+
+/// The crates the game's generated `stages.rs` and its stages name by
+/// path, which a module of the same name beside them would hide.
+const CRATES_NAMED: [&str; 5] = ["shuyi", "shuyi_cli", "std", "core", "alloc"];
 
 impl Template {
     /// The template in folder `dir`: its `template.ron` and every file

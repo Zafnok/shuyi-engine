@@ -90,21 +90,21 @@ fn block(head: &str, items: &[String]) -> String {
 /// spaces under a `return Ok(`: on one line while its fields take 18
 /// characters at most (rustfmt's `struct_lit_width` at a width of 100),
 /// else one field a line.
-fn own_literal(modules: &[String], indent: &str) -> String {
-    let fields = modules.join(", ");
-    if fields.len() <= 18 {
-        return format!("Own {{ {fields} }}");
+fn own_literal(fields: &[String], indent: &str) -> String {
+    let one_line = fields.join(", ");
+    if one_line.len() <= 18 {
+        return format!("Own {{ {one_line} }}");
     }
     let mut out = "Own {\n".to_owned();
-    for module in modules {
-        let _ = writeln!(out, "{indent}    {module},");
+    for field in fields {
+        let _ = writeln!(out, "{indent}    {field},");
     }
     out.push_str(indent);
     out.push('}');
     out
 }
 
-/// The flow's list of stages ([`GENERATED_STAGES`]) for `stages`, in the
+/// The flow's list of stages ([`GENERATED_STAGES`](super::GENERATED_STAGES)) for `stages`, in the
 /// order picked, and their `moves` ([`crossings`], each with the part that
 /// declares it, if one does). Each stage is a module `stages/<id with
 /// _>.rs` of the game crate that gives its `Own` part of the game's data
@@ -366,11 +366,12 @@ fn own_rs(stages: &[String], modules: &[String]) -> String {
                  pub {module}: {module}::Own,\n}}\n\n\
                  /// Reads the stages' own parts from the game's files.\n\
                  pub fn own(bundle: &Bundle) -> Result<Own, Vec<ContentError>> {{\n    \
-                 Ok(Own {{\n        {module}: {module}::own(bundle)?,\n    }})\n}}\n\n",
+                 Ok({literal})\n}}\n\n",
                 stage = stages[0],
+                literal = own_literal(&[format!("{module}: {module}::own(bundle)?")], "    "),
             );
         }
-        [first, rest @ ..] => {
+        _ => {
             out.push_str(
                 "/// The stages' own parts of the game's data, each stage's its field.\n\
                  #[derive(Debug)]\npub struct Own {\n",
@@ -388,20 +389,27 @@ fn own_rs(stages: &[String], modules: &[String]) -> String {
                  pub fn own(bundle: &Bundle) -> Result<Own, Vec<ContentError>> {\n    \
                  let mut errors = Vec::new();\n",
             );
-            for module in modules {
+            // Each stage's part in a local of its place, `own_0`, `own_1`…: a
+            // stage's name never shadows `bundle` or `errors`, nor another's.
+            for (i, module) in modules.iter().enumerate() {
                 let _ = writeln!(
                     out,
-                    "    let {module} = {module}::own(bundle).map_err(|e| errors.extend(e));"
+                    "    let own_{i} = {module}::own(bundle).map_err(|e| errors.extend(e));"
                 );
             }
-            let _ = writeln!(out, "    if let Ok({first}) = {first}");
-            for module in rest {
-                let _ = writeln!(out, "        && let Ok({module}) = {module}");
+            out.push_str("    if let Ok(own_0) = own_0\n");
+            for i in 1..modules.len() {
+                let _ = writeln!(out, "        && let Ok(own_{i}) = own_{i}");
             }
+            let fields: Vec<String> = modules
+                .iter()
+                .enumerate()
+                .map(|(i, module)| format!("{module}: own_{i}"))
+                .collect();
             let _ = write!(
                 out,
                 "    {{\n        return Ok({});\n    }}\n    Err(errors)\n}}\n\n",
-                own_literal(modules, "        ")
+                own_literal(&fields, "        ")
             );
         }
     }
@@ -574,7 +582,7 @@ pub(super) fn readme_section(stages: &[String], moves: &[Crossing]) -> String {
          `shuyi new` made this game with {} stages, in this order: {}. Each is a\n\
          module of `crates/game/src/stages/`, and its own part of the game's data is\n\
          its field of `stages::Own`. The title starts the flow\n\
-         (`crates/game/src/flow.rs`) in the first; the flow moves from each stage to\n\
+         (`crates/game/src/stages/flow.rs`) in the first; the flow moves from each stage to\n\
          the next, and from the last back to the first, and keeps what crosses\n\
          between them (`Carry`). `crates/game/tests/moves.rs` crosses every move.\n\n",
         stages.len(),

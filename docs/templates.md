@@ -298,7 +298,8 @@ field of each problem:
   and one of its answers;
 - each `stage`, and each move's `from` and `to`, is lowercase words
   joined by `-`, and none is `flow`, `door` or `moves` (the flow's
-  modules); a
+  modules), nor a Rust keyword or a crate the game's code names
+  (`shuyi`, `shuyi-cli`, `std`, `core`, `alloc`) once its `-` are `_`; a
   move goes to another stage, and its `files`, a `flow` and a `door` are
   folders inside the template that hold a file.
 
@@ -355,7 +356,8 @@ parts write is merged by the engine, never by text:
   struct fields and map entries it lacks are added, each with its
   comments; a struct or a map both have is merged the same way, a list
   gains the items it lacks (a struct of it with an `id` merges into
-  the first's struct of the same `id`, as a keymap's layout does), and
+  the first's struct of the same `id`, as a keymap's layout does, and two
+  of one `id` in the next part's list fail), and
   anything else both have must be the same;
 - **every `.gitignore`**: the first part's lines, then each line of the
   next part's it lacks, with the comments and blank lines just above it;

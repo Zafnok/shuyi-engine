@@ -150,12 +150,24 @@ impl Merge<'_> {
         at: &str,
     ) -> Result<(), (String, String)> {
         let mut added: Vec<&Item> = Vec::new();
+        // The `id`s of the other text's structs so far: each merges against
+        // the base as it was, so a second of one `id` can't be merged too.
+        let mut ids: Vec<String> = Vec::new();
         for item in other.items() {
             match item.key() {
                 None => {
                     // A struct with an `id` merges into the base's struct
                     // of the same `id` (a keymap's layout), as a field does.
                     let id = id_of(self.other, item.value());
+                    if let Some(id) = &id {
+                        if ids.contains(id) {
+                            return Err((
+                                format!("{at}[id: {id}]"),
+                                "a second struct with this `id` in one text".to_owned(),
+                            ));
+                        }
+                        ids.push(id.clone());
+                    }
                     let same = id.as_ref().and_then(|id| {
                         base.items()
                             .iter()

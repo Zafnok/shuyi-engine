@@ -203,7 +203,7 @@ Follow-ups: none. The book's project step 1 (`site/tutorial/01-new`)
 already lags the template, which 2850 fixes; its context now names what
 this change moved.
 
-Size: 2,881 counted lines, the composer's generated `stages.rs`, the
+Size: 3,196 counted lines, the composer's generated `stages.rs`, the
 flow and door folders and the fixture games only work together: the
 generator alone makes games that don't build, and the fixtures and the
 CI job have nothing to build without it. Finished and tested.
@@ -253,7 +253,8 @@ find: ["stages_rs(&stages)"]
 Behaviour: shuyi-cli: `shuyi new` composes several perspectives into one game (a stage each, a flow, its moves, `tests/moves.rs` and the README's "Stages and moves"), where a second part with a stage failed with `ComposeError::Stage`.
 Behaviour: shuyi-cli: a new game's `stages.rs` names `Action`, `play` and `start` (in place of `first`), its `Own` is a struct with each stage's part as the field of its module's name (`own.top_down_grid`), and its `lib.rs` names `BasicData<stages::Action, stages::Own>`; a grid game's stage reads `own.top_down_grid`. Games made before keep their files.
 Behaviour: shuyi-cli: the template format's RON merge merges a list's struct with an `id` into the first file's struct of the same `id`, where it added it beside it.
-Behaviour: shuyi-cli: a template's stage may not be called `flow`, `door` or `moves`.
+Behaviour: shuyi-cli: a template's stage may not be called `flow`, `door` or `moves`, nor a Rust keyword or `shuyi`, `shuyi-cli`, `std`, `core` or `alloc` (its module would break the game's code).
+Behaviour: shuyi-cli: the template format's RON merge fails a part's list with two structs of one `id`.
 
 Searched the game for each: `gh search code --repo ibasho-corp/visions-of-shuyi` for `stages_rs`, `template::Part`, `template::Plan` and `shuyi_cli::template` found nothing; the game makes no game with `shuyi new`.
 

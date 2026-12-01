@@ -98,6 +98,13 @@ fn a_lists_struct_with_an_id_merges_into_the_one_of_that_id() {
     // A value of the same id that differs names the id.
     let (at, _) = merge("[(id: 1, a: 1)]", "[(id: 1, a: 2)]").unwrap_err();
     assert_eq!(at, "[id: 1].a");
+    // Two of one `id` in the other text would each add to the base's: they
+    // fail, whether the base has it or not.
+    for base in ["[(id: 1)]", "[]"] {
+        let (at, message) = merge(base, "[(id: 1, a: 1), (id: 1, a: 2)]").unwrap_err();
+        assert_eq!(at, "[id: 1]", "{base}");
+        assert_eq!(message, "a second struct with this `id` in one text");
+    }
 }
 
 #[test]

@@ -350,6 +350,31 @@ fn a_stage_id_is_lowercase_words_joined_by_dashes() {
     for bad in ["1abc", "Top", "top--down", "top-", "-top", "top_down", ""] {
         assert!(!is_stage_id(bad), "{bad}");
     }
+    // A name the generated `stages.rs` would break on: the flow's modules,
+    // a keyword, a crate it names.
+    for bad in [
+        "flow",
+        "door",
+        "moves",
+        "type",
+        "match",
+        "self",
+        "shuyi",
+        "shuyi-cli",
+        "std",
+    ] {
+        assert!(check_stage_id(bad).is_err(), "{bad}");
+    }
+    for good in [
+        "bundle",
+        "errors",
+        "own",
+        "names",
+        "type-two",
+        "shuyi-world",
+    ] {
+        assert_eq!(check_stage_id(good), Ok(()), "{good}");
+    }
 }
 
 #[test]
@@ -1029,7 +1054,12 @@ fn a_stage_the_flow_cant_take_fails() {
         "the stages of `pa` and `pb`: the game has more than one stage, and no part picked has \
          a flow to move between them"
     );
-    let writes_list = staged(false, &[("base/crates/game/src/stages.rs", "")]);
+    let module = (
+        "pa/crates/game/src/stages/side_view.rs",
+        "//! A stage.
+",
+    );
+    let writes_list = staged(false, &[module, ("base/crates/game/src/stages.rs", "")]);
     let error = composed(&writes_list, &Answers::default()).unwrap_err();
     assert_eq!(
         error.to_string(),
@@ -1043,6 +1073,197 @@ fn a_stage_the_flow_cant_take_fails() {
         error.to_string(),
         "the stages of `pa` and `pb`: both add the stage `side-view`: a game has each once"
     );
+}
+
+#[test]
+fn each_check_of_a_part_s_file_asks_whether_that_part_wrote_it() {
+    let both = answers(&[("look", &["a", "b"])]);
+    // The move's module written by another part, not by the move's folder.
+    let mut files = fixture_files(
+        &MANIFEST_OK
+            .replace(
+                "files: \"pa\"",
+                "files: \"pa\", stage: Some(\"side-view\"), moves: [Move(from: \"side-view\", \
+                 to: \"top-down\", files: \"mv\")]",
+            )
+            .replace(
+                "files: \"pb/\"",
+                "files: \"pb/\", stage: Some(\"top-down\")",
+            )
+            .replace("conflicts: [\"pa\"]", "conflicts: []")
+            .replace(
+                "files: \"base\"",
+                "files: \"base\", flow: Some(\"flow\"), door: Some(\"door\")",
+            ),
+    );
+    files.extend(self::files(&TWO_STAGES));
+    files.remove("mv/crates/game/src/stages/moves/side_view_to_top_down.rs");
+    files.insert(
+        "pb/crates/game/src/stages/moves/side_view_to_top_down.rs".to_owned(),
+        b"//! Not the move's.\n".to_vec(),
+    );
+    let template = Template::read("fixtures/t", files, &engine()).unwrap();
+    let error = composed(&template, &both).unwrap_err();
+    assert_eq!(
+        error.to_string(),
+        "the stages of `pa`: the part's move from `side-view` to `top-down` writes no \
+         crates/game/src/stages/moves/side_view_to_top_down.rs"
+    );
+    // The flow's module written by another part, the flow's folder holding
+    // only text.
+    let mut template = two_stages(true, false);
+    let module = template
+        .files
+        .remove("flow/crates/game/src/stages/flow.rs")
+        .unwrap();
+    template
+        .files
+        .insert("pa/crates/game/src/stages/flow.rs".to_owned(), module);
+    template
+        .files
+        .insert("flow/crates/game/files/en.ron".to_owned(), b"{}\n".to_vec());
+    let error = composed(&template, &both).unwrap_err();
+    assert_eq!(
+        error.to_string(),
+        "the stages of `base`: the part's flow writes no crates/game/src/stages/flow.rs"
+    );
+}
+
+#[test]
+fn one_folder_for_both_moves_of_a_part_is_written_once() {
+    let both = answers(&[("look", &["a", "b"])]);
+    let mut template = two_stages(false, false);
+    template.parts[1]
+        .moves
+        .push(Move::new("top-down", "side-view", "mv"));
+    for (path, text) in [
+        (
+            "mv/crates/game/src/stages/moves/top_down_to_side_view.rs",
+            "//! M.\n",
+        ),
+        (
+            "mv/crates/game/tests/moves/top-down-to-side-view.rs",
+            "//! M.\n",
+        ),
+    ] {
+        template
+            .files
+            .insert(path.to_owned(), text.as_bytes().to_vec());
+    }
+    let plan = composed(&template, &both).unwrap();
+    let by: Vec<Option<&str>> = plan.moves.iter().map(|m| m.by.as_deref()).collect();
+    assert_eq!(by, [Some("pa"), Some("pa")]);
+    // No door: every move is declared.
+    assert!(
+        !plan
+            .files
+            .contains_key(Path::new("crates/game/src/stages/door.rs"))
+    );
+}
+
+#[test]
+fn a_generated_file_no_folder_may_write_and_the_moves_test_only_where_generated() {
+    let both = answers(&[("look", &["a", "b"])]);
+    // The door's folder writing the list of stages.
+    let mut template = two_stages(true, false);
+    template.files.insert(
+        "door/crates/game/src/stages.rs".to_owned(),
+        b"//! No.\n".to_vec(),
+    );
+    let error = composed(&template, &both).unwrap_err();
+    assert_eq!(
+        error.to_string(),
+        "the stages of `base`: crates/game/src/stages.rs is written by shuyi new from the \
+         parts' stages, not by a part"
+    );
+    // A one-stage game writes no moves test: a part may have one of its own.
+    let module = ("pa/crates/game/src/stages/side_view.rs", "//! A stage.\n");
+    let own_test = ("pa/crates/game/tests/moves.rs", "//! The part's own.\n");
+    let plan = composed(&staged(false, &[module, own_test]), &Answers::default()).unwrap();
+    assert_eq!(
+        text_of(&plan, GENERATED_MOVES_TEST),
+        "//! The part's own.\n"
+    );
+}
+
+#[test]
+fn a_stage_seen_twice_fails_wherever_it_is_in_the_order() {
+    let mut template = two_stages(true, false);
+    let mut third = template.parts[2].clone();
+    third.id = "pc".to_owned();
+    third.when = When::Picked("look".to_owned(), "b".to_owned());
+    third.stage = Some("side-view".to_owned());
+    template.parts.push(third);
+    // `pa` (side-view) first, then `pb` (top-down), then `pc` (side-view).
+    let error = composed(&template, &answers(&[("look", &["a", "b"])])).unwrap_err();
+    assert_eq!(
+        error.to_string(),
+        "the stages of `pa` and `pc`: both add the stage `side-view`: a game has each once"
+    );
+}
+
+#[test]
+fn a_stage_named_like_the_readers_locals_reads_its_part() {
+    let stages = ["bundle".to_owned(), "errors".to_owned()];
+    let list = stages_rs(&stages, &crossings(&stages));
+    for line in [
+        "let own_0 = bundle::own(bundle).map_err(|e| errors.extend(e));",
+        "let own_1 = errors::own(bundle).map_err(|e| errors.extend(e));",
+        "if let Ok(own_0) = own_0",
+        "bundle: own_0,",
+    ] {
+        assert!(list.contains(line), "{line}: {list}");
+    }
+}
+
+/// `text` as rustfmt lays it out, as a game's `cargo fmt` does (its
+/// `rustfmt.toml`: a width of 100, edition 2024).
+fn rustfmt(text: &str) -> String {
+    use std::io::Write as _;
+    use std::process::{Command, Stdio};
+    let mut child = Command::new("rustfmt")
+        .args(["--edition", "2024", "--config", "max_width=100"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap_or_else(|e| panic!("rustfmt: {e}"));
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(text.as_bytes())
+        .unwrap();
+    let out = child.wait_with_output().unwrap();
+    assert!(out.status.success(), "rustfmt failed on:\n{text}");
+    String::from_utf8(out.stdout).unwrap()
+}
+
+#[test]
+fn the_generated_rust_is_as_rustfmt_lays_it_out() {
+    let lists: [&[&str]; 6] = [
+        &[],
+        &["a"],
+        &["a", "b"],
+        &["bundle", "errors"],
+        &["top-down-grid", "side-view", "isometric"],
+        &["first-person-grid", "a", "hex-grid", "b"],
+    ];
+    for list in lists {
+        let stages: Vec<String> = list.iter().map(|s| (*s).to_owned()).collect();
+        let mut moves = crossings(&stages);
+        // Doors only, then the first move declared too.
+        for declared in [false, true] {
+            if declared && let Some(first) = moves.first_mut() {
+                first.by = Some("part".to_owned());
+            }
+            let text = stages_rs(&stages, &moves);
+            assert_eq!(rustfmt(&text), text, "{list:?}");
+            if !moves.is_empty() {
+                let moves_test = moves_rs(&stages, &moves);
+                assert_eq!(rustfmt(&moves_test), moves_test, "{list:?}");
+            }
+        }
+    }
 }
 
 #[test]

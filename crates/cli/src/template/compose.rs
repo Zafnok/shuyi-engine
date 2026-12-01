@@ -649,29 +649,19 @@ fn stages(
     if !template.parts.iter().any(|p| p.stage.is_some()) {
         return Ok((Vec::new(), Vec::new()));
     }
-    for generated in [GENERATED_STAGES, GENERATED_MOVES_TEST] {
-        if let Some(writers) = written.get(generated) {
-            return Err(ComposeError::Stage {
-                parts: writers.iter().map(|(p, _)| p.clone()).collect(),
-                message: format!(
-                    "{generated} is written by {COMPOSER} from the parts' stages, not by a part"
-                ),
-            });
-        }
-    }
     // A stable sort: parts no answer orders stay in the template's order.
     with_part.sort_by_key(|(part, _)| picked_at(part, answers).unwrap_or(usize::MAX));
-    for pair in with_part.windows(2) {
-        if pair[0].1 == pair[1].1 {
+    for (i, (part, stage)) in with_part.iter().enumerate() {
+        if let Some((first, _)) = with_part[..i].iter().find(|(_, s)| s == stage) {
             return Err(ComposeError::Stage {
-                parts: vec![pair[0].0.id.clone(), pair[1].0.id.clone()],
-                message: format!("both add the stage `{}`: a game has each once", pair[0].1),
+                parts: vec![first.id.clone(), part.id.clone()],
+                message: format!("both add the stage `{stage}`: a game has each once"),
             });
         }
     }
     for (part, stage) in &with_part {
         let module = format!("crates/game/src/stages/{}.rs", module_of(stage));
-        if !written.contains_key(&module) {
+        if !wrote(written, &module, &part.id) {
             return Err(ComposeError::Stage {
                 parts: vec![part.id.clone()],
                 message: format!("the part adds the stage `{stage}` but writes no {module}"),
@@ -680,6 +670,23 @@ fn stages(
     }
     let stages: Vec<String> = with_part.iter().map(|(_, s)| (*s).to_owned()).collect();
     let moves = moves_of(template, parts, &stages, answers, with, written)?;
+    // Checked once every folder is written: the flow's, the door's and the
+    // moves' may not write them either.
+    let generated: &[&str] = if moves.is_empty() {
+        &[GENERATED_STAGES]
+    } else {
+        &[GENERATED_STAGES, GENERATED_MOVES_TEST]
+    };
+    for generated in generated {
+        if let Some(writers) = written.get(*generated) {
+            return Err(ComposeError::Stage {
+                parts: writers.iter().map(|(p, _)| p.clone()).collect(),
+                message: format!(
+                    "{generated} is written by {COMPOSER} from the parts' stages, not by a part"
+                ),
+            });
+        }
+    }
     written.insert(
         GENERATED_STAGES.to_owned(),
         vec![(COMPOSER.to_owned(), stages_rs(&stages, &moves).into_bytes())],
@@ -695,6 +702,14 @@ fn stages(
         ));
     }
     Ok((stages, moves))
+}
+
+/// Whether `part` is among the writers of `file`: a part's module must be
+/// its own, not another part's of the same path.
+fn wrote(written: &Written, file: &str, part: &str) -> bool {
+    written
+        .get(file)
+        .is_some_and(|writers| writers.iter().any(|(p, _)| p == part))
 }
 
 /// A kind of folder a part may have, `flow` or `door`: its name, how to
@@ -728,7 +743,7 @@ fn write_first(
         .find_map(|p| folder(p).map(|f| (*p, f)))
         .ok_or_else(missing)?;
     write_folder(template, &part.id, files, with, answers, written)?;
-    if written.contains_key(file) {
+    if wrote(written, file, &part.id) {
         Ok(())
     } else {
         Err(ComposeError::Stage {
@@ -783,14 +798,21 @@ fn moves_of(
         write_first(template, parts, flow, missing, answers, with, written)?;
     }
     let mut door = false;
+    // Each part's move folders written so far: one folder may serve several
+    // of its moves, and is written once.
+    let mut folders: Vec<(&str, &Path)> = Vec::new();
     for crossing in &mut moves {
         let by = declared
             .iter()
             .find(|(_, d)| d.from == crossing.from && d.to == crossing.to);
         if let Some((part, step)) = by {
-            write_folder(template, &part.id, &step.files, with, answers, written)?;
+            let folder = (part.id.as_str(), step.files.as_path());
+            if !folders.contains(&folder) {
+                write_folder(template, &part.id, &step.files, with, answers, written)?;
+                folders.push(folder);
+            }
             for file in [crossing.module_file(), crossing.steps_file()] {
-                if !written.contains_key(&file) {
+                if !wrote(written, &file, &part.id) {
                     return Err(ComposeError::Stage {
                         parts: vec![part.id.clone()],
                         message: format!(

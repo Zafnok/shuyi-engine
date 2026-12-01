@@ -166,7 +166,10 @@ its own action enum and implements `ActionSet` for it:
 Then the game's data is `BasicData<MyAction, stages::Own>`, its
 `BasicGame<MyAction, stages::Own>` (with `stages::Action` naming
 `MyAction`, so the stages use it too), and `files/keymap.ron` names every
-action of `ALL`. An engine screen declares the game's actions for the
+action of `ALL`. A game with a door between two stages keeps `Travel`:
+`stages::door` hands the flow `Action::Travel`, so `MyAction` grows the
+door's `Action` (`stages/door.rs`) or has a `Travel` of its own, and the
+keymap keeps its keys. An engine screen declares the game's actions for the
 `UiAction`s it reacts to with `ui_actions` (`shuyi::ui::input`).
 
 ## The player's keys
