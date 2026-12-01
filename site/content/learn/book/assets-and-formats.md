@@ -226,6 +226,13 @@ on; `cargo shuyi check` fails on a pack character its set lacks. A font in JIS X
 needs `shuyi-cli`'s `jis` feature in the game's `tools`. Text measured for a layout counts a wide character as
 two: `shuyi::assets::lang::text_width` does, with the widths of the frame
 (`buf.widths()`), and `buf.text_cells(text)` gives the same as a column count.
+To lay text out in columns, measure and pad it in cells too, never with
+`format!("{name:<w$}")`, which counts characters and breaks the columns in Chinese:
+`shuyi::ui::widgets::column_width` gives a column's widest text, `pad_cells` and
+`pad_cells_left` pad each to it (left- or right-aligned), and `clip_cells` cuts one
+to the start that fits, with no `…`. `wrap_hanging` wraps a bulleted or indented
+paragraph: the first line starts with its marker (`"- "`), the later ones with spaces
+(`"  "`) so they hang under its text.
 The checks that keep text to a length count so too, once they have the atlas's widths
 (`CellWidths::of(&atlas)`): a language pack's rules (`PackRules::widths`, or
 `LangPackRon::widths_of`), a tip's (`TipRules::widths`) and a dialogue's
