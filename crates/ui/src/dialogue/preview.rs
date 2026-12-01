@@ -445,9 +445,15 @@ impl<G: GameData, P: PreviewGame<G>> DialoguePreview<G, P> {
         self.flags
             .retain(|name, _| matches!(story.get(name.as_str()), Some(Value::Bool(_))));
         // The checks, over the files that parsed: a broken file's last
-        // good scenes were checked when they were read.
-        let parsed = read.iter().filter(|f| !f.broken).map(|f| {
-            let mut parsed = DialogueFile::new(f.scenes.clone());
+        // good scenes were checked when they were read, and its last good
+        // declarations still declare what the other files read.
+        let parsed = read.iter().map(|f| {
+            let scenes = if f.broken {
+                Vec::new()
+            } else {
+                f.scenes.clone()
+            };
+            let mut parsed = DialogueFile::new(scenes);
             parsed.file.clone_from(&f.file);
             parsed.story = f.story.0.clone();
             parsed.var_lines = f.story.1.clone();

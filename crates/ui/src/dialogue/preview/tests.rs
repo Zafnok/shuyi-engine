@@ -1052,3 +1052,27 @@ fn a_changed_default_plays_the_scene_again_and_a_switch_that_no_longer_fits_goes
     let lines: Vec<u32> = view.lines.iter().map(|l| l.line).collect();
     assert_eq!(lines, [5, 7]);
 }
+
+#[test]
+#[cfg(feature = "std")]
+fn a_broken_file_still_declares_its_last_good_variables_to_the_others() {
+    let vars = "@var $paid false\n@var $gold 0\n";
+    let scene = FERRY.replace(vars, "");
+    let (mut game, mut folder, layer, mut p) =
+        preview(&[("story.dlg", vars), ("ferry.dlg", &scene)]);
+    let ctx = game.ctx_mut();
+    press(&mut p, ctx, &[]);
+    assert_eq!(p.view(ctx).problems, []);
+    // The declaring file breaks: only its own problem is listed.
+    save(
+        &mut folder,
+        layer,
+        ctx,
+        "story.dlg",
+        "@var $paid false\n@var $gold\n",
+    );
+    press(&mut p, ctx, &[]);
+    let problems = p.view(ctx).problems;
+    assert_eq!(problems.len(), 1, "{problems:?}");
+    assert_eq!(problems[0].file, "story.dlg");
+}
