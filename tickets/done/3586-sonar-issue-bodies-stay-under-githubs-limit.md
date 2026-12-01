@@ -151,8 +151,11 @@ harness; the live backlog holds 4 findings; `gh` faked for the `-Apply` one):
 From the review (CodeRabbit): a link's check pages through the search
 and needs every key, never a total alone; `-BodyDirectory` names carry a
 hash of the key, so two keys that read alike don't overwrite each other;
-and a part whose batch (parent or any part) failed to sync stays open, not
-closed as regrouped; body file names keep under 255 characters
+a stale issue that may hold a finding of a batch that failed to sync (by
+its rule, file or area) stays open, not closed as regrouped or fixed; body
+file names are ASCII and under 255 bytes; paths too long to name even the
+first and last left out leave the count and the link alone; and a link
+check that got one item back no longer throws
 (the `-Apply` dry run again, with an open part of a refused batch: kept,
 and an unrelated stale issue closed).
 

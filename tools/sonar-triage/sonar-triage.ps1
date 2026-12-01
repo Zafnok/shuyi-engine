@@ -545,7 +545,8 @@ function Test-SonarList {
             Write-Warning "could not check a SonarCloud link ($ApiPath): $($_.Exception.Message)"
             return $false
         }
-        $listed = if ($ApiPath -like '*hotspots*') { @(Get-Prop $response 'hotspots' @()) } else { @(Get-Prop $response 'issues' @()) }
+        # @() outside the if: an if unrolls a one-item array into the item.
+        $listed = @(if ($ApiPath -like '*hotspots*') { Get-Prop $response 'hotspots' @() } else { Get-Prop $response 'issues' @() })
         foreach ($item in $listed) { $null = $missing.Remove([string](Get-Prop $item 'key' '')) }
         $total = [int](Get-Prop (Get-Prop $response 'paging') 'total' (Get-Prop $response 'total' 0))
         if ($missing.Count -eq 0 -or $listed.Count -eq 0 -or $page * 500 -ge $total) { break }
@@ -662,10 +663,12 @@ function Format-FindingTable {
         else { ": from $first to $last in path and line order, and $(Format-Count ($left - 2) 'more finding') between them" }
         $cut = @(& $cutHead $kept $range)
         $tableSize = if ($kept -gt 0) { $headerSize + $rowsSize + 1 } else { 0 }
-        if ($kept -eq 0 -or $tableSize + (Get-BodySize ($cut -join "`n")) -le $Budget) {
+        if ($tableSize + (Get-BodySize ($cut -join "`n")) -le $Budget) {
             return @(& $tableOf $kept) + $cut
         }
     }
+    # Paths too long to name even two: the count and the link alone.
+    return @(& $cutHead 0 '')
 }
 
 function Format-IssueBody {
@@ -774,8 +777,8 @@ function Sync-BatchIssue {
         # The readable part can repeat ('a_b.rs' and 'a/b.rs'), so a hash of the key follows it.
         $hash = [BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash(
                 [Text.Encoding]::UTF8.GetBytes($Batch.Key))).Replace('-', '').Substring(0, 8).ToLowerInvariant()
-        $readable = $Batch.Key -replace '[^\w.-]', '_'
-        # A file name stays well under the 255 characters a folder entry may hold.
+        $readable = $Batch.Key -replace '[^A-Za-z0-9.-]', '_'
+        # ASCII and 120 characters: a file name stays well under the 255 bytes a folder entry holds.
         if ($readable.Length -gt 120) { $readable = $readable.Substring(0, 120) }
         $name = "$readable-$hash.md"
         [System.IO.File]::WriteAllText((Join-Path $BodyDirectory $name), $body, [System.Text.UTF8Encoding]::new($false))
@@ -816,19 +819,29 @@ function Invoke-GhWithBodyFile {
     finally { Remove-Item -LiteralPath $file -Force -ErrorAction SilentlyContinue }
 }
 
+# Whether a batch key's scope (its rule, file or area, a part's by its parent's) takes in any of
+# the findings.
+function Test-KeyCoversFinding {
+    param([string]$Key, [object[]]$Findings)
+    $kind, $value = (($Key -split '@', 2)[0]) -split ':', 2
+    $property = switch ($kind) { 'rule' { 'Rule' } 'file' { 'Path' } 'tail' { 'Area' } default { $null } }
+    if ($null -eq $property) { return $true }
+    return @($Findings | Where-Object { $_.$property -eq $value }).Count -gt 0
+}
+
 # Closes every marked issue whose batch no longer exists. Returns how many.
 function Close-StaleIssue {
-    param([hashtable]$Existing, [object[]]$Batches, $Failures, [string[]]$FailedKeys = @())
+    param([hashtable]$Existing, [object[]]$Batches, $Failures, [object[]]$FailedBatches = @())
     $liveKeys = [System.Collections.Generic.HashSet[string]]::new([string[]]@($Batches | ForEach-Object { $_.Key }))
     $closed = 0
-    # The batches with a failed sync, the parent's own or any of its parts': a stale part of one
-    # may hold findings whose new issue doesn't exist yet.
-    $failedBatches = @($FailedKeys | ForEach-Object { ($_ -split '@', 2)[0] })
+    # The findings of every batch whose sync failed: they may have no open issue but a stale one.
+    $unsynced = @($FailedBatches | ForEach-Object { $_.Findings })
     foreach ($key in @($Existing.Keys | Where-Object { -not $liveKeys.Contains($_) })) {
         $issue = $Existing[$key]
         $parentKey = ($key -split '@', 2)[0]
-        # A part of a batch whose sync failed stays open: its findings may have no other issue yet.
-        if ($key.Contains('@') -and $failedBatches -contains $parentKey) {
+        # A stale issue that may hold a finding of a failed batch stays open, whatever its key's
+        # kind: a part regrouped into a whole rule, a file batch grown into a rule batch.
+        if ($unsynced.Count -gt 0 -and (Test-KeyCoversFinding $key $unsynced)) {
             Write-Host "  keep    #$($issue.number)  $($issue.title) (its batch failed to sync)" -ForegroundColor DarkGray
             continue
         }
@@ -914,9 +927,9 @@ function Sync-GitHubIssue {
         }
         catch { Add-SyncFailure $failures "sync $($batch.Key)" $_ }
     }
-    $failedKeys = @($Batches | Where-Object { -not $numbers.ContainsKey($_.Key) } | ForEach-Object { $_.Key })
+    $failed = @($Batches | Where-Object { -not $numbers.ContainsKey($_.Key) })
     $linked = Sync-SubIssue $Batches $numbers $failures
-    $closed = Close-StaleIssue $existing $Batches $failures $failedKeys
+    $closed = Close-StaleIssue $existing $Batches $failures $failed
     return [pscustomobject]@{
         Created = $counts.Created; Edited = $counts.Edited; Linked = $linked; Closed = $closed; Unchanged = $counts.Unchanged
         Failures = $failures.ToArray()
