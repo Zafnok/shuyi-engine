@@ -414,7 +414,7 @@ Deviations:
   checked against `main` (`mix_at`, `Grid`, `Status`, the `no-std` and
   `determinism` jobs, `no_std.rs`, `tools/layers.ron`); none had moved.
   Its CI line numbers had (the `no-std` job is at line 1185 now).
-- **Size:** 1,144 counted lines (`cargo xtask pr-size`), past the 1,000
+- **Size:** 1,158 counted lines (`cargo xtask pr-size`), past the 1,000
   planned. The ticket's split, `NoiseKind::Gradient` to its own ticket,
   was finished and tested by then, so it stays (work-ticket §3); 2735
   needs no new blocker.
