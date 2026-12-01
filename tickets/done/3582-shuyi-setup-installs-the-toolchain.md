@@ -212,4 +212,4 @@ pack and follows it at its next skill-pack update; no game code reads
 `doctor`'s answer.
 
 Nick input: none.
-Follow-ups: none
+Follow-ups: 3591 (`setup --yes` runs a game's Linux script only when it is the engine's own)
