@@ -25,6 +25,16 @@ history (21 of them ADR renumbers), and 10, 8 and 6 on 2026-11-26, 27 and
 `work-ticket` skill's renumber step after each merge of `main` exists
 because of this.
 
+**From 3592 (done):** 2164 and 2503 both merged an ADR-0183 on
+2026-12-01. Both PRs had renumbered from 0182 a minute apart, each
+running `next-id adr` while the other's push still showed 0182, and the
+later PR merged on a CI run older than the other's merge. Since 3565 the
+ADR index's table no longer conflicts, so nothing makes a PR that adds
+an ADR merge `main` again before it lands, and `main` requires no
+up-to-date branch (decision of 2026-11-28). The reservation this ticket
+builds is the guard 3592 left for ADR numbers: with it, those two
+renumbers could not have taken one number.
+
 A git ref is an atomic lock: `git push --force-with-lease=<ref>: origin
 <sha>:<ref>` (an empty expected value) fails when the ref already exists.
 So a number is reserved by pushing `refs/shuyi/ids/<kind>/<n>`.

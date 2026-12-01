@@ -1,4 +1,4 @@
-# ADR-0183: Several stages in one new game: a flow screen that holds the stage, declared moves, and a door
+# ADR-0186: Several stages in one new game: a flow screen that holds the stage, declared moves, and a door
 
 - **Status:** Accepted; extends ADR-0013 §4 and ADR-0042 §1 and §2
 - **Date:** 2026-11-30
