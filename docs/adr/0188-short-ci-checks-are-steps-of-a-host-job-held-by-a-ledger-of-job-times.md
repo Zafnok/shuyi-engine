@@ -92,6 +92,10 @@ write, between them; Mutants' shards, each sized so it doesn't time out.
 - Fuzz, Mutants and CodeQL show under CI's run on a pull request
   (`fuzz / fuzz (pack)`, `mutants / mutants (diff)`, `codeql /
   codeql-result`), and CI's run takes as long as its longest of them.
-  None is a required check.
+  None is a required check. Their failures now reach CI's one automatic
+  re-run (`flaky-rerun.yml`), which re-runs only a run whose every failed
+  job failed on a cell of `tools/flaky.ron`: a mutant or a fuzz crash
+  beside a listed flake stops that re-run. And a `changes` job that fails
+  leaves their own result jobs unrun; `ci-result` fails then.
 - The 90 seconds is a judgement: about three times the setup a job pays
   (checkout, Rust, the cache, the system libraries).

@@ -224,22 +224,21 @@ pub fn merge(
     }
 }
 
-/// `cargo xtask ci-jobs (--check | --measure [--runs N] [--branch B])`.
-pub fn run(root: &Path, args: &[String]) -> Result<(), Vec<String>> {
-    let read = |path: &str| {
-        std::fs::read_to_string(root.join(path)).map_err(|e| vec![format!("{path}: {e}")])
-    };
-    let ci_yml = read(CI_YML)?;
-    let ledger = parse(&read(LEDGER)?).map_err(|e| vec![e])?;
+/// What `ci-jobs` was asked to do.
+#[derive(Debug, PartialEq, Eq)]
+enum Mode {
+    /// `--check`.
+    Check,
+    /// `--measure`: the last `runs` runs, of `branch` if given.
+    Measure { runs: usize, branch: Option<String> },
+}
+
+const USAGE: &str = "usage: cargo xtask ci-jobs (--check | --measure [--runs N] [--branch B])";
+
+/// The command's arguments, after `ci-jobs`.
+fn parse_args(args: &[String]) -> Result<Mode, String> {
     match args.first().map(String::as_str) {
-        Some("--check") if args.len() == 1 => {
-            let errors = check(&ci_yml, &ledger);
-            if errors.is_empty() {
-                Ok(())
-            } else {
-                Err(errors)
-            }
-        }
+        Some("--check") if args.len() == 1 => Ok(Mode::Check),
         Some("--measure") => {
             let mut runs = DEFAULT_RUNS;
             let mut branch = None;
@@ -249,33 +248,58 @@ pub fn run(root: &Path, args: &[String]) -> Result<(), Vec<String>> {
                     ("--runs", Some(n)) => {
                         runs = n
                             .parse()
-                            .map_err(|_| vec![format!("--runs: `{n}` isn't a number")])?;
+                            .ok()
+                            .filter(|&n| n > 0)
+                            .ok_or_else(|| format!("--runs: `{n}` isn't a count of runs"))?;
                     }
                     ("--branch", Some(b)) => branch = Some(b.clone()),
-                    _ => return Err(vec![format!("ci-jobs --measure: unknown `{flag}`")]),
+                    _ => return Err(format!("ci-jobs --measure: unknown `{flag}`; {USAGE}")),
                 }
             }
-            let measured = measure(root, runs, branch.as_deref()).map_err(|e| vec![e])?;
+            Ok(Mode::Measure { runs, branch })
+        }
+        _ => Err(USAGE.into()),
+    }
+}
+
+/// `gh` as `--measure` calls it: its arguments in, its standard output out.
+type Gh<'a> = dyn Fn(&[&str]) -> Result<String, String> + 'a;
+
+/// `cargo xtask ci-jobs (--check | --measure [--runs N] [--branch B])`.
+pub fn run(root: &Path, args: &[String]) -> Result<(), Vec<String>> {
+    let said = run_with(root, args, &|args: &[&str]| gh(root, args))?;
+    if let Some(said) = said {
+        let _ = writeln!(std::io::stdout().lock(), "{said}");
+    }
+    Ok(())
+}
+
+/// [`run`] with `gh` given, and what it has to say instead of printing it.
+fn run_with(root: &Path, args: &[String], gh: &Gh) -> Result<Option<String>, Vec<String>> {
+    let mode = parse_args(args).map_err(|e| vec![e])?;
+    let read = |path: &str| {
+        std::fs::read_to_string(root.join(path)).map_err(|e| vec![format!("{path}: {e}")])
+    };
+    let ci_yml = read(CI_YML)?;
+    let ledger = parse(&read(LEDGER)?).map_err(|e| vec![e])?;
+    let (ledger, said) = match mode {
+        Mode::Check => (ledger, None),
+        Mode::Measure { runs, branch } => {
+            let measured = measure(gh, runs, branch.as_deref()).map_err(|e| vec![e])?;
             let keys = ci_job_keys(&ci_yml).map_err(|e| vec![e])?;
             let count = u32::try_from(measured.runs).unwrap_or(u32::MAX);
             let new = merge(&ledger, &keys, &measured.seconds, &measured.day, count);
             std::fs::write(root.join(LEDGER), render(&new))
                 .map_err(|e| vec![format!("{LEDGER}: {e}")])?;
-            let _ = writeln!(
-                std::io::stdout().lock(),
-                "{LEDGER}: {} jobs over {count} runs",
-                new.jobs.len()
-            );
-            let errors = check(&ci_yml, &new);
-            if errors.is_empty() {
-                Ok(())
-            } else {
-                Err(errors)
-            }
+            let said = format!("{LEDGER}: {} jobs over {count} runs", new.jobs.len());
+            (new, Some(said))
         }
-        _ => Err(vec![
-            "usage: cargo xtask ci-jobs (--check | --measure [--runs N] [--branch B])".into(),
-        ]),
+    };
+    let errors = check(&ci_yml, &ledger);
+    if errors.is_empty() {
+        Ok(said)
+    } else {
+        Err(errors)
     }
 }
 
@@ -297,6 +321,7 @@ fn gh(root: &Path, args: &[&str]) -> Result<String, String> {
 }
 
 /// What `--measure` read.
+#[derive(Debug, PartialEq, Eq)]
 struct Measured {
     /// How many runs.
     runs: usize,
@@ -306,24 +331,27 @@ struct Measured {
     seconds: BTreeMap<String, u32>,
 }
 
-/// The last `count` completed CI runs on pull requests that passed or
-/// failed (of `branch`), and each one's jobs that ran with their seconds.
-fn measure(root: &Path, count: usize, branch: Option<&str>) -> Result<Measured, String> {
+/// The query of CI's completed runs on pull requests (of `branch`).
+fn runs_query(branch: Option<&str>) -> String {
     let mut query =
         "repos/{owner}/{repo}/actions/workflows/ci.yml/runs?event=pull_request&status=completed&per_page=100"
             .to_owned();
     if let Some(branch) = branch {
         let _ = write!(query, "&branch={branch}");
     }
-    let ids = gh(
-        root,
-        &[
-            "api",
-            &query,
-            "--jq",
-            ".workflow_runs[] | select(.conclusion == \"success\" or .conclusion == \"failure\") | \"\\(.id) \\(.created_at)\"",
-        ],
-    )?;
+    query
+}
+
+/// The last `count` completed CI runs on pull requests that passed or
+/// failed (of `branch`), and each one's jobs that ran with their seconds.
+fn measure(gh: &Gh, count: usize, branch: Option<&str>) -> Result<Measured, String> {
+    let query = runs_query(branch);
+    let ids = gh(&[
+        "api",
+        &query,
+        "--jq",
+        ".workflow_runs[] | select(.conclusion == \"success\" or .conclusion == \"failure\") | \"\\(.id) \\(.created_at)\"",
+    ])?;
     let ids: Vec<(&str, &str)> = ids
         .lines()
         .filter_map(|line| line.split_once(' '))
@@ -335,16 +363,13 @@ fn measure(root: &Path, count: usize, branch: Option<&str>) -> Result<Measured, 
     let day = newest.get(..10).unwrap_or(newest).to_owned();
     let mut runs = Vec::new();
     for (id, _) in &ids {
-        let jobs = gh(
-            root,
-            &[
-                "api",
-                "--paginate",
-                &format!("repos/{{owner}}/{{repo}}/actions/runs/{id}/jobs?per_page=100"),
-                "--jq",
-                ".jobs[] | select(.conclusion != \"skipped\" and .started_at != null and .completed_at != null) | \"\\(.name)\\t\\((.completed_at | fromdateiso8601) - (.started_at | fromdateiso8601))\"",
-            ],
-        )?;
+        let jobs = gh(&[
+            "api",
+            "--paginate",
+            &format!("repos/{{owner}}/{{repo}}/actions/runs/{id}/jobs?per_page=100"),
+            "--jq",
+            ".jobs[] | select(.conclusion != \"skipped\" and .started_at != null and .completed_at != null) | \"\\(.name)\\t\\((.completed_at | fromdateiso8601) - (.started_at | fromdateiso8601))\"",
+        ])?;
         runs.push(parse_jobs(&jobs));
     }
     Ok(Measured {
@@ -519,6 +544,147 @@ mod tests {
             parse_jobs("fuzz / fuzz (pack)\t331\nbad line\nlint\t\n"),
             [("fuzz / fuzz (pack)".to_owned(), 331)]
         );
+    }
+
+    fn args(words: &[&str]) -> Vec<String> {
+        words.iter().map(|w| (*w).to_owned()).collect()
+    }
+
+    #[test]
+    fn the_arguments_parse() {
+        assert_eq!(parse_args(&args(&["--check"])), Ok(Mode::Check));
+        assert_eq!(
+            parse_args(&args(&["--measure"])),
+            Ok(Mode::Measure {
+                runs: DEFAULT_RUNS,
+                branch: None
+            })
+        );
+        assert_eq!(
+            parse_args(&args(&["--measure", "--runs", "5", "--branch", "t1-x"])),
+            Ok(Mode::Measure {
+                runs: 5,
+                branch: Some("t1-x".into())
+            })
+        );
+        for bad in [
+            &["--measure", "--runs", "many"][..],
+            &["--measure", "--runs", "0"],
+            &["--measure", "--runs"],
+            &["--measure", "--shiny", "1"],
+            &["--check", "--runs", "1"],
+            &[],
+        ] {
+            assert!(parse_args(&args(bad)).is_err(), "{bad:?}");
+        }
+    }
+
+    #[test]
+    fn the_runs_query_names_the_branch() {
+        assert!(runs_query(None).ends_with("per_page=100"));
+        assert!(runs_query(Some("t1-x")).ends_with("per_page=100&branch=t1-x"));
+    }
+
+    /// A `gh` that answers the runs query with two runs and each run's jobs.
+    fn fake_gh(args: &[&str]) -> Result<String, String> {
+        match args {
+            ["api", query, "--jq", _] if query.contains("/runs?") => {
+                Ok("2 2026-12-02T10:00:00Z\n1 2026-12-01T10:00:00Z\n".into())
+            }
+            ["api", "--paginate", path, "--jq", _] if path.contains("/runs/2/") => {
+                Ok("lint\t100\ntest (ubuntu-latest)\t600\ntest (macos-latest)\t800\n".into())
+            }
+            ["api", "--paginate", path, "--jq", _] if path.contains("/runs/1/") => {
+                Ok("lint\t120\ntest (ubuntu-latest)\t700\n".into())
+            }
+            _ => Err(format!("unexpected {args:?}")),
+        }
+    }
+
+    #[test]
+    fn a_measure_reads_the_runs_and_their_jobs() {
+        let got = measure(&fake_gh, 20, None).unwrap();
+        assert_eq!(
+            got,
+            Measured {
+                runs: 2,
+                day: "2026-12-02".into(),
+                seconds: BTreeMap::from([("lint".into(), 110), ("test".into(), 750)]),
+            }
+        );
+        let one = measure(&fake_gh, 1, None).unwrap();
+        assert_eq!((one.runs, one.seconds["test"]), (1, 800));
+        let none = |_: &[&str]| Ok(String::new());
+        assert!(measure(&none, 20, None).is_err());
+        let broken = |_: &[&str]| Err("gh: no".to_owned());
+        assert_eq!(measure(&broken, 20, None), Err("gh: no".into()));
+    }
+
+    /// A repository root of its own, with `ci.yml` and the ledger written.
+    fn root(name: &str, ledger: &str) -> std::path::PathBuf {
+        let root =
+            std::env::temp_dir().join(format!("xtask-ci-jobs-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(root.join(".github/workflows")).unwrap();
+        std::fs::create_dir_all(root.join("tools")).unwrap();
+        std::fs::write(
+            root.join(CI_YML),
+            "jobs:\n  lint:\n    runs-on: ubuntu-latest\n  test:\n    runs-on: ubuntu-latest\n",
+        )
+        .unwrap();
+        std::fs::write(root.join(LEDGER), ledger).unwrap();
+        root
+    }
+
+    #[test]
+    fn the_command_checks_and_measures_a_repository() {
+        let good = render(&ledger(&[("lint", 95, None), ("test", 600, None)]));
+        let dir = root("check", &good);
+        assert_eq!(run_with(&dir, &args(&["--check"]), &fake_gh), Ok(None));
+        assert!(run_with(&dir, &args(&["--nope"]), &fake_gh).is_err());
+
+        // An old row goes, the times are measured, and a reason stays.
+        let old = render(&ledger(&[
+            ("lint", 95, Some("kept")),
+            ("test", 600, None),
+            ("fmt", 18, Some("gone")),
+        ]));
+        std::fs::write(dir.join(LEDGER), old).unwrap();
+        assert!(run_with(&dir, &args(&["--check"]), &fake_gh).is_err());
+        let said = run_with(&dir, &args(&["--measure"]), &fake_gh).unwrap();
+        assert_eq!(
+            said.as_deref(),
+            Some("tools/ci-jobs.ron: 2 jobs over 2 runs")
+        );
+        let written = parse(&std::fs::read_to_string(dir.join(LEDGER)).unwrap()).unwrap();
+        assert_eq!(
+            written,
+            Ledger {
+                measured: "2026-12-02".into(),
+                runs: 2,
+                ..ledger(&[("lint", 110, Some("kept")), ("test", 750, None)])
+            }
+        );
+
+        // A short job without a reason fails the measure's own check.
+        std::fs::write(dir.join(LEDGER), good).unwrap();
+        let short = |args: &[&str]| -> Result<String, String> {
+            if args[1].contains("/runs?") {
+                Ok("3 2026-12-03T00:00:00Z\n".into())
+            } else {
+                Ok("lint\t20\ntest\t600\n".into())
+            }
+        };
+        let errors = run_with(&dir, &args(&["--measure"]), &short).unwrap_err();
+        assert!(
+            errors[0].contains("`lint` holds a runner 20 seconds"),
+            "{errors:?}"
+        );
+
+        // No ledger at all.
+        std::fs::remove_file(dir.join(LEDGER)).unwrap();
+        assert!(run_with(&dir, &args(&["--check"]), &fake_gh).is_err());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     /// The real `ci.yml` and the real ledger agree (ADR-0188).
