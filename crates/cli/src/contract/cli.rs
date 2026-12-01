@@ -18,7 +18,7 @@ use serde::Serialize;
 
 use super::codes::{self, Code};
 use super::{
-    Answer, Op, add, attach, autobalance, bake, changes, check, crash, docs, doctor, explain,
+    Answer, Op, add, attach, autobalance, bake, changes, check, clip, crash, docs, doctor, explain,
     export, import, lint, modules, new, playtest, replay, run, schemas, sfx,
 };
 use crate::game::GameTools;
@@ -331,6 +331,8 @@ pub fn runs_the_game(name: &str) -> bool {
             | "run"
             | "scene"
             | "replay"
+            | "clip"
+            | "compare"
             | "playtest"
             | "autobalance"
             | "import"
@@ -385,6 +387,7 @@ pub fn with_game(project: &Project, name: &str, args: &[String], game: &dyn Game
                 Err(e) => wrong(json, op, &e, &run::usage(command, op, options)),
             }
         }
+        "clip" | "compare" => clips(json, name == "clip", &args, project, game),
         "replay" => {
             let Some(input) = replay_args(&args) else {
                 let usage = replay::usage(command);
@@ -427,6 +430,31 @@ pub fn with_game(project: &Project, name: &str, args: &[String], game: &dyn Game
         },
         _ => import(json, &args, &game.importers(), &project.root, None, command),
     }
+}
+
+/// `clip` (if `is_clip`) or `compare` with `args` (no `--json`) on
+/// `project`'s `game`.
+fn clips(
+    json: bool,
+    is_clip: bool,
+    args: &[String],
+    project: &Project,
+    game: &dyn GameTools,
+) -> u8 {
+    let (command, options, root) = (
+        project.config.command(),
+        game.frame_options(),
+        &project.root,
+    );
+    let op = if is_clip { Op::Clip } else { Op::Compare };
+    let parsed = if is_clip {
+        clip::parse_args(args, options)
+            .map(|input| print(json, &clip::clip(game, root, &input), clip::text))
+    } else {
+        clip::parse_compare_args(args, options)
+            .map(|input| print(json, &clip::compare(game, root, &input), clip::compare_text))
+    };
+    parsed.unwrap_or_else(|e| wrong(json, op, &e, &clip::usage(command, op, options)))
 }
 
 /// `import` with `args` (no `--json`) by `importers`, from `root`, with
@@ -776,7 +804,7 @@ mod tests {
             without_project("schema", &args(&["--out", "s"]), &dir, "shuyi"),
             Some(0)
         );
-        assert_eq!(fs::read_dir(dir.join("s")).unwrap().count(), 58);
+        assert_eq!(fs::read_dir(dir.join("s")).unwrap().count(), 62);
         // A file where the folder should be.
         fs::write(dir.join("f"), "").unwrap();
         assert_eq!(
