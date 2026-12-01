@@ -15,6 +15,32 @@ concurrency:
 
 env:
   CARGO_TERM_COLOR: always
+  # Every test binary of every job here runs capped (ticket 3587). A mutant
+  # that stops a loop while it pushes to a `Vec` or a `String` grows its
+  # test without end: the 720-second timeout below turns a loop that only
+  # spins into a TIMEOUT, but one that allocates filled the runner's 16 GB
+  # first, and the shard died as a lost runner ("The runner has received a
+  # shutdown signal") with every other mutant of it untested (2286, #734).
+  # Under the cap the test's allocation fails, the test aborts, and the
+  # mutant is caught like any other. cargo and nextest run the test
+  # binaries (and only them, never rustc or a build script) through this
+  # runner, which sets the cap and runs the binary.
+  #
+  # The cap is per process, and a test's children (a `cargo build` of
+  # `hello-grid`, ~1.4 GB resident at most, the largest of the baseline's
+  # 7157 tests on 2026-11-30) each get their own. A leaking test is stopped
+  # holding between half the cap and all of it, and the mutants profile
+  # ends the shard's other tests at its first failure, so four tests of
+  # one mutant leaking at once stay within the runner's 16 GB.
+  #
+  # Two mutants run at once in a diff shard, though, so eight capped tests
+  # could still hold more than the runner has. Each `cargo mutants` run is
+  # therefore also in a cgroup whose processes together are capped at
+  # 12 GiB (`.github/mutants-total-memory.sh`): past it the kernel ends the
+  # largest of them, a growing test, and its mutant is caught too.
+  CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER: ${{ github.workspace }}/.github/mutants-memory-cap.sh
+  MUTANTS_TEST_MEMORY_KIB: "4194304" # 4 GiB
+  MUTANTS_TOTAL_MEMORY: 12G
 
 jobs:
   changes:
@@ -163,6 +189,7 @@ jobs:
           NEXTEST_PROFILE: mutants
         run: >
           CARGO_INCREMENTAL=1
+          bash .github/mutants-total-memory.sh
           cargo mutants --in-diff git.diff --jobs 2
           -e crates/sound/src/wav.rs -e crates/sound/src/vorbis.rs
           --shard "$SHARD/$OF" --sharding round-robin
@@ -208,6 +235,7 @@ jobs:
           NEXTEST_PROFILE: mutants
         run: >
           CARGO_INCREMENTAL=1
+          bash .github/mutants-total-memory.sh
           cargo mutants --in-diff git.diff --jobs 2
           -f crates/sound/src/wav.rs -f crates/sound/src/vorbis.rs
           --features wav,vorbis
@@ -275,9 +303,14 @@ jobs:
       - uses: taiki-e/install-action@75a7c0f87bd666af3cdb75c5b9e9d03ab6044e6f # v2.90.6
         with:
           tool: cargo-mutants
+      # Its own step, without `continue-on-error`: a cgroup that can't be set
+      # up fails the job instead of passing as a run that tested nothing.
+      - name: Check the total-memory cgroup
+        run: bash .github/mutants-total-memory.sh true
       - name: Run cargo mutants shard
         continue-on-error: true
         run: >
+          bash .github/mutants-total-memory.sh
           cargo mutants --shard ${{ matrix.shard }}/4 --baseline=skip
           -e crates/sound/src/wav.rs -e crates/sound/src/vorbis.rs
       - name: Upload mutants.out
@@ -308,11 +341,16 @@ jobs:
       - uses: taiki-e/install-action@75a7c0f87bd666af3cdb75c5b9e9d03ab6044e6f # v2.90.6
         with:
           tool: cargo-mutants,cargo-nextest
+      # Its own step, without `continue-on-error`: a cgroup that can't be set
+      # up fails the job instead of passing as a run that tested nothing.
+      - name: Check the total-memory cgroup
+        run: bash .github/mutants-total-memory.sh true
       - name: Run cargo mutants on the sound adapters
         continue-on-error: true
         env:
           NEXTEST_PROFILE: mutants
         run: >
+          bash .github/mutants-total-memory.sh
           cargo mutants --features wav,vorbis
           -f crates/sound/src/wav.rs -f crates/sound/src/vorbis.rs
           --test-tool=nextest -vV

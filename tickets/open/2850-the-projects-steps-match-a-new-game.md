@@ -35,6 +35,12 @@ the template since then left step 1 behind, and nothing failed:
   answer) into a new game's `shuyi.ron` (`keep_created_with` in
   `crates/cli/src/template/compose.rs`). `site/tutorial/01-new/shuyi.ron`
   has none.
+- **From 2503 (done):** a new game's `stages.rs` names the game's
+  actions (`stages::Action`, `UiAction` in a blank game), its `play`
+  line and its `start` screen (in place of `first`), and `lib.rs`'s
+  `Data` is `BasicData<stages::Action, stages::Own>`; the title calls
+  `stages::play` and `stages::start`. Step 1's `lib.rs`, `title.rs` and
+  `stages.rs` still have `UiAction` and `stages::first`.
 - Older: step 1's page says `shuyi new` asks only the GitHub question
   (about line 33), while the quick start (`quick-start.md`, about lines
   110–113) says it asks about worked examples first.

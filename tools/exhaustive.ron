@@ -53,9 +53,11 @@
                 "shuyi_core::bots::RandomBot", "shuyi_core::bots::Rollout", "shuyi_core::bots::RolloutSearch",
                 "shuyi_core::bots::TurnPlan", "shuyi_core::bots::plan::PlanSearch", "shuyi_core::bots::plan::TurnPlan",
                 "shuyi_core::bots::rollout::Rollout", "shuyi_core::bots::rollout::RolloutSearch",
+                "shuyi_core::bots::tick::LookaheadPilot", "shuyi_core::bots::tick::RandomPilot",
                 "shuyi_core::grid::Grid", "shuyi_core::grid::TileSet", "shuyi_core::history::History",
                 "shuyi_core::path::Reach", "shuyi_core::prelude::Bag", "shuyi_core::prelude::Countdown",
                 "shuyi_core::prelude::Every", "shuyi_core::prelude::Grid", "shuyi_core::prelude::History",
+                "shuyi_core::prelude::LookaheadPilot", "shuyi_core::prelude::RandomPilot",
                 "shuyi_core::prelude::RandomBot", "shuyi_core::prelude::Reach", "shuyi_core::prelude::Rollout",
                 "shuyi_core::prelude::SaveHeader", "shuyi_core::prelude::ScriptedRng", "shuyi_core::prelude::SimRng",
                 "shuyi_core::prelude::Solver", "shuyi_core::rng::Bag", "shuyi_core::rng::ScriptedRng",
@@ -327,7 +329,7 @@
         "shuyi-app": (
             private: [
                 "shuyi_app::OpenedPack", "shuyi_app::capture::Report", "shuyi_app::pads::PadInput",
-                "shuyi_app::render::Renderer", "shuyi_app::storage::FileStorage",
+                "shuyi_app::net::WsClient", "shuyi_app::render::Renderer", "shuyi_app::storage::FileStorage",
             ],
         ),
         "shuyi-cli": (
@@ -406,8 +408,8 @@
                 "shuyi_cli::project::GlyphTiles", "shuyi_cli::project::TargetSetting", "shuyi_cli::project::Web",
                 "shuyi_cli::skills::Against", "shuyi_cli::skills::Frontmatter", "shuyi_cli::skills::Pack",
                 "shuyi_cli::skills::Problem", "shuyi_cli::skills::Skill", "shuyi_cli::template::Answer",
-                "shuyi_cli::template::Applied", "shuyi_cli::template::LoadError", "shuyi_cli::template::Part",
-                "shuyi_cli::template::Plan", "shuyi_cli::template::Question", "shuyi_cli::template::Template",
+                "shuyi_cli::template::Applied", "shuyi_cli::template::LoadError",
+                "shuyi_cli::template::Question", "shuyi_cli::template::Template",
                 "shuyi_cli::web::Options",
             ],
         ),

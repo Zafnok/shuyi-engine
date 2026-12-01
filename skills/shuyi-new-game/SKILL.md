@@ -189,9 +189,17 @@ A new game names only what the engine can't read from its files:
   folder the player's saves are kept in: replace the placeholder
   `com.example.…` before a build is handed out, and never change it
   after (or set `storage` to the old name).
-- `Data = BasicData<UiAction, stages::Own>`: the text, keys, palette and
-  font read from `files/`, with the six moves of `UiAction` as its
-  actions.
+- `Data = BasicData<stages::Action, stages::Own>`: the text, keys,
+  palette and font read from `files/`, with the game's actions: the six
+  moves of `UiAction`, and `Travel` too in a game with a door between two
+  of its stages (below).
+- `stages.rs`: the game's stages in the order picked, which `shuyi new`
+  wrote. `stages::Own` holds each stage's own part as the field of its
+  module's name (`own.top_down_grid`). A game made with several
+  perspectives has a flow (`stages/flow.rs`) that holds the stage on
+  screen and moves from each to the next and back to the first, by a move
+  a part declares or by a door the action `Travel` takes; its README's
+  "Stages and moves" lists them, and `tests/moves.rs` crosses each.
 - `src/main.rs`: `run_game(game::game())`.
 - `examples/tools.rs`: the game's tools, `game::stages::tools()`, the
   engine's `BasicTools` or a stage's own on top of them.
@@ -237,11 +245,12 @@ Grow a game by adding a part, never by rewriting its start:
   read by its `own` function from the files. `BasicGame::with_own`
   takes it.
 - **Tools of its own:** a stage's scene, events, `--seed`, the replay
-  of its `TickRecord` and its one-bit look are `BasicTools`' builder's:
-  `with_scene`, `with_events`, `with_seed`, `with_replay` and
-  `with_one_bit`, each a function of the game's types. Bots and
-  importers are a `GameTools` that adds them and calls `BasicTools`'
-  methods for the rest; a `grid` game's stage has one.
+  of its `TickRecord`, the playtest of its pilots and its one-bit look
+  are `BasicTools`' builder's: `with_scene`, `with_events`, `with_seed`,
+  `with_replay`, `with_playtest` and `with_one_bit`, each a function of
+  the game's types. Turn bots and importers are a `GameTools` that adds
+  them and calls `BasicTools`' methods for the rest; a `grid` game's
+  stage has one.
 - **The long form:** a `GameData` of its own (sounds, voices, themes,
   settings, `GameHooks`), and a plain `main` calling
   `shuyi::app::run_app` with its `AppConfig` and its `Start`. Only when a

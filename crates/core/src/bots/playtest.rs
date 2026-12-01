@@ -69,8 +69,10 @@ use super::{Bot, PlayError, Report, Sides, play_observed};
 use crate::rng::SimRng;
 
 mod targets;
+mod ticks;
 
 pub use targets::{GapTarget, KindTargets, MedianTarget, Targets};
+pub use ticks::{PlayedTicks, TickEntrant, TickMeasure, play_tick_tries, play_tick_try, run_ticks};
 
 /// The game's measures of one try, by name. A success or a loss is a
 /// measure too (`"won"` 1 or 0), so every check reads measures only.

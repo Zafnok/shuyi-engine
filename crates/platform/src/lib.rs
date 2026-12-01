@@ -199,9 +199,10 @@ pub mod prelude {
         pub use shuyi_core::bots::playtest;
         #[cfg(feature = "bots")]
         pub use shuyi_core::bots::playtest::{
-            Band, Check, Condition, Entrant, Found, Measure, Measures, MedianVerdict, PlayedTry,
-            PlaytestError, PlaytestReport, RateVerdict, Tried, Tries, UnknownEntrant, bot_seed,
-            judge, play_tries, play_try,
+            Band, Check, Condition, Entrant, Found, Measure, Measures, MedianVerdict, PlayedTicks,
+            PlayedTry, PlaytestError, PlaytestReport, RateVerdict, TickEntrant, TickMeasure, Tried,
+            Tries, UnknownEntrant, bot_seed, judge, play_tick_tries, play_tick_try, play_tries,
+            play_try, run_ticks,
         };
         #[cfg(feature = "bots")]
         pub use shuyi_core::{BalanceSettings, Balanced, Knob, Stop, autobalance};

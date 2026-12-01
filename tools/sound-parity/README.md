@@ -267,8 +267,12 @@ attempt's samples as `perf-attempt-N.jsonl`: a noisy machine says nothing either
 way. The Windows job does this for `windows` and `windows-in-house` before it
 uploads them, so the gate never measures those again: an `inconclusive` cell of
 theirs stands there, and their samples stay (`retry.py`). A `failed` cell is never measured again, and a slowdown shows in the median
-however often it is. The injected slowdown must fail. Raise a limit only with new calibration runs
-that justify it, written in `budget.ron`, never to pass.
+however often it is. The injected slowdown doubles each phase, and `slowdown:<metric>`
+must read it above `max_ratio` and as at least 1.5: a measure that loses more of a
+doubling than that is too coarse to judge its limit (ticket 2068). In the browser a
+read or a decode ends only at a frame, so the probe times 16 reads of each file and 8
+whole decodes, and a frame is a few percent of each. Raise a limit only with new
+calibration runs that justify it, written in `budget.ron`, never to pass.
 
 ## A new backend
 

@@ -203,7 +203,7 @@ diff --git 05-undo/crates/game/src/level.rs 06-levels/crates/game/src/level.rs
      formats
  }
  
-@@ -56,3 +61,33 @@ pub fn read(bundle: &Bundle, name: &str) -> Result<Level, Vec<ContentError>> {
+@@ -56,3 +61,60 @@ pub fn read(bundle: &Bundle, name: &str) -> Result<Level, Vec<ContentError>> {
      Ok(level)
  }
  // ANCHOR_END: read
@@ -218,7 +218,8 @@ diff --git 05-undo/crates/game/src/level.rs 06-levels/crates/game/src/level.rs
 +    const NAME: &'static str = "level list";
 +}
 +
-+/// Reads every level the list in `levels.ron` names.
++/// Reads every level the list in `levels.ron` names: at least one, since
++/// the game starts on the first.
 +pub fn read_all(bundle: &Bundle) -> Result<Vec<Level>, Vec<ContentError>> {
 +    // check-text: not player text, a file name
 +    let list = formats().load::<LevelList>(bundle, "levels.ron")?;
@@ -230,6 +231,12 @@ diff --git 05-undo/crates/game/src/level.rs 06-levels/crates/game/src/level.rs
 +            Err(problems) => errors.extend(problems),
 +        }
 +    }
++    if list.0.is_empty() {
++        errors.push(ContentError::new(
++            bundle.display_path("levels.ron"),
++            "the level list is empty: name at least one level",
++        ));
++    }
 +    if errors.is_empty() {
 +        Ok(levels)
 +    } else {
@@ -237,6 +244,26 @@ diff --git 05-undo/crates/game/src/level.rs 06-levels/crates/game/src/level.rs
 +    }
 +}
 +// ANCHOR_END: list
++
++#[cfg(test)]
++mod tests {
++    use std::collections::BTreeMap;
++
++    use shuyi::assets::bundle::Layer;
++
++    use super::*;
++
++    /// A level list that names no level is the file's problem, not a
++    /// game with nothing to start on.
++    #[test]
++    fn an_empty_level_list_is_an_error_naming_its_file() {
++        let files = BTreeMap::from([("levels.ron".to_owned(), b"[]".to_vec())]);
++        let bundle = Bundle::new(vec![Layer::owned("files".to_owned(), files).unwrap()]);
++        let errors = read_all(&bundle).unwrap_err();
++        assert_eq!(errors.len(), 1, "{errors:?}");
++        assert!(errors[0].to_string().contains("levels.ron"), "{errors:?}");
++    }
++}
 diff --git 06-levels/crates/game/src/levels.rs 06-levels/crates/game/src/levels.rs
 new file mode 100644
 --- /dev/null

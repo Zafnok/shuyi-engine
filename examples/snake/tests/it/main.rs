@@ -7,6 +7,7 @@ mod contract;
 mod files;
 mod focus;
 mod frames;
+mod playtest;
 mod playthrough;
 mod props;
 mod screens;

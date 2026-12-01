@@ -270,6 +270,9 @@ file, not a game asset, so it isn't in the asset registry.
 | `stage` | The stage it adds, if any (below) |
 | `requires` | The parts it needs picked too |
 | `conflicts` | The parts it can't be picked with: `new` says which answers picked each |
+| `moves` | The moves between two stages it declares, each `Move(from: "<stage>", to: "<stage>", files: "<folder>")` (below) |
+| `flow` | Its flow, if it has one: a folder whose files are written into a game with two stages or more (below) |
+| `door` | Its door, if it has one: a folder whose files are written once into a game whose flow has a move no part declares (below) |
 
 ### `When`
 
@@ -293,7 +296,12 @@ field of each problem:
 - each `requires` and `conflicts` names a part, and each `Picked` names
   a question of the template's, or a concern of the engine's catalog,
   and one of its answers;
-- each `stage` is lowercase words joined by `-`.
+- each `stage`, and each move's `from` and `to`, is lowercase words
+  joined by `-`, and none is `flow`, `door` or `moves` (the flow's
+  modules), nor a Rust keyword or a crate the game's code names
+  (`shuyi`, `shuyi-cli`, `std`, `core`, `alloc`) once its `-` are `_`; a
+  move goes to another stage, and its `files`, a `flow` and a `door` are
+  folders inside the template that hold a file.
 
 Composing, for the answers picked: the answers are the template's or
 the catalog's (a concern's must be `ready`), each
@@ -347,8 +355,10 @@ parts write is merged by the engine, never by text:
   first part's text is kept with its comments, and the next part's
   struct fields and map entries it lacks are added, each with its
   comments; a struct or a map both have is merged the same way, a list
-  gains the items it lacks, and anything else both have must be the
-  same;
+  gains the items it lacks (a struct of it with an `id` merges into
+  the first's struct of the same `id`, as a keymap's layout does, and two
+  of one `id` in the next part's list fail), and
+  anything else both have must be the same;
 - **every `.gitignore`**: the first part's lines, then each line of the
   next part's it lacks, with the comments and blank lines just above it;
 - **every Markdown file** (`.md`): the first part's text, then each next
@@ -356,7 +366,9 @@ parts write is merged by the engine, never by text:
   the base's `AGENTS.md` and `README.md` this way;
 - **`crates/game/src/stages.rs`**, the flow's list of stages, which
   `new` writes when the template has a part with a `stage`, from the
-  parts picked. No part writes it.
+  parts picked; and, for a game with two stages or more,
+  **`crates/game/tests/moves.rs`**, which crosses every move, and a
+  section of `README.md`. No part writes the first two.
 
 Any other file two parts write fails, naming both.
 
@@ -381,12 +393,61 @@ gives:
 - `Tools`, with `Tools::new(game)`: the game's `GameTools`, which add
   the stage's and call `BasicTools` for the rest.
 
-`stages.rs` declares the module and names these for the base part:
-`stages::Own`, `stages::own`, `stages::first`, `stages::screens`,
-`stages::crash_record`, `stages::tools` and `stages::names`. With no
-stage, they are `()`, none, and `BasicTools`; the base's `game()` gives
-`BasicGame::crash_record` the stage's hook when there is one. A game has one stage for now; a second part with a
-stage fails.
+`stages.rs` declares the modules and names these for the base part, in
+the order the answers picked the stages (a part's place is the first
+place, in its question's list, of an answer its `when` names):
+
+- `stages::names`, the stages' ids;
+- `stages::Own`, a struct with each stage's `Own` as the field of its
+  module's name (`own.top_down_grid`), which the stage's module reaches,
+  and `stages::own`, which reads them all and gives every stage's errors;
+- `stages::play`, the title's line that says how to play (none with no
+  stage, the stages in order with several), and `stages::start`, the
+  screen the title's Confirm starts: the stage's first, or the flow;
+- `stages::screens`, every stage's;
+- `stages::crash_record`, the first stage's record that has one;
+- `stages::tools`, the first stage's `Tools`: a game has one `GameTools`;
+- with two stages or more, `stages::first(ctx, stage)`, a stage's first
+  screen by its place, and `stages::door` and `stages::leaves`, the moves
+  (below);
+- `stages::Action`, the game's actions: the engine's `UiAction`, or the
+  door's `Action` with `Travel` when a door leads anywhere. A stage's
+  module names `crate::Action` and the six moves (`Action::Confirm`),
+  which both have.
+
+With no stage, they are none, `()` and `BasicTools`; the base's `game()`
+gives `BasicGame::crash_record` the stages' hook when there is one.
+
+### The flow and its moves
+
+A game with two stages or more gets the flow of the first picked part
+with a `flow`: its files give `crates/game/src/stages/flow.rs` (and, in the
+engine's template, the title's text that lists the stages). A game with
+more stages and no flow fails. The title starts the flow in the first
+stage. The flow holds the stage's top screen and passes on its name, its
+actions, its drawing and the rest, so the stage plays as if it were on
+the stack itself; it keeps what crosses between stages, `Carry { from }`
+([ADR-0183](adr/0183-several-stages-in-one-new-game-a-flow-that-holds-the-stage-moves-and-a-door.md)).
+It moves from each stage to the next, and from the last back to the
+first; a game with one stage has no move. Each move is:
+
+- **declared** by a picked part's `moves`, its files written when the
+  game has the move. They give the move's module,
+  `crates/game/src/stages/moves/<from>_to_<to>.rs` (each id with `_`),
+  whose `leaves(screen, ctx)` says when the stage it leaves is done, and
+  its steps in the game's test, `crates/game/tests/moves/<from>-to-<to>.rs`,
+  whose `cross(h)` crosses it. Two picked parts that declare one move
+  fail, naming both;
+- else a **door**: the first picked part with a `door` writes its
+  folder's files once. They give `crates/game/src/stages/door.rs`, the
+  game's `Action` with `Travel`, which takes the door, and bind `Travel`
+  in `files/keymap.ron` and let `check-keys` read its file. A move with
+  neither fails.
+
+`tests/moves.rs` starts at the title and crosses each move in order,
+checking the top screen after each. The README's "Stages and moves"
+lists the stages and each move, and says of each door that the move has
+no guide yet, with a link to the engine's guides.
 
 ## The skills
 
@@ -416,7 +477,7 @@ either way.
 
 | Part | When | What it writes |
 | ---- | ---- | -------------- |
-| `base` | always | The game crate on the short path (`BasicGame`, `BasicData`, `run_game`, `BasicTools`), its title, its files (with its menu sounds: `files/audio.ron` and four `.sfx.ron` sound effects in `files/sfx/`, the `sfx` feature of `shuyi-assets` turned on, ticket 2225), `shuyi.ron`, `AGENTS.md`, CI with the gates, and its web build (`shuyi.ron`'s `web`, `crates/game/build.rs` and the web target in `rust-toolchain.toml`). Under `cargo shuyi run --watch` its text, palette, keymap and own part reload with no code of its own, a new own part starting it over at its first screen ([formats](formats.md#hot-reload), ADR-0164) |
+| `base` | always | The game crate on the short path (`BasicGame`, `BasicData`, `run_game`, `BasicTools`), its title, its flow (`flow/`: the flow screen between its stages, for a game with more than one), its door (`door/`: `Travel` and its keys, for a game with a move no part declares), its files (with its menu sounds: `files/audio.ron` and four `.sfx.ron` sound effects in `files/sfx/`, the `sfx` feature of `shuyi-assets` turned on, ticket 2225), `shuyi.ron`, `AGENTS.md`, CI with the gates, and its web build (`shuyi.ron`'s `web`, `crates/game/build.rs` and the web target in `rust-toolchain.toml`). Under `cargo shuyi run --watch` its text, palette, keymap and own part reload with no code of its own, a new own part starting it over at its first screen ([formats](formats.md#hot-reload), ADR-0164) |
 | `stage-top-down-grid` | `perspective` is `top-down-grid` | A top-down grid stage: a rules crate over `TurnRules`, the stage's map, lights and seed as `BasicData`'s own part, and its tools (`--seed`, its scene, records, bots, its map's importer) |
 | `private-files` | `private-files` is `yes` | The game's private files ([ADR-0111](adr/0111-a-games-private-files-a-second-repository-laid-over-its-files-whenever-checked-out.md)): `shuyi.ron`'s `private_assets` (the repository `{{private_url}}`, checked out into `private/` at the commit `private.rev` names), an empty `private.rev` (no pin yet), `/private/` in `.gitignore`, the CI step's action `.github/actions/private-files`, and a section of `AGENTS.md` and `README.md` |
 

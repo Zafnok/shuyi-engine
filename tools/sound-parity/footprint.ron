@@ -154,6 +154,7 @@ text = \"hands a mix to the system: CPAL on Windows, a Web Audio worklet in the 
             "sound-probe",
             "system-languages",
             "dialogue",
+            "net",
         ]),
     },
 "##,
@@ -167,6 +168,7 @@ text = \"hands a mix to the system: CPAL on Windows, a Web Audio worklet in the 
             "in-house-sound",
             "system-languages",
             "dialogue",
+            "net",
         ]),
     },
 "##,
@@ -181,6 +183,7 @@ text = \"hands a mix to the system: CPAL on Windows, a Web Audio worklet in the 
             "sound-probe",
             "system-languages",
             "dialogue",
+            "net",
         ],
     ),
 "##,
@@ -192,6 +195,7 @@ text = \"hands a mix to the system: CPAL on Windows, a Web Audio worklet in the 
             "in-house-sound",
             "system-languages",
             "dialogue",
+            "net",
         ],
     ),
 "##,
@@ -216,12 +220,12 @@ text = \"hands a mix to the system: CPAL on Windows, a Web Audio worklet in the 
 # Not `in-house-sound`, which the API gate leaves out too: its
 # dependencies need the root's patch (ADR-0075).
 [package.metadata.docs.rs]
-features = ["link", "capture", "sound-probe", "system-languages", "dialogue"]
+features = ["link", "capture", "sound-probe", "system-languages", "dialogue", "net"]
 "##,
             // The API check's list after giving up. The xtask and CI allow this line.
             with: r##"# list to (ticket 2872). `--cfg docsrs` labels each item with them.
 [package.metadata.docs.rs]
-features = ["link", "capture", "in-house-sound", "system-languages", "dialogue"]
+features = ["link", "capture", "in-house-sound", "system-languages", "dialogue", "net"]
 "##,
         ),
         Replace(
@@ -264,12 +268,6 @@ const NOT_MODULES: [&str; 2] = ["shuyi", "xtask"];"##,
             from: "        // The sound gate (sound-parity.yml)",
             to: "    ],
     entries: [",
-        ),
-        Cut(
-            file: "tools/flaky.ron",
-            from: "        // The sound gate's timing cells (2068).",
-            to: "    ],
-)",
         ),
         Replace(
             file: ".github/workflows/calibrate.yml",
@@ -765,10 +763,13 @@ pub(crate) mod device {
         Replace(
             file: ".github/workflows/mutants.yml",
             find: r##"        run: >
+          bash .github/mutants-total-memory.sh
           cargo mutants --shard ${{ matrix.shard }}/4 --baseline=skip
           -e crates/sound/src/wav.rs -e crates/sound/src/vorbis.rs
 "##,
-            with: r##"        run: cargo mutants --shard ${{ matrix.shard }}/4 --baseline=skip
+            with: r##"        run: >
+          bash .github/mutants-total-memory.sh
+          cargo mutants --shard ${{ matrix.shard }}/4 --baseline=skip
 "##,
         ),
         Replace(
@@ -795,11 +796,16 @@ pub(crate) mod device {
       - uses: taiki-e/install-action@
         with:
           tool: cargo-mutants,cargo-nextest
+      # Its own step, without `continue-on-error`: a cgroup that can't be set
+      # up fails the job instead of passing as a run that tested nothing.
+      - name: Check the total-memory cgroup
+        run: bash .github/mutants-total-memory.sh true
       - name: Run cargo mutants on the sound adapters
         continue-on-error: true
         env:
           NEXTEST_PROFILE: mutants
         run: >
+          bash .github/mutants-total-memory.sh
           cargo mutants --features wav,vorbis
           -f crates/sound/src/wav.rs -f crates/sound/src/vorbis.rs
           --test-tool=nextest -vV
