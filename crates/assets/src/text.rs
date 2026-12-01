@@ -199,9 +199,10 @@ pub fn word_wrap(text: &str, width: usize, widths: &CellWidths) -> Vec<String> {
 /// `rest` (spaces, to hang under the first line's text), each line
 /// wrapped in the cells `width` leaves after its own start.
 ///
-/// So no line is wider than `width`, as long as `width` leaves a cell
-/// after `first` and after `rest` (with no room, a line still takes one
-/// character). Breaks are [`word_wrap`]'s: a break between wide
+/// So no line is wider than `width`, as long as `width` leaves room for
+/// the text's widest character after `first` and after `rest`: two cells
+/// for a wide one. With less room a line still takes one character, and
+/// runs past `width` (`"- 剑"` is four cells at a `width` of 3). Breaks are [`word_wrap`]'s: a break between wide
 /// characters inserts no space. Empty (or all-space) text gives no
 /// lines, not a lone marker.
 ///
@@ -644,6 +645,12 @@ mod tests {
         let widths = CellWidths::wide("收集十个鸡蛋".chars());
         let lines = wrap_hanging("收集十个鸡蛋", 6, "- ", "  ", &widths);
         assert_eq!(lines, ["- 收集", "  十个", "  鸡蛋"]);
+        // One cell of room past the marker is too little for a wide
+        // character: the line still takes it, and runs a cell past.
+        let sword = CellWidths::wide(['剑']);
+        let lines = wrap_hanging("剑", 3, "- ", "  ", &sword);
+        assert_eq!(lines, ["- 剑"]);
+        assert_eq!(text_width(&lines[0], &sword), 4);
         // A line with no room past its start still takes a character.
         assert_eq!(
             wrap_hanging("ab", 2, "- ", "  ", &CellWidths::NARROW),
