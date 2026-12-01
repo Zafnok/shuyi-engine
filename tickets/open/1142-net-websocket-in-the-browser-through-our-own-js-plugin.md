@@ -40,6 +40,13 @@ plugin. The plugin API is described at https://macroquad.rs/articles/wasm/.
   `ConnectError::Unsupported`. This ticket replaces that stub with the
   browser's WebSocket, behind the same API, so `shuyi::net::connect`
   works on the web and a game's code is the same on both.
+- **From 2617 (done):** the stub is `crates/app/src/net/web.rs`, an
+  empty `enum Client {}` behind `WsClient`. `WsClient` itself counts
+  `stats` and refuses sends after `close` or `Closed`, on every target,
+  so the web `Client` writes `connect`, `send` (refusing past
+  `WsOptions::outbound_cap` with `WsError::Full`), `poll` and `close`.
+  `WsOptions::with_test_root` means nothing in a browser, which trusts
+  its own roots. `shuyi::net::connect` and its adapter need no change.
 - **2790** (the trails online client) reads the server's address from
   the page's `?server=` parameter first. This ticket gives it the
   reader.
