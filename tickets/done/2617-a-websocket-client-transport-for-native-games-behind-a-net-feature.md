@@ -253,6 +253,14 @@ None.
     UTF-8 bytes.
   - `WsTransport` is private: `connect` returns a `Box<dyn Transport>`,
     so nothing names it.
+- **Size:** 1,497 counted lines against the 600 estimated, most of it
+  the client's doc comments and the 14 tests. It would have split
+  cleanly at the front door: `crates/shuyi/src/net.rs` and its test
+  could land after the client, as a PR of their own.
+- The sound replacement's give-up chain quotes `shuyi-app`'s feature
+  lists (`tools/sound-parity/footprint.ron`, `give_up::KEPT`, CI's
+  `sound-give-up` grep): each now names `net` too, and `give-up --apply`
+  in a throwaway worktree leaves nothing outside the record.
 - Nothing in the game must change: `gh search code --repo
   ibasho-corp/visions-of-shuyi` for `shuyi::net`, `shuyi_net` and
   `shuyi_app::net` finds nothing.
