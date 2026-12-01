@@ -424,4 +424,4 @@ Behaviour: shuyi-cli: `shuyi modules` answers `building` for the roguelike answe
 Book: none, the module is building and its guide and example are 2735's; the book names no module of the `kind` concern yet.
 Skills: none, the schema gained a status no skill names; the new `shuyi-procgen` skill is in the pack, waiting for 2735's worked example.
 Nick input: none.
-No break.
+No break: every change is an addition (`Grid::map`, a new crate, a variant of the `#[non_exhaustive]` `Status`). `gh search code --repo ibasho-corp/visions-of-shuyi` for `catalog::Status`, `GridExt` and `status: parked` found nothing in the game.
