@@ -62,9 +62,11 @@ nanomp3 0.2.0):
   and narrow until the block holds the frame asked for. Passing both CRCs
   doesn't prove a frame starts there: a `VERBATIM` subframe's samples can
   hold the bytes of another whole frame, CRCs and all. A candidate counts
-  only if its header agrees with `STREAMINFO` (rate, channels, bits) and
-  the block that decodes right after it starts at the candidate's first
-  sample plus its length, or the candidate ends the file. `FlacReader` keeps
+  only if it has the file's channels, as `FlacSource::new` asks of every
+  block, and the block that decodes right after it starts at the
+  candidate's first sample plus its length, or the candidate ends the
+  file. Not its rate or its bits: a frame may say its own, `new` decodes
+  it whatever they are, and claxon's `Block` gives neither. `FlacReader` keeps
   no `SEEKTABLE`, so this doesn't read one.
 
 **Either order with 3239:** if 3239 is done, `track_source` already takes a
