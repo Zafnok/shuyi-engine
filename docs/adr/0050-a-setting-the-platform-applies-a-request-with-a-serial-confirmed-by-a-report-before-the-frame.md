@@ -1,6 +1,6 @@
 # ADR-0050: A setting the platform applies: a request with a serial, confirmed by a report before the frame
 
-- **Status:** Accepted
+- **Status:** Accepted; extends ADR-0024 and ADR-0039 §3
 - **Date:** 2026-10-27
 - **Related tickets:** 2321 (this, the frame cap), 2518 (session
   records), 3010 (the Playdate), 3043 (fewer frames in the background),

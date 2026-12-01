@@ -1,6 +1,6 @@
 # ADR-0034: Action RPGs: a hero in real time, loot rolled from affix tables, skills with cooldowns, and packs of monsters
 
-- **Status:** Accepted
+- **Status:** Accepted; extends ADR-0033; its tickets are parked until after the game launches
 - **Date:** 2026-10-22
 - **Related tickets:** 2756–2764, all parked until after Visions of
   Shuyi launches; 1119 (tick simulation), 1121 (pointer input), 1122

@@ -1,6 +1,6 @@
 # ADR-0120: A new game's rebuild is budgeted as a ratio of a reference build on the same runner
 
-- **Status:** Accepted
+- **Status:** Accepted; supersedes ADR-0049 §2
 - **Date:** 2026-11-15
 - **Supersedes:** ADR-0049 §2 (the gate in seconds); its §1 and §3–5 stand
 - **Related tickets:** 2070; 2009 (the gate), 2064 (calibration runs)

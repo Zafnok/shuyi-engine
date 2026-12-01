@@ -6,10 +6,10 @@ milestone: MVP
 tier: 1
 model: opus-5.5 / gpt-6.1-sol
 effort: medium
-status: todo
+status: done
 blocked_by: []
 nick_input: setup
-completed:
+completed: 2026-11-30
 ---
 
 # 3565 — A bot on main writes the ADR index
@@ -157,21 +157,29 @@ ADR weighs it (more setup: an app, its private key, a token step).
 
 ## Acceptance criteria
 
-- [ ] Two branches that each add an ADR, and one that extends an old
+- [x] Two branches that each add an ADR, and one that extends an old
       ADR, merge with each other and with `main` without a conflict in
       `docs/adr/README.md` (none of them edits it).
-- [ ] After they merge, the bot's commit lists all three, and
-      `cargo xtask adr-index --check` passes on `main`.
-- [ ] A PR that edits a row fails `check-docs` with a message naming
+- [x] After they merge, the bot's commit lists all three, and
+      `cargo xtask adr-index --check` passes on `main` (the integration
+      test, and a local dry run of the bot's push loop).
+- [x] A PR that edits a row fails `check-docs` with a message naming
       the bot.
-- [ ] Two ADRs with one number still fail `check_adr_numbers`.
-- [ ] zizmor passes on the new workflow.
-- [ ] Nick's setup was done before the merge, and the first bot run
-      after it pushed (or found nothing to change) and ended green.
-- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
-- [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
-- [ ] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).
-- [ ] All gates in the `run-gates` skill pass.
+- [x] Two ADRs with one number still fail `check_adr_numbers`.
+- [x] zizmor passes on the new workflow.
+- [x] Nick's setup was done before the merge (checked with `gh api`
+      on 2026-12-01: the one deploy key, `adr-index bot`, with write
+      access; the `adr-index` environment, `main` only, holding
+      `ADR_INDEX_DEPLOY_KEY`; Deploy keys on `protect main`'s bypass
+      list, Always, beside the Admin role).
+- [ ] ~~The first bot run after the merge pushed (or found nothing to
+      change) and ended green.~~ (not done: dropped, it runs only once
+      this PR is on `main`, after the ticket is archived; that run is
+      the check, and a red run is GitHub's notice to Nick)
+- [x] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [x] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
+- [x] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -185,5 +193,70 @@ ADR weighs it (more setup: an app, its private key, a token step).
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done,
-deviations, follow-up tickets created, notes for Nick.)*
+- `cargo xtask adr-index` (`crates/xtask/src/adr_index.rs`, its tests
+  in `adr_index/tests.rs`): `--write`, `--check`, `--untouched <base>`.
+  `check-docs` runs the guard, picking its base as the ticket says
+  (`adr_index::guard_base`).
+- `.github/workflows/adr-index.yml`: the bot. zizmor 1.31.1 finds
+  nothing in it.
+- The migration: 120 ADR files' `Status:` lines took the clauses only
+  their rows had (the row's "extends ADR-X", "extended by ADR-Y",
+  "its tickets are parked" and so on, appended to the line), each
+  checked against the other ADR's file; three rows that half-matched
+  (0004, 0008, 0024) were merged by hand. Then `--write`; the table
+  only rewords.
+- ADR-0182 (the bot, the deploy-key bypass and why, the guard, the
+  rollback); ADR-0001's `Status:` line names it. `write-adr` steps 4–5
+  and the docs map's ADR row say the table is generated on `main`.
+
+Deviations:
+
+- ADR-0020's row said "amended by ADR-0129"; ADR-0129 doesn't name it,
+  and ADR-0127 amends it, as ADR-0020's own `Status:` line said. The
+  row was wrong, and the generated row now says ADR-0127.
+- ADR-0111's row said "carries game ADR-0040 and ADR-0117"; both are
+  the game's, so its `Status:` line says "game ADR-0117".
+- The workflow checks `main` out over HTTPS without credentials and uses
+  the deploy key only for the push (and the fetch after a refused one),
+  written to the runner then, not at the checkout as the ticket's scope
+  said: the key is on disk for the shortest time.
+- The dry run (implementation step 3) ran the workflow's push script
+  locally against a bare repository whose `main` moved under it: the
+  first push was refused (`fetch first`), the loop fetched, wrote both
+  new rows and pushed as `shuyi-bot`. A run on GitHub needs the file on
+  `main` first.
+- CI's `sound-give-up` job checks out at depth 2, so `check-docs` finds
+  the merge ref's first parent there.
+- The ruleset's bypass list holds the Admin role, mode Always, not Nick
+  in pull-request mode as the ticket said (read with `gh api`, 2026-11-30);
+  the setup adds Deploy keys beside it.
+- `tools/sound-parity/footprint.ron`'s cut of `main.rs`'s doc list now
+  ends at `mod adr_index;`, the first module since this ticket, so CI's
+  `sound-give-up` keeps it.
+- From the review: `--untouched` also parses every ADR file (a bad new
+  ADR fails on its PR, not in the bot's run) and fails on a base it
+  can't read; the workflow writes the key only around each push and runs
+  `cargo` without it; ADR-0032's Status line says it amends ADR-0024 §1,
+  as its body does.
+- `check-docs` runs in CI's shallow `test` and `mutants` jobs too (its
+  test `check_docs_passes_on_the_repository`), where the PR's base isn't
+  fetched: there the guard warns and passes, and the `tickets` job, at
+  full depth, enforces it.
+- The last criterion was split: the setup is checked before the merge;
+  the first run can only be after it.
+- Open tickets that say "its row in `docs/adr/README.md`" (2028, 2110,
+  2121 and about thirty more) were left as written. No ticket: the guard
+  fails such a PR with a message naming the bot, and `write-adr` says
+  not to.
+
+Size: 1,261 counted lines, the generator and the migration it regenerates
+can't land apart (the table's 181 rows and 121 Status lines are most of
+it, and the guard holds only once both are in).
+
+Follow-ups: none
+
+Book: none, nothing public changed: the ADR index is the repository's own.
+Skills: none, no schema, template, format or problem code changed.
+Guides: none, no direction, module or move.
+
+Nick input: the setup of the ticket's *Nick input*, before this PR merges.

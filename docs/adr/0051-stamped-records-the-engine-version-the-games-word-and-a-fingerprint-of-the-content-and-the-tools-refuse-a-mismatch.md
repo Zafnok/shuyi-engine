@@ -1,6 +1,6 @@
 # ADR-0051: Stamped records: the engine's version, the game's word and a fingerprint of the content, and the tools refuse a mismatch
 
-- **Status:** Accepted
+- **Status:** Accepted; extends ADR-0006 §2, ADR-0007 §5 and ADR-0023 §1
 - **Date:** 2026-10-27
 - **Related tickets:** 2111 (this); 2116 (determinism fixtures, which
   pin the fingerprint); 2518 (session records) and 2520 (crash

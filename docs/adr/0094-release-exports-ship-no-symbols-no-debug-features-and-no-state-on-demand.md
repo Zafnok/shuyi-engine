@@ -1,6 +1,6 @@
 # ADR-0094: Release exports ship no symbols, no debug features and no state on demand
 
-- **Status:** Accepted
+- **Status:** Accepted; extends ADR-0058 and ADR-0079
 - **Date:** 2026-11-09
 - **Related tickets:** 3099, 2917, 3085, 3303
 

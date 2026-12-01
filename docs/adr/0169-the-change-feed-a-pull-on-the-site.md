@@ -1,6 +1,6 @@
 # ADR-0169: The change feed: a pull on the site, an entry per build of first-parent commits, the live site its store
 
-- **Status:** Accepted; extended by ADR-0171 (a game reads the feed itself: `changes`)
+- **Status:** Accepted; extended by ADR-0171 (a game reads the feed itself: `changes`); extends ADR-0038 §6 and ADR-0108
 - **Date:** 2026-11-28
 - **Related tickets:** 3455; 3456 (a game reads the feed), 2523 (the
   `shuyi-upgrade` skill reads it through 3456)

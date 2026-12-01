@@ -21,8 +21,8 @@ use std::process::Command;
 /// The folders whose file names hold ticket ids.
 const TICKET_DIRS: &[&str] = &["tickets/open", "tickets/done"];
 /// The folder of the ADRs, and its index.
-const ADR_DIR: &str = "docs/adr";
-const ADR_INDEX: &str = "docs/adr/README.md";
+pub const ADR_DIR: &str = "docs/adr";
+pub const ADR_INDEX: &str = "docs/adr/README.md";
 
 /// What `next-id` is asked for.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -101,7 +101,7 @@ fn file_in<'a>(path: &'a str, dirs: &[&str]) -> Option<&'a str> {
 }
 
 /// The number of a file named `NNNN-<slug>.md`.
-fn leading_number(name: &str) -> Option<u32> {
+pub fn leading_number(name: &str) -> Option<u32> {
     let digits = name.get(..4)?;
     let rest = name.get(4..)?;
     let markdown = Path::new(rest)

@@ -1,6 +1,6 @@
 # ADR-0164: The short path reloads its own files, and starts over at its first screen on a new own part
 
-- **Status:** Accepted
+- **Status:** Accepted; amends ADR-0071 §4 and ADR-0040 §3
 - **Date:** 2026-11-27
 - **Related tickets:** 2269 (this), 2220 (hot reload), 2905 (keeping a
   screen's place across a reload), 3414 (the MCP session's disk layer)
