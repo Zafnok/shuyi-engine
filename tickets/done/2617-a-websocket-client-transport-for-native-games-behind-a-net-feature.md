@@ -288,7 +288,7 @@ None.
   ibasho-corp/visions-of-shuyi` for `shuyi::net`, `shuyi_net` and
   `shuyi_app::net` finds nothing.
 
-Size: 1,790 counted lines, the review's fixes to the client (the inbound cap, the lookup's deadline, the server's close, `SendError::Full` and `WsError::TooLarge`) came past the split point, finished and tested with the client they fix, which can't land without them.
+Size: 1,796 counted lines, the review's fixes to the client (the inbound cap, the lookup's deadline, the server's close, `SendError::Full` and `WsError::TooLarge`) came past the split point, finished and tested with the client they fix, which can't land without them.
 
 No break: every `shuyi::net` path stays, and the rest is new.
 

@@ -102,6 +102,9 @@ fn a_disconnect_closes_the_link() {
         transport.send(PeerId(1), Channel::Reliable, b"who"),
         Err(SendError::UnknownPeer(PeerId(1)))
     );
+    // A peer that isn't the server: nothing closes.
+    transport.disconnect(PeerId(1));
+    assert_eq!(transport.send(SERVER, Channel::Reliable, b"still"), Ok(()));
     transport.disconnect(SERVER);
     assert_eq!(
         transport.send(SERVER, Channel::Reliable, b"after"),

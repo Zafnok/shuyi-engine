@@ -100,6 +100,9 @@ shuyi-net = { workspace = true, optional = true }
 shuyi-app = { workspace = true, optional = true }
 
 [dev-dependencies]
+# `net`, so the tests (and the mutants of CI, which build each package with
+# its default features) always build `net::connect` and its adapter.
+shuyi = { path = ".", features = ["net"] }
 # The toy game, to install every module on.
 shuyi-ui = { path = "../ui", features = ["toy"] }
 # The Harness the crate root's example drives its game with (ticket 2842).
