@@ -62,7 +62,9 @@ None.
   the run's repository and journal, never its chat (ADR-0187 §7): items
   landed and passing; standing decisions broken (each trap's check);
   pairs run together that conflicted; questions asked outside the level;
-  renumbers; chats opened; items redone because of another item;
+  renumbers; chats opened; items redone because of another item (the
+  journal's `rework` events whose `caused_by` is another item or a
+  decision, 3703);
   wall-clock time at three workers against one, from the run record.
 - Tested with a fake run: a fixture repository and journal.
 

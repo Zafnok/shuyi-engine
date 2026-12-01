@@ -66,6 +66,12 @@ None. Nick chose the four levels and the floor on 2026-11-28
   with `provisional: true`; each item built on it carries `assumes:`,
   written on its own branch (ADR-0187 §1); an answer that differs files
   rework items for exactly those, and the planner schedules them.
+- `answer` and `level` change state, so each takes `--ack R<n>`, a
+  fresh charter read (3705, ADR-0187 §4).
+- An open `AskBlocking` question holds the items it names: the planner
+  gets them as `Params::open_blocking` (3701, ADR-0187 §2).
+- An answer that differs writes a `rework` journal event for each item
+  it reopens, with `caused_by` naming the decision (3703's schema).
 - Batches of at most three, in `ask-nick`'s shape, worded per level
   (player words at designer; nothing but the floor at one-shot).
 - `shuyi work level <level> [--area <area>]`: the user changes the level

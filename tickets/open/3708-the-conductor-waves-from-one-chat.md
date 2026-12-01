@@ -67,7 +67,8 @@ agent count is a hard cap; the conductor takes it as `Params::cap`
   actual footprint. At most 4,096 bytes.
 - An example Claude Code workflow script under the skill, and hooks for
   `PreCompact` (`shuyi work journal --handoff`) and `SessionStart` on
-  compaction (`shuyi work status --brief`) in this repository's
+  compaction (`shuyi work journal --compacted`, then `shuyi work status
+  --brief`) in this repository's
   `.claude/settings.json`; Codex gets the same `SessionStart` hook on
   `compact` (ADR-0187 §6's matrix), checked against its docs on the day.
   These hooks only re-inject state and add no rule of their own: claims,

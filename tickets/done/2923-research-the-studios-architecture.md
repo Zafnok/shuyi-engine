@@ -171,8 +171,8 @@ answer and the pack) into a new research ticket.
 - The report is `docs/research/2923-studio-architecture.md`. Each of its
   numbers is marked recounted or the study's. The worked examples are in
   `docs/research/2923/`:
-  - `status.json`, 3,187 bytes, under the 6,144 limit;
-  - `pack-3566.md`, a context pack for 3566, 4,145 bytes.
+  - `status.json`, 3,186 bytes, under the 6,144 limit;
+  - `pack-3566.md`, a context pack for 3566, 4,166 bytes.
 - `docs/README.md` has a row for the ADR and the report.
 - **The recount changed the study's numbers.**
   - Concurrent pairs: 768, against the study's 762.
@@ -208,6 +208,19 @@ answer and the pack) into a new research ticket.
   3568 does, rounding down after each step. A first draft rounded half
   up, which would have broken 3701's promise that 3568's cases pass
   unchanged.
+- **CodeRabbit's review of #774** found seven real gaps, all fixed in
+  this PR:
+  - `hold_lift`'s default of 3000 didn't fit `Permille`'s 0..=1000, so
+    it is now a `Lift(u32)`.
+  - An open `AskBlocking` question of any class now holds its items:
+    `Params::open_blocking` and the `question` code.
+  - The charter ack is now a read id that expires at each `compacted`
+    event and after 25 calls, rather than a digest a summary could
+    keep or copy.
+  - 3712 takes `--ack` on `answer` and `level`.
+  - 3704 holds `land.lock` until the item is on `main`.
+  - 3703's journal gets a `rework` event with `caused_by`, which 3716's
+    grader reads.
 - **Deviation: the push floor.** The engine's profile counts a ticket
   branch's push as approved. The floor on pushes is a game's (ADR-0187
   §6).
@@ -221,7 +234,7 @@ Book: none, no public item, contract field, format or template changes; the stud
 Skills: none, no schema, template, format or problem code changes.
 Guides: none, no direction, module or move.
 
-- Size: 947 counted lines, past the ticket's 900-line split point. The
+- Size: 960 counted lines, past the ticket's 900-line split point. The
   worked example (160 lines) was finished before the count, so it stays
   in this PR: the `work-ticket` skill keeps finished work rather than
   splitting it out.

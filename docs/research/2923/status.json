@@ -6,7 +6,7 @@
   "charter": {
     "digest": "sha256:4be1d07c93a2",
     "rules": ["AGENTS.md#hard-rules", "decision:2026-11-28-the-north-star", "decision:2026-11-28-a-green-main-only-at-a-release"],
-    "ack": "pass this digest as --ack to claim, land, answer, decide, done, stack and level"
+    "ack": "none here: run shuyi work charter and pass its read id as --ack (ADR-0187 §4)"
   },
   "cap": { "workers": 4, "running": 3, "from": "Nick's agent count" },
   "running": [

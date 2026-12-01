@@ -180,15 +180,16 @@ weights it learns replace the priors.
 - An engine ticket starts with about 50k tokens of reading before any
   code (3513). A context pack replaces that reading with what the item
   needs (3706). [`2923/pack-3566.md`](2923/pack-3566.md) is one pack,
-  written by hand. The whole file is 4,145 bytes, against a budget of
+  written by hand. The whole file is 4,166 bytes, against a budget of
   24,576 bytes.
 - Users of all three harnesses report that a compaction dropped a
   constraint. These are forum reports, not measurements. No product the
-  study found checks that a constraint survived. The charter digest
-  turns a dropped constraint into a refusal (ADR-0187 §4).
+  study found checks that a constraint survived. A charter read id
+  that expires at each compaction, and after 25 calls, turns a
+  possibly dropped constraint into a refusal (ADR-0187 §4).
 - `status` has to rebuild the chat in one small call.
   [`2923/status.json`](2923/status.json) is one, written by hand, at
-  3,187 bytes against the budget of 6,144.
+  3,186 bytes against the budget of 6,144.
 
 ## 5. Control levels
 
@@ -271,7 +272,7 @@ The study's synthesis, as the roadmap and the tickets record it:
    with a golden table.
 
 The study chose 3 and grafted three pieces onto it: a pure planner
-(3701), a charter digest that refuses after a compaction (3705), and
+(3701), a charter read that is refused after a compaction (3705), and
 golden replays as the semantic conflict check (3704). Design 2 stayed as
 the tier 3 north star (3718). ADR-0187 records the reasons.
 

@@ -63,16 +63,18 @@ None.
   Ordinary(Permille), words }`, `Edge { from, to, kind: Hard |
   InferredExclusive | Soft | Discovered, why }`, `Running { item,
   claimed, stacked_on }`, `Params { cap, hold_at, hold_lift,
-  speculate_from, weights, open_floor }`, `Plan { run, speculative,
-  held: Vec<Held { item, why }>, edges }`, `Permille(u16)` (0..=1000).
+  speculate_from, weights, open_blocking }`, `Plan { run, speculative,
+  held: Vec<Held { item, why }>, edges }`, `Permille(u16)` (a probability, 0..=1000), `Lift(u32)` (permille of the
+  base rate, unbounded above, so `hold_lift` can be 3000).
 - `plan(graph: &Graph, running: &[Running], params: &Params) -> Plan`:
-  ready = hard edges met and no open floor question names it; sort by
+  ready = hard edges met and no open `AskBlocking` question (the floor's
+  or another class's, ADR-0187 §5) holds it; sort by
   (rank, critical-path length descending, id); take while under the
   cap, no exclusive clash and pair score under `hold_at`; between
   `speculate_from` and `hold_at` with slots left, speculative. A doubted
   blocker stays a hard edge, marked. Every held item has one `why` line
   in ADR-0187 §2's form (at most 160 bytes; its JSON carries the code:
-  `blocked`, `exclusive`, `lift`, `score`, `cap`, `floor`, `discovered`
+  `blocked`, `exclusive`, `lift`, `score`, `cap`, `question`, `discovered`
   or `cycle`).
 - `pair(a, b, graph, weights) -> Verdict`, 3568's score moved here, in
   ADR-0187 §2's fixed point, 3568's own: `1000 − Π(1000 − p)` folded
@@ -110,7 +112,7 @@ score and the whys.
 - [ ] `cargo xtask check-layers` passes with the new crate as pure.
 - [ ] The golden table holds at least 12 cases: an exclusive clash, a
       shared high-lift word, a soft hold, a speculative pick, the cap, a
-      cycle, a floor question, rank order, and critical-path order among
+      cycle, a blocking question, rank order, and critical-path order among
       them.
 - [ ] 3568's and 3569's unit cases pass against `pair` and `plan`
       unchanged.

@@ -54,8 +54,8 @@ The studio is a **spine** and three **grafts**. The spine: all state is
 data in the game's repository and its git common directory; deterministic
 tools (`shuyi work …`, the engine's checks and replays) read and write
 it; each harness is joined by a thin adapter that calls those tools.
-The grafts: a pure planner (§2), a charter digest that turns a lost
-constraint into a refusal (§4), and golden replays as the semantic
+The grafts: a pure planner (§2), a charter read id that turns a
+possibly lost constraint into a refusal (§4), and golden replays as the semantic
 conflict check (§3). A model conducts; it never holds state that a
 program could hold.
 
@@ -152,12 +152,14 @@ pub struct Edge { pub from: ItemId, pub to: ItemId, pub kind: EdgeKind, pub why:
 pub enum EdgeKind { Hard, InferredExclusive, Soft, Discovered }
 pub struct Running { pub item: ItemId, pub claimed: Vec<ResourceId>, pub stacked_on: Option<ItemId> }
 pub struct Params {
-    pub cap: u8, pub hold_at: Permille, pub hold_lift: Permille,
-    pub speculate_from: Permille, pub weights: Weights, pub open_floor: Vec<ItemId>,
+    pub cap: u8, pub hold_at: Permille, pub hold_lift: Lift,
+    pub speculate_from: Permille, pub weights: Weights,
+    pub open_blocking: Vec<(QuestionId, ItemId)>, // open AskBlocking questions (§5) and the items they hold
 }
 pub struct Plan { pub run: Vec<ItemId>, pub speculative: Vec<ItemId>, pub held: Vec<Held>, pub edges: Vec<Edge> }
 pub struct Held { pub item: ItemId, pub why: Why }
-pub struct Permille(u16);                 // 0..=1000
+pub struct Permille(u16);                 // a probability, 0..=1000
+pub struct Lift(u32);                     // permille of the base rate, unbounded above (4800 = 4.8×)
 ```
 
 **The one entry point** is `plan(graph: &Graph, running: &[Running],
@@ -168,7 +170,8 @@ score, moved here unchanged by 3701), `check(graph) -> Vec<Problem>`
 `route` (§5) and `land_steps` (3704), all pure.
 
 **Ready and order.** An item is ready when every hard edge is met and no
-open floor question names it. Ready items sort by `(rank ascending,
+open `AskBlocking` question (§5), the floor's or another class's, holds
+it. Ready items sort by `(rank ascending,
 critical-path length descending, id ascending)`; `plan` takes them in
 that order while a slot is left, no exclusive resource clashes with a
 running or taken item, and the pair score with each is under `hold_at`.
@@ -199,7 +202,7 @@ the learned rate in `weights.ron` when its support is at least 10 pairs,
 else the resource's prior, else a default by file kind (3568's table).
 An `Exclusive` resource or a word over `hold_lift` is not scored: it
 holds the pair apart outright. The defaults (`hold_at` 500,
-`hold_lift` 3000 permille of the base rate, `speculate_from` 300) live
+`hold_lift` `Lift(3000)`, three times the base rate, `speculate_from` 300) live
 in `tools/resources.ron` for the engine and in `shuyi.ron`'s
 `direction:` for a game.
 
@@ -214,7 +217,7 @@ clock and no path longer than it names:
   apart from <id>: both say "<word>" (<x.y>×)   code: lift
   apart from <id>: <score>‰ (<top reasons>)     code: score
   cap: <n> of <n> running                       code: cap
-  waits for <Q-id> (floor)                      code: floor
+  waits for <Q-id> (blocking question)          code: question
   blocked on <id> (found by <worker>)           code: discovered
   in a cycle: <id> → <id> → <id>                code: cycle
 ```
@@ -279,14 +282,21 @@ it.
   resources (§6). [`docs/research/2923/status.json`](../research/2923/status.json)
   is the target's shape, written by hand.
 - **The charter and the refusal** (3705). `shuyi work charter` prints
-  the standing rules verbatim and their digest (SHA-256 of the
-  canonical text). Each call that changes state (`claim`, `land`,
-  `answer`, `decide`, `done`, `stack`, `level`) takes `--ack <digest>`;
-  a missing or stale digest is refused with a problem code whose
-  `explain` says to read the charter. A compaction drops the digest
-  from the chat, so the first state change after it is refused once.
-  This proves the rules were reread, not that they are kept; the gates
-  still catch a broken code rule.
+  the standing rules verbatim, their digest (SHA-256 of the canonical
+  text), and a **read id** (`R<n>`, a journal event). Each call that
+  changes state (`claim`, `land`, `answer`, `decide`, `done`, `stack`,
+  `level`) takes `--ack R<n>`. Only `charter` issues a read id: `status`
+  shows the digest but never an ack, so one can't be copied without
+  printing the rules. A read id is refused, with a problem code whose
+  `explain` says to read the charter, when it is missing, when the
+  charter changed since, when a `compacted` journal event came after
+  it, or after 25 state-changing calls. The `compacted` event comes
+  from the harness's compaction hook (§6). A client with no hook gets
+  no event, so the 25-call limit is what makes it reread: a dropped rule
+  lives at most 25 calls. A summary that keeps the read id doesn't help
+  either: the next compaction's event, or the limit, refuses it. This
+  shows the charter was reprinted into the chat, not that it was
+  followed. The gates still catch a broken code rule.
 - **The context pack** (3706). A worker starts from `shuyi work context
   <item> --budget <bytes>` (24,576 by default), in a fixed section
   order: the item and its acceptance, the standing rules, the decisions
@@ -394,7 +404,8 @@ has none. So:
 
 A vendor's hook adds the same refusal earlier and with a better message
 (a `PreToolUse` deny before the edit, not a refused commit after it),
-and re-injects `status` after a compaction. It never adds a rule of its
+and after a compaction records the `compacted` journal event (`shuyi
+work journal --compacted`) and re-injects `status`. It never adds a rule of its
 own. The capability matrix is data in the conductor's skill
 (`harnesses.ron`, 3708), and a missing capability degrades to the
 CLI's check, never to no check.

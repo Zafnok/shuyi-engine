@@ -1,6 +1,6 @@
 ---
 id: "3705"
-title: "shuyi work status rebuilds a chat's working memory in one budgeted answer, and a state-changing call without the current charter digest is refused"
+title: "shuyi work status rebuilds a chat's working memory in one budgeted answer, and a state-changing call without a fresh charter read is refused"
 type: feature
 milestone: "Engine: studio"
 tier: 2
@@ -41,12 +41,14 @@ The north star's invariant: the chat holds nothing that exists nowhere
 else. `status` is the one call that rebuilds it. A recurring complaint
 across the products studied is compaction silently dropping a
 constraint (user reports, not measurements); no product found checks
-that a constraint survived. The refusal below proves the standing rules
-were reread after a compaction, not that they are followed; the gates
-still catch a broken code rule. The charter (the standing rules) carries a
-digest; a call that changes state must quote it, and after a compaction
-the quote is missing or stale, so the call is refused until the agent
-rereads the charter. 3516 gives the engine's decisions ids and a
+that a constraint survived. The refusal below shows the standing rules
+were printed into the chat again, not that they are followed; the
+gates still catch a broken code rule. Each `shuyi work charter` read
+gets a read id, and a call that changes state must quote one. A read id
+expires at the next `compacted` journal event (written by the harness's
+compaction hook) and after 25 state-changing calls, so a summary that
+kept an old id is still refused, and a client with no hook rereads at
+least every 25 calls (ADR-0187 §4). 3516 gives the engine's decisions ids and a
 standing-rules page; this ticket reads it.
 
 ## Nick input
@@ -65,12 +67,18 @@ None.
   `decision:D-0042`) with a digest; `limits` says what was cut.
 - The MCP resource `shuyi://status`, and the same answer as a tool,
   since a bare MCP client need not read resources (ADR-0187 §4, §6).
-- `shuyi work charter`: the standing rules verbatim and their digest.
-- `--ack DIGEST` on every call that changes state (ADR-0187 §4:
-  `claim`, `land`, `answer`, `decide`, `done`, `stack`, `level`; one
-  not built yet takes it in the ticket that adds it): missing or stale
-  is refused with a new problem code and its `explain` text ("read
-  `shuyi work charter`").
+- `shuyi work charter`: the standing rules verbatim, their digest and a
+  read id (`R<n>`, a journal event). `status` shows the digest, never a
+  read id.
+- `shuyi work journal --compacted`: the event a harness hook writes
+  after a compaction.
+- `--ack R<n>` on every call that changes state (ADR-0187 §4: `claim`,
+  `land`, `answer`, `decide`, `done`, `stack`, `level`; one not built
+  yet takes it in the ticket that adds it: `answer` and `level` in
+  3712, `done` in 3714, `stack` in 3720). Refused with a new problem
+  code and its `explain` text ("read `shuyi work charter`") when the
+  id is missing, the charter changed since, a `compacted` event came
+  after it, or 25 state-changing calls used it.
 
 **Out (do not do):**
 - Context packs: 3706. Refs on every contract answer: 3707.
@@ -98,8 +106,9 @@ new ticket.
 - [ ] `status` on a store with 40 items fits 6,144 bytes and says what
       it cut.
 - [ ] Two calls on unchanged state are byte-identical.
-- [ ] `claim` without `--ack`, or with an old digest, is refused with
-      the code; with the current digest it runs.
+- [ ] `claim` without `--ack`, or with a read id older than the last
+      `compacted` event or the last charter change, or after 25 calls,
+      is refused with the code; with a fresh read id it runs.
 - [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
 - [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
 - [ ] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).

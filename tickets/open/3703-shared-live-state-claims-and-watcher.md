@@ -56,7 +56,11 @@ None.
 **In:**
 - In `crates/cli`, `shuyi work journal|claim|release|watch`, storing
   under `<git common dir>/shuyi/`: `journal.jsonl` (append-only, one
-  event a line with an id, under a file lock), `claims.ron`.
+  event a line with an id, under a file lock), `claims.ron`. The event
+  schema has a `rework` event whose required `caused_by` names the item
+  or decision that made the redo necessary (written by 3712 and the
+  conductor), so a grader can tell a redo another item caused from an
+  item's own defect (3716).
 - A pre-commit hook in `scripts/git-hooks/` (the engine only; a game's
   copy is 3719's): maps the staged paths to resources with 3567's
   table and claims them; refuses a commit that writes another live run's
