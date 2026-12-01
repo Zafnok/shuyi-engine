@@ -59,7 +59,12 @@ nanomp3 0.2.0):
   product) times the file's nominal block size, `STREAMINFO`'s largest.
   So a seek can bisect the bytes: start at a byte, find the next sync,
   decode the block there, work out its first sample by its sync's kind,
-  and narrow until the block holds the frame asked for. `FlacReader` keeps
+  and narrow until the block holds the frame asked for. Passing both CRCs
+  doesn't prove a frame starts there: a `VERBATIM` subframe's samples can
+  hold the bytes of another whole frame, CRCs and all. A candidate counts
+  only if its header agrees with `STREAMINFO` (rate, channels, bits) and
+  the block that decodes right after it starts at the candidate's first
+  sample plus its length, or the candidate ends the file. `FlacReader` keeps
   no `SEEKTABLE`, so this doesn't read one.
 
 **Either order with 3239:** if 3239 is done, `track_source` already takes a
@@ -79,7 +84,9 @@ None.
   It opens as `new` does, then puts the next read exactly at `frame`: it
   bisects the file's bytes for the block holding `frame`, and drops the
   frames before it in that block. Past the sound's end, the next read gives
-  nothing. A false sync in the audio fails a CRC and is passed over. It
+  nothing. A false sync in the audio fails a CRC and is passed over, and a
+  whole frame inside another's samples fails the check of the block after
+  it (*Context*). It
   runs through `guard::guarded`.
 - `Mp3Source::new_at(bytes, limits, frame)` in `crates/sound/src/mp3.rs`,
   over `Reader::seek`. Measure it first on a 10-minute untagged file, as
@@ -153,7 +160,8 @@ None.
   frame, on a block's edge, at the last frame and past the end; FLAC files
   of fixed-size blocks with a short last block and of variable-size blocks,
   a seek into that last block of each; a file with a false sync in its
-  audio (FLAC); an MP3 whose frames use the bit reservoir, sought by the
+  audio, and one whose `VERBATIM` subframe holds a whole valid frame, CRCs
+  and all (FLAC); an MP3 whose frames use the bit reservoir, sought by the
   byte route if it is taken; the limits; an error after a failed seek.
 - Property: for a random frame, `new_at` then a read in random chunks equals
   `new`'s samples from that frame; random bytes after each magic never
