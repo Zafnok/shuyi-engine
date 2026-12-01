@@ -95,7 +95,8 @@ shares and `cargo clean` does not touch:
   wall-clock and summed worker time);
 - `out/<sha256>`: the content store behind answers' refs (3707);
 - `playtest/`: the playtest history, moved from `target/` (3703);
-- `land.lock`: one lander at a time (3704).
+- `land.lock`: one lander at a time for a game, which lands on its local
+  `main` (3704); the engine's lock is a shared ref (below).
 
 A file here is rebuilt or lost without harm to the repository: the
 journal is the record of a run, not the source of an item or a decision.
@@ -104,12 +105,23 @@ journal is the record of a run, not the source of an item or a decision.
 reserved by pushing `refs/shuyi/ids/<kind>/<n>` with an empty lease
 (`git push --porcelain --force-with-lease=<ref>: origin <sha>:<ref>`), a
 claim on an item by pushing `refs/shuyi/claims/<item>` the same way
-(3564, 3572), and a claim on an `Exclusive` resource by pushing
-`refs/shuyi/claims/res/<resource>` on its first write (3703). `<sha>`
-is a commit made for that one reservation (`git commit-tree` of `HEAD`'s
-tree, its message naming the ref, the branch and a random nonce), never
-`HEAD` itself, and a push the porcelain reports as up to date counts as
-lost: two sessions at one `HEAD` would otherwise both see success. A
+(3564, 3572), a claim on an `Exclusive` resource by pushing
+`refs/shuyi/claims/res/<h>` on its first write (3703), and the engine's
+landing lock by pushing `refs/shuyi/land`, held until the landed PR
+merges or closes (3704). `<h>` is the first 16 hex digits of the
+resource id's SHA-256, since a ref can't hold a `:`; the id itself is
+in the commit's message. `<sha>` is a commit made for that one
+reservation: the **empty tree** with no parent (`git commit-tree`), its
+message naming the ref, the resource or item, the branch and a random
+nonce. It never carries `HEAD`'s tree, so a claim publishes no file.
+A push the porcelain reports as up to date counts as lost. A release
+deletes the ref with a lease on its own commit
+(`--force-with-lease=<ref>:<sha>`), so it never deletes another
+holder's claim. The local `claims.ron` entry is written only after the
+ref is won. A claim whose push failed is marked local-only and is
+pushed again at the next claim. One helper does all of this:
+`shuyi_cli::refs` (3564), which `xtask` already reaches through its
+dependency on `shuyi-cli`. A
 game with no remote does the same locally: `git update-ref <ref> <sha>
 ""` fails when the ref exists, so the CAS holds across its worktrees.
 Offline, a resource claim is local only, with a warning.

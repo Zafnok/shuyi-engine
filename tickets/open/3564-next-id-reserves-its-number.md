@@ -61,9 +61,9 @@ None.
 **In:**
 - `--reserve` on both kinds: after choosing the number, push
   `refs/shuyi/ids/<kind>/<n>` (`ticket/3552`, `adr/0170`) with the empty
-  lease, at a commit made for this reservation (`git commit-tree` of
-  `HEAD`'s tree, its message naming the ref, the branch and a random
-  nonce), never `HEAD` itself: two sessions at one `HEAD` would both see
+  lease, at a commit made for this reservation (`git commit-tree` of the
+  empty tree, no parent, its message naming the ref, the branch and a
+  random nonce), never `HEAD` itself: two sessions at one `HEAD` would both see
   the push as up to date. `--porcelain` output that reports the ref up
   to date counts as lost (ADR-0187 §1). A lost race takes the next
   number and tries again, at most five times.
@@ -76,9 +76,13 @@ None.
 - A push refused for any reason but a lost race (no rights, offline)
   prints the number with the warning `not reserved: <reason>` and exits 0,
   as `next-id` does today when `gh` fails.
-- A small `crates/xtask/src/refs.rs`: `reserved(root, prefix)`,
-  `create(root, ref, sha) -> Result<Created, Lost>` and `delete(root, ref)`,
-  which 3572 reuses.
+- A small `crates/cli/src/refs.rs` (`shuyi_cli::refs`, as
+  `shuyi_cli::worktrees` is shared; `xtask` already depends on
+  `shuyi-cli`): `reserved(root, prefix)`, `create(root, ref) ->
+  Result<Created, Lost>` (a commit of the empty tree with no parent,
+  its message naming the ref, the branch and a nonce: no file is
+  published; ADR-0187 §1) and `delete(root, ref, own)` (a lease on its
+  own commit), which 3572 and 3703 reuse.
 - Docs: the `write-ticket` skill's step 2 and the `work-ticket` skill's
   ADR step use `--reserve`; the renumber step stays for numbers taken
   without one and for contract and pack versions.
@@ -98,7 +102,7 @@ None.
    ruleset refuses `refs/shuyi/*`. Write what happened in the completion
    notes; if refused, stop and write a ticket for a fallback (a GitHub
    issue counter) instead.
-2. `crates/xtask/src/refs.rs` as **In** says, running `git` with
+2. `crates/cli/src/refs.rs` as **In** says, running `git` with
    `Command`, as `ids.rs` runs `gh`.
 3. `ids.rs`: `parse` reads `--reserve`; `run` reads the reserved refs into
    the taken set; `reserve` creates the ref, retrying on `Lost`, and

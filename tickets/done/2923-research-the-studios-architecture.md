@@ -248,6 +248,14 @@ answer and the pack) into a new research ticket.
     closes.
   - A game always lands on local `main`, and its push is a separate
     floor step.
+- **CodeRabbit's fifth review** found five more gaps, all fixed:
+  - A claim commit is the empty tree, so it publishes no file.
+  - Resource refs use a hashed name, since a ref can't hold a `:`.
+  - A release deletes only its own ref.
+  - The ref helper is `shuyi_cli::refs`, so `xtask` and `shuyi-cli`
+    share it without a cycle.
+  - The engine's landing lock is a shared ref, so landers in two clones
+    exclude each other.
 - **Deviation: the push floor.** The engine's profile counts a ticket
   branch's push as approved. The floor on pushes is a game's (ADR-0187
   §6).
@@ -261,7 +269,7 @@ Book: none, no public item, contract field, format or template changes; the stud
 Skills: none, no schema, template, format or problem code changes.
 Guides: none, no direction, module or move.
 
-- Size: 983 counted lines, past the ticket's 900-line split point. The
+- Size: 995 counted lines, past the ticket's 900-line split point. The
   worked example (160 lines) was finished before the count, so it stays
   in this PR: the `work-ticket` skill keeps finished work rather than
   splitting it out.

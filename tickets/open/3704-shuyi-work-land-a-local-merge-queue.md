@@ -52,8 +52,11 @@ None.
 ## Scope
 
 **In:**
-- `shuyi work land <item>`: one lander at a time (`land.lock` in the
-  store, ADR-0187 §1), the lock held until the item is on `main` (the
+- `shuyi work land <item>`: one lander at a time (the engine: the shared
+  ref `refs/shuyi/land`, taken by compare-and-swap with 3564's
+  `shuyi_cli::refs`, so landers in two clones exclude each other; a
+  game: `land.lock` in the store, since it lands on its local `main`;
+  ADR-0187 §1), the lock held until the item is on `main` (the
   engine: its PR merged; a game: its local merge), so the next item
   rebases on a `main` that has it. Before the engine's push, a failed
   step or a stop releases it at once (a retry takes it again). After
@@ -113,8 +116,8 @@ None.
 - [ ] A mechanical golden that conflicts is regenerated and committed
       with a journal event.
 - [ ] A moved golden replay fails the landing with the replay diff.
-- [ ] Two landers at once: the second waits for the lock, and starts
-      only after the first item is on `main`.
+- [ ] Two landers at once, in one clone or in two: the second waits for
+      the lock, and starts only after the first item is on `main`.
 - [ ] A landing that fails (a moved replay) releases the lock, and the
       next item lands.
 - [ ] A game lands on local `main`, remote or not; its push waits for a

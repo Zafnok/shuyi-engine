@@ -66,7 +66,8 @@ None.
   table and claims them; refuses a commit that writes another live run's
   exclusive resource, naming the holder and `shuyi work release`. A
   claim on an `Exclusive` resource is also pushed as
-  `refs/shuyi/claims/res/<resource>` (3564's `refs.rs`, ADR-0187 §1),
+  `refs/shuyi/claims/res/<h>`, `<h>` the id's hashed name (3564's
+  `shuyi_cli::refs`, ADR-0187 §1),
   so a run in another clone is refused too; offline, it is local only,
   with a warning. This
   `claim --staged` takes no `--ack`: it is git's guard on every commit,
