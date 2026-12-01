@@ -198,7 +198,7 @@ asked in 2005's sign-off.
        `[workspace.dependencies]`) goes to the target. For the target's
        Rust, read the engine's `rust-toolchain.toml` `channel` and its
        root `Cargo.toml`'s `rust-version` at the target
-       (`https://raw.githubusercontent.com/Zafnok/shuyi-engine/<target>/rust-toolchain.toml`
+       (`https://raw.githubusercontent.com/ibasho-corp/shuyi-engine/<target>/rust-toolchain.toml`
        and `/Cargo.toml`; the templates' stay equal to the engine's pin,
        which is never below its `rust-version`: 2012, 3511). Where the
        game's are lower, raise them to those.

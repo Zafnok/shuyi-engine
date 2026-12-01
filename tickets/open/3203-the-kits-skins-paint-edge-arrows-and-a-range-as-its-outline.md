@@ -19,7 +19,7 @@ A request from the game.
 
 1. **The game ticket:** game#1213, which deletes the game's own painters
    once this lands
-   (`github.com/Zafnok/visions-of-shuyi/blob/main/tickets/open/1213-map-edge-arrows-and-range-outlines-from-the-kits-skins.md`).
+   (`github.com/ibasho-corp/visions-of-shuyi/blob/main/tickets/open/1213-map-edge-arrows-and-range-outlines-from-the-kits-skins.md`).
    It is not a blocker of this one. The game orders game#1178 (the Playdate's own edge
    arrows) against game#1213 on its own side.
 2. **The job in one sentence:** when a map is bigger than its view, an

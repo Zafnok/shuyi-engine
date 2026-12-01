@@ -42,7 +42,7 @@ pub use weigh::{Persona, UnknownFeature, Weighted, Weights};
     message = "`{Self}` doesn't say whose move it is: it doesn't implement `Sides`",
     label = "write `impl Sides for {Self}`",
     note = "sides name who moves (`Side`) and write `side_to_move` and `turn`, over the game's `TurnRules`",
-    note = "the book's chapter: https://zafnok.github.io/shuyi-engine/learn/book/rules-as-commands/"
+    note = "the book's chapter: https://shuyi.dev/learn/book/rules-as-commands/"
 )]
 pub trait Sides: TurnRules {
     /// Who moves: a player, a faction, a phase.
@@ -66,7 +66,7 @@ pub trait Sides: TurnRules {
     message = "`{Self}` is not a bot of `{R}`: it doesn't implement `Bot`",
     label = "write `impl Bot<{R}> for {Self}`",
     note = "a bot writes one method, `choose`, the next command; a closure of the rules that returns one is a bot already",
-    note = "the book's chapter: https://zafnok.github.io/shuyi-engine/learn/book/rules-as-commands/"
+    note = "the book's chapter: https://shuyi.dev/learn/book/rules-as-commands/"
 )]
 pub trait Bot<R: TurnRules> {
     /// The next command in `rules`, which is not over and has this bot's

@@ -16,7 +16,7 @@ completed:
 ## Context
 
 - **The game ticket:** game#1401
-  (`github.com/Zafnok/visions-of-shuyi/blob/main/tickets/open/1401-the-demo-cut-on-the-engines-cut-list.md`),
+  (`github.com/ibasho-corp/visions-of-shuyi/blob/main/tickets/open/1401-the-demo-cut-on-the-engines-cut-list.md`),
   from the game's third engine-friction sweep, game#1397 (row C2). It is
   not a blocker.
 - **The job:** build a smaller edition of a game (a demo, a trial, a

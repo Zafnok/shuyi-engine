@@ -23,7 +23,7 @@ use serde::Deserialize;
 use crate::tickets::{behaviour_lines, breaking_lines, extract_frontmatter, read_ticket_files};
 
 /// The repository, for the links to a ticket and a PR.
-pub(crate) const REPO_URL: &str = "https://github.com/Zafnok/shuyi-engine";
+pub(crate) const REPO_URL: &str = "https://github.com/ibasho-corp/shuyi-engine";
 /// A release post's introduction, if Nick or Claude wrote one, is
 /// `INTRO_DIR/<tag>.md` (relative to the repository's root).
 const INTRO_DIR: &str = "site/content/news/intro";

@@ -113,7 +113,7 @@ fn the_tree_keeps_every_feature_flag_and_refuses_a_flag_it_doesnt_know() {
 fn cargo_trees_answer_is_read_package_by_package() {
     let text = "0|default,link|game v0.1.0 (C:\\a b|c\\game)\n\
                 1||helper v0.1.0 (/x/helper)\n\
-                2|link|shuyi-app v0.1.0 (https://github.com/Zafnok/shuyi-engine#1234)\n\
+                2|link|shuyi-app v0.1.0 (https://github.com/ibasho-corp/shuyi-engine#1234)\n\
                 \n\
                 1|link|shuyi-app v0.1.0 (/x) (*)\n";
     let nodes = parse(text).unwrap();

@@ -75,7 +75,7 @@ const PARKED_TITLE: &str = "Parked:";
 /// The start of the note a parked ticket has right under its heading.
 const PARKED_NOTE: &str = "> **Parked**";
 /// The game repository, for `game#NNNN` ids.
-const GAME_REPO: &str = "Zafnok/visions-of-shuyi";
+const GAME_REPO: &str = "ibasho-corp/visions-of-shuyi";
 
 /// Which of the two ticket folders a file lives in.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -1270,7 +1270,7 @@ fn check_game_adopter(ticket: &Ticket) -> Option<String> {
     (!notes_lines(body, "Game:").into_iter().any(adopts)).then(|| {
         format!(
             "{}: names a game ticket, but no `Game:` line in its completion notes names \
-             the game PR (`Zafnok/visions-of-shuyi#N`) or game ticket (`game#NNNN`) that \
+             the game PR (`ibasho-corp/visions-of-shuyi#N`) or game ticket (`game#NNNN`) that \
              adopts it; or write `Game: {NOTHING_TO_ADOPT}, <why>` (work-ticket §5)",
             ticket.display_path
         )
@@ -2107,8 +2107,8 @@ README.md
         let error = adopter(body).expect("no Game: line");
         assert!(error.contains("`Game:` line"), "{error}");
         for game in [
-            "Game: Zafnok/visions-of-shuyi#88 moves the pin.",
-            "- Game: https://github.com/Zafnok/visions-of-shuyi/pull/88",
+            "Game: ibasho-corp/visions-of-shuyi#88 moves the pin.",
+            "- Game: https://github.com/ibasho-corp/visions-of-shuyi/pull/88",
             "Game: game#1252 moves the pin.",
             "Game: nothing to adopt, the game never calls it.",
             "Game: nothing to adopt — the lint is the engine's own.",
@@ -2118,7 +2118,7 @@ README.md
         for not_enough in [
             "Game: nothing to adopt",
             "Game: the game will pick it up.",
-            "Game: Zafnok/visions-of-shuyi#N",
+            "Game: ibasho-corp/visions-of-shuyi#N",
         ] {
             assert!(adopter(&format!("{body}\n{not_enough}\n")).is_some());
         }

@@ -17,7 +17,7 @@ completed:
 
 Nick, 2026-11-03 ([`docs/decisions.md`](../../docs/decisions.md),
 *Bad Apple and DOOM*). 2780 runs DOOM on the engine on the desktop,
-from `github.com/Zafnok/shuyi-doom` (GPL). The web is where people
+from `github.com/ibasho-corp/shuyi-doom` (GPL). The web is where people
 will play it: one click from the engine's site.
 
 What makes the web harder than the desktop:
@@ -42,7 +42,7 @@ None.
 
 ## Scope
 
-**In** (in `Zafnok/shuyi-doom`, unless it says this repository):
+**In** (in `ibasho-corp/shuyi-doom`, unless it says this repository):
 - **A small libc of the port's own** (`libc-wasm/`, C and Rust): the
   functions doomgeneric calls and nothing more, found by linking and
   reading the undefined symbols. `malloc`, `calloc`, `realloc` and

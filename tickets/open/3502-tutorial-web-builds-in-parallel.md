@@ -40,7 +40,7 @@ then the examples, the packed export, the plan and the render card
 (run 44171658437).
 
 **Why the loop is slow.** In run 44171658437's log
-(`gh api repos/Zafnok/shuyi-engine/actions/jobs/134352462296/logs`),
+(`gh api repos/ibasho-corp/shuyi-engine/actions/jobs/134352462296/logs`),
 every step compiles the whole dependency tree for wasm32 again
 (`serde_core`, `libm`, …, `macroquad`, every engine crate), although all
 ten steps share `CARGO_TARGET_DIR=target/tutorial`. Step 3 took 38.9 s of

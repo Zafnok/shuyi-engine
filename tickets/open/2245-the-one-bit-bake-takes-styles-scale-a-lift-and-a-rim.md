@@ -19,7 +19,7 @@ A request from the game.
 
 1. **The game ticket:** game#1221, the game's one-bit pictures baked by
    this engine's bake
-   (`github.com/Zafnok/visions-of-shuyi/blob/main/tickets/open/1221-the-playdate-pictures-baked-by-the-engines-bake.md`).
+   (`github.com/ibasho-corp/visions-of-shuyi/blob/main/tickets/open/1221-the-playdate-pictures-baked-by-the-engines-bake.md`).
    It is not a blocker of this one. The game ticket game#1170 (the Playdate front
    end on the engine's backend) wires its pictures through an adapter
    that 1221 then moves onto this bake.

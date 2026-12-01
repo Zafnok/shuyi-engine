@@ -119,7 +119,7 @@ None.
   `Behaviour:` lines: a profile may say `Preview` (`shuyi-assets`);
   `shuyi bench` gates `Preview` targets, and `check --target` gives a
   limits line for one (`shuyi-cli`). The game uses no `target::Status`
-  in code (`gh search code --repo Zafnok/visions-of-shuyi
+  in code (`gh search code --repo ibasho-corp/visions-of-shuyi
   'target::Status'`: no hits; the game pins engine
   `50472bbcd3084555a61728a5d07518f720bd6514`). A game whose `shuyi.ron`
   lists `playdate` or `steam-deck` is still gated there.

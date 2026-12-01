@@ -189,7 +189,7 @@ None.
 **For the game:** additive. A new trait, new types, impls on the
 engine's widgets, a new `ask::glyph::paint_in` and a defaulted
 `GameData` method; no signature changes. The game pins engine
-`50472bbc`. `gh search code --repo Zafnok/visions-of-shuyi 'trait
+`50472bbc`. `gh search code --repo ibasho-corp/visions-of-shuyi 'trait
 Widget'` finds nothing, and `'widget_kinds'` finds nothing. Its
 `crates/ui/src/widgets/mod.rs` re-exports engine widgets by name
 (`pub use shuyi_ui::widgets::{AnswerView, Ask, …}`), and its

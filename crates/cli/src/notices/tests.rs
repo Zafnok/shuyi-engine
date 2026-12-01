@@ -108,7 +108,10 @@ fn license_files_are_found_by_name_in_any_case_with_the_license_file() {
 #[test]
 fn the_engines_crates_with_no_file_get_the_engines_texts() {
     let (root, works) = fixture("engine");
-    assert_eq!(ENGINE_REPOSITORY, "https://github.com/Zafnok/shuyi-engine");
+    assert_eq!(
+        ENGINE_REPOSITORY,
+        "https://github.com/ibasho-corp/shuyi-engine"
+    );
     let game = find(&works, "game-web");
     assert_eq!(game.texts, engine_texts());
     assert!(game.texts[0].body.starts_with("MIT License"));

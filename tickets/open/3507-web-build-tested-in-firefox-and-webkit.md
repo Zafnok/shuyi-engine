@@ -28,7 +28,7 @@ one browser engine: Chromium.
   are `boot`, `capture`, `fixtures` and `frame` (3505).
 - **From 2093 (done):** the cold rules' browser replay
   (`browser_smoke.py`) left the engine with the other research scripts
-  ([`shuyi-engine-research`](https://github.com/Zafnok/shuyi-engine-research)),
+  ([`shuyi-engine-research`](https://github.com/ibasho-corp/shuyi-engine-research)),
   and `web-render` no longer runs it, so this ticket has no replay to
   run in the other browsers.
 - `.github/workflows/sound-parity.yml` installs Chromium only (line 54),

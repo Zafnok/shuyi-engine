@@ -95,9 +95,9 @@ the others are After MVP.
     module with `Game::with_module`, loads one file of the module's
     format, and is driven by the `Harness` in a test. No window.
   - Both name the engine as an outside author would:
-    `shuyi = { git = "https://github.com/Zafnok/shuyi-engine", ... }`.
+    `shuyi = { git = "https://github.com/ibasho-corp/shuyi-engine", ... }`.
     The CI step and the local command point that at the checkout with
-    `--config 'patch."https://github.com/Zafnok/shuyi-engine".<crate>.path=...'`,
+    `--config 'patch."https://github.com/ibasho-corp/shuyi-engine".<crate>.path=...'`,
     so the files never hold a path into this repository.
 - **A CI step** in the `modules` job (`.github/workflows/ci.yml`, the
   job at line 1104). It builds and tests `tools/outside-module` against
@@ -132,9 +132,9 @@ the others are After MVP.
 - **If the ADR chooses the split crate,** this ticket moves the traits
   and leaves `pub use` at the old paths. Before moving them, search the
   game for what it implements:
-  `gh search code --repo Zafnok/visions-of-shuyi 'impl Module'` and
+  `gh search code --repo ibasho-corp/visions-of-shuyi 'impl Module'` and
   `'impl Format'`, with the engine revision the game pins
-  (`gh api repos/Zafnok/visions-of-shuyi/contents/shuyi-engine.rev`).
+  (`gh api repos/ibasho-corp/visions-of-shuyi/contents/shuyi-engine.rev`).
   The completion notes name what the search found. A moved trait that
   needs no change in a game gets a `Behaviour:` line, not a `Breaking:`
   one. New public types follow ADR-0039: one that may grow is

@@ -16,7 +16,7 @@ https://github.com/morluto/rea became huge by adding AI skill wrappers
 around pre-existing tools", and "eventually UI / graphical coding (like
 Blueprints from Unreal)".
 
-What the research found (sources in the game repository's [feasibility report](https://github.com/Zafnok/visions-of-shuyi/blob/main/docs/engine/feasibility.md)):
+What the research found (sources in the game repository's [feasibility report](https://github.com/ibasho-corp/visions-of-shuyi/blob/main/docs/engine/feasibility.md)):
 
 - **REA** (MIT) wraps tools people already trust (Ghidra, IDA, JADX, …)
   behind **one contract exposed three ways**: a CLI (JSON output), an MCP

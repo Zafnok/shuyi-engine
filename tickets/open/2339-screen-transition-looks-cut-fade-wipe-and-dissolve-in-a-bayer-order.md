@@ -63,7 +63,7 @@ looks. 2722 (parked) has a visual novel's own picture transitions.
 Why it matters:
 
 - **The game first.** game#0813
-  ([`0813-screen-transitions.md`](https://github.com/Zafnok/visions-of-shuyi/blob/main/tickets/open/0813-screen-transitions.md))
+  ([`0813-screen-transitions.md`](https://github.com/ibasho-corp/visions-of-shuyi/blob/main/tickets/open/0813-screen-transitions.md))
   asks for transitions between its screens: a cut, a fade to black or a
   wipe of cells, which Nick picks there. It wants them over the glyph
   buffer, covering every item, with input ignored while one plays. With

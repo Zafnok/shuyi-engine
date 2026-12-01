@@ -19,7 +19,7 @@ A request from the game.
 
 1. **The game ticket:** game#1225, which deletes the game's hand-kept
    test once this lands
-   ([`1225-the-screen-skin-fence-by-the-engines-lint.md`](https://github.com/Zafnok/visions-of-shuyi/blob/main/tickets/open/1225-the-screen-skin-fence-by-the-engines-lint.md)).
+   ([`1225-the-screen-skin-fence-by-the-engines-lint.md`](https://github.com/ibasho-corp/visions-of-shuyi/blob/main/tickets/open/1225-the-screen-skin-fence-by-the-engines-lint.md)).
    It is not a blocker of this one.
 2. **The job in one sentence:** fail the gates when a screen's `draw`
    does more than hand its view to a skin, or its logic names how things

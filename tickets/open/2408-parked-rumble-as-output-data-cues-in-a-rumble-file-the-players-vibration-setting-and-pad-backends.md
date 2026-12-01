@@ -69,7 +69,7 @@ Why it matters:
 
 - **The game first.** Visions of Shuyi doesn't want rumble now. Its
   controls design (the game repository's
-  [`docs/design/controls.md`](https://github.com/Zafnok/visions-of-shuyi/blob/main/docs/design/controls.md),
+  [`docs/design/controls.md`](https://github.com/ibasho-corp/visions-of-shuyi/blob/main/docs/design/controls.md),
   Q7, settled in game#0032) says: "for now, no rumble, but we might add
   it later". That is why this is parked. If the game changes its answer,
   it asks through its `engine-change` skill, and this is unparked early.

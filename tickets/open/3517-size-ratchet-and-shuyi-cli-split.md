@@ -34,7 +34,7 @@ crates and nothing that stops them growing. It was checked again on
   (`templates/shuyi-default/base/crates/game/examples/tools.rs:10`). Its
   tests use `shuyi_cli::contract::{check, run, playtest, session}` and
   `shuyi_cli::project`. The game does the same. A search with
-  `gh search code --repo Zafnok/visions-of-shuyi 'shuyi_cli'`, at the
+  `gh search code --repo ibasho-corp/visions-of-shuyi 'shuyi_cli'`, at the
   game's pin `50472bbc`, finds `crates/tools/src/*.rs`. Those files use
   `shuyi_cli::{main_with, run, project, contract::{session, replay,
   playtest, autobalance}, frame_png, codec, skills, check_keys,

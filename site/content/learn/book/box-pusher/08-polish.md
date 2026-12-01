@@ -102,7 +102,7 @@ by changing its numbers:
 holds and fades, in thousandths of a second; `volume` is how loud. `wave` is the sound's color:
 `Noise` here, a hiss, or `Square(duty: 50)`, `Triangle`, `Saw` and `Sine`, which are notes. Each field and
 its range is in
-[the engine's formats](https://github.com/Zafnok/shuyi-engine/blob/main/docs/formats.md#sound-effects-sfxron),
+[the engine's formats](https://github.com/ibasho-corp/shuyi-engine/blob/main/docs/formats.md#sound-effects-sfxron),
 and `cargo shuyi check` gives a number out of its range with its line. Run `--wav` again after each change,
 until it sounds right.
 
@@ -192,7 +192,7 @@ fit each machine:
 
 Their text goes in `files/en.ron`. The engine's screens ask for a lot of words, one key each, so a game can be
 translated in full. You'll want all of them, and there's no need to type them: take them from
-[this step's `en.ron`](https://github.com/Zafnok/shuyi-engine/blob/main/site/tutorial/08-polish/crates/game/files/en.ron),
+[this step's `en.ron`](https://github.com/ibasho-corp/shuyi-engine/blob/main/site/tutorial/08-polish/crates/game/files/en.ron),
 as they are. If you miss one, a debug build stops and names the key it couldn't find.
 
 {{ snippet(step="08-polish", file="crates/game/tests/board.rs", anchor="test_options") }}

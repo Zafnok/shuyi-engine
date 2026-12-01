@@ -8,7 +8,7 @@ What a game sees change in the engine, as it lands on `main`: an entry per build
 
 To find what is new to a game, search this file for the first 12 characters of your `Cargo.lock`'s engine commit; every entry above it is new to you. The entry that holds it may hold changes you have already: its commits after yours are new.
 
-## `000000000000..dddddddddddd`, 0.2.0: [#11](https://github.com/Zafnok/shuyi-engine/pull/11), [#12](https://github.com/Zafnok/shuyi-engine/pull/12), [#13](https://github.com/Zafnok/shuyi-engine/pull/13), [#14](https://github.com/Zafnok/shuyi-engine/pull/14)
+## `000000000000..dddddddddddd`, 0.2.0: [#11](https://github.com/ibasho-corp/shuyi-engine/pull/11), [#12](https://github.com/ibasho-corp/shuyi-engine/pull/12), [#13](https://github.com/ibasho-corp/shuyi-engine/pull/13), [#14](https://github.com/ibasho-corp/shuyi-engine/pull/14)
 
 <a id="dddddddddddd"></a>
 

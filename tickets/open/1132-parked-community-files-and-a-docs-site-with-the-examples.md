@@ -23,7 +23,7 @@ until the first public release, then pull requests under a Developer
 Certificate of Origin. This ticket asks Nick, unless the game's 0059
 has settled it by then.
 
-The research (the game repository's [feasibility report](https://github.com/Zafnok/visions-of-shuyi/blob/main/docs/engine/feasibility.md)) found two things:
+The research (the game repository's [feasibility report](https://github.com/ibasho-corp/visions-of-shuyi/blob/main/docs/engine/feasibility.md)) found two things:
 
 - Engines that welcome AI-written code attract low-quality pull
   requests. Godot's foundation banned them from its own repository in

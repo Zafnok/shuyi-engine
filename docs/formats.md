@@ -790,7 +790,7 @@ source as its `shuyi` line (cargo then turns the feature on for every
 crate of the build):
 
 ```toml
-shuyi-assets = { git = "https://github.com/Zafnok/shuyi-engine", rev = "<its pin>", features = ["jpeg", "flac"] }
+shuyi-assets = { git = "https://github.com/ibasho-corp/shuyi-engine", rev = "<its pin>", features = ["jpeg", "flac"] }
 ```
 
 With it on, `Formats::standard()` registers its formats, so

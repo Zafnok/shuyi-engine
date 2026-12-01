@@ -19,7 +19,7 @@ A request from the game.
 
 1. **The game ticket:** game#1419, which puts the game's movement on this
    once it lands
-   (`github.com/Zafnok/visions-of-shuyi/blob/main/tickets/open/1419-movement-on-the-engines-stopping-reach.md`).
+   (`github.com/ibasho-corp/visions-of-shuyi/blob/main/tickets/open/1419-movement-on-the-engines-stopping-reach.md`).
    It is not a blocker of this one.
 2. **The job in one sentence:** work out where a piece can move when some
    tiles may be entered but end the move there (a zone of control), and

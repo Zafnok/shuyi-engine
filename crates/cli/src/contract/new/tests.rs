@@ -100,17 +100,17 @@ fn the_engines_docs_are_those_of_the_engine_the_game_builds_with() {
     };
     assert_eq!(
         engine_docs(&Engine::Main, None),
-        "- its rules: [`AGENTS.md`](https://github.com/Zafnok/shuyi-engine/blob/main/AGENTS.md)\n\
-         - its docs, page by page: [`llms.txt`](https://zafnok.github.io/shuyi-engine/llms.txt)\n\
-         - its docs, in one file: [`llms-full.txt`](https://zafnok.github.io/shuyi-engine/llms-full.txt)"
+        "- its rules: [`AGENTS.md`](https://github.com/ibasho-corp/shuyi-engine/blob/main/AGENTS.md)\n\
+         - its docs, page by page: [`llms.txt`](https://shuyi.dev/llms.txt)\n\
+         - its docs, in one file: [`llms-full.txt`](https://shuyi.dev/llms-full.txt)"
     );
     assert_eq!(
         engine_docs(&at("abc1234"), None),
-        "- its rules: [`AGENTS.md`](https://github.com/Zafnok/shuyi-engine/blob/abc1234/AGENTS.md)\n\
-         - its book, in Markdown: [`site/content/learn`](https://github.com/Zafnok/shuyi-engine/tree/abc1234/site/content/learn), \
+        "- its rules: [`AGENTS.md`](https://github.com/ibasho-corp/shuyi-engine/blob/abc1234/AGENTS.md)\n\
+         - its book, in Markdown: [`site/content/learn`](https://github.com/ibasho-corp/shuyi-engine/tree/abc1234/site/content/learn), \
          whose code is in `site/snippets/` at the same commit\n\
          - its guides, which kits and modules go with each kind of game: \
-         [`docs/guides`](https://github.com/Zafnok/shuyi-engine/tree/abc1234/docs/guides)"
+         [`docs/guides`](https://github.com/ibasho-corp/shuyi-engine/tree/abc1234/docs/guides)"
     );
     assert_eq!(
         engine_docs(&checkout, Some("D:/e")),
@@ -140,7 +140,7 @@ fn a_new_games_agents_file_links_the_docs_of_its_engine() {
                 path: ".".to_owned(),
             },
             "/site/content/learn/`",
-            "https://zafnok.github.io",
+            ENGINE_SITE,
         ),
     ] {
         let mut input = NewInput::new("g");
@@ -157,7 +157,7 @@ fn the_grid_game_calls_the_engines_playtest_workflow_at_its_engine_commit() {
     let template = built_in();
     let cwd = Path::new(env!("CARGO_MANIFEST_DIR"));
     let full = "0123456789abcdef0123456789abcdef01234567";
-    let call = "uses: Zafnok/shuyi-engine/.github/workflows/playtest.yml@";
+    let call = "uses: ibasho-corp/shuyi-engine/.github/workflows/playtest.yml@";
     let pinned = |rev: &str| Engine::Rev {
         rev: rev.to_owned(),
     };
@@ -407,7 +407,7 @@ fn private_files_need_the_address_of_a_github_repository_and_only_they_take_one(
     }
     for good in [
         url,
-        "https://github.com/Zafnok/visions-of-shuyi-assets.git",
+        "https://github.com/ibasho-corp/visions-of-shuyi-assets.git",
         "https://github.com/o-p/g_h.1.git",
     ] {
         let (plan, _) = plan(
@@ -1185,7 +1185,7 @@ fn called<'a>(workflows: &'a [Workflow], from: &Workflow, uses: &str) -> Option<
     let (origin, path) = if let Some(local) = uses.strip_prefix("./") {
         (from.origin.as_str(), local)
     } else {
-        let engine = uses.strip_prefix("Zafnok/shuyi-engine/")?;
+        let engine = uses.strip_prefix("ibasho-corp/shuyi-engine/")?;
         ("engine", engine.split('@').next()?)
     };
     workflows
@@ -1902,7 +1902,7 @@ fn a_workflow_given_the_private_files_key_is_one_the_test_reads() {
     assert_kept(&caller(""));
     assert_refused(
         "on: push\njobs:\n  call:\n    \
-         uses: Zafnok/shuyi-engine/.github/workflows/playtest.yml@main\n    secrets: inherit\n",
+         uses: ibasho-corp/shuyi-engine/.github/workflows/playtest.yml@main\n    secrets: inherit\n",
         "a workflow this test doesn't read",
     );
     // A caller on a fork's trigger hands the key over too.

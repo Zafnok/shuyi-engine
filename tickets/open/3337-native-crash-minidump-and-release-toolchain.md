@@ -85,9 +85,9 @@ the game and to `shuyi crash`.
 **The game:** it turns reports on with
 `CrashReports::new(APP.version).with_record_in_release()`
 (`crates/app/src/main.rs`; `gh search code --repo
-Zafnok/visions-of-shuyi 'CrashReports'`, pin `50472bbc`). It gets
+ibasho-corp/visions-of-shuyi 'CrashReports'`, pin `50472bbc`). It gets
 native-fault reports with no change. `gh search code --repo
-Zafnok/visions-of-shuyi 'minidump'` finds nothing, so minidumps are its
+ibasho-corp/visions-of-shuyi 'minidump'` finds nothing, so minidumps are its
 choice to turn on.
 
 ## Nick input

@@ -19,7 +19,7 @@ A request from the game.
 
 1. **The game ticket:** game#1226, which deletes the game's own stamper
    once this lands
-   ([`1226-the-test-tileset-stamps-glyphs-with-the-engine.md`](https://github.com/Zafnok/visions-of-shuyi/blob/main/tickets/open/1226-the-test-tileset-stamps-glyphs-with-the-engine.md)).
+   ([`1226-the-test-tileset-stamps-glyphs-with-the-engine.md`](https://github.com/ibasho-corp/visions-of-shuyi/blob/main/tickets/open/1226-the-test-tileset-stamps-glyphs-with-the-engine.md)).
    It is not a blocker of this one.
 2. **The job in one sentence:** stamp a few font glyphs, blended by their
    coverage, at any place on a picture a tool is drawing.

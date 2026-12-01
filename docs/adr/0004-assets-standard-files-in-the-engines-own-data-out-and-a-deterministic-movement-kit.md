@@ -22,11 +22,11 @@ combat pictures, tilesets with autotile layers), a bitmap font atlas made
 from BDF, audio cues by id with music beside the game, timed cinematics,
 the `.dlg` dialogue format, the `.map` text format, and an `xtask`
 importer for Tiled `.tsx` terrain. Everything is embedded at compile time
-from fixed folders (the game repository's [boundary map](https://github.com/Zafnok/visions-of-shuyi/blob/main/docs/engine/boundary.md), coupling 9). There is no
+from fixed folders (the game repository's [boundary map](https://github.com/ibasho-corp/visions-of-shuyi/blob/main/docs/engine/boundary.md), coupling 9). There is no
 animation format beyond the 3×4 walk sheet, no collision beyond tile
 occupancy, no physics.
 
-What the research found (1101, sources in the game repository's [feasibility report](https://github.com/Zafnok/visions-of-shuyi/blob/main/docs/engine/feasibility.md)):
+What the research found (1101, sources in the game repository's [feasibility report](https://github.com/ibasho-corp/visions-of-shuyi/blob/main/docs/engine/feasibility.md)):
 
 - `tiled` (MIT) reads TMX/TSX in pure Rust, but only with default
   features off (its default `zstd` builds C code).

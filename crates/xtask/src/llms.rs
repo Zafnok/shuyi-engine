@@ -36,13 +36,13 @@ mod tests;
 pub const FULL_BUDGET_BYTES: usize = 400_000;
 
 /// The repository, as GitHub's addresses name it.
-const REPO: &str = "Zafnok/shuyi-engine";
+const REPO: &str = "ibasho-corp/shuyi-engine";
 /// Zola's content, from the repository's root.
 const CONTENT: &str = "site/content";
 /// The book's Codespace (ticket 2837, ADR-0126 §1), which each step's page
 /// links beside **Play this step**: `site/config.toml`'s `extra.codespace`,
 /// which `templates/chapter.html` reads.
-const CODESPACE: &str = "https://codespaces.new/Zafnok/shuyi-engine?devcontainer_path=.devcontainer/book/devcontainer.json&machine=basicLinux32gb";
+const CODESPACE: &str = "https://codespaces.new/ibasho-corp/shuyi-engine?devcontainer_path=.devcontainer/book/devcontainer.json&machine=basicLinux32gb";
 /// Learn's folder, from [`CONTENT`], as a section's folder is written.
 const LEARN: &str = "learn/";
 /// The newcomers whom `llms-full.txt` leaves out, a page written whole for

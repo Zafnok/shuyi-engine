@@ -584,7 +584,7 @@ fn previous_listing() -> String {
 /// spacing and an order of keys of its own, to be kept as it is.
 const PREVIOUS_FEED: &str = r#"{
   "schema": 1,
-  "repo": "https://github.com/Zafnok/shuyi-engine",
+  "repo": "https://github.com/ibasho-corp/shuyi-engine",
   "entries": [
     {"from": null, "to": "0000000000000000000000000000000000000000", "version": "0.1.0",
      "commits": [{"sha": "0000000000000000000000000000000000000000", "date": "2026-11-20T00:00:00Z",
@@ -834,7 +834,7 @@ fn an_atom_entry_links_its_section_and_commit() {
         &to[..12]
     )));
     assert!(xml.contains(&format!(
-        "<id>https://github.com/Zafnok/shuyi-engine/commit/{to}</id>"
+        "<id>https://github.com/ibasho-corp/shuyi-engine/commit/{to}</id>"
     )));
     assert!(xml.contains(&format!(
         "<link rel=\"self\" type=\"application/atom+xml\" href=\"{BASE}changes/atom.xml\"/>"

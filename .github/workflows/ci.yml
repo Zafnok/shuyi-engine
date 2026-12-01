@@ -1789,7 +1789,7 @@ jobs:
         run: bash site/check-build.sh
       - name: Check the docs for agents
         env:
-          BASE_URL: https://zafnok.github.io/shuyi-engine/
+          BASE_URL: https://shuyi.dev/
         run: |
           out="$RUNNER_TEMP/site"
           (cd site && zola build --base-url "$BASE_URL" --output-dir "$out" --force)

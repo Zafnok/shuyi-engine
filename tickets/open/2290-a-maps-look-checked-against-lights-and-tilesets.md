@@ -18,7 +18,7 @@ completed:
 A request from the game.
 
 1. **The game ticket:** game#1409, the game's map checks on these
-   (`github.com/Zafnok/visions-of-shuyi/blob/main/tickets/open/1409-map-look-checks-from-the-engine.md`).
+   (`github.com/ibasho-corp/visions-of-shuyi/blob/main/tickets/open/1409-map-look-checks-from-the-engine.md`).
    It is not a blocker of this one.
 2. **The job in one sentence:** report every map whose header names a
    light the game doesn't have, or places a prop on a tile that its

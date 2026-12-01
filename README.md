@@ -5,7 +5,7 @@ agent** can make, run, see, test and replay a game without a window and
 without guessing.
 
 > **Status: early, not yet released.** The engine's code was carved out of
-> the game it was built for, [Visions of Shuyi](https://github.com/Zafnok/visions-of-shuyi),
+> the game it was built for, [Visions of Shuyi](https://github.com/ibasho-corp/visions-of-shuyi),
 > a Fire Emblem-like tactics game drawn with colored glyphs and sprites,
 > and moved here with its history on 2026-10-19. The game runs on it,
 > pinned to a revision of this repository, and so do two examples. Its
@@ -13,10 +13,10 @@ without guessing.
 > until the first release, and its API still moves. See
 > [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
-To learn it, read [the book](https://zafnok.github.io/shuyi-engine/learn/book/)
+To learn it, read [the book](https://shuyi.dev/learn/book/)
 on the website, where the examples also play in the browser.
 
-[Open in GitHub Codespaces](https://codespaces.new/Zafnok/shuyi-engine?quickstart=1):
+[Open in GitHub Codespaces](https://codespaces.new/ibasho-corp/shuyi-engine?quickstart=1):
 the C linker, the system libraries and the pinned Rust set up, and the
 MCP server registered with your coding agents. Codespaces bills whoever
 opens it.
@@ -161,12 +161,12 @@ A game depends on `shuyi`, by git revision until the first release:
 
 ```toml
 [dependencies]
-shuyi = { git = "https://github.com/Zafnok/shuyi-engine", rev = "<commit>" }
+shuyi = { git = "https://github.com/ibasho-corp/shuyi-engine", rev = "<commit>" }
 ```
 
 Each merged PR says what it did to the public API in one label, `api:
 none`, `api: added` or `api: breaking`, which anyone can read without a
-token (`gh pr view <N> --json labels -R Zafnok/shuyi-engine`). A game
+token (`gh pr view <N> --json labels -R ibasho-corp/shuyi-engine`). A game
 pinned by revision moves its pin when a PR past it isn't `api: none`,
 and reads the ticket's `Breaking:` lines when it is `api: breaking`
 ([ADR-0038](docs/adr/0038-the-public-api-gate-a-listing-diff-and-semver-checks-on-every-pr-and-a-breaking-line-for-each-break.md)).
@@ -191,11 +191,11 @@ it what else a game needs (Rust, the C linker, on Linux the system's
 libraries) and how to install each:
 
 ```bash
-curl -fsSL https://zafnok.github.io/shuyi-engine/install.sh | sh
+curl -fsSL https://shuyi.dev/install.sh | sh
 ```
 
 ```powershell
-irm https://zafnok.github.io/shuyi-engine/install.ps1 | iex
+irm https://shuyi.dev/install.ps1 | iex
 ```
 
 ```
@@ -204,7 +204,7 @@ shuyi doctor
 
 The scripts download the prebuilt `shuyi` of the latest release and
 check it against the release's `SHA256SUMS`; `cargo install --locked
---git https://github.com/Zafnok/shuyi-engine shuyi-cli` builds it from
+--git https://github.com/ibasho-corp/shuyi-engine shuyi-cli` builds it from
 source ([the quick start](site/content/learn/book/quick-start.md)).
 
 `shuyi new` makes a game that builds and passes its own gates as it is,
@@ -235,7 +235,7 @@ cargo shuyi doctor                               # what the toolchain lacks
 
 A game made with `shuyi new` rebuilds in about a second after a
 one-line change, on the stable Rust it pins. The book's [Fast
-compiles](https://zafnok.github.io/shuyi-engine/learn/book/fast-compiles/)
+compiles](https://shuyi.dev/learn/book/fast-compiles/)
 has the numbers and the setup behind them, and the nightly-only options.
 CI measures it on Linux and Windows with `cargo xtask compile-times`,
 and fails a rebuild slower, or a dependency count higher, than

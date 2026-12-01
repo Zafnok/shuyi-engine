@@ -49,7 +49,7 @@ finds it when a test fails, or never.
    line is the author's. The `work-ticket` skill (§5) makes the author
    earn "nothing in the game must change": search the game's code and
    ADRs for the rule touched (`gh search code --repo
-   Zafnok/visions-of-shuyi …`) and name the search in the notes.
+   ibasho-corp/visions-of-shuyi …`) and name the search in the notes.
 5. **The game hears it as it hears `Breaking:`.** ADR-0045 §2 keeps the
    dispatch payload to the sha; the watcher reads the PR body and the
    ticket's notes itself. The PR body repeats the `Behaviour:` lines as

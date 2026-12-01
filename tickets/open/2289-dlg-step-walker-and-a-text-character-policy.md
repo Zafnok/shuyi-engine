@@ -18,7 +18,7 @@ completed:
 A request from the game.
 
 1. **The game ticket:** game#1408, the game's `.dlg` checks on these
-   (`github.com/Zafnok/visions-of-shuyi/blob/main/tickets/open/1408-dlg-walker-and-ascii-policy-from-the-engine.md`).
+   (`github.com/ibasho-corp/visions-of-shuyi/blob/main/tickets/open/1408-dlg-walker-and-ascii-policy-from-the-engine.md`).
    It is not a blocker of this one.
 2. **The job in one sentence:** visit every step of a parsed scene with
    the line it came from (inside replies and `@if` branches too), and

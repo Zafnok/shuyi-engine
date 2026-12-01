@@ -18,7 +18,7 @@ completed:
 A request from the game.
 
 1. **The game ticket:** game#1406, the art importers on these edits
-   (`github.com/Zafnok/visions-of-shuyi/blob/main/tickets/open/1406-importers-on-the-engines-image-edits.md`).
+   (`github.com/ibasho-corp/visions-of-shuyi/blob/main/tickets/open/1406-importers-on-the-engines-image-edits.md`).
    It is not a blocker of this one.
 2. **The job in one sentence:** cut, copy, mirror and recolour the
    pixels of a bought picture while importing it, without writing the

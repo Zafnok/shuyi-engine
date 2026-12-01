@@ -114,7 +114,7 @@ pub use crate::input::frame::FrameInput;
     message = "`{Self}` is not a screen of `{G}`: it doesn't implement `Screen`",
     label = "write `impl Screen<{G}> for {Self}`",
     note = "a screen writes `name`, `update` and `draw`, and goes on the stack boxed: `Box::new(Title)`",
-    note = "the book's chapter: https://zafnok.github.io/shuyi-engine/learn/book/games-and-screens/"
+    note = "the book's chapter: https://shuyi.dev/learn/book/games-and-screens/"
 )]
 #[doc(alias = "Scene")]
 #[doc(alias = "Room")]

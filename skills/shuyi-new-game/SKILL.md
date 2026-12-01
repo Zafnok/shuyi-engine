@@ -40,13 +40,13 @@ game one part at a time.
    or macOS:
 
    ```bash
-   curl -fsSL https://zafnok.github.io/shuyi-engine/install.sh | sh
+   curl -fsSL https://shuyi.dev/install.sh | sh
    ```
 
    On Windows, in PowerShell:
 
    ```powershell
-   irm https://zafnok.github.io/shuyi-engine/install.ps1 | iex
+   irm https://shuyi.dev/install.ps1 | iex
    ```
 
    If the script prints a `PATH` line (its folder isn't on `PATH` yet),
@@ -74,7 +74,7 @@ game one part at a time.
 
 2. **Make the game.** First read the engine's direction guide for the
    kind of game it is, in the engine's docs: on its site
-   (<https://zafnok.github.io/shuyi-engine/learn/book/guides/>), or
+   (<https://shuyi.dev/learn/book/guides/>), or
    `docs/guides/` in a clone, which a game's `AGENTS.md` names with the
    engine's other docs once the game exists. It says which
    template starts it, which kits and modules it uses, which look related

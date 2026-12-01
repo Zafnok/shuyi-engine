@@ -31,7 +31,7 @@ put "Flatpak and AppImage" under Out, and nothing else names them
 (`grep -rni 'appimage\|flatpak\|flathub' tickets docs crates`). A
 blind-spot audit of 2026-11-23 found this gap (low severity, no
 coverage). The game does not ask for it either: `gh search code --repo
-Zafnok/visions-of-shuyi 'AppImage'` and `'Flatpak'` return nothing (the
+ibasho-corp/visions-of-shuyi 'AppImage'` and `'Flatpak'` return nothing (the
 game pins engine `50472bbc`).
 
 What this ticket builds on:

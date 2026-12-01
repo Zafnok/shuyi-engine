@@ -41,7 +41,7 @@ What each question rests on (read on 2026-11-23):
    leaves the Deck's on-screen keyboard to the game's own Steam code
    (game ticket 0903, open at the game's pin
    `50472bbcd3084555a61728a5d07518f720bd6514`; `gh search code --repo
-   Zafnok/visions-of-shuyi 'steamworks'` finds 0903, 1024 and game
+   ibasho-corp/visions-of-shuyi 'steamworks'` finds 0903, 1024 and game
    ADR-0013). So the first Steam release from a new game would ship
    with no achievements, no Steam Cloud and no Deck keyboard from the
    engine.

@@ -19,7 +19,7 @@ A request from the game.
 
 1. **The game ticket:** game#1418, which moves the game's five
    question screens and its language list onto these once they land
-   (`github.com/Zafnok/visions-of-shuyi/blob/main/tickets/open/1418-question-and-language-screens-from-the-engine.md`).
+   (`github.com/ibasho-corp/visions-of-shuyi/blob/main/tickets/open/1418-question-and-language-screens-from-the-engine.md`).
    It is not a blocker of this one.
 2. **The job in one sentence:** ask the player one question on a screen
    of its own (a title, a few answers, a help line) and give the screen

@@ -15,7 +15,7 @@ completed:
 
 ## Context
 
-- [PR 197](https://github.com/Zafnok/shuyi-engine/pull/197) (ticket
+- [PR 197](https://github.com/ibasho-corp/shuyi-engine/pull/197) (ticket
   3010) committed both `.sentry-native/` at the repository root and
   `examples/hello-grid/.sentry-native/`: crash reporter run files written
   by the Playdate Simulator in the folder it starts in. They aren't the

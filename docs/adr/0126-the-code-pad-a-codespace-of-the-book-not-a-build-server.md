@@ -70,7 +70,7 @@ about 50 GB, past the 20 GB-month his plan includes.
   dev container changes. It must stay within his included storage; if
   its size would bill him, it isn't turned on and he is asked again.
 - **Each step's page** links the same Codespace,
-  `https://codespaces.new/Zafnok/shuyi-engine?devcontainer_path=.devcontainer/book/devcontainer.json&machine=basicLinux32gb`,
+  `https://codespaces.new/ibasho-corp/shuyi-engine?devcontainer_path=.devcontainer/book/devcontainer.json&machine=basicLinux32gb`,
   beside its playground, and names the step's folder to open
   (`02-board/crates/game/src/`) and the commands to rebuild and see it. It
   says what a Codespace is in the book's words: a computer in the browser,

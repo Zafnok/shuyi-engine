@@ -5,7 +5,7 @@ alike; Claude Code reads it through `CLAUDE.md`.
 
 Shuyi Engine is an open-source 2D game engine in Rust (MIT OR Apache-2.0).
 It is carved out of the game **Visions of Shuyi**
-(`github.com/Zafnok/visions-of-shuyi`), a paid, proprietary game. That
+(`github.com/ibasho-corp/visions-of-shuyi`), a paid, proprietary game. That
 game stays the engine's first user. Read [`README.md`](README.md), then
 [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
@@ -167,9 +167,9 @@ that changes more than resolving its parents needs (ticket 2065).
 - A request from the game becomes a ticket here as the `write-ticket`
   skill's "A request from the game" says. The game's half of the process
   is its `engine-change` skill
-  (`github.com/Zafnok/visions-of-shuyi/blob/main/.claude/skills/engine-change/SKILL.md`).
+  (`github.com/ibasho-corp/visions-of-shuyi/blob/main/.claude/skills/engine-change/SKILL.md`).
 - ADRs: "ADR-NNNN" means this repository's. "game ADR-NNNN" means the
-  game's (`github.com/Zafnok/visions-of-shuyi/tree/main/docs/adr`).
+  game's (`github.com/ibasho-corp/visions-of-shuyi/tree/main/docs/adr`).
 - The study behind all of this: the game repository's
   `docs/engine/feasibility.md` (the report to Nick) and
   `docs/engine/boundary.md` (every module of the game, engine or game).
@@ -207,4 +207,4 @@ that changes more than resolving its parents needs (ticket 2065).
 - The web build uses macroquad's own loader, not `wasm-bindgen`
   (game ADR-0034). A crate that needs `wasm-bindgen` doesn't work in the
   web build without a JS plugin of our own.
-- Git remote: `https://github.com/Zafnok/shuyi-engine` (public).
+- Git remote: `https://github.com/ibasho-corp/shuyi-engine` (public).

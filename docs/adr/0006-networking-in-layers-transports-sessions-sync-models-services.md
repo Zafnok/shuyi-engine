@@ -26,7 +26,7 @@ For our game, 0053 decides the multiplayer modes after the single-player
 launch. Nick's first reactions: hotseat yes, live online PvP wanted,
 play-by-link maybe.
 
-What the research found (sources in the game repository's [feasibility report](https://github.com/Zafnok/visions-of-shuyi/blob/main/docs/engine/feasibility.md),
+What the research found (sources in the game repository's [feasibility report](https://github.com/ibasho-corp/visions-of-shuyi/blob/main/docs/engine/feasibility.md),
 *Networking*):
 
 - **The web build is the constraint.** macroquad's web loader doesn't

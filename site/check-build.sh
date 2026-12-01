@@ -55,9 +55,10 @@ if [ "${1:-}" = hosts ]; then
   exit "$failed"
 fi
 
-# No source file names the Pages host: links come from the base URL.
-if grep -rniF "zafnok.github.io" "$site_dir" --exclude=check-build.sh --exclude-dir=public; then
-  fail "site/ names zafnok.github.io: build links from the base URL (get_url, @/ links)"
+# No source file names the site's host, today's (shuyi.dev) or the old
+# Pages one: links come from the base URL.
+if grep -rniE "shuyi\.dev|zafnok\.github\.io|ibasho-corp\.github\.io" "$site_dir" --exclude=check-build.sh --exclude-dir=public; then
+  fail "site/ names the site's host: build links from the base URL (get_url, @/ links)"
 fi
 
 # Every code block of the book comes from site/snippets/, which CI builds

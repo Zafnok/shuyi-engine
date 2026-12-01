@@ -164,9 +164,9 @@ fn a_command_that_shuyi_lacks_is_named_with_its_line() {
 fn a_link_must_name_a_file_of_the_pack_and_never_main() {
     let body = "[gone](references/gone.md), [out](../../docs/contract.md), \
                 [root](/AGENTS.md), [skill](../shuyi-gone/SKILL.md), [folder](references/), \
-                [main](https://github.com/Zafnok/shuyi-engine/blob/main/AGENTS.md) and \
-                <https://github.com/Zafnok/shuyi-engine/tree/main/docs>; the repository, \
-                https://github.com/Zafnok/shuyi-engine, is fine. `[code](nope.md)` too.\n";
+                [main](https://github.com/ibasho-corp/shuyi-engine/blob/main/AGENTS.md) and \
+                <https://github.com/ibasho-corp/shuyi-engine/tree/main/docs>; the repository, \
+                https://github.com/ibasho-corp/shuyi-engine, is fine. `[code](nope.md)` too.\n";
     let mut skill = good("shuyi-test", body);
     skill.files.insert(
         "references/a.md".to_owned(),
@@ -188,10 +188,10 @@ fn a_link_must_name_a_file_of_the_pack_and_never_main() {
             "shuyi-test/SKILL.md:9: ../shuyi-gone/SKILL.md: no such file in the skill pack"
                 .to_owned(),
             format!(
-                "shuyi-test/SKILL.md:9: https://github.com/Zafnok/shuyi-engine/blob/main/AGENTS.md: {main}"
+                "shuyi-test/SKILL.md:9: https://github.com/ibasho-corp/shuyi-engine/blob/main/AGENTS.md: {main}"
             ),
             format!(
-                "shuyi-test/SKILL.md:9: https://github.com/Zafnok/shuyi-engine/tree/main/docs: {main}"
+                "shuyi-test/SKILL.md:9: https://github.com/ibasho-corp/shuyi-engine/tree/main/docs: {main}"
             ),
         ]
     );

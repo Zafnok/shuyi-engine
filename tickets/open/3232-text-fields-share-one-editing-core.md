@@ -196,7 +196,7 @@ None.
    it; copied text goes out after the frame, as `Ctx::offer_file` does.
 
 **For the game** (pins `50472bbc`): `gh search code --repo
-Zafnok/visions-of-shuyi NameBox` finds `crates/ui/src/screens/lead_select.rs`;
+ibasho-corp/visions-of-shuyi NameBox` finds `crates/ui/src/screens/lead_select.rs`;
 `TypingView` finds its lead-select view and a test in
 `crates/ui/src/widgets/name_entry/playdate.rs` that builds
 `TypingView { title, typed, hint }` (line 131). The game re-exports the

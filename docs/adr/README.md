@@ -9,7 +9,7 @@ change a decision, write a new ADR that supersedes it and set the old
 one's status to `Superseded by ADR-NNNN`. Use the `write-adr` skill.
 
 "game ADR-NNNN" means the game repository's ADRs
-(`github.com/Zafnok/visions-of-shuyi/tree/main/docs/adr`).
+(`github.com/ibasho-corp/visions-of-shuyi/tree/main/docs/adr`).
 
 | ADR | Title | Status |
 | --- | ----- | ------ |

@@ -45,7 +45,7 @@ completed:
   sprite's file from flash each frame. **3315 waits for this ticket**
   (its `blocked_by` holds 3220).
 - The game: searched on 2026-11-17 at its pin `e738ffc2`.
-  `gh search code --repo Zafnok/visions-of-shuyi 'OneBitLook'` finds only
+  `gh search code --repo ibasho-corp/visions-of-shuyi 'OneBitLook'` finds only
   `tickets/open/1170-the-playdate-front-end-on-the-engines-backend.md`: no
   code of the game draws one-bit pictures yet. Game#1284 (done) wrote its
   own `bundle::lent_bytes` ("the bytes where the layer lends them, `None`

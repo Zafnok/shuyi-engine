@@ -19,7 +19,7 @@ A request from the game.
 
 1. **The game ticket:** game#1413, which moves its conversation screen
    onto these once this lands
-   (`github.com/Zafnok/visions-of-shuyi/blob/main/tickets/open/1413-the-conversations-backlog-and-auto-on-the-engines.md`).
+   (`github.com/ibasho-corp/visions-of-shuyi/blob/main/tickets/open/1413-the-conversations-backlog-and-auto-on-the-engines.md`).
    It is not a blocker of this one.
 2. **The job in one sentence:** while a scripted talk plays, the screen
    does three things beside the text box:

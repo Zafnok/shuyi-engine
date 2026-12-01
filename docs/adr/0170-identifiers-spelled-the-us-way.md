@@ -74,7 +74,7 @@ nothing here asks it to change.
 - An agent that writes `print_centered`, `Scroll::Centered` or
   `Rule::SharedColor` from memory compiles; one that copies old code
   compiles with a warning that names the new name.
-- The game (`Zafnok/visions-of-shuyi`) calls `print_centred`,
+- The game (`ibasho-corp/visions-of-shuyi`) calls `print_centred`,
   `centre_x`, `centred_on` and `NarrationAlign`'s variant: it builds at
   its next pin, with a warning at each call, and its pin PR renames them.
 - The variants' renames are findings of `cargo-semver-checks`

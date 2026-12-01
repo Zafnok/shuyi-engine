@@ -19,7 +19,7 @@ A request from the game.
 
 1. **The game ticket:** game#1407, the game's moving looks on these
    stills
-   (`github.com/Zafnok/visions-of-shuyi/blob/main/tickets/open/1407-moving-looks-stills-from-the-engine.md`).
+   (`github.com/ibasho-corp/visions-of-shuyi/blob/main/tickets/open/1407-moving-looks-stills-from-the-engine.md`).
    It is not a blocker of this one.
 2. **The job in one sentence:** say, in a data file beside a look that
    moves by itself (a tile that loops through frames, drifting

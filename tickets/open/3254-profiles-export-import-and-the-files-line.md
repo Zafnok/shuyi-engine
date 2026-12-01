@@ -20,7 +20,7 @@ A request from the game.
 1. **The game ticket:** game#1415, which deletes the game's wrapper of
    this engine's profiles screen and its export plumbing once this
    lands
-   (`github.com/Zafnok/visions-of-shuyi/blob/main/tickets/open/1415-profile-export-and-import-from-the-engine.md`).
+   (`github.com/ibasho-corp/visions-of-shuyi/blob/main/tickets/open/1415-profile-export-and-import-from-the-engine.md`).
    It is not a blocker of this one.
 2. **The job in one sentence:** on the profiles screen, a player saves a
    profile as a file they keep, brings one back in as a new profile, opens

@@ -62,7 +62,7 @@ tiles with integer pixels, and an Aseprite JSON sheet into 2222's
 
 The game draws its maps in `.map` and keeps doing so. Searched on
 2026-11-23 at the game's pin `50472bbcd3084555a61728a5d07518f720bd6514`:
-`gh search code --repo Zafnok/visions-of-shuyi 'MapText'` finds
+`gh search code --repo ibasho-corp/visions-of-shuyi 'MapText'` finds
 `crates/content/src/map.rs` registering `MapText::<TerrainId,
 FeatureDef>`, and game ADR-0005 turns down Tiled `.tmx` maps for its own
 content. The formats here are new and behind features that are off by

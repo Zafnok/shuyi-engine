@@ -20,7 +20,7 @@ completed:
 
 Nick, 2026-11-03 ([`docs/decisions.md`](../../docs/decisions.md),
 *Bad Apple and DOOM*). 2780 runs DOOM on the engine, from
-`github.com/Zafnok/shuyi-doom` (GPL), with its sound effects but no
+`github.com/ibasho-corp/shuyi-doom` (GPL), with its sound effects but no
 music. DOOM's music is in its WAD as **MUS** lumps (`D_*`), a compact
 form of MIDI. doomgeneric converts MUS to a standard MIDI file
 (`mus2mid.c`); playing it needs a MIDI synth, and the engine's is
@@ -36,7 +36,7 @@ None.
 
 ## Scope
 
-**In** (in `Zafnok/shuyi-doom`, unless it says this repository):
+**In** (in `ibasho-corp/shuyi-doom`, unless it says this repository):
 - Each `D_*` lump converted with doomgeneric's `mus2mid` when DOOM
   starts the song, and played through 2206's sequence cues, looping
   when DOOM asks. DOOM's music volume maps to the engine's music

@@ -27,7 +27,7 @@ again on 2026-11-28 at `b5f697ce`:
   execution time of 6h0m0s"), and the other two failed after 20 minutes
   to 5.5 hours with "The hosted runner lost communication with the
   server", which GitHub gives for a runner starved of memory or disk.
-  `gh api repos/Zafnok/shuyi-engine/actions/runs/<id>/jobs` lists them.
+  `gh api repos/ibasho-corp/shuyi-engine/actions/runs/<id>/jobs` lists them.
   In `.github/workflows/mutants.yml`:
   - the `weekly-baseline`, `weekly` (line 259) and `weekly-adapters`
     jobs have no `timeout-minutes`; the diff jobs have 15, 30 and 90;

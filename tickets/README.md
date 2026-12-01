@@ -42,7 +42,7 @@ words, not the whole title: no tracked path may be over 150 characters
 | `38xx` | Assets and formats, continued: `22xx` filled up on 2026-11-28, so new tickets of that area start here |
 
 Any other four-digit id in a ticket's text is the **game repository's**
-ticket (`github.com/Zafnok/visions-of-shuyi/tree/main/tickets`): for
+ticket (`github.com/ibasho-corp/visions-of-shuyi/tree/main/tickets`): for
 example 0804 (Nick's Chapter 1 playtest), 1102–1118 (the carve) and 1131
 (the code moving here).
 

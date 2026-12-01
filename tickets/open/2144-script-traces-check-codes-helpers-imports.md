@@ -61,7 +61,7 @@ reads a file unless we install one.
 
 **The game.** No game code uses the module yet: at the game's pin
 `50472bbcd3084555a61728a5d07518f720bd6514`,
-`gh search code --repo Zafnok/visions-of-shuyi 'shuyi_script'` finds
+`gh search code --repo ibasho-corp/visions-of-shuyi 'shuyi_script'` finds
 nothing, and `'rhai'` finds only tickets 1011 and 1017 and
 `docs/engine/feasibility.md`. game#1017 (its scripted skill effects) is
 the first user and gains all of this.

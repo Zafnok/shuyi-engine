@@ -33,7 +33,7 @@ Nothing measures or caps CI's own cost. A blind-spot audit of the engine
   `ci.yml` and `export.yml`. None sets `save-if`, so a pull request's run
   saves caches of its own beside `main`'s.
 - **The cache is at GitHub's limit.** `gh api
-  repos/Zafnok/shuyi-engine/actions/cache/usage` gave 11,853,596,791
+  repos/ibasho-corp/shuyi-engine/actions/cache/usage` gave 11,853,596,791
   bytes in 64 entries on 2026-11-22 and 10,528,934,439 bytes on
   2026-11-23, against the repository's 10 GB. GitHub then evicts the
   least recently used entries, and jobs build cold. Of the 60 entries
@@ -53,7 +53,7 @@ Nothing measures or caps CI's own cost. A blind-spot audit of the engine
   time; `sound-parity / sound-parity` took 33 of them. Run 44474708379
   took 303 runner-minutes and 67 minutes (`templates (grid)`, 67). Run
   45108481844 took 165 minutes and 18. Measured with `gh api
-  repos/Zafnok/shuyi-engine/actions/runs/<id>/jobs`, summing
+  repos/ibasho-corp/shuyi-engine/actions/runs/<id>/jobs`, summing
   `completed_at - started_at`.
 
 The repository is public, so standard runners' minutes cost nothing. What
@@ -166,7 +166,7 @@ the template's and runs in games, which have no such local action.
    A file that doesn't parse is a failure too.
 2. **Measure the timeouts.** For each job, take its longest duration
    over the last 20 successful push runs of its workflow on `main` (`gh
-   api repos/Zafnok/shuyi-engine/actions/runs/<id>/jobs`), or over the
+   api repos/ibasho-corp/shuyi-engine/actions/runs/<id>/jobs`), or over the
    runs there are. Its timeout is twice that, rounded up to 5 minutes,
    at least 10. Put the table (job, longest, timeout) in the completion
    notes. A template job, which only runs in a game, gets the time of the

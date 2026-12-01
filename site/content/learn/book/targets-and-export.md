@@ -21,7 +21,7 @@ the engine that talks to that machine's window, files and sound. A game that nee
 a target has doesn't export there, and the tools say why before anyone builds for it.
 
 The profiles are the engine's
-[`targets/`](https://github.com/Zafnok/shuyi-engine/tree/main/targets) folder: `desktop`
+[`targets/`](https://github.com/ibasho-corp/shuyi-engine/tree/main/targets) folder: `desktop`
 (Windows, Linux and macOS), `web` and `steam-deck` on the macroquad backend, and `playdate`
 for its own backend, with phones and the Switch planned.
 
@@ -198,7 +198,7 @@ game for the target and writes into `dist/export/<target>/`:
   baked to ADPCM from what its tools' `GameTools::audio` names. A game adds a `playdate` feature and
   says how it starts with `shuyi_playdate::main!`, where `report = RunReport::new()` makes every run
   say in the console how its start went and how fast it runs ([the Playdate's
-  page](https://github.com/Zafnok/shuyi-engine/blob/main/docs/targets/playdate.md#the-run-report));
+  page](https://github.com/ibasho-corp/shuyi-engine/blob/main/docs/targets/playdate.md#the-run-report));
 
 - `windows`: a zip of the `.exe`;
 - `linux`: a `tar.gz` that runs on any Linux with glibc 2.31 or newer;
@@ -322,14 +322,14 @@ What a game must not give away, leave out of the build.
 Shipping it packed or hidden doesn't change that. Whatever the game decodes, draws, plays or simulates
 on the player's machine can be taken from that machine as it runs, by tools anyone can download, and
 no setting of the engine changes that
-([the research](https://github.com/Zafnok/shuyi-engine/blob/main/docs/research/2917-reverse-engineering-angles-not-yet-covered.md#5-runtime-extraction-on-desktop-defeats-any-at-rest-protection)).
+([the research](https://github.com/ibasho-corp/shuyi-engine/blob/main/docs/research/2917-reverse-engineering-angles-not-yet-covered.md#5-runtime-extraction-on-desktop-defeats-any-at-rest-protection)).
 
 ## A public demo
 
 A demo that hides the rest of the game behind a menu still ships the rest of the game. A web demo is
 a published copy of every file and rule it was built with: anyone can open it, and every file is a
 download its page already makes
-([the research](https://github.com/Zafnok/shuyi-engine/blob/main/docs/research/2917-reverse-engineering-angles-not-yet-covered.md#4-the-web-build-is-the-cheapest-extraction-surface)).
+([the research](https://github.com/ibasho-corp/shuyi-engine/blob/main/docs/research/2917-reverse-engineering-angles-not-yet-covered.md#4-the-web-build-is-the-cheapest-extraction-surface)).
 So a demo is built from
 less, as an *edition* of the game: `shuyi.ron`'s `editions` name each one, and `export --edition <name>`
 builds it, on any target.
@@ -428,7 +428,7 @@ long there starts with `Start::in_steps` instead of `Start::new`. You give it a 
 `Setup` and gives back a step, which the engine calls again and again. Each call does one small part (a
 file, a check) and gives `Progress::More`, until the last gives `Progress::done` with the game. On a PC or
 the web every step runs in one frame. On the Playdate a second's worth runs each frame, the loading card
-on the screen, and the [run report](https://github.com/Zafnok/shuyi-engine/blob/main/docs/targets/playdate.md#the-run-report)
+on the screen, and the [run report](https://github.com/ibasho-corp/shuyi-engine/blob/main/docs/targets/playdate.md#the-run-report)
 says how long each frame took.
 
 A step can also say how far the load is: `Progress::Of { done, of }` means `done` of `of` units are done,
@@ -491,7 +491,7 @@ To let a few people play before the game is public, the stores' own tools are a 
 no cost: a Steam Playtest with limited signup, or release override keys and a password-protected beta
 branch, or an itch.io page set to Restricted with download keys. What they don't give: an NDA, a key
 you can take back from one person alone, or a way to tell who leaked a copy
-([the research](https://github.com/Zafnok/shuyi-engine/blob/main/docs/research/2917-reverse-engineering-angles-not-yet-covered.md#8-what-steam-and-itchio-already-give-for-free)).
+([the research](https://github.com/ibasho-corp/shuyi-engine/blob/main/docs/research/2917-reverse-engineering-angles-not-yet-covered.md#8-what-steam-and-itchio-already-give-for-free)).
 For the last, [*Closed builds*](#closed-builds) below marks each person's copy: a deterrent, not
 proof.
 
@@ -500,10 +500,10 @@ proof.
 The day you first show the game in public, its idea can be copied from the footage alone: a
 clone needs no build of yours. Nothing stops that. Once a build is out, agents now port whole games from shipped
 programs as a matter of routine, so assume someone can rebuild yours from its files
-([the research](https://github.com/Zafnok/shuyi-engine/blob/main/docs/research/2917-reverse-engineering-angles-not-yet-covered.md#6-attacker-capability-has-moved-whole-game-ports-are-routine)).
+([the research](https://github.com/ibasho-corp/shuyi-engine/blob/main/docs/research/2917-reverse-engineering-angles-not-yet-covered.md#6-attacker-capability-has-moved-whole-game-ports-are-routine)).
 Tools that add noise to pictures to spoil an AI's copy of a style are unproven on small sprites with
 few colors, so don't count on them for pixel art
-([the research](https://github.com/Zafnok/shuyi-engine/blob/main/docs/research/2917-reverse-engineering-angles-not-yet-covered.md#10-art-style-cloning-and-asset-side-protection)).
+([the research](https://github.com/ibasho-corp/shuyi-engine/blob/main/docs/research/2917-reverse-engineering-angles-not-yet-covered.md#10-art-style-cloning-and-asset-side-protection)).
 What helps later is evidence: which pictures
 and clips are yours, which build made them, which store page is the real one, and when each
 existed. The **reveal kit** keeps that, made before the first trailer or screenshot goes out.
@@ -560,7 +560,7 @@ nothing opens.
 which copy leaked, not who leaked it: a copy can be stolen, or passed on. Two recipients who
 compare their copies find every mark and can remove them all, and changing a copy removes some of
 them. It deters a casual leak. It doesn't stop a determined one
-([the research](https://github.com/Zafnok/shuyi-engine/blob/main/docs/research/2917-reverse-engineering-angles-not-yet-covered.md#7-fingerprinting-the-build-artifact-to-trace-a-leak)).
+([the research](https://github.com/ibasho-corp/shuyi-engine/blob/main/docs/research/2917-reverse-engineering-angles-not-yet-covered.md#7-fingerprinting-the-build-artifact-to-trace-a-leak)).
 
 A press, playtest or publisher build is a **closed build**: a copy you give one person before the
 public has the game. Make each recipient's copy from your release build, which needs the reveal
@@ -628,7 +628,7 @@ settings or saves, and it stays on the player's machine. The player sends it to 
 version in it is `shuyi.ron`'s `app.version`. On Windows and Linux its `frames` are the stack as
 offsets into the program, which that version's debug file turns into functions, files and lines:
 `cargo shuyi crash crash-<when>.ron --symbols <package>.debug`, with the debug file kept for that
-release ([crash-reports.md](https://github.com/Zafnok/shuyi-engine/blob/main/docs/crash-reports.md#reading-the-frames)).
+release ([crash-reports.md](https://github.com/ibasho-corp/shuyi-engine/blob/main/docs/crash-reports.md#reading-the-frames)).
 
 Beside the reports, in the `logs` folder, the game keeps its log: `latest.log` of the last run
 and `previous-1.log` to `previous-3.log` of the three before, a line each for its warnings, its errors
@@ -636,10 +636,10 @@ and a panic's message. A Windows release build has no console, so this is where 
 for the folder along with the report. Chasing a bug yourself, set `SHUYI_LOG` before you start the game
 for more detail: `SHUYI_LOG=debug` keeps every line of the engine's, and
 `SHUYI_LOG=warn,audio=debug,gilrs=info` the audio's and the controller library's, and they go to
-the terminal too ([the filter](https://github.com/Zafnok/shuyi-engine/blob/main/docs/platform-backends.md#logs)).
+the terminal too ([the filter](https://github.com/ibasho-corp/shuyi-engine/blob/main/docs/platform-backends.md#logs)).
 A log names files, and a file's path may name the player's
 account, so a game asks before it sends one anywhere ([the
-logs](https://github.com/Zafnok/shuyi-engine/blob/main/docs/platform-backends.md#logs)).
+logs](https://github.com/ibasho-corp/shuyi-engine/blob/main/docs/platform-backends.md#logs)).
 
 At the next start the game's load hears of it once, in `Setup::last_crash`: whether the player sees
 anything, and in what words, is up to the game. A panic the game survived, like a sound library's on a

@@ -65,7 +65,7 @@ test fails, as `Debug` was derived for it. `answer.result.as_ref().unwrap()` loo
 whether any event is a quit, whatever else it holds, which is what `..` means.
 {% end %}
 
-The [contract's page](https://github.com/Zafnok/shuyi-engine/blob/main/docs/contract.md) says what
+The [contract's page](https://github.com/ibasho-corp/shuyi-engine/blob/main/docs/contract.md) says what
 each operation answers, and every input and answer has a **JSON schema**, a description of a
 document's shape that a program can read: `cargo shuyi schema run.output` prints one.
 
@@ -234,12 +234,12 @@ a skill that has gone wrong fails there first.
   (`.claude-plugin/marketplace.json`), whose plugin is its `skills/` folder:
 
   ```text
-  /plugin marketplace add Zafnok/shuyi-engine
+  /plugin marketplace add ibasho-corp/shuyi-engine
   /plugin install shuyi@shuyi-engine
   ```
 
 - With another agent: each skill is a folder with its `SKILL.md`, in the repository's
-  [`skills/`](https://github.com/Zafnok/shuyi-engine/tree/main/skills), the layout the common skill
+  [`skills/`](https://github.com/ibasho-corp/shuyi-engine/tree/main/skills), the layout the common skill
   installers read. Copy the folders into your agent's skills folder.
 
 A game's own `AGENTS.md` holds the rules a game on the engine keeps (this book's chapters 2, 4 and 5, in

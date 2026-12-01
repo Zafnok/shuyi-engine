@@ -1,6 +1,6 @@
 # {{name}}
 
-A game on [Shuyi Engine](https://github.com/Zafnok/shuyi-engine), made
+A game on [Shuyi Engine](https://github.com/ibasho-corp/shuyi-engine), made
 with `shuyi new`: a title with the game's name on it, its stages if it
 has any, and every gate and tool wired, ready for the rest.
 

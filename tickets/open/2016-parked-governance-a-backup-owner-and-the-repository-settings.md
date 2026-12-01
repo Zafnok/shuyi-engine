@@ -146,7 +146,7 @@ account. **From 2005:** if 2005 is done, steps 1 and 2 are on already,
 so check them and go on.
 
 1. **Make the gates binding on `main`.** Open
-   `https://github.com/Zafnok/shuyi-engine/settings/rules`, pick the
+   `https://github.com/ibasho-corp/shuyi-engine/settings/rules`, pick the
    ruleset "protect main", and:
    - keep "Restrict deletions" and "Block force pushes" on;
    - turn on "Require a pull request before merging", with "Required
@@ -159,7 +159,7 @@ so check them and go on.
      In an emergency you can still edit the ruleset yourself;
    - pick "Save changes".
 2. **Private vulnerability reporting:** open
-   `https://github.com/Zafnok/shuyi-engine/settings/security_analysis`
+   `https://github.com/ibasho-corp/shuyi-engine/settings/security_analysis`
    and turn on "Private vulnerability reporting".
 3. **Dependabot:** on the same page, turn on "Dependabot alerts". Leave
    "Dependabot security updates" off: 2011's ADR keeps them off (its
@@ -172,7 +172,7 @@ so check them and go on.
 5. **With A or B:** at `https://github.com/settings/admin`, under
    "Successor settings", add the person's GitHub login. They accept the
    invitation.
-6. **With A:** at `https://github.com/Zafnok/shuyi-engine/settings/access`,
+6. **With A:** at `https://github.com/ibasho-corp/shuyi-engine/settings/access`,
    pick "Add people" and add the person's login. On a personal
    repository a collaborator can push branches and merge pull requests,
    but can't change settings.
@@ -232,7 +232,7 @@ Then tell the session "done". It checks the result, read-only, with
     date of the last check, and `cargo xtask repo-settings`'s output.
 - **`cargo xtask repo-settings [--repo <owner>/<name>]`**, in
   `crates/xtask/src/repo_settings.rs`. The repository defaults to
-  `Zafnok/shuyi-engine`, so a fork passes its own.
+  `ibasho-corp/shuyi-engine`, so a fork passes its own.
   - It reads with `gh api`, GET only, and prints one line per check:
     `ok`; `off`, with what is wrong and the settings page that fixes it;
     or `can't read`, with `gh`'s message (most of these need the

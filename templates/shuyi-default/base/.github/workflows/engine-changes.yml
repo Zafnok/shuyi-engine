@@ -9,7 +9,7 @@ name: Engine changes
 # the answer is the plan.
 #
 # It reads only the engine's public site
-# (https://zafnok.github.io/shuyi-engine/changes/changes.json), and writes
+# (https://shuyi.dev/changes/changes.json), and writes
 # the issue with this repository's own token: the engine holds none of
 # yours. Delete this file to turn it off.
 
@@ -50,7 +50,7 @@ jobs:
       - name: What changed since the pin
         id: changes
         env:
-          FEED_URL: https://zafnok.github.io/shuyi-engine/changes/changes.json
+          FEED_URL: https://shuyi.dev/changes/changes.json
         run: |
           feed="$RUNNER_TEMP/feed.json"
           curl -fsSL --retry 3 -o "$feed" "$FEED_URL"

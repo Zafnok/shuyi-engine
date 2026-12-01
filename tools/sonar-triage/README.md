@@ -11,7 +11,7 @@ pick up whole.
 Copied from the game repository, which keeps its own copy (ticket 2007).
 [ADR-0017](../../docs/adr/0017-sonar-backlog-becomes-batched-github-issues.md)
 adopts the game's design, and
-[game ADR-0071](https://github.com/Zafnok/visions-of-shuyi/blob/main/docs/adr/0071-sonar-backlog-becomes-batched-github-issues.md)
+[game ADR-0071](https://github.com/ibasho-corp/visions-of-shuyi/blob/main/docs/adr/0071-sonar-backlog-becomes-batched-github-issues.md)
 holds it with the alternatives it rejected. The skills that use it:
 `sonar-triage` (refresh the queue) and `sonar-fix` (fix one issue).
 

@@ -14,7 +14,7 @@ expression: text
   <entry>
     <title>000000000000..dddddddddddd, 0.2.0: 1 breaking, 1 behaviour, 1 changed, 2 removed</title>
     <link href="https://example.org/shuyi/changes/index.md#dddddddddddd"/>
-    <id>https://github.com/Zafnok/shuyi-engine/commit/dddddddddddddddddddddddddddddddddddddddd</id>
+    <id>https://github.com/ibasho-corp/shuyi-engine/commit/dddddddddddddddddddddddddddddddddddddddd</id>
     <updated>2026-11-28T12:00:00+00:00</updated>
     <content type="text">Breaking: shuyi-core, shuyi-ui: `Timer::new`: takes a `Step` instead of a `u32` (ticket 2001)
 Behaviour: shuyi-ui: the pause label reads `Paused` &lt;not `PAUSE`&gt; &amp; stays &quot;on&quot; (ticket 2002)

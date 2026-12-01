@@ -933,7 +933,7 @@ Flags:
 - `--to <sha | X.Y.Z>` (`to`): the engine to move to, found the same way;
   without it, the feed's newest commit.
 - `--feed <file | URL>` (`feed`): the feed, a file from here or a URL;
-  without it, `https://zafnok.github.io/shuyi-engine/changes/changes.json`,
+  without it, `https://shuyi.dev/changes/changes.json`,
   fetched with `curl -fsSL --max-time 30`.
 
 Answers: `from` (the pin's full sha), `to`, `quiet` (the entries of the
@@ -1833,7 +1833,7 @@ concurrency:
 
 jobs:
   playtest:
-    uses: Zafnok/shuyi-engine/.github/workflows/playtest.yml@<engine commit> # the engine's commit
+    uses: ibasho-corp/shuyi-engine/.github/workflows/playtest.yml@<engine commit> # the engine's commit
     with:
       levers: bash .github/playtest-levers.sh
 ```

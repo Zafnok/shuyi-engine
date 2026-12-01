@@ -16,7 +16,7 @@ completed:
 ## Context
 
 - **The game ticket:** game#1404
-  (`github.com/Zafnok/visions-of-shuyi/blob/main/tickets/open/1404-playtest-merge-on-the-engines.md`),
+  (`github.com/ibasho-corp/visions-of-shuyi/blob/main/tickets/open/1404-playtest-merge-on-the-engines.md`),
   from the game's third engine-friction sweep, game#1397 (row C17). It
   is not a blocker. Game#1207 (the game's playtest command on the
   engine's) needs it too.

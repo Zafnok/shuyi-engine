@@ -19,7 +19,7 @@ A request from the game.
 
 1. **The game ticket:** game#1214, which deletes the game's copies once
    this lands
-   (`github.com/Zafnok/visions-of-shuyi/blob/main/tickets/open/1214-tests-read-frames-through-the-engines-readers.md`).
+   (`github.com/ibasho-corp/visions-of-shuyi/blob/main/tickets/open/1214-tests-read-frames-through-the-engines-readers.md`).
    It is not a blocker of this one.
 2. **The job in one sentence:** a test asks "what does row 31 say?",
    "is `LEVEL CLEAR` on screen?" or "does this frame draw a glyph the

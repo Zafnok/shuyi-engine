@@ -146,7 +146,7 @@ fn options_read_the_site_and_end_the_base_with_a_slash() {
         "--public",
         "site/public",
         "--base-url",
-        "https://zafnok.github.io/shuyi-engine",
+        "https://shuyi.dev",
         "--commit",
         "abc",
     ]))
@@ -156,7 +156,7 @@ fn options_read_the_site_and_end_the_base_with_a_slash() {
         Options {
             dir: PathBuf::from("site/public"),
             full_only: false,
-            base_url: "https://zafnok.github.io/shuyi-engine/".to_owned(),
+            base_url: "https://shuyi.dev/".to_owned(),
             commit: "abc".to_owned(),
         }
     );

@@ -41,7 +41,7 @@ whether a person runs them from a terminal or a coding assistant calls them.
 {% end %}
 
 Your `Tools` is
-[in this step's `tools.rs`](https://github.com/Zafnok/shuyi-engine/blob/main/site/tutorial/09-test/crates/game/src/tools.rs).
+[in this step's `tools.rs`](https://github.com/ibasho-corp/shuyi-engine/blob/main/site/tutorial/09-test/crates/game/src/tools.rs).
 Most of its functions just pass the call on to `self.basic()`. This page shows the parts that aren't that.
 
 In `lib.rs`, the module is only part of a build with the tools in it, so it never ends up in the game you ship:

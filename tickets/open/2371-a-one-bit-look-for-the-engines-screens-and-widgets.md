@@ -19,7 +19,7 @@ A request from the game.
 
 1. **The game ticket:** game#1184, which deletes the game's one-bit skins
    of this engine's screens once this lands
-   (`github.com/Zafnok/visions-of-shuyi/blob/main/tickets/open/1184-the-engines-one-bit-look-replaces-the-games-one-bit-skins-of-engine-screens.md`).
+   (`github.com/ibasho-corp/visions-of-shuyi/blob/main/tickets/open/1184-the-engines-one-bit-look-replaces-the-games-one-bit-skins-of-engine-screens.md`).
    It is not a blocker of this one.
 2. **The job in one sentence:** a game that runs on a one-bit screen gets
    the engine's own Options, Key bindings, Profiles and layout picker
@@ -164,7 +164,7 @@ nothing to do (3234 gives them a `WidgetLook`).
 **The game's look as the reference:** the game's one-bit skins
 (`crates/ui/src/screens/playdate.rs`, `options/playdate.rs`,
 `key_bindings/playdate.rs`, `profile/playdate.rs`,
-`widgets/name_entry/playdate.rs` in `Zafnok/visions-of-shuyi`) are a
+`widgets/name_entry/playdate.rs` in `ibasho-corp/visions-of-shuyi`) are a
 working one-bit look for exactly these screens; their snapshots show
 it. Read them for the layout, take nothing game-specific (the game's
 palette names stay the game's; here the roles are `EngineColor`'s).

@@ -227,11 +227,11 @@ None.
   the trace's `audio` counts; the rustdoc of `play_music_from` and
   `Backend::play_from`, saying which backends start partway.
 - **For the game.** It pins `50472bbcd3084555a61728a5d07518f720bd6514`.
-  `gh search code --repo Zafnok/visions-of-shuyi "MusicCommand"` finds its
+  `gh search code --repo ibasho-corp/visions-of-shuyi "MusicCommand"` finds its
   Playdate player (`crates/playdate/src/audio.rs`, line 274) matching
   `MusicCommand::Start { cue, gain, .. }`, with `..`, so the new field
   breaks nothing; that player keeps starting music from the top.
-  `gh search code --repo Zafnok/visions-of-shuyi "shuyi_sound"` finds
+  `gh search code --repo ibasho-corp/visions-of-shuyi "shuyi_sound"` finds
   nothing, and `"FrameRecord"` finds only docs and a ticket. The game's
   next pin bump needs nothing. The completion notes carry `Behaviour:`
   lines: a loud mix is turned down instead of clipped, and the mixer's

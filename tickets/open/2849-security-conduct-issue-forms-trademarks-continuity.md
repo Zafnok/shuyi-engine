@@ -20,13 +20,13 @@ A blind-spot audit (2026-11-23) found that the files an adopter looks
 for first are missing. The facts were checked that day with `gh api`:
 
 - GitHub's community profile
-  (`gh api repos/Zafnok/shuyi-engine/community/profile`) is at **57%**.
+  (`gh api repos/ibasho-corp/shuyi-engine/community/profile`) is at **57%**.
   It has a README, `CONTRIBUTING.md` and the licenses. It has no code of
   conduct, no issue template and no pull request template.
   `.github/ISSUE_TEMPLATE/` doesn't exist.
 - There is no `SECURITY.md` at the root. Private vulnerability
   reporting is **already on**
-  (`gh api repos/Zafnok/shuyi-engine/private-vulnerability-reporting`
+  (`gh api repos/ibasho-corp/shuyi-engine/private-vulnerability-reporting`
   gives `{"enabled":true}`). 2005's *Nick input* still asks Nick to turn
   it on, so that click is done.
 - The ruleset "protect main" (id 25508665) is active. Its rules are
@@ -98,7 +98,7 @@ exact page and checks the result read-only with `gh api`:
    input* (require `ci-result` and `mutants (diff)` from GitHub
    Actions, require branches to be up to date, and empty the bypass
    list). Check them with
-   `gh api repos/Zafnok/shuyi-engine/rulesets/25508665`.
+   `gh api repos/ibasho-corp/shuyi-engine/rulesets/25508665`.
 2. **Optional:** on the repository's main page, the gear beside
    "About", add the topics `rust`, `game-engine`, `gamedev` and `2d`.
    They help people find it. Skip this if Nick says no.
@@ -233,7 +233,7 @@ exact page and checks the result read-only with `gh api`:
       attribution and the contact Nick named.
 - [ ] Opening a new issue on GitHub offers the bug, feature and
       extension-point forms, and no blank issue.
-- [ ] `gh api repos/Zafnok/shuyi-engine/community/profile` shows
+- [ ] `gh api repos/ibasho-corp/shuyi-engine/community/profile` shows
       `health_percentage` 100 after the merge, or the completion notes
       say which part Nick refused.
 - [ ] `TRADEMARKS.md` exists, and the README's *The name* links it.
