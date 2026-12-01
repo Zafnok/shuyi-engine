@@ -51,7 +51,7 @@ fn looking_ahead_eats_more_than_tapping_at_random_in_20_tries() {
             },
         ]
     );
-    assert_eq!(out.entrants[1].summary, ["score median 15", "score max 20"]);
+    assert_eq!(out.entrants[1].summary, ["score median 15", "score max 21"]);
 }
 
 #[test]

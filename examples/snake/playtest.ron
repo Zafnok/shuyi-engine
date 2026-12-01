@@ -1,7 +1,7 @@
 // The playtest's checks (`cargo shuyi playtest`): how much each pilot of
 // `src/tools.rs`'s ENTRANTS should eat in a minute (3,600 steps). The
 // checks hold for seeds 0 to 19: the random pilot ate a median of 1 (at
-// most 2), the lookahead pilot a median of 15 (at most 20, and never
+// most 2), the lookahead pilot a median of 15 (at most 21, and never
 // under 5).
 [
     // Looking ahead for the food eats more than tapping at random.

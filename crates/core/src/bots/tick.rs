@@ -206,13 +206,11 @@ impl<E> LookaheadPilot<E> {
                 best.push(at);
             }
         }
+        // One draw a decision, a single best move drawn too, so the luck
+        // to come doesn't hang on whether this one tied.
         let count = u32::try_from(best.len()).unwrap_or(u32::MAX);
-        match count {
-            0 | 1 => best.first().copied(),
-            _ => best
-                .get(usize::try_from(self.rng.roll_below(count)).unwrap_or_default())
-                .copied(),
-        }
+        let drawn = usize::try_from(self.rng.roll_below(count)).unwrap_or_default();
+        best.get(drawn).copied()
     }
 }
 
