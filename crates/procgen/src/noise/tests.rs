@@ -236,9 +236,8 @@ fn noise_reads_from_ron_with_its_defaults() {
     // With the struct's name, as RON writes it when asked to.
     let named: Noise = ron::from_str("Noise(kind: Value, period: 8)").unwrap();
     assert_eq!(named, n);
-    let options = ron::Options::default();
     let config = ron::ser::PrettyConfig::default().struct_names(true);
-    let text = options.to_string_pretty(&n, config).unwrap();
+    let text = shuyi_assets::ron::to_string_pretty(&n, config).unwrap();
     assert!(text.starts_with("Noise("), "{text}");
     assert_eq!(ron::from_str::<Noise>(&text).unwrap(), n);
 }
