@@ -1,6 +1,6 @@
 # ADR-0029: The turn planner: a beam over the side's own commands, copies kept, and the best continuation backed up
 
-- **Status:** Accepted
+- **Status:** Accepted; extends ADR-0027
 - **Date:** 2026-10-21
 - **Related tickets:** 2128 (this), 2125 (the rollout bot), 2113 (minimax and MCTS), 3009 (thinking in slices), game 0506
 

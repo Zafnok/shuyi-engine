@@ -1,6 +1,6 @@
 # ADR-0107: The inks removed: one-bit screens draw only by roles' patterns
 
-- **Status:** Accepted
+- **Status:** Accepted; amends ADR-0026 §4
 - **Date:** 2026-11-11
 - **Related tickets:** 2389 (this), 2388, game 1253
 

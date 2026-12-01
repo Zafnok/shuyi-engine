@@ -1,6 +1,6 @@
 # ADR-0158: A game picks its volume curve: decibels by default, or a straight line
 
-- **Status:** Accepted
+- **Status:** Accepted; extends ADR-0091
 - **Date:** 2026-11-26
 - **Related tickets:** 3248 (this), 2342 (the curve), 2343 (ducking);
   game#0882 (the request)

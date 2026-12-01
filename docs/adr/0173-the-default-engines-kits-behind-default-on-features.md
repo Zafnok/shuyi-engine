@@ -1,6 +1,6 @@
 # ADR-0173: The default engine's kits: parts of a default crate that some games don't use sit behind a default-on feature, forwarded by `shuyi`
 
-- **Status:** Accepted
+- **Status:** Accepted; amends ADR-0009 §1
 - **Date:** 2026-11-28
 - **Related tickets:** 3520 (this: the grid kit, dialogue, cinematics
   and bots behind features), 2003 (the modules), 2005 (the first

@@ -1,6 +1,6 @@
 # ADR-0103: Dropped files: a system event with names and bytes, limits kept by App, and a fact the backend says
 
-- **Status:** Accepted
+- **Status:** Accepted; builds on ADR-0060 and ADR-0072
 - **Date:** 2026-11-10
 - **Related tickets:** 3092
 

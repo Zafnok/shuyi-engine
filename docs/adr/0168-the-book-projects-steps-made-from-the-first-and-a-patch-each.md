@@ -1,6 +1,6 @@
 # ADR-0168: The book's project's steps: the first written by hand, each later one made from a patch, the folders checked in and checked
 
-- **Status:** Accepted
+- **Status:** Accepted; amends ADR-0117 and ADR-0126
 - **Date:** 2026-11-28
 - **Related tickets:** 2858; 2850 (a template change made once); 2803,
   2062 (the steps as whole projects, each with its lock)

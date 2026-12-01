@@ -1,6 +1,6 @@
 # ADR-0017: SonarCloud in CI, and its backlog as batched GitHub issues (game ADR-0071, adopted)
 
-- **Status:** Accepted
+- **Status:** Accepted; extended by ADR-0037
 - **Date:** 2026-10-19
 - **Related tickets:** 2007
 - **Adopts:** [game ADR-0071](https://github.com/ibasho-corp/visions-of-shuyi/blob/main/docs/adr/0071-sonar-backlog-becomes-batched-github-issues.md)

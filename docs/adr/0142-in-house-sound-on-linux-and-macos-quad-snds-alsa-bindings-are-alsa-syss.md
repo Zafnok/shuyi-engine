@@ -1,6 +1,6 @@
 # ADR-0142: In-house sound on Linux and macOS: quad-snd's ALSA bindings are `alsa-sys`'s, one CPAL output for every system, and Linux's evidence on the same sink
 
-- **Status:** Accepted
+- **Status:** Accepted; amends ADR-0075; extends ADR-0066, ADR-0067 and ADR-0068
 - **Date:** 2026-11-23
 - **Related tickets:** 3032 (this), 3031, 3084, 3079, 3071, 3320, 3348, 3349, 3350, 3351
 - **Amends:** ADR-0075 (its held `alsa-sys`)
