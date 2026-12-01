@@ -773,7 +773,8 @@ function Sync-BatchIssue {
     $body = Format-IssueBody $Batch
     $size = Get-BodySize $body
     if ($BodyDirectory) {
-        $null = New-Item -ItemType Directory -Force -Path $BodyDirectory
+        # .NET resolves a relative path against the process's folder, not PowerShell's location.
+        $folder = (New-Item -ItemType Directory -Force -Path $BodyDirectory).FullName
         # The readable part can repeat ('a_b.rs' and 'a/b.rs'), so a hash of the key follows it.
         $hash = [BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash(
                 [Text.Encoding]::UTF8.GetBytes($Batch.Key))).Replace('-', '').Substring(0, 8).ToLowerInvariant()
@@ -781,7 +782,7 @@ function Sync-BatchIssue {
         # ASCII and 120 characters: a file name stays well under the 255 bytes a folder entry holds.
         if ($readable.Length -gt 120) { $readable = $readable.Substring(0, 120) }
         $name = "$readable-$hash.md"
-        [System.IO.File]::WriteAllText((Join-Path $BodyDirectory $name), $body, [System.Text.UTF8Encoding]::new($false))
+        [System.IO.File]::WriteAllText((Join-Path $folder $name), $body, [System.Text.UTF8Encoding]::new($false))
     }
     # The cut keeps every body under the bound; this is what fails if it ever doesn't.
     if ($size -gt $MaxBodyLength) { throw "the body of $($Batch.Key) is $size bytes, over -MaxBodyLength $MaxBodyLength" }
