@@ -543,6 +543,9 @@ pub const GATES: &[Gate] = &[
     gate("sound give-up", "sound-give-up", Filter::Output("sound"))
         .ci_only("takes the sound replacement out of a checkout and builds what is left"),
     gate("playtest", "playtest", Filter::Always).ci_only("a bot plays Hello, Grid"),
+    gate("perspectives", "perspectives", Filter::Always).ci_only(
+        "builds each game shuyi-cli's `perspectives` test writes in target/tmp/perspectives/, one a pair of ready perspectives, so how many is the catalog's; the templates gates build a new game locally",
+    ),
 ];
 
 /// `gates`' options.
