@@ -381,3 +381,8 @@ fn a_failed_write_names_the_table_and_reports_nothing() {
     assert!(error.contains("files"), "{error}");
     assert_eq!(out, Vec::<u8>::new());
 }
+
+#[test]
+fn cap_proof_fills_n_bytes() {
+    assert_eq!(super::cap_proof_filled(3), vec![0, 0, 0]);
+}

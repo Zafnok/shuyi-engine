@@ -131,6 +131,29 @@ jobs:
           tool: cargo-nextest
       - name: Run the tests unmutated
         run: cargo nextest run --workspace --exclude shuyi-app --profile mutants
+      - name: Measure (3587, temporary)
+        if: always()
+        env:
+          CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER: ${{ github.workspace }}/.github/mutants-measure.sh
+        run: |
+          cargo nextest run --workspace --exclude shuyi-app --profile mutants --no-fail-fast || true
+          sort -rn "$RUNNER_TEMP/peaks.txt" | cut -c1-200 | head -25
+      - name: cargo test as the weekly shards run it, capped (3587, temporary)
+        if: always()
+        run: cargo test --workspace --exclude shuyi-app
+      - name: A test that allocates without end, capped (3587, temporary)
+        if: always()
+        run: |
+          cat > /tmp/leak.rs <<'RS'
+          #[test]
+          fn grows() { let mut v: Vec<u64> = Vec::new(); loop { v.push(1); } }
+          #[test]
+          fn passes() {}
+          RS
+          rustc --test -O /tmp/leak.rs -o /tmp/leak
+          set +e
+          "$CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER" /tmp/leak --test-threads 1 grows
+          echo "exit: $?"
 
   pr:
     needs: [changes, plan]

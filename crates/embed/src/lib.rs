@@ -443,3 +443,16 @@ macro_rules! skipped {
 
 #[cfg(test)]
 mod tests;
+
+/// Ticket 3587's proof, removed before merging: its `i *= 1` mutant pushes
+/// without end.
+#[doc(hidden)]
+pub fn cap_proof_filled(n: usize) -> Vec<u8> {
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i < n {
+        out.push(0);
+        i += 1;
+    }
+    out
+}
