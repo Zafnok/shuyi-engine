@@ -140,7 +140,7 @@ game does. The types (each `#[non_exhaustive]` with a constructor,
 ADR-0039 and ADR-0151):
 
 ```rust
-pub struct Graph { pub items: Vec<Item>, pub resources: Vec<Resource> }
+pub struct Graph { pub items: Vec<Item>, pub resources: Vec<Resource>, pub done: Vec<ItemId> }
 pub struct Item {
     pub id: ItemId, pub blocked_by: Vec<ItemId>, pub resources: Vec<ResourceId>,
     pub words: Vec<Word>, pub rank: u16, pub assumes: Vec<DecisionId>,
@@ -169,7 +169,9 @@ score, moved here unchanged by 3701), `check(graph) -> Vec<Problem>`
 (cycles, unknown ids, dangling resources and `assumes`), and later
 `route` (§5) and `land_steps` (3704), all pure.
 
-**Ready and order.** An item is ready when every hard edge is met and no
+**Ready and order.** A hard edge is met when its blocker is in
+`Graph::done` (the loader lists done items; it never drops an edge).
+An item is ready when every hard edge is met and no
 open `AskBlocking` question (§5), the floor's or another class's, holds
 it. Ready items sort by `(rank ascending,
 critical-path length descending, id ascending)`; `plan` takes them in
@@ -290,18 +292,25 @@ it.
   issued to another worker is refused. Only `charter` and `context`
   (whose pack prints the rules verbatim, §4's next point) issue a read
   id; `status` shows the digest but never an ack. So a chat cannot get
-  an id without the rules printed into it. The pre-commit hook's `claim
+  an id without the rules printed into it. A `context --since` answer
+  that leaves the rules out issues no id. The pre-commit hook's `claim
   --staged` takes none: it is git's guard, run for any commit, a
   person's too, not a choice of an agent's. A read id is refused, with a problem code whose
   `explain` says to read the charter, when it is missing, when the
   charter changed since, when a `compacted` journal event came after
-  it, or after 25 state-changing calls. The `compacted` event comes
+  it, or after 25 state-changing calls. A `compacted` event names the
+  worker whose chat compacted, and expires only that worker's ids. The `compacted` event comes
   from the harness's compaction hook (§6). A client with no hook gets
   no event, so the 25-call limit is what makes it reread: a dropped rule
   lives at most 25 calls. A summary that keeps the read id doesn't help
   either: the next compaction's event, or the limit, refuses it. This
   shows the charter was reprinted into the chat, not that it was
-  followed. The gates still catch a broken code rule.
+  followed. **It is a guard against accidental loss, not a security
+  boundary:** nothing stops a conductor from forwarding a worker's id
+  without its pack, and nothing can prove a chat read a text. The
+  conductor's skill hands each worker its whole pack as its first
+  input, so the id and the rules arrive together; the gates still catch
+  a broken code rule.
 - **The context pack** (3706). A worker starts from `shuyi work context
   <item> --budget <bytes>` (24,576 by default), in a fixed section
   order: the item and its acceptance, the standing rules, the decisions

@@ -180,7 +180,7 @@ weights it learns replace the priors.
 - An engine ticket starts with about 50k tokens of reading before any
   code (3513). A context pack replaces that reading with what the item
   needs (3706). [`2923/pack-3566.md`](2923/pack-3566.md) is one pack,
-  written by hand. The whole file is 4,174 bytes, against a budget of
+  written by hand. The whole file is 4,264 bytes, against a budget of
   24,576 bytes.
 - Users of all three harnesses report that a compaction dropped a
   constraint. These are forum reports, not measurements. No product the

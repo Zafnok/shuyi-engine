@@ -172,7 +172,7 @@ answer and the pack) into a new research ticket.
   numbers is marked recounted or the study's. The worked examples are in
   `docs/research/2923/`:
   - `status.json`, 3,186 bytes, under the 6,144 limit;
-  - `pack-3566.md`, a context pack for 3566, 4,174 bytes.
+  - `pack-3566.md`, a context pack for 3566, 4,264 bytes.
 - `docs/README.md` has a row for the ADR and the report.
 - **The recount changed the study's numbers.**
   - Concurrent pairs: 768, against the study's 762.
@@ -231,6 +231,14 @@ answer and the pack) into a new research ticket.
   - 3708's hook no longer calls a `--brief` flag that doesn't exist.
   - 3716 grades a score an arm can't measure as `unavailable`, and has
     an either-order clause with 3703.
+- **CodeRabbit's third review** found seven more gaps, all fixed:
+  - `Graph::done` says when a blocker is met.
+  - 3704 says what happens to a landing stopped after its push, and
+    how a game with a remote merges and pushes.
+  - A compaction expires only that worker's read ids.
+  - A `--since` pack that leaves the rules out issues no id.
+  - The ADR says the ack guards against accidental loss and is not a
+    security boundary.
 - **Deviation: the push floor.** The engine's profile counts a ticket
   branch's push as approved. The floor on pushes is a game's (ADR-0187
   §6).
@@ -244,7 +252,7 @@ Book: none, no public item, contract field, format or template changes; the stud
 Skills: none, no schema, template, format or problem code changes.
 Guides: none, no direction, module or move.
 
-- Size: 964 counted lines, past the ticket's 900-line split point. The
+- Size: 975 counted lines, past the ticket's 900-line split point. The
   worked example (160 lines) was finished before the count, so it stays
   in this PR: the `work-ticket` skill keeps finished work rather than
   splitting it out.

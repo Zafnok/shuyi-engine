@@ -63,7 +63,7 @@ None.
 - Over budget: an error naming each section's size and "split the item".
 - The pack prints the standing rules verbatim, so it issues the worker's
   charter read id (`--as <worker>`, 3705, ADR-0187 §4) in its closing
-  block.
+  block. A `--since` pack that leaves the rules out issues no id.
 - The `work-ticket` skill, §0 and §1: with the studio present, the pack
   replaces the reading list; 3513's budget caps the pack's fixed part.
 
@@ -88,7 +88,8 @@ list footprint paths only.
       standing rules and governing decisions.
 - [ ] A pack whose fixed sections exceed the budget fails, naming each
       section's size.
-- [ ] `--since` returns only changed sections.
+- [ ] `--since` returns only changed sections, and issues no read id
+      when it leaves the standing rules out.
 - [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
 - [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
 - [ ] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).

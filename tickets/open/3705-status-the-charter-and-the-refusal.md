@@ -80,8 +80,10 @@ None.
   yet takes it in the ticket that adds it: `answer` and `level` in
   3712, `done` in 3714, `stack` in 3720). Refused with a new problem
   code and its `explain` text ("read `shuyi work charter`") when the
-  id is missing, the charter changed since, a `compacted` event came
-  after it, or 25 state-changing calls used it. The pre-commit hook's
+  id is missing, the charter changed since, a `compacted` event for the
+  same worker came after it (the event names the worker; another
+  worker's compaction expires nothing of this one's), or 25
+  state-changing calls used it. The pre-commit hook's
   `claim --staged` (3703) takes none.
 
 **Out (do not do):**

@@ -57,7 +57,8 @@ None.
   `tools/layers.ron` as ADR-0187 §2 writes it (`engine: []`,
   `outside: Only(["serde"])`, no devices, no floats).
 - Types, each `#[non_exhaustive]` with a constructor (ADR-0039,
-  ADR-0151), as ADR-0187 §2 lists them: `Graph { items, resources }`,
+  ADR-0151), as ADR-0187 §2 lists them: `Graph { items, resources,
+  done }`,
   `Item { id, blocked_by, resources, words, rank, assumes, doubted }`,
   `Resource { id, mode: Exclusive | Append | Semantic(Permille) |
   Ordinary(Permille), words }`, `Edge { from, to, kind: Hard |
@@ -67,7 +68,9 @@ None.
   held: Vec<Held { item, why }>, edges }`, `Permille(u16)` (a probability, 0..=1000), `Lift(u32)` (permille of the
   base rate, unbounded above, so `hold_lift` can be 3000).
 - `plan(graph: &Graph, running: &[Running], params: &Params) -> Plan`:
-  ready = hard edges met and no open `AskBlocking` question (the floor's
+  ready = hard edges met (a blocker is met when it is in `Graph::done`;
+  the loader lists done items and never drops an edge) and no open
+  `AskBlocking` question (the floor's
   or another class's, ADR-0187 §5) holds it; sort by
   (rank, critical-path length descending, id); take while under the
   cap, no exclusive clash and pair score under `hold_at`; between
@@ -113,7 +116,8 @@ score and the whys.
 - [ ] `cargo xtask check-layers` passes with the new crate as pure.
 - [ ] The golden table holds at least 12 cases: an exclusive clash, a
       shared high-lift word, a soft hold, a speculative pick, the cap, a
-      cycle, a blocking question, rank order, and critical-path order among
+      cycle, a blocking question, rank order, critical-path order, a done
+      blocker that releases its item and an open one that holds it among
       them.
 - [ ] 3568's and 3569's unit cases pass against `pair` and `plan`
       unchanged.
