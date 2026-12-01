@@ -1,6 +1,6 @@
 # ADR-0163: A panel's border may be a picture in nine slices; its text stays glyph cells
 
-- **Status:** Accepted
+- **Status:** Accepted; extends ADR-0003 §5; extended by ADR-0176, §5 amended by it
 - **Date:** 2026-11-27
 - **Related tickets:** 3249 (this: picture frames and title plates on
   panels), 2338 (the rest: tiled pictures and every engine panel wearing a

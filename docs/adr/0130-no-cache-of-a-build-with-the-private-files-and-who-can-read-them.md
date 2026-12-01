@@ -1,6 +1,6 @@
 # ADR-0130: No cache of a build with the private files, one test over every workflow, no key for Dependabot, and who can read them
 
-- **Status:** Accepted
+- **Status:** Accepted; amends ADR-0111 §5 and ADR-0112 §2
 - **Date:** 2026-11-17
 - **Related tickets:** 3407, 2595, 2596, 3050, game#0171
 - **Amends:** ADR-0111 §5 (no artifact **and no cache** embeds the

@@ -1,6 +1,6 @@
 # ADR-0172: Fuzzing in CI: every registered format, the pack and the script sandbox, kept inputs replayed on stable
 
-- **Status:** Accepted
+- **Status:** Accepted; extends ADR-0007 §5
 - **Date:** 2026-11-28
 - **Related tickets:** 2020 (the harness, the `formats` target, the pull
   request's job and the kept inputs); 3552 (the `pack` and `script`

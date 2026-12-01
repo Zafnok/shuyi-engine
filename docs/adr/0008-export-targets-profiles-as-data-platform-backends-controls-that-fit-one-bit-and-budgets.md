@@ -10,7 +10,7 @@
   Callgrind, and gates only the profiles the game's `targets` lists, not
   "every `supported` profile"); §6 extended by ADR-0128 (`startup_ms`
   is to the game's first frame; what must not stay in memory on
-  `playdate` and `web`)
+  `playdate` and `web`); the Switch, mobile and console tickets are parked; §2 amended by ADR-0155 (a headless server backend); extended by ADR-0012 (capabilities) and ADR-0024 (the platform boundary as built)
 - **Amended by [ADR-0155](0155-real-time-rooms-a-server-broadcasts-each-steps-inputs.md):** §2 gains a headless server backend,
   `shuyi-server`, which touches sockets and the clock, never the rules
 - **Date:** 2026-10-15

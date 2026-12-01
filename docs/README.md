@@ -43,7 +43,7 @@ repository has no row here.
 | The fact | Its home | Update it on a change that … |
 | -------- | -------- | ---------------------------- |
 | The rules | [`AGENTS.md`](../AGENTS.md) | changes how everyone must work here |
-| Why a technical choice was made | [`adr/`](adr/), indexed in its [README](adr/README.md) (the `write-adr` skill) | makes a significant technical choice, or supersedes one |
+| Why a technical choice was made | [`adr/`](adr/), indexed in its [README](adr/README.md), whose table is generated on `main` by the adr-index bot from each ADR's heading and `Status:` line, and never edited by a PR ([ADR-0182](adr/0182-the-adr-index-written-by-a-bot-on-main.md); the `write-adr` skill) | makes a significant technical choice, or supersedes one |
 | Research findings, comparisons and measurements | [`research/`](research/), one report per research ticket | completes research or revisits its evidence |
 | How to do a recurring task here | [`.claude/skills/`](../.claude/skills/), the shared source; [`.agents/skills/`](../.agents/skills/), generated Codex loaders | changes a recurring task's steps, or adds one |
 | What is to be done | [`tickets/`](../tickets/) (the `write-ticket` skill) | finds work, or finishes a ticket |
