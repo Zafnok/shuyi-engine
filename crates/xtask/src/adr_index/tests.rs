@@ -235,6 +235,41 @@ fn a_base_without_the_index_passes() {
     let _ = fs::remove_dir_all(&root);
 }
 
+/// A shallow clone without the base (CI's `test` job) warns, not fails.
+#[test]
+fn a_shallow_clone_without_the_base_is_not_an_error() {
+    let origin = temp("shallow-origin");
+    for args in [
+        &["init", "-q", "-b", "work"][..],
+        &["config", "user.name", "test"],
+        &["config", "user.email", "test@example.com"],
+        &["config", "commit.gpgsign", "false"],
+    ] {
+        git(&origin, args).unwrap();
+    }
+    write_adr(&origin, "0001-a.md", &adr(1, "A", "Accepted"));
+    write_adr(&origin, "README.md", &index("\n"));
+    commit_all(&origin, "one");
+    write_adr(&origin, "0002-b.md", &adr(2, "B", "Accepted"));
+    commit_all(&origin, "two");
+    let clone = temp("shallow-clone");
+    fs::remove_dir_all(&clone).unwrap();
+    let path = origin.display().to_string().replace('\\', "/");
+    let url = if path.starts_with('/') {
+        format!("file://{path}")
+    } else {
+        format!("file:///{path}")
+    };
+    let parent = clone.parent().unwrap();
+    let name = clone.file_name().unwrap().to_str().unwrap();
+    git(parent, &["clone", "-q", "--depth=1", &url, name]).unwrap();
+    assert!(is_shallow(&clone));
+    let (errors, _) = guard(&clone);
+    assert_eq!(errors, Vec::<String>::new());
+    let _ = fs::remove_dir_all(&origin);
+    let _ = fs::remove_dir_all(&clone);
+}
+
 fn temp(name: &str) -> PathBuf {
     let root = std::env::temp_dir().join(format!("xtask-adr-index-{name}-{}", std::process::id()));
     let _ = fs::remove_dir_all(&root);

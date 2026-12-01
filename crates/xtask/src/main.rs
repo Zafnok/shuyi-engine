@@ -462,8 +462,9 @@ fn main() -> ExitCode {
         Some("check-docs") if args.len() == 1 => {
             let mut errors = docs::run(&root);
             errors.extend(ids::duplicate_adrs(&root));
-            errors.extend(adr_index::guard(&root));
-            report("check-docs", &errors, &[])
+            let (guard_errors, warnings) = adr_index::guard(&root);
+            errors.extend(guard_errors);
+            report("check-docs", &errors, &warnings)
         }
         Some("adr-index") => adr_index_command(&root, &args[1..]),
         Some("check-paths") if args.len() == 1 => report("check-paths", &paths::run(&root), &[]),

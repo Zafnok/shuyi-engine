@@ -186,13 +186,24 @@ pub fn guard_base(root: &Path) -> Result<Option<String>, String> {
     Ok(Some(base.trim().to_owned()))
 }
 
-/// `check-docs`'s guard: [`untouched`] against [`guard_base`].
-pub fn guard(root: &Path) -> Vec<String> {
+/// `check-docs`'s guard: [`untouched`] against [`guard_base`]; its errors,
+/// then its warnings. A shallow clone without the base (CI's `test` and
+/// `mutants` jobs, at depth 1) is a warning: the `tickets` job, which
+/// fetches the whole history, holds the PR to it.
+pub fn guard(root: &Path) -> (Vec<String>, Vec<String>) {
     match guard_base(root) {
-        Ok(Some(base)) => run(root, &Mode::Untouched(base)),
-        Ok(None) => Vec::new(),
-        Err(e) => vec![e],
+        Ok(Some(base)) => (run(root, &Mode::Untouched(base)), Vec::new()),
+        Ok(None) => (Vec::new(), Vec::new()),
+        Err(e) if is_shallow(root) => (
+            Vec::new(),
+            vec![format!("{e} (a shallow clone: not checked here)")],
+        ),
+        Err(e) => (vec![e], Vec::new()),
     }
+}
+
+fn is_shallow(root: &Path) -> bool {
+    git(root, &["rev-parse", "--is-shallow-repository"]).is_ok_and(|out| out.trim() == "true")
 }
 
 fn read_index(root: &Path) -> Result<String, Vec<String>> {

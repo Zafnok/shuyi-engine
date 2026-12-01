@@ -238,6 +238,10 @@ Deviations:
   can't read; the workflow writes the key only around each push and runs
   `cargo` without it; ADR-0032's Status line says it amends ADR-0024 §1,
   as its body does.
+- `check-docs` runs in CI's shallow `test` and `mutants` jobs too (its
+  test `check_docs_passes_on_the_repository`), where the PR's base isn't
+  fetched: there the guard warns and passes, and the `tickets` job, at
+  full depth, enforces it.
 - The last criterion was split: the setup is checked before the merge;
   the first run can only be after it.
 - Open tickets that say "its row in `docs/adr/README.md`" (2028, 2110,

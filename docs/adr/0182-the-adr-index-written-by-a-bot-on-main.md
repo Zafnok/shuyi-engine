@@ -64,7 +64,9 @@ after each merge.
    in CI on a PR, `--untouched` against the PR's base branch
    (`origin/$GITHUB_BASE_REF`, else the merge ref's first parent); by hand
    on any branch but `main`, against its merge base with `origin/main`;
-   on `main`, nothing. A PR that edits a row, or removes the markers,
+   on `main`, nothing. A shallow clone without the base (CI's `test` and
+   `mutants` jobs) warns and passes; CI's `tickets` job fetches the whole
+   history and holds the PR to it. A PR that edits a row, or removes the markers,
    fails with a message naming the bot. The PR whose base has no markers
    yet (ticket 3565's own) passes. The `write-adr` skill says not to
    touch the index; a new ADR has no row until its PR merges.
