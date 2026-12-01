@@ -242,17 +242,16 @@ fn status(text: &str) -> Option<String> {
 
 /// The table, header and rows, each line ending in `\n`.
 pub fn render(rows: &[Row]) -> String {
-    let mut out = String::from("| ADR | Title | Status |\n| --- | ----- | ------ |\n");
-    for row in rows {
-        out.push_str(&format!(
+    let header = String::from("| ADR | Title | Status |\n| --- | ----- | ------ |\n");
+    rows.iter().fold(header, |out, row| {
+        out + &format!(
             "| [{:04}]({}) | {} | {} |\n",
             row.number,
             row.file,
             cell(&row.title),
             cell(&row.status)
-        ));
-    }
-    out
+        )
+    })
 }
 
 /// A cell's text: a `|` escaped, so it stays in its column.

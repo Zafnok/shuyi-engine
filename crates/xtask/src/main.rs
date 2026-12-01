@@ -465,13 +465,7 @@ fn main() -> ExitCode {
             errors.extend(adr_index::guard(&root));
             report("check-docs", &errors, &[])
         }
-        Some("adr-index") => match adr_index::Mode::parse(&args[1..]) {
-            Some(mode) => report("adr-index", &adr_index::run(&root, &mode), &[]),
-            None => {
-                eprintln!("{USAGE}");
-                ExitCode::FAILURE
-            }
-        },
+        Some("adr-index") => adr_index_command(&root, &args[1..]),
         Some("check-paths") if args.len() == 1 => report("check-paths", &paths::run(&root), &[]),
         Some("check-install") if args.len() == 1 => {
             report("check-install", &install_lines::run(&root), &[])
@@ -554,6 +548,15 @@ fn main() -> ExitCode {
             ExitCode::FAILURE
         }
     }
+}
+
+/// `adr-index (--write | --check | --untouched <base-ref>)` (ticket 3565).
+fn adr_index_command(root: &Path, args: &[String]) -> ExitCode {
+    let Some(mode) = adr_index::Mode::parse(args) else {
+        eprintln!("{USAGE}");
+        return ExitCode::FAILURE;
+    };
+    report("adr-index", &adr_index::run(root, &mode), &[])
 }
 
 /// `check-publish [--order | --index]` (ticket 3510).

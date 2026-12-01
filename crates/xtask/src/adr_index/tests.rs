@@ -170,10 +170,10 @@ fn three_adr_branches_merge_without_a_conflict() {
         );
     };
     branch("a", &|| {
-        write_adr(&root, "0002-a.md", &adr(2, "A", "Accepted"))
+        write_adr(&root, "0002-a.md", &adr(2, "A", "Accepted"));
     });
     branch("b", &|| {
-        write_adr(&root, "0003-b.md", &adr(3, "B", "Accepted"))
+        write_adr(&root, "0003-b.md", &adr(3, "B", "Accepted"));
     });
     branch("c", &|| {
         write_adr(&root, "0004-c.md", &adr(4, "C", "Accepted"));
