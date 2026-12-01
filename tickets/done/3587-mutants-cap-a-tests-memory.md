@@ -95,7 +95,13 @@ each under 4 GiB could still hold more than the runner's 16 GB. Past
 the total, the kernel ends the cgroup's largest process, a growing
 test, and nextest reports its test as killed. The sound give-up
 footprint (`tools/sound-parity/footprint.ron`) quotes the two weekly
-steps this changes, and quotes them anew.
+steps this changes, and quotes them anew. The weekly jobs check the
+cgroup in a step of their own first: their mutants step keeps
+`continue-on-error`, which would otherwise hide a cgroup that can't be
+set up. The kernel's choice past the total is the largest process, not
+the leaking mutant's own: in a rare shard past 12 GiB it could end
+another mutant's build or test instead. No ticket: such a shard lost
+its whole runner before this change.
 
 The branch run, on the scratch draft PR #750 (closed unmerged; its
 proof commits never reached this branch):

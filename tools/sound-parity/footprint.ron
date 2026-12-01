@@ -798,6 +798,10 @@ pub(crate) mod device {
       - uses: taiki-e/install-action@
         with:
           tool: cargo-mutants,cargo-nextest
+      # Its own step, without `continue-on-error`: a cgroup that can't be set
+      # up fails the job instead of passing as a run that tested nothing.
+      - name: Check the total-memory cgroup
+        run: bash .github/mutants-total-memory.sh true
       - name: Run cargo mutants on the sound adapters
         continue-on-error: true
         env:
