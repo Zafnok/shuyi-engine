@@ -41,15 +41,26 @@ nanomp3 0.2.0):
   the frame index, which is the same walk over the headers as the scan:
   about 3.2 ms on a 10-minute untagged file in 2275's measure.
   `Reader::seek_to_byte` resumes at a byte offset without the index, but it
-  loses the sample position.
+  loses the sample position, and it refills nothing: a Layer III frame can
+  take part of its data from the frames before it (the bit reservoir), so
+  the first frames after a byte seek decode wrong. Its end-of-stream cut is
+  right only after a seek to the very start, which matters for a file
+  with a LAME tag; such a file needs no walk anyway.
 - `claxon` has no seek. A `FrameReader` can start at any byte of a `Cursor`
   (`FlacSource` already starts it past the metadata). A FLAC frame begins
   with a sync code (`0xFFF8` or `0xFFF9`), and its header has a CRC-8 and
-  the frame a CRC-16, which claxon checks. `Block::time()` is the number of
-  the block's first sample. So a seek can bisect the bytes: start at a
-  byte, find the next sync, decode the block there, read `time()`, and
-  narrow until the block holds the frame asked for. `FlacReader` keeps no
-  `SEEKTABLE`, so this doesn't read one.
+  the frame a CRC-16, which claxon checks. `Block::time()` is right only
+  for a file of variable-size blocks (sync `0xFFF9`, whose headers hold
+  the first sample's number). In a file of fixed-size blocks (`0xFFF8`) the
+  header holds the frame's number, and claxon multiplies it by this block's
+  own size (`frame.rs`, line 772): blocks of 4,096, 4,096 and 1,000 samples
+  give the last one 2,000, not 8,192. There the first sample is the frame's
+  number (`time() / duration()`, exact, as claxon made `time()` by that
+  product) times the file's nominal block size, `STREAMINFO`'s largest.
+  So a seek can bisect the bytes: start at a byte, find the next sync,
+  decode the block there, work out its first sample by its sync's kind,
+  and narrow until the block holds the frame asked for. `FlacReader` keeps
+  no `SEEKTABLE`, so this doesn't read one.
 
 **Either order with 3239:** if 3239 is done, `track_source` already takes a
 start frame: open FLAC and MP3 tracks at it with the `new_at` of this
@@ -74,9 +85,12 @@ None.
   over `Reader::seek`. Measure it first on a 10-minute untagged file, as
   2275's notes did (open plus seek, against decoding the way in). If the
   index walk on each wrap costs more than a tenth of decoding a minute of
-  the file, keep the byte offset of the region's first frame from the
-  first wrap and use `seek_to_byte` and a drop after it. Write which, and
-  the numbers, in the completion notes.
+  the file, keep from the first wrap the byte offset and the sample number
+  of a frame at least `PREDECODE_FRAMES` (2) plus one frames before the
+  region's first, as `Reader::seek` decodes from: `seek_to_byte` there,
+  then decode and drop up to the region, so the bit reservoir is full
+  again by its first frame. Write which, and the numbers, in the
+  completion notes.
 - In `track_source`, the FLAC and MP3 arms hand a region that starts past
   `SEEK_LEAD` to `LoopedRegion::landing` with `new_at`, as the Ogg arm
   does. A region nearer the start still starts the decoder again.
@@ -136,9 +150,11 @@ None.
 ## Tests required
 
 - Unit: `new_at` on each format at the first frame, inside a block or
-  frame, on a block's edge, at the last frame and past the end; a file with
-  a false sync in its audio (FLAC); the limits; an error after a failed
-  seek.
+  frame, on a block's edge, at the last frame and past the end; FLAC files
+  of fixed-size blocks with a short last block and of variable-size blocks,
+  a seek into that last block of each; a file with a false sync in its
+  audio (FLAC); an MP3 whose frames use the bit reservoir, sought by the
+  byte route if it is taken; the limits; an error after a failed seek.
 - Property: for a random frame, `new_at` then a read in random chunks equals
   `new`'s samples from that frame; random bytes after each magic never
   panic `new_at`.
