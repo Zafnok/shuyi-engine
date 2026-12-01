@@ -61,8 +61,8 @@ None.
 - **The camera:** a `camera.ron` (2362's `CameraDef`) with look-ahead
   along the player's velocity and `vertical: OnGround`, plus rooms for
   level 2 from the map's `rooms` object layer (`Rooms::from_map`) with
-  a slide between them. If 2503 is done, the `stage-side-view` part
-  (below) ships the same file.
+  a slide between them. **From 2503 (done):** the `stage-side-view`
+  part (below) ships the same file.
 - The `SideView` perspective marker (ADR-0009 §3). The platformer
   controller works with `SideView` only, and a `compile_fail` doc test
   shows that it can't be used in a `TopDown` stage.
@@ -77,10 +77,11 @@ None.
   `- **Status:** ready`, and move it under *Built* in the README;
   `cargo xtask check-modules` checks it.
 - The new-game wizard (ADR-0013 §3–§4): set the `side-view` answer in
-  `docs/modules.ron` to ready (2003 wrote it parked). If 2503 is done,
-  add the part `stage-side-view` to the built-in template: a room with
-  the platformer controller, generic over `SideView`, and its test. If
-  2503 isn't done, 2503 adds it.
+  `docs/modules.ron` to ready (2003 wrote it parked). **From 2503
+  (done):** add the part `stage-side-view` to the built-in template: a
+  room with the platformer controller, generic over `SideView`, and its
+  test, written as `docs/templates.md`'s *Stages* says; CI's
+  `perspectives` job then builds its pairs.
 - **Either order with 2775 (parked):** if 2775 is done, the `when` of
   its `local-players-split` and `local-players-shared` parts also holds
   on a `stage-side-view` stage, and a test makes a two-player side-view

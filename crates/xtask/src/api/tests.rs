@@ -1865,6 +1865,7 @@ const CONFIGURATIONS: &[(&str, &[&str])] = &[
             "sound-probe",
             "system-languages",
             "dialogue",
+            "net",
         ],
     ),
     ("shuyi-cli", &["toy", "jis", "corners"]),

@@ -1983,7 +1983,7 @@ own gates as it is. Two short names stand for sets of answers:
 - `--template blank` (or no answers): the `base` part alone. One screen,
   the title, with the game's name, on the short path: its `lib.rs` names
   who it is (`app_info::APP`), its files, its data type
-  (`BasicData<UiAction, stages::Own>`), its title and its screens in a
+  (`BasicData<stages::Action, stages::Own>`), its title and its screens in a
   `BasicGame`; its `main` is one call (the
   prelude's `run_game`); its tool program gives `game::stages::tools()`,
   the engine's `BasicTools`. Its menus sound from the start: its

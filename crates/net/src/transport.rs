@@ -133,6 +133,14 @@ pub enum SendError {
         /// The most the transport carries, in bytes.
         max: usize,
     },
+    /// The transport's queue of sends hasn't room for the message now:
+    /// the same send may go once what was sent before has left.
+    Full {
+        /// The message's length, in bytes.
+        len: usize,
+        /// The bytes of room left, in bytes.
+        room: usize,
+    },
 }
 
 impl fmt::Display for SendError {
@@ -144,6 +152,12 @@ impl fmt::Display for SendError {
                 write!(
                     f,
                     "a message of {len} bytes is over the limit of {max} bytes"
+                )
+            }
+            Self::Full { len, room } => {
+                write!(
+                    f,
+                    "a message of {len} bytes is over the {room} bytes of room left to send"
                 )
             }
         }

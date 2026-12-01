@@ -114,6 +114,12 @@
 //! With the `in-house-sound` feature, sound goes through `shuyi-sound`'s mixer and
 //! `shuyi-sound-out` instead of quad-snd.
 //!
+//! With the `net` feature, the `net` module's `WsClient` links a game to a
+//! server over `ws://` or `wss://` (ADR-0155): on a desktop, `tungstenite`
+//! on a thread of its own, TLS by rustls with the system's roots; on the
+//! web, not yet. A game reaches it through the front door's
+//! `shuyi::net::connect`, as a `shuyi_net::Transport`.
+//!
 //! A desktop debug build writes its frames' times as it runs when
 //! `SHUYI_PERF` names a file (`SHUYI_PERF=perf.jsonl cargo run`): its log
 //! names the file, and after each frame it writes that frame's record as a
@@ -188,6 +194,8 @@ mod languages;
 #[cfg(all(feature = "link", not(target_arch = "wasm32")))]
 mod link;
 pub mod log_sink;
+#[cfg(feature = "net")]
+pub mod net;
 mod pacing;
 mod pack_file;
 pub mod pads;

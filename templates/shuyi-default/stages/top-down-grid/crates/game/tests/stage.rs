@@ -362,7 +362,7 @@ fn the_bots_play_to_an_end_and_their_records_replay() {
     assert_eq!(run.made, parsed.made);
     assert_eq!(run.steps.len(), parsed.commands.len() + 1);
     // The record replays to the outcome the bots saw.
-    let map = game::game().data().unwrap().own.map;
+    let map = game::game().data().unwrap().own.top_down_grid.map;
     let mut stage = Stage::new(&map, parsed.seed).unwrap();
     for command in &parsed.commands {
         stage.apply(command).unwrap();

@@ -89,6 +89,11 @@ You get to it as `.0`, the first field.
 every problem into `errors`, so when you run `cargo shuyi check` you see everything that's wrong at
 once.
 
+It also refuses a list with no level at all. The game starts on the first level, `Board::new(ctx, 0)`,
+and an empty list has no first: without that check the game would crash on the player's machine. With
+it, an empty `levels.ron` is one more problem `cargo shuyi check` names, on the file it's in. Whenever a
+screen will take an item of a list by its place, check there that the list has it.
+
 {% newcomer(to="rust", topic="`extend`") %}
 `errors.extend(...)` adds a whole list to a list.
 {% end %}
@@ -280,6 +285,14 @@ Two of the maps on the list are broken. What does `read_all` do?
 - [ ] It stops at the first broken level and reports that one. — It tries them all, so you don't fix one problem only to find the next ([the list](#the-list)).
 - [x] It tries every level and gathers each problem into `errors`, so `cargo shuyi check` shows them all at once. — `errors.extend(...)` adds each level's problems to the list ([the list](#the-list)).
 - [ ] It leaves the broken levels out and loads the rest. — The problems are gathered and reported, not hidden ([the list](#the-list)).
+{% end %}
+
+{% check() %}
+`levels.ron` holds `[]`. What happens?
+
+- [ ] The game starts with no level, and the menu is empty. — The board starts on the first level, which an empty list doesn't have ([the list](#the-list)).
+- [x] `read_all` returns a problem on `levels.ron`, which `cargo shuyi check` shows. — It refuses a list with no level ([the list](#the-list)).
+- [ ] The game crashes when it opens the first level. — It would without the check: `read_all` refuses the list before any screen asks for a level ([the list](#the-list)).
 {% end %}
 
 {% check() %}
