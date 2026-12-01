@@ -1,6 +1,6 @@
 # ADR-0148: A grid stage may run in real time
 
-- **Status:** Accepted
+- **Status:** Accepted; extended by ADR-0182 (pilots and `playtest` for tick games)
 - **Date:** 2026-11-24
 - **Related tickets:** 2739 (`examples/snake` and `replay::ticks`), 2137
   (`TickSim` and the driver), 2115 (`Every`), 2501 (templates made of

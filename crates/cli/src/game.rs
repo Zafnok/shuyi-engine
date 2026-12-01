@@ -25,7 +25,10 @@ use shuyi_assets::pack::Bake;
 use shuyi_assets::palette::PaletteDef;
 use shuyi_ui::input::fit::Controls;
 
-use shuyi_core::bots::playtest::{Check, PlayedTry, PlaytestReport, Tries};
+use shuyi_core::bots::playtest::{
+    Check, PlayedTry, PlaytestReport, TickEntrant, Tries, play_tick_try,
+};
+use shuyi_core::tick::TickSim;
 use shuyi_core::{BalanceSettings, Balanced, Knob, Made, autobalance_by};
 use shuyi_platform::session::{SessionRecord, Stamps};
 
@@ -284,6 +287,37 @@ impl PlaytestPlan {
             summary: Vec::new(),
         }
     }
+
+    /// The plan titled `title` of a game that steps in time: `entrants`
+    /// play `stage`, judged by `checks`, each try played by
+    /// [`play_tick_try`] and stopped after the steps the tries' `turns`
+    /// say. A try's commands are its steps, and its record, if the entrant
+    /// keeps one, is its [`TickRecord`](shuyi_core::tick::TickRecord) in
+    /// RON, which `replay` reads back.
+    pub fn ticks<St, S>(
+        title: impl Into<String>,
+        stage: St,
+        entrants: Vec<Box<dyn TickEntrant<St, S> + Send + Sync>>,
+        checks: PlaytestChecks,
+    ) -> Self
+    where
+        St: Send + Sync + 'static,
+        S: TickSim + 'static,
+    {
+        let names = entrants
+            .iter()
+            .map(|e| (e.name().to_owned(), None))
+            .collect();
+        let play: PlayTry = Box::new(move |entrant, seed, steps| {
+            let played = play_tick_try(&stage, &*entrants[entrant], seed, steps);
+            let record = played.record.as_ref().map(ron::to_string).transpose();
+            let mut one = PlayedTry::new(played.tried, 0);
+            one.commands = one.tried.turns;
+            one.record = record.map_err(|e| format!("its record: {e}"))?;
+            Ok(one)
+        });
+        Self::new(title, names, checks, play)
+    }
 }
 
 /// A plan's checks ([`PlaytestPlan::checks`]): given the names of the
@@ -291,7 +325,7 @@ impl PlaytestPlan {
 pub type PlaytestChecks = Box<dyn Fn(&[&str]) -> Vec<Check> + Send + Sync>;
 
 /// A plan's one try ([`PlaytestPlan::play`]): entrant index, seed, the
-/// turn it stops at.
+/// turn it stops at (a tick game's: the steps).
 pub type PlayTry = Box<dyn Fn(usize, u64, u32) -> Result<PlayedTry, String> + Send + Sync>;
 
 /// What `autobalance` searches on one of the game's stages

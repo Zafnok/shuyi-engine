@@ -236,11 +236,12 @@
             in: [
                 "examples/snake/src/screens.rs",
                 "examples/snake/src/rules.rs",
+                "examples/snake/src/tools.rs",
                 "examples/trails/src/screens.rs",
                 "examples/trails/src/rules.rs",
                 "site/snippets/src/rules.rs",
             ],
-            why: "the tick driver, which a tick game's one screen of play runs its steps through, and `ActionIds`, the id a step's input gives an action, which its rules read",
+            why: "the tick driver, which a tick game's one screen of play runs its steps through, and `ActionIds`, the id a step's input gives an action, which its rules read and its playtest's pilots give",
         ),
         (
             path: "shuyi::core::STEPS_PER_SECOND",

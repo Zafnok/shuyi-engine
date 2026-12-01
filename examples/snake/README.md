@@ -67,10 +67,15 @@ cargo shuyi check --target all                     # it fits each target shuyi.r
 cargo shuyi run --script "Enter Down" --frames 120
 cargo shuyi scene --script "Enter" --frames 60     # the board and the run: length, score, over
 cargo shuyi replay tests/records/seed-1.ron        # a run's record, step by step
+cargo shuyi playtest --brief                       # two pilots play 20 runs, judged by playtest.ron
 cargo shuyi frame-png --preview                    # preview.png, from shuyi.ron's `preview`
 ```
 
-A tick game has no bots yet, so no `playtest`.
+`playtest` plays the engine's pilots (`shuyi::core::prelude`'s
+`RandomPilot` and `LookaheadPilot`, in `src/tools.rs`): one taps a
+direction at random each move, the other tries each turn on a copy of
+the run half a second ahead and takes the one nearest the food.
+`playtest.ron` says the second eats more, and at least five in most runs.
 
 ## Targets
 
