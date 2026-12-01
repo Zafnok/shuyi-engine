@@ -78,6 +78,12 @@ pub(super) struct Client {
     shared: Arc<Shared>,
     thread: Option<JoinHandle<()>>,
     cap: usize,
+    /// Events read from the thread and not yet handed out.
+    pending: Vec<WsEvent>,
+    /// The link opened (or ended): a close goes through the thread.
+    opened: bool,
+    /// Closed before it opened: the thread is let go, and its events too.
+    given_up: bool,
 }
 
 impl core::fmt::Debug for Client {
@@ -112,6 +118,9 @@ impl Client {
             shared,
             thread: Some(thread),
             cap,
+            pending: Vec::new(),
+            opened: false,
+            given_up: false,
         })
     }
 
@@ -139,8 +148,17 @@ impl Client {
         Ok(())
     }
 
+    /// Moves what the thread sent into `pending`, unless it was let go.
+    fn take_events(&mut self) {
+        if !self.given_up {
+            self.pending.extend(self.events.try_iter());
+            self.opened |= !self.pending.is_empty();
+        }
+    }
+
     pub(super) fn poll(&mut self) -> Vec<WsEvent> {
-        let events: Vec<WsEvent> = self.events.try_iter().collect();
+        self.take_events();
+        let events = core::mem::take(&mut self.pending);
         for event in &events {
             if let WsEvent::Binary(bytes) = event {
                 self.shared
@@ -152,6 +170,16 @@ impl Client {
     }
 
     pub(super) fn close(&mut self) {
+        self.take_events();
+        if !self.opened {
+            // Still connecting (the lookup, TCP or a handshake, none of
+            // which a close can wake): let the thread go, as a drop does,
+            // and the link is closed now.
+            self.shared.cancelled.store(true, Ordering::Release);
+            self.given_up = true;
+            self.pending.push(WsEvent::Closed(WsClose::Normal));
+            return;
+        }
         self.shared.close_asked.store(true, Ordering::Release);
         // A thread already gone has closed.
         let _ = self.commands.send(Command::Close);

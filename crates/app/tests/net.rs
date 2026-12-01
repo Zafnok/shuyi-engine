@@ -187,11 +187,14 @@ fn a_close_from_the_client_is_closed_and_ends_its_sends() {
     let address = server(Server::Echo);
     let mut client = WsClient::connect(&format!("ws://{address}"), WsOptions::new())
         .unwrap_or_else(|e| panic!("{e}"));
+    let opened = poll_until(&mut client, Duration::from_secs(5), |events| {
+        !events.is_empty()
+    });
+    assert_eq!(opened, [WsEvent::Open]);
     client.send(b"first").unwrap_or_else(|e| panic!("{e}"));
     client.close();
     assert_eq!(client.send(b"after"), Err(WsError::Closed));
     let events = poll_until(&mut client, Duration::from_secs(5), closed);
-    assert_eq!(events.first(), Some(&WsEvent::Open));
     assert_eq!(events.last(), Some(&WsEvent::Closed(WsClose::Normal)));
     assert_eq!(client.poll(), []);
 }
@@ -211,6 +214,23 @@ fn a_port_that_refuses_is_refused_within_the_timeout() {
     let events = poll_until(&mut client, limit, closed);
     assert_eq!(events, [WsEvent::Closed(WsClose::Refused)]);
     assert!(start.elapsed() < limit);
+}
+
+#[test]
+fn a_close_before_the_link_opens_is_closed_at_once() {
+    // A server that never answers the handshake, and a long timeout.
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap_or_else(|e| panic!("{e}"));
+    let address = listener.local_addr().unwrap_or_else(|e| panic!("{e}"));
+    let options = WsOptions::new().with_connect_timeout(Duration::from_secs(60));
+    let mut client =
+        WsClient::connect(&format!("ws://{address}"), options).unwrap_or_else(|e| panic!("{e}"));
+    client.send(b"never").unwrap_or_else(|e| panic!("{e}"));
+    thread::sleep(Duration::from_millis(50));
+    client.close();
+    assert_eq!(client.poll(), [WsEvent::Closed(WsClose::Normal)]);
+    thread::sleep(Duration::from_millis(50));
+    assert_eq!(client.poll(), []);
+    drop(listener);
 }
 
 #[test]
