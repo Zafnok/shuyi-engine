@@ -37,7 +37,6 @@ None.
 - `pages.yml`'s *Read the site's address* turns an `http://` address
   into `https://`, and fails the build on an address that still isn't
   HTTPS.
-- ADR-0048 §4 says the site is linked over HTTPS.
 
 **Out (do not do):**
 - Pages' own settings (HTTPS is enforced already).
@@ -47,7 +46,6 @@ None.
 1. In `.github/workflows/pages.yml`, after reading `html_url`, replace
    a leading `http://` with `https://`, then fail unless it starts with
    `https://`.
-2. Add the sentence to ADR-0048 §4.
 
 ## Acceptance criteria
 
@@ -71,5 +69,9 @@ The API's `html_url` is the one place the site's address comes from
 `steps.address.outputs.base_url`), so the class is that one reader.
 
 Guard: `pages.yml`'s *Read the site's address* fails the build on a base URL that isn't `https://`.
-Site: none, `site/README.md` names no scheme; ADR-0048 §4 says it.
+ADR-0048 is accepted, so it is left as it is: the rule is a fix of how
+its §4 reads the address, not a new decision, and the step's comment in
+`pages.yml` says why.
+
+Site: none, `site/README.md` names no scheme, and the step's comment says why it is HTTPS.
 Follow-ups: none
