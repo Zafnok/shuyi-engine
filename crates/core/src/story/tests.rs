@@ -404,6 +404,44 @@ fn a_number_runs_up_to_the_next_operator() {
 }
 
 #[test]
+fn values_of_two_types_never_compare_and_texts_have_no_order() {
+    // A hand-edited save: `$gold` holds a true-or-false.
+    let mut odd = StoryState::default();
+    odd.set(name("$gold"), Value::Bool(true));
+    for test in ["$gold != 1", "$gold == 1", "\"b\" > \"a\"", "\"a\" < \"b\""] {
+        assert!(!Test::parse(test).unwrap().holds(&odd, &|_| true), "{test}");
+    }
+    assert!(
+        Test::parse("\"a\" != \"b\"")
+            .unwrap()
+            .holds(&odd, &|_| true)
+    );
+}
+
+#[test]
+fn a_syntax_error_names_what_it_found() {
+    let found = [
+        ("$a $b", "expected and, or or the end, found \"$b\""),
+        ("$a (", "expected and, or or the end, found \"(\""),
+        ("($a $b", "expected \")\", found \"$b\""),
+        ("== 1", "expected a value, found \"==\""),
+        (") 1", "expected a value, found \")\""),
+        ("+ 1", "expected a value, found \"+\""),
+        ("- $a", "expected a number after \"-\", found \"$a\""),
+        ("1 2", "expected and, or or the end, found \"2\""),
+        ("1 \"x\"", "expected and, or or the end, found text \"x\""),
+        ("and", "expected a value, found \"and\""),
+    ];
+    for (text, message) in found {
+        assert_eq!(
+            Expr::parse(text).unwrap_err().to_string(),
+            message,
+            "{text}"
+        );
+    }
+}
+
+#[test]
 fn declarations_start_at_their_defaults() {
     let start = decls().start();
     assert_eq!(start.get("$road"), Some(&Value::Text("north".to_owned())));

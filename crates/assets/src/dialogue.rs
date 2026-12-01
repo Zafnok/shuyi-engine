@@ -6,7 +6,7 @@
 //! play only while a character is there ([`Present`]), or while a test of
 //! the story's variables holds.
 //!
-//! A story's variables (`shuyi_core::story`, ADR-0182) are declared at a
+//! A story's variables (`shuyi_core::story`, ADR-0183) are declared at a
 //! file's top with `@var $name <default>`, before its first scene; a scene sets
 //! one with `@set $name = <expression>`, and `@if <test>` tests them when
 //! playback reaches it. An `@if` of one character id alone is settled when

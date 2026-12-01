@@ -92,7 +92,7 @@ ticket leaves them nothing.
 those: `shuyi_core::story::{VarName, Value, StoryDecls, StoryState,
 Change, Expr, Test}`; a test is checked with `Test::check(&decls)` (a
 `Vec<StoryError>`) and evaluated with `Test::holds(&state, &|who| …)`;
-`Expr::eval` gives a `@set`'s value; ADR-0182 records them.
+`Expr::eval` gives a `@set`'s value; ADR-0183 records them.
 
 ## Nick input
 
