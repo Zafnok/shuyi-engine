@@ -1,6 +1,6 @@
 # ADR-0072: Session records: App notes what the platform gives, a hash per frame of what happened, and RON that is never migrated
 
-- **Status:** Accepted
+- **Status:** Accepted; extends ADR-0024, ADR-0022
 - **Date:** 2026-11-01
 - **Related tickets:** 2518 (this), 2575 (the Harness's part), 2519 (records
   from real builds), 2357 (rewind), 2029 (a capture plan that plays one),

@@ -1,6 +1,6 @@
 # ADR-0125: A bold face in the font atlas, drawn once and placed by its own ink
 
-- **Status:** Accepted
+- **Status:** Accepted; amends ADR-0124 §5 and §6
 - **Date:** 2026-11-16
 - **Amends:** ADR-0124 §5 (a bold glyph is drawn twice) and §6 (a bold name's ink is a column wider); its other sections stand
 - **Related tickets:** 3216 (this); 3215 (key caps); game#0250, game#0254

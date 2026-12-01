@@ -161,11 +161,15 @@ the `**Rules:**` bullets), which the agent writes.
   own format.
 - No public type of an engine crate changes. `xtask` is not published.
 
-**After 3565** (`blocked_by`): only its bot on `main` writes generated
-text, so this ticket waits for it. `adrs --write` replaces its
-`adr-index` generator (keep the command as an alias or update the
-workflow), and the workflow also runs on forward-line changes and
-writes the changed-by blocks.
+**From 3565 (done):** only its bot on `main` writes generated text
+(ADR-0182). Its generator is `cargo xtask adr-index`
+(`crates/xtask/src/adr_index.rs`: `--write`, `--check`, `--untouched`,
+and `guard_base`, which `check-docs` runs), its workflow
+`.github/workflows/adr-index.yml`. `adrs --write` replaces that
+generator (keep the command as an alias or update the workflow), and the
+workflow also runs on forward-line changes and writes the changed-by
+blocks. Its migration copied every row's extra clauses into the ADR
+files' `Status:` lines, so the changed-by lists start from those lines.
 
 **Out (do not do):**
 - Editing Nick's words in `docs/decisions.md`, or any heading there.

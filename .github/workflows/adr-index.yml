@@ -1,0 +1,127 @@
+name: ADR index
+
+# The table of docs/adr/README.md is made from the ADR files and written
+# only here, on `main`, after a merge (ticket 3565, ADR-0182): no PR edits
+# it, so two PRs that each add an ADR no longer conflict in it.
+# `cargo xtask check-docs` fails a PR that edits it.
+#
+# It pushes to `main` with ADR_INDEX_DEPLOY_KEY, the private half of the
+# `adr-index bot` deploy key (write access), a secret of the `adr-index`
+# environment, which only `main` may deploy to. The `protect main` ruleset
+# lets deploy keys bypass it; that key is the only write-enabled deploy key
+# the repository holds (ADR-0182 §4). Without the secret the run writes a
+# notice and ends green, as notify-dependents.yml does without its token.
+#
+# Its own commit changes only README.md, which the paths below leave out,
+# so it never starts itself.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/adr/*.md"
+      - "!docs/adr/README.md"
+      # A change to how the rows are made writes them again.
+      - "crates/xtask/src/adr_index.rs"
+      - "crates/xtask/src/ids.rs"
+      - ".github/workflows/adr-index.yml"
+  workflow_dispatch:
+
+permissions: {}
+
+# One run at a time, never cancelled: a queued run starts from the newest
+# `main`, so the last merge's rows are always written.
+concurrency:
+  group: adr-index
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    name: refresh
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: adr-index
+    permissions:
+      contents: read
+    steps:
+      - name: Look for the deploy key
+        id: key
+        env:
+          KEY: ${{ secrets.ADR_INDEX_DEPLOY_KEY }}
+        run: |
+          if [ -z "$KEY" ]; then
+            echo "::notice::No ADR_INDEX_DEPLOY_KEY in the adr-index environment; the ADR index is not refreshed (ADR-0182, Nick's setup)."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      # `main`'s tip, not the event's commit: a run that waited in the queue
+      # writes what `main` holds now.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.key.outputs.ready == 'true'
+        with:
+          ref: main
+          persist-credentials: false
+      - if: steps.key.outputs.ready == 'true'
+        run: rustup show
+      - name: Build the generator
+        if: steps.key.outputs.ready == 'true'
+        run: cargo build -p xtask
+      # The key never meets the generator: `cargo` runs with KEY taken out
+      # of its environment, and the key is written to the runner's
+      # temporary folder only for each push, then deleted; GitHub's
+      # published host key is the only one trusted. After a push refused as
+      # not fast-forward, the new `main` is fetched over HTTPS without a
+      # credential, the table written again, and the push tried again:
+      # three pushes at most.
+      - name: Write the table and push it
+        if: steps.key.outputs.ready == 'true'
+        env:
+          KEY: ${{ secrets.ADR_INDEX_DEPLOY_KEY }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          umask 077
+          ssh_dir="$RUNNER_TEMP/adr-index-ssh"
+          trap 'rm -rf "$ssh_dir"' EXIT
+          push() {
+            mkdir -p "$ssh_dir"
+            printf '%s\n' "$KEY" > "$ssh_dir/key"
+            echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" > "$ssh_dir/known_hosts"
+            local status=0
+            out=$(GIT_SSH_COMMAND="ssh -i $ssh_dir/key -o IdentitiesOnly=yes -o UserKnownHostsFile=$ssh_dir/known_hosts -o StrictHostKeyChecking=yes" \
+              git push "git@github.com:$REPOSITORY.git" HEAD:refs/heads/main 2>&1) || status=$?
+            rm -rf "$ssh_dir"
+            return "$status"
+          }
+
+          for attempt in 1 2 3; do
+            base=$(git rev-parse --short HEAD)
+            env -u KEY cargo xtask adr-index --write
+            if git diff --quiet -- docs/adr/README.md; then
+              echo "The ADR index already matches $base; nothing to push."
+              exit 0
+            fi
+            git -c user.name=shuyi-bot -c user.email=shuyi-bot@users.noreply.github.com \
+              commit -q -m "ADR index: refresh after $base" -- docs/adr/README.md
+            if push; then
+              echo "$out"
+              echo "Pushed the ADR index after $base."
+              exit 0
+            fi
+            echo "$out"
+            if ! printf '%s' "$out" | grep -q -E 'non-fast-forward|fetch first|\[rejected\]'; then
+              echo "::error::The push of the ADR index was refused, not as out of date."
+              exit 1
+            fi
+            echo "main moved (push $attempt of 3); writing the table again on its new tip."
+            git fetch -q --depth=1 origin main
+            git reset -q --hard FETCH_HEAD
+          done
+          echo "::error::main kept moving; the ADR index was not pushed after three tries."
+          exit 1
+      # The freshness check runs only here, where something can fix it: a
+      # stale table on `main` is a red run of this workflow.
+      - name: Check the table
+        if: steps.key.outputs.ready == 'true'
+        run: cargo xtask adr-index --check

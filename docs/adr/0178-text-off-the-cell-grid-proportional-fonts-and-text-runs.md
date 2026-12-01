@@ -1,6 +1,6 @@
 # ADR-0178: Text off the cell grid: proportional fonts as a kind of their own, BMFont read directly, TTF and OTF baked by the tools, and text runs of shaped glyphs
 
-- **Status:** Accepted
+- **Status:** Accepted; extends ADR-0003 §5, ADR-0004 §2 and ADR-0007 §3
 - **Date:** 2026-11-29
 - **Related tickets:** 2224 (this: the ADR, the kind and its formats),
   3804 (TTF and OTF baked by `font-atlas` and `text-font`), 2334 (text

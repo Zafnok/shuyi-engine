@@ -647,9 +647,12 @@ jobs:
     if: needs.changes.outputs.sound == 'true' || github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
+      # Depth 2 holds the merge ref's first parent, the base's tip, which
+      # `check-docs` holds the ADR index to (ticket 3565).
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 2
       - run: rustup show
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - name: Set up Linux
@@ -1764,6 +1767,8 @@ jobs:
       # make, and each step's lock is its group's (ticket 2858, ADR-0168).
       - name: Check the tutorial's steps against their source
         run: cargo xtask tutorial-steps --check
+      # On a PR, also that the ADR index's table is the base's: the
+      # adr-index bot writes it on main (ticket 3565, ADR-0182).
       - name: Check the docs map
         run: cargo xtask check-docs
       # A game's Windows checkout of this repository by Cargo adds about 80

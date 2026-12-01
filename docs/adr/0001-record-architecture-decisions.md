@@ -1,6 +1,6 @@
 # ADR-0001: Record architecture decisions
 
-- **Status:** Accepted
+- **Status:** Accepted; extended by ADR-0182 (the index is generated from the ADR files on `main`)
 - **Date:** 2026-10-14
 - **Related tickets:** 2001
 

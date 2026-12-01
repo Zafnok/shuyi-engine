@@ -1,6 +1,6 @@
 # ADR-0080: Easing and tweens: integer curves in `shuyi-core`, drawn from the time alone
 
-- **Status:** Accepted
+- **Status:** Accepted; supersedes ADR-0004 §3's sentence on easing
 - **Date:** 2026-11-04
 - **Related tickets:** 2109 (this), 2135 and 2136 (its follow-ups),
   1123 and 2104 (tweens on sprites), 2339, 2362, 2363, 2364, game#1228

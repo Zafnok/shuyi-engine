@@ -1,6 +1,6 @@
 # ADR-0012: The GBA and the DS: target capabilities, indexed colour, two screens, and homebrew backends
 
-- **Status:** Accepted; its tickets are parked
+- **Status:** Accepted; its tickets are parked; extends ADR-0008
 - **Date:** 2026-10-17
 - **Related tickets:** 3017–3027; they build on 3001 (profiles), 3002
   (controls fit), 3003 (the platform boundary), 3005 (`no_std`), 3006

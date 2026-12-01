@@ -1,6 +1,6 @@
 # ADR-0015: Real-time strategy at scale: command sims, units in columns, flow fields, and AI in layers
 
-- **Status:** Accepted
+- **Status:** Accepted; its tickets are parked until after the game launches
 - **Date:** 2026-10-18
 - **Related tickets:** 2705–2720, 2733 and 2734 (all parked until
   after Visions of Shuyi launches), 1119 (tick simulation), 1120 (world
