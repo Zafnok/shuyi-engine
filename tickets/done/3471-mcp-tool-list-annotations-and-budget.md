@@ -168,8 +168,8 @@ Done as the scope says, with the deviations below.
 
 Deviations:
 
-- **Size:** 1,232 counted lines (`cargo xtask pr-size`: code 561, tests
-  600, docs 69), past the estimated 700, mostly tests. It would split
+- **Size:** 1,272 counted lines (`cargo xtask pr-size`: code 581, tests
+  619, docs 70), past the estimated 700, mostly tests. It would split
   cleanly at the groups (`--tools`, `SHUYI_MCP_TOOLS`, `install --tools`,
   forwarding), after the annotations, compaction and budget.
 
