@@ -70,7 +70,8 @@ impl AssetKind for LevelList {
     const NAME: &'static str = "level list";
 }
 
-/// Reads every level the list in `levels.ron` names.
+/// Reads every level the list in `levels.ron` names: at least one, since
+/// the game starts on the first.
 pub fn read_all(bundle: &Bundle) -> Result<Vec<Level>, Vec<ContentError>> {
     // check-text: not player text, a file name
     let list = formats().load::<LevelList>(bundle, "levels.ron")?;
@@ -82,6 +83,12 @@ pub fn read_all(bundle: &Bundle) -> Result<Vec<Level>, Vec<ContentError>> {
             Err(problems) => errors.extend(problems),
         }
     }
+    if list.0.is_empty() {
+        errors.push(ContentError::new(
+            bundle.display_path("levels.ron"),
+            "the level list is empty: name at least one level",
+        ));
+    }
     if errors.is_empty() {
         Ok(levels)
     } else {
@@ -89,3 +96,23 @@ pub fn read_all(bundle: &Bundle) -> Result<Vec<Level>, Vec<ContentError>> {
     }
 }
 // ANCHOR_END: list
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeMap;
+
+    use shuyi::assets::bundle::Layer;
+
+    use super::*;
+
+    /// A level list that names no level is the file's problem, not a
+    /// game with nothing to start on.
+    #[test]
+    fn an_empty_level_list_is_an_error_naming_its_file() {
+        let files = BTreeMap::from([("levels.ron".to_owned(), b"[]".to_vec())]);
+        let bundle = Bundle::new(vec![Layer::owned("files".to_owned(), files).unwrap()]);
+        let errors = read_all(&bundle).unwrap_err();
+        assert_eq!(errors.len(), 1, "{errors:?}");
+        assert!(errors[0].to_string().contains("levels.ron"), "{errors:?}");
+    }
+}

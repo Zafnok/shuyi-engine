@@ -176,6 +176,7 @@ pub const API_CRATES: &[ApiCrate] = &[
             "sound-probe",
             "system-languages",
             "dialogue",
+            "net",
         ]),
     },
     ApiCrate {

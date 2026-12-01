@@ -119,11 +119,11 @@ usage:
       done one (\"if NNNN is done\"): settle it (the work-ticket skill, §5).
   cargo xtask check-links
       Check that every relative link in the Markdown files resolves, and
-      every docs/ path a Rust comment under crates/ or examples/ names.
+      every docs/ path a Rust comment under crates/ or examples/ names; not
+      the links of the ADR index's table, which the bot writes from the files.
   cargo xtask check-docs
       Check that the docs map (docs/README.md) links every Markdown file, and
-      that no two ADRs, or two rows of docs/adr/README.md, share a number,
-      and that a branch other than main leaves the ADR index's table as its
+      that no two ADR files share a number, and that a branch other than main leaves the ADR index's table as its
       base has it (`adr-index --untouched`; ticket 3565).
   cargo xtask adr-index (--write | --check | --untouched <base-ref>)
       Write the table of docs/adr/README.md from the ADR files' headings and

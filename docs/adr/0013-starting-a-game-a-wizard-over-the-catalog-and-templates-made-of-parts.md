@@ -1,6 +1,6 @@
 # ADR-0013: Starting a game: a wizard over the catalog, and templates made of parts
 
-- **Status:** Accepted; its §1 sentences on the time concern are superseded by ADR-0148
+- **Status:** Accepted; its §1 sentences on the time concern are superseded by ADR-0148; §4 extended by ADR-0186 (the flow, declared moves and the door, as built)
 - **Date:** 2026-10-17
 - **Related tickets:** 2501 (templates as data and the composer), 2502
   (the wizard), 2503 (several perspectives in one game), 2504 (targets in

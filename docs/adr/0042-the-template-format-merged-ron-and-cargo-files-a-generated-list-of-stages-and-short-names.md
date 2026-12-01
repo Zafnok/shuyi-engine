@@ -1,6 +1,6 @@
 # ADR-0042: The template format: merged RON and Cargo files, a generated list of stages, and short names
 
-- **Status:** Accepted; extends ADR-0013 §3 and ADR-0036
+- **Status:** Accepted; extends ADR-0013 §3 and ADR-0036; §1 and §2 extended by ADR-0186 (a list's structs merge by `id`; several stages, their moves and a door)
 - **Date:** 2026-10-23
 - **Related tickets:** 2501 (templates as data and the composer), 2502
   (the wizard), 2503 (several perspectives), 2505 (templates from

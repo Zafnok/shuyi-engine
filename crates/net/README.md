@@ -29,8 +29,9 @@ lockstep, rollback and a referee are parked (1140–1150).
 
 - **Sockets.** The crate is pure: no I/O, no clock, no threads and no
   floats. A server's sockets are `shuyi-server`'s (2616), a native
-  client's `shuyi-app`'s behind its `net` feature (2617), and the web's
-  our own JS plugin's (1142).
+  client's `shuyi-app`'s behind its `net` feature, which the front door's
+  `shuyi::net::connect` adapts (2617), and the web's our own JS plugin's
+  (1142).
 - **A turn game played by two peers.** That is lockstep (1140), parked.
 - **Matchmaking by skill, lobbies, invites and room codes.** The
   director seats strangers by free seats alone; accounts and ratings
@@ -53,6 +54,16 @@ lockstep, rollback and a referee are parked (1140–1150).
   default feature reaches the crate.
 - **Dependencies:** `shuyi-core`, for the faults' `SimRng`, which every
   game has already; nothing outside the engine.
+- **The WebSocket client** behind `shuyi::net::connect`, on a desktop:
+  measured on 2026-11-30 with snake calling `connect`, sending, polling
+  and disconnecting, stripped release builds: **+1,607,168 bytes** on
+  Windows GNU (5,102,592 → 6,709,760) and **+1,688,440** on Linux
+  (5,411,928 → 7,100,368). It is `tungstenite` (MIT OR Apache-2.0),
+  `rustls` (Apache-2.0 OR ISC OR MIT) over `ring` (Apache-2.0 AND ISC),
+  and the system's roots through `rustls-native-certs` (Apache-2.0 OR
+  ISC OR MIT, with `schannel`, `security-framework` or `openssl-probe`).
+  The front door's `net` feature turns it on with `app`; a game that
+  never calls `connect` links none of it.
 
 - **The rooms** cost a game nothing until it builds one: `Room` is
   generic over the game's `RoomGame`, and runs on the server. A client,
@@ -132,7 +143,13 @@ assert_eq!(server.stats().messages_in() + lost, 100 + client.stats().duplicated(
 afresh, the same seed keeps drawing where it was.
 
 Code written against `impl Transport` runs unchanged over a real
-backend. `stats()` counts each end's bytes and messages both ways, and
+backend. `shuyi::net::connect(url)` is the one a game ships with: a
+`Box<dyn Transport>` to the server at a `ws://` or `wss://` URL, whose
+one peer is the server, `PeerId(0)`. It returns at once; `Connected`
+comes when the link opens, every message on `Reliable` (an `Unreliable`
+send goes reliably too), and `Disconnected` ends it, `Refused` or
+`TimedOut` when the connect failed (5 seconds). On the web it is
+`ConnectError::Unsupported` until 1142. `stats()` counts each end's bytes and messages both ways, and
 the messages the faults lost (`dropped`) and sent twice (`duplicated`).
 
 To put a tick game in a room, implement `room::RoomGame` for it: its

@@ -36,7 +36,7 @@ pub(crate) const KEPT: [(&str, &str); 4] = [
     ("crates/app/Cargo.toml", "in-house-sound = []"),
     (
         "crates/app/Cargo.toml",
-        r#"features = ["link", "capture", "in-house-sound", "system-languages", "dialogue"]"#,
+        r#"features = ["link", "capture", "in-house-sound", "system-languages", "dialogue", "net"]"#,
     ),
     (
         "crates/xtask/src/api.rs",

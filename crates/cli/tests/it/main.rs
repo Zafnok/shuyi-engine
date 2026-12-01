@@ -3,7 +3,8 @@
 //! played over HTTP against Hello, Grid, the toy
 //! game's tools (`frame-png`, `lang-status`) as its tool program runs
 //! them, the contract's checked-in schemas, `docs/contract.md` and the
-//! README against the contract, and the skill pack against `check-skills`.
+//! README against the contract, the skill pack against `check-skills`, and
+//! the games of several perspectives (`perspectives`).
 
 mod binary;
 mod docs;
@@ -12,6 +13,7 @@ mod exported;
 mod leaks;
 mod mcp;
 mod modules;
+mod perspectives;
 mod preview;
 mod schemas;
 mod skills;

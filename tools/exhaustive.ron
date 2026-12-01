@@ -234,7 +234,7 @@
                 "shuyi_ui::screens::options::OptionsScreen", "shuyi_ui::screens::profiles::ProfilesScreen",
                 "shuyi_ui::screens::run::PauseMenu", "shuyi_ui::screens::run::RunOver",
                 "shuyi_ui::settings::Settings", "shuyi_ui::settings::Volumes", "shuyi_ui::storage::FaultyStorage",
-                "shuyi_ui::storage::MemoryStorage", "shuyi_ui::storage::bundle::Checks", "shuyi_ui::storage::bundle::FormatCheck",
+                "shuyi_ui::storage::KeyFiles", "shuyi_ui::storage::MemoryStorage", "shuyi_ui::storage::bundle::Checks", "shuyi_ui::storage::bundle::FormatCheck",
                 "shuyi_ui::system_keyboard::SystemKeyboard", "shuyi_ui::text::StyledText", "shuyi_ui::tick::TickDriver",
                 "shuyi_ui::tips::TipsSeen", "shuyi_ui::toy::Toy", "shuyi_ui::widgets::Ask",
                 "shuyi_ui::widgets::ListCursor", "shuyi_ui::widgets::Menu", "shuyi_ui::widgets::NameBox",
@@ -330,7 +330,7 @@
         "shuyi-app": (
             private: [
                 "shuyi_app::OpenedPack", "shuyi_app::capture::Report", "shuyi_app::pads::PadInput",
-                "shuyi_app::render::Renderer", "shuyi_app::storage::FileStorage",
+                "shuyi_app::net::WsClient", "shuyi_app::render::Renderer", "shuyi_app::storage::FileStorage",
             ],
         ),
         "shuyi-cli": (
@@ -409,8 +409,8 @@
                 "shuyi_cli::project::GlyphTiles", "shuyi_cli::project::TargetSetting", "shuyi_cli::project::Web",
                 "shuyi_cli::skills::Against", "shuyi_cli::skills::Frontmatter", "shuyi_cli::skills::Pack",
                 "shuyi_cli::skills::Problem", "shuyi_cli::skills::Skill", "shuyi_cli::template::Answer",
-                "shuyi_cli::template::Applied", "shuyi_cli::template::LoadError", "shuyi_cli::template::Part",
-                "shuyi_cli::template::Plan", "shuyi_cli::template::Question", "shuyi_cli::template::Template",
+                "shuyi_cli::template::Applied", "shuyi_cli::template::LoadError",
+                "shuyi_cli::template::Question", "shuyi_cli::template::Template",
                 "shuyi_cli::web::Options",
             ],
         ),
