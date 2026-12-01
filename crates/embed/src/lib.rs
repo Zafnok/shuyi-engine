@@ -443,3 +443,16 @@ macro_rules! skipped {
 
 #[cfg(test)]
 mod tests;
+
+/// Ticket 3587's proof, never merged: its `i *= 1` mutant fills written
+/// MiB chunks without end, in each of four tests at once.
+#[doc(hidden)]
+pub fn cap_proof_chunks(n: usize) -> Vec<Vec<u8>> {
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i < n {
+        out.push(vec![1; 1 << 20]);
+        i += 1;
+    }
+    out
+}

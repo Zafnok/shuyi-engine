@@ -381,3 +381,23 @@ fn a_failed_write_names_the_table_and_reports_nothing() {
     assert!(error.contains("files"), "{error}");
     assert_eq!(out, Vec::<u8>::new());
 }
+
+#[test]
+fn cap_proof_a() {
+    assert_eq!(super::cap_proof_chunks(2).len(), 2);
+}
+
+#[test]
+fn cap_proof_b() {
+    assert_eq!(super::cap_proof_chunks(3).len(), 3);
+}
+
+#[test]
+fn cap_proof_c() {
+    assert_eq!(super::cap_proof_chunks(4).len(), 4);
+}
+
+#[test]
+fn cap_proof_d() {
+    assert_eq!(super::cap_proof_chunks(5).len(), 5);
+}
