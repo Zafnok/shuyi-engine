@@ -100,6 +100,13 @@ fn a_pinned_cell_cuts_a_glyph_past_it_and_names_it() {
     }
     let largest = OutlineSize::new(8).with_cell((128, 4096));
     assert!(read_any(&dir.join("fixture.ttf"), Some(largest), &|c| c == 'A').is_ok());
+    // A wide font's cells span two of the atlas's: up to 256 wide.
+    let wide = |w: u32| {
+        let size = OutlineSize::new(8).with_cell((w, 8));
+        read_cells(&dir.join("fixture.ttf"), Some(size), &|c| c == 'A', 2)
+    };
+    assert!(wide(256).is_ok());
+    assert!(wide(257).unwrap_err().contains("at most 256 pixels wide"));
     fs::remove_dir_all(&dir).unwrap();
 }
 

@@ -785,6 +785,17 @@ pub fn read_any(
     outline: Option<OutlineSize>,
     wants: &dyn Fn(char) -> bool,
 ) -> Result<(BitmapFont, Vec<char>), String> {
+    read_cells(path, outline, wants, 1)
+}
+
+/// [`read_any`], its cells `span` atlas cells wide: 2 for a wide font,
+/// whose glyphs each take two of the atlas's cells.
+fn read_cells(
+    path: &Path,
+    outline: Option<OutlineSize>,
+    wants: &dyn Fn(char) -> bool,
+    span: u32,
+) -> Result<(BitmapFont, Vec<char>), String> {
     let extension = path
         .extension()
         .and_then(|e| e.to_str())
@@ -802,7 +813,7 @@ pub fn read_any(
             let bytes = fs::read(path).map_err(|e| format!("reading {shown}: {e}"))?;
             let outlines = outline::rasterize(&bytes, size.px, false, wants)
                 .map_err(|e| format!("{shown}: {e}"))?;
-            in_cells(&outlines, size.cell).map_err(|e| format!("{shown}: {e}"))
+            in_cells(&outlines, size.cell, span).map_err(|e| format!("{shown}: {e}"))
         }
         _ => Err(format!(
             "{}: font-atlas reads .bdf, .ttf and .otf fonts, not this one",
@@ -813,10 +824,12 @@ pub fn read_any(
 
 /// `outlines` as a cell font: each cell `cell`, or else the widest advance
 /// by the line's height, each glyph's opaque pixels at its place in it.
-/// Returns the characters of the glyphs cut at their cell's edge too.
+/// Returns the characters of the glyphs cut at their cell's edge too. A
+/// cell spans `span` of the atlas's cells (2 for a wide font).
 fn in_cells(
     outlines: &outline::Outlines,
     cell: Option<(u32, u32)>,
+    span: u32,
 ) -> Result<(BitmapFont, Vec<char>), String> {
     let widest = outlines.glyphs.values().map(|g| g.advance).max();
     let (cell_w, cell_h) = match cell {
@@ -830,8 +843,9 @@ fn in_cells(
         ));
     }
     // The atlas's picture is `COLUMNS` cells wide, and no picture's side is
-    // over `MAX_SIDE`: a larger cell is refused before any is made.
-    let widest = MAX_SIDE / COLUMNS;
+    // over `MAX_SIDE`: a larger cell is refused before any is made. A wide
+    // glyph spans two of its cells.
+    let widest = MAX_SIDE / COLUMNS * span;
     if cell_w > widest || cell_h > MAX_SIDE {
         return Err(format!(
             "cells of {cell_w}×{cell_h} pixels: a cell is at most {widest} pixels wide, so the \
@@ -1112,7 +1126,7 @@ fn read_wides(
         }
         let path = &wide.path;
         let wants = |c: char| chars.wants_wide(c, font, set);
-        let (wide_font, wide_cut) = read_any(path, wide_size, &wants)?;
+        let (wide_font, wide_cut) = read_cells(path, wide_size, &wants, 2)?;
         cut.extend(wide_cut);
         check_wide(font, &wide_font).map_err(|e| format!("{}: {e}", path.display()))?;
         read.push(wide_font);
