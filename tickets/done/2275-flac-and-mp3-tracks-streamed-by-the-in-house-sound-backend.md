@@ -168,6 +168,10 @@ Done on 2026-11-30.
   - The ticket was 7 days old. Every name its steps give (`Kind`, `decode`,
     `Track`, `track_source`, `guard::guarded`, `Limits`, the footprint's
     lists) still held. It needed no fix.
+- A loop region far into a FLAC or MP3 file still decodes the way in on
+  each wrap, as the ticket's **Out** has it. CodeRabbit's review of #757
+  raised it, and no open ticket took it: 3806 seeks there, and 3239 names
+  it for its start frame.
 - A game's build: one that turns `in-house-sound` on (off by default) now builds
   `claxon` and `nanomp3` too, whether or not it has FLAC or MP3 files. This
   is the ticket's choice: the app's `in-house-sound` turns both adapters on.
@@ -178,4 +182,4 @@ Done on 2026-11-30.
 Behaviour: shuyi-app: with `in-house-sound`, a file of no known kind is refused with "not a readable OGG, WAV, FLAC or MP3 file" (it was "not a readable OGG or WAV file"), and a FLAC or MP3 track plays where it was refused
 Book: none, a game sees nothing new to do: it turns on `shuyi-assets`' `flac` or `mp3` as the book's chapter says, and the in-house backend, which the book doesn't teach, now streams the tracks too
 Skills: none, the shipped skills tell a game to turn on `flac` or `mp3` and play its files, which still holds; what changed is inside the in-house backend
-Follow-ups: none
+Follow-ups: 3806

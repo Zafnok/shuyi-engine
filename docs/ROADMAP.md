@@ -1090,6 +1090,7 @@ The parked ones are under *Parked* below.
 | 2136 (done) | The motions written by hand moved onto 2109's ease: the grid cursor's pulse, music fades and `Pan` |
 | 2234 (done) | JPEG, WebP, QOI and JPEG XL pictures drawn, and FLAC and MP3 sounds played (after 2203) |
 | 2275 (done) | FLAC and MP3 tracks streamed by the in-house sound backend (after 2234) |
+| 3806 | FLAC and MP3 tracks go round a loop region far into the file by a seek (after 2275) |
 | 2235 | Nine-slice frames in a data file, baked in the pack and read by `BasicData` (after 2338) |
 | 2236 | Frozen format fixtures: each release's copy read while the version rule covers it |
 | 2374 | Eight-way on square maps: the path arrow, steering and an eight-way choice in the grid template (after 2117) |

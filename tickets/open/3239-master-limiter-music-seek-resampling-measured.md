@@ -135,7 +135,11 @@ None.
     `Params::with_start(frame)`. A bank sound starts there; a stream's
     source must already be at it.
   - `track_source` takes a start frame. It opens the track there
-    (`WavSource::new_at`, `VorbisSource::new_at`). A `LoopedRegion` starts
+    (`WavSource::new_at`, `VorbisSource::new_at`). A FLAC or MP3 track
+    (2275, done) opens there too. **Either order with 3806:** if 3806 is
+    done, with `FlacSource::new_at` and `Mp3Source::new_at`; if not, by
+    opening at the top and reading and dropping the frames before it, which
+    3806 moves onto its seeks. A `LoopedRegion` starts
     from that frame too: add `LoopedRegion::starting_at(source, region, at,
     restart)` (or give `landing` the frame), so a start inside or after
     the intro still goes round the region.
