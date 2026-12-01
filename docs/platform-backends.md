@@ -354,6 +354,16 @@ the `.tmp` onto `<key>.ron` and flushing the folder; a read of a damaged
 `.ron` falls back to the `.bak`. Its doc comment says what that promises
 on each OS.
 
+A backend that keeps its saves as files writes none of these rules
+itself: `shuyi_ui::storage::KeyFiles` holds them (the paths, the backup,
+the sweep of `.tmp` files, `list`), over the backend's `FileOps`, an
+adapter of a few file calls by name (read, a flushed write, rename,
+remove, the folder's names, make and sync the folder, a warning hook).
+`FileStorage` and the Playdate's `SdkStorage` are such adapters (ticket
+3259). Its `RenameFallback` says what a failed rename does:
+`RemoveThenRename` only for files that won't move a file onto another
+(the Playdate's SDK), never on a desktop, where it is `Never`.
+
 The key `window` beside the game's own keys is the backend's, not the
 game's: a desktop keeps the window's record there (*The window
 and the cursor (desktop)*, below), so a game must not use it for its own data.

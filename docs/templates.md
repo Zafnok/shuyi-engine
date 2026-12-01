@@ -427,7 +427,7 @@ more stages and no flow fails. The title starts the flow in the first
 stage. The flow holds the stage's top screen and passes on its name, its
 actions, its drawing and the rest, so the stage plays as if it were on
 the stack itself; it keeps what crosses between stages, `Carry { from }`
-([ADR-0183](adr/0183-several-stages-in-one-new-game-a-flow-that-holds-the-stage-moves-and-a-door.md)).
+([ADR-0186](adr/0186-several-stages-in-one-new-game-a-flow-that-holds-the-stage-moves-and-a-door.md)).
 It moves from each stage to the next, and from the last back to the
 first; a game with one stage has no move. Each move is:
 

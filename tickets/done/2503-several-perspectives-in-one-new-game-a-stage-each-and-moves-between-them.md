@@ -148,7 +148,7 @@ What was done:
   saying the move has no guide yet with a link to `docs/guides/README.md`.
 - **The RON merge** gains one rule: a list's struct with an `id` merges
   into the first file's struct of that `id`, so the door's keymap piece
-  adds `Travel` to the layout `Arrows` (ADR-0183 §4).
+  adds `Travel` to the layout `Arrows` (ADR-0186 §4).
 - **The built-in template**: `flow/` (the flow screen, which holds the
   stage and passes its name, actions, drawing and the rest on, catches
   `Travel` at a door and a declared move's `leaves`, and keeps
@@ -167,7 +167,7 @@ What was done:
   `check-keys` and `lint`. Built locally on this branch: the fixture games
   `a,b`, `a,b,c` and `c,a`, and the template's `grid` and `blank` games
   (fmt, clippy, tests, `check-keys`, `lint`, `check --target all`).
-- ADR-0183 records the choices; `docs/templates.md`, the template's
+- ADR-0186 records the choices; `docs/templates.md`, the template's
   `AGENTS.md`, `docs/contract.md`, and the `shuyi-new-game` and
   `shuyi-input` skills say what a new game has now.
 
@@ -185,7 +185,7 @@ Deviations (the ticket is 43 days old; checked against `main`):
   title's `actions` is three lines shorter. The blank game is at 220.
 - The action is `Travel`, as the keymap names actions (`Confirm`).
 - `tools()` is the first stage's `Tools`: a game has one `GameTools`, and
-  the stages' tools are different types (ADR-0183, Consequences).
+  the stages' tools are different types (ADR-0186, Consequences).
 - `first` is `first(ctx, stage)` only in a game with a flow; the title
   calls `start`, which is the flow, the stage's first screen, or none.
 - The generated test crosses a door with `h.act(Action::Travel)`, no

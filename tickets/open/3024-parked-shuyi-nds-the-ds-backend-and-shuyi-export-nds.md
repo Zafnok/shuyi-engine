@@ -112,7 +112,7 @@ None. Selling is 3018's question.
     takes exactly one step per frame;
   - **storage**: save slots and settings as files on the flash cart's
     or the DSi's SD card, through BlocksDS's file system support, in the
-    game's folder, written in the order `FileStorage` uses after 3045 (a
+    game's folder, through `shuyi_ui::storage::KeyFiles` (3259: a
     temporary file, the last good copy kept as `.bak`, then the rename);
   - **audio**: sound effects only, baked to the formats the stock ARM7
     core's sound channels play, through `libnds`'s sound calls. Music is
@@ -178,9 +178,9 @@ None. Selling is 3018's question.
 - saves on retail-style cartridge memory;
 - measuring on a device (3026).
 
-**Either order with 3259:** if 3259 is done, the DS storage is a
-`FileOps` adapter over `shuyi_ui::storage::KeyFiles`. If not, write it
-in `FileStorage`'s order as planned, and 3259 moves it onto `KeyFiles`.
+**From 3259 (done):** the DS storage is a `FileOps` adapter over
+`shuyi_ui::storage::KeyFiles`, with `RenameFallback::Never` unless its
+file system won't move a file onto another.
 
 ## Implementation steps
 
