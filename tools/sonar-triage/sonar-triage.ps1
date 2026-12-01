@@ -40,6 +40,15 @@ param(
     # sub-issue per part, so each fix session gets a batch it can finish (ADR-0017).
     [int]$MaxFindingsPerIssue = 25,
 
+    # No issue body is longer than this, counted in UTF-8 bytes: GitHub refuses a body past
+    # 65,536 characters, and a character is never fewer bytes than one. A batch kept whole
+    # can pass it (ticket 3586), so its table is cut to fit. Lower it only to try a cut.
+    [ValidateRange(4096, 65536)]
+    [int]$MaxBodyLength = 60000,
+
+    # Also writes each issue's body to a file in this folder, one per batch, to read a dry run's.
+    [string]$BodyDirectory,
+
     [string]$Label = 'sonar'
 )
 
@@ -475,22 +484,186 @@ function Format-UmbrellaBody {
     }
     $lines.Add('## Parts')
     $lines.Add('')
-    $lines.Add('| Scope | Findings | Files |')
-    $lines.Add('|---|---|---|')
-    foreach ($part in $Batch.Parts) {
-        $partFiles = @($part.Findings | Select-Object -ExpandProperty Path -Unique).Count
-        $lines.Add("| ``$($part.Scope)`` | $($part.Findings.Count) | $partFiles |")
+    $tail = @(
+        '',
+        '## Acceptance criteria',
+        '',
+        '1. Every sub-issue is closed.',
+        '2. The PR that closes the last open sub-issue also closes this issue.',
+        '',
+        '## How to fix',
+        '',
+        'Do not work this issue directly. Point a session at any open sub-issue and say `use the sonar-fix skill`.'
+    )
+    $rows = @(foreach ($part in $Batch.Parts) {
+            $partFiles = @($part.Findings | Select-Object -ExpandProperty Path -Unique).Count
+            "| ``$($part.Scope)`` | $($part.Findings.Count) | $partFiles |"
+        })
+    # Every part is a sub-issue GitHub lists above the body, so a cut table only says how many
+    # more there are.
+    $budget = $MaxBodyLength - (Get-BodySize (@($lines) + @($tail) -join "`n")) - 2
+    $table = @('| Scope | Findings | Files |', '|---|---|---|')
+    $size = Get-BodySize ($table -join "`n")
+    $listed = 0
+    $reserve = 200
+    foreach ($row in $rows) {
+        $rowSize = (Get-BodySize $row) + 1
+        $room = if ($listed -eq $rows.Count - 1) { $budget } else { $budget - $reserve }
+        if ($size + $rowSize -gt $room) { break }
+        $table += $row
+        $size += $rowSize
+        $listed++
     }
-    $lines.Add('')
-    $lines.Add('## Acceptance criteria')
-    $lines.Add('')
-    $lines.Add('1. Every sub-issue is closed.')
-    $lines.Add('2. The PR that closes the last open sub-issue also closes this issue.')
-    $lines.Add('')
-    $lines.Add('## How to fix')
-    $lines.Add('')
-    $lines.Add('Do not work this issue directly. Point a session at any open sub-issue and say `use the sonar-fix skill`.')
+    foreach ($line in $table) { $lines.Add($line) }
+    if ($listed -lt $rows.Count) {
+        $lines.Add('')
+        $lines.Add("**$(Format-Count ($rows.Count - $listed) 'more part')** left out of this table, to keep the issue under GitHub's size limit. GitHub lists every part above, as a sub-issue.")
+    }
+    foreach ($line in $tail) { $lines.Add($line) }
     return ($lines -join "`n")
+}
+
+function Get-BodySize {
+    param([string]$Text)
+    return [Text.Encoding]::UTF8.GetByteCount($Text)
+}
+
+function Format-FindingLocation {
+    param($Finding)
+    if ($Finding.Line -gt 0) { return "``$($Finding.Path):$($Finding.Line)``" }
+    return "``$($Finding.Path)``"
+}
+
+# Whether a SonarCloud search lists every one of the findings. A list too long to page through
+# here passes when it holds at least as many.
+function Test-SonarList {
+    param([string]$ApiPath, [hashtable]$Query, [object[]]$Findings)
+    try { $response = Invoke-SonarApi -Path $ApiPath -Query ($Query + @{ ps = 500 }) }
+    catch {
+        Write-Warning "could not check a SonarCloud link ($ApiPath): $($_.Exception.Message)"
+        return $false
+    }
+    $listedKeys = if ($ApiPath -like '*hotspots*') { @(Get-Prop $response 'hotspots' @()) } else { @(Get-Prop $response 'issues' @()) }
+    $keys = [System.Collections.Generic.HashSet[string]]::new([string[]]@($listedKeys | ForEach-Object { [string](Get-Prop $_ 'key' '') }))
+    $paging = Get-Prop $response 'paging'
+    $total = [int](Get-Prop $paging 'total' (Get-Prop $response 'total' $keys.Count))
+    if ($total -gt $keys.Count) { return $total -ge $Findings.Count }
+    return @($Findings | Where-Object { -not $keys.Contains($_.Key) }).Count -eq 0
+}
+
+function ConvertTo-SonarQuery {
+    param([hashtable]$Query)
+    return (@($Query.Keys | Sort-Object | ForEach-Object { "&$_=$([uri]::EscapeDataString([string]$Query[$_]))" }) -join '')
+}
+
+# SonarCloud pages that list at least the given findings, each checked against the API before it
+# is used (ticket 3586): the rule's list for a rule batch, a list filtered by files and rules for a
+# file or long-tail batch, and the hotspot list filtered by file for security hotspots, whose
+# 'securityhotspot:<category>' rules are this script's labels, not SonarCloud rules. When a
+# filtered list doesn't check out, the project's whole list stands in for it.
+function Get-CutLink {
+    param($Batch, [object[]]$Findings)
+    $links = [System.Collections.Generic.List[string]]::new()
+    $hotspots = @($Findings | Where-Object { $_.Rule -like 'securityhotspot:*' })
+    $issues = @($Findings | Where-Object { $_.Rule -notlike 'securityhotspot:*' })
+    if ($issues.Count -gt 0) {
+        $candidates = [System.Collections.Generic.List[hashtable]]::new()
+        if ($Batch.Rule -and $Batch.Rule -notlike 'securityhotspot:*') { $candidates.Add(@{ rules = $Batch.Rule }) }
+        else {
+            $candidates.Add(@{
+                    files = (@($issues | Select-Object -ExpandProperty Path -Unique | Sort-Object) -join ',')
+                    rules = (@($issues | Select-Object -ExpandProperty Rule -Unique | Sort-Object) -join ',')
+                })
+        }
+        $candidates.Add(@{})
+        $chosen = $null
+        foreach ($query in $candidates) {
+            if (Test-SonarList '/api/issues/search' (@{ componentKeys = $ProjectKey; resolved = 'false' } + $query) $issues) { $chosen = $query; break }
+        }
+        if ($null -eq $chosen) {
+            Write-Warning "no SonarCloud issue list checked out for $($Batch.Key); linking the project's whole list"
+            $chosen = @{}
+        }
+        $links.Add("$HostUrl/project/issues?id=$ProjectKey&resolved=false$(ConvertTo-SonarQuery $chosen)")
+    }
+    if ($hotspots.Count -gt 0) {
+        $byFile = @{ files = (@($hotspots | Select-Object -ExpandProperty Path -Unique | Sort-Object) -join ',') }
+        $chosen = @{}
+        if (Test-SonarList '/api/hotspots/search' (@{ projectKey = $ProjectKey; status = 'TO_REVIEW' } + $byFile) $hotspots) { $chosen = $byFile }
+        elseif (-not (Test-SonarList '/api/hotspots/search' @{ projectKey = $ProjectKey; status = 'TO_REVIEW' } $hotspots)) {
+            Write-Warning "no SonarCloud hotspot list checked out for $($Batch.Key); linking the project's whole list"
+        }
+        $links.Add("$HostUrl/project/security_hotspots?id=$ProjectKey$(ConvertTo-SonarQuery $chosen)")
+    }
+    return $links.ToArray()
+}
+
+# The findings' table of an issue, cut to keep the body under -MaxBodyLength (ticket 3586).
+# $Budget is what the rest of the body leaves. Past it the table lists as many rows as fit, then
+# names each finding left out by file and line, one short line each: a part cut by line shares
+# its file and rules with its siblings, so no link alone tells its findings from theirs. If even
+# those lines don't fit, it names the first and last left out, how many lie between, and links a
+# SonarCloud list that holds them all.
+function Format-FindingTable {
+    param($Batch, [object[]]$Findings, [int]$Budget)
+    $header = @('| Location | Rule | Message | Sonar |', '|---|---|---|---|')
+    $rows = @(foreach ($finding in $Findings) {
+            $message = Protect-Mention ($finding.Message -replace '\|', '\|')
+            "| $(Format-FindingLocation $finding) | ``$($finding.Rule)`` | $message | [open]($($finding.Permalink)) |"
+        })
+    $full = @($header) + $rows
+    if ((Get-BodySize ($full -join "`n")) -le $Budget) { return $full }
+
+    $count = $Findings.Count
+    $rowSizes = @($rows | ForEach-Object { (Get-BodySize $_) + 1 })
+    $shortLines = @($Findings | ForEach-Object { "- $(Format-FindingLocation $_)" })
+    $shortSizes = @($shortLines | ForEach-Object { (Get-BodySize $_) + 1 })
+    $headerSize = (Get-BodySize ($header -join "`n")) + 1
+    # A SonarCloud list holding every finding of the batch goes with either form of the cut.
+    $linkLines = @(Get-CutLink $Batch $Findings | ForEach-Object { "- $_" })
+    $cutHead = {
+        param([int]$Kept, [string]$Range)
+        $left = Format-Count ($count - $Kept) 'more finding'
+        $them = if ($count - $Kept -eq 1) { 'it' } else { 'them' }
+        @("**$left** left out of this table, to keep the issue under GitHub's size limit$Range. SonarCloud lists $them, among others:", '') + $linkLines
+    }
+    $tableOf = {
+        param([int]$Kept)
+        if ($Kept -eq 0) { return @() }
+        return @($header) + @($rows[0..($Kept - 1)]) + @('')
+    }
+
+    # Each row moved out of the table leaves a short line in its place, so the table keeps the
+    # most rows whose short lines still fit beside it.
+    $rowsSize = 0
+    for ($i = 0; $i -lt $count; $i++) { $rowsSize += $rowSizes[$i] }
+    $shortSize = 0
+    for ($kept = $count - 1; $kept -ge 0; $kept--) {
+        $rowsSize -= $rowSizes[$kept]
+        $shortSize += $shortSizes[$kept]
+        $tableSize = if ($kept -gt 0) { $headerSize + $rowsSize + 1 } else { 0 }
+        $head = @(& $cutHead $kept '') + @('', 'Each one left out, by file and line:', '')
+        if ($tableSize + (Get-BodySize ($head -join "`n")) + 1 + $shortSize -le $Budget) {
+            return @(& $tableOf $kept) + $head + @($shortLines[$kept..($count - 1)])
+        }
+    }
+
+    # Not even the short lines fit: the first and last left out, how many between, and the link.
+    $rowsSize = 0
+    for ($i = 0; $i -lt $count; $i++) { $rowsSize += $rowSizes[$i] }
+    for ($kept = $count - 1; $kept -ge 0; $kept--) {
+        $rowsSize -= $rowSizes[$kept]
+        $left = $count - $kept
+        $first = Format-FindingLocation $Findings[$kept]
+        $last = Format-FindingLocation $Findings[$count - 1]
+        $range = if ($left -eq 1) { ": $first" } elseif ($left -eq 2) { ": $first and $last" }
+        else { ": from $first to $last in path and line order, and $(Format-Count ($left - 2) 'more finding') between them" }
+        $cut = @(& $cutHead $kept $range)
+        $tableSize = if ($kept -gt 0) { $headerSize + $rowsSize + 1 } else { 0 }
+        if ($kept -eq 0 -or $tableSize + (Get-BodySize ($cut -join "`n")) -le $Budget) {
+            return @(& $tableOf $kept) + $cut
+        }
+    }
 }
 
 function Format-IssueBody {
@@ -536,31 +709,31 @@ function Format-IssueBody {
 
     $lines.Add('## Findings')
     $lines.Add('')
-    $lines.Add('| Location | Rule | Message | Sonar |')
-    $lines.Add('|---|---|---|---|')
-    foreach ($finding in ($Batch.Findings | Sort-Object Path, Line)) {
-        $location = if ($finding.Line -gt 0) { "``$($finding.Path):$($finding.Line)``" } else { "``$($finding.Path)``" }
-        $message = Protect-Mention ($finding.Message -replace '\|', '\|')
-        $lines.Add("| $location | ``$($finding.Rule)`` | $message | [open]($($finding.Permalink)) |")
-    }
-    $lines.Add('')
 
-    $lines.Add('## Acceptance criteria')
-    $lines.Add('')
-    $lines.Add('1. Every finding above is either fixed, or added to `tools/sonar-triage/policy.jsonc` with')
-    $lines.Add('   `verdict: accept` and a reason citing an ADR or a ticket. A finding that no longer')
-    $lines.Add('   reproduces on `HEAD` is called out in the PR body, not silently dropped.')
+    $tail = [System.Collections.Generic.List[string]]::new()
+    $tail.Add('')
+    $tail.Add('## Acceptance criteria')
+    $tail.Add('')
+    $tail.Add('1. Every finding above is either fixed, or added to `tools/sonar-triage/policy.jsonc` with')
+    $tail.Add('   `verdict: accept` and a reason citing an ADR or a ticket. A finding that no longer')
+    $tail.Add('   reproduces on `HEAD` is called out in the PR body, not silently dropped.')
     $n = 2
     if ($parentKey) {
-        $lines.Add("$n. If this is the last open sub-issue of its parent, the PR also closes the parent.")
+        $tail.Add("$n. If this is the last open sub-issue of its parent, the PR also closes the parent.")
         $n++
     }
-    $lines.Add("$n. All gates in the ``run-gates`` skill pass."); $n++
-    $lines.Add("$n. No ``#[allow]``, ``#[expect]`` or ``// NOSONAR``, no coverage exclusion, no gate lowered.")
-    $lines.Add('')
-    $lines.Add('## How to fix')
-    $lines.Add('')
-    $lines.Add('Point a session at this issue and say `use the sonar-fix skill`.')
+    $tail.Add("$n. All gates in the ``run-gates`` skill pass."); $n++
+    $tail.Add("$n. No ``#[allow]``, ``#[expect]`` or ``// NOSONAR``, no coverage exclusion, no gate lowered.")
+    $tail.Add('')
+    $tail.Add('## How to fix')
+    $tail.Add('')
+    $tail.Add('Point a session at this issue and say `use the sonar-fix skill`.')
+
+    # The newlines joining the three pieces, and a few bytes of slack for the cut's own sums.
+    $budget = $MaxBodyLength - (Get-BodySize ($lines -join "`n")) - (Get-BodySize ($tail -join "`n")) - 16
+    $table = Format-FindingTable $Batch @($Batch.Findings | Sort-Object Path, Line) $budget
+    foreach ($line in $table) { $lines.Add($line) }
+    foreach ($line in $tail) { $lines.Add($line) }
     return ($lines -join "`n")
 }
 
@@ -593,7 +766,19 @@ function Get-ExistingIssue {
 function Sync-BatchIssue {
     param($Batch, $Current)
     $body = Format-IssueBody $Batch
+    $size = Get-BodySize $body
+    if ($BodyDirectory) {
+        $null = New-Item -ItemType Directory -Force -Path $BodyDirectory
+        $name = ($Batch.Key -replace '[^\w.-]', '_') + '.md'
+        [System.IO.File]::WriteAllText((Join-Path $BodyDirectory $name), $body, [System.Text.UTF8Encoding]::new($false))
+    }
+    # The cut keeps every body under the bound; this is what fails if it ever doesn't.
+    if ($size -gt $MaxBodyLength) { throw "the body of $($Batch.Key) is $size bytes, over -MaxBodyLength $MaxBodyLength" }
     $indent = if (Get-Prop $Batch 'ParentKey') { '    ' } else { '' }
+    $cut = [regex]::Match($body, '\*\*(\d+ more (?:finding|part)s?)\*\* left out')
+    if ($cut.Success) {
+        Write-Host "          $indent(body $size bytes: $($cut.Groups[1].Value) left out of its table)" -ForegroundColor DarkGray
+    }
     if ($null -eq $Current) {
         Write-Host "  create  $indent$($Batch.Title)" -ForegroundColor Green
         $severityLabel = 'sonar:' + (Get-BatchSeverity $Batch).ToLowerInvariant()
@@ -625,7 +810,7 @@ function Invoke-GhWithBodyFile {
 
 # Closes every marked issue whose batch no longer exists. Returns how many.
 function Close-StaleIssue {
-    param([hashtable]$Existing, [object[]]$Batches)
+    param([hashtable]$Existing, [object[]]$Batches, $Failures)
     $liveKeys = [System.Collections.Generic.HashSet[string]]::new([string[]]@($Batches | ForEach-Object { $_.Key }))
     $closed = 0
     foreach ($key in @($Existing.Keys | Where-Object { -not $liveKeys.Contains($_) })) {
@@ -640,11 +825,21 @@ function Close-StaleIssue {
         }
         else { 'SonarCloud no longer reports any finding in this batch. Closed by tools/sonar-triage.' }
         if ($Apply) {
-            Invoke-Gh @('issue', 'close', [string]$issue.number, '--comment', $comment) | Out-Null
+            try { Invoke-Gh @('issue', 'close', [string]$issue.number, '--comment', $comment) | Out-Null }
+            catch { Add-SyncFailure $Failures "close #$($issue.number) ($key)" $_; continue }
         }
         $closed++
     }
     return $closed
+}
+
+# Records one failed step of the sync and goes on: one batch GitHub refuses doesn't stop the
+# others, the links or the closing of stale issues (ticket 3586). The run exits nonzero after.
+function Add-SyncFailure {
+    param($Failures, [string]$What, $ErrorRecord)
+    $message = $ErrorRecord.Exception.Message
+    Write-Warning "$What failed: $message"
+    $Failures.Add([pscustomobject]@{ What = $What; Error = $message })
 }
 
 # Links one part to its parent unless it is already linked. Returns 1 if it linked (or would
@@ -666,17 +861,24 @@ function Sync-PartLink {
 # Makes every part a GitHub sub-issue of its parent. Linking is idempotent: existing links are
 # read first, so a settled run links nothing. Returns how many links it made (or would make).
 function Sync-SubIssue {
-    param([object[]]$Batches, [hashtable]$Numbers)
+    param([object[]]$Batches, [hashtable]$Numbers, $Failures)
     $linked = 0
     foreach ($parent in @($Batches | Where-Object { $_.Kind -eq 'umbrella' })) {
+        # A parent or part whose sync failed has no issue to link: its failure is reported already.
+        if (-not $Numbers.ContainsKey($parent.Key)) { continue }
         $parentNumber = $Numbers[$parent.Key]
         $current = @()
         if ($parentNumber -gt 0) {
-            $current = @(Invoke-Gh @('api', "repos/{owner}/{repo}/issues/$parentNumber/sub_issues",
-                    '--paginate', '--jq', '.[].number') | ForEach-Object { ([string]$_).Trim() })
+            try {
+                $current = @(Invoke-Gh @('api', "repos/{owner}/{repo}/issues/$parentNumber/sub_issues",
+                        '--paginate', '--jq', '.[].number') | ForEach-Object { ([string]$_).Trim() })
+            }
+            catch { Add-SyncFailure $Failures "read the sub-issues of #$parentNumber ($($parent.Key))" $_; continue }
         }
         foreach ($part in $parent.Parts) {
-            $linked += Sync-PartLink $part $parentNumber $current $Numbers[$part.Key]
+            if (-not $Numbers.ContainsKey($part.Key)) { continue }
+            try { $linked += Sync-PartLink $part $parentNumber $current $Numbers[$part.Key] }
+            catch { Add-SyncFailure $Failures "link $($part.Key)" $_ }
         }
     }
     return $linked
@@ -687,15 +889,20 @@ function Sync-GitHubIssue {
     $existing = Get-ExistingIssue
     $counts = @{ Created = 0; Edited = 0; Unchanged = 0 }
     $numbers = @{}
+    $failures = [System.Collections.Generic.List[object]]::new()
     foreach ($batch in $Batches) {
-        $result = Sync-BatchIssue $batch $existing[$batch.Key]
-        $counts[$result.Status]++
-        $numbers[$batch.Key] = $result.Number
+        try {
+            $result = Sync-BatchIssue $batch $existing[$batch.Key]
+            $counts[$result.Status]++
+            $numbers[$batch.Key] = $result.Number
+        }
+        catch { Add-SyncFailure $failures "sync $($batch.Key)" $_ }
     }
-    $linked = Sync-SubIssue $Batches $numbers
-    $closed = Close-StaleIssue $existing $Batches
+    $linked = Sync-SubIssue $Batches $numbers $failures
+    $closed = Close-StaleIssue $existing $Batches $failures
     return [pscustomobject]@{
         Created = $counts.Created; Edited = $counts.Edited; Linked = $linked; Closed = $closed; Unchanged = $counts.Unchanged
+        Failures = $failures.ToArray()
     }
 }
 
@@ -806,9 +1013,19 @@ function Invoke-Triage {
     }
     $result = Sync-GitHubIssue -Batches $batches
     Write-Host ''
-    Write-Host "created $($result.Created) / edited $($result.Edited) / linked $($result.Linked) / closed $($result.Closed) / unchanged $($result.Unchanged)"
+    Write-Host "created $($result.Created) / edited $($result.Edited) / linked $($result.Linked) / closed $($result.Closed) / unchanged $($result.Unchanged) / failed $($result.Failures.Count)"
 
     if ($PushResolutions) { Push-Resolution -Suppressed $split.Suppressed }
+
+    # Every other batch synced; the run still fails, so the weekly workflow shows it (ticket 3586).
+    if ($result.Failures.Count -gt 0) {
+        Write-Host ''
+        Write-Host "$(Format-Count $result.Failures.Count 'step') of the sync failed:" -ForegroundColor Red
+        foreach ($failure in $result.Failures) { Write-Host "  $($failure.What): $($failure.Error)" -ForegroundColor Red }
+        exit 1
+    }
 }
 
-Invoke-Triage
+# Dot-sourced, the script only defines its functions, so a dry run can feed them findings of
+# its own (ticket 3586's completion notes).
+if ($MyInvocation.InvocationName -ne '.') { Invoke-Triage }
