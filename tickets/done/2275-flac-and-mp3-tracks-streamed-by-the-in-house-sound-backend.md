@@ -189,6 +189,10 @@ Done on 2026-11-30.
   each wrap, as the ticket's **Out** has it. CodeRabbit's review of #757
   raised it, and no open ticket took it: 3806 seeks there, and 3239 names
   it for its start frame.
+- The PR came to about 1,160 counted lines after review and CI, past the
+  1,000 a ticket is planned at. It would split cleanly between the adapters
+  (`shuyi-sound`, their tests and the mutants lists) and the backend's join
+  (`in_house.rs` and its tests). It stays one, under 1,500.
 - A game's build: one that turns `in-house-sound` on (off by default) now builds
   `claxon` and `nanomp3` too, whether or not it has FLAC or MP3 files. This
   is the ticket's choice: the app's `in-house-sound` turns both adapters on.
