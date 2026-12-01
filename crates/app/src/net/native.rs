@@ -33,6 +33,12 @@ const CLOSE_WAIT: Duration = Duration::from_secs(1);
 /// thread reads nothing more, and the server's sends wait in TCP.
 const INBOUND_CAP: usize = 4 << 20;
 
+/// What a received message of `len` bytes counts against [`INBOUND_CAP`]:
+/// an empty one costs its event too.
+fn inbound_cost(len: usize) -> usize {
+    len + 64
+}
+
 /// What the game's thread asks of the client's.
 enum Command {
     Send(Vec<u8>),
@@ -105,6 +111,12 @@ impl Client {
     }
 
     pub(super) fn send(&mut self, bytes: &[u8]) -> Result<(), WsError> {
+        if bytes.len() > self.cap {
+            return Err(WsError::TooLarge {
+                len: bytes.len(),
+                max: self.cap,
+            });
+        }
         let queued = self.shared.queued.load(Ordering::Acquire);
         let room = self.cap.saturating_sub(queued);
         if bytes.len() > room {
@@ -126,7 +138,9 @@ impl Client {
         let events: Vec<WsEvent> = self.events.try_iter().collect();
         for event in &events {
             if let WsEvent::Binary(bytes) = event {
-                self.shared.inbound.fetch_sub(bytes.len(), Ordering::AcqRel);
+                self.shared
+                    .inbound
+                    .fetch_sub(inbound_cost(bytes.len()), Ordering::AcqRel);
             }
         }
         events
@@ -424,12 +438,16 @@ fn serve(
         match read {
             Ok(Message::Binary(bytes)) => {
                 idle = false;
-                shared.inbound.fetch_add(bytes.len(), Ordering::AcqRel);
+                shared
+                    .inbound
+                    .fetch_add(inbound_cost(bytes.len()), Ordering::AcqRel);
                 let _ = events.send(WsEvent::Binary(bytes.into()));
             }
             Ok(Message::Text(text)) => {
                 idle = false;
-                shared.inbound.fetch_add(text.len(), Ordering::AcqRel);
+                shared
+                    .inbound
+                    .fetch_add(inbound_cost(text.len()), Ordering::AcqRel);
                 let _ = events.send(WsEvent::Binary(text.as_bytes().to_vec()));
             }
             // The server closes: no more sends, its answer goes at the next

@@ -83,7 +83,8 @@ impl WsOptions {
     }
 
     /// The most bytes of messages sent and not yet written to the socket;
-    /// a send past it is [`WsError::Full`].
+    /// a send past it is [`WsError::Full`], and a message longer than it
+    /// [`WsError::TooLarge`].
     #[must_use]
     pub fn with_outbound_cap(mut self, bytes: usize) -> Self {
         self.outbound_cap = bytes;
@@ -172,6 +173,14 @@ pub enum WsError {
         /// The bytes left under the cap.
         room: usize,
     },
+    /// The message is longer than [`WsOptions::outbound_cap`]: it never
+    /// fits.
+    TooLarge {
+        /// The message's length, in bytes.
+        len: usize,
+        /// The cap, in bytes.
+        max: usize,
+    },
 }
 
 impl fmt::Display for WsError {
@@ -182,6 +191,9 @@ impl fmt::Display for WsError {
                 f,
                 "a message of {len} bytes is over the {room} bytes of room left to send"
             ),
+            Self::TooLarge { len, max } => {
+                write!(f, "a message of {len} bytes is over the cap of {max} bytes")
+            }
         }
     }
 }

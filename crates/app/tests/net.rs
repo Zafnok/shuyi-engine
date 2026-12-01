@@ -163,9 +163,13 @@ fn a_close_from_the_server_is_closed() {
     let mut client = WsClient::connect(&format!("ws://{address}"), WsOptions::new())
         .unwrap_or_else(|e| panic!("{e}"));
     // Sends still waiting when the close comes are dropped, never written
-    // after it: that would end the link in an error.
+    // after it: that would end the link in an error. A send after the link
+    // ended (a test thread paused past the close) is `Closed`, and the
+    // events still say how it ended.
     for i in 0..100 {
-        client.send(&message(i)).unwrap_or_else(|e| panic!("{e}"));
+        if client.send(&message(i)) == Err(WsError::Closed) {
+            break;
+        }
     }
     let events = poll_until(&mut client, Duration::from_secs(5), closed);
     assert_eq!(events, [WsEvent::Open, WsEvent::Closed(WsClose::Normal)]);
@@ -259,7 +263,7 @@ fn sends_past_the_outbound_cap_are_full() {
         WsClient::connect(&format!("ws://{address}"), options).unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(
         client.send(&[0; 11]),
-        Err(WsError::Full { len: 11, room: 10 })
+        Err(WsError::TooLarge { len: 11, max: 10 })
     );
     client.send(&[0; 6]).unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(client.send(&[0; 6]), Err(WsError::Full { len: 6, room: 4 }));

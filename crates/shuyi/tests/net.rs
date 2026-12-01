@@ -124,11 +124,11 @@ fn a_refused_connect_is_disconnected_as_refused() {
         .local_addr()
         .unwrap_or_else(|e| panic!("{e}"));
     let mut transport = connect(&format!("ws://{address}")).unwrap_or_else(|e| panic!("{e}"));
-    // Past the outbound cap (1 MiB) the send waits for room, not too long.
+    // Longer than the outbound cap (1 MiB): it never fits.
     let len = (1 << 20) + 1;
     assert_eq!(
         transport.send(SERVER, Channel::Reliable, &vec![0; len]),
-        Err(SendError::Full { len, room: 1 << 20 })
+        Err(SendError::TooLarge { len, max: 1 << 20 })
     );
     assert_eq!(
         poll_to_the_end(transport.as_mut()),
@@ -137,4 +137,24 @@ fn a_refused_connect_is_disconnected_as_refused() {
             reason: DisconnectReason::Refused
         }]
     );
+}
+
+#[test]
+fn a_send_past_the_room_left_is_full() {
+    // A server that never answers: nothing leaves, so the sends stay queued.
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap_or_else(|e| panic!("{e}"));
+    let address = listener.local_addr().unwrap_or_else(|e| panic!("{e}"));
+    let mut transport = connect(&format!("ws://{address}")).unwrap_or_else(|e| panic!("{e}"));
+    let half = vec![0; 600 << 10];
+    transport
+        .send(SERVER, Channel::Reliable, &half)
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(
+        transport.send(SERVER, Channel::Reliable, &half),
+        Err(SendError::Full {
+            len: 600 << 10,
+            room: (1 << 20) - (600 << 10)
+        })
+    );
+    drop(listener);
 }

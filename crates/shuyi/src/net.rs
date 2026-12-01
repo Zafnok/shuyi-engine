@@ -36,8 +36,9 @@ mod ws {
     /// [`DisconnectReason::TimedOut`] when the connect failed. A send on
     /// [`Channel::Unreliable`] goes reliably too, as everything on a
     /// WebSocket does. A send before the link opens waits, and goes once
-    /// it does. A send the client's outbound cap can't take now is
-    /// [`SendError::Full`].
+    /// it does. A send the client's outbound cap (1 MiB) can't take now is
+    /// [`SendError::Full`], and one longer than the cap
+    /// [`SendError::TooLarge`].
     ///
     /// ```no_run
     /// use shuyi::net::{Channel, NetEvent, PeerId, connect};
@@ -81,6 +82,7 @@ mod ws {
                     Ok(())
                 }
                 Err(WsError::Full { len, room }) => Err(SendError::Full { len, room }),
+                Err(WsError::TooLarge { len, max }) => Err(SendError::TooLarge { len, max }),
                 Err(_) => Err(SendError::Closed(peer)),
             }
         }

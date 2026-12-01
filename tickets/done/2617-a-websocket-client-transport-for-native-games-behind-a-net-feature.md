@@ -238,12 +238,14 @@ None.
   before the open, a close from either end, refused within the timeout
   plus 1 s, a server that never answers timing out, `wss://` with and
   without the `rcgen` root, the outbound cap, bad URLs, a drop when open
-  and in the handshake, the inbound cap against 6 MiB sent unasked; the
+  and in the handshake, the inbound cap against 6 MiB sent unasked
+  (each message counts 64 bytes beside its own, so empty ones count); the
   server's close comes with 100 sends queued, which failed with a write
-  after the close before the fix) and `crates/shuyi/tests/net.rs` (3: the
+  after the close before the fix) and `crates/shuyi/tests/net.rs` (4: the
   adapter's 100 round trips as `Reliable` messages ending in
   `Disconnected`, `disconnect` and an unknown peer, a refused connect as
-  `Refused` and a send past the cap as `SendError::Full`). Both pass on Windows GNU and on Linux (WSL). On Windows a
+  `Refused` and a send longer than the cap as `SendError::TooLarge`, one
+  past the room left as `SendError::Full`). Both pass on Windows GNU and on Linux (WSL). On Windows a
   refused connect to 127.0.0.1 takes about 2 s (the system retries), in
   the 6 s the criterion gives.
 - **Deviations:**
@@ -259,8 +261,10 @@ None.
   - "The outbound cap" is the bytes sent and waiting to be written to
     the socket: a send past it is `WsError::Full { len, room }`, which
     the adapter gives as a new `SendError::Full { len, room }` in
-    `shuyi-net` (the enum is `#[non_exhaustive]`), so a game tells a send
-    to try again from one too long for the transport (`TooLarge`).
+    `shuyi-net` (the enum is `#[non_exhaustive]`). A message longer than
+    the cap itself never fits: `WsError::TooLarge { len, max }`, given as
+    `SendError::TooLarge`. So a game tells a send to try again from one
+    too long for the transport.
   - A text message from the server comes as `WsEvent::Binary` of its
     UTF-8 bytes.
   - `WsTransport` is private: `connect` returns a `Box<dyn Transport>`,
@@ -277,7 +281,7 @@ None.
   ibasho-corp/visions-of-shuyi` for `shuyi::net`, `shuyi_net` and
   `shuyi_app::net` finds nothing.
 
-Size: 1,621 counted lines, the review's fixes to the client (the inbound cap, the lookup's deadline, the server's close, `SendError::Full`) came past the split point, finished and tested with the client they fix, which can't land without them.
+Size: 1,677 counted lines, the review's fixes to the client (the inbound cap, the lookup's deadline, the server's close, `SendError::Full` and `WsError::TooLarge`) came past the split point, finished and tested with the client they fix, which can't land without them.
 
 No break: every `shuyi::net` path stays, and the rest is new.
 
