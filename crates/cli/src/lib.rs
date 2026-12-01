@@ -241,8 +241,8 @@ commands:
                                      the game's text uses; --no-text: without them; --wide:
                                      two cells wide from a font twice as wide (Japanese);
                                      --bold: the font's bold face, for key caps; a .ttf or
-                                     .otf with --px <n> [--cell <w>x<h>]: drawn at n pixels
-                                     per em, its cell its widest advance by its line
+                                     .otf with --px <n> [--cell <w>x<h>]: drawn at that many
+                                     pixels per em, its cell its widest advance by its line
   text-font <font.ttf> <out-dir> --px <n> [--smooth] [--glyphs <chars>]
                                      bake a TTF or OTF font into a proportional font for
                                      text off the grid: <name>.ron and its page <name>_0.png
