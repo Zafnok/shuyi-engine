@@ -242,6 +242,23 @@ minutes of wall time; Mutants 12 jobs (9 at once, 102 runner-minutes);
 CodeQL 4 (2 at once, 13); Fuzz 4 when its paths change (3 at once, about
 17); one `changes / detect` in each.
 
+After (CI run 46760717762 at 117ee111, the first that finished; its
+`sound-parity` and `sound-give-up` jobs left out, which ran because the PR
+changes `ci.yml`): the jobs of CI, CodeQL, Fuzz and Mutants (four shards)
+are 52 where they were 70 (54, 4, 4 and 8). CI's own jobs are 39 where
+they were 54, at most 34 at once where they were 44, and 236
+runner-minutes where they were 290. The tutorial's two legs took 161 and
+175 seconds, where the ten took 141 to 214 seconds each (about 31
+runner-minutes, now under 6): no third leg. `lint` took 60 seconds where
+its four jobs took 102 runner-seconds on four runners; `checks` 357
+seconds where its four took 512 on four. Two detect jobs ran, where there
+were five. Every job started within 2 to 9 seconds of being queued, so
+the run's wall time (28 minutes to `web-render`'s end, against a median of
+43.5) says more about the queue that day than about this change. The
+ledger is measured over the last 20 pull-request runs (`tutorial` from
+this PR's run alone: the others' are the ten old legs); `lint` stands
+alone at 60 seconds, its reason in the ledger and ADR-0188.
+
 Book: none, CI's jobs only; no public item, operation or format changes.
 Skills: none, no schema, template, format or problem code changes.
 No break: no public API changes.

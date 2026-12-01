@@ -69,8 +69,11 @@ a job of its own.
 5. **Reasons to stand alone.** A short job stands alone only for another
    runner (a check that must run on Windows or macOS), another token
    (`api-label`, the one job that writes to the PR), a reusable
-   workflow's contract (`playtest`, which games call), or as a result
-   or a classifier (`ci-result`, `changes`). A new job's row holds the
+   workflow's contract (`playtest`, which games call), as a result or a
+   classifier (`ci-result`, `changes`), or as `lint` itself: its checks
+   build nothing and report in about a minute, where as steps of
+   `checks` they would wait about six, to save one runner for one
+   minute. A new job's row holds the
    time expected of it until it has run.
 
 Not merged: `playtest / detect`, part of the reusable workflow games call;

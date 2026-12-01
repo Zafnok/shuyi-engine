@@ -320,6 +320,22 @@ fn gh(root: &Path, args: &[&str]) -> Result<String, String> {
     Ok(String::from_utf8_lossy(&output.stdout).into_owned())
 }
 
+/// How many times `--measure` asks `gh` before giving up: the API answers
+/// a 502 now and then, and one shouldn't lose a read of twenty runs.
+const TRIES: usize = 3;
+
+/// `gh(args)`, asked again on a failure, up to [`TRIES`] times in all.
+fn retried(gh: &Gh, args: &[&str]) -> Result<String, String> {
+    let mut last = Err(String::new());
+    for _ in 0..TRIES {
+        last = gh(args);
+        if last.is_ok() {
+            break;
+        }
+    }
+    last
+}
+
 /// What `--measure` read.
 #[derive(Debug, PartialEq, Eq)]
 struct Measured {
@@ -346,12 +362,15 @@ fn runs_query(branch: Option<&str>) -> String {
 /// failed (of `branch`), and each one's jobs that ran with their seconds.
 fn measure(gh: &Gh, count: usize, branch: Option<&str>) -> Result<Measured, String> {
     let query = runs_query(branch);
-    let ids = gh(&[
-        "api",
-        &query,
-        "--jq",
-        ".workflow_runs[] | select(.conclusion == \"success\" or .conclusion == \"failure\") | \"\\(.id) \\(.created_at)\"",
-    ])?;
+    let ids = retried(
+        gh,
+        &[
+            "api",
+            &query,
+            "--jq",
+            ".workflow_runs[] | select(.conclusion == \"success\" or .conclusion == \"failure\") | \"\\(.id) \\(.created_at)\"",
+        ],
+    )?;
     let ids: Vec<(&str, &str)> = ids
         .lines()
         .filter_map(|line| line.split_once(' '))
@@ -363,13 +382,16 @@ fn measure(gh: &Gh, count: usize, branch: Option<&str>) -> Result<Measured, Stri
     let day = newest.get(..10).unwrap_or(newest).to_owned();
     let mut runs = Vec::new();
     for (id, _) in &ids {
-        let jobs = gh(&[
-            "api",
-            "--paginate",
-            &format!("repos/{{owner}}/{{repo}}/actions/runs/{id}/jobs?per_page=100"),
-            "--jq",
-            ".jobs[] | select(.conclusion != \"skipped\" and .started_at != null and .completed_at != null) | \"\\(.name)\\t\\((.completed_at | fromdateiso8601) - (.started_at | fromdateiso8601))\"",
-        ])?;
+        let jobs = retried(
+            gh,
+            &[
+                "api",
+                "--paginate",
+                &format!("repos/{{owner}}/{{repo}}/actions/runs/{id}/jobs?per_page=100"),
+                "--jq",
+                ".jobs[] | select(.conclusion != \"skipped\" and .started_at != null and .completed_at != null) | \"\\(.name)\\t\\((.completed_at | fromdateiso8601) - (.started_at | fromdateiso8601))\"",
+            ],
+        )?;
         runs.push(parse_jobs(&jobs));
     }
     Ok(Measured {
@@ -618,6 +640,28 @@ mod tests {
         assert!(measure(&none, 20, None).is_err());
         let broken = |_: &[&str]| Err("gh: no".to_owned());
         assert_eq!(measure(&broken, 20, None), Err("gh: no".into()));
+    }
+
+    #[test]
+    fn a_failed_gh_call_is_asked_again_up_to_three_times() {
+        let calls = std::cell::Cell::new(0);
+        let flaky = |_: &[&str]| {
+            calls.set(calls.get() + 1);
+            if calls.get() < TRIES {
+                Err("502".to_owned())
+            } else {
+                Ok("ok".to_owned())
+            }
+        };
+        assert_eq!(retried(&flaky, &[]), Ok("ok".into()));
+        assert_eq!(calls.get(), TRIES);
+        calls.set(0);
+        let down = |_: &[&str]| {
+            calls.set(calls.get() + 1);
+            Err::<String, _>("502".to_owned())
+        };
+        assert_eq!(retried(&down, &[]), Err("502".into()));
+        assert_eq!(calls.get(), TRIES);
     }
 
     /// A repository root of its own, with `ci.yml` and the ledger written.
