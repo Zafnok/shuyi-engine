@@ -83,7 +83,8 @@ impl<B: AsRef<[u8]>> FlacSource<B> {
             .map_err(|e| malformed(&e))?
             .streaminfo();
         let format = PcmFormat::new(info.sample_rate, info.channels, limits)?;
-        let total = info.samples.filter(|&frames| frames > 0);
+        // claxon says `None` for a count of zero, which is how a file says it doesn't know.
+        let total = info.samples;
         if let Some(frames) = total.filter(|&frames| frames > limits.max_frames) {
             return Err(Error::TooLong {
                 frames,

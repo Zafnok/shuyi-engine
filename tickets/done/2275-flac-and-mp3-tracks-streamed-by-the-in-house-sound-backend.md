@@ -202,5 +202,6 @@ Done on 2026-11-30.
 
 Behaviour: shuyi-app: with `in-house-sound`, a file of no known kind is refused with "not a readable OGG, WAV, FLAC or MP3 file" (it was "not a readable OGG or WAV file"), and a FLAC or MP3 track plays where it was refused
 Book: none, a game sees nothing new to do: it turns on `shuyi-assets`' `flac` or `mp3` as the book's chapter says, and the in-house backend, which the book doesn't teach, now streams the tracks too
+Sound parity: none, the gates are unchanged: `sound_parity/tests.rs` only gains the guard of the mutants workflow's adapter lists, which belongs with the rest of the replacement when it is given up
 Skills: none, the shipped skills tell a game to turn on `flac` or `mp3` and play its files, which still holds; what changed is inside the in-house backend
 Follow-ups: 3806

@@ -134,6 +134,16 @@ fn a_flac_file_is_held_to_the_limits() {
 #[test]
 fn a_flac_file_decoded_to_exactly_the_limit_is_read() {
     let unsaid = flac_without_length();
+    // The source counts what it decodes itself, not only `read_all`.
+    let short = Limits::DEFAULT.with_max_frames(2204);
+    let mut source = FlacSource::new(&unsaid[..], &short).unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(
+        source.read(&mut vec![0; 2 * 4096]),
+        Err(Error::TooLong {
+            frames: 2205,
+            limit: 2204
+        })
+    );
     let exact = Limits::DEFAULT.with_max_frames(2205);
     let pcm = flac(&unsaid, &exact).unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(pcm.frames(), 2205);
@@ -269,6 +279,16 @@ fn an_mp3_file_decoded_to_exactly_the_limit_is_read() {
     let pcm = read_all(&mut source, &exact).unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(pcm.frames(), frames);
     let short = Limits::DEFAULT.with_max_frames(frames - 1);
+    // The source counts what it decodes itself, not only `read_all`.
+    let mut source = Mp3Source::unscanned(MP3_UNTAGGED, &short).unwrap_or_else(|e| panic!("{e}"));
+    let room = usize::try_from(frames).unwrap_or(0) + 64;
+    assert_eq!(
+        source.read(&mut vec![0; room]),
+        Err(Error::TooLong {
+            frames,
+            limit: frames - 1
+        })
+    );
     let mut source = Mp3Source::unscanned(MP3_UNTAGGED, &short).unwrap_or_else(|e| panic!("{e}"));
     assert!(matches!(
         read_all(&mut source, &short),
