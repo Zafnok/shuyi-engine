@@ -662,14 +662,15 @@ jobs:
           failed=()
           for step in $STEPS; do
             echo "::group::$step"
+            # `&&`, not `set -e`: errexit is off in an `if`'s condition,
+            # subshells included, so only a chain fails on each command.
             if (
-              set -e
-              cd "site/tutorial/$step"
-              cargo fmt --all --check
-              cargo clippy --workspace --all-targets --features box-pusher/tools --locked -- -D warnings
-              cargo test --workspace --locked
-              cd "$GITHUB_WORKSPACE"
-              git diff --exit-code -- "site/tutorial/$step"
+              cd "site/tutorial/$step" &&
+                cargo fmt --all --check &&
+                cargo clippy --workspace --all-targets --features box-pusher/tools --locked -- -D warnings &&
+                cargo test --workspace --locked &&
+                cd "$GITHUB_WORKSPACE" &&
+                git diff --exit-code -- "site/tutorial/$step"
             ); then
               echo "::endgroup::"
             else

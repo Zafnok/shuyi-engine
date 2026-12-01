@@ -244,7 +244,12 @@ Then tell the session "done". It checks the result, read-only, with
     below). A unit test reads every
     `.github/workflows/*.yml` with `serde_norway` (already a dependency
     of xtask) and fails when a job whose key ends in `-result` has a
-    check name (its `name:`, or the key) in neither list. Its message
+    check name in neither list. The check name is the job's `name:`, or
+    its key, and for a workflow another one calls (`uses:
+    ./.github/workflows/<file>`) the caller's job name, ` / `, then that
+    name, as GitHub names it: `mutants.yml`'s `mutants-result` is
+    `mutants / mutants (diff)`, called by `ci.yml`'s `mutants` job
+    (ticket 3593). Its message
     says to add the name to one list and, if required, to give Nick the
     step in `docs/continuity.md`. So a later workflow's check can't be
     left out by accident.
@@ -377,9 +382,10 @@ Then tell the session "done". It checks the result, read-only, with
 - [ ] `cargo xtask repo-settings` exits 0 on the day the pull request
       opens. Its output and the date are in `docs/continuity.md`.
 - [ ] `REQUIRED_CHECKS` holds `ci-result` and `mutants / mutants (diff)` (and
-      `NOT_REQUIRED` 2011's `codeql-result`), and the
+      `NOT_REQUIRED` 2011's `codeql / codeql-result`), and the
       workflow test passes:
-      every `*-result` job's check is in `REQUIRED_CHECKS` or
+      every `*-result` job's check, prefixed with its caller's job name
+      when another workflow calls it, is in `REQUIRED_CHECKS` or
       `NOT_REQUIRED`.
 - [ ] `repo_settings.rs` runs `gh` only as `gh api <path>`: a unit test
       checks that no argument list it builds holds `-X`, `--method`,
