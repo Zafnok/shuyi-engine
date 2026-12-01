@@ -148,4 +148,11 @@ harness; the live backlog holds 4 findings; `gh` faked for the `-Apply` one):
   batches were created, the 2 other parts linked, the failure listed, exit 1.
 - Windows PowerShell 5.1 runs the file cut by line and the live dry run.
 
+From the review (CodeRabbit): a link's check pages through the search
+and needs every key, never a total alone; `-BodyDirectory` names carry a
+hash of the key, so two keys that read alike don't overwrite each other;
+and a part whose batch failed to sync stays open, not closed as regrouped
+(the `-Apply` dry run again, with an open part of a refused batch: kept,
+and an unrelated stale issue closed).
+
 Follow-ups: none

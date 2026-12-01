@@ -534,21 +534,23 @@ function Format-FindingLocation {
     return "``$($Finding.Path)``"
 }
 
-# Whether a SonarCloud search lists every one of the findings. A list too long to page through
-# here passes when it holds at least as many.
+# Whether a SonarCloud search lists every one of the findings, by key, page by page. A list
+# the API won't page through to the end (past 10,000) doesn't pass.
 function Test-SonarList {
     param([string]$ApiPath, [hashtable]$Query, [object[]]$Findings)
-    try { $response = Invoke-SonarApi -Path $ApiPath -Query ($Query + @{ ps = 500 }) }
-    catch {
-        Write-Warning "could not check a SonarCloud link ($ApiPath): $($_.Exception.Message)"
-        return $false
+    $missing = [System.Collections.Generic.HashSet[string]]::new([string[]]@($Findings | ForEach-Object { $_.Key }))
+    for ($page = 1; $page * 500 -le 10000; $page++) {
+        try { $response = Invoke-SonarApi -Path $ApiPath -Query ($Query + @{ ps = 500; p = $page }) }
+        catch {
+            Write-Warning "could not check a SonarCloud link ($ApiPath): $($_.Exception.Message)"
+            return $false
+        }
+        $listed = if ($ApiPath -like '*hotspots*') { @(Get-Prop $response 'hotspots' @()) } else { @(Get-Prop $response 'issues' @()) }
+        foreach ($item in $listed) { $null = $missing.Remove([string](Get-Prop $item 'key' '')) }
+        $total = [int](Get-Prop (Get-Prop $response 'paging') 'total' (Get-Prop $response 'total' 0))
+        if ($missing.Count -eq 0 -or $listed.Count -eq 0 -or $page * 500 -ge $total) { break }
     }
-    $listedKeys = if ($ApiPath -like '*hotspots*') { @(Get-Prop $response 'hotspots' @()) } else { @(Get-Prop $response 'issues' @()) }
-    $keys = [System.Collections.Generic.HashSet[string]]::new([string[]]@($listedKeys | ForEach-Object { [string](Get-Prop $_ 'key' '') }))
-    $paging = Get-Prop $response 'paging'
-    $total = [int](Get-Prop $paging 'total' (Get-Prop $response 'total' $keys.Count))
-    if ($total -gt $keys.Count) { return $total -ge $Findings.Count }
-    return @($Findings | Where-Object { -not $keys.Contains($_.Key) }).Count -eq 0
+    return $missing.Count -eq 0
 }
 
 function ConvertTo-SonarQuery {
@@ -769,7 +771,10 @@ function Sync-BatchIssue {
     $size = Get-BodySize $body
     if ($BodyDirectory) {
         $null = New-Item -ItemType Directory -Force -Path $BodyDirectory
-        $name = ($Batch.Key -replace '[^\w.-]', '_') + '.md'
+        # The readable part can repeat ('a_b.rs' and 'a/b.rs'), so a hash of the key follows it.
+        $hash = [BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash(
+                [Text.Encoding]::UTF8.GetBytes($Batch.Key))).Replace('-', '').Substring(0, 8).ToLowerInvariant()
+        $name = ($Batch.Key -replace '[^\w.-]', '_') + "-$hash.md"
         [System.IO.File]::WriteAllText((Join-Path $BodyDirectory $name), $body, [System.Text.UTF8Encoding]::new($false))
     }
     # The cut keeps every body under the bound; this is what fails if it ever doesn't.
@@ -810,15 +815,20 @@ function Invoke-GhWithBodyFile {
 
 # Closes every marked issue whose batch no longer exists. Returns how many.
 function Close-StaleIssue {
-    param([hashtable]$Existing, [object[]]$Batches, $Failures)
+    param([hashtable]$Existing, [object[]]$Batches, $Failures, [string[]]$FailedKeys = @())
     $liveKeys = [System.Collections.Generic.HashSet[string]]::new([string[]]@($Batches | ForEach-Object { $_.Key }))
     $closed = 0
     foreach ($key in @($Existing.Keys | Where-Object { -not $liveKeys.Contains($_) })) {
         $issue = $Existing[$key]
+        $parentKey = ($key -split '@', 2)[0]
+        # A part of a batch whose sync failed stays open: its findings have no other issue yet.
+        if ($key.Contains('@') -and $FailedKeys -contains $parentKey) {
+            Write-Host "  keep    #$($issue.number)  $($issue.title) (its batch failed to sync)" -ForegroundColor DarkGray
+            continue
+        }
         Write-Host "  close   #$($issue.number)  $($issue.title)" -ForegroundColor Cyan
         # A part whose parent batch is still live was regrouped (a policy entry keeps its rule
         # whole, ticket 3554), not fixed: its findings are in the parent's issue now.
-        $parentKey = ($key -split '@', 2)[0]
         $whole = @($Batches | Where-Object { $_.Key -eq $parentKey -and $_.Kind -ne 'umbrella' })
         $comment = if ($key.Contains('@') -and $whole.Count -gt 0) {
             "Regrouped, not fixed: tools/sonar-triage/policy.jsonc keeps this rule whole, so its findings are in the issue of the batch ``$parentKey`` now. Closed by tools/sonar-triage."
@@ -898,8 +908,9 @@ function Sync-GitHubIssue {
         }
         catch { Add-SyncFailure $failures "sync $($batch.Key)" $_ }
     }
+    $failedKeys = @($Batches | Where-Object { -not $numbers.ContainsKey($_.Key) } | ForEach-Object { $_.Key })
     $linked = Sync-SubIssue $Batches $numbers $failures
-    $closed = Close-StaleIssue $existing $Batches $failures
+    $closed = Close-StaleIssue $existing $Batches $failures $failedKeys
     return [pscustomobject]@{
         Created = $counts.Created; Edited = $counts.Edited; Linked = $linked; Closed = $closed; Unchanged = $counts.Unchanged
         Failures = $failures.ToArray()
