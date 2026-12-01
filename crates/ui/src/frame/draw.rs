@@ -35,7 +35,8 @@ const TITLE_FRAME: i32 = 6;
 
 /// `text` in at most `w` cells, measured with `widths`: cut, its last cell
 /// a `…`, if it is longer. A wide character that would reach that cell
-/// goes too.
+/// goes too. For a cut with no mark,
+/// [`clip_cells`](shuyi_assets::text::clip_cells).
 ///
 /// ```
 /// use shuyi_assets::font::CellWidths;
