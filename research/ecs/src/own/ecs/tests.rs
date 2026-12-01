@@ -110,6 +110,18 @@ fn added_and_changed_see_what_happened_since_the_systems_last_run() {
     assert_eq!(*seen, [0, 1, 99, 0, 1, 100, 7, 99, 1, 7, 100]);
 }
 
+#[test]
+fn a_spawn_between_runs_is_new_to_the_last_system_too() {
+    let mut world = world();
+    let mut schedule = Schedule::default();
+    schedule.add("watch", watch);
+    schedule.run(&mut world);
+    world.spawn((A(5),));
+    schedule.run(&mut world);
+    // The first run saw nothing; the second, the 5 spawned between them.
+    assert_eq!(world.resource::<Seen>().0, [99, 100, 5, 99, 5, 100]);
+}
+
 /// Queues a despawn and a spawn of every `A`'s successor.
 fn churn(mut all: Query<(Entity, &A)>, mut commands: Commands) {
     all.for_each(|(entity, a)| {
@@ -165,4 +177,17 @@ fn the_dump_reads_back_to_the_same_ids_order_and_values() {
             .to_string()
             .contains("nothing is registered as gamma")
     );
+}
+
+#[test]
+fn a_broken_allocator_is_refused_with_an_error() {
+    use super::entity::Entities;
+    let read = |text: &str| ron::from_str::<Entities>(text).unwrap().check();
+    let free = "(generation: 1, live: false)";
+    let live = "(generation: 0, live: true)";
+    assert_eq!(read(&format!("(slots: [{free}], free: [0])")), Ok(()));
+    assert!(read(&format!("(slots: [{free}], free: [3])")).is_err());
+    assert!(read(&format!("(slots: [{free}], free: [0, 0])")).is_err());
+    assert!(read(&format!("(slots: [{live}], free: [0])")).is_err());
+    assert!(read(&format!("(slots: [{free}], free: [])")).is_err());
 }

@@ -146,5 +146,34 @@ impl<R> Schedule<R> {
             self.commands.run_on(world);
             self.last_run[k] = self.tick;
         }
+        // A tick no system has seen, for what is stamped between runs: the
+        // last system's run would hide it from that system.
+        self.tick += 1;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Added, Schedule, Ticks};
+    use alloc::vec::Vec;
+    use hecs::{CommandBuffer, World};
+
+    struct Marker;
+
+    /// Counts the markers inserted since the system last ran.
+    fn watch(world: &mut World, seen: &mut Vec<usize>, _: &mut CommandBuffer, ticks: Ticks) {
+        let mut query = world.query::<&Added<Marker>>();
+        seen.push(query.iter().filter(|added| added.is_new(ticks)).count());
+    }
+
+    #[test]
+    fn a_stamp_between_runs_is_new_to_the_last_system_too() {
+        let mut world = World::new();
+        let mut seen = Vec::new();
+        let mut schedule = Schedule::new(&[("watch", watch)]);
+        schedule.run(&mut world, &mut seen);
+        world.spawn((Added::<Marker>::at(schedule.tick()),));
+        schedule.run(&mut world, &mut seen);
+        assert_eq!(seen, [0, 1]);
     }
 }

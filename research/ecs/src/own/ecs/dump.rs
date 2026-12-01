@@ -155,7 +155,11 @@ impl<'de, C: Types, R: Types> Visitor<'de> for Load<'_, C, R> {
         while let Some(field) = map.next_key::<String>()? {
             let world = &mut *self.world;
             match field.as_str() {
-                "entities" => world.entities = map.next_value()?,
+                "entities" => {
+                    let entities: super::entity::Entities = map.next_value()?;
+                    entities.check().map_err(de::Error::custom)?;
+                    world.entities = entities;
+                }
                 "resources" => map.next_value_seed(Part::<R>(world, true, PhantomData))?,
                 "components" => map.next_value_seed(Part::<C>(world, false, PhantomData))?,
                 other => return Err(de::Error::unknown_field(other, FIELDS)),

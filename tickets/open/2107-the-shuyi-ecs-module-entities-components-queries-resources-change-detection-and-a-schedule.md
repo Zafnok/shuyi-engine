@@ -21,7 +21,7 @@ Nick, 2026-10-20 ([`docs/decisions.md`](../../docs/decisions.md)): an "ECS syste
 chose our own ECS, with sparse sets, no dependency but `serde` and no
 `unsafe`, over `bevy_ecs` and `hecs` (the numbers are in
 [`docs/research/ecs.md`](../../docs/research/ecs.md)). This ticket
-builds the ECS the harness measured, `research/ecs/src/own/ecs/` (967
+builds the ECS the harness measured, `research/ecs/src/own/ecs/` (992
 code lines), with the parts below it lacked. **If ADR-0188 differs from
 a line below, the ADR wins.**
 
@@ -75,7 +75,9 @@ None.
     system's own state (`Local<T>`);
   - change detection: `Added<T>` and `Changed<T>` (an insertion counts
     as a change, as in Bevy; a write of an equal value counts too),
-    ticks per system run, with tick wrap-around clamped;
+    ticks per system run and once more after the schedule's last
+    system (so a write between runs is new to every system), with tick
+    wrap-around clamped;
   - `Commands`: spawn, despawn, insert, remove and a closure, applied
     in queue order right after the system. A deferred spawn reserves
     its id when its system runs, so the system can name it (2108's
@@ -99,8 +101,14 @@ None.
     stack), the resources by name, **the entities by id, each with its
     parts by name** (`/entities/12/pos/x` as a JSON Pointer), and each
     column's dense order as a list of ids, so a loaded world iterates,
-    spawns and hashes as the saved one would. Change ticks stay out: a
-    loaded world's schedule calls `mark_seen`. Components are written
+    spawns and hashes as the saved one would. It holds the change
+    ticks too: the world's tick, each component's `added` and
+    `changed`, and each system's last run, which the world keeps by the
+    system's name, so a write a reader hasn't seen yet is still new to
+    it after a load (ADR-0188 §3; no `mark_seen`). `World::load` checks
+    the allocator (each free index below the slots' count, listed once,
+    not live, and every dead slot free) and refuses a broken one with
+    an error, never a panic or two entities on one id. Components are written
     and read through their serde derives by the name given at
     registration (ADR-0084 §3, never `core::any::type_name`), with no
     reflection;
@@ -189,6 +197,12 @@ None.
 - [ ] A world loaded from its dump iterates, spawns the next entity
       and hashes as the saved world does (the raw hash, not only the
       entities).
+- [ ] A write by a system that runs after its reader, saved before the
+      reader's next run, is still `Changed` to that reader after a
+      load; a spawn between two runs is `Added` to every system,
+      the last one included.
+- [ ] `World::load` refuses an allocator with a free index out of
+      range, listed twice or live, with an error and no panic.
 - [ ] The crate depends on nothing outside the workspace but `serde`.
 - [ ] The crate builds for `thumbv7em-none-eabihf`.
 - [ ] `cargo xtask check-layers` passes with the new crates' entries.

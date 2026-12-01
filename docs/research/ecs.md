@@ -183,6 +183,13 @@ best. `bevy_ecs`'s rows are the smallest, but they carry no id.
 ADR-0188 §3 keeps what our own's dump holds and gives it `hecs`'s row
 layout.
 
+Leaving the change ticks out and marking a loaded world as seen (the
+last row of the table) holds only for this workload. A write by a
+system that runs after its reader is new to that reader on the next
+run; saved between the two, it is lost. The workload has no such pair,
+so the round trip test passed. ADR-0188 §3 keeps the ticks in the dump
+and the hash instead.
+
 ### 3. `no_std` with `alloc`
 
 `cargo build --lib --no-default-features --features <candidate> --target
@@ -408,10 +415,10 @@ Code lines: no blank lines, no `//` lines, nothing after `#[cfg(test)]`
 
 | part | arena | `bevy_ecs` | `hecs` + our layer | our own |
 | --- | --- | --- | --- | --- |
-| The store | 117 (`store.rs`) | `bevy_ecs` | `hecs` | 259 (`entity.rs`, `column.rs`, `world.rs`) |
-| Resources, queries, change detection, commands, schedule | (by hand in the systems) | `bevy_ecs` | 93 (`schedule.rs`) | 517 (`resource.rs`, `query.rs`, `change.rs`, `command.rs`, `schedule.rs`) |
-| The dump | (serde derives) | 148 (`text.rs`) | 90 (`text.rs`) | 173 (`dump.rs`) |
-| The ECS of our own, total | – | – | – | **967** (1 316 with comments), with `mod.rs` |
+| The store | 117 (`store.rs`) | `bevy_ecs` | `hecs` | 279 (`entity.rs`, `column.rs`, `world.rs`) |
+| Resources, queries, change detection, commands, schedule | (by hand in the systems) | `bevy_ecs` | 94 (`schedule.rs`) | 518 (`resource.rs`, `query.rs`, `change.rs`, `command.rs`, `schedule.rs`) |
+| The dump | (serde derives) | 148 (`text.rs`) | 90 (`text.rs`) | 177 (`dump.rs`) |
+| The ECS of our own, total | – | – | – | **992** (1 347 with comments), with `mod.rs` |
 | The harness's adapter | 84 | 193 | 107 | 87 |
 | The workload's systems | 118 | 164 | 111 | 108 |
 | The text glue | 8 | (above) | (above) | 14 |
@@ -425,10 +432,10 @@ ADR-0188 §6 and §7 give the answers. The counts:
 
 | question | shared, store-free | arena side | `shuyi-ecs` side | file |
 | --- | --- | --- | --- | --- |
-| Scenes, the ECS alone | file and remap 55, registry 51 | 0 (its serde dump) | 62 | `scene_file.rs`, `registry.rs`, `scenes_ecs_only.rs` |
-| Scenes over a small store trait | the same 106 | 38 + `insert_at` 14 = 52; 47 more for each pair of arenas | 77 | `scenes_shared.rs`, `scenes_arena.rs` |
+| Scenes, the ECS alone | file and remap 55, registry 53 | 0 (its serde dump) | 62 | `scene_file.rs`, `registry.rs`, `scenes_ecs_only.rs` |
+| Scenes over a small store trait | the same 108 | 38 + `insert_at` 17 = 55; 47 more for each pair of arenas | 82 | `scenes_shared.rs`, `scenes_arena.rs` |
 | Parent and child transforms | the parents kit, 53 | 18 | 16 | `transforms.rs` |
-| A typed event queue | `Events<E>` and `Reader`, 37 | 21 | 23 | `events.rs` |
+| A typed event queue | `Events<E>` and `Reader`, 39 | 21 | 23 | `events.rs` |
 | State enter and exit hooks | a stage's 45; an entity's 22 | 15 | 21 | `hooks.rs` |
 | One entity model: a listing trait | 3 + the tool 13 | 7 (`Columns`: 14) | 10 | `entities.rs` |
 | One entity model: the tools read the dump | 24 | 0 | 0 | `entities.rs` |

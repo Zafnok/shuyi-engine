@@ -36,6 +36,30 @@ pub struct Entities {
 }
 
 impl Entities {
+    /// Whether an allocator read from text is whole: each free index in
+    /// range, listed once and not live, and every slot not live free.
+    /// Otherwise [`Entities::alloc`] would panic or hand out a live id.
+    pub fn check(&self) -> Result<(), &'static str> {
+        let mut listed = alloc::vec![false; self.slots.len()];
+        for &index in &self.free {
+            let Some(slot) = self.slots.get(index as usize) else {
+                return Err("a free index past the slots");
+            };
+            if slot.live || core::mem::replace(&mut listed[index as usize], true) {
+                return Err("a free index that is live or listed twice");
+            }
+        }
+        if self
+            .slots
+            .iter()
+            .zip(&listed)
+            .any(|(slot, &free)| !slot.live && !free)
+        {
+            return Err("a slot neither live nor free");
+        }
+        Ok(())
+    }
+
     /// A new live entity: the last freed index, or a new one.
     pub fn alloc(&mut self) -> Entity {
         if let Some(index) = self.free.pop() {

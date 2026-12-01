@@ -21,6 +21,8 @@ pub struct Part {
     pub save: Save,
     /// Gives an entity the value a RON holds.
     pub load: fn(&mut World, Entity, &RawValue, &str) -> Result<(), SceneError>,
+    /// Whether a RON holds a value of the type, changing nothing.
+    pub check: fn(&RawValue, u64, &str) -> Result<(), SceneError>,
     /// Remaps the ids an entity's value names.
     pub map: fn(&mut World, Entity, &Remap),
 }
@@ -50,6 +52,7 @@ impl Registry {
                 world.insert(entity, value);
                 Ok(())
             },
+            check: |raw, entity, name| unpart::<T>(raw, entity, name).map(|_| ()),
             map: |world, entity, remap| {
                 if let Some(value) = world.get_mut::<T>(entity) {
                     value.map_ids(remap);

@@ -103,8 +103,10 @@ None.
 - **From 2802 (done):** the book's chapter 7, *Saves and settings*
   (`site/content/learn/book/saves-and-settings.md`), gets a section on
   scenes: a world saved to a `*.scene.ron` file, loaded back with its
-  ids for a save, and instanced with new ids, with its snippets in
-  `site/snippets/`.
+  ids, and instanced with new ids, with its snippets in
+  `site/snippets/`. A save goes through `World::dump()`, which keeps
+  the allocator and the change ticks, and the section says so: a scene
+  doesn't, so a game resumed from one may spawn other ids.
 
 **Out (do not do):**
 - scenes based on other scenes, and prefab instances with overrides:

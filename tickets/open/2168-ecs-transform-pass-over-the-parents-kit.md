@@ -99,8 +99,9 @@ None.
 - [ ] Two runs give one hash list, natively and in CI's wasm job.
 - [ ] A loop of `ChildOf` leaves every `WorldPose` as it was and sets
       `PoseError`; the next step without the loop clears it.
-- [ ] A child whose parent was despawned keeps its world pose as its
-      root pose from then on.
+- [ ] A child whose parent was despawned is a root from then on: its
+      `WorldPose` becomes its `LocalPose` (a parent at x 100 and a
+      child's `LocalPose` at x 3 give 103, then 3 after the despawn).
 - [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
 - [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
 - [ ] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).

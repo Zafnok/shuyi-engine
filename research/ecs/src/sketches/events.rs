@@ -1,6 +1,8 @@
 //! (c) A typed event queue. Any system writes; each reader keeps its own
-//! cursor ([`Reader`]) and sees every event once, oldest first, whether it
-//! runs after the writer (the same step) or before it (the next step).
+//! cursor ([`Reader`]) and, if it runs in a step, sees every event once,
+//! oldest first, whether it runs after the writer (the same step) or
+//! before it (the next step). A reader that skips a whole step misses
+//! that step's events.
 //! The step's one clear point is [`Events::turn`] at its start: the last
 //! step's events go, this step's become the last step's (a double buffer,
 //! so a reader earlier in the order still sees them). The queue and the
@@ -50,15 +52,18 @@ impl<E> Events<E> {
         self.last_step = core::mem::take(&mut self.this_step);
     }
 
-    /// The events `reader` hasn't seen, oldest first; moves it past them.
-    pub fn read<'a>(&'a self, reader: &mut Reader) -> impl Iterator<Item = &'a E> {
+    /// The events `reader` hasn't seen, oldest first; moves it past each
+    /// as it is yielded, so a read stopped early leaves the rest unread.
+    pub fn read<'a>(&'a self, reader: &'a mut Reader) -> impl Iterator<Item = &'a E> {
         let from = reader.0;
-        reader.0 = self.next;
         self.last_step
             .iter()
             .chain(&self.this_step)
             .filter(move |(n, _)| *n >= from)
-            .map(|(_, event)| event)
+            .map(move |(n, event)| {
+                reader.0 = n + 1;
+                event
+            })
     }
 }
 
@@ -103,10 +108,12 @@ pub fn step_arena(game: &mut ArenaGame) {
 /// The ECS's side: the queue and the cursor are resources, health a
 /// component. The same step.
 pub fn step_ecs(world: &mut World) {
-    let (Some(mut hits), Some(mut reader)) = (
-        world.resource_mut::<Events<Hit>>().map(core::mem::take),
-        world.resource::<Reader>().copied(),
-    ) else {
+    // The reader first: taking the queue and then finding no reader would
+    // lose the queue.
+    let Some(mut reader) = world.resource::<Reader>().copied() else {
+        return;
+    };
+    let Some(mut hits) = world.resource_mut::<Events<Hit>>().map(core::mem::take) else {
         return;
     };
     hits.turn();
@@ -145,6 +152,30 @@ mod tests {
         }
         assert_eq!(seen_after, [0, 1, 2, 3]);
         assert_eq!(seen_before, [0, 1, 2]);
+    }
+
+    #[test]
+    fn a_read_stopped_early_leaves_the_rest_unread() {
+        let mut events = Events::default();
+        let mut reader = Reader::default();
+        events.write(1);
+        events.write(2);
+        assert_eq!(events.read(&mut reader).next(), Some(&1));
+        assert_eq!(events.read(&mut reader).copied().collect::<Vec<_>>(), [2]);
+    }
+
+    #[test]
+    fn a_world_with_no_reader_keeps_its_queue() {
+        let mut world = World::default();
+        let mut hits = Events::<Hit>::default();
+        let mut arena = Arena::default();
+        hits.write(Hit {
+            target: arena.insert(()),
+            damage: 1,
+        });
+        world.insert_resource(hits.clone());
+        step_ecs(&mut world);
+        assert_eq!(world.resource::<Events<Hit>>(), Some(&hits));
     }
 
     #[test]

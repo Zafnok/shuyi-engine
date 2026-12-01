@@ -254,7 +254,9 @@ the tickets, and an adversarial review that fixed what it found.
   `Cargo.lock`. A `Candidate` trait over a workload of pure functions
   (move, collide on a grid, count, churn); every candidate's canonical
   hash list equals the arena's, two runs give the same raw hashes, a
-  save and a load keep them, and `golden/hashes.ron` holds the lists, so
+  save and a load keep the canonical hashes (the raw hashes only for the
+  arena and our own: `bevy_ecs` loads other ids and order, and `hecs`'s
+  change ticks start over), and `golden/hashes.ron` holds the lists, so
   CI's `determinism` job compares the native run with `wasm32` (a step
   of its own, run without `--locked` because the crate builds
   `shuyi-core` and `shuyi-assets` by path). It stays until 2705 is done;
@@ -286,10 +288,16 @@ tickets done since):
   own crate says `--locked`: a lock outside the workspace that builds
   engine crates by path would fail any later PR changing their
   dependencies.
+- After CodeRabbit's review: change ticks are state, kept in the dump
+  and the hash (ADR-0188 §3, 2107). The harness's `mark_seen` on load
+  drops a write a reader hasn't seen yet; its workload has none, so the
+  test passed. Both schedules now move the tick on after their last
+  system, the loader checks the allocator, and the sketches' event
+  cursor and shared scene read were fixed, each with a test.
 
 Follow-ups: 2166, 2167, 2168, 2169
 
-Size: 7,539 counted lines, the harness is one measurement: every rule
+Size: 7,713 counted lines, the harness is one measurement: every rule
 compares the four candidates over one workload and one golden file, and
 the ADR's numbers come from all of it; it is research code that 2705
 deletes, finished and tested (32 tests, native and wasm32).

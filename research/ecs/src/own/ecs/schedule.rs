@@ -153,6 +153,10 @@ impl Schedule {
                 command(world);
             }
         }
+        // A tick no system has seen, for what is written between runs (a
+        // spawn by the host): the last system's run would hide it from
+        // that system.
+        world.change_tick += 1;
     }
 
     /// Makes every system treat what `world` holds now as seen: for a

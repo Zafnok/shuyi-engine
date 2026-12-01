@@ -81,9 +81,14 @@ impl SceneStore for Scened<'_> {
     }
 
     fn read(&mut self, at: Option<u64>, parts: &Parts) -> Result<u64, SceneError> {
+        let named = at.unwrap_or(u64::MAX);
         let loads = parts
             .iter()
-            .map(|(name, raw)| Ok((self.registry.get(name, at.unwrap_or(u64::MAX))?, name, raw)))
+            .map(|(name, raw)| {
+                let part = self.registry.get(name, named)?;
+                (part.check)(raw, named, name)?;
+                Ok((part, name, raw))
+            })
             .collect::<Result<Vec<_>, SceneError>>()?;
         let entity = match at {
             Some(id) if self.world.spawn_at(from_u64(id)) => from_u64(id),
@@ -105,6 +110,8 @@ impl SceneStore for Scened<'_> {
 
 #[cfg(test)]
 mod tests {
+    use ron::value::RawValue;
+
     use super::*;
     use crate::sketches::scenes_ecs_only::{self, tests as ecs};
 
@@ -132,5 +139,28 @@ mod tests {
             let door = copy.get::<ecs::Door>(from_u64(new)).unwrap();
             assert_eq!(copy.get::<ecs::Door>(door.to).unwrap().to, from_u64(new));
         }
+    }
+
+    #[test]
+    fn a_bad_part_is_refused_before_anything_changes() {
+        let registry = ecs::registry();
+        let mut world = World::default();
+        let mut store = Scened {
+            world: &mut world,
+            registry: &registry,
+        };
+        let mut parts = Parts::new();
+        parts.insert(
+            "Pos".to_owned(),
+            RawValue::from_ron("(x: \"left\", y: 2)")
+                .unwrap()
+                .to_owned(),
+        );
+        assert!(store.read(Some(4), &parts).is_err());
+        assert!(store.world.entities().is_empty());
+        let good = ecs::Pos { x: 1, y: 2 };
+        parts.insert("Pos".to_owned(), RawValue::from_rust(&good).unwrap());
+        assert_eq!(store.read(Some(4), &parts).unwrap(), 4);
+        assert_eq!(world.get::<ecs::Pos>(from_u64(4)), Some(&good));
     }
 }

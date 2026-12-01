@@ -72,10 +72,15 @@ impl<T> Arena<T> {
     /// below the others, so the reuse order of the rest is unchanged.
     pub fn insert_at(&mut self, id: Id, value: T) -> bool {
         let at = id.index as usize;
-        while self.slots.len() <= at {
-            let index = u32::try_from(self.slots.len()).unwrap_or(u32::MAX);
-            self.slots.push((0, None));
-            self.free.insert(0, index);
+        let start = self.slots.len();
+        if start <= at {
+            // Opened in one go: the highest first, as one at a time at the
+            // front would put them.
+            self.slots.resize_with(at + 1, || (0, None));
+            let opened = (start..=at)
+                .rev()
+                .map(|i| u32::try_from(i).unwrap_or(u32::MAX));
+            self.free.splice(0..0, opened);
         }
         if self.slots[at].1.is_some() {
             return false;

@@ -25,7 +25,7 @@ type in `shuyi_core`, which an arena stage keeps as a field and 2154's
 that sends "this unit was hit" from one part of its step to another
 writes its own `Vec` and its own clear today.
 
-The sketch is `research/ecs/src/sketches/events.rs` (37 code lines,
+The sketch is `research/ecs/src/sketches/events.rs` (39 code lines,
 with tests), in 2904's harness. Once 2705's last commit deletes the
 harness, read it at the commit `docs/research/ecs.md` links.
 

@@ -83,8 +83,10 @@ None.
   1. each system's access (the columns and resources it reads and
      writes) is known when the schedule is built. **A system with
      `Commands` conflicts with every system that reads or writes a
-     component**, since its spawns, despawns, inserts and removes change
-     what they see, **and with every other system with `Commands`**,
+     component or a resource**, since its spawns, despawns, inserts and
+     removes change what they see and a closure command gets the whole
+     world, resources included, **and with every other system with
+     `Commands`**,
      since each reserves ids from the one allocator. Two systems that
      conflict and aren't ordered (`.before`, `.after` or the order
      added) are a build error naming both;
@@ -166,7 +168,8 @@ None.
       random schedules (property test).
 - [ ] Two conflicting systems left unordered, one of them with
       `Commands`, fail the schedule's build with both names, and so do
-      two systems with `Commands` that touch no component.
+      two systems with `Commands` that touch no component, and a
+      system with `Commands` beside one that only reads a resource.
 - [ ] `EcsTickSim::hash` leaves the `TickInput` out, and a pilot plays
       a small tick world through `S: TickSim + Clone`.
 - [ ] The example's command is timed serial and parallel, and the book

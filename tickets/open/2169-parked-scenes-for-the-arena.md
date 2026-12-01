@@ -33,9 +33,9 @@ instanced with new ids, the same file. The sketches are
 2904's harness (once 2705's last commit deletes it, read them at the
 commit `docs/research/ecs.md` links). Their counts, in code lines:
 
-- the trait, the generic functions and the `World` impl: 77, against
-  2221's 62 of `World`-only code (+15);
-- the arena's impl: 38, and `Arena::insert_at`: 14;
+- the trait, the generic functions and the `World` impl: 82, against
+  2221's 62 of `World`-only code (+20);
+- the arena's impl: 38, and `Arena::insert_at`: 17;
 - `Both<A, B>`, two arenas as one store: 47 a pair.
 
 ## Nick input
@@ -97,8 +97,10 @@ None (technical). Scheduling: parked, see above.
 - [ ] The generic way writes, byte for byte, the file 2221's `World`
       code wrote before it (a test over 2221's fixtures).
 - [ ] An arena saved to a scene and loaded keeping ids has the same ids
-      and the same text dump, and its next `insert` returns the id the
-      saved arena's would.
+      and the same text dump. (Its next `insert` may differ from the
+      saved arena's: a scene holds only live ids and parts, 2221, not
+      the free slots and generations a save keeps in the arena's serde
+      form.)
 - [ ] A prefab of doors and rocks in two arenas, instanced twice, keeps
       each door pointing at its own pair's rock.
 - [ ] `Arena::insert_at` refuses a taken id.

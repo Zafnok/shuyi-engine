@@ -93,7 +93,7 @@ the engine builds.
 ### 2. `shuyi-ecs` is our own: sparse sets, no dependency but `serde`, no `unsafe`
 
 2107 builds the ECS the harness measured
-(`research/ecs/src/own/ecs/`, 967 code lines), with 2107's missing parts
+(`research/ecs/src/own/ecs/`, 992 code lines), with 2107's missing parts
 (about 1 100 lines in all, before 2108's parallel schedule):
 
 - **Entities:** `Entity { index: u32, generation: u32 }` and one
@@ -111,7 +111,7 @@ the engine builds.
     built. A game registers each type with its name,
     `world.register::<Pos>("pos")` (ADR-0084 §3). The registration
     keeps the type's save, load and remap functions, as
-    `research/ecs/src/sketches/registry.rs` does (51 lines). So
+    `research/ecs/src/sketches/registry.rs` does (53 lines). So
     `World::dump()` needs no list of types, as the measured
     `dump::<C, R>()` did.
 - **Queries:** fetches `&T`, `&mut T` (a `Mut<T>` that stamps "changed"
@@ -188,19 +188,26 @@ makes the store's own order reproducible, not meaningful.
   is no opt-in per component; 2107's `#[derive(Component, Hash)]` goes.
   A value that must stay out of the state lives outside the world (the
   screen's, ADR-0003 §1).
-- **Ticks.** Change ticks are in neither the dump nor the hash. A world
-  is saved between steps, when nothing is pending. A loaded world's
-  schedule calls `mark_seen`, so its next run sees nothing as added or
-  changed.
+- **Ticks.** Change ticks are state, in the dump and the hash: the
+  world's change tick, each component's `added` and `changed` ticks,
+  and each system's last run, which the world keeps by the system's
+  name. A save between steps is not a moment when nothing is pending:
+  a write by a system that runs after its reader is new to that reader
+  only on the next run. The harness's ECS left ticks out and called
+  `mark_seen` on load, which drops such a write; its workload has none,
+  so its test passed, but 2107 doesn't copy it. The schedule moves the
+  tick on once more after its last system, so a write between runs (a
+  host's spawn) is new to every system.
 
 **The parallel schedule (2108)** gives the same hash as the serial one
 by these rules:
 
 1. When the schedule is built, each system's access is known: the
    columns and resources it reads and writes. **A system with `Commands`
-   conflicts with every system that reads or writes a component**,
-   because its spawns, despawns, inserts and removes change what they
-   see. Two systems that conflict and aren't ordered (`.before`,
+   conflicts with every system that reads or writes a component or a
+   resource**, because its spawns, despawns, inserts and removes change
+   what they see, and a closure command gets the whole world, resources
+   included. Two systems that conflict and aren't ordered (`.before`,
    `.after` or the order added) are a build error naming both. Bevy's
    ambiguity detection doesn't count `Commands`: a probe found no
    conflict between a spawning system and the systems after it, whose
@@ -277,9 +284,13 @@ The six kit tickets that carry the rule's line (1122, 1123, 2103, 2106,
   - An ECS stage's dump is `World::dump()` (§3).
   - A game's `Headless::with_scene` puts the dump, or a view of it, in
     `Scene.data`.
-- A tool lists entities by walking the dump's value tree (`outline` in
+- A tool shows the state by walking the dump's value tree (`outline` in
   `research/ecs/src/sketches/entities.rs`, 24 lines for every store).
-  It never calls a store.
+  It never calls a store. The walk shows the structure, not a list of
+  entities: an arena's free slot is a `generation` line like any other.
+  A list of live entities by id comes from the stage (the `Listed`
+  sketch in the same file, 47 lines with the trait), as §7's one-model
+  question answers.
 - 2507 (the editor's tree and inspector) is parked and not done. Its
   tree already says it reads the dump and never a store; this rule is
   the one it follows.
@@ -291,9 +302,9 @@ are code lines:
 
 | | ECS side | arena side |
 | --- | --- | --- |
-| Shared by both: the file, `SceneError`, `Remap`, `MapIds` (`scene_file.rs`) and the registry (`registry.rs`) | 55 + 51 | – |
+| Shared by both: the file, `SceneError`, `Remap`, `MapIds` (`scene_file.rs`) and the registry (`registry.rs`) | 55 + 53 | – |
 | **ECS-only** (`scenes_ecs_only.rs`): save, load keeping ids, instance, over `World` | 62 | 0: the arena keeps its serde dump |
-| **A small store trait** (`scenes_shared.rs`, `scenes_arena.rs`): `trait SceneStore { ids, write, read, map_ids }`, generic functions and the `World` impl | 77 (+15) | 38 + `Arena::insert_at` 14 = 52; 47 more for each pair of arenas in one world |
+| **A small store trait** (`scenes_shared.rs`, `scenes_arena.rs`): `trait SceneStore { ids, write, read, map_ids }`, generic functions and the `World` impl | 82 (+20) | 38 + `Arena::insert_at` 17 = 55; 47 more for each pair of arenas in one world |
 
 Both ways write the same file byte for byte (a test).
 
@@ -358,13 +369,14 @@ an arena world 2169 (parked).
 **A typed event queue** (`events.rs`).
 
 - One value type, `Events<E>` with a `Reader` cursor, store-free in
-  `shuyi_core` (37 lines).
+  `shuyi_core` (39 lines).
 - Events are numbered in the order written. There are two buffers, last
   step's and this step's.
 - **Who writes:** any system or step code, through `write`.
-- **Who reads:** any system, through `read(&mut Reader)`. Each reader
-  sees each event once, oldest first. A reader after the writer sees
-  the event in the same step; a reader before it, in the next.
+- **Who reads:** any system, through `read(&mut Reader)`. A reader that
+  runs in a step sees each event once, oldest first. A reader after the
+  writer sees the event in the same step; a reader before it, in the
+  next. A reader that skips a whole step misses that step's events.
 - **When it clears:** at one fixed point, first in each step or command
   (`turn`). Last step's events go, and this step's become last step's.
 - **The hash and the save:** the queue and every reader's cursor are
@@ -542,7 +554,7 @@ writing the arena, and takes from it:
 - **`hecs` with our own schedule and change detection** — small (+53 KB,
   3 crates), `no_std` itself, and as fast as our own. It lost because we
   would write the same layer our own needs anyway (system parameters,
-  resources, change ticks, a schedule; our own's are 517 lines). Over
+  resources, change ticks, a schedule; our own's are 518 lines). Over
   `hecs` that layer can't enforce change detection: a write through
   `&mut T` goes unseen unless the system remembers to stamp it. Its
   iteration order is "arbitrary" in its docs, its row dump drops the
