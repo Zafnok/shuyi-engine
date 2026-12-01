@@ -37,7 +37,7 @@ mod ws {
     /// [`Channel::Unreliable`] goes reliably too, as everything on a
     /// WebSocket does. A send before the link opens waits, and goes once
     /// it does. A send the client's outbound cap can't take now is
-    /// [`SendError::TooLarge`], whose `max` is the room left.
+    /// [`SendError::Full`].
     ///
     /// ```no_run
     /// use shuyi::net::{Channel, NetEvent, PeerId, connect};
@@ -80,7 +80,7 @@ mod ws {
                     self.stats.record_sent(bytes.len());
                     Ok(())
                 }
-                Err(WsError::Full { len, room }) => Err(SendError::TooLarge { len, max: room }),
+                Err(WsError::Full { len, room }) => Err(SendError::Full { len, room }),
                 Err(_) => Err(SendError::Closed(peer)),
             }
         }

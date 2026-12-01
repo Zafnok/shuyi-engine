@@ -124,6 +124,12 @@ fn a_refused_connect_is_disconnected_as_refused() {
         .local_addr()
         .unwrap_or_else(|e| panic!("{e}"));
     let mut transport = connect(&format!("ws://{address}")).unwrap_or_else(|e| panic!("{e}"));
+    // Past the outbound cap (1 MiB) the send waits for room, not too long.
+    let len = (1 << 20) + 1;
+    assert_eq!(
+        transport.send(SERVER, Channel::Reliable, &vec![0; len]),
+        Err(SendError::Full { len, room: 1 << 20 })
+    );
     assert_eq!(
         poll_to_the_end(transport.as_mut()),
         [NetEvent::Disconnected {

@@ -198,6 +198,10 @@ None.
   blocking connect bounded by the timeout, then runs the TLS and
   WebSocket handshakes and the link non-blocking: each turn flushes,
   reads one message and takes the next send, or waits up to 1 ms for one.
+  It stops reading while 4 MiB of received messages wait for `poll`, so
+  a server that outpaces the game waits in TCP, not in memory. A name's
+  lookup runs on a thread of its own, waited for until the connect
+  deadline. A close from the server ends the sends still queued.
   On wasm32, `connect` is `ConnectError::Unsupported` and `Client` is an
   empty enum (1142 replaces it).
 - **The front door:** `shuyi::net` is now a module
@@ -218,21 +222,28 @@ None.
   Written in both features' comments and in `crates/net/README.md`'s
   *What it costs*. Without `net`, `cargo tree -p snake -e normal` finds
   neither tungstenite nor rustls.
-- **`deny.toml`:** `[graph] features = ["shuyi-app/net", "shuyi/net"]`;
-  `cargo deny list` shows tungstenite, rustls, ring, rustls-webpki,
+- **`deny.toml`:** CI's `cargo-deny-action` already passes
+  `--all-features`, which sees `net`; the local gate now runs `cargo deny
+  --all-features check` too (`gates.rs` and the `run-gates` skill), and a
+  comment in `[graph]` says why. A first try,
+  `[graph] features = ["shuyi-app/net", "shuyi/net"]`, broke the fuzz
+  job's check, which reads the same file over a workspace with neither
+  crate. `cargo deny list` shows tungstenite, rustls, ring, rustls-webpki,
   `rustls-native-certs`, `schannel`, `security-framework` and
   `openssl-probe`, and `cargo deny check` passes (advisories, bans,
   licenses, sources). 2616 isn't done, so this ticket adds the four
   `[bans] deny` entries (`aws-lc-rs`, `aws-lc-sys`, `webpki-roots`,
   `webpki-root-certs`); 2616's clause now says they are there.
-- **Tests:** `crates/app/tests/net.rs` (11: echo of 100 messages sent
+- **Tests:** `crates/app/tests/net.rs` (12: echo of 100 messages sent
   before the open, a close from either end, refused within the timeout
   plus 1 s, a server that never answers timing out, `wss://` with and
   without the `rcgen` root, the outbound cap, bad URLs, a drop when open
-  and in the handshake) and `crates/shuyi/tests/net.rs` (3: the
+  and in the handshake, the inbound cap against 6 MiB sent unasked; the
+  server's close comes with 100 sends queued, which failed with a write
+  after the close before the fix) and `crates/shuyi/tests/net.rs` (3: the
   adapter's 100 round trips as `Reliable` messages ending in
   `Disconnected`, `disconnect` and an unknown peer, a refused connect as
-  `Refused`). Both pass on Windows GNU and on Linux (WSL). On Windows a
+  `Refused` and a send past the cap as `SendError::Full`). Both pass on Windows GNU and on Linux (WSL). On Windows a
   refused connect to 127.0.0.1 takes about 2 s (the system retries), in
   the 6 s the criterion gives.
 - **Deviations:**
@@ -245,18 +256,19 @@ None.
     the name's lookup or the TCP connect, which can't be woken: then the
     drop doesn't wait, and the thread ends by the connect timeout on its
     own, sending nothing. A screen's cancel never stalls a frame.
-  - "The outbound cap" is the bytes sent and not yet written to the
-    socket: a send past it is `WsError::Full { len, room }`, which the
-    adapter gives as `SendError::TooLarge { len, max: room }` (its doc
-    says so). `SendError` has no variant of its own for it.
+  - "The outbound cap" is the bytes sent and waiting to be written to
+    the socket: a send past it is `WsError::Full { len, room }`, which
+    the adapter gives as a new `SendError::Full { len, room }` in
+    `shuyi-net` (the enum is `#[non_exhaustive]`), so a game tells a send
+    to try again from one too long for the transport (`TooLarge`).
   - A text message from the server comes as `WsEvent::Binary` of its
     UTF-8 bytes.
   - `WsTransport` is private: `connect` returns a `Box<dyn Transport>`,
     so nothing names it.
-- **Size:** 1,497 counted lines against the 600 estimated, most of it
-  the client's doc comments and the 14 tests. It would have split
-  cleanly at the front door: `crates/shuyi/src/net.rs` and its test
-  could land after the client, as a PR of their own.
+- **Size:** past the 600 estimated, most of it the client's doc
+  comments and the 15 tests. It would have split cleanly at the front
+  door: `crates/shuyi/src/net.rs` and its test could land after the
+  client, as a PR of their own.
 - The sound replacement's give-up chain quotes `shuyi-app`'s feature
   lists (`tools/sound-parity/footprint.ron`, `give_up::KEPT`, CI's
   `sound-give-up` grep): each now names `net` too, and `give-up --apply`
@@ -265,9 +277,15 @@ None.
   ibasho-corp/visions-of-shuyi` for `shuyi::net`, `shuyi_net` and
   `shuyi_app::net` finds nothing.
 
+Size: 1,621 counted lines, the review's fixes to the client (the inbound cap, the lookup's deadline, the server's close, `SendError::Full`) came past the split point, finished and tested with the client they fix, which can't land without them.
+
 No break: every `shuyi::net` path stays, and the rest is new.
 
+Behaviour: shuyi-net: `SendError` has a new variant, `Full { len, room }`, a send the transport's queue has no room for now; a game's `match` on `SendError` already has a `_` arm (the enum is `#[non_exhaustive]`).
+
 Behaviour: shuyi: the `net` feature, with `app`, now also builds the backend's WebSocket client (tungstenite, rustls, ring): a game with `net` compiles more, and its program grows by about 1.6 MB only if it calls `shuyi::net::connect`.
+
+Sound parity: none, the gates themselves don't change: their give-up chain names `shuyi-app`'s new feature beside the others, and `give-up --apply` still leaves nothing behind.
 
 Book: none, 2854 writes the book's chapter on online play, the client and its connection screen included.
 

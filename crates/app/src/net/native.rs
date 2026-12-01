@@ -10,7 +10,7 @@
 //! message in waits at most about [`IDLE`] plus the game's frame.
 
 use std::io::{self, Read, Write};
-use std::net::{TcpStream, ToSocketAddrs};
+use std::net::{IpAddr, SocketAddr, TcpStream, ToSocketAddrs};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
@@ -29,6 +29,9 @@ use super::{ConnectError, WsClose, WsError, WsEvent, WsOptions};
 const IDLE: Duration = Duration::from_millis(1);
 /// How long a close waits for the server's answer before it lets go.
 const CLOSE_WAIT: Duration = Duration::from_secs(1);
+/// The most bytes of received messages waiting for `poll`: past it the
+/// thread reads nothing more, and the server's sends wait in TCP.
+const INBOUND_CAP: usize = 4 << 20;
 
 /// What the game's thread asks of the client's.
 enum Command {
@@ -41,11 +44,13 @@ enum Command {
 struct Shared {
     /// The client was dropped: end now.
     cancelled: AtomicBool,
-    /// The thread is in a blocking call (the lookup, the TCP connect)
-    /// that ends by the connect timeout at the latest.
+    /// The thread hasn't passed its blocking calls (the roots, the lookup,
+    /// the TCP connect), which end by the connect timeout at the latest.
     dialing: AtomicBool,
     /// Bytes handed to `send` and not yet written to the socket.
     queued: AtomicUsize,
+    /// Bytes of received messages not yet handed out by `poll`.
+    inbound: AtomicUsize,
 }
 
 /// Where to connect, read from the URL.
@@ -78,7 +83,10 @@ impl Client {
         let target = target(url)?;
         let (commands, commands_in) = mpsc::channel();
         let (events_out, events) = mpsc::channel();
-        let shared = Arc::new(Shared::default());
+        let shared = Arc::new(Shared {
+            dialing: AtomicBool::new(true),
+            ..Shared::default()
+        });
         let cap = options.outbound_cap();
         let thread = {
             let shared = Arc::clone(&shared);
@@ -115,7 +123,13 @@ impl Client {
     }
 
     pub(super) fn poll(&mut self) -> Vec<WsEvent> {
-        self.events.try_iter().collect()
+        let events: Vec<WsEvent> = self.events.try_iter().collect();
+        for event in &events {
+            if let WsEvent::Binary(bytes) = event {
+                self.shared.inbound.fetch_sub(bytes.len(), Ordering::AcqRel);
+            }
+        }
+        events
     }
 
     pub(super) fn close(&mut self) {
@@ -236,7 +250,9 @@ fn open(
     } else {
         None
     };
-    shared.dialing.store(true, Ordering::Release);
+    if shared.cancelled.load(Ordering::Acquire) {
+        return Err(WsClose::Normal);
+    }
     let dialed = dial(&target.host, target.port, deadline);
     shared.dialing.store(false, Ordering::Release);
     let tcp = dialed?;
@@ -295,9 +311,10 @@ fn tls_config(options: &WsOptions) -> Result<Arc<ClientConfig>, WsClose> {
 
 /// A TCP connect to the first of `host`'s addresses that answers.
 fn dial(host: &str, port: u16, deadline: Instant) -> Result<TcpStream, WsClose> {
-    let addresses = (host, port)
-        .to_socket_addrs()
-        .map_err(|e| WsClose::Error(format!("{host}: {e}")))?;
+    let addresses = match host.parse::<IpAddr>() {
+        Ok(ip) => vec![SocketAddr::new(ip, port)],
+        Err(_) => lookup(host, port, deadline)?,
+    };
     let mut last = None;
     for address in addresses {
         let left = deadline.saturating_duration_since(Instant::now());
@@ -313,6 +330,27 @@ fn dial(host: &str, port: u16, deadline: Instant) -> Result<TcpStream, WsClose> 
         Some(error) => io_close(&error),
         None => WsClose::Error(format!("{host} has no address")),
     })
+}
+
+/// `host`'s addresses, by `deadline`. The system's lookup can't be stopped,
+/// so it runs on a thread of its own, which ends with the lookup unheard
+/// when the deadline passes first.
+fn lookup(host: &str, port: u16, deadline: Instant) -> Result<Vec<SocketAddr>, WsClose> {
+    let (found, answer) = mpsc::channel();
+    let name = host.to_owned();
+    thread::Builder::new()
+        .name("shuyi-ws-lookup".to_owned())
+        .spawn(move || {
+            let addresses = (name.as_str(), port).to_socket_addrs();
+            let _ = found.send(addresses.map(Iterator::collect));
+        })
+        .map_err(|e| WsClose::Error(e.to_string()))?;
+    match answer.recv_timeout(deadline.saturating_duration_since(Instant::now())) {
+        Ok(Ok(addresses)) => Ok(addresses),
+        Ok(Err(error)) => Err(WsClose::Error(format!("{host}: {error}"))),
+        Err(RecvTimeoutError::Timeout) => Err(WsClose::TimedOut),
+        Err(RecvTimeoutError::Disconnected) => Err(WsClose::Error(format!("{host}: no answer"))),
+    }
 }
 
 /// TLS's handshake over `tcp`, which doesn't block, by `deadline`.
@@ -377,17 +415,30 @@ fn serve(
             Err(error) => return ws_close(error),
         }
         let mut idle = true;
-        match socket.read() {
+        // Past the inbound cap, nothing is read until the game polls.
+        let read = if shared.inbound.load(Ordering::Acquire) < INBOUND_CAP {
+            socket.read()
+        } else {
+            Err(tungstenite::Error::Io(io::ErrorKind::WouldBlock.into()))
+        };
+        match read {
             Ok(Message::Binary(bytes)) => {
                 idle = false;
+                shared.inbound.fetch_add(bytes.len(), Ordering::AcqRel);
                 let _ = events.send(WsEvent::Binary(bytes.into()));
             }
             Ok(Message::Text(text)) => {
                 idle = false;
+                shared.inbound.fetch_add(text.len(), Ordering::AcqRel);
                 let _ = events.send(WsEvent::Binary(text.as_bytes().to_vec()));
             }
-            // A ping is answered, and a close's answer goes, at the next
-            // flush; the link ends at a read after it.
+            // The server closes: no more sends, its answer goes at the next
+            // flush, and the link ends at a read after it.
+            Ok(Message::Close(_)) => {
+                idle = false;
+                closing.get_or_insert_with(|| Instant::now() + CLOSE_WAIT);
+            }
+            // A ping is answered at the next flush.
             Ok(_) => idle = false,
             Err(error) if is_ws_would_block(&error) => {}
             Err(error) => return ws_close(error),

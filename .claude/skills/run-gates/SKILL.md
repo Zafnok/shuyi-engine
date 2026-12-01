@@ -209,7 +209,7 @@ cargo clippy --workspace --all-targets --features shuyi-app/capture,hello-grid/c
 cargo test --workspace --locked --no-fail-fast   # without --no-fail-fast cargo stops at the first failing test binary
 RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --locked
 cargo xtask check-doc-examples   # each entry point of tools/doc-entry-points.ron has a Rust code fence in its own doc comment (ticket 2842)
-cargo deny check
+cargo deny --all-features check   # as CI's action: the features off by default too
 cargo machete
 ```
 

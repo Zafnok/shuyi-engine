@@ -10,10 +10,11 @@
 [graph]
 all-features = false
 no-default-features = false
-# Features that are off by default and add outside crates a shipped game
-# links, so they are checked too: the WebSocket client's tungstenite,
-# rustls and ring (ticket 2617).
-features = ["shuyi-app/net", "shuyi/net"]
+# Every check runs with `--all-features` (CI's `cargo-deny-action` by
+# default, the local gate by name), so a feature that is off by default is
+# seen too: the WebSocket client's tungstenite, rustls and ring behind
+# `net` (ticket 2617). Not `features = [...]` here: the fuzz workspace
+# checks against this file, and has neither crate.
 
 [output]
 feature-depth = 1

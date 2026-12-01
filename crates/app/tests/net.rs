@@ -22,15 +22,28 @@ enum Server {
     Echo,
     /// Closes right after the handshake.
     Close,
+    /// Sends 12 messages of 512 KiB right after the handshake, 6 MiB.
+    Flood,
 }
+
+/// The length of each message of [`Server::Flood`].
+const FLOOD_MESSAGE: usize = 512 << 10;
 
 /// Serves one WebSocket over `stream` as `kind` says.
 fn serve<S: Read + Write>(stream: S, kind: Server) {
     let Ok(mut socket) = tungstenite::accept(stream) else {
         return;
     };
-    if matches!(kind, Server::Close) {
-        let _ = socket.close(None);
+    match kind {
+        Server::Close => {
+            let _ = socket.close(None);
+        }
+        Server::Flood => {
+            for i in 0..12 {
+                let _ = socket.send(Message::Binary(vec![i; FLOOD_MESSAGE].into()));
+            }
+        }
+        Server::Echo => {}
     }
     loop {
         match socket.read() {
@@ -149,6 +162,11 @@ fn a_close_from_the_server_is_closed() {
     let address = server(Server::Close);
     let mut client = WsClient::connect(&format!("ws://{address}"), WsOptions::new())
         .unwrap_or_else(|e| panic!("{e}"));
+    // Sends still waiting when the close comes are dropped, never written
+    // after it: that would end the link in an error.
+    for i in 0..100 {
+        client.send(&message(i)).unwrap_or_else(|e| panic!("{e}"));
+    }
     let events = poll_until(&mut client, Duration::from_secs(5), closed);
     assert_eq!(events, [WsEvent::Open, WsEvent::Closed(WsClose::Normal)]);
     assert_eq!(client.send(b"late"), Err(WsError::Closed));
@@ -286,4 +304,32 @@ fn dropping_a_client_in_its_handshake_does_not_wait() {
     drop(client);
     assert!(start.elapsed() < Duration::from_millis(500));
     drop(listener);
+}
+
+#[test]
+fn received_messages_wait_in_tcp_past_the_inbound_cap() {
+    let address = server(Server::Flood);
+    let mut client = WsClient::connect(&format!("ws://{address}"), WsOptions::new())
+        .unwrap_or_else(|e| panic!("{e}"));
+    thread::sleep(Duration::from_millis(500));
+    let first: usize = client
+        .poll()
+        .iter()
+        .map(|event| match event {
+            WsEvent::Binary(bytes) => bytes.len(),
+            _ => 0,
+        })
+        .sum();
+    // The thread stopped reading at 4 MiB, the last message read whole.
+    assert!(first <= (4 << 20) + FLOOD_MESSAGE, "{first} bytes");
+    // The rest arrives once polled.
+    poll_until(&mut client, Duration::from_secs(10), |events| {
+        events
+            .iter()
+            .filter(|e| matches!(e, WsEvent::Binary(_)))
+            .count()
+            * FLOOD_MESSAGE
+            + first
+            == 12 * FLOOD_MESSAGE
+    });
 }

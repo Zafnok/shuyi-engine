@@ -392,7 +392,9 @@ pub const GATES: &[Gate] = &[
         "RUSTDOCFLAGS=\"-D warnings\" cargo doc --workspace --no-deps --locked",
         "cargo xtask check-doc-examples",
     ]),
-    gate("deny", "deny", CODE).steps(&["cargo deny check"]),
+    // `--all-features`, as CI's action passes it: the features off by
+    // default bring outside crates too (`net`'s TLS, ticket 2617).
+    gate("deny", "deny", CODE).steps(&["cargo deny --all-features check"]),
     // `cargo-machete` itself: started by cargo under `cargo xtask`, it
     // reads its subcommand's name as a folder to check.
     gate("machete", "machete", CODE).steps(&["cargo-machete"]),
