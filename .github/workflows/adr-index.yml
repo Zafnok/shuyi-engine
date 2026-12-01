@@ -21,6 +21,9 @@ on:
     paths:
       - "docs/adr/*.md"
       - "!docs/adr/README.md"
+      # A change to how the rows are made writes them again.
+      - "crates/xtask/src/adr_index.rs"
+      - ".github/workflows/adr-index.yml"
   workflow_dispatch:
 
 permissions: {}

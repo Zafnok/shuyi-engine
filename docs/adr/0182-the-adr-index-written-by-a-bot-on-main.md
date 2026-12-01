@@ -40,7 +40,8 @@ after each merge.
    from the block at `<base-ref>`, or when `<base-ref>` can't be read. A heading without its file's
    `ADR-NNNN: ` or a file without a `Status:` bullet fails all three.
 3. **The bot**, `.github/workflows/adr-index.yml`, runs on a push to
-   `main` that changes an ADR file other than the index, and by hand. One
+   `main` that changes an ADR file other than the index, the generator
+   or the workflow, and by hand. One
    `concurrency` group, never cancelled, so a queued run starts from the
    newest `main`. It checks out `main`'s tip, runs `--write`, stops if
    nothing changed, else commits as `shuyi-bot`
