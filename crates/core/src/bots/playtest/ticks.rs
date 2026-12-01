@@ -35,7 +35,8 @@ pub trait TickEntrant<St, S: TickSim> {
 
     /// One pilot a seat, by seat number from 0, for the try of `seed`. A
     /// pilot seeded from it uses [`bot_seed`](super::bot_seed)`(seed)`, so
-    /// its picks don't read the stage's luck. A pilot that plans is told
+    /// its picks don't read the stage's luck, plus its seat, so two pilots
+    /// of one kind don't press alike. A pilot that plans is told
     /// its seat (`LookaheadPilot::with_seat`): the runner gives the input
     /// of the pilot at index `n` to seat `n`.
     fn pilots(&self, seed: u64) -> Vec<Box<dyn Pilot<S>>>;

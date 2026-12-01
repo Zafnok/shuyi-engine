@@ -191,8 +191,9 @@ same report on every machine and every thread count.
 A `TickSim` game (snake, an arcade game) has no commands to choose, so
 its bots are **pilots**: one a seat, each giving its seat's
 `SeatInput` every step (`Pilot<S>::input(&sim)`, in
-`shuyi::core::prelude` with the `bots` feature). Seed each with
-`bot_seed(seed)`.
+`shuyi::core::prelude` with the `bots` feature). Seed each from
+`bot_seed(seed)` and its seat, `bot_seed(seed).wrapping_add(seat)`, so
+two pilots of one kind don't press alike.
 
 - `RandomPilot::new(actions, seed).with_every(n)` taps one of its
   `ActionId`s every `n` steps: the baseline.
@@ -219,8 +220,9 @@ end's `Debug` text, `None` while it plays on) and `record(seed)` (an
 empty `TickRecord`, filled step by step for `replay`). Its tries are
 the same `Tried`, judged by the same checks: `run_ticks` plays them on
 one thread, and `PlaytestPlan::ticks(title, stage, entrants, checks)`
-gives `playtest` a plan, on a short-path game through
-`BasicTools::with_playtest(plan, Tries::new(20).with_turns(3600))`.
+gives `playtest` a plan. On a short-path game a function of its own
+part builds it, `fn plan(own: &Own) -> Result<PlaytestPlan, String>`,
+given as `BasicTools::with_playtest(plan, Tries::new(20).with_turns(3600))`.
 A try's turns are its steps: `--turns 3600` is a minute.
 `examples/snake/src/tools.rs` is the whole of it.
 
