@@ -129,6 +129,11 @@ fn sixteen_levels_pass_and_seventeen_dont() {
     assert!(Expr::parse(&parens).is_ok());
     let parens = format!("{}$paid{}", "(".repeat(17), ")".repeat(17));
     assert_eq!(Expr::parse(&parens), Err(StoryError::TooDeep));
+    // Side by side, `not`s and parentheses don't add up.
+    let side_by_side = vec!["not $paid"; 40].join(" and ");
+    assert_eq!(Expr::parse(&side_by_side).unwrap().depth(), 3);
+    let side_by_side = vec!["($paid)"; 40].join(" or ");
+    assert_eq!(Expr::parse(&side_by_side).unwrap().depth(), 2);
     // A chain of `and`s is one level.
     let chain = vec!["$paid"; 40].join(" and ");
     assert_eq!(Expr::parse(&chain).unwrap().depth(), 2);
