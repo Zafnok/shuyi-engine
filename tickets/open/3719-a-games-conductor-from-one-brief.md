@@ -77,7 +77,8 @@ None. Nick's answers of 2026-11-28 (above, and `docs/decisions.md`,
 - The template's `.claude/settings.json` (new) with the `PreCompact` and
   `SessionStart` hooks of 3708, and the game's copy of 3703's
   pre-commit claim hook in the template's `scripts/`, beside a pre-push
-  hook that refuses a push `shuyi work land` did not make (ADR-0187 §6,
+  hook that refuses a push with no floor answer for it in the journal
+  (ADR-0187 §6, 3704,
   the floor); `AGENTS.md` of the template gets the session ritual for
   Codex.
 
@@ -114,8 +115,8 @@ cap into a new ticket.
 - [ ] Two planned items that both add images never run in one wave.
 - [ ] `shuyi new` makes a game with `.claude/settings.json` holding the
       two hooks, and `template-lines --check` passes.
-- [ ] In a template game, the pre-push hook refuses a push that
-      `shuyi work land` did not make.
+- [ ] In a template game, the pre-push hook refuses a push with no
+      floor answer for it in the journal.
 - [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
 - [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
 - [ ] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).

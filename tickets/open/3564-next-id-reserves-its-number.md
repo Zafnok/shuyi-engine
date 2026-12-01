@@ -60,9 +60,13 @@ None.
 
 **In:**
 - `--reserve` on both kinds: after choosing the number, push
-  `refs/shuyi/ids/<kind>/<n>` (`ticket/3552`, `adr/0170`) at `HEAD`, with
-  the empty lease. A lost race takes the next number and tries again, at
-  most five times.
+  `refs/shuyi/ids/<kind>/<n>` (`ticket/3552`, `adr/0170`) with the empty
+  lease, at a commit made for this reservation (`git commit-tree` of
+  `HEAD`'s tree, its message naming the ref, the branch and a random
+  nonce), never `HEAD` itself: two sessions at one `HEAD` would both see
+  the push as up to date. `--porcelain` output that reports the ref up
+  to date counts as lost (ADR-0187 §1). A lost race takes the next
+  number and tries again, at most five times.
 - Both kinds read the reserved refs (`git ls-remote origin
   'refs/shuyi/ids/*'`) as taken, with or without `--reserve`.
 - Pruning: each `--reserve` deletes the reserved refs of its kind whose

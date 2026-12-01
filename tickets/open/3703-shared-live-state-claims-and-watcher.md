@@ -64,7 +64,11 @@ None.
 - A pre-commit hook in `scripts/git-hooks/` (the engine only; a game's
   copy is 3719's): maps the staged paths to resources with 3567's
   table and claims them; refuses a commit that writes another live run's
-  exclusive resource, naming the holder and `shuyi work release`. This
+  exclusive resource, naming the holder and `shuyi work release`. A
+  claim on an `Exclusive` resource is also pushed as
+  `refs/shuyi/claims/res/<resource>` (3564's `refs.rs`, ADR-0187 §1),
+  so a run in another clone is refused too; offline, it is local only,
+  with a warning. This
   `claim --staged` takes no `--ack`: it is git's guard on every commit,
   not an agent's choice (ADR-0187 §4).
 - `shuyi work watch [--every SECONDS]`: `git merge-tree --write-tree`

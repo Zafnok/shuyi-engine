@@ -54,13 +54,13 @@ None.
 **In:**
 - `shuyi work land <item>`: one lander at a time (`land.lock` in the
   store, ADR-0187 §1), the lock held until the item is on `main` (the
-  engine: its PR merged; a game: the local merge), so the next item
-  rebases on a `main` that has it. A step that fails, or a stop before
-  the push, releases it at once (a retry takes it again). After the
-  push, a stop keeps the lock until the PR merges or is closed, so a
-  late merge never bypasses the queue;
-  rebase on `origin/main`, or on local `main` for a game with no
-  remote; renumber an id or ADR number that `main` took
+  engine: its PR merged; a game: its local merge), so the next item
+  rebases on a `main` that has it. Before the engine's push, a failed
+  step or a stop releases it at once (a retry takes it again). After
+  the push, nothing releases it but the PR's merge or close, so a late
+  merge never bypasses the queue;
+  rebase on `origin/main` (the engine) or on local `main` (a game, with
+  or without a remote); renumber an id or ADR number that `main` took
   without a reservation; **assign** the contract and pack versions: an
   item whose schemas break a client gets `main`'s `VERSION` plus one and
   its `versions.json` line, as ADR-0150's gate requires, and an item that
@@ -74,9 +74,10 @@ None.
   `cargo xtask gates --fast` plus the touched crates' tests; a game:
   `shuyi check` and its golden replays); then push for the PR (the
   engine, whose profile counts a PR's push as approved, ADR-0187 §6),
-  a game merges into its local `main`, then pushes `main` when it has a
-  remote, only with a floor answer recorded in the journal; the lock is
-  released after the local merge (and the push, when there is one). A replay or scene
+  a game merges into its local `main` and releases the lock. Pushing a
+  game's `main` to its remote is a separate step, only with a floor
+  answer recorded in the journal; a push that fails leaves local `main`
+  as it is, and the queue goes on from it. A replay or scene
   golden is `Semantic`: one that moves is never re-blessed, and the
   item fails with the diff.
 - A `mechanical` flag and a `regenerate` command per `Ordinary` golden
@@ -116,10 +117,11 @@ None.
       only after the first item is on `main`.
 - [ ] A landing that fails (a moved replay) releases the lock, and the
       next item lands.
-- [ ] A game with no remote lands on local `main`; a game with one
-      merges locally, then pushes after a floor answer.
-- [ ] An engine landing stopped after its push keeps the lock until its
-      PR merges or closes.
+- [ ] A game lands on local `main`, remote or not; its push waits for a
+      floor answer, and a failed push doesn't stop the next landing,
+      which rebases on local `main`.
+- [ ] An engine landing that fails or is stopped after its push keeps
+      the lock until its PR merges or closes.
 - [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
 - [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
 - [ ] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).

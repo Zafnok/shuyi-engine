@@ -30,8 +30,10 @@ None.
 ## Scope
 
 **In:**
-- `cargo xtask tickets claim NNNN` (the ref at `HEAD`, refused when it
-  exists, naming the holder's branch from the ref's commit) and `tickets
+- `cargo xtask tickets claim NNNN` (the ref at a commit made for the
+  claim, as 3564's `refs.rs` makes one, refused when it exists or the
+  push reports it up to date, naming the holder's branch from that
+  commit's message, ADR-0187 §1) and `tickets
   release NNNN`.
 - `tickets ready` skips a claimed ticket; `--parallel` and `tickets
   conflicts --open` treat a claimed ticket as running, with its predicted

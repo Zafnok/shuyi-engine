@@ -87,7 +87,8 @@ shares and `cargo clean` does not touch:
   (`E<n>`), written under a file lock; the schema is versioned in
   `crates/cli/schemas/` (3703);
 - `claims.ron`: the resources each live run holds, grown on its first
-  write (3703);
+  write (3703). A claim on an `Exclusive` resource is also a shared ref
+  (below), so two clones never hold one at once;
 - `weights.ron`: learned per-resource and per-word conflict rates (3571
   for the engine, the same file for a game);
 - `runs/<run>.ron`: a run record (its items, workers, waves, refusals,
@@ -101,10 +102,17 @@ journal is the record of a run, not the source of an item or a decision.
 
 **Shared state is a git ref created by compare-and-swap.** A number is
 reserved by pushing `refs/shuyi/ids/<kind>/<n>` with an empty lease
-(`git push --force-with-lease=<ref>: origin <sha>:<ref>`), and a claim
-by pushing `refs/shuyi/claims/<item>` the same way (3564, 3572). A game
-with no remote does the same locally: `git update-ref <ref> <sha> ""`
-fails when the ref exists, so the CAS holds across its worktrees.
+(`git push --porcelain --force-with-lease=<ref>: origin <sha>:<ref>`), a
+claim on an item by pushing `refs/shuyi/claims/<item>` the same way
+(3564, 3572), and a claim on an `Exclusive` resource by pushing
+`refs/shuyi/claims/res/<resource>` on its first write (3703). `<sha>`
+is a commit made for that one reservation (`git commit-tree` of `HEAD`'s
+tree, its message naming the ref, the branch and a random nonce), never
+`HEAD` itself, and a push the porcelain reports as up to date counts as
+lost: two sessions at one `HEAD` would otherwise both see success. A
+game with no remote does the same locally: `git update-ref <ref> <sha>
+""` fails when the ref exists, so the CAS holds across its worktrees.
+Offline, a resource claim is local only, with a warning.
 
 **Status never sits in a tracked file that two branches write.** These
 are live only, in the journal, the claims and the refs: claimed and by
@@ -410,8 +418,8 @@ has none. So:
   the checks;
 - **the floor**: `shuyi` itself never pushes, uploads, publishes,
   signs, buys or sends without a floor answer recorded in the journal,
-  and a game's pre-push hook (3719) refuses a push that `land` did not
-  make. The engine's profile counts the push of a ticket's branch for
+  and a game's pre-push hook (3719) refuses a push with no floor
+  answer for it in the journal. The engine's profile counts the push of a ticket's branch for
   its PR as approved, as `AGENTS.md`'s workflow already does; a release,
   a publish and anything else that leaves the machine stay on its floor.
   The harness's own permission mode stays the user's.
