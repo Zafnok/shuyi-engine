@@ -211,7 +211,9 @@ its bots are **pilots**: one a seat, each giving its seat's
   a death, so it eats food by a wall.
 
 The entrant is a `TickEntrant<St, S>` (`shuyi::prelude::test`):
-`name`, `start(stage, seed)`, `pilots(seed)` (by seat), a `TickMeasure`
+`name`, `start(stage, seed)`, `pilots(seed)` (by seat: a lookahead
+pilot of any seat but 0 is told its seat, `.with_seat(seat)`, or it
+plans as seat 0), a `TickMeasure`
 (`observe` each step's events, `finish` at the end), `outcome` (the
 end's `Debug` text, `None` while it plays on) and `record(seed)` (an
 empty `TickRecord`, filled step by step for `replay`). Its tries are
