@@ -18,6 +18,7 @@ use std::fmt::Write as _;
 use serde::Deserialize;
 
 use super::HitKind;
+pub use super::example_text::example_text;
 use crate::contract::codes;
 use crate::skills::Pack;
 
@@ -27,7 +28,8 @@ static LEARN: &[(&str, &[u8])] = shuyi_embed::files!("learn");
 static SNIPPETS: &[(&str, &[u8])] = shuyi_embed::files!("snippets");
 /// The tutorial's steps' files a snippet shows, from `site/tutorial`.
 static TUTORIAL: &[(&str, &[u8])] = shuyi_embed::files!("tutorial");
-/// The examples' `.rs` and `.md` files, from `examples`.
+/// The examples' `.md` files and the [`example_text`] of their `.rs`
+/// files, from `examples` through `build.rs`.
 static EXAMPLES: &[(&str, &[u8])] = shuyi_embed::files!("examples");
 
 /// Where the Learn pages are in the engine's repository.
@@ -651,62 +653,16 @@ fn skill_chunks(pack: &Pack) -> Vec<Chunk> {
     out
 }
 
-/// What an example's Rust file says of itself: its `//!` lines, then the
-/// names after `pub fn`, `pub struct`, `pub enum` and `impl`.
-pub fn example_text(source: &str) -> String {
-    let mut doc = Vec::new();
-    let mut names = Vec::new();
-    for line in source.lines() {
-        let bare = line.trim_start();
-        if let Some(said) = bare.strip_prefix("//!") {
-            doc.push(said.strip_prefix(' ').unwrap_or(said));
-            continue;
-        }
-        for item in ["pub fn ", "pub struct ", "pub enum "] {
-            if let Some(rest) = bare.strip_prefix(item) {
-                let end = rest
-                    .find(|c: char| !(c.is_alphanumeric() || c == '_'))
-                    .unwrap_or(rest.len());
-                if end > 0 {
-                    names.push(rest[..end].to_owned());
-                }
-            }
-        }
-        if let Some(rest) = bare.strip_prefix("impl")
-            && rest.starts_with([' ', '<'])
-        {
-            let end = rest.find(['{', ';']).unwrap_or(rest.len());
-            let rest = rest[..end].split(" where").next().unwrap_or("");
-            let signature = rest.trim();
-            if !signature.is_empty() {
-                let gap = if signature.starts_with('<') { "" } else { " " };
-                names.push(format!("impl{gap}{signature}"));
-            }
-        }
-    }
-    let mut text = doc.join("\n").trim().to_owned();
-    if !names.is_empty() {
-        text.push_str("\n\n");
-        text.push_str(&names.join("\n"));
-    }
-    text.trim().to_owned()
-}
-
 /// The chunks of the examples: each `.rs` file's [`example_text`], each
-/// `.md` file whole.
+/// `.md` file whole. The table holds them so already: `build.rs` embeds a
+/// Rust file's `example_text`, not the file (ticket 3727), so this only
+/// trims them.
 fn example_chunks() -> Vec<Chunk> {
     let mut out = Vec::new();
     for (path, bytes) in EXAMPLES {
-        let rust = has_extension(path, "rs");
-        if !rust && !has_extension(path, "md") {
+        if !has_extension(path, "rs") && !has_extension(path, "md") {
             continue;
         }
-        let source = String::from_utf8_lossy(bytes).replace("\r\n", "\n");
-        let text = if rust {
-            example_text(&source)
-        } else {
-            source.trim().to_owned()
-        };
         out.push(Chunk {
             kind: HitKind::Example,
             title: (*path).to_owned(),
@@ -714,7 +670,10 @@ fn example_chunks() -> Vec<Chunk> {
             anchor: None,
             url: None,
             position: 0,
-            text,
+            text: String::from_utf8_lossy(bytes)
+                .replace("\r\n", "\n")
+                .trim()
+                .to_owned(),
         });
     }
     out
