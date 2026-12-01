@@ -93,25 +93,29 @@ impl<S: Sdk> FileOps for DataFolder<S> {
             .map_err(|e| backend(&to, &e))
     }
 
-    fn remove(&mut self, name: &str) -> Result<(), StorageError> {
+    fn remove(&mut self, name: &str) -> Result<bool, StorageError> {
         let path = self.path(name);
-        if self.sdk.is_file(&path) {
-            self.sdk
-                .remove_data(&path)
-                .map_err(|e| backend(&path, &e))?;
+        if !self.sdk.is_file(&path) {
+            return Ok(false);
         }
-        Ok(())
+        self.sdk
+            .remove_data(&path)
+            .map_err(|e| backend(&path, &e))?;
+        Ok(true)
     }
 
-    /// A folder not made yet holds no keys: in a folder, a name the SDK
-    /// won't list is `None`.
-    fn names(&self) -> Result<Option<Vec<String>>, StorageError> {
+    fn names(&self) -> Result<Vec<String>, StorageError> {
         let folder = self.folder.trim_end_matches('/');
-        match self.sdk.data_names(folder) {
-            Ok(names) => Ok(Some(names)),
-            Err(_) if !folder.is_empty() => Ok(None),
-            Err(e) => Err(backend(folder, &e)),
+        self.sdk.data_names(folder).map_err(|e| backend(folder, &e))
+    }
+
+    /// A folder not made yet holds no keys: in a folder, one the SDK won't
+    /// list is `None`.
+    fn listed_names(&self) -> Result<Option<Vec<String>>, StorageError> {
+        if self.folder.is_empty() {
+            return self.names().map(Some);
         }
+        Ok(self.names().ok())
     }
 
     /// Only at the first write: the SDK keeps a folder.

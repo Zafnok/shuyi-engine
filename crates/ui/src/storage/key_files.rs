@@ -30,16 +30,23 @@ pub trait FileOps: fmt::Debug {
     fn write_synced(&mut self, name: &str, bytes: &[u8]) -> Result<(), StorageError>;
     /// Moves file `from` to `to`, replacing `to` where the files allow it.
     fn rename(&mut self, from: &str, to: &str) -> Result<(), StorageError>;
-    /// Removes file `name`; not an error if it isn't there.
-    fn remove(&mut self, name: &str) -> Result<(), StorageError>;
-    /// The names in the folder; `None` if the folder isn't there (it holds
-    /// no keys).
-    fn names(&self) -> Result<Option<Vec<String>>, StorageError>;
+    /// Removes file `name`, and says whether it was there; not an error if
+    /// it isn't.
+    fn remove(&mut self, name: &str) -> Result<bool, StorageError>;
+    /// The names in the folder, for the first write's sweep: a folder that
+    /// can't be listed is an error, and the next write sweeps again.
+    fn names(&self) -> Result<Vec<String>, StorageError>;
+    /// The names in the folder, for [`Storage::list`]; `None` if it holds
+    /// no keys because it isn't there. Without it, [`names`](Self::names).
+    fn listed_names(&self) -> Result<Option<Vec<String>>, StorageError> {
+        self.names().map(Some)
+    }
     /// Makes the folder if it isn't there. Called before every write; an
     /// adapter may do it only once.
     fn make_folder(&mut self) -> Result<(), StorageError>;
     /// Flushes the folder's names, so a rename or a remove survives the
-    /// power. Without it, nothing.
+    /// power: after a write, and after a delete that removed a file.
+    /// Without it, nothing.
     fn sync_folder(&mut self) -> Result<(), StorageError> {
         Ok(())
     }
@@ -105,7 +112,7 @@ impl<F: FileOps> KeyFiles<F> {
 
     /// Removes the `.tmp` files a crash left in the folder.
     fn sweep(&mut self) -> Result<(), StorageError> {
-        let names = self.files.names()?.unwrap_or_default();
+        let names = self.files.names()?;
         for name in names.iter().filter(|name| name.ends_with(".ron.tmp")) {
             self.files.remove(name)?;
         }
@@ -185,13 +192,16 @@ impl<F: FileOps> Storage for KeyFiles<F> {
 
     fn delete(&mut self, key: &str) -> Result<(), StorageError> {
         check_key(key)?;
-        self.files.remove(&bak_name(key))?;
-        self.files.remove(&main_name(key))?;
-        self.files.sync_folder()
+        let bak = self.files.remove(&bak_name(key))?;
+        let main = self.files.remove(&main_name(key))?;
+        if bak || main {
+            self.files.sync_folder()?;
+        }
+        Ok(())
     }
 
     fn list(&self) -> Result<Vec<String>, StorageError> {
-        let Some(names) = self.files.names()? else {
+        let Some(names) = self.files.listed_names()? else {
             return Ok(Vec::new());
         };
         let mut keys = BTreeSet::new();
@@ -310,18 +320,22 @@ mod tests {
             Ok(())
         }
 
-        fn remove(&mut self, name: &str) -> Result<(), StorageError> {
+        fn remove(&mut self, name: &str) -> Result<bool, StorageError> {
             let mut folder = self.0.borrow_mut();
-            if folder.files.contains_key(name) {
-                folder.op()?;
-                folder.files.remove(name);
-                folder.calls.push(format!("remove {name}"));
+            if !folder.files.contains_key(name) {
+                return Ok(false);
             }
-            Ok(())
+            folder.op()?;
+            folder.files.remove(name);
+            folder.calls.push(format!("remove {name}"));
+            Ok(true)
         }
 
-        fn names(&self) -> Result<Option<Vec<String>>, StorageError> {
-            Ok(Some(Fake::names(self)))
+        fn names(&self) -> Result<Vec<String>, StorageError> {
+            if self.0.borrow().ops_left == Some(0) {
+                return Err(StorageError::Backend("the power is off".to_owned()));
+            }
+            Ok(Fake::names(self))
         }
 
         fn make_folder(&mut self) -> Result<(), StorageError> {
@@ -332,6 +346,7 @@ mod tests {
             let mut folder = self.0.borrow_mut();
             folder.op()?;
             folder.durable = folder.files.clone();
+            folder.calls.push("sync".to_owned());
             Ok(())
         }
 
@@ -431,7 +446,7 @@ mod tests {
             files.write("slot", "(a)").unwrap();
             fake.take_calls();
             files.write("slot", "(b)").unwrap();
-            let rename = ["rename slot.ron.tmp slot.ron"];
+            let rename = ["rename slot.ron.tmp slot.ron", "sync"];
             let calls: Vec<&str> = if refuses {
                 [
                     "write slot.ron.tmp",
@@ -559,10 +574,10 @@ mod tests {
         fn rename(&mut self, from: &str, to: &str) -> Result<(), StorageError> {
             self.0.rename(from, to)
         }
-        fn remove(&mut self, name: &str) -> Result<(), StorageError> {
+        fn remove(&mut self, name: &str) -> Result<bool, StorageError> {
             self.0.remove(name)
         }
-        fn names(&self) -> Result<Option<Vec<String>>, StorageError> {
+        fn names(&self) -> Result<Vec<String>, StorageError> {
             FileOps::names(&self.0)
         }
         fn make_folder(&mut self) -> Result<(), StorageError> {
@@ -594,10 +609,33 @@ mod tests {
         files.delete("slot").unwrap();
         assert_eq!(
             fake.take_calls(),
-            ["remove slot.ron.bak", "remove slot.ron"]
+            ["remove slot.ron.bak", "remove slot.ron", "sync"]
         );
         assert_eq!(fake.names(), Vec::<String>::new());
         files.delete("slot").unwrap();
+        assert_eq!(fake.take_calls(), Vec::<String>::new());
+        for name in ["only.ron", "only.ron.bak"] {
+            fake.put(name, b"(a)");
+            files.delete("only").unwrap();
+            assert_eq!(
+                fake.take_calls(),
+                [format!("remove {name}"), "sync".to_owned()]
+            );
+        }
+    }
+
+    /// A sweep that can't list the folder fails the write, and the next
+    /// write sweeps.
+    #[test]
+    fn a_sweep_that_fails_is_tried_again_at_the_next_write() {
+        let fake = Fake::default();
+        fake.put("left.ron.tmp", b"(half");
+        let mut files = storage(&fake, RenameFallback::Never);
+        fake.0.borrow_mut().ops_left = Some(0);
+        assert!(files.write("slot", "(a)").is_err());
+        fake.0.borrow_mut().ops_left = None;
+        files.write("slot", "(a)").unwrap();
+        assert_eq!(fake.names(), ["slot.ron"]);
     }
 
     #[test]
@@ -614,10 +652,13 @@ mod tests {
             fn rename(&mut self, _: &str, _: &str) -> Result<(), StorageError> {
                 Ok(())
             }
-            fn remove(&mut self, _: &str) -> Result<(), StorageError> {
-                Ok(())
+            fn remove(&mut self, _: &str) -> Result<bool, StorageError> {
+                Ok(false)
             }
-            fn names(&self) -> Result<Option<Vec<String>>, StorageError> {
+            fn names(&self) -> Result<Vec<String>, StorageError> {
+                Err(StorageError::Backend("no folder".to_owned()))
+            }
+            fn listed_names(&self) -> Result<Option<Vec<String>>, StorageError> {
                 Ok(None)
             }
             fn make_folder(&mut self) -> Result<(), StorageError> {

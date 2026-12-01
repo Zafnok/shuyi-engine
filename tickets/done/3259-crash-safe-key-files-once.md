@@ -129,10 +129,11 @@ added).
   write (`.tmp`, then `.bak` of a good old copy, then the rename, then
   the folder's sync), `delete` and `list` with a lone good `.bak`.
   `FileOps` works by file name in its one folder: `read` (`None` when
-  not there), `write_synced`, `rename`, `remove` (not there is fine),
-  `names` (`None` when the folder isn't there), `make_folder`,
-  `sync_folder` (default nothing), `error` (the error naming a file), and
-  two hooks with defaults: `warn` (a read fell back to its backup) and
+  not there), `write_synced`, `rename`, `remove` (not there is fine;
+  it says whether it removed one), `names` (strict, for the sweep),
+  `make_folder`, `sync_folder` (default nothing), `error` (the error
+  naming a file), and three with defaults: `listed_names` (for `list`,
+  `None` when the folder isn't there), `warn` (a read fell back to its backup) and
   `lists` (which keys `list` names). `RenameFallback` (`Never`,
   `RemoveThenRename`, `#[non_exhaustive]`) is the policy flag.
 - **`FileStorage`** is now `KeyFiles<Folder>` with `RenameFallback::Never`;
@@ -143,7 +144,7 @@ added).
   makes its subfolder at the first write, filters `list` by
   `is_valid_key` and lists a subfolder it can't read as empty. Its tests
   are unchanged and pass.
-- Tests: 12 in `key_files.rs` over a fake folder that records its calls
+- Tests: 13 in `key_files.rs` over a fake folder that records its calls
   (the conformance suite and `power_cut_suite` with both fallbacks, for
   a crash of the game and a power cut; a bad main file and a good backup;
   a bad backup; the sweep; `list` with a lone `.bak`; the order of a
@@ -154,17 +155,13 @@ added).
   shows a write never removes the `.ron` before its rename, even when
   the rename is refused.
 - Deviations, none seen by a game:
-  - the native folder's sync tolerates a folder not there after a
-    write as it did after a delete (it only can be gone if removed
-    between the rename and the sync);
-  - the `.tmp` sweep of a folder that isn't there sweeps nothing, where
-    native failed with `NotFound` and the Playdate's subfolder failed on
-    an unreadable folder; each backend makes its folder just before, so
-    only a folder removed in that moment sees it;
+  - a delete syncs the folder only when it removed a file: native
+    synced after every delete and let a missing folder pass, which was
+    the only case it needed that for. A write's sync stays strict;
   - the Playdate's subfolder is probed and made at most once per
     storage, where before a first write whose sweep failed probed it
-    again at the next.
-- Size: 1,188 counted lines, past the planned 1,000 because the tests
+    again at the next (the sweep itself is still tried again).
+- Size: 1,238 counted lines, past the planned 1,000 because the tests
   sit in `key_files.rs` (about 330 of its 600 lines) and count as code;
   the three parts couldn't land apart without a second copy of the
   rules for a while.
