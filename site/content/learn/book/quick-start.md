@@ -92,14 +92,14 @@ each piece with its command, and changes nothing. What it installs:
 - **Rust**, with [rustup](https://rustup.rs), Rust's installer. A game names the
   version of Rust it builds with, in a file called `rust-toolchain.toml`, and in a
   game's folder setup installs that version.
-- **On Linux**, the C linker and the system libraries a game's window and sound
+- *On Linux*, the C linker and the system libraries a game's window and sound
   need, through your distribution's package manager. That needs `sudo`, so it may
   ask for your password.
-- **On Windows**, MSYS2's C linker (`winget install -e --id MSYS2.MSYS2`, then its
+- *On Windows*, MSYS2's C linker (`winget install -e --id MSYS2.MSYS2`, then its
   `pacman`), which a new game's `.cargo/config.toml` already links with, and Rust's
   GNU toolchain, which uses it. Visual Studio's build tools work too, with Rust's
   MSVC toolchain, but setup doesn't install them.
-- **On macOS**, Apple's Command Line Tools bring the linker. Their installer
+- *On macOS*, Apple's Command Line Tools bring the linker. Their installer
   opens a dialog, so setup says to run `xcode-select --install` and click Install.
 
 Then open a new terminal, so that its `PATH` has what setup installed.

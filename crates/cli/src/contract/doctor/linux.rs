@@ -152,7 +152,7 @@ impl Manager {
 pub(crate) const SCRIPT: &str = "scripts/setup-linux.sh";
 
 /// The one command that installs the packages of the rows named
-/// `missing`, with no question (ticket 3562): the game's [`SCRIPT`] when
+/// `missing`, with no question: the game's [`SCRIPT`] when
 /// the working folder has it, else the distribution's package manager,
 /// through `sudo` unless the user is root; none on an unknown
 /// distribution.

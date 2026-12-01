@@ -34,8 +34,13 @@ The release workflow itself is 2005's.
   unsigned (Nick, 2026-11-28). The install scripts
   (`site/static/install.sh` and `install.ps1`) and `cargo binstall
   shuyi-cli` download them; then the workflow runs each script on a
-  fresh runner of each OS, and `shuyi setup --yes` on a Linux runner
-  with no Rust.
+  fresh runner of each OS. Its `setup (no Rust)` job takes Rust away
+  from a Linux runner, installs `shuyi` with the script, runs `shuyi
+  setup` (which must list Rust and change nothing) and `shuyi setup
+  --yes`, then `shuyi doctor`, which must pass (ticket 3582). A pull
+  request that changes the workflow, a script, `crates/cli/Cargo.toml`
+  or `doctor`'s code (`crates/cli/src/contract/doctor/`) runs all of it
+  but the Release.
 - `gh workflow run binaries.yml --ref <branch>` makes a draft
   prerelease of the branch's commit (`v<version>-pre.<commit>`), for
   trying the archives before a release; delete it once read.

@@ -1,6 +1,6 @@
 //! The command that installs what each failed check of `doctor` lacks (its
-//! `install`), which `shuyi setup` lists and, with `--yes`, runs (ticket
-//! 3562). A command is one line for the system's shell: `sh` on Linux and
+//! `install`), which `shuyi setup` lists and, with `--yes`, runs. A
+//! command is one line for the system's shell: `sh` on Linux and
 //! macOS, PowerShell on Windows. Rust comes from rustup's own installer,
 //! with the toolchain the working folder's `rust-toolchain.toml` pins; the
 //! Windows linker is MSYS2's mingw-w64 GCC, which a new game's

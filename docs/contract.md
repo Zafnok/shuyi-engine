@@ -941,7 +941,7 @@ installer with the working folder's `rust-toolchain.toml` toolchain,
 `rustup target add`, MSYS2 through `winget` and its `pacman`, the
 game's `scripts/setup-linux.sh` or the distribution's package manager,
 or `xcode-select --install`. `shuyi setup` lists them, and with `--yes`
-runs them in order (ticket 3562). As optional checks (`optional`)
+runs them in order (ticket 3582). As optional checks (`optional`)
 that never fail it: `gh`, which only `shuyi repos` needs, `ssh-keygen`,
 which it and `export --recipient` need, and, in a git checkout, the disk
 its worktrees take: `git-hooks`, whether `core.hooksPath` names the

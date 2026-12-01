@@ -1,4 +1,4 @@
-//! `shuyi setup [--yes]` (ticket 3562): installs what `doctor` finds
+//! `shuyi setup [--yes]`: installs what `doctor` finds
 //! missing. It runs `doctor`'s checks and lists each failed one that isn't
 //! optional with the command that installs it (its `install`), one step
 //! per command, in the checks' order. Without `--yes` it changes nothing.

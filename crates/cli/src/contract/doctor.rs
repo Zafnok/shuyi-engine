@@ -15,7 +15,7 @@
 //! manager (`/etc/os-release`), and `scripts/setup-linux.sh`, which
 //! installs the same list. A failed check that isn't optional also names
 //! the one command that installs it (`install`), which `shuyi setup`
-//! runs (ticket 3562). It passes when
+//! runs. It passes when
 //! every check does; when one fails, it answers [`codes::TOOLCHAIN`] and
 //! exits 3.
 //!
