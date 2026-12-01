@@ -1,4 +1,4 @@
-# ADR-0183: Story variables: a typed state the game keeps in its save, declared, set and tested in `.dlg`
+# ADR-0184: Story variables: a typed state the game keeps in its save, declared, set and tested in `.dlg`
 
 - **Status:** Accepted
 - **Date:** 2026-11-30

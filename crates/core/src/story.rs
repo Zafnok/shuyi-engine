@@ -1,5 +1,5 @@
 //! A story's variables: what a story remembers (the player met the smith,
-//! paid the toll, has 3 keys), typed and deterministic (ADR-0183).
+//! paid the toll, has 3 keys), typed and deterministic (ADR-0184).
 //!
 //! - [`VarName`]: a variable's name, `$` then a lowercase id (`$paid_toll`).
 //! - [`Value`]: a true-or-false, a whole number or a text. No fractions.

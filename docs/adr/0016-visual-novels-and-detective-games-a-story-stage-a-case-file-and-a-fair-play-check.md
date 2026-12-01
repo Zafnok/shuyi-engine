@@ -1,7 +1,7 @@
 # ADR-0016: Visual novels and detective games: a story stage, a case file, and a fair-play check
 
 - **Status:** Accepted; its tickets are parked until after the game launches;
-  §2 and §5 amended by ADR-0183 (`VnState`'s variables are a `StoryState`;
+  §2 and §5 amended by ADR-0184 (`VnState`'s variables are a `StoryState`;
   the check is "a variable never declared")
 - **Date:** 2026-10-18
 - **Related tickets:** 2721–2726 (visual novels), 2727–2732 (detective

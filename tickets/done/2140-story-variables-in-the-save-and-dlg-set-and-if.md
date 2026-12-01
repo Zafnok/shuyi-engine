@@ -280,7 +280,7 @@ story and the preview's switches) into a new ticket.
   (`with_story`, `story`, `story_changes`, `from_text_box_with`);
   `text_boxes_with` and `text_box_at_with` walk a scene the same way; the
   preview has a switch per true-or-false variable a scene's tests read.
-- ADR-0183 and ADR-0016's status amended (the index is the bot's, ADR-0182); the module docs'
+- ADR-0184 and ADR-0016's status amended (the index is the bot's, ADR-0182); the module docs'
   format sample, `docs/formats.md`'s row, the `shuyi-dialogue` skill's
   *Story variables* section and its second worked example
   (`example-story.ron`, a farming game's shopkeeper), and the book's
@@ -317,7 +317,7 @@ story and the preview's switches) into a new ticket.
 - Not split at steps 7 and 8: they were finished and tested by the time
   the size was measured (below).
 
-Size: 4,092 counted lines, the steps past the split point (7 and 8, about 350 lines) were finished and tested, and the core module alone (about 1,575 lines with its tests) is past 1,500, so no split brings a part under the limit
+Size: 4,095 counted lines, the steps past the split point (7 and 8, about 350 lines) were finished and tested, and the core module alone (about 1,575 lines with its tests) is past 1,500, so no split brings a part under the limit
 
 Follow-ups: none
 
