@@ -129,8 +129,8 @@ added).
   write (`.tmp`, then `.bak` of a good old copy, then the rename, then
   the folder's sync), `delete` and `list` with a lone good `.bak`.
   `FileOps` works by file name in its one folder: `read` (`None` when
-  not there), `write_synced`, `rename`, `remove` (not there is fine;
-  it says whether it removed one), `names` (strict, for the sweep),
+  not there), `write_synced`, `rename`, `remove` (not there is fine),
+  `names` (strict, for the sweep),
   `make_folder`, `sync_folder` (default nothing), `error` (the error
   naming a file), and three with defaults: `listed_names` (for `list`,
   `None` when the folder isn't there), `warn` (a read fell back to its backup) and
@@ -154,14 +154,13 @@ added).
   reads back the same, and `FakeDisk` now records its calls, so a test
   shows a write never removes the `.ron` before its rename, even when
   the rename is refused.
-- Deviation, none seen by a game: a delete syncs the folder when it
-  removed a file, or when a sync failed and none has worked since (so a
-  delete tried again makes its removals durable). Native synced after
-  every delete and let a missing folder pass, which was the only case it
-  needed that for; a write's sync stays strict. `make_folder` is told
-  whether the sweep is still to come, so the Playdate probes and makes
-  its subfolder exactly as before.
-- Size: 1,265 counted lines, past the planned 1,000 because the tests
+- Deviations: none. A delete syncs the folder every time, as native's
+  did, and lets a failed sync pass only in a folder that isn't there
+  (where native let `NotFound` pass); a write's sync is strict.
+  `make_folder` is told whether the sweep is still to come, so the
+  Playdate probes and makes its subfolder exactly as before, and a sweep
+  that fails is tried again at the next write.
+- Size: 1,268 counted lines, past the planned 1,000 because the tests
   sit in `key_files.rs` (about 330 of its 600 lines) and count as code;
   the three parts couldn't land apart without a second copy of the
   rules for a while.

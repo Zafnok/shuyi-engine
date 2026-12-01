@@ -110,12 +110,11 @@ impl FileOps for Folder {
             .map_err(|e| backend_error(&to, &e))
     }
 
-    fn remove(&mut self, name: &str) -> Result<bool, StorageError> {
+    fn remove(&mut self, name: &str) -> Result<(), StorageError> {
         let path = self.dir.join(name);
         match self.disk.remove(&path) {
-            Ok(()) => Ok(true),
-            Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(false),
-            Err(e) => Err(backend_error(&path, &e)),
+            Err(e) if e.kind() != io::ErrorKind::NotFound => Err(backend_error(&path, &e)),
+            _ => Ok(()),
         }
     }
 

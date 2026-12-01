@@ -87,15 +87,14 @@ impl<S: Sdk> FileOps for DataFolder<S> {
             .map_err(|e| backend(&to, &e))
     }
 
-    fn remove(&mut self, name: &str) -> Result<bool, StorageError> {
+    fn remove(&mut self, name: &str) -> Result<(), StorageError> {
         let path = self.path(name);
-        if !self.sdk.is_file(&path) {
-            return Ok(false);
+        if self.sdk.is_file(&path) {
+            self.sdk
+                .remove_data(&path)
+                .map_err(|e| backend(&path, &e))?;
         }
-        self.sdk
-            .remove_data(&path)
-            .map_err(|e| backend(&path, &e))?;
-        Ok(true)
+        Ok(())
     }
 
     fn names(&self) -> Result<Vec<String>, StorageError> {
