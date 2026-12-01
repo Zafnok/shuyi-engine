@@ -82,10 +82,13 @@ pub(crate) fn command(
     // links with its `gcc`, and `export` runs `windres` and `objcopy` by
     // name. Each MSYS2 step adds it: once `gcc` is in, its binutils make
     // the `windres` and `objcopy` checks pass, and their step never runs.
+    // Only once `pacman` succeeded: a failed install leaves the PATH as it
+    // was.
     let user_path = format!(
-        "$d = '{MINGW_BIN}'; $p = [Environment]::GetEnvironmentVariable('Path', 'User'); \
+        "if ($LASTEXITCODE -eq 0) {{ $d = '{MINGW_BIN}'; \
+         $p = [Environment]::GetEnvironmentVariable('Path', 'User'); \
          if (($p -split ';') -notcontains $d) {{ \
-         [Environment]::SetEnvironmentVariable('Path', \"$d;$p\", 'User') }}"
+         [Environment]::SetEnvironmentVariable('Path', \"$d;$p\", 'User') }} }}"
     );
     let command = match name {
         "rust" | "cargo" | "rustup" => rustup(os, toolchain),
@@ -187,9 +190,13 @@ mod tests {
         );
         // gcc's step puts MSYS2's folder on the user's PATH too: its
         // binutils pass the windres and objcopy checks, whose step then
-        // never runs.
+        // never runs. Only after pacman succeeded.
         assert!(
-            msys.ends_with("[Environment]::SetEnvironmentVariable('Path', \"$d;$p\", 'User') }"),
+            msys.contains("mingw-w64-x86_64-gcc; if ($LASTEXITCODE -eq 0) { $d = "),
+            "{msys}"
+        );
+        assert!(
+            msys.ends_with("[Environment]::SetEnvironmentVariable('Path', \"$d;$p\", 'User') } }"),
             "{msys}"
         );
         assert!(msys.contains(r"$d = 'C:\msys64\mingw64\bin'"), "{msys}");
