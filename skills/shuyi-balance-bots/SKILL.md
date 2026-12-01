@@ -201,7 +201,7 @@ its bots are **pilots**: one a seat, each giving its seat's
   come, and anything the game hides from a seat. A game whose seats
   mustn't see it hands the pilot a seat's view to clone, or deals the
   hidden things again before cloning, as `Determinize` does for turn
-  games (ADR-0182). Every `.with_every(n)` steps it gives each
+  games (ADR-0183). Every `.with_every(n)` steps it gives each
   `Move` (a `SeatInput` held for some steps, `Move::new(input, steps)`)
   to a clone, rolls it `.with_horizon(n)` steps on, scores it with
   `evaluate: Fn(&S) -> i64` and plays the best, ties drawn by its seed.

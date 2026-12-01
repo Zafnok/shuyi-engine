@@ -106,7 +106,7 @@ ticket.
   (lookahead's score higher) and a band check (lookahead eats at least 5
   in 80–100% of the runs, floor 50%). Over seeds 0–19, a minute each:
   random's median 1, lookahead's 15, 20 of 20 at 5 or more.
-- **ADR-0182** records the design: one pilot a seat, `Move` in `tick`,
+- **ADR-0183** records the design: one pilot a seat, `Move` in `tick`,
   clones that share the luck, the runner as the turn runner's twin. It
   extends ADR-0148 (whose "no bots or `playtest` yet" this ends) and
   ADR-0027.
@@ -127,7 +127,7 @@ Deviations:
   `promise` makes a meal worth more than a death, as the pilot decides
   again before the fatal move.
 
-Size: 1,267 counted lines, past the 1,000 the ticket planned. Its split
+Size: 1,281 counted lines, past the 1,000 the ticket planned. Its split
 point (`LookaheadPilot` in a ticket of its own) wasn't taken: the pilot
 was finished and tested when the count passed it, and the first
 criterion (lookahead eats more than random) needs it.

@@ -1,6 +1,6 @@
-# ADR-0182: Pilots for tick games, one a seat, planning on clones
+# ADR-0183: Pilots for tick games, one a seat, planning on clones
 
-- **Status:** Accepted
+- **Status:** Accepted; extends ADR-0148 and ADR-0027
 - **Date:** 2026-11-30
 - **Related tickets:** 2164 (this), 2163 (reach in a tick game), 3009
   (bots think in slices)

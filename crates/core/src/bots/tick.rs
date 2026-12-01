@@ -12,7 +12,7 @@
 //! clone ([`LookaheadPilot::units`]). A decision runs whole: 3009's slices
 //! will spread one over frames.
 //!
-//! Like every bot, a pilot is pure (ADR-0182): its luck comes from its seed, which a
+//! Like every bot, a pilot is pure (ADR-0183): its luck comes from its seed, which a
 //! playtest draws with [`bot_seed`](super::playtest::bot_seed), so the same
 //! seed and the same states give the same inputs. A pilot gives what a
 //! player's driver gives: a press once, a held action until it is let go,
