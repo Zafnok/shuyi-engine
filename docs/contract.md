@@ -442,7 +442,9 @@ Flags:
 - `--scale N`: pixels per console pixel, 1 to 8; the game's by default.
 - `--max-frames N`: paints at most N frames, 1 to 600 (120 by default);
   the clip is cut there, and a limit names the first frame left out
-  (`cut_at`).
+  (`cut_at`). The cap is lowered so that the pictures held while it plays
+  stay under 512 MiB (`compare` holds four of each frame's size), and the
+  limit then says so.
 - `--max-bytes N`: refuses a GIF over N bytes, at most 64 MiB (8 MiB by
   default), and writes nothing.
 

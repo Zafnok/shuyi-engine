@@ -140,13 +140,14 @@ Deviations:
   comparison (none of the engine's do; it's in the rustdoc and
   `docs/contract.md`).
 
-- Size: 1,497 counted lines against the 900 estimated, the four new
-  schemas left out. It would have split cleanly at `compare`
-  (`GameTools::session_edited`, the side-by-side picture and the numbers'
-  table) after `clip`; it stayed one PR as both were done and tested
-  together, under the 1,500 line.
+- Review (CodeRabbit, #762): the start's frame could be picked twice
+  after a wait of 0 (`Pick` now never picks a frame not after the last
+  one asked about), and a clip's pictures weren't bounded in memory
+  before `max_bytes` (the frame cap is now lowered to hold at most
+  512 MiB of pictures, four of each frame's size for `compare`).
 
 Follow-ups: none
+Size: 1,560 counted lines, the last 63 the review's two fixes to this PR's own code, which can't land apart from it; before them it was 1,497. It would have split cleanly at `compare` (`GameTools::session_edited`, the side-by-side picture, the numbers' table) after `clip`.
 Book: the tools chapter (`tools-for-agents.md`) has a section, *A clip, and two values side by side*.
 Skills: `shuyi-test` 1.6 shows `clip` and `compare` in its step on pictures.
 Behaviour: none. The additions (`GameTools::session_edited`, `Session::play_painting`, `Script::play_each`, `Op::Clip`, `Op::Compare`) have defaults or are new; `gh search code` on the game for `impl Session for` and `fn play_each` found nothing.

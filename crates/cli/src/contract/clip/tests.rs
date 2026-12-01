@@ -137,6 +137,33 @@ fn the_span_and_stride_pick_frames_from_the_first_in_the_span() {
 }
 
 #[test]
+fn a_frame_asked_about_twice_is_picked_once() {
+    let mut pick = Pick::of(&ClipInput::default());
+    assert!(pick.wants(0));
+    assert!(!pick.wants(0), "a wait of 0 asks again");
+    assert!(pick.wants(1));
+    // Through a clip: the start's frame, then a wait of 0.
+    let root = scratch("twice");
+    let mut input = ClipInput {
+        max_frames: 4,
+        ..twenty()
+    };
+    input.script.steps.push(crate::frame_png::Step::Wait(0.0));
+    let answer = clip(&tools(), &root, &input);
+    assert_eq!(answer.result.unwrap().gif.frames, [0, 1, 2, 3]);
+    let _ = fs::remove_dir_all(root);
+}
+
+#[test]
+fn the_frames_held_in_memory_are_capped() {
+    let tenth = usize::try_from(MAX_HELD_BYTES / 10).unwrap();
+    assert_eq!(frames_held(tenth, 1), 10);
+    assert_eq!(frames_held(tenth, 4), 2);
+    assert_eq!(frames_held(usize::MAX, 4), 1, "at least one");
+    assert_eq!(frames_held(0, 1), u32::try_from(MAX_HELD_BYTES).unwrap());
+}
+
+#[test]
 fn the_frame_cap_cuts_the_clip_and_says_where() {
     let input = ClipInput {
         stride: 2,

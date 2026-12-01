@@ -52,6 +52,10 @@ pub const DEFAULT_MAX_BYTES: u64 = 8 << 20;
 /// The largest `max_bytes`: 64 MiB.
 pub const MAX_BYTES: u64 = 64 << 20;
 
+/// The most bytes of pictures a clip holds while it plays: its cap of
+/// frames is lowered to stay under it.
+pub const MAX_HELD_BYTES: u64 = 512 << 20;
+
 /// The pixels between the two halves of a comparison, black.
 pub const GAP: u32 = 4;
 
@@ -160,6 +164,8 @@ pub struct Pick {
     taken: u32,
     /// The first frame it wanted past `max`, if one came.
     cut: Option<u32>,
+    /// The last frame it was asked about.
+    last: Option<u32>,
 }
 
 impl Pick {
@@ -173,13 +179,19 @@ impl Pick {
             first: None,
             taken: 0,
             cut: None,
+            last: None,
         }
     }
 
     /// Whether frame `frame` is painted: in the span, `stride` frames after
-    /// the last picked (or the first in the span), and under the cap. Asked
-    /// of each frame once, in order.
+    /// the last picked (or the first in the span), and under the cap. A
+    /// frame not after the last one asked about is never picked, so a frame
+    /// asked about twice is painted once.
     pub fn wants(&mut self, frame: u32) -> bool {
+        if self.last.is_some_and(|last| frame <= last) {
+            return false;
+        }
+        self.last = Some(frame);
         if frame < self.from || self.to.is_some_and(|to| frame > to) {
             return false;
         }
@@ -301,20 +313,33 @@ struct Painted {
     cut: Option<u32>,
     run_frames: u32,
     top_screen: String,
+    /// Its cap of frames, lowered from `max_frames` by [`MAX_HELD_BYTES`].
+    max: u32,
 }
 
 /// An error of `op`: its problem code and its text.
 type Failed = (Code, String);
 
-/// Plays `input`'s replay in `session`, painting the frames it picks.
-fn paint(session: &mut dyn Session, input: &ClipInput) -> Result<Painted, Failed> {
+/// How many frames of `frame_bytes` each fit in [`MAX_HELD_BYTES`] when
+/// `copies` of each are held: at least 1.
+pub fn frames_held(frame_bytes: usize, copies: u64) -> u32 {
+    let held = u64::try_from(frame_bytes).unwrap_or(u64::MAX).max(1);
+    let fit = MAX_HELD_BYTES / held.saturating_mul(copies.max(1));
+    u32::try_from(fit).unwrap_or(u32::MAX).max(1)
+}
+
+/// Plays `input`'s replay in `session`, painting the frames it picks, as
+/// many as fit in memory with `copies` of each held.
+fn paint(session: &mut dyn Session, input: &ClipInput, copies: u64) -> Result<Painted, Failed> {
     check_actions(session, &input.script).map_err(|e| (codes::WRONG_ARGUMENTS, e))?;
     let game = |e: String| (code_of(&e), e);
-    let mut pick = Pick::of(input);
-    let mut frames = Vec::new();
     let start = session.frame_count();
+    let first = session.picture(input.scale).map_err(game)?;
+    let mut pick = Pick::of(input);
+    pick.max = pick.max.min(frames_held(first.rgba.len(), copies));
+    let mut frames = Vec::new();
     if pick.wants(start) {
-        frames.push((start, session.picture(input.scale).map_err(game)?));
+        frames.push((start, first));
     }
     let idle = then_frames(&Script::default(), input.frames);
     for script in [&input.script, &idle] {
@@ -325,6 +350,7 @@ fn paint(session: &mut dyn Session, input: &ClipInput) -> Result<Painted, Failed
     Ok(Painted {
         frames,
         cut: pick.cut(),
+        max: pick.max,
         run_frames: session.frame_count(),
         top_screen: session.screens().last().cloned().unwrap_or_default(),
     })
@@ -374,11 +400,18 @@ fn write_gif(
     })
 }
 
-/// The limit a clip cut at `max_frames` adds.
-fn cut_limit(cut: Option<u32>, max: u32) -> Option<String> {
-    cut.map(|frame| {
-        format!("the clip stops at max_frames ({max}): frame {frame} and later aren't in it")
-    })
+/// The limit a clip cut at its cap of `max` frames adds, `asked` the
+/// input's `max_frames`.
+fn cut_limit(cut: Option<u32>, max: u32, asked: u32) -> Option<String> {
+    let why = if max < asked {
+        format!(
+            "{max} frames, the most of this size it holds ({} MiB)",
+            MAX_HELD_BYTES >> 20
+        )
+    } else {
+        format!("max_frames ({max})")
+    };
+    cut.map(|frame| format!("the clip stops at {why}: frame {frame} and later aren't in it"))
 }
 
 /// `input` checked as the game takes it.
@@ -393,9 +426,9 @@ pub fn clip(game: &dyn GameTools, root: &Path, input: &ClipInput) -> Answer<Clip
     let made = || -> Result<(ClipOutput, Vec<String>), Failed> {
         checked(game, input)?;
         let mut session = game.session(&input.start).map_err(|e| (code_of(&e), e))?;
-        let painted = paint(&mut *session, input)?;
+        let painted = paint(&mut *session, input, 1)?;
         let gif = write_gif(root, input, "clip.gif", &painted.frames, painted.cut)?;
-        let limits = cut_limit(painted.cut, input.max_frames)
+        let limits = cut_limit(painted.cut, painted.max, input.max_frames)
             .into_iter()
             .collect();
         let output = ClipOutput {
@@ -526,7 +559,8 @@ fn compared(
         let mut session = game
             .session_edited(&clip.start, &input.file, &edit)
             .map_err(|e| (code_of(&e), e))?;
-        Ok((paint(&mut *session, clip)?, session.scene()))
+        // Each run's frames, and the two side by side.
+        Ok((paint(&mut *session, clip, 4)?, session.scene()))
     };
     let ((a, scene_a), (b, scene_b)) = (run(&input.a)?, run(&input.b)?);
     let mut limits = Vec::new();
@@ -545,7 +579,7 @@ fn compared(
         .map(|((frame, left), (_, right))| (*frame, side_by_side(left, right)))
         .collect();
     let cut = a.cut.or(b.cut);
-    limits.extend(cut_limit(cut, clip.max_frames));
+    limits.extend(cut_limit(cut, a.max.min(b.max), clip.max_frames));
     let gif = write_gif(root, clip, "compare.gif", &frames, cut)?;
     let (numbers, differing) = match (&scene_a, &scene_b) {
         (Ok(x), Ok(y)) => {
