@@ -144,7 +144,10 @@ the player's keymap.
 
 A game made with `shuyi new` plays with `UiAction`'s six moves: `Up`,
 `Down`, `Left`, `Right`, `Confirm` and `Cancel`, every one required and
-rebindable, the four moves repeating while held. The engine's own
+rebindable, the four moves repeating while held. Its `stages::Action`
+names them; a game made with several perspectives whose flow has a door
+plays with `stages/door.rs`' `Action` instead, the six moves and
+`Travel`, which `files/keymap.ron` binds like the others. The engine's own
 screens and widgets (menus, the options and key bindings screens) react
 to them too.
 
@@ -161,7 +164,8 @@ its own action enum and implements `ActionSet` for it:
 - `fixed_keys`: the keys every keymap has on top of the player's.
 
 Then the game's data is `BasicData<MyAction, stages::Own>`, its
-`BasicGame<MyAction, stages::Own>`, and `files/keymap.ron` names every
+`BasicGame<MyAction, stages::Own>` (with `stages::Action` naming
+`MyAction`, so the stages use it too), and `files/keymap.ron` names every
 action of `ALL`. An engine screen declares the game's actions for the
 `UiAction`s it reacts to with `ui_actions` (`shuyi::ui::input`).
 

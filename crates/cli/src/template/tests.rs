@@ -820,23 +820,32 @@ fn a_stage_joins_the_generated_list_of_stages() {
     let template = staged(false, &[module]);
     let plan = composed(&template, &Answers::default()).unwrap();
     assert_eq!(plan.stages, ["side-view"]);
+    assert!(plan.moves.is_empty(), "{:?}", plan.moves);
     let list = text_of(&plan, GENERATED_STAGES);
-    assert_eq!(list, stages_rs(&["side-view".to_owned()]));
+    assert_eq!(list, stages_rs(&["side-view".to_owned()], &[]));
     for line in [
         "pub mod side_view;\n",
         "&[\"side-view\"]",
-        "pub type Own = side_view::Own;",
-        "Some(side_view::first(ctx))",
+        "pub side_view: side_view::Own,",
+        "side_view: side_view::own(bundle)?,",
+        "    Some(side_view::first(ctx))
+",
         "Some(side_view::crash_record)",
+        "pub use shuyi::prelude::UiAction as Action;",
         "pub fn tools() -> side_view::Tools {",
     ] {
         assert!(list.contains(line), "{line}: {list}");
     }
+    // No flow: nothing to move between.
+    for absent in ["pub mod flow;", "fn first(", "fn door(", "fn leaves("] {
+        assert!(!list.contains(absent), "{absent}: {list}");
+    }
+    assert!(!plan.files.contains_key(Path::new(GENERATED_MOVES_TEST)));
     // With the stage's part left out, the list is empty and still written.
     let none = composed(&template, &answers(&[("look", &[])])).unwrap();
     assert!(none.stages.is_empty(), "{:?}", none.stages);
     let list = text_of(&none, GENERATED_STAGES);
-    assert_eq!(list, stages_rs(&[]));
+    assert_eq!(list, stages_rs(&[], &[]));
     for line in [
         "pub type Own = ();",
         "    None\n",
@@ -851,6 +860,153 @@ fn a_stage_joins_the_generated_list_of_stages() {
 }
 
 #[test]
+fn the_pair_walk_goes_from_each_stage_to_the_next_and_back_to_the_first() {
+    let walk = |stages: &[&str]| -> Vec<String> {
+        let stages: Vec<String> = stages.iter().map(|s| (*s).to_owned()).collect();
+        crossings(&stages)
+            .iter()
+            .map(|c| {
+                assert_eq!(c.by, None);
+                format!("{}>{}", c.from, c.to)
+            })
+            .collect()
+    };
+    assert_eq!(walk(&[]), Vec::<String>::new());
+    assert_eq!(walk(&["a"]), Vec::<String>::new());
+    assert_eq!(walk(&["a", "b"]), ["a>b", "b>a"]);
+    assert_eq!(walk(&["a", "b", "c"]), ["a>b", "b>c", "c>a"]);
+    assert_eq!(walk(&["c", "a"]), ["c>a", "a>c"]);
+}
+
+/// The files of two stages, a flow, a door and a move from `side-view` to
+/// `top-down`.
+const TWO_STAGES: [(&str, &str); 7] = [
+    (
+        "flow/crates/game/src/stages/flow.rs",
+        "//! The flow.
+",
+    ),
+    ("pa/crates/game/src/stages/side_view.rs", "//! A.\n"),
+    ("pb/crates/game/src/stages/top_down.rs", "//! B.\n"),
+    ("door/crates/game/src/stages/door.rs", "//! The door.\n"),
+    (
+        "door/crates/game/files/keymap.ron",
+        "(pad: { \"Travel\": [\"North\"] })\n",
+    ),
+    (
+        "mv/crates/game/src/stages/moves/side_view_to_top_down.rs",
+        "//! M.\n",
+    ),
+    (
+        "mv/crates/game/tests/moves/side-view-to-top-down.rs",
+        "//! M.\n",
+    ),
+];
+
+/// [`staged`] with both stages, `base`'s flow, its door if `door`, and the move
+/// from `side-view` to `top-down` declared by `pa` (and by `pb` too if
+/// `twice`).
+fn two_stages(door: bool, twice: bool) -> Template {
+    let mut manifest = MANIFEST_OK
+        .replace(
+            "files: \"pa\"",
+            "files: \"pa\", stage: Some(\"side-view\"), moves: [Move(from: \"side-view\", to: \
+             \"top-down\", files: \"mv\")]",
+        )
+        .replace(
+            "files: \"pb/\"",
+            "files: \"pb/\", stage: Some(\"top-down\")",
+        )
+        .replace("conflicts: [\"pa\"]", "conflicts: []");
+    let base = if door {
+        "files: \"base\", flow: Some(\"flow\"), door: Some(\"door\")"
+    } else {
+        "files: \"base\", flow: Some(\"flow\")"
+    };
+    manifest = manifest.replace("files: \"base\"", base);
+    if twice {
+        manifest = manifest.replace(
+            "stage: Some(\"top-down\")",
+            "stage: Some(\"top-down\"), moves: [Move(from: \"side-view\", to: \"top-down\", \
+             files: \"mv\")]",
+        );
+    }
+    let mut all = fixture_files(&manifest);
+    all.extend(files(&TWO_STAGES));
+    Template::read("fixtures/t", all, &engine()).unwrap()
+}
+
+#[test]
+fn two_stages_make_a_flow_with_the_declared_move_and_a_door_back() {
+    let both = answers(&[("look", &["b", "a"])]);
+    let plan = composed(&two_stages(true, false), &both).unwrap();
+    // In the order picked: `b`'s stage first.
+    assert_eq!(plan.stages, ["top-down", "side-view"]);
+    let walked: Vec<(&str, &str, Option<&str>)> = plan
+        .moves
+        .iter()
+        .map(|m| (m.from.as_str(), m.to.as_str(), m.by.as_deref()))
+        .collect();
+    assert_eq!(
+        walked,
+        [
+            ("top-down", "side-view", None),
+            ("side-view", "top-down", Some("pa")),
+        ]
+    );
+    let list = text_of(&plan, GENERATED_STAGES);
+    assert_eq!(list, stages_rs(&plan.stages, &plan.moves));
+    for line in [
+        "pub mod door;",
+        "pub mod flow;",
+        "let flow = flow::Flow::start(ctx)?;",
+        "0 => Some(top_down::first(ctx)),",
+        "    pub mod side_view_to_top_down;",
+        "pub use door::Action;",
+        "matches!(stage, 0).then_some(Action::Travel)",
+        "1 => moves::side_view_to_top_down::leaves(screen, ctx),",
+        "    if let Some(record) = top_down::crash_record(game) {",
+        "pub fn tools() -> top_down::Tools {",
+    ] {
+        assert!(list.contains(line), "{line}: {list}");
+    }
+    let test = text_of(&plan, GENERATED_MOVES_TEST);
+    assert_eq!(test, moves_rs(&plan.stages, &plan.moves));
+    assert!(
+        test.contains("#[path = \"moves/side-view-to-top-down.rs\"]"),
+        "{test}"
+    );
+    assert!(test.contains("h.act(Action::Travel);"), "{test}");
+    let readme = text_of(&plan, "README.md");
+    assert!(
+        readme.starts_with("# Moon Garden\n\n## Stages and moves"),
+        "{readme}"
+    );
+    assert!(readme.contains("`top-down`, `side-view`"), "{readme}");
+    assert!(readme.contains("This move has no guide yet"), "{readme}");
+    for path in [
+        "crates/game/src/stages/flow.rs",
+        "crates/game/src/stages/door.rs",
+        "crates/game/src/stages/moves/side_view_to_top_down.rs",
+        "crates/game/tests/moves/side-view-to-top-down.rs",
+        "crates/game/files/keymap.ron",
+    ] {
+        assert!(plan.files.contains_key(Path::new(path)), "{path}");
+    }
+    // Both moves declared: no door, though the base has one.
+    let mut template = two_stages(true, false);
+    template.parts[2]
+        .moves
+        .push(Move::new("top-down", "side-view", "mv"));
+    let error = composed(&template, &both).unwrap_err();
+    assert_eq!(
+        error.to_string(),
+        "the stages of `pb`: the part's move from `top-down` to `side-view` writes no \
+         crates/game/src/stages/moves/top_down_to_side_view.rs"
+    );
+}
+
+#[test]
 fn a_stage_the_flow_cant_take_fails() {
     let error = composed(&staged(false, &[]), &Answers::default()).unwrap_err();
     assert_eq!(
@@ -859,11 +1015,19 @@ fn a_stage_the_flow_cant_take_fails() {
          crates/game/src/stages/side_view.rs"
     );
     let both = answers(&[("look", &["a", "b"])]);
-    let error = composed(&staged(true, &[]), &both).unwrap_err();
+    let error = composed(&two_stages(false, false), &both).unwrap_err();
     assert_eq!(
         error.to_string(),
-        "the stages of `pa` and `pb`: each adds a stage, and a game has one stage for now: \
-         pick one"
+        "the stages of `pa` and `pb`: no part declares the move from `top-down` to \
+         `side-view`, and no part picked has a door for it"
+    );
+    let mut flowless = two_stages(true, false);
+    flowless.parts[0].flow = None;
+    let error = composed(&flowless, &both).unwrap_err();
+    assert_eq!(
+        error.to_string(),
+        "the stages of `pa` and `pb`: the game has more than one stage, and no part picked has \
+         a flow to move between them"
     );
     let writes_list = staged(false, &[("base/crates/game/src/stages.rs", "")]);
     let error = composed(&writes_list, &Answers::default()).unwrap_err();
@@ -872,6 +1036,71 @@ fn a_stage_the_flow_cant_take_fails() {
         "the stages of `base`: crates/game/src/stages.rs is written by shuyi new from the \
          parts' stages, not by a part"
     );
+    let mut same = two_stages(true, false);
+    same.parts[2].stage = Some("side-view".to_owned());
+    let error = composed(&same, &both).unwrap_err();
+    assert_eq!(
+        error.to_string(),
+        "the stages of `pa` and `pb`: both add the stage `side-view`: a game has each once"
+    );
+}
+
+#[test]
+fn two_parts_declaring_the_same_move_fail_naming_both() {
+    let both = answers(&[("look", &["a", "b"])]);
+    let error = composed(&two_stages(true, true), &both).unwrap_err();
+    assert_eq!(
+        error,
+        ComposeError::SameMove {
+            from: "side-view".to_owned(),
+            to: "top-down".to_owned(),
+            parts: ["pa".to_owned(), "pb".to_owned()],
+        }
+    );
+    assert_eq!(
+        error.to_string(),
+        "the parts `pa` and `pb` both declare the move from `side-view` to `top-down`: keep one"
+    );
+}
+
+#[test]
+fn a_move_or_a_door_the_loader_cant_take_names_its_field() {
+    let read = |from: &str, to: &str| {
+        let manifest = MANIFEST_OK.replacen(from, to, 1);
+        let mut all = fixture_files(&manifest);
+        all.extend(files(&TWO_STAGES));
+        Template::read("fixtures/t", all, &engine()).unwrap_err()
+    };
+    let error = read(
+        "files: \"pa\"",
+        "files: \"pa\", moves: [Move(from: \"a\", to: \"a\", files: \"mv\")]",
+    );
+    assert_eq!(error.field, "parts[pa].moves[0]");
+    assert!(error.message.contains("to itself"), "{error}");
+    let error = read(
+        "files: \"pa\"",
+        "files: \"pa\", moves: [Move(from: \"a\", to: \"B\", files: \"mv\")]",
+    );
+    assert_eq!(error.field, "parts[pa].moves[0]");
+    let error = read(
+        "files: \"pa\"",
+        "files: \"pa\", moves: [Move(from: \"a\", to: \"b\", files: \"nowhere\")]",
+    );
+    assert_eq!(error.field, "parts[pa].moves[0].files");
+    let error = read(
+        "files: \"base\"",
+        "files: \"base\", door: Some(\"nowhere\")",
+    );
+    assert_eq!(error.field, "parts[base].door");
+    assert_eq!(error.message, "the folder `nowhere/` holds no file");
+    let error = read(
+        "files: \"base\"",
+        "files: \"base\", flow: Some(\"nowhere\")",
+    );
+    assert_eq!(error.field, "parts[base].flow");
+    let error = read("files: \"pa\"", "files: \"pa\", stage: Some(\"door\")");
+    assert_eq!(error.field, "parts[pa].stage");
+    assert!(error.message.contains("stages/door.rs"), "{error}");
 }
 
 #[test]

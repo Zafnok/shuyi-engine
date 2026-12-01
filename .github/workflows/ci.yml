@@ -1005,6 +1005,52 @@ jobs:
             exit 1
           fi
 
+  # Several perspectives in one game (ticket 2503, ADR-0013 §4): the
+  # engine template's game for every pair of its ready perspectives, each a
+  # flow between two stages with a move each way, builds and passes its
+  # gates and its generated tests/moves.rs, which crosses every move. While
+  # the template has fewer than two ready perspectives, the fixture
+  # template's games stand in (crates/cli/tests/fixtures/templates/
+  # perspectives: `a,b`, `a,b,c` and `c,a`, with a declared move and doors).
+  # shuyi-cli's `perspectives` test makes them in target/tmp/perspectives/.
+  # It runs on every PR, whatever it changes.
+  perspectives:
+    name: perspectives
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup show
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - name: Set up Linux
+        run: bash scripts/setup-linux.sh
+      - name: Make the games
+        run: cargo test -p shuyi-cli --locked --test it perspectives::the_games_ci_builds_are_written_for_it
+      # The games build in this repository's target folder, which
+      # rust-cache keeps, so the engine compiles once for them all.
+      - name: Each game passes its gates and crosses every move
+        # `shell: bash` runs it with pipefail, so a failing test fails
+        # through `tee`.
+        shell: bash
+        run: |
+          export CARGO_TARGET_DIR="$GITHUB_WORKSPACE/target"
+          games="$GITHUB_WORKSPACE/target/tmp/perspectives"
+          for game in "$games"/*/; do
+            echo "::group::$(basename "$game")"
+            cd "$game"
+            cargo generate-lockfile
+            cargo fmt --all --check
+            cargo clippy --workspace --all-targets --locked -- -D warnings
+            cargo test --workspace --locked 2>&1 | tee test.txt
+            # Its generated test ran, and crossed every move.
+            grep -q 'every_move_is_crossed_in_order_and_back_to_the_first_stage ... ok' test.txt
+            cargo shuyi check
+            cargo shuyi check-keys
+            cargo shuyi lint
+            echo "::endgroup::"
+          done
+
   # Hello, Grid's bots through the reusable playtest workflow (ticket 2021):
   # the test of playtest.yml itself. It plays when the bots, the tools or
   # the example change; its report is in the job's summary.
@@ -1808,7 +1854,7 @@ jobs:
   ci-result:
     name: ci-result
     if: always()
-    needs: [changes, fmt, clippy, test, docs, docs-rs, wasm, export, render, web-render, sound-parity, sound-give-up, templates, tutorial, tutorial-tries, exercises, playtest, mcp-client, skills, eval, compile-times, compile-messages, no-std, determinism, bench, layers, modules, api, api-label, deny, zizmor, machete, coverage, tickets, site]
+    needs: [changes, fmt, clippy, test, docs, docs-rs, wasm, export, render, web-render, sound-parity, sound-give-up, templates, perspectives, tutorial, tutorial-tries, exercises, playtest, mcp-client, skills, eval, compile-times, compile-messages, no-std, determinism, bench, layers, modules, api, api-label, deny, zizmor, machete, coverage, tickets, site]
     runs-on: ubuntu-latest
     # `actions: read` reads the attempt before a re-run (ticket 2064).
     permissions:

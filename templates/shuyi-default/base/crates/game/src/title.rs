@@ -1,6 +1,6 @@
 //! The title, the game's first screen: the game's name in a box, a line
-//! under it, and the help. Confirm starts the first stage, if the game
-//! has one ([`crate::stages`]); Cancel leaves the game, where the game can
+//! under it, and the help. Confirm starts the first stage, if the game has
+//! one ([`stages::start`]); Cancel leaves the game, where the game can
 //! (`ctx.platform.can_quit()`: not on the web, where the player closes the
 //! tab, nor on a console, where the home button leaves).
 //!
@@ -12,7 +12,7 @@
 use shuyi::prelude::text::{StyledText, print_centered_styled};
 use shuyi::prelude::*;
 
-use crate::{Data, stages};
+use crate::{Data, stages, stages::Action};
 
 /// What the title shows.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -21,8 +21,8 @@ pub struct TitleView {
     pub title: String,
     /// The line under it.
     pub subtitle: String,
-    /// How to start the first stage, if the game has one; its key in a
-    /// key span.
+    /// How to start the first stage, if the game has one, and the stages
+    /// in order if it has more ([`stages::play`]); its key in a key span.
     pub play: Option<StyledText>,
     /// The help line: empty where the game can't quit, since Cancel is the
     /// only thing it would name. Its keys are key spans, which the
@@ -49,7 +49,7 @@ impl Title {
         TitleView {
             title: ctx.text("title.name").to_owned(),
             subtitle: ctx.text("title.subtitle").to_owned(),
-            play: (!stages::names().is_empty()).then(|| ctx.text_styled("title.play", &[])),
+            play: stages::play(ctx),
             help: if ctx.platform.can_quit() {
                 ctx.text_styled("title.help", &[])
             } else {
@@ -66,20 +66,17 @@ impl Screen<Data> for Title {
     }
 
     /// Confirm, if there is a stage to start, and Cancel to leave.
-    fn actions(&self) -> Option<Vec<UiAction>> {
-        let mut actions = vec![UiAction::Cancel];
-        if !stages::names().is_empty() {
-            actions.insert(0, UiAction::Confirm);
-        }
-        Some(actions)
+    fn actions(&self) -> Option<Vec<Action>> {
+        let play = (!stages::names().is_empty()).then_some(Action::Confirm);
+        Some(play.into_iter().chain([Action::Cancel]).collect())
     }
 
-    fn update(&mut self, ctx: &mut Ctx<Data>, input: &FrameInput<UiAction>) -> Transition<Data> {
-        if ctx.platform.can_quit() && input.actions.contains(&UiAction::Cancel) {
+    fn update(&mut self, ctx: &mut Ctx<Data>, input: &FrameInput<Action>) -> Transition<Data> {
+        if ctx.platform.can_quit() && input.actions.contains(&Action::Cancel) {
             return Transition::Quit;
         }
-        if input.actions.contains(&UiAction::Confirm)
-            && let Some(stage) = stages::first(ctx)
+        if input.actions.contains(&Action::Confirm)
+            && let Some(stage) = stages::start(ctx)
         {
             return Transition::Push(stage);
         }

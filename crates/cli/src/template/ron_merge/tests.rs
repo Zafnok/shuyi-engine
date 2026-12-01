@@ -34,6 +34,73 @@ fn a_map_gains_its_entries_and_a_list_only_the_items_it_lacks() {
 }
 
 #[test]
+fn a_lists_struct_with_an_id_merges_into_the_one_of_that_id() {
+    let base = "(
+    layouts: [
+        (
+            id: \"Arrows\",
+            keys: {
+                \"Up\": [\"Up\"],
+            },
+        ),
+        (id: \"Pad\", keys: {}),
+    ],
+)
+";
+    let other = "(
+    layouts: [
+        (
+            id: \"Arrows\",
+            keys: {
+                // Travel.
+                \"Travel\": [\"t\"],
+            },
+        ),
+        (id: \"Wasd\", keys: {}),
+    ],
+)
+";
+    let merged = merge(base, other).unwrap();
+    assert_eq!(
+        merged,
+        concat!(
+            "(
+",
+            "    layouts: [
+",
+            "        (
+",
+            "            id: \"Arrows\",
+",
+            "            keys: {
+",
+            "                \"Up\": [\"Up\"],
+",
+            "                // Travel.
+",
+            "                \"Travel\": [\"t\"],
+",
+            "            },
+",
+            "        ),
+",
+            "        (id: \"Pad\", keys: {}),
+",
+            "        (id: \"Wasd\", keys: {}),
+",
+            "    ],
+",
+            ")
+",
+        )
+    );
+    let _: ron::Value = ron::from_str(&merged).unwrap();
+    // A value of the same id that differs names the id.
+    let (at, _) = merge("[(id: 1, a: 1)]", "[(id: 1, a: 2)]").unwrap_err();
+    assert_eq!(at, "[id: 1].a");
+}
+
+#[test]
 fn deep_structs_merge_and_the_same_value_twice_is_fine() {
     let base = "Config(\n    keys: (\n        rust: [\"crates/game/src\"],\n        hint: \"h\",\n    ),\n)\n";
     let other =

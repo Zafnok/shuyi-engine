@@ -1,7 +1,9 @@
 //! Two RON files merged into one, keeping the first's text: its layout
 //! and its comments. The second's struct fields and map entries that the
 //! first lacks are added to it, with their own comments; a struct or a map
-//! both have is merged the same way; a list gains the items it lacks.
+//! both have is merged the same way; a list gains the items it lacks, and a
+//! struct of it with an `id` is merged into the first's struct of the same
+//! `id` (a keymap's layout).
 //! Anything else both have must be the same, or the merge fails with its
 //! path and both values.
 //!
@@ -151,6 +153,18 @@ impl Merge<'_> {
         for item in other.items() {
             match item.key() {
                 None => {
+                    // A struct with an `id` merges into the base's struct
+                    // of the same `id` (a keymap's layout), as a field does.
+                    let id = id_of(self.other, item.value());
+                    let same = id.as_ref().and_then(|id| {
+                        base.items()
+                            .iter()
+                            .find(|b| id_of(self.base, b.value()).as_ref() == Some(id))
+                    });
+                    if let (Some(b), Some(id)) = (same, &id) {
+                        self.nodes(b.value(), item.value(), &format!("{at}[id: {id}]"))?;
+                        continue;
+                    }
                     let text = normalized(&self.other[item.span()]);
                     let there = base
                         .items()
@@ -255,6 +269,20 @@ impl Merge<'_> {
         };
         self.edits.push((at, text));
     }
+}
+
+/// The `id` of `node`, a struct of `text` with that field: its value with
+/// no spaces or comments; `None` for any other value.
+fn id_of(text: &str, node: &Node) -> Option<String> {
+    let container = node.container()?;
+    if container.delim() != Delim::Paren {
+        return None;
+    }
+    container
+        .items()
+        .iter()
+        .find(|item| item.key().is_some_and(|k| normalized(&text[k]) == "id"))
+        .map(|item| normalized(&text[item.value().span()]))
 }
 
 /// `other` merged into `base` (see the module's doc); or where they differ

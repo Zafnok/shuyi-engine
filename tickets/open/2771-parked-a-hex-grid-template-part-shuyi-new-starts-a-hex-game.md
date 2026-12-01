@@ -78,8 +78,8 @@ None.
   adds to files the `base` part writes (ADR-0042): the game crate's
   `Cargo.toml`, its `lib.rs` through the generated `src/stages.rs`, the
   language file and `shuyi.ron`, each a piece the composer merges.
-  Until 2503, the composer refuses two stages in one game, so the hex
-  part composes beside `stage-top-down-grid` only once 2503 is done. The hex part does each the way the grid part does,
+  **From 2503 (done):** the composer takes several stages, each its own
+  part of the game's data as its field of `stages::Own`. The hex part does each the way the grid part does,
   under names of its own, and writes only paths no other part writes.
   So it composes alone, and beside `stage-top-down-grid` with no
   `ComposeError::SameFile` (2501's `--set` takes several answers, and
@@ -180,13 +180,10 @@ None.
   that it makes the same plan as `--template hex`, and
   `docs/guides/hex-grid.md`'s *what starts it* names that command
   beside `--template hex`.
-- **Either order with 2503** (several perspectives in one game): if
-  2503 is done, its CI job makes and builds a game for every pair of
-  ready perspectives, so the pairs with `hex-grid` must build and pass
-  their generated `tests/moves.rs` through the base part's door: check
-  that they do. If not, nothing more to do: the compose test below is
-  the check here, and 2503's job builds the hex pairs when it lands
-  (its clause with 2771 says so).
+- **From 2503 (done):** CI's `perspectives` job makes and builds a
+  game for every pair of ready perspectives, so the pairs with
+  `hex-grid` must build and pass their generated `tests/moves.rs`
+  through the base part's door: check that they do.
 - **What changes for the game:** nothing, unless `Project::rules`
   changes type (above). The PR says which.
 
@@ -238,8 +235,8 @@ None.
       has no part.
 - [ ] `--set perspective=top-down-grid,hex-grid` composes with no
       `ComposeError`, its plan has both stages, and the game it makes
-      builds and passes `cargo test` (said in the PR; 2503's job runs
-      it if 2503 is done).
+      builds and passes `cargo test` (said in the PR; 2503's
+      `perspectives` job runs it).
 - [ ] The hex rules crate's `clippy.toml` and `tests/layers.rs` equal
       the grid part's (a test), and `cargo shuyi lint` on a hex game
       fences the hex rules crate (no limit saying it names no rules
