@@ -11,7 +11,8 @@
 //! scene [`Screen::draw`] shows). The stage has no cursor, so hover does
 //! nothing.
 //!
-//! Its part of the game's data is [`Own`]: the map, the lights and the
+//! Its part of the game's data is [`Own`], its field of the stages' own
+//! part (`crate::stages::Own`): the map, the lights and the
 //! next stage's seed, read with the rest of the files ([`own`]). What it
 //! shows is a [`MapScene`] that the engine's glyph skin paints
 //! ([`GLYPHS`]), and a [`StageView`] of the lines round it. Its look is
@@ -42,6 +43,7 @@ use shuyi::ui::debug::gizmo::Gizmos;
 use shuyi::ui::frame::Palette;
 
 use crate::Data;
+use crate::stages::Action;
 
 #[cfg(feature = "tools")]
 pub use tools::{OPTIONS, Tools, playtest_plan, prove_stage, seed_of};
@@ -253,8 +255,9 @@ impl StageScreen {
     ///
     /// If the game's map makes no stage, which loading it rules out.
     pub fn new(ctx: &mut Ctx<Data>) -> Self {
-        let seed = ctx.game.own.next_seed();
-        let stage = Stage::new(&ctx.game.own.map, seed).unwrap_or_else(|e| panic!("{e}"));
+        let seed = ctx.game.own.top_down_grid.next_seed();
+        let stage =
+            Stage::new(&ctx.game.own.top_down_grid.map, seed).unwrap_or_else(|e| panic!("{e}"));
         Self {
             stage,
             seed,
@@ -329,7 +332,7 @@ impl StageScreen {
 
     /// The tile this frame's pointer clicked: a release whose press began
     /// on the same tile.
-    fn clicked(&self, input: &FrameInput<UiAction>) -> Option<Pos> {
+    fn clicked(&self, input: &FrameInput<Action>) -> Option<Pos> {
         let pointer = input.pointer().filter(|p| p.released)?;
         let at = self.tile_at(pointer.at)?;
         (self.tile_at(pointer.down_at?)? == at).then_some(at)
@@ -343,11 +346,16 @@ impl Screen<Data> for StageScreen {
     }
 
     /// The four steps, Confirm to start again and Cancel to go back.
-    fn actions(&self) -> Option<Vec<UiAction>> {
-        Some(UiAction::ALL.to_vec())
+    fn actions(&self) -> Option<Vec<Action>> {
+        Some(
+            UiAction::ALL
+                .iter()
+                .filter_map(|&ui| Action::for_ui(ui))
+                .collect(),
+        )
     }
 
-    fn update(&mut self, ctx: &mut Ctx<Data>, input: &FrameInput<UiAction>) -> Transition<Data> {
+    fn update(&mut self, ctx: &mut Ctx<Data>, input: &FrameInput<Action>) -> Transition<Data> {
         if let Some(tile) = self.clicked(input) {
             if self.stage.outcome().is_some() {
                 return Transition::Replace(Box::new(StageScreen::new(ctx)));
@@ -360,14 +368,14 @@ impl Screen<Data> for StageScreen {
         for &action in &input.actions {
             let over = self.stage.outcome().is_some();
             match action {
-                UiAction::Up => self.send(Command::Step(Dir::Up)),
-                UiAction::Down => self.send(Command::Step(Dir::Down)),
-                UiAction::Left => self.send(Command::Step(Dir::Left)),
-                UiAction::Right => self.send(Command::Step(Dir::Right)),
-                UiAction::Confirm if over => {
+                Action::Up => self.send(Command::Step(Dir::Up)),
+                Action::Down => self.send(Command::Step(Dir::Down)),
+                Action::Left => self.send(Command::Step(Dir::Left)),
+                Action::Right => self.send(Command::Step(Dir::Right)),
+                Action::Confirm if over => {
                     return Transition::Replace(Box::new(StageScreen::new(ctx)));
                 }
-                UiAction::Cancel => return Transition::Pop,
+                Action::Cancel => return Transition::Pop,
                 _ => {}
             }
         }
@@ -390,7 +398,7 @@ impl Screen<Data> for StageScreen {
         let last = i32::from(buf.height()) - 1;
         let colors = palette.text_colors_on(c(EngineColor::TextDim), bg);
         buf.print_styled(1, last, &view.help, colors);
-        let looks = Looks::new(palette, &TERRAINS, &ctx.game.own.lights);
+        let looks = Looks::new(palette, &TERRAINS, &ctx.game.own.top_down_grid.lights);
         let scene = self.scene(Self::view_tiles());
         GLYPHS.paint(&looks, &scene, AREA, &Letters { palette }, buf);
     }

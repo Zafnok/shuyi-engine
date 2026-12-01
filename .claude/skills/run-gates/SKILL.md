@@ -209,7 +209,7 @@ cargo clippy --workspace --all-targets --features shuyi-app/capture,hello-grid/c
 cargo test --workspace --locked --no-fail-fast   # without --no-fail-fast cargo stops at the first failing test binary
 RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --locked
 cargo xtask check-doc-examples   # each entry point of tools/doc-entry-points.ron has a Rust code fence in its own doc comment (ticket 2842)
-cargo deny check
+cargo deny --all-features check   # as CI's action: the features off by default too
 cargo machete
 ```
 
@@ -644,7 +644,7 @@ They run on every PR, docs-only ones too:
 ```bash
 cargo xtask ticket-lint --pr-branch "$(git branch --show-current)" --pr-title "[NNNN] <title>"   # the title the PR will have, as CI does; without them on main
 cargo xtask changelog > /dev/null   # every done ticket's Breaking: block parses (ticket 2804)
-cargo xtask check-links   # relative links in every *.md, and the docs/ paths Rust comments name under crates/ and examples/, resolve (no network); no crate's rustdoc but xtask's names a ticket, a game ADR or Nick (docs/README.md rule 4)
+cargo xtask check-links   # relative links in every *.md (but the ADR index's table, the bot's), and the docs/ paths Rust comments name under crates/ and examples/, resolve (no network); no crate's rustdoc but xtask's names a ticket, a game ADR or Nick (docs/README.md rule 4)
 cargo xtask template-lines --check   # a new `blank` game's code within tools/line-budget.ron's cap, and less than 10 under it (ticket 2512); prints each template's and example's code, tests, data and setup
 cargo xtask check-pins    # actions pinned by SHA, one SHA each, templates' workflows in dependabot.yml, templates' requirements = the root's
 cargo xtask check-toolchain   # one pinned Rust: the templates' channels, rust-version, Dependabot (the bump-rust skill)

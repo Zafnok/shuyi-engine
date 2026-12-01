@@ -69,10 +69,13 @@ None.
     and a trigger never reports one.
 - The new-game wizard (ADR-0013 §3–§4). Set the `top-down` answer of
   the perspective concern in `docs/modules.ron` (2003 wrote it parked,
-  with 1120 and 1122) to ready, with no tickets. If 2503 is done, add
-  the part `stage-top-down` to the built-in template: a stage with the
-  top-down controller, generic over `TopDown`, and its test. If 2503
-  isn't done, 2503 adds it.
+  with 1120 and 1122) to ready, with no tickets. **From 2503 (done):**
+  add the part `stage-top-down` to the built-in template: a stage with
+  the top-down controller, generic over `TopDown`, and its test. It
+  writes `crates/game/src/stages/top_down.rs` as `docs/templates.md`'s
+  *Stages* says (its own part is `own.top_down`, its actions
+  `crate::stages::Action`), and CI's `perspectives` job then builds its
+  pair with `top-down-grid` through the flow's door.
 - **Either order with 1124:** if 1124 is done, add a function beside
   its `TileMap` (in `shuyi-assets`, which reaches `shuyi_core`; the core
   can't reach it) that builds a `TileCollision` from a named tile layer

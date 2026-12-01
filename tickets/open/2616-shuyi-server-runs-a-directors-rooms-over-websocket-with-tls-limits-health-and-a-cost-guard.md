@@ -112,8 +112,9 @@ binary (2789's `trails-server`); the library parses no command line.
     the allow list). `deny.toml`'s `[bans] deny` lists `aws-lc-rs`,
     `aws-lc-sys`, `webpki-roots` and `webpki-root-certs`, so a later
     dependency can't bring them back.
-    **Either order with 2617:** if 2617 is done, the four entries are
-    there already: keep them. If not, add them here.
+    **From 2617 (done):** the four entries are there already, and
+    `[graph]` turns on the `net` features of `shuyi-app` and `shuyi`:
+    keep them, and add `shuyi-server`'s TLS feature there if it has one.
   - Plain without it: for local development, the tests, and running
     behind a Cloudflare Tunnel (2618's fallback).
   - The certificate and key are read with `rustls-pki-types`' PEM

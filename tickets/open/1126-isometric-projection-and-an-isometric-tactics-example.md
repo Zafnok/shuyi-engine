@@ -66,9 +66,10 @@ None.
   `cargo xtask check-modules` checks it.
 - The new-game wizard (ADR-0013 §3–§4): set the `isometric` answer in
   `docs/modules.ron` (2003 put it there, parked) to ready, as
-  `top-down-grid` is: `status: ready`, `tickets: []`. If 2503 is done,
-  add the part `stage-isometric` to the built-in template: a small
-  isometric grid stage and its test. If 2503 isn't done, 2503 adds it.
+  `top-down-grid` is: `status: ready`, `tickets: []`. **From 2503
+  (done):** add the part `stage-isometric` to the built-in template: a
+  small isometric grid stage and its test, written as `docs/templates.md`'s
+  *Stages* says; CI's `perspectives` job then builds its pairs.
 - **The debug view (2318).** If 2318 is done, add the isometric
   projection to its `Gizmos::push_world`, with its test. If it isn't,
   2318 supports isometric layers itself.
