@@ -55,7 +55,7 @@ use shuyi_assets::font::{
     AtlasRect, CellWidths, FontAtlasDef, FontInk, InkBox, WideSet, describe, is_combining_mark,
     is_wide_punctuation,
 };
-use shuyi_assets::image::Image;
+use shuyi_assets::image::{Image, MAX_SIDE};
 use shuyi_assets::lang::Lang;
 
 use crate::codec::encode_png;
@@ -827,6 +827,15 @@ fn in_cells(
         return Err(format!(
             "cells of {cell_w}×{cell_h} pixels: the font has no glyph of the characters the \
              atlas keeps with an advance, or no line height"
+        ));
+    }
+    // The atlas's picture is `COLUMNS` cells wide, and no picture's side is
+    // over `MAX_SIDE`: a larger cell is refused before any is made.
+    let widest = MAX_SIDE / COLUMNS;
+    if cell_w > widest || cell_h > MAX_SIDE {
+        return Err(format!(
+            "cells of {cell_w}×{cell_h} pixels: a cell is at most {widest} pixels wide, so the \
+             atlas's {COLUMNS} columns fit a picture's {MAX_SIDE}, and at most {MAX_SIDE} high"
         ));
     }
     let to_index = |v: u32| to_usize(i64::from(v));

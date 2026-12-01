@@ -84,6 +84,22 @@ fn a_pinned_cell_cuts_a_glyph_past_it_and_names_it() {
     let short = OutlineSize::new(8).with_cell((11, 7));
     let (_, cut) = read_any(&dir.join("fixture.ttf"), Some(short), &|_| true).unwrap();
     assert_eq!(cut, vec![',']);
+    // A cell past the atlas's picture is refused before any is made.
+    for (cell, said) in [
+        (
+            (u32::MAX, u32::MAX),
+            "cells of 4294967295×4294967295 pixels",
+        ),
+        ((129, 8), "cells of 129×8 pixels"),
+        ((8, 4097), "cells of 8×4097 pixels"),
+    ] {
+        let size = OutlineSize::new(8).with_cell(cell);
+        let error = read_any(&dir.join("fixture.ttf"), Some(size), &|_| true).unwrap_err();
+        assert!(error.contains(said), "{error}");
+        assert!(error.contains("at most 128 pixels wide"), "{error}");
+    }
+    let largest = OutlineSize::new(8).with_cell((128, 4096));
+    assert!(read_any(&dir.join("fixture.ttf"), Some(largest), &|c| c == 'A').is_ok());
     fs::remove_dir_all(&dir).unwrap();
 }
 

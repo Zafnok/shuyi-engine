@@ -223,7 +223,14 @@ impl Path {
     fn raster(mut self, smooth: bool) -> Result<Raster, String> {
         self.end_contour();
         let points: Vec<Point> = self.segments.iter().flat_map(Segment::points).collect();
-        let Some((left, top, right, bottom)) = bounds(&points) else {
+        let Some(Bounds {
+            left,
+            top,
+            right,
+            bottom,
+            origin,
+        }) = bounds(&points)?
+        else {
             return Ok(Raster::default());
         };
         let (w, h) = (right - left, bottom - top);
@@ -235,9 +242,8 @@ impl Path {
         };
         let len = |v: u32| usize::try_from(v).unwrap_or(0);
         let mut raster = Rasterizer::new(len(w), len(h));
-        let by = point(pixel(left), pixel(top));
         for segment in &self.segments {
-            segment.draw(&mut raster, by);
+            segment.draw(&mut raster, origin);
         }
         let mut alpha = vec![0u8; len(w) * len(h)];
         raster.for_each_pixel(|i, coverage| {
@@ -288,34 +294,60 @@ impl PathSink for Path {
     }
 }
 
-/// A whole pixel's edge as a float: the edges [`bounds`] gives are a few
-/// thousand pixels at most ([`MAX_SIDE`]).
-fn pixel(v: i32) -> f32 {
-    f32::from(i16::try_from(v).unwrap_or(if v < 0 { i16::MIN } else { i16::MAX }))
+/// The farthest a glyph's edge may be from the pen or the line's top, in
+/// pixels: 2^24, past which an `f32` no longer holds every whole number.
+const FARTHEST: f32 = 16_777_216.0;
+
+/// The whole pixels around an outline.
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct Bounds {
+    /// The left edge, from the pen.
+    left: i32,
+    /// The top edge, from the line's top.
+    top: i32,
+    /// The right edge, from the pen.
+    right: i32,
+    /// The bottom edge, from the line's top.
+    bottom: i32,
+    /// The top-left corner as a point, which the outline is drawn from.
+    origin: Point,
 }
 
-/// The whole pixels around `points`: left, top, right and bottom edges,
-/// each moved in by [`SNAP`] first; `None` for no points, or none with any
-/// area between them.
-fn bounds(points: &[Point]) -> Option<(i32, i32, i32, i32)> {
-    let (first, rest) = points.split_first()?;
+/// The whole pixels around `points`, each edge moved in by [`SNAP`]
+/// first; `None` for no points, or none with any area between them.
+/// Fails on an edge past [`FARTHEST`].
+fn bounds(points: &[Point]) -> Result<Option<Bounds>, String> {
+    let Some((first, rest)) = points.split_first() else {
+        return Ok(None);
+    };
     let (mut lo, mut hi) = (*first, *first);
     for p in rest {
         lo = point(lo.x.min(p.x), lo.y.min(p.y));
         hi = point(hi.x.max(p.x), hi.y.max(p.y));
     }
     let edge = |v: f32| {
-        let v = v.clamp(-f32::from(i16::MAX), f32::from(i16::MAX));
+        if !(v.is_finite() && v.abs() <= FARTHEST) {
+            return Err(format!(
+                "drawn {v} pixels from the pen or the line's top, past {FARTHEST}"
+            ));
+        }
         #[expect(
             clippy::cast_possible_truncation,
-            reason = "clamped to the range of i16 first"
+            reason = "a whole number within 2^24, which i32 holds"
         )]
         let v = v as i32;
-        v
+        Ok(v)
     };
-    let (left, top) = (edge((lo.x + SNAP).floor()), edge((lo.y + SNAP).floor()));
-    let (right, bottom) = (edge((hi.x - SNAP).ceil()), edge((hi.y - SNAP).ceil()));
-    (right > left && bottom > top).then_some((left, top, right, bottom))
+    let (x0, y0) = ((lo.x + SNAP).floor(), (lo.y + SNAP).floor());
+    let (x1, y1) = ((hi.x - SNAP).ceil(), (hi.y - SNAP).ceil());
+    let (left, top, right, bottom) = (edge(x0)?, edge(y0)?, edge(x1)?, edge(y1)?);
+    Ok((right > left && bottom > top).then_some(Bounds {
+        left,
+        top,
+        right,
+        bottom,
+        origin: point(x0, y0),
+    }))
 }
 
 /// `raster` without its clear rows and columns at each edge; a raster

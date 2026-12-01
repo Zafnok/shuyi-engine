@@ -11,7 +11,10 @@ use write_fonts::tables::hmtx::{Hmtx, LongMetric};
 use write_fonts::tables::maxp::Maxp;
 use write_fonts::types::{FWord, Fixed, GlyphId, LongDateTime, UfWord};
 
-use super::{Raster, level, rasterize};
+use ab_glyph_rasterizer::point;
+use skrifa::PathSink;
+
+use super::{FARTHEST, Path, Raster, bounds, level, rasterize};
 use crate::font_atlas::AtlasChars;
 
 /// The fixture's units per em.
@@ -326,4 +329,29 @@ fn a_raster_reads_clear_outside_itself() {
         ],
         [10, 20, 0, 0]
     );
+}
+
+#[test]
+fn a_glyph_far_from_the_pen_keeps_its_place() {
+    // A 2 × 40 square 34,960 pixels above the baseline: beyond i16, well
+    // inside f32's whole numbers.
+    let mut path = Path::new(0);
+    path.move_to(0.0, 35_000.0);
+    path.line_to(2.0, 35_000.0);
+    path.line_to(2.0, 34_960.0);
+    path.line_to(0.0, 34_960.0);
+    path.close();
+    let raster = path.raster(false).unwrap();
+    assert_eq!(
+        (raster.left, raster.top, raster.w, raster.h),
+        (0, -35_000, 2, 40)
+    );
+    assert!(raster.alpha.iter().all(|&a| a == 255));
+    // Past 2^24, an edge is refused rather than moved.
+    let far = [point(0.0, 0.0), point(FARTHEST * 2.0, 1.0)];
+    let error = bounds(&far).unwrap_err();
+    assert!(error.contains("past 16777216"), "{error}");
+    assert!(bounds(&[point(0.0, f32::NAN)]).is_err());
+    assert_eq!(bounds(&[]), Ok(None));
+    assert_eq!(bounds(&[point(1.0, 1.0), point(1.0, 5.0)]), Ok(None));
 }
