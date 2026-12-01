@@ -167,7 +167,11 @@ ADR weighs it (more setup: an app, its private key, a token step).
       the bot.
 - [x] Two ADRs with one number still fail `check_adr_numbers`.
 - [x] zizmor passes on the new workflow.
-- [ ] Nick's setup was done before the merge. (not done: Nick's setup, which comes before 3565 merges; this box is ticked when it is checked)
+- [x] Nick's setup was done before the merge (checked with `gh api`
+      on 2026-12-01: the one deploy key, `adr-index bot`, with write
+      access; the `adr-index` environment, `main` only, holding
+      `ADR_INDEX_DEPLOY_KEY`; Deploy keys on `protect main`'s bypass
+      list, Always, beside the Admin role).
 - [ ] ~~The first bot run after the merge pushed (or found nothing to
       change) and ended green.~~ (not done: dropped, it runs only once
       this PR is on `main`, after the ticket is archived; that run is
