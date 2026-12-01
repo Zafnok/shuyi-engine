@@ -48,7 +48,8 @@ build tool's license too: that is why mdBook (MPL-2.0) was rejected.
 4. **The URL rule.** `config.toml`'s `base_url` is a placeholder for
    `zola serve`. The build passes `--base-url`: `pages.yml` reads the
    Pages site's `html_url` from the API, so a custom domain (2807)
-   changes only what GitHub answers. Every link is made from the base
+   changes only what GitHub answers, and links it over HTTPS whatever
+   scheme the API names (3589). Every link is made from the base
    URL (`get_url`, `@/` links, `page.permalink`); no file in `site/`
    names the site's host (`shuyi.dev` since 2807, or a Pages address).
    `site/check-build.sh` builds twice with two
