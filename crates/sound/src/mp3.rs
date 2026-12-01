@@ -44,11 +44,21 @@ impl<B: AsRef<[u8]>> Mp3Source<B> {
     /// must be within `limits`. It walks the frames' headers now for the length,
     /// unless a LAME tag says it, and decodes no audio yet.
     pub fn new(bytes: B, limits: &Limits) -> Result<Self, Error> {
-        guarded(FORMAT, || Self::open(bytes, limits))
+        guarded(FORMAT, || Self::open(bytes, limits, false))
     }
 
-    fn open(bytes: B, limits: &Limits) -> Result<Self, Error> {
-        let reader = Reader::<_, i16>::with_options(Cursor::new(bytes), Options::default())
+    /// A source of `bytes` as [`new`](Self::new) makes one, without the walk over
+    /// the frames' headers: its [`total_frames`](Source::total_frames) is what a
+    /// LAME tag says, if it has one, and its samples are the same. What a loop
+    /// starts again from, when the length is known already: the walk takes about
+    /// as long as decoding 9 seconds of the file.
+    pub fn unscanned(bytes: B, limits: &Limits) -> Result<Self, Error> {
+        guarded(FORMAT, || Self::open(bytes, limits, true))
+    }
+
+    fn open(bytes: B, limits: &Limits, skip_scan: bool) -> Result<Self, Error> {
+        let options = Options::default().skip_scan(skip_scan);
+        let reader = Reader::<_, i16>::with_options(Cursor::new(bytes), options)
             .map_err(|e| malformed(&e))?;
         let channels = match reader.channels() {
             Some(Channels::Mono) => 1,

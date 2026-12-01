@@ -214,6 +214,26 @@ fn an_mp3_files_samples_are_its_library_ones_gapless_in_any_chunks() {
     assert_eq!(mp3_whole(MP3).len(), 2205);
 }
 
+/// Without the walk over the headers, the samples are the same, and the length is
+/// only what a LAME tag says.
+#[test]
+fn an_unscanned_mp3_source_reads_the_same_and_knows_only_a_tags_length() {
+    for (fixture, total) in [(MP3, Some(2205)), (MP3_UNTAGGED, None)] {
+        let mut source =
+            Mp3Source::unscanned(fixture, &Limits::default()).unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(source.total_frames(), total);
+        assert_eq!(in_chunks(&mut source, 777), mp3_whole(fixture));
+    }
+    // Its length unsaid, the frames decoded count.
+    let limits = Limits::DEFAULT.with_max_frames(100);
+    let mut source = Mp3Source::unscanned(MP3_UNTAGGED, &limits).unwrap_or_else(|e| panic!("{e}"));
+    let refused = read_all(&mut source, &limits);
+    assert!(
+        matches!(refused, Err(Error::TooLong { limit: 100, .. })),
+        "{refused:?}"
+    );
+}
+
 #[test]
 fn an_mp3_file_is_held_to_the_limits() {
     assert_eq!(

@@ -124,6 +124,11 @@ Done on 2026-11-30.
   them, and a looped track goes round by decoding from its start. The app's
   `shuyi-sound` dependency, which only `in-house-sound` turns on, now has
   `flac` and `mp3`.
+- A track's MP3 source opens with `Mp3Source::unscanned`, for the play and for
+  each loop's restart: the walk over the frames' headers that finds an untagged
+  file's length is done once, by `Track::new`. Measured in a release build on
+  a 10-minute untagged file (4.8 MB): the walk took 3.2 ms an open, about as
+  long as decoding 9 seconds of it (3.0 ms). The ring holds about 85 ms.
 - Tests:
   - `crates/sound/tests/coded.rs`: each adapter against its library, read
     whole as `decode_to_wav` reads it, in chunks of many sizes; broken bytes;

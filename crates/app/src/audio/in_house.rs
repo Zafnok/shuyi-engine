@@ -158,11 +158,14 @@ fn track_source(track: &Track, region: Option<Region>) -> Result<Box<dyn Source 
                 region,
             )
         }
+        // `Track::new` read the length: a play and each time round skip the walk over
+        // the frames that finds it, which on a long file without a LAME tag would hold
+        // the worker up.
         Kind::Mp3 => {
-            let first = Mp3Source::new(Arc::clone(&bytes), &limits).map_err(failed)?;
+            let first = Mp3Source::unscanned(Arc::clone(&bytes), &limits).map_err(failed)?;
             looping(
                 first,
-                move || Mp3Source::new(Arc::clone(&bytes), &limits),
+                move || Mp3Source::unscanned(Arc::clone(&bytes), &limits),
                 region,
             )
         }
