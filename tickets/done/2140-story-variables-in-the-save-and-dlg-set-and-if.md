@@ -237,8 +237,9 @@ story and the preview's switches) into a new ticket.
       the scene started from gives `story()`.
 - [x] `from_text_box` past a `@set` gives the same `story()` as reading
       up to that box.
-- [x] Evaluating a test over a state that lacks its variable returns
-      false and doesn't panic.
+- [x] Evaluating a test over a state that lacks its variable doesn't
+      panic: a comparison with it or a bare read of it is false (so `not
+      $paid` holds), and in arithmetic it counts as 0.
 - [x] Each break has a `Breaking:` line and a `migration` block.
 - [x] The book's chapter is updated (2802), or the completion notes have
       a `Book:` line saying why not.
@@ -267,7 +268,7 @@ story and the preview's switches) into a new ticket.
   `Test::check`) and the evaluation (`Expr::eval`, `Test::holds`).
   `StoryDecls` and `StoryState` are at the crate's root and in its
   prelude.
-- `.dlg`: `@var` (outside any scene), `@set` (`Step::Set`) and `@if
+- `.dlg`: `@var` (at a file's top, before its first scene), `@set` (`Step::Set`) and `@if
   <test>` (`Step::IfTest`); `Step` is `#[non_exhaustive]`. `print_scene`
   writes `@set` and `@if <test>` back; `DialogueFile` and `Scripts` gain
   `story`; `ScriptsCheck` merges the files' declarations, with the
@@ -292,7 +293,8 @@ story and the preview's switches) into a new ticket.
 
 - `print_scene` writes one scene, and `@var` lines are outside any
   scene: `print_vars(&StoryDecls)` writes them, and parsing its output
-  gives the declarations back.
+  gives the declarations back (when each text default is ASCII, as a
+  `.dlg` literal is).
 - `parse_dlg` keeps its signature (the game calls it) and drops the
   `@var` lines; `parse_dlg_file` reads them into a `DialogueFile`, which
   the format and `scripts_from_sources` use. `check_scene` keeps its
@@ -304,16 +306,18 @@ story and the preview's switches) into a new ticket.
 - `Scene::tests()` lists a scene's `@if <test>`s, for the preview's
   switches. `StoryState::new` is a `const fn`, for `Play::new`'s empty
   story.
-- One word that starts as an id does (`@if true` too) stays a character
-  id, as it always was; a test that is one bare id in parentheses,
-  `@if (scout)`, is a `Step::If` as well.
+- One word that reads as an id (`@if true`, `@if 7th` too) stays a
+  character id, as it always was; a test that is one bare id in
+  parentheses, `@if (scout)`, is a `Step::If` as well, and `print_scene`
+  writes a test that would read as one word in parentheses (`@if
+  (false)`).
 - A test's 16 levels count each operator and each pair of parentheses
   the parser enters, so deep input fails without deep recursion; a chain
   of `and`s is one level.
 - Not split at steps 7 and 8: they were finished and tested by the time
   the size was measured (below).
 
-Size: 3,694 counted lines, the steps past the split point (7 and 8, about 350 lines) were finished and tested, and the core module alone (about 1,575 lines with its tests) is past 1,500, so no split brings a part under the limit
+Size: 3,899 counted lines, the steps past the split point (7 and 8, about 350 lines) were finished and tested, and the core module alone (about 1,575 lines with its tests) is past 1,500, so no split brings a part under the limit
 
 Follow-ups: none
 

@@ -134,6 +134,13 @@ fn sixteen_levels_pass_and_seventeen_dont() {
     assert_eq!(Expr::parse(&chain).unwrap().depth(), 2);
     // Deep input fails without overflowing the stack.
     assert_eq!(Expr::parse(&nots(100_000)), Err(StoryError::TooDeep));
+    // A sum is a level per `+` or `-`, counted as it is read.
+    let sum = |terms: usize| format!("$gold{}", " + 1".repeat(terms));
+    assert_eq!(Expr::parse(&sum(15)).unwrap().depth(), 16);
+    assert_eq!(Expr::parse(&sum(16)), Err(StoryError::TooDeep));
+    assert_eq!(Expr::parse(&sum(100_000)), Err(StoryError::TooDeep));
+    let broken = format!("{} +", sum(100_000));
+    assert_eq!(Expr::parse(&broken), Err(StoryError::TooDeep));
 }
 
 #[test]

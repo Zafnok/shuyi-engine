@@ -487,7 +487,16 @@ impl<R> Checker<'_, R> {
         for error in test.check(self.story) {
             self.err(line, error.to_string());
         }
-        for character in test.characters() {
+        self.known_characters::<D>(line, test.characters());
+    }
+
+    /// Reports each of `characters`, asked about on `line`, that can't
+    /// speak.
+    fn known_characters<D>(&mut self, line: u32, characters: Vec<&CharacterId>)
+    where
+        R: SceneRules<D>,
+    {
+        for character in characters {
             if !self.rules.can_speak(character) {
                 self.err(line, format!("unknown character \"{}\"", character.0));
             }
@@ -640,7 +649,7 @@ impl<R> Checker<'_, R> {
                     state.in_force.insert(kind, directive);
                 }
             }
-            Step::Set { name, value } => self.set(line, name, value),
+            Step::Set { name, value } => self.set::<D>(line, name, value),
             Step::Choice { .. }
             | Step::If { .. }
             | Step::IfTest { .. }
@@ -649,8 +658,13 @@ impl<R> Checker<'_, R> {
     }
 
     /// Checks `@set <name> = <value>` on `line`: the variable is declared,
-    /// and the value is of its type.
-    fn set(&mut self, line: u32, name: &VarName, value: &Expr) {
+    /// the value is of its type, and the characters it asks about can
+    /// speak.
+    fn set<D>(&mut self, line: u32, name: &VarName, value: &Expr)
+    where
+        R: SceneRules<D>,
+    {
+        self.known_characters::<D>(line, value.characters());
         let declared = self.story.kind(name.as_str());
         match (declared, value.kind_in(self.story)) {
             (None, _) => {

@@ -1018,3 +1018,37 @@ fn a_switch_per_true_or_false_variable_tested_at_its_default_plays_the_story_it_
     let lines: Vec<u32> = view.lines.iter().map(|l| l.line).collect();
     assert_eq!(lines, [5, 7]);
 }
+
+#[test]
+#[cfg(feature = "std")]
+fn a_changed_default_plays_the_scene_again_and_a_switch_that_no_longer_fits_goes() {
+    let (mut game, mut folder, layer, mut p) = preview(&[("ferry.dlg", FERRY)]);
+    let ctx = game.ctx_mut();
+    press(&mut p, ctx, &[Action::Confirm]);
+    read_on(&mut p, ctx);
+    assert_eq!(shown(&p), "Pay first.");
+    // Only the default changes: the scene plays again from the same box.
+    let paid = FERRY.replace("@var $paid false", "@var $paid true");
+    save(&mut folder, layer, ctx, "ferry.dlg", &paid);
+    press(&mut p, ctx, &[]);
+    assert_eq!(shown(&p), "Aboard.");
+    assert_eq!(p.view(ctx).playing.unwrap().text_box, 1);
+    // Switched off, then declared a number: the switch goes, and the
+    // number plays at its default rather than as the switch left it.
+    presses(
+        &mut p,
+        ctx,
+        &[Action::Cancel, Action::CursorRight, Action::Confirm],
+    );
+    assert_eq!(p.view(ctx).switch("$paid").unwrap().value, "Off");
+    let number = paid
+        .replace("@var $paid true", "@var $paid 1")
+        .replace("@if $paid\n", "@if $paid > 0\n");
+    save(&mut folder, layer, ctx, "ferry.dlg", &number);
+    press(&mut p, ctx, &[]);
+    let view = p.view(ctx);
+    assert!(view.switch("$paid").is_none());
+    assert_eq!(view.problems, []);
+    let lines: Vec<u32> = view.lines.iter().map(|l| l.line).collect();
+    assert_eq!(lines, [5, 7]);
+}

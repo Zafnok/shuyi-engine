@@ -7,7 +7,7 @@
 //! the story's variables holds.
 //!
 //! A story's variables (`shuyi_core::story`, ADR-0182) are declared at a
-//! file's top with `@var $name <default>`, outside any scene; a scene sets
+//! file's top with `@var $name <default>`, before its first scene; a scene sets
 //! one with `@set $name = <expression>`, and `@if <test>` tests them when
 //! playback reaches it. An `@if` of one character id alone is settled when
 //! the scene starts, as before.
@@ -803,7 +803,10 @@ fn scene_errors<D: Directive>(
 
 /// Writes the `@var` line of each variable of `story`, in name order:
 /// what a file declares at its top. Parsing the result gives `story` back
-/// ([`parse_dlg_file`]).
+/// ([`parse_dlg_file`]) when each text default is printable ASCII, as a
+/// `.dlg` literal is; a default built in code with any other character
+/// (`StoryDecls::text("$town", "café")`) is written as it is and doesn't
+/// read back.
 pub fn print_vars(story: &StoryDecls) -> String {
     story
         .vars
@@ -888,7 +891,16 @@ fn print_step<D: Directive>(out: &mut String, step: &Step<D>, indent: &str) {
             test,
             then,
             otherwise,
-        } => print_if(out, &test.to_string(), then, otherwise, indent),
+        } => {
+            // `false` or `3` alone would read back as a character's id.
+            let test = test.to_string();
+            let test = if parse::reads_as_id(&test) {
+                format!("({test})")
+            } else {
+                test
+            };
+            print_if(out, &test, then, otherwise, indent)
+        }
     };
     out.push_str(indent);
     out.push_str(&line);

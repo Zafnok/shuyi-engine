@@ -387,8 +387,10 @@ impl StoryState {
     }
 
     /// The values set since `before`: each variable this state has that
-    /// `before` lacks or holds another value of, in name order. Applied to
-    /// `before` ([`Self::apply`]), they give this state.
+    /// `before` lacks or holds another value of, in name order. For a state
+    /// that only set values since `before` (as a scene does), applied to
+    /// `before` ([`Self::apply`]) they give this state; a variable taken out
+    /// of [`Self::vars`] makes no change, so it stays in `before`.
     pub fn changes_since(&self, before: &StoryState) -> Vec<Change> {
         self.vars
             .iter()

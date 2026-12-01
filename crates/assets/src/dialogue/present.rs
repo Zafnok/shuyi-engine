@@ -61,9 +61,9 @@ impl<D> Scene<D> {
     }
 
     /// Every character an `@if` block of the scene tests (an `@if <test>`'s
-    /// bare ids too), in reactions and in other blocks too, each once, in
-    /// the order they first appear: who a preview offers to send away, to
-    /// see each part played.
+    /// bare ids too, and those a `@set` value asks about), in reactions and
+    /// in other blocks too, each once, in the order they first appear: who
+    /// a preview offers to send away, to see each part played.
     pub fn conditions(&self) -> Vec<CharacterId> {
         let mut found = Vec::new();
         conditions(&self.steps, &mut found);
@@ -71,11 +71,18 @@ impl<D> Scene<D> {
     }
 }
 
-/// Adds the characters the `@if` blocks of `steps` test to `found`, those
-/// not in it yet.
+/// Adds the characters the `@if` blocks and `@set` values of `steps` ask
+/// about to `found`, those not in it yet.
 fn conditions<D>(steps: &[Step<D>], found: &mut Vec<CharacterId>) {
     for step in steps {
         match step {
+            Step::Set { value, .. } => {
+                for character in value.characters() {
+                    if !found.contains(character) {
+                        found.push(character.clone());
+                    }
+                }
+            }
             Step::If {
                 character,
                 then,

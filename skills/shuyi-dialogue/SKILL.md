@@ -115,13 +115,15 @@ map) with a type that implements `Directive`: the parser hands it every
    pub fn own(bundle: &Bundle) -> Result<Own, Vec<ContentError>> {
        let file = Formats::standard().load::<DialogueFile>(bundle, TALK)?;
        let scripts = scripts_from_parsed([file], &Rules)?;
-       Ok(Own { scenes: scripts.table })
+       Ok(Own { scenes: scripts.table, story: scripts.story })
    }
    ```
 
-   `scripts_from_parsed` runs `check_scene` on each scene, then the
+   `scripts_from_parsed` runs `check_scene_in` on each scene (against
+   every file's story variables), then the
    game's own `SceneRules::scene_problems`, then `check_duplicates`
-   across files. `scripts.table` is a `DialogueTable`: `get(id)` gives a
+   across files. `scripts.story` is the files' story variables (below).
+   `scripts.table` is a `DialogueTable`: `get(id)` gives a
    scene. Every problem reaches `cargo shuyi check`.
 
 3. **Give the game's rules** with a type that implements `SceneRules`.
@@ -197,7 +199,7 @@ map) with a type that implements `Directive`: the parser hands it every
 
 What the story remembers (the player paid the toll, has 3 keys, saw the
 festival) is a variable: `$`, then a lowercase id. Declare each at a
-file's top, outside any scene, with its default, whose type is the
+file's top, before its first scene, with its default, whose type is the
 variable's: `true`/`false`, a whole number, or `"text"` (ASCII; no
 fractions).
 

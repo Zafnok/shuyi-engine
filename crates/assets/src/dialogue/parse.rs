@@ -164,6 +164,14 @@ pub fn char_problem(c: char) -> Option<String> {
         .then(|| format!("control character U+{:04X} in dialogue text", u32::from(c)))
 }
 
+/// Whether `@if <word>`, one word, names a character: a valid id
+/// ([`is_id`], `7th` too), or a word that starts as one does (a bad id, told
+/// so), as `@if` always read it. A test that would print as such a word is
+/// written in parentheses.
+pub(crate) fn reads_as_id(word: &str) -> bool {
+    is_id(word) || word.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
+}
+
 /// What an id that isn't one ([`is_id`]) is told.
 pub fn bad_id(id: &str) -> String {
     format!("\"{id}\" is not a valid id; use lowercase letters, digits and _")
@@ -399,19 +407,18 @@ impl<D: Directive> Parser<'_, D> {
         });
     }
 
-    /// What `@if <args>` on line `n` tests: one word that starts as an id
-    /// does is a character's id (valid or not), as it always was, and
-    /// anything else is a test.
+    /// What `@if <args>` on line `n` tests: one word that reads as a
+    /// character's id ([`reads_as_id`]) is one (valid or not), as it always
+    /// was, and anything else is a test.
     fn condition(&mut self, n: u32, args: &str) -> Condition {
         let nobody = || Condition::Character(CharacterId(String::new()));
         let words: Vec<&str> = args.split_whitespace().collect();
-        let one_id = |word: &str| word.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_');
         match words[..] {
             [] => {
                 self.err(n, "@if needs a character id or a test");
                 nobody()
             }
-            [word] if one_id(word) => {
+            [word] if reads_as_id(word) => {
                 if !is_id(word) {
                     self.bad_id(n, word);
                 }
@@ -430,11 +437,11 @@ impl<D: Directive> Parser<'_, D> {
         }
     }
 
-    /// `@var <args>` on line `n`: a variable and its default, outside any
-    /// scene.
+    /// `@var <args>` on line `n`: a variable and its default, at the file's
+    /// top, before its first scene.
     fn var(&mut self, n: u32, args: &str) {
-        if self.open.is_some() {
-            self.err(n, "@var goes at the file's top, outside any @scene");
+        if self.open.is_some() || !self.scenes.is_empty() {
+            self.err(n, "@var goes at the file's top, before its first @scene");
             return;
         }
         let (name, default) = args.split_once(' ').unwrap_or((args, ""));

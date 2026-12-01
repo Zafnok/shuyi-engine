@@ -70,7 +70,8 @@ commands (`AGENTS.md` rule 5).
 
 ### 2. `.dlg` declares, sets and tests them
 
-- `@var $name <literal>`, outside any scene: declares a variable and its
+- `@var $name <literal>`, at a file's top, before its first scene:
+  declares a variable and its
   default. Files' declarations merge; one name declared with two
   defaults is an error naming both files and lines. `parse_dlg_file`
   reads them into `DialogueFile::story`, and `Scripts::story` holds the

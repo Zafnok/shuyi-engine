@@ -362,19 +362,22 @@ impl<G: GameData, P: PreviewGame<G>> DialoguePreview<G, P> {
     }
 
     /// Reads the files again if the module's version moved on, and plays
-    /// the scene again if it changed.
+    /// the scene again if it changed, or the story it starts from did (a
+    /// `@var`'s default).
     fn read_files(&mut self, ctx: &mut Ctx<G>) {
         let before = self.picked_scene().cloned();
+        let story_before = self.story_state();
         if !self.take_files(ctx) {
             return;
         }
         let Some(before) = before else { return };
+        let story_changed = self.story_state() != story_before;
         match self.picked_scene() {
             None => {
                 self.picked = None;
                 self.playing = None;
             }
-            Some(now) if *now != before => {
+            Some(now) if *now != before || story_changed => {
                 let present = self.present(&now.scene);
                 let count = now
                     .text_boxes_with(&present, &self.story_state(), &[])
@@ -437,6 +440,10 @@ impl<G: GameData, P: PreviewGame<G>> DialoguePreview<G, P> {
             }
         }
         self.story = story;
+        // A switch of a variable no longer declared true-or-false goes.
+        let story = &self.story;
+        self.flags
+            .retain(|name, _| matches!(story.get(name.as_str()), Some(Value::Bool(_))));
         // The checks, over the files that parsed: a broken file's last
         // good scenes were checked when they were read.
         let parsed = read.iter().filter(|f| !f.broken).map(|f| {

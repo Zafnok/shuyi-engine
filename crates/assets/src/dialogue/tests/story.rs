@@ -90,7 +90,7 @@ fn each_line_error_has_its_line() {
             "t.dlg:3: @var $b: expected a value, found the end",
             "t.dlg:6: $c is declared here as false and at t.dlg:4 as 1; declare it with one \
              default",
-            "t.dlg:8: @var goes at the file's top, outside any @scene",
+            "t.dlg:8: @var goes at the file's top, before its first @scene",
             "t.dlg:11: @set needs a variable, = and a value: @set $name = <value>",
             "t.dlg:12: @set needs a variable, = and a value: @set $name = <value>",
             "t.dlg:13: \"$Bad\" is not a variable's name; write $ then lowercase letters, \
@@ -299,11 +299,91 @@ pub(super) fn arb_expr() -> impl Strategy<Value = Expr> {
     })
 }
 
-/// A test that is more than one word, so `@if` reads it as a test.
+/// A test that isn't one bare id, so `@if` reads it as a test (`false` and
+/// `3` alone print in parentheses).
 pub(super) fn arb_test() -> impl Strategy<Value = Test> {
     arb_expr()
-        .prop_filter("one word", |e| {
-            !matches!(e, Expr::Present(_) | Expr::Bool(_))
-        })
+        .prop_filter("a bare id", |e| !matches!(e, Expr::Present(_)))
         .prop_map(Test::new)
+}
+
+#[test]
+fn a_test_that_would_read_as_an_id_prints_in_parentheses() {
+    let src = scene(
+        "@if (false)
+> Never.
+@endif
+@if 7th
+> Seventh.
+@endif",
+    );
+    let scene = &scenes(&src)[0];
+    assert_eq!(
+        scene.steps[2],
+        Step::IfTest {
+            test: Test::parse("false").unwrap(),
+            then: vec![narrate("Never.")],
+            otherwise: vec![],
+        }
+    );
+    // A one-word id that starts with a digit is a character, as it was.
+    assert!(matches!(&scene.steps[3], Step::If { character, .. } if character.0 == "7th"));
+    let printed = print_scene(scene);
+    assert!(
+        printed.contains(
+            "@if (false)
+"
+        ),
+        "{printed}"
+    );
+    assert!(
+        printed.contains(
+            "@if 7th
+"
+        ),
+        "{printed}"
+    );
+    assert_eq!(scenes(&printed)[0].steps, scene.steps);
+}
+
+#[test]
+fn a_var_after_the_first_scene_is_an_error() {
+    let src = format!(
+        "{VARS}{}@var $late 1
+",
+        scene("> Hi.")
+    );
+    let (file, errors) = parse_dlg_file::<Cue>("t.dlg", &src);
+    let errors: Vec<String> = errors.iter().map(ToString::to_string).collect();
+    assert_eq!(
+        errors,
+        ["t.dlg:9: @var goes at the file's top, before its first @scene"]
+    );
+    assert_eq!(file.story.get("$late"), None);
+}
+
+#[test]
+fn a_set_asks_about_known_characters_and_names_them_as_conditions() {
+    let src = format!(
+        "@var $seen false
+{}",
+        scene(
+            "@set $seen = scuot
+@set $seen = guide or smith
+> Hi."
+        )
+    );
+    let rules = Rules {
+        speakers: Some(["guide", "scout"].into()),
+        ..Rules::default()
+    };
+    assert_eq!(
+        errors_with(&src, &rules),
+        [
+            "t.dlg:5: unknown character \"scuot\"",
+            "t.dlg:6: unknown character \"smith\"",
+        ]
+    );
+    let scene = &scenes(&src)[0];
+    assert_eq!(scene.conditions(), [id("scuot"), id("guide"), id("smith")]);
 }

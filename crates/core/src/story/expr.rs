@@ -698,8 +698,12 @@ impl<'a> Parser<'a> {
         Ok(Expr::Compare(Box::new(left), op, Box::new(right)))
     }
 
+    /// `+` and `-`, left to right. Each adds a level, counted as the chain
+    /// is built, so a long one fails before its tree is deep enough to
+    /// overflow the stack when walked or dropped.
     fn sum(&mut self) -> Result<Expr, StoryError> {
         let mut e = self.atom()?;
+        let mut levels = e.depth();
         loop {
             let add = match self.peek() {
                 Some(Token::Plus) => true,
@@ -708,6 +712,10 @@ impl<'a> Parser<'a> {
             };
             self.at += 1;
             let right = Box::new(self.atom()?);
+            levels = 1 + levels.max(right.depth());
+            if levels > MAX_DEPTH {
+                return Err(StoryError::TooDeep);
+            }
             e = if add {
                 Expr::Add(Box::new(e), right)
             } else {
