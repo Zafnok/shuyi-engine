@@ -3056,3 +3056,37 @@ and, of the website's new address:
 - **The licenses' copyright line stays in Nick's name.**
 - **The website moves to `shuyi.dev`,** Nick's own domain, not one of
   Ibasho Corp.'s.
+
+## 2026-12-01: shuyi-procgen's name is held, once its scope is checked
+
+Ticket 2118 adds the crate `shuyi-procgen`, and CI's `layers` job fails
+an engine crate whose name isn't on crates.io. Claude checked the index
+on 2026-12-01: `shuyi-procgen` was free. Asked to hold it as
+`shuyi-net`'s was, Nick said:
+
+> "ensure new crate has enough scope and no overlap w existing crates before deciding we need this new one and if so we can hold it now"
+
+Claude checked both:
+
+- **Scope.** Four tickets build it: noise (2118), the level generators,
+  regions and generate-and-test (2119), wave function collapse (2165),
+  and the roguelike example and template (2735). 2764's generated areas
+  use 2119's generators. The catalog has planned it as the `roguelike`
+  answer since 2003.
+- **Overlap.** None to merge. `shuyi-assets`' corner sheets (`corners`)
+  have a small value noise of their own: a lattice that tiles each
+  picture, rolled from `SimRng`, made at tool time. A default crate
+  can't depend on a module (ADR-0009 §4), and moving it would move every
+  corner sheet a seed made. `WeightedTable` goes in `shuyi-core`, not
+  here (2119, the redundancy sweep of 2026-11-28), and field of view is
+  the core's (2120). The `delve` example (3603) carves its own floors
+  until 2119 is done. A kit of `shuyi-core` (ADR-0173) would be on in
+  every game, where few kinds generate maps.
+
+**Rules:**
+
+- **`shuyi-procgen` is held** as an empty 0.0.0 placeholder like
+  `shuyi-net` (a library with no code, both license files, a README
+  that points here), owned by `Zafnok`, published by Nick with a
+  short-lived `publish-new` token for `shuyi-*`. 2118's PR merges after
+  it.
