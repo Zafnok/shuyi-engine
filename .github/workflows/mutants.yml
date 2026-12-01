@@ -146,7 +146,7 @@ jobs:
         run: |
           cat > /tmp/leak.rs <<'RS'
           #[test]
-          fn grows() { let mut v: Vec<u64> = Vec::new(); loop { v.push(1); } }
+          fn grows() { let mut v: Vec<u64> = Vec::new(); loop { v.push(1); std::hint::black_box(&v); } }
           #[test]
           fn passes() {}
           RS
