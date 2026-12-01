@@ -8,7 +8,7 @@ Example(
         // The short path: the game says what the engine can't read from
         // its files, and runs with one call.
         Holds(file: "crates/game/src/lib.rs", text: "BasicGame::with_own("),
-        Holds(file: "crates/game/src/lib.rs", text: "pub type Data = BasicData<UiAction, stages::Own>;"),
+        Holds(file: "crates/game/src/lib.rs", text: "pub type Data = BasicData<stages::Action, stages::Own>;"),
         Holds(file: "crates/game/src/main.rs", text: "run_game(game::game());"),
         // Its rules, and the engine's skills, came with it.
         Holds(file: "AGENTS.md", text: "## The gates"),
