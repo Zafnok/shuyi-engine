@@ -164,7 +164,7 @@ added).
   - the Playdate's subfolder is probed and made at most once per
     storage, where before a first write whose sweep failed probed it
     again at the next.
-- Size: 1,149 counted lines, past the planned 1,000 because the tests
+- Size: 1,151 counted lines, past the planned 1,000 because the tests
   sit in `key_files.rs` (about 330 of its 600 lines) and count as code;
   the three parts couldn't land apart without a second copy of the
   rules for a while.
