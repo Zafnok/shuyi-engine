@@ -24,6 +24,8 @@ enum Server {
     Close,
     /// Sends 12 messages of 512 KiB right after the handshake, 6 MiB.
     Flood,
+    /// Reads nothing after the handshake, and keeps the link open.
+    Deaf,
 }
 
 /// The length of each message of [`Server::Flood`].
@@ -42,6 +44,10 @@ fn serve<S: Read + Write>(stream: S, kind: Server) {
             for i in 0..12 {
                 let _ = socket.send(Message::Binary(vec![i; FLOOD_MESSAGE].into()));
             }
+        }
+        Server::Deaf => {
+            thread::sleep(Duration::from_secs(30));
+            return;
         }
         Server::Echo => {}
     }
@@ -351,4 +357,26 @@ fn received_messages_wait_in_tcp_past_the_inbound_cap() {
             + first
             == 12 * FLOOD_MESSAGE
     });
+}
+
+#[test]
+fn a_close_ends_the_link_behind_a_send_the_server_never_takes() {
+    let address = server(Server::Deaf);
+    let options = WsOptions::new().with_outbound_cap(64 << 20);
+    let mut client =
+        WsClient::connect(&format!("ws://{address}"), options).unwrap_or_else(|e| panic!("{e}"));
+    poll_until(&mut client, Duration::from_secs(5), |events| {
+        !events.is_empty()
+    });
+    // More than the system's buffers hold: a write stalls.
+    let block = vec![0; 1 << 20];
+    for _ in 0..48 {
+        client.send(&block).unwrap_or_else(|e| panic!("{e}"));
+    }
+    thread::sleep(Duration::from_millis(200));
+    client.close();
+    let start = Instant::now();
+    let events = poll_until(&mut client, Duration::from_secs(5), closed);
+    assert_eq!(events.last(), Some(&WsEvent::Closed(WsClose::Normal)));
+    assert!(start.elapsed() < Duration::from_secs(3));
 }

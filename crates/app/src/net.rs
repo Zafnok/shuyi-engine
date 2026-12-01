@@ -322,7 +322,8 @@ impl WsClient {
 
     /// Closes the link: what was sent before goes first, then the close.
     /// [`WsEvent::Closed`] with [`WsClose::Normal`] follows once the server
-    /// answers, and sends from now on are [`WsError::Closed`].
+    /// answers, or within 2 seconds when it doesn't (or takes nothing more),
+    /// and sends from now on are [`WsError::Closed`].
     pub fn close(&mut self) {
         if !self.ended {
             self.ended = true;

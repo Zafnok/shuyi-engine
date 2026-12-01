@@ -59,6 +59,9 @@ struct Shared {
     queued: AtomicUsize,
     /// Bytes of received messages not yet handed out by `poll`.
     inbound: AtomicUsize,
+    /// `close` was called: the link ends within twice [`CLOSE_WAIT`], even
+    /// behind a send the server never takes.
+    close_asked: AtomicBool,
 }
 
 /// Where to connect, read from the URL.
@@ -149,6 +152,7 @@ impl Client {
     }
 
     pub(super) fn close(&mut self) {
+        self.shared.close_asked.store(true, Ordering::Release);
         // A thread already gone has closed.
         let _ = self.commands.send(Command::Close);
     }
@@ -418,7 +422,16 @@ fn serve(
     // The bytes of the message tungstenite holds and hasn't written yet.
     let mut unflushed: Option<usize> = None;
     let mut closing: Option<Instant> = None;
+    let mut asked: Option<Instant> = None;
     loop {
+        if shared.close_asked.load(Ordering::Acquire) {
+            // The close command waits behind an unflushed send; this
+            // doesn't.
+            let at = *asked.get_or_insert_with(Instant::now);
+            if at.elapsed() >= 2 * CLOSE_WAIT {
+                return WsClose::Normal;
+            }
+        }
         if shared.cancelled.load(Ordering::Acquire) {
             // Dropped: a close frame if the socket takes it now, and go.
             let _ = socket.close(None);

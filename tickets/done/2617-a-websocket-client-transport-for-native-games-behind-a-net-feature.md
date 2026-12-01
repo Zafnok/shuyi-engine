@@ -201,7 +201,9 @@ None.
   It stops reading while 4 MiB of received messages wait for `poll`, so
   a server that outpaces the game waits in TCP, not in memory. A name's
   lookup runs on a thread of its own, waited for until the connect
-  deadline. A close from the server ends the sends still queued.
+  deadline. A close from the server ends the sends still queued. A
+  close of the client's ends the link within 2 s, even behind a send the
+  server never takes (it waited for that send forever before).
   On wasm32, `connect` is `ConnectError::Unsupported` and `Client` is an
   empty enum (1142 replaces it).
 - **The front door:** `shuyi::net` is now a module
@@ -234,13 +236,14 @@ None.
   licenses, sources). 2616 isn't done, so this ticket adds the four
   `[bans] deny` entries (`aws-lc-rs`, `aws-lc-sys`, `webpki-roots`,
   `webpki-root-certs`); 2616's clause now says they are there.
-- **Tests:** `crates/app/tests/net.rs` (13: echo of 100 messages sent
+- **Tests:** `crates/app/tests/net.rs` (14: echo of 100 messages sent
   before the open, a close from either end, refused within the timeout
   plus 1 s, a server that never answers timing out, `wss://` with and
   without the `rcgen` root, the outbound cap, bad URLs, a drop when open
   and in the handshake, the inbound cap against 6 MiB sent unasked
   (each message counts 64 bytes beside its own, so empty ones count);
-  a connect timeout of `Duration::MAX`, which the deadline holds; the
+  a connect timeout of `Duration::MAX`, which the deadline holds; a
+  close behind 48 MiB a server never reads, which ends within 2 s; the
   server's close comes with 100 sends queued, which failed with a write
   after the close before the fix) and `crates/shuyi/tests/net.rs` (4: the
   adapter's 100 round trips as `Reliable` messages ending in
@@ -282,7 +285,7 @@ None.
   ibasho-corp/visions-of-shuyi` for `shuyi::net`, `shuyi_net` and
   `shuyi_app::net` finds nothing.
 
-Size: 1,698 counted lines, the review's fixes to the client (the inbound cap, the lookup's deadline, the server's close, `SendError::Full` and `WsError::TooLarge`) came past the split point, finished and tested with the client they fix, which can't land without them.
+Size: 1,740 counted lines, the review's fixes to the client (the inbound cap, the lookup's deadline, the server's close, `SendError::Full` and `WsError::TooLarge`) came past the split point, finished and tested with the client they fix, which can't land without them.
 
 No break: every `shuyi::net` path stays, and the rest is new.
 
