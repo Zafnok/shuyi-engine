@@ -87,28 +87,41 @@ impl Running {
     }
 
     /// Stops it and waits for `run` to return, which it does within the
-    /// 2 seconds a stop gives the links, and a step.
+    /// 2 seconds a stop gives the links, and a step; it panics past
+    /// [`STOP_LIMIT`].
     pub fn stop(mut self) -> Result<(), ServerError> {
         self.handle.shutdown();
         let thread = self.thread.take().unwrap_or_else(|| panic!("running"));
-        let begun = std::time::Instant::now();
-        let result = thread
-            .join()
-            .unwrap_or_else(|e| panic!("the server's thread ends: {e:?}"));
-        assert!(
-            begun.elapsed() < Duration::from_secs(4),
-            "{:?}",
-            begun.elapsed()
-        );
-        result
+        finish(thread).unwrap_or_else(|| panic!("the server didn't stop in {STOP_LIMIT:?}"))
     }
+}
+
+/// The longest a stop may take: the 2 seconds it gives the links, and more.
+pub const STOP_LIMIT: Duration = Duration::from_secs(4);
+
+/// What `thread` returned, once it has ended within [`STOP_LIMIT`].
+fn finish(thread: JoinHandle<Result<(), ServerError>>) -> Option<Result<(), ServerError>> {
+    let deadline = std::time::Instant::now() + STOP_LIMIT;
+    while !thread.is_finished() {
+        if std::time::Instant::now() > deadline {
+            return None;
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    Some(
+        thread
+            .join()
+            .unwrap_or_else(|e| panic!("the server's thread ends: {e:?}")),
+    )
 }
 
 impl Drop for Running {
     fn drop(&mut self) {
         self.handle.shutdown();
+        // A server that doesn't stop is left running: the test has failed
+        // already, or fails on its own.
         if let Some(thread) = self.thread.take() {
-            let _ = thread.join();
+            let _ = finish(thread);
         }
     }
 }
@@ -162,10 +175,12 @@ pub async fn say(ws: &mut Ws, msg: &ClientMsg) {
         .unwrap_or_else(|e| panic!("sent: {e:?}"));
 }
 
-/// The next frame of game `G`, or `None` when the link ended.
+/// The next frame of game `G` within [`PATIENCE`], pings aside, or
+/// `None` when the link ended.
 pub async fn next_frame<G: RoomGame>(ws: &mut Ws) -> Option<Frame> {
+    let deadline = Instant::now() + PATIENCE;
     loop {
-        match timeout(PATIENCE, ws.next())
+        match tokio::time::timeout_at(deadline, ws.next())
             .await
             .unwrap_or_else(|e| panic!("a frame in time: {e:?}"))
         {
@@ -232,6 +247,22 @@ pub async fn get(addr: SocketAddr, path: &str) -> (u16, String) {
         .unwrap_or(0);
     let body = text.split_once("\r\n\r\n").map_or("", |(_, body)| body);
     (status, body.to_owned())
+}
+
+/// The status a socket is answered with when it sends nothing: one turned
+/// away at once, past a cap; 0 for none.
+pub async fn refusal(addr: SocketAddr) -> u16 {
+    let mut stream = TcpStream::connect(addr)
+        .await
+        .unwrap_or_else(|e| panic!("connects: {e:?}"));
+    let mut text = String::new();
+    let _ = timeout(PATIENCE, stream.read_to_string(&mut text))
+        .await
+        .unwrap_or_else(|e| panic!("closed in time: {e:?}"));
+    text.split(' ')
+        .nth(1)
+        .and_then(|code| code.parse().ok())
+        .unwrap_or(0)
 }
 
 /// `/stats`, parsed.

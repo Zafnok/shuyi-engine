@@ -1,12 +1,17 @@
 //! The port's other answers: `/healthz`, `/stats` and the rest.
 
+use std::time::Duration;
+
 use futures_util::SinkExt;
 use shuyi_net::room::testing::Dots;
 use shuyi_server::{Proxy, ProxyHeader, ServerConfig};
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::net::TcpStream;
+use tokio::time::{sleep, timeout};
 use tokio_tungstenite::tungstenite::Message;
 
 use crate::common::{
-    Running, connect, connect_with, dots, ends, get, logged, play, stats, stats_reach,
+    PATIENCE, Running, connect, connect_with, dots, ends, get, logged, play, stats, stats_reach,
 };
 
 #[tokio::test]
@@ -79,4 +84,22 @@ async fn anything_else_is_not_found() {
     }
     // `/play` without the upgrade.
     assert_eq!(get(server.addr, "/play").await.0, 400);
+}
+
+#[tokio::test]
+async fn a_head_that_comes_in_pieces_within_5_seconds_is_answered() {
+    let server = Running::start(ServerConfig::new(), Dots);
+    let mut stream = TcpStream::connect(server.addr).await.expect("connects");
+    stream
+        .write_all(b"GET /healthz HTTP/1.1\r\n")
+        .await
+        .expect("sent");
+    sleep(Duration::from_secs(3)).await;
+    stream.write_all(b"Host: test\r\n\r\n").await.expect("sent");
+    let mut text = String::new();
+    timeout(PATIENCE, stream.read_to_string(&mut text))
+        .await
+        .expect("an answer in time")
+        .expect("read");
+    assert!(text.starts_with("HTTP/1.1 200 OK\r\n"), "{text}");
 }

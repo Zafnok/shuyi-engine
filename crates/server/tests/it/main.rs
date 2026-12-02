@@ -9,3 +9,4 @@ mod limits;
 mod memory;
 mod play;
 mod proxy;
+mod stdout;

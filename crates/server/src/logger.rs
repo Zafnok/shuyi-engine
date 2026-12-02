@@ -20,9 +20,8 @@ impl Log for Stdout {
         }
     }
 
-    fn flush(&self) {
-        let _ = std::io::stdout().flush();
-    }
+    /// Nothing waits: Rust's stdout writes a line at its end.
+    fn flush(&self) {}
 }
 
 static LOGGER: Stdout = Stdout;

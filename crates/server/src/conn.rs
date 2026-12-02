@@ -19,7 +19,7 @@ use tokio_tungstenite::tungstenite::protocol::frame::coding::CloseCode;
 use tokio_tungstenite::tungstenite::{Bytes, Error, Message};
 
 use crate::http::{self, Route};
-use crate::hub::{Inbound, Out};
+use crate::hub::{self, Inbound, Out};
 use crate::limits::{Refused, Slot};
 use crate::serve::Shared;
 
@@ -62,11 +62,11 @@ pub(crate) async fn serve(stream: TcpStream, peer: IpAddr, shared: Arc<Shared>) 
         }
     };
     let _ = stream.set_nodelay(true);
-    let _ = timeout(HEAD_TIME * 2, route(stream, peer, trusted, slot, &shared)).await;
+    route(stream, peer, trusted, slot, &shared).await;
 }
 
-/// Reads the head of `stream` and answers it; a player's link outlives the
-/// caller's time bound, as it runs in a task of its own.
+/// Reads the head of `stream` within [`HEAD_TIME`] and answers it within
+/// as long again; a player's link then runs in a task of its own.
 async fn route(
     mut stream: TcpStream,
     peer: IpAddr,
@@ -116,17 +116,20 @@ async fn route(
     answer(stream, &reply).await;
 }
 
-/// Writes `reply` and closes the socket.
+/// Writes `reply` and closes the socket, within [`HEAD_TIME`].
 async fn answer(mut stream: TcpStream, reply: &[u8]) {
-    if stream.write_all(reply).await.is_ok() {
-        let _ = stream.shutdown().await;
-    }
+    let _ = timeout(HEAD_TIME, async {
+        if stream.write_all(reply).await.is_ok() {
+            let _ = stream.shutdown().await;
+        }
+    })
+    .await;
 }
 
 /// Joins a player's WebSocket to the director's task, until either ends it.
 async fn link<S: AsyncRead + AsyncWrite + Unpin>(ws: WebSocketStream<S>, shared: &Shared) {
     let peer = PeerId(shared.next_peer.fetch_add(1, Ordering::Relaxed));
-    let (out_tx, out) = mpsc::channel(usize::try_from(shared.config.queue_max()).unwrap_or(1));
+    let (out_tx, out) = hub::queue(shared.config.queue_max());
     let (kill_tx, kill) = oneshot::channel();
     let connected = Inbound::Connected {
         peer,
@@ -191,7 +194,12 @@ impl<S: AsyncRead + AsyncWrite + Unpin> Player<S> {
                         break DisconnectReason::Error("a text message".to_owned());
                     }
                     Some(Ok(Message::Frame(_))) => {}
-                    Some(Ok(Message::Close(_))) | None => break DisconnectReason::Closed,
+                    Some(Ok(Message::Close(_))) => {
+                        // Its close's answer waits to be written.
+                        let _ = timeout(CLOSE_TIME, self.ws.flush()).await;
+                        break DisconnectReason::Closed;
+                    }
+                    None => break DisconnectReason::Closed,
                     Some(Err(Error::Capacity(_))) => {
                         self.bye(CloseCode::Size).await;
                         break DisconnectReason::Error("a message over the limit".to_owned());
@@ -239,7 +247,7 @@ impl<S: AsyncRead + AsyncWrite + Unpin> Player<S> {
                         _ = &mut self.kill => return Wrote::Closed,
                     }
                 }
-                Out::Close(_keep) => {
+                Out::Close => {
                     self.bye(CloseCode::Normal).await;
                     return Wrote::Closed;
                 }

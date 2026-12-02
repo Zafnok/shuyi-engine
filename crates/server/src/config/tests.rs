@@ -73,6 +73,8 @@ fn a_proxy_without_from_is_on_this_machine() {
         ServerConfig::from_ron("(behind_proxy: Some((header: CfConnectingIp)))").expect("reads");
     let proxy = config.behind_proxy().expect("set");
     assert_eq!(proxy, &Proxy::new(ProxyHeader::CfConnectingIp));
+    let local: [IpAddr; 2] = ["127.0.0.1".parse().expect("v4"), "::1".parse().expect("v6")];
+    assert_eq!(proxy.from_addrs(), local);
     assert!(proxy.trusts("127.0.0.1".parse().expect("v4")));
     assert!(proxy.trusts("::1".parse().expect("v6")));
     // The IPv6 form of an IPv4 address is that address.

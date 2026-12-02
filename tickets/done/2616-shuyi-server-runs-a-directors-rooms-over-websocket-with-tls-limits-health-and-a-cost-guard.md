@@ -314,22 +314,28 @@ with the `write-ticket` skill, blocked by this one, and add it to the
 - **The loop:** `current_thread` tokio; the director lives in the
   runtime's main future (so a game's `RoomGame` needn't be `Send`), and
   each connection is a task joined to it by a bounded queue of
-  `queue_max` frames out and one shared channel in. `hub::Links` is the
+  `queue_max` frames and one close out (the close always has its place)
+  and one shared channel in. `hub::Links` is the
   connection tasks as a `shuyi_net::Transport`. An interval at
   `G::STEPS_PER_SECOND`, `MissedTickBehavior::Skip`; each wake runs the
   steps due since the start, at most 3, and counts the rest in
   `skipped_steps`. A full queue cuts its player (`Disconnected {
   TimedOut }`, counted in `queue_cuts`), through a kill signal that ends
-  its task even mid-write. A ping every 5 seconds, a link silent 15
-  seconds let go.
+  its task even mid-write; a link the director closes is cut too when
+  its close isn't written within 5 seconds, so a player that stopped
+  reading never keeps its socket. A ping every 5 seconds, a link silent
+  15 seconds let go, and a client's own close answered before the socket
+  drops.
 - **The limits:** `max_conns` and `per_ip` are counted per open socket
   (`limits::Admission`), checked at the accept; a proxy's own sockets
   are counted after their head, by the address its header names
   (`http::counted`). A text message, or one past `max_msg_bytes`, closes
   the link; the director's own budget cuts a flood.
-- **The stop:** SIGTERM (Unix), Ctrl-C or `Handle::shutdown` sends
-  `Closing` then a close to every player, waits up to 2 seconds for
-  them, and `run` returns `Ok`.
+- **The stop:** SIGTERM or SIGINT (Unix), Ctrl-C (Windows) or
+  `Handle::shutdown` sends `Closing` then a close to every player, those
+  linked while it waits too, waits up to 2 seconds for them, and `run`
+  returns `Ok`. The signal handlers are registered before the first
+  socket is taken.
 - **The log:** `run` installs a stdout logger of this crate's lines at
   `info`, unless the binary set one: the start (port, game, engine),
   the stop, and a count line a minute (connections, rooms, humans,
@@ -341,16 +347,20 @@ with the `write-ticket` skill, blocked by this one, and add it to the
   `API_CRATES` (17 crates, and the sound give-up chain's quote of that
   count in `tools/sound-parity/footprint.ron`), and
   `crates/net/README.md` no longer calls the server planned.
-- **Tests:** 24 unit (the config's RON, the router and the head, every
-  case of the counted address, the caps and IPv6's /64, the step clock,
-  `Links`' cuts and closes, the logger's filter), 18 integration on
+- **Tests:** 30 unit (the config's RON, the router and the head, every
+  case of the counted address, the caps and IPv6's /64, the step clock
+  and the minute's count line, `Links`' cuts, closes, grace and stop,
+  `/healthz` while stopping, the logger's filter), 22 integration on
   `127.0.0.1:0`, the memory test on Linux only (`tests/it/`: one per
-  criterion, a text message, the
-  stop by `Handle`, and a test that no log line names an address or a
-  message), and `tests/signals.rs` (SIGTERM, Unix). All pass on Windows
-  GNU, three runs in a row; the memory test (Linux) and the SIGTERM test
-  (Unix) ran first in CI: WSL's VM didn't start on Nick's machine that
-  day.
+  criterion, the statuses of a socket turned away, a text message, a head
+  in pieces, a port in use, the stop by `Handle`, a test that no log line
+  names an address or a message, and one that reads the stdout logger's
+  lines from a child process), and `tests/signals.rs` (SIGTERM, Unix).
+  All pass on Windows GNU, and clippy passes for Linux too; the memory
+  test (Linux) and the SIGTERM test (Unix) ran first in CI: WSL's VM
+  didn't start on Nick's machine that day. Mutation testing's misses on
+  the first push each got a test, but the director's seed, which no test
+  can tell from another (`.cargo/mutants.toml`).
 - **Deviations:**
   - **The split:** past the ticket's 1,000 lines, steps 5 and 6 (TLS
     with its reload, the cost guard with its state file and
@@ -402,7 +412,7 @@ with the `write-ticket` skill, blocked by this one, and add it to the
   ibasho-corp/visions-of-shuyi` for `shuyi_server` and `shuyi-server`
   finds nothing (the game pins 81ff016feb4c).
 
-Size: 3,446 counted lines, finished and tested past the split point: the ticket's estimate of 1,300 lines was for the whole crate with TLS and the cost guard, which went to 2640 unwritten; what stays (the crate, its routes, limits, loop and stop, with their tests) is the kept half the Split names.
+Size: 3,847 counted lines, finished and tested past the split point: the ticket's estimate of 1,300 lines was for the whole crate with TLS and the cost guard, which went to 2640 unwritten; what stays (the crate, its routes, limits, loop and stop, with their tests) is the kept half the Split names.
 
 No break: a new crate.
 

@@ -9,7 +9,7 @@ use shuyi_net::director::DirectorConfig;
 use shuyi_net::room::testing::Dots;
 use shuyi_net::room::wire::{ClientMsg, Frame};
 use shuyi_net::room::{Advance, RoomClient, RoomGame, SeatKind};
-use shuyi_server::ServerConfig;
+use shuyi_server::{ServerConfig, ServerError};
 use tokio::time::{Instant, interval, sleep, timeout};
 use tokio_tungstenite::tungstenite::Message;
 
@@ -236,10 +236,15 @@ async fn a_player_that_stops_reading_is_cut_when_its_queue_is_full() {
             }
         }
     };
-    tokio::select! {
-        () = alive => unreachable!("it says it is alive forever"),
-        () = watch => {}
-    }
+    // Its queue fills in a few seconds: a cut by silence would take 5 after
+    // the server stopped reading it, and is told apart by `queue_cuts`.
+    let cut = timeout(Duration::from_secs(20), async {
+        tokio::select! {
+            () = alive => unreachable!("it says it is alive forever"),
+            () = watch => {}
+        }
+    });
+    cut.await.expect("the slow player is cut in time");
     assert_eq!(stats(server.addr).await["queue_cuts"], 1);
     // B, which reads, plays on.
     let deadline = Instant::now() + Duration::from_secs(1);
@@ -271,4 +276,16 @@ async fn a_stop_sends_every_player_closing() {
         assert!(ends(ws).await);
     }
     stopped.await.expect("joined").expect("stops cleanly");
+}
+
+#[test]
+fn run_on_a_port_in_use_says_so() {
+    let taken = std::net::TcpListener::bind("127.0.0.1:0").expect("binds");
+    let addr = taken.local_addr().expect("an address");
+    let error = shuyi_server::run(ServerConfig::new().with_listen(addr), Dots)
+        .expect_err("the port is taken");
+    assert!(
+        matches!(error, ServerError::Bind { addr: at, .. } if at == addr),
+        "{error}"
+    );
 }

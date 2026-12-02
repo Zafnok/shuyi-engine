@@ -12,7 +12,7 @@ use shuyi_net::director::Director;
 use shuyi_net::room::RoomGame;
 use tokio::net::TcpListener;
 use tokio::sync::{mpsc, watch};
-use tokio::time::{Instant, sleep};
+use tokio::time::{Instant, sleep, timeout};
 use tokio_tungstenite::tungstenite::protocol::WebSocketConfig;
 
 use crate::config::ServerConfig;
@@ -54,6 +54,34 @@ impl Drop for Playing {
 }
 
 impl Shared {
+    /// What the tasks of a server of `config` for build `made` share: the
+    /// channel to the director's task, the stop, and the director's counts.
+    pub(crate) fn new(
+        config: ServerConfig,
+        made: Made,
+        inbound: mpsc::Sender<Inbound>,
+        stop: watch::Receiver<bool>,
+        snapshot: watch::Receiver<Snapshot>,
+    ) -> Self {
+        let max = usize::try_from(config.max_msg_bytes()).unwrap_or(usize::MAX);
+        let ws_config = WebSocketConfig::default()
+            .read_buffer_size(READ_BUFFER)
+            .max_message_size(Some(max))
+            .max_frame_size(Some(max));
+        Self {
+            admission: Admission::new(config.max_conns(), config.per_ip()),
+            config,
+            inbound,
+            next_peer: AtomicU32::new(1),
+            ws_config,
+            made,
+            started: Instant::now(),
+            stop,
+            snapshot,
+            playing: Arc::new(AtomicUsize::new(0)),
+        }
+    }
+
     /// Whether the server is stopping.
     pub(crate) fn stopping(&self) -> bool {
         *self.stop.borrow()
@@ -159,26 +187,16 @@ pub(crate) async fn serve<G: RoomGame + Clone>(
 ) -> Result<(), ServerError> {
     let listener = TcpListener::from_std(listener).map_err(ServerError::Runtime)?;
     let made = game.made();
-    let director = Director::new(config.director(), game, made.clone(), seed());
+    let director = Director::new(config.director(), game, made.clone(), director_seed());
     let (inbound, inbound_rx) = mpsc::channel(INBOUND);
     let (publish, snapshot) = watch::channel(Snapshot::default());
-    let max = usize::try_from(config.max_msg_bytes()).unwrap_or(usize::MAX);
-    let ws_config = WebSocketConfig::default()
-        .read_buffer_size(READ_BUFFER)
-        .max_message_size(Some(max))
-        .max_frame_size(Some(max));
-    let shared = Arc::new(Shared {
-        admission: Admission::new(config.max_conns(), config.per_ip()),
+    let shared = Arc::new(Shared::new(
         config,
-        inbound,
-        next_peer: AtomicU32::new(1),
-        ws_config,
         made,
-        started: Instant::now(),
-        stop: stop.subscribe(),
+        inbound,
+        stop.subscribe(),
         snapshot,
-        playing: Arc::new(AtomicUsize::new(0)),
-    });
+    ));
     // The port only: a log line names no address, the server's own neither.
     log::info!(
         "listening on port {} for {} (engine {}), plain WebSocket",
@@ -186,10 +204,11 @@ pub(crate) async fn serve<G: RoomGame + Clone>(
         shared.made.game,
         shared.made.engine
     );
+    // The handlers exist before the first socket is taken.
+    let signals = tokio::spawn(Signals::new().stop(Arc::clone(&stop)));
     let accepting = tokio::spawn(accept(listener, Arc::clone(&shared)));
-    let signals = tokio::spawn(signals(Arc::clone(&stop)));
     let admission = Arc::clone(&shared.admission);
-    hub::direct(
+    let mut links = hub::direct(
         director,
         Links::new(inbound_rx),
         stop.subscribe(),
@@ -198,10 +217,14 @@ pub(crate) async fn serve<G: RoomGame + Clone>(
     )
     .await;
     log::info!("stopping: closing every player's link");
-    let deadline = Instant::now() + FLUSH_TIME;
-    while shared.playing.load(Ordering::Relaxed) > 0 && Instant::now() < deadline {
-        sleep(Duration::from_millis(20)).await;
-    }
+    // A link that comes in meanwhile is closed too.
+    let _ = timeout(FLUSH_TIME, async {
+        while shared.playing.load(Ordering::Relaxed) != 0 {
+            sleep(Duration::from_millis(20)).await;
+            links.close_all();
+        }
+    })
+    .await;
     accepting.abort();
     signals.abort();
     log::info!("stopped");
@@ -221,37 +244,77 @@ async fn accept(listener: TcpListener, shared: Arc<Shared>) {
     }
 }
 
-/// Turns `stop` true at a SIGTERM (on Unix) or a Ctrl-C.
-async fn signals(stop: Arc<watch::Sender<bool>>) {
-    let ctrl_c = async {
-        if tokio::signal::ctrl_c().await.is_err() {
+/// The signals that stop the server, registered as it is built: SIGTERM
+/// and SIGINT on Unix, Ctrl-C on Windows. One that can't be registered is
+/// left out.
+struct Signals {
+    #[cfg(unix)]
+    term: Option<tokio::signal::unix::Signal>,
+    #[cfg(unix)]
+    interrupt: Option<tokio::signal::unix::Signal>,
+    #[cfg(windows)]
+    ctrl_c: Option<tokio::signal::windows::CtrlC>,
+}
+
+impl Signals {
+    fn new() -> Self {
+        #[cfg(unix)]
+        {
+            use tokio::signal::unix::{SignalKind, signal};
+            Self {
+                term: signal(SignalKind::terminate()).ok(),
+                interrupt: signal(SignalKind::interrupt()).ok(),
+            }
+        }
+        #[cfg(windows)]
+        {
+            Self {
+                ctrl_c: tokio::signal::windows::ctrl_c().ok(),
+            }
+        }
+        #[cfg(not(any(unix, windows)))]
+        {
+            Self {}
+        }
+    }
+
+    /// Turns `stop` true at the first signal.
+    async fn stop(mut self, stop: Arc<watch::Sender<bool>>) {
+        #[cfg(unix)]
+        tokio::select! {
+            Some(()) = recv(self.term.as_mut()) => {}
+            Some(()) = recv(self.interrupt.as_mut()) => {}
+            else => std::future::pending::<()>().await,
+        }
+        #[cfg(windows)]
+        if let Some(ctrl_c) = self.ctrl_c.as_mut() {
+            ctrl_c.recv().await;
+        } else {
             std::future::pending::<()>().await;
         }
-    };
-    #[cfg(unix)]
-    let term = async {
-        use tokio::signal::unix::{SignalKind, signal};
-        match signal(SignalKind::terminate()) {
-            Ok(mut term) => {
-                term.recv().await;
-            }
-            Err(_) => std::future::pending::<()>().await,
-        }
-    };
-    #[cfg(not(unix))]
-    let term = std::future::pending::<()>();
-    tokio::select! {
-        () = ctrl_c => {}
-        () = term => {}
+        #[cfg(not(any(unix, windows)))]
+        std::future::pending::<()>().await;
+        stop.send_replace(true);
     }
-    stop.send_replace(true);
+}
+
+/// The next of `signal`, or never when it wasn't registered.
+#[cfg(unix)]
+async fn recv(signal: Option<&mut tokio::signal::unix::Signal>) -> Option<()> {
+    match signal {
+        Some(signal) => signal.recv().await,
+        None => std::future::pending().await,
+    }
 }
 
 /// The director's seed: the clock's, read here, in the I/O.
-fn seed() -> u64 {
+fn director_seed() -> u64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |since| {
             since.as_secs() ^ (u64::from(since.subsec_nanos()) << 32)
         })
 }
+
+#[cfg(test)]
+mod tests;

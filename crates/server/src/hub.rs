@@ -3,7 +3,7 @@
 //! game's rate.
 
 use std::collections::BTreeMap;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use shuyi_net::director::{Director, DirectorStats};
 use shuyi_net::room::wire::Frame;
@@ -16,17 +16,28 @@ use tokio::time::{MissedTickBehavior, interval};
 /// The most steps one wake of the loop runs; the rest are skipped.
 const STEPS_A_WAKE: u64 = 3;
 
-/// Between two count lines in the log.
-const COUNT_EVERY: Duration = Duration::from_secs(60);
+/// Between two count lines in the log, in seconds.
+const COUNT_EVERY_S: u64 = 60;
+
+/// The longest a link closed by the director keeps its socket: one whose
+/// frames before the close can't be written (it stopped reading) is cut
+/// then.
+pub(crate) const CLOSE_GRACE: Duration = Duration::from_secs(5);
 
 /// What the director's task sends a connection task.
-#[derive(Debug)]
+#[derive(Debug, PartialEq, Eq)]
 pub(crate) enum Out {
     /// A frame's bytes, to send as a binary message.
     Frame(Vec<u8>),
-    /// Close the link after the frames before this. The task keeps the
-    /// sender of its kill signal until it has closed.
-    Close(oneshot::Sender<()>),
+    /// Close the link after the frames before this.
+    Close,
+}
+
+/// A player's queue of `frames` frames and one close: the close always
+/// has its place, behind a full queue too.
+pub(crate) fn queue(frames: u32) -> (mpsc::Sender<Out>, mpsc::Receiver<Out>) {
+    let frames = usize::try_from(frames).unwrap_or(usize::MAX - 1).max(1);
+    mpsc::channel(frames + 1)
 }
 
 /// What a connection task tells the director's task.
@@ -62,6 +73,8 @@ struct Link {
 pub(crate) struct Links {
     inbound: mpsc::Receiver<Inbound>,
     open: BTreeMap<PeerId, Link>,
+    /// Links closing: each one's kill signal and when it is cut.
+    closing: Vec<(Instant, oneshot::Sender<()>)>,
     /// Events made here: cuts and closes, told at the next poll.
     events: Vec<NetEvent>,
     stats: NetStats,
@@ -74,15 +87,29 @@ impl Links {
         Self {
             inbound,
             open: BTreeMap::new(),
+            closing: Vec::new(),
             events: Vec::new(),
             stats: NetStats::new(),
             cuts: 0,
         }
     }
 
-    /// Every linked player.
-    pub(crate) fn peers(&self) -> Vec<PeerId> {
-        self.open.keys().copied().collect()
+    /// Cuts each closing link still open at `now`, past its grace.
+    pub(crate) fn reap(&mut self, now: Instant) {
+        self.closing
+            .retain(|(cut_at, kill)| now < *cut_at && !kill.is_closed());
+    }
+
+    /// Sends every player `Closing` and closes its link: those linked since
+    /// the last poll too.
+    pub(crate) fn close_all(&mut self) {
+        let _ = self.poll();
+        let closing = Frame::Closing.encode();
+        let peers: Vec<PeerId> = self.open.keys().copied().collect();
+        for peer in peers {
+            let _ = self.send(peer, Channel::Reliable, &closing);
+            self.disconnect(peer);
+        }
     }
 }
 
@@ -91,7 +118,13 @@ impl Transport for Links {
         let Some(link) = self.open.get(&peer) else {
             return Err(SendError::Closed(peer));
         };
-        match link.out.try_send(Out::Frame(bytes.to_vec())) {
+        // The last place is the close's.
+        let sent = if link.out.capacity() > 1 {
+            link.out.try_send(Out::Frame(bytes.to_vec()))
+        } else {
+            Err(TrySendError::Full(Out::Close))
+        };
+        match sent {
             Ok(()) => {
                 self.stats.record_sent(bytes.len());
                 Ok(())
@@ -119,6 +152,7 @@ impl Transport for Links {
     }
 
     fn poll(&mut self) -> Vec<NetEvent> {
+        self.reap(Instant::now());
         let mut events = core::mem::take(&mut self.events);
         while let Ok(inbound) = self.inbound.try_recv() {
             match inbound {
@@ -148,9 +182,11 @@ impl Transport for Links {
 
     fn disconnect(&mut self, peer: PeerId) {
         if let Some(Link { out, kill }) = self.open.remove(&peer) {
-            // After its frames; when its queue is full, the failed send
-            // drops the kill sender, which cuts it at once.
-            let _ = out.try_send(Out::Close(kill));
+            // After its frames, in the place kept for it; if it can't be
+            // written within the grace, the link is cut.
+            if out.try_send(Out::Close).is_ok() {
+                self.closing.push((Instant::now() + CLOSE_GRACE, kill));
+            }
             self.events.push(NetEvent::Disconnected {
                 peer,
                 reason: DisconnectReason::Closed,
@@ -163,13 +199,16 @@ impl Transport for Links {
     }
 }
 
-/// The steps run since the start and those skipped.
+/// The steps run since the start and those skipped, and the minutes
+/// counted in the log.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub(crate) struct Clock {
     /// Steps due so far, run or skipped.
     done: u64,
     /// Steps skipped.
     pub(crate) skipped: u64,
+    /// Count lines written.
+    counted: u64,
 }
 
 impl Clock {
@@ -187,6 +226,15 @@ impl Clock {
         self.skipped += behind - run;
         self.done = self.done.max(due);
         run
+    }
+
+    /// Whether a count line is due, `elapsed` after the start: one each
+    /// [`COUNT_EVERY_S`] seconds, none for the minutes a long wake missed.
+    pub(crate) fn count_due(&mut self, elapsed: Duration) -> bool {
+        let lines = elapsed.as_secs() / COUNT_EVERY_S;
+        let due = lines > self.counted;
+        self.counted = self.counted.max(lines);
+        due
     }
 }
 
@@ -218,26 +266,27 @@ fn step<G: RoomGame + Clone>(director: &mut Director<G>, links: &mut Links, out:
 }
 
 /// Steps `director` at `G::STEPS_PER_SECOND` until `stop` turns true, then
-/// sends every player `Closing` and closes it.
+/// sends every player `Closing` and closes it; the links are returned,
+/// kept open while their closes go out.
 pub(crate) async fn direct<G: RoomGame + Clone>(
     mut director: Director<G>,
     mut links: Links,
     mut stop: watch::Receiver<bool>,
     publish: watch::Sender<Snapshot>,
     connections: impl Fn() -> usize,
-) {
+) -> Links {
     let period = Duration::from_secs(1) / G::STEPS_PER_SECOND;
     let mut wake = interval(period);
     wake.set_missed_tick_behavior(MissedTickBehavior::Skip);
     let start = wake.tick().await;
     let mut clock = Clock::default();
     let mut out = Outbox::new();
-    let mut next_count = start + COUNT_EVERY;
     loop {
         tokio::select! {
             _ = stop.wait_for(|stopping| *stopping) => break,
             now = wake.tick() => {
-                for _ in 0..clock.due(now - start, G::STEPS_PER_SECOND) {
+                let elapsed = now - start;
+                for _ in 0..clock.due(elapsed, G::STEPS_PER_SECOND) {
                     step(&mut director, &mut links, &mut out);
                 }
                 let snapshot = Snapshot {
@@ -247,8 +296,7 @@ pub(crate) async fn direct<G: RoomGame + Clone>(
                     bytes_sent: links.stats().bytes_out(),
                 };
                 publish.send_replace(snapshot);
-                if now >= next_count {
-                    next_count += COUNT_EVERY;
+                if clock.count_due(elapsed) {
                     log::info!(
                         "connections {}, rooms {}, humans {}, bytes sent {}",
                         connections(),
@@ -260,11 +308,8 @@ pub(crate) async fn direct<G: RoomGame + Clone>(
             }
         }
     }
-    let closing = Frame::Closing.encode();
-    for peer in links.peers() {
-        let _ = links.send(peer, Channel::Reliable, &closing);
-        links.disconnect(peer);
-    }
+    links.close_all();
+    links
 }
 
 #[cfg(test)]

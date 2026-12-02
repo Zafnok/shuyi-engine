@@ -64,6 +64,13 @@ fn an_upgrade_needs_every_header() {
     let mut old = UPGRADE;
     old[2].1 = "8";
     assert_eq!(route(&get("/play", &old)), Route::NoUpgrade);
+    // Another protocol, or a connection kept alive without an upgrade.
+    let mut other = UPGRADE;
+    other[0].1 = "h2c";
+    assert_eq!(route(&get("/play", &other)), Route::NoUpgrade);
+    let mut kept = UPGRADE;
+    kept[1].1 = "keep-alive, upgraded";
+    assert_eq!(route(&get("/play", &kept)), Route::NoUpgrade);
     // Header names and tokens are read without case.
     let shouted = [
         ("UPGRADE", "WebSocket"),
