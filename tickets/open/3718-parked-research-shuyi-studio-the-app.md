@@ -18,8 +18,10 @@ completed:
 
 ## Context
 
-Nick's answers of 2026-11-28 (`docs/decisions.md`, *the north star*)
-shape this ticket, and where its text below says otherwise they win:
+Nick's answers of 2026-11-28 (`docs/decisions.md`, *the north star*),
+as amended on 2026-12-02 (*the studio's layers serve the engine too,
+and sessions talk while they work*), shape this ticket, and where its
+text below says otherwise they win:
 
 - **The studio is for games first, and its layers serve the engine
   too** (amended 2026-12-02). It is for every game made with Shuyi, and

@@ -56,8 +56,11 @@ None.
   and before the first edit:
   - **Who:** in Claude Code, `ListAgents`, then each local session that
     is working a ticket of this repository (its title or branch names a
-    ticket id). In Codex, `codex agents`. No messaging in the harness:
-    skip it, and the PR body says `Coordinated: no peers reachable`.
+    ticket id). In Codex, a command that lists its sessions without a
+    terminal, named from its docs on the day (`codex agents` opens an
+    interactive view and fails with no terminal). No way to list or
+    message peers: skip the messages, still write the planned files in
+    the PR body, and the PR body says `Coordinated: no peers reachable`.
   - **What, one message each:**
     ```text
     [shuyi-intent] 3708 on t3708-conductor
@@ -104,8 +107,9 @@ None.
 
 1. Write the part in §2 and the two moments and the answering in §3 of
    `.claude/skills/work-ticket/SKILL.md`.
-2. Check Codex's current docs for `codex agents` and `codex queue`;
-   write what holds on the day, with the version.
+2. Check Codex's current docs for a session list that runs without a
+   terminal and for `codex queue`; write what holds on the day, with the
+   version.
 3. Sync the loaders.
 4. The trial run (below), recorded in the completion notes.
 

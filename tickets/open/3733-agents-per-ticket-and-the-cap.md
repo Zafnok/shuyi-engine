@@ -55,7 +55,8 @@ None.
 
 **In:**
 - **`agents:` in a ticket's frontmatter**, optional, 1 by default, at
-  most 8. The ticket lint accepts it and refuses another value;
+  most 8. It counts the worker itself: `agents: 4` is the worker and
+  three sub-agents, and the planner reserves four. The ticket lint accepts it and refuses another value;
   `tickets/README.md` and `TEMPLATE.md` say what it means; the
   `write-ticket` skill says when to set it: a research ticket 3 to 5,
   the work of a skill that fans out by itself (`retro`) its own count.
@@ -66,7 +67,7 @@ None.
   `agents: 4` unless its scope says one is enough.
 - **The worker's instructions** in the `work-ticket` skill: with
   `agents: 1`, no sub-agents beyond the harness's own lookups; with
-  more, up to that many, read-only unless the ticket's scope says
+  more, up to `agents − 1` sub-agents beside the worker, read-only unless the ticket's scope says
   otherwise. In Claude Code a fan-out of more than two runs as a
   workflow script, which the harness starts only on the user's opt-in;
   the skill says how the user's opt-in reaches a worker, checked
@@ -108,6 +109,8 @@ skills 200).
 
 - [ ] The ticket lint refuses `agents: 0` and `agents: 9`, and accepts a
       ticket without the field.
+- [ ] With a cap of 4, one ticket of `agents: 4` runs alone, and the
+      skill lets its worker start at most three sub-agents.
 - [ ] `shuyi work cap` on a machine whose memory allows fewer sessions
       than its cores names memory as the bound (a test with the
       measures injected).

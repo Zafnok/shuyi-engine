@@ -52,8 +52,9 @@ in the decision; he may rename it, which changes only the words.
 ## Scope
 
 **In:**
-- **A course:** `shuyi work course <goal> [--fill]`, live state (a
-  journal event, ADR-0187 §1). A goal is a milestone (`3D`), a range or
+- **A course:** `shuyi work course <goal> [--fill] --ack R<n>`, live
+  state (a journal event, ADR-0187 §1), so it takes a fresh charter read
+  like every state-changing call (3705). A goal is a milestone (`3D`), a range or
   list of ids, a ticket's id, or a game's milestone. It unfolds into the
   goal's items plus every item they wait on through `blocked_by`,
   transitively, as one graph; `plan` takes the course's items before any
@@ -64,7 +65,8 @@ in the decision; he may rename it, which changes only the words.
   `why`, and the parked tickets in it.
 - **A parked ticket in the course** is a question to the user (unparking
   is the user's, `AGENTS.md` rule 3); it is held with code `parked`
-  until answered, and never started.
+  until answered, and never started. Attended, it is asked; hands-off,
+  it is held and listed, and asked when the mode returns to attended.
 - **The loop doesn't end while anything is ready.** The conduct skill's
   loop goes on after each wave until `plan` has nothing to run and
   nothing runs. Where the harness has one, a `Stop` hook on the
@@ -74,8 +76,10 @@ in the decision; he may rename it, which changes only the words.
 - **Items that need a human:** in `shuyi-work`, an `Item` gains `human:
   Option<Human>` (`Decision`, `Setup`, `SignOff`), read from an engine
   ticket's `nick_input` and from a game's open `AskBlocking` question or
-  floor class (3712). Attended (the default): the loop asks each one as
-  it becomes ready, in `ask-nick`'s shape for a decision (at most three
+  floor class (3712). A `Decision` or `Setup` is held before its work
+  starts; a `SignOff` is worked like any item and held after, before
+  it lands, since the user signs off on its result. Attended (the
+  default): the loop asks each one as it becomes ready, in `ask-nick`'s shape for a decision (at most three
   at a time), the exact steps for a setup, the thing to look at for a
   sign-off; the item is held with code `human` while the rest of the
   graph runs, and the answer frees it. The loop waits on the user only
@@ -126,7 +130,11 @@ into a new ticket.
 - [ ] `course` on a milestone whose tickets wait on tickets outside it
       lists those blockers first, and `plan` runs nothing off the course
       without `--fill`.
-- [ ] A parked ticket in a course is held with code `parked` and asked.
+- [ ] A parked ticket in a course is held with code `parked`: asked when
+      attended; held and listed, not asked, when hands-off.
+- [ ] `course` without a fresh `--ack` is refused.
+- [ ] A `sign-off` ticket is worked, then held before landing with code
+      `human`.
 - [ ] Attended: a `decision` ticket is asked once and held with code
       `human`, and the next wave runs the other ready items.
 - [ ] Hands-off: no question is asked; every `human` item is held with

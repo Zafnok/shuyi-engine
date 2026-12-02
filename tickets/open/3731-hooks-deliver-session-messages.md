@@ -55,9 +55,11 @@ None.
 **In:**
 - **Claude Code**, in this repository's `.claude/settings.json`:
   - `PreToolUse` on `Edit|Write|MultiEdit`: `shuyi work say --auto
-    --paths <file>`, which says an intent only when the file's resource
-    is named by another live run and this run hasn't said it yet, and
-    is silent otherwise. It denies the edit, with 3730's message, when
+    --paths <file>`, which records an intent the first time this run
+    touches the file's resource, whether or not another run names it
+    yet (so a later run on it is addressed), prints a line only when
+    the intent reached someone, and is silent otherwise. It denies the
+    edit, with 3730's message, when
     a concern on that resource waits for this run, the same refusal as
     the commit's, one step earlier;
   - `UserPromptSubmit` and `PostToolUse`: `shuyi work inbox --unread
@@ -71,8 +73,11 @@ None.
 - **The push:** the skill parts (3730's) say, after a `say`, to send
   each addressee a one-line pointer through the harness's messaging
   (`[shuyi] E123 for t3709-…: shuyi work inbox`), matched by the branch
-  the answer names, so an idle session wakes. A harness with none: the
-  hooks and 3730's guard only.
+  the answer names, so an idle session wakes. In Codex the wake holds
+  only for a session on the same app server as `codex queue`; a queued
+  message to a session another server holds (the desktop app's) can
+  stay unread, so for it, as for a harness with no messaging, the
+  hooks and 3730's guard are the delivery.
 - `--auto` and `--hook` in `crates/cli`: `--auto` says nothing twice per
   run and resource; `--hook` prints the harness's JSON shape.
 - Hooks add no rule: each one's refusal is the CLI's (ADR-0187 §6).
@@ -100,6 +105,8 @@ None.
 
 - [ ] An edit of a file another live run names says one intent; a second
       edit of it says nothing.
+- [ ] An edit of a file no other run names records an intent and prints
+      nothing; another run's later edit of it addresses the first.
 - [ ] With a concern waiting, the `PreToolUse` hook denies the edit with
       the thread's ref.
 - [ ] Unread lines reach the session at its next prompt, and none are

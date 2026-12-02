@@ -89,18 +89,23 @@ None.
   - `reply E<n> --kind overlap|tell-me|concern|ack --why <text>`;
   - `choice <resources> --what <text> [--thread E<n>]`;
   - `agree E<n> --owner <run> --shape <text>`;
-  - `inbox [--as <run>] [--since E<n>] [--budget BYTES] [--json]`: the
-    unread events addressed to the run, by thread, oldest first,
-    deterministic, 2,048 bytes by default, each line a ref; reading
-    marks them read for that run.
+  - `inbox [--as <run>] [--since E<n>] [--budget BYTES] [--peek]
+    [--json]`: the unread events addressed to the run, by thread,
+    oldest first, deterministic, 2,048 bytes by default, each line a
+    ref; reading marks them read for that run, and `--peek` reads
+    without marking.
   None leaves the machine: they write the clone's journal only. Each
   takes `--as <run>`; `say` and `reply` take no `--ack` (they change no
   item, as `claim --staged` takes none, ADR-0187 §4); `agree` changes
   the plan, so it takes `--ack R<n>` (3705).
 - **The automatic intent.** 3703's pre-commit `claim --staged` writes an
-  `intent` when the run first claims a resource that another live run's
-  claim, footprint or intent names, its `why` the commit's subject. A
-  run that never calls `say` is still heard, at its first commit.
+  `intent` whenever the run first claims a resource, whether or not
+  another run names it yet, so a later run on that resource finds it
+  and both are addressed. Its `why` is the item's id and title (a
+  pre-commit hook runs before git has the message), or the step of its
+  `## Progress` note (3573) when it has one. It reaches only the runs
+  addressing finds, and none when there are none. A run that never
+  calls `say` is still heard, at its first commit.
 - **The piggyback.** Every `shuyi work` answer carries `inbox: { unread:
   <n>, oldest: E<n> }` for the run named by `--as` or the branch, so a
   bare MCP client with no hook sees there is mail.
@@ -163,11 +168,15 @@ into a new ticket.
       refused, naming B and the thread; after A's `ack` it succeeds.
 - [ ] A run that never called `say` sends an intent at its first commit
       on a resource another run names.
+- [ ] Two runs whose footprints both miss a file: the first to commit
+      it records an intent addressed to no one, and the second's first
+      commit of it addresses the first.
 - [ ] `agree` with B as the owner makes `plan` hold A's landing after B
       with code `discovered`.
 - [ ] Every `shuyi work` answer carries the `inbox` field.
-- [ ] `inbox` is byte-identical for one journal read twice, and fits its
-      budget, saying what it cut.
+- [ ] `inbox --peek` is byte-identical for one journal read twice, and
+      fits its budget, saying what it cut; a plain `inbox` then answers
+      the same, and the next one answers nothing new.
 - [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
 - [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
 - [ ] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).
