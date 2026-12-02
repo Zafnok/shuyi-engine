@@ -3327,6 +3327,40 @@ word is in brackets, as Nick meant it):
   Pocock's and Lauren Tan's published skills are studied for what the
   studio should do automatically, behind the scenes; nothing is copied.
 
+## 2026-12-02: better images with machine learning failed; no separate repository
+
+Ticket 2901 measured whether machine learning makes a game's pictures
+smaller, faster or better looking ([its result](research/2901-better-images.md)).
+It didn't: the learned codec (Cool-chic) wasn't reliably smaller than
+JPEG XL at equal looks and took about 3.4 s and 0.5 GB to decode one
+1920 × 1080 backdrop in wasm32, and the neural upscalers scored below a
+plain filter. Asked whether to start the separate repository ADR-0007 §6
+planned, and its name, Nick said:
+
+> "sounds like the experiment was a failure so I say we record it as such
+> and put the stuff in the research repo and only record the result here
+> and what versions we tried"
+
+and, for the name: "No name needed now".
+
+**Rules:**
+
+- **No separate "better images" repository, and no plugin.** ADR-0007
+  §6's plan waits for a learned codec worth shipping; the result says
+  what would make one.
+- **The materials go to the research repository** that ticket 2093 made
+  (the decision of 2026-11-25), in a folder `2901/`: the measuring tool,
+  the test set, the full report and tables, the figures and the notes.
+  As that decision says, only tickets and the research reports link it.
+- **The engine keeps the result and the versions tried**, in
+  [`research/2901-better-images.md`](research/2901-better-images.md), and
+  no measuring code: 2901's scripts are not kept in `xtask`.
+
+The engine's follow-up tickets are Claude's, not part of the answer:
+3808 and 3809 fix what the measuring found, and 3810 (the bake shrinks
+pictures with the same pixels) is Claude's recommendation from the same
+question, which Nick may veto.
+
 ## 2026-12-02: shuyi-server's name is held
 
 Ticket 2616 makes the crate `shuyi-server` real (PR #796), and CI's

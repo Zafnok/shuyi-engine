@@ -544,8 +544,9 @@ These are not parked, but they come after the MVP:
 - **2202**: dialogue in Yarn Spinner and Ink, beside our `.dlg`.
 - **2203**: more image and audio formats as plugins.
 - **2204**: an optimized pack format for shipping.
-- **2901**: research on better images with machine learning, as a
-  separate repository with a loader plugin.
+- **2901** (done): research on better images with machine learning.
+  It failed, so no separate repository
+  ([its result](research/2901-better-images.md)).
 
 ### Bevy's game coverage
 

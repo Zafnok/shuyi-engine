@@ -42,6 +42,7 @@ use std::process::Command;
 use serde_norway::Value;
 
 mod criteria;
+pub mod footprint;
 mod guard;
 mod pr;
 pub mod reserved;
@@ -111,6 +112,8 @@ struct TicketFields {
     kind: Option<String>,
     effort: Option<String>,
     blocked_by: Option<Vec<String>>,
+    /// The files and resources the author says it touches (ticket 3567).
+    touches: Vec<String>,
     /// Whether the title starts with `Parked:`.
     parked: bool,
     /// The body after the frontmatter, CRLF read as LF, and the line it
@@ -252,6 +255,7 @@ pub fn run(repo_root: &Path, pr: Option<Pr>, base: Option<&str>, game: &GameSour
     }
 
     report.errors.extend(check_mirrors(&tickets));
+    report.errors.extend(footprint::lint(repo_root, &tickets));
     let unestimated = fs::read_to_string(repo_root.join(size::UNESTIMATED))
         .map_or_default(|text| size::unestimated_ids(&text));
     let (errors, warnings) = size::check_estimates(&tickets, &unestimated);
@@ -347,17 +351,8 @@ fn parse_ticket(display_path: String, folder: Folder, filename: &str, content: &
                 fields.completed = scalar_string(map, "completed");
                 fields.kind = scalar_string(map, "type");
                 fields.effort = scalar_string(map, "effort");
-                fields.blocked_by = string_list(map, "blocked_by");
-
-                if map.contains_key(Value::from("blocked_by"))
-                    && fields.blocked_by.is_none()
-                    && !matches!(
-                        map.get(Value::from("blocked_by")),
-                        Some(Value::Sequence(seq)) if seq.is_empty()
-                    )
-                {
-                    errors.push("`blocked_by` must be a list of ticket id strings".to_string());
-                }
+                fields.blocked_by = read_blocked_by(map, &mut errors);
+                fields.touches = read_touches(map, &mut errors);
 
                 if let Some(id) = &fields.id {
                     if let Some(stem) = filename.strip_suffix(".md") {
@@ -849,6 +844,31 @@ fn check_enum(map: &serde_norway::Mapping, key: &str, valid: &[&str], errors: &m
             "`{key}: {value}` is not one of {valid:?} (see tickets/README.md)"
         ));
     }
+}
+
+/// The `blocked_by:` list; an error when it is not a list of strings.
+fn read_blocked_by(map: &serde_norway::Mapping, errors: &mut Vec<String>) -> Option<Vec<String>> {
+    let blocked_by = string_list(map, "blocked_by");
+    if map.contains_key(Value::from("blocked_by"))
+        && blocked_by.is_none()
+        && !matches!(
+            map.get(Value::from("blocked_by")),
+            Some(Value::Sequence(seq)) if seq.is_empty()
+        )
+    {
+        errors.push("`blocked_by` must be a list of ticket id strings".to_string());
+    }
+    blocked_by
+}
+
+/// The `touches:` list (ticket 3567), empty without one; an error when it
+/// is not a list of strings.
+fn read_touches(map: &serde_norway::Mapping, errors: &mut Vec<String>) -> Vec<String> {
+    let touches = string_list(map, "touches");
+    if touches.is_none() && map.contains_key(Value::from("touches")) {
+        errors.push("`touches` must be a list of globs and resource ids".to_string());
+    }
+    touches.unwrap_or_default()
 }
 
 /// Reads `map[key]` as a plain scalar string, if present and scalar.

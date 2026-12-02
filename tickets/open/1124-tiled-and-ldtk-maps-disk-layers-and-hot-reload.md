@@ -120,6 +120,11 @@ None.
   importer never drops it (2360 draws it). A frame's `duration` is its
   `ms`, and a frame's tile id past 65,535 is an error naming the tileset
   and the tile. LDtk has no tile animations; `docs/formats.md` says so.
+  **Either order with 3807:** if 3807 is done, the TSX tileset read it
+  made public (image, tile size, columns, margin, spacing, corners and
+  loops) is where tilesets are read: read them through it, or replace it
+  and move `Make::Tiled` and `Recipe::tiles` onto what replaces it; if
+  not, nothing to do (3807 adds what this ticket's read lacks).
 - **Tile properties.** Each tileset keeps its tiles' custom properties
   with their editor types, as an object's are kept (Tiled's per-tile
   properties; LDtk's per-tile custom data, a `string`), and the text
