@@ -4,8 +4,6 @@
 //! The engine's own passes over a scene's steps go through these (2289).
 use crate::prelude::*;
 
-use core::fmt;
-
 use super::{
     LineId, Lines, NARRATION_SPEAKER, ParsedScene, PartLines, REPLY_SPEAKER, Scene, Step,
     line_id::CAPTION_SPEAKER,
@@ -16,6 +14,7 @@ use super::{
 ///
 /// `#[non_exhaustive]` (ADR-0039): the walk may tell more about a step as
 /// the format grows.
+#[derive(Debug)]
 #[non_exhaustive]
 pub struct StepAt<'a, D> {
     /// The step.
@@ -45,19 +44,6 @@ impl<D> Clone for StepAt<'_, D> {
 }
 
 impl<D> Copy for StepAt<'_, D> {}
-
-impl<D: fmt::Debug> fmt::Debug for StepAt<'_, D> {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("StepAt")
-            .field("step", self.step)
-            .field("line", &self.line)
-            .field("depth", &self.depth)
-            .field("in_reply", &self.in_reply)
-            .field("in_if", &self.in_if)
-            .field("parts", &self.parts)
-            .finish()
-    }
-}
 
 /// Where the steps of a block part the scene keeps no record of are:
 /// nowhere.
