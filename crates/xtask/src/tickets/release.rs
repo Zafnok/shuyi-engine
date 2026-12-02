@@ -243,6 +243,9 @@ pub(super) fn rewrite(roadmap: &str, tickets: &[Ticket]) -> Result<String, Strin
         }
         (None, None) => text,
     };
+    // A title that holds a marker would leave a file the lint can't read:
+    // refuse it before writing.
+    block_span(&new)?;
     Ok(if crlf { new.replace('\n', "\r\n") } else { new })
 }
 
@@ -510,6 +513,14 @@ mod tests {
                 .unwrap_err()
                 .contains("no heading")
         );
+    }
+
+    #[test]
+    fn rewrite_refuses_a_title_that_holds_a_marker() {
+        let mut marked = open("2100", "MVP", &[]);
+        marked.fields.title = Some(format!("A title with {END} in it"));
+        let tickets = [open("2005", "MVP", &["2100"]), marked];
+        assert!(rewrite(ROADMAP_TEXT, &tickets).is_err());
     }
 
     #[test]
