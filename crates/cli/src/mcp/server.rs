@@ -771,7 +771,7 @@ impl<'a> Server<'a> {
         // The skills are the session folder's server's: not a fresh server
         // of this one's workspace, followed after the engine moved, while
         // the folder is in another.
-        let folder = project_root(&self.folder().to_path_buf());
+        let folder = project_root(self.folder());
         let the_folders = self.workspace_of(&folder).as_ref() == Some(&workspace);
         let Some(server) = self.forwarded.get_mut(&workspace) else {
             self.follow = None;
