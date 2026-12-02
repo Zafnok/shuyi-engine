@@ -75,9 +75,10 @@ None.
     system's own state (`Local<T>`);
   - change detection: `Added<T>` and `Changed<T>` (an insertion counts
     as a change, as in Bevy; a write of an equal value counts too),
-    ticks per system run and once more after the schedule's last
-    system (so a write between runs is new to every system), with tick
-    wrap-around clamped;
+    ticks per system run and a tick of their own for its commands, after
+    its run (so a system sees what it queued on its next run, and a
+    write between runs is new to every system), with tick wrap-around
+    clamped;
   - `Commands`: spawn, despawn, insert, remove and a closure, applied
     in queue order right after the system. A deferred spawn reserves
     its id when its system runs, so the system can name it (2108's
@@ -200,7 +201,8 @@ None.
 - [ ] A write by a system that runs after its reader, saved before the
       reader's next run, is still `Changed` to that reader after a
       load; a spawn between two runs is `Added` to every system,
-      the last one included.
+      the last one included; a system's own deferred spawn is `Added`
+      to it on its next run.
 - [ ] `World::load` refuses an allocator with a free index out of
       range, listed twice or live, with an error and no panic.
 - [ ] The crate depends on nothing outside the workspace but `serde`.

@@ -291,8 +291,10 @@ tickets done since):
 - After CodeRabbit's review: change ticks are state, kept in the dump
   and the hash (ADR-0188 §3, 2107). The harness's `mark_seen` on load
   drops a write a reader hasn't seen yet; its workload has none, so the
-  test passed. Both schedules now move the tick on after their last
-  system, the loader checks the allocator, and the sketches' event
+  test passed. Our schedule gives a system's commands a tick of their
+  own after its run (the `hecs` layer moves its tick on after its last
+  system), so a write between runs or by a system's own commands is new
+  to every system; the loader checks the allocator, and the sketches' event
   cursor and shared scene read were fixed, each with a test.
 
 Follow-ups: 2166, 2167, 2168, 2169

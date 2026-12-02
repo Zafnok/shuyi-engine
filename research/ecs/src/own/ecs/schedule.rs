@@ -149,14 +149,15 @@ impl Schedule {
             };
             entry.system.run(world, &run);
             entry.last_run = run.ticks.this_run;
+            // The commands get a tick of their own, after the system's: so
+            // the system sees what it queued on its next run, and what is
+            // written between runs (a spawn by the host) is new to the
+            // last system too.
+            world.change_tick += 1;
             for command in run.queue.into_inner() {
                 command(world);
             }
         }
-        // A tick no system has seen, for what is written between runs (a
-        // spawn by the host): the last system's run would hide it from
-        // that system.
-        world.change_tick += 1;
     }
 
     /// Makes every system treat what `world` holds now as seen: for a

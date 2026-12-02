@@ -110,6 +110,26 @@ fn added_and_changed_see_what_happened_since_the_systems_last_run() {
     assert_eq!(*seen, [0, 1, 99, 0, 1, 100, 7, 99, 1, 7, 100]);
 }
 
+/// Records the `A`s added since it last ran, and queues a spawn of `A(3)`
+/// once.
+fn spawn_and_watch(mut added: Query<&A, Added<A>>, mut seen: ResMut<Seen>, mut commands: Commands) {
+    added.for_each(|a| seen.0.push(a.0));
+    if seen.0.is_empty() {
+        commands.spawn((A(3),));
+    }
+    seen.0.push(99);
+}
+
+#[test]
+fn a_system_sees_what_its_own_commands_spawned_on_its_next_run() {
+    let mut world = world();
+    let mut schedule = Schedule::default();
+    schedule.add("spawn_and_watch", spawn_and_watch);
+    schedule.run(&mut world);
+    schedule.run(&mut world);
+    assert_eq!(world.resource::<Seen>().0, [99, 3, 99]);
+}
+
 #[test]
 fn a_spawn_between_runs_is_new_to_the_last_system_too() {
     let mut world = world();

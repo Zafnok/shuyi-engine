@@ -195,9 +195,10 @@ makes the store's own order reproducible, not meaningful.
   a write by a system that runs after its reader is new to that reader
   only on the next run. The harness's ECS left ticks out and called
   `mark_seen` on load, which drops such a write; its workload has none,
-  so its test passed, but 2107 doesn't copy it. The schedule moves the
-  tick on once more after its last system, so a write between runs (a
-  host's spawn) is new to every system.
+  so its test passed, but 2107 doesn't copy it. A system's commands get
+  a tick of their own after the system's run, so the system sees what
+  it queued on its next run, and a write between runs (a host's spawn)
+  is new to every system, the last one included.
 
 **The parallel schedule (2108)** gives the same hash as the serial one
 by these rules:
