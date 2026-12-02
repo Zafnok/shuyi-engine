@@ -60,18 +60,22 @@ its tests pinned to it, and this repository's own CI passed on it.
    `success` on the commit here (the game's `engine-status` job,
    game#1426); a red run sets `failure`.
 2. **`cargo xtask game-green <commit>` passes** (a tag or a branch
-   works too). It reads both greens with `gh api`, no token needed, and
-   names each:
+   works too). It reads both greens with `gh api`, so `gh` must be
+   signed in (`gh auth login`, or `GH_TOKEN` in a workflow), with no
+   extra scope. It names each:
    - *the game*: the newest `visions-of-shuyi` status is `success`; with
-     none, move the game's pin there first;
+     none, move the game's pin there first. Only an account or token
+     with write access here can set a status, and the game's token is
+     the one set up to; the status links the game's run;
    - *our CI*: the newest push run of `ci.yml` on the commit concluded
      `success`. `ci.yml` cancels a run when a newer push starts, so a
      release commit's run is often `cancelled`: the error gives its
      `gh run rerun <id>` command. A commit with no push run was never
      on `main`, and a release is cut from one that was.
 
-The release workflow runs the same command as its first step, before
-`cargo publish`, and stops on a failure (2005).
+Until 2005 writes the release workflow, these steps are run by hand:
+nothing enforces them. 2005's `release.yml` then runs the same command
+as its first step, before `cargo publish`, and stops on a failure.
 
 ## A publish that stopped part way
 

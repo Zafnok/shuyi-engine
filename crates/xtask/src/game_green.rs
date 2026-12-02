@@ -10,8 +10,16 @@
 //!   that commit concluded `success`. `main` has no required checks day
 //!   to day, so only a release needs a green `main`.
 //!
-//! Both are read with `gh api`, GET only, and need no token (the
-//! repository is public). The reading of the answers is apart from the
+//! Both are read with `gh api`, GET only: `gh` must be signed in (`gh
+//! auth login`, or `GH_TOKEN` in a workflow), and the reads need no
+//! scope beyond reading a public repository.
+//!
+//! The game's report is trusted as far as who can set a commit status
+//! here: only an account or token with write access to this repository
+//! can, and the game's is the only one set up to (game#1426's token).
+//! Its `target_url`, the game's run, is printed for a person to open.
+//!
+//! The reading of the answers is apart from the
 //! calls ([`read_statuses`], [`read_runs`]), so the tests feed them
 //! fixtures.
 
@@ -200,16 +208,17 @@ pub fn run(options: &Options, gh: &dyn Fn(&str) -> Result<String, String>) -> Ou
     let repo = &options.repo;
     let reference = &options.reference;
     let mut outcome = Outcome::default();
-    let commit =
-        match gh(&format!("repos/{repo}/commits/{reference}")).and_then(|body| commit_sha(&body)) {
-            Ok(sha) => sha,
-            Err(e) => {
-                outcome
-                    .errors
-                    .push(format!("{reference} doesn't name a commit of {repo}: {e}"));
-                return outcome;
-            }
-        };
+    let commit = match gh(&format!("repos/{repo}/commits/{}", path_part(reference)))
+        .and_then(|body| commit_sha(&body))
+    {
+        Ok(sha) => sha,
+        Err(e) => {
+            outcome
+                .errors
+                .push(format!("{reference} doesn't name a commit of {repo}: {e}"));
+            return outcome;
+        }
+    };
     if &commit != reference {
         outcome.notes.push(format!("{reference} is {commit}"));
     }
@@ -230,6 +239,22 @@ pub fn run(options: &Options, gh: &dyn Fn(&str) -> Result<String, String>) -> Ou
         }
     }
     outcome
+}
+
+/// `reference` as one part of a URL's path: every byte but an unreserved
+/// character (RFC 3986) and `/` percent-encoded, so a `#`, `?` or `%` in a
+/// git ref names that ref and not a shorter one, and `feature/x` stays a
+/// branch's name.
+fn path_part(reference: &str) -> String {
+    reference
+        .bytes()
+        .map(|byte| match byte {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'.' | b'_' | b'~' | b'/' => {
+                char::from(byte).to_string()
+            }
+            _ => format!("%{byte:02X}"),
+        })
+        .collect()
 }
 
 /// The `sha` of a `repos/<repo>/commits/<ref>` answer.
@@ -445,7 +470,7 @@ mod tests {
         let repo = DEFAULT_REPO;
         vec![
             (
-                format!("repos/{repo}/commits/{reference}"),
+                format!("repos/{repo}/commits/{}", path_part(reference)),
                 format!(r#"{{"sha":"{SHA}"}}"#),
             ),
             (
@@ -489,6 +514,21 @@ mod tests {
         assert!(outcome.notes[0].starts_with("the game: green"));
         assert_eq!(outcome.errors.len(), 1);
         assert!(outcome.errors[0].starts_with("our CI:"));
+    }
+
+    #[test]
+    fn a_reference_is_encoded_in_the_path_and_kept_in_the_notes() {
+        assert_eq!(path_part("release#candidate"), "release%23candidate");
+        assert_eq!(path_part("feature/x"), "feature/x");
+        assert_eq!(path_part("a?b%c d"), "a%3Fb%25c%20d");
+        let gh = fake(answers_for(
+            "release#candidate",
+            statuses(&[status(GAME_CONTEXT, "success", "2026-12-01T07:00:00Z")]),
+            runs(&[ci_run(7, CI_WORKFLOW, "success", "2026-12-01T07:00:00Z")]),
+        ));
+        let outcome = run(&options("release#candidate"), &gh);
+        assert!(outcome.errors.is_empty(), "{:?}", outcome.errors);
+        assert_eq!(outcome.notes[0], format!("release#candidate is {SHA}"));
     }
 
     #[test]

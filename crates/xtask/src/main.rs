@@ -369,7 +369,8 @@ usage:
       `success`. Our CI: the newest push run of ci.yml on it concluded
       `success`; a cancelled, skipped or failed run fails with its
       `gh run rerun` command. Reads <owner>/<name> (by default
-      ibasho-corp/shuyi-engine) with `gh api`, GET only, no token needed.
+      ibasho-corp/shuyi-engine) with `gh api`, GET only: `gh` must be signed
+      in (`gh auth login`, or GH_TOKEN), and needs no extra scope.
   cargo xtask ci-jobs --check
   cargo xtask ci-jobs --measure [--runs N] [--branch B]
       The CI jobs' ledger, tools/ci-jobs.ron (ticket 3593, ADR-0188): each job
