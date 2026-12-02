@@ -187,8 +187,19 @@ fn block_span(text: &str) -> Result<Option<(usize, usize)>, String> {
 /// missing, or the list between them stale. `roadmap` is the file's text,
 /// CRLF read as LF.
 pub(super) fn check_roadmap(roadmap: &str, tickets: &[Ticket]) -> Option<String> {
-    let list = left(tickets)?;
     let roadmap = roadmap.replace("\r\n", "\n");
+    let Some(list) = left(tickets) else {
+        // After the release, a list left in place is stale.
+        let done = tickets
+            .iter()
+            .any(|t| t.folder == Folder::Done && t.fields.id.as_deref() == Some(RELEASE));
+        return (done && roadmap.contains(START)).then(|| {
+            format!(
+                "{ROADMAP}: {RELEASE} is done, and the list *Left before the release* is \
+                 still there: run `{COMMAND}` to take it out"
+            )
+        });
+    };
     let span = match block_span(&roadmap) {
         Ok(span) => span,
         Err(e) => return Some(e),
@@ -211,6 +222,17 @@ pub(super) fn check_roadmap(roadmap: &str, tickets: &[Ticket]) -> Option<String>
 /// phase 2 heading when its markers are missing, or taken out once the
 /// release isn't open. The file's line endings are kept.
 pub(super) fn rewrite(roadmap: &str, tickets: &[Ticket]) -> Result<String, String> {
+    // The list goes only when the release is done, never because its
+    // ticket went missing.
+    if !tickets
+        .iter()
+        .any(|t| t.fields.id.as_deref() == Some(RELEASE))
+    {
+        return Err(format!(
+            "no ticket {RELEASE} in tickets/open or tickets/done, or none whose id \
+             can be read: the list can't be written"
+        ));
+    }
     let crlf = roadmap.contains("\r\n");
     let text = roadmap.replace("\r\n", "\n");
     let new = match (left(tickets), block_span(&text)?) {
@@ -502,7 +524,17 @@ mod tests {
         let tickets = [open("2005", "MVP", &["2100"]), open("2100", "MVP", &[])];
         let with = rewrite(ROADMAP_TEXT, &tickets).unwrap();
         let after = [done("2005", "MVP"), done("2100", "MVP")];
+        let stale = check_roadmap(&with, &after).unwrap();
+        assert!(stale.contains("2005 is done"), "{stale}");
         assert_eq!(rewrite(&with, &after).unwrap(), ROADMAP_TEXT);
+        assert_eq!(check_roadmap(ROADMAP_TEXT, &after), None);
+    }
+
+    #[test]
+    fn rewrite_refuses_without_the_release_ticket() {
+        let with = rewrite(ROADMAP_TEXT, &[open("2005", "MVP", &[])]).unwrap();
+        let error = rewrite(&with, &[open("2100", "MVP", &[])]).unwrap_err();
+        assert!(error.contains("no ticket 2005"), "{error}");
     }
 
     #[test]
