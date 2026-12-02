@@ -19,10 +19,11 @@ completed:
 Nick's answers of 2026-11-28 (`docs/decisions.md`, *the north star*)
 shape this ticket, and where its text below says otherwise they win:
 
-- **The studio is for games, not for the engine.** It is for every game
-  made with Shuyi, and Nick tries it first on Visions of Shuyi's work.
-  The engine's own ticket tools (3564–3573) are separate repository
-  work.
+- **The studio is for games first, and its layers serve the engine
+  too** (amended 2026-12-02). It is for every game made with Shuyi, and
+  Nick tries it first on Visions of Shuyi's work; where a game's need and
+  the engine's pull apart, the game's wins. The decision lists which
+  layers serve the engine's own tickets.
 - **Harnesses first, at tier 2.** It rides on the agent tools people
   already use (Claude Code, Codex, Cursor), through skills, MCP, and
   plugins and mods that change the harness's own UI and behaviour
@@ -70,7 +71,10 @@ north star*): `engineer`, `designer`, `director` and `one-shot`.
   `overrides` per area, `batch`, `default_after`, `floor`, and the
   planner's `hold_at`, `hold_lift` and `speculate_from` (ADR-0187 §2;
   defaults 500, 3000 of the base rate, and 300, in permille).
-- `shuyi new` asks the control level first. **Either order with 3437:**
+- `shuyi new` asks the control level first, with `director` as the
+  recommended answer: most users check in on heavy design work only,
+  never on technical choices (`docs/decisions.md`, 2026-12-02). A run
+  with no answer (`--yes`) takes `director`. **Either order with 3437:**
   if 3437 is done, ask it by elicitation with the other questions; if
   not, ask it in `--questions --json`, and 3437 asks it with the rest.
 - `shuyi check` validates all five.

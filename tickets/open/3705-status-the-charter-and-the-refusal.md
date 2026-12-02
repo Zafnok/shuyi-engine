@@ -19,10 +19,11 @@ completed:
 Nick's answers of 2026-11-28 (`docs/decisions.md`, *the north star*)
 shape this ticket, and where its text below says otherwise they win:
 
-- **The studio is for games, not for the engine.** It is for every game
-  made with Shuyi, and Nick tries it first on Visions of Shuyi's work.
-  The engine's own ticket tools (3564–3573) are separate repository
-  work.
+- **The studio is for games first, and its layers serve the engine
+  too** (amended 2026-12-02). It is for every game made with Shuyi, and
+  Nick tries it first on Visions of Shuyi's work; where a game's need and
+  the engine's pull apart, the game's wins. The decision lists which
+  layers serve the engine's own tickets.
 - **Harnesses first, at tier 2.** It rides on the agent tools people
   already use (Claude Code, Codex, Cursor), through skills, MCP, and
   plugins and mods that change the harness's own UI and behaviour
@@ -50,6 +51,14 @@ compaction hook) and after 25 state-changing calls, so a summary that
 kept an old id is still refused, and a client with no hook rereads at
 least every 25 calls (ADR-0187 §4). 3516 gives the engine's decisions ids and a
 standing-rules page; this ticket reads it.
+
+**Either order with 3730:** if 3730 is done, `status` shows the
+reader's unread message count and its open threads, each a ref; if not,
+nothing to do (3730 adds them).
+
+**Either order with 3733:** if 3733 is done, `status` shows the run's
+`agents` and `sessions` caps and what bound each; if not, nothing to do
+(3733 adds them).
 
 ## Nick input
 

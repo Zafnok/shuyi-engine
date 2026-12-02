@@ -19,10 +19,11 @@ completed:
 Nick's answers of 2026-11-28 (`docs/decisions.md`, *the north star*)
 shape this ticket, and where its text below says otherwise they win:
 
-- **The studio is for games, not for the engine.** It is for every game
-  made with Shuyi, and Nick tries it first on Visions of Shuyi's work.
-  The engine's own ticket tools (3564–3573) are separate repository
-  work.
+- **The studio is for games first, and its layers serve the engine
+  too** (amended 2026-12-02). It is for every game made with Shuyi, and
+  Nick tries it first on Visions of Shuyi's work; where a game's need and
+  the engine's pull apart, the game's wins. The decision lists which
+  layers serve the engine's own tickets.
 - **Harnesses first, at tier 2.** It rides on the agent tools people
   already use (Claude Code, Codex, Cursor), through skills, MCP, and
   plugins and mods that change the harness's own UI and behaviour
@@ -44,6 +45,20 @@ reports → `land`. In Claude Code the loop can be a workflow script, so
 waves run as code and the chat sees only summaries. Hooks re-inject
 `status` after a compaction; where a harness has no hooks, the charter
 refusal (3705) does the same job.
+
+**Either order with 3730:** if 3730 is done, the skill's journal-event
+table handles its events: an `overlap` with no `agree` pauses the later
+run, as a conflict does; an `agree` adds its `Discovered` edge; the
+conductor hands each worker its unread lines at its next step; if not,
+nothing to do (3730 adds those rows).
+
+**Either order with 3731:** if 3731 is done, `harnesses.ron` gets the
+row "message a running session" from its hooks and each harness's push;
+if not, nothing to do (3731 adds the row).
+
+**Either order with 3733:** if 3733 is done, the conduct skill starts
+each worker with the ticket's `agents`, model and effort; if not,
+nothing to do (3733 adds it).
 
 ## Nick input
 

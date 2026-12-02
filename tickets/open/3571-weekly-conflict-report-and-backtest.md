@@ -25,6 +25,11 @@ were not kept. Nothing measures it again, so nobody will know whether
 on rest on 11 to 100 pairs each. Shuyi's rule is that tests
 are the review; a scheduler's tests are a backtest on real history.
 
+**Either order with 3730:** if 3730 is done, the learner also counts
+each `overlap` reply between two runs the planner let run together as a
+conflict of the pair's shared resources; if not, nothing to do (3730
+writes those events, and its learning step adds the count here).
+
 ## Nick input
 
 None.

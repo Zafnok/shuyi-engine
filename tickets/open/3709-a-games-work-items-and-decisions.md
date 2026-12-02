@@ -19,10 +19,11 @@ completed:
 Nick's answers of 2026-11-28 (`docs/decisions.md`, *the north star*)
 shape this ticket, and where its text below says otherwise they win:
 
-- **The studio is for games, not for the engine.** It is for every game
-  made with Shuyi, and Nick tries it first on Visions of Shuyi's work.
-  The engine's own ticket tools (3564–3573) are separate repository
-  work.
+- **The studio is for games first, and its layers serve the engine
+  too** (amended 2026-12-02). It is for every game made with Shuyi, and
+  Nick tries it first on Visions of Shuyi's work; where a game's need and
+  the engine's pull apart, the game's wins. The decision lists which
+  layers serve the engine's own tickets.
 - **Harnesses first, at tier 2.** It rides on the agent tools people
   already use (Claude Code, Codex, Cursor), through skills, MCP, and
   plugins and mods that change the harness's own UI and behaviour
@@ -42,6 +43,10 @@ A game made with Shuyi gets no tickets, roadmap or ticket tools today
 the process). With no work items there is nothing to put in a graph.
 The engine's ticket format is the model (the conductor, 3708, runs the engine's own tickets, which the game path doesn't wait for); one file
 per entry so parallel work adds files instead of editing a list.
+
+**Either order with 3733:** if 3733 is done, the item format has its
+`agents:` field, checked by `shuyi check`; if not, nothing to do (3733
+adds it).
 
 ## Nick input
 

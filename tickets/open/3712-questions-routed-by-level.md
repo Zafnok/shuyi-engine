@@ -19,10 +19,11 @@ completed:
 Nick's answers of 2026-11-28 (`docs/decisions.md`, *the north star*)
 shape this ticket, and where its text below says otherwise they win:
 
-- **The studio is for games, not for the engine.** It is for every game
-  made with Shuyi, and Nick tries it first on Visions of Shuyi's work.
-  The engine's own ticket tools (3564–3573) are separate repository
-  work.
+- **The studio is for games first, and its layers serve the engine
+  too** (amended 2026-12-02). It is for every game made with Shuyi, and
+  Nick tries it first on Visions of Shuyi's work; where a game's need and
+  the engine's pull apart, the game's wins. The decision lists which
+  layers serve the engine's own tickets.
 - **Harnesses first, at tier 2.** It rides on the agent tools people
   already use (Claude Code, Codex, Cursor), through skills, MCP, and
   plugins and mods that change the harness's own UI and behaviour
@@ -43,6 +44,10 @@ three, options with costs, a recommendation, "or describe your own")
 works for one user, Nick, and is hard-coded to him; it is untested on
 anyone else. This generalises it.
 
+**Either order with 3732:** if 3732 is done, set its `human` on a
+game's item that has an open `AskBlocking` question or a floor class;
+if not, nothing to do (3732 reads them).
+
 ## Nick input
 
 None. Nick chose the four levels and the floor on 2026-11-28
@@ -57,7 +62,11 @@ None. Nick chose the four levels and the floor on 2026-11-28
   for cell. The
   floor is `AskBlocking` at every level and no override lowers it.
   `divergence: large` turns `AskBatched` into `AskBlocking`; nothing
-  else blocks. Classes: `floor`, `vision`, `feel`, `look-and-sound`,
+  else blocks. One change to that table (`docs/decisions.md`,
+  2026-12-02: the user checks in on heavy design work only): at
+  `director`, a `feel` or `look-and-sound` decision with `divergence:
+  large` is `AskBatched` instead of `AssumeAndTell`, and an ADR amending
+  ADR-0187 §5 says so. Classes: `floor`, `vision`, `feel`, `look-and-sound`,
   `player-visible-technical`, `internal-technical`.
 - An item's class computed from its resources (`rules` → feel; the
   palette or an image → look-and-sound; a save format or a target →
@@ -98,8 +107,10 @@ ticket.
 ## Acceptance criteria
 
 - [ ] The golden table covers every level × class × divergence, equals
-      ADR-0187 §5's table, and the floor is `AskBlocking` in every
-      column and under every override.
+      ADR-0187 §5's table as this ticket's ADR amends it, and the floor
+      is `AskBlocking` in every column and under every override.
+- [ ] At director, a feel decision with `divergence: large` is asked,
+      batched; one with small divergence is assumed and told.
 - [ ] At designer, an internal-technical question is never asked.
 - [ ] A differing answer files rework for the two items that assumed it
       and none other.
