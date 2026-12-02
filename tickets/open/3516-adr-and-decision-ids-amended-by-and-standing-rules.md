@@ -205,12 +205,14 @@ generated files and not counted.
 rule ids, `standing-rules.md`, the ticket lint's id check and the
 `ask-nick` change) into a new ticket, blocked by this one.
 
-**Either order with 2099 and 3513** (the redundancy sweep of 2026-11-28): a block between
-marker comments is read, compared and rewritten by
-`crates/xtask/src/generated.rs`, with its CRLF handling, its missing or
-misordered markers, and its `--write`/check convention. If 2099 or 3513
-is done, use it. If neither is, write `generated.rs` as 3513's Scope
-says, and they use it.
+**From 2099 (done):** the read, compare and rewrite of a block between
+two marker comments (CRLF read as LF, the file's line endings kept) are
+in `crates/xtask/src/tickets/release.rs` (`block_span`, `check_roadmap`,
+`rewrite`), and 3513 moves them to `crates/xtask/src/generated.rs`.
+**Either order with 3513 and 2844** (the redundancy sweep of
+2026-11-28): if 3513 or 2844 is done, use the `generated.rs` it wrote;
+if not, write `generated.rs` as 3513's Scope says, moving 2099's
+functions into it, and 3513 and 2844 use it.
 
 ## Implementation steps
 

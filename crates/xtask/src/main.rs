@@ -1,6 +1,7 @@
 //! `cargo xtask`: this repository's own tools, never shipped (ticket 2002).
 //!
 //! - `cargo xtask ticket-lint [--pr-branch <branch>] [--pr-head-repo <owner>/<repo>] [--pr-title <title>] [--base <rev>] [--game-repo <path>]`
+//! - `cargo xtask roadmap`
 //! - `cargo xtask tickets footprint <NNNN> [--json]`
 //! - `cargo xtask check-links`
 //! - `cargo xtask check-docs`
@@ -127,6 +128,13 @@ usage:
       naming the PR's head (<owner>/<repo>, by default origin's, and
       <branch>, by default the current one): with --base an error, else a
       warning (`next-id reserve`, ticket 3564).
+      While the first release (2005) is open, fails an open MVP ticket it
+      doesn't wait for, an open ticket it waits for whose milestone is
+      neither MVP nor \"Engine: public\", and a list *Left before the
+      release* in docs/ROADMAP.md that `roadmap` would write otherwise.
+  cargo xtask roadmap
+      Write the list *Left before the release* at the top of phase 2 in
+      docs/ROADMAP.md from tickets/ (ticket 2099).
   cargo xtask tickets footprint <NNNN> [--json]
       Print the files, folders and shared resources (tools/resources.ron)
       ticket <NNNN> will likely touch, each with why: the paths, crates and
@@ -503,6 +511,7 @@ fn main() -> ExitCode {
     let root = repo_root();
     match args.first().map(String::as_str) {
         Some("ticket-lint") => ticket_lint(&root, &args[1..]),
+        Some("roadmap") if args.len() == 1 => roadmap(&root),
         Some("tickets") => tickets_command(&root, &args[1..]),
         Some("check-links") if args.len() == 1 => report("check-links", &links::run(&root), &[]),
         Some("check-docs") if args.len() == 1 => {
@@ -577,11 +586,7 @@ fn main() -> ExitCode {
         Some("docs-rules") => docs_rules(&root, &args[1..]),
         Some("trim-targets") => trim_targets(&root, &args[1..]),
         Some("game-green") => game_green(&args[1..]),
-        Some("ci-jobs") => report(
-            "ci-jobs",
-            &ci_jobs::run(&root, &args[1..]).err().unwrap_or_default(),
-            &[],
-        ),
+        Some("ci-jobs") => ci_jobs_command(&root, &args[1..]),
         Some("flaky") => {
             let (errors, warnings) = flaky::run(&root, &args[1..]);
             report("flaky", &errors, &warnings)
@@ -601,6 +606,22 @@ fn main() -> ExitCode {
             ExitCode::FAILURE
         }
     }
+}
+
+/// `ci-jobs (--check | --measure …)`: the CI jobs' list and their times.
+fn ci_jobs_command(root: &Path, args: &[String]) -> ExitCode {
+    report(
+        "ci-jobs",
+        &ci_jobs::run(root, args).err().unwrap_or_default(),
+        &[],
+    )
+}
+
+/// `roadmap`: the list *Left before the release* in `docs/ROADMAP.md`
+/// (ticket 2099).
+fn roadmap(root: &Path) -> ExitCode {
+    let errors: Vec<String> = tickets::release::run(root).err().into_iter().collect();
+    report("roadmap", &errors, &[])
 }
 
 /// `adr-index (--write | --check | --untouched <base-ref>)` (ticket 3565).

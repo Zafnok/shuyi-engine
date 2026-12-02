@@ -33,6 +33,13 @@
 //! An open `feature` or `infra` ticket of effort `high` or above has an
 //! estimate of its size, and past 1,000 lines a split point; the PR's done
 //! ticket's `Size:` line has a number and a reason (ticket 2053, `size`).
+//!
+//! While the first release (2005) is open, an open `MVP` ticket it doesn't
+//! wait for fails, and so does an open ticket it waits for, directly or
+//! through a blocker, whose milestone is neither `MVP` nor
+//! `"Engine: public"`. The list *Left before the release* in
+//! `docs/ROADMAP.md`, which `cargo xtask roadmap` writes, fails when it
+//! differs from `tickets/` (ticket 2099, `release`).
 
 use std::collections::{HashMap, HashSet};
 use std::fs;
@@ -45,6 +52,7 @@ mod criteria;
 pub mod footprint;
 mod guard;
 mod pr;
+pub(crate) mod release;
 pub mod reserved;
 mod size;
 use criteria::{check_done_boxes, check_done_progress};
@@ -103,8 +111,11 @@ impl Folder {
 #[derive(Default)]
 struct TicketFields {
     id: Option<String>,
-    /// The title: the PR's done ticket's is compared with the base's (3554).
+    /// The title: the PR's done ticket's is compared with the base's (3554),
+    /// and the release's list names each ticket by it (2099).
     title: Option<String>,
+    /// The milestone: what the first release waits for (ticket 2099).
+    milestone: Option<String>,
     status: Option<String>,
     completed: Option<String>,
     /// `type` and `effort`: whether an open ticket needs an estimate
@@ -261,6 +272,7 @@ pub fn run(repo_root: &Path, pr: Option<Pr>, base: Option<&str>, game: &GameSour
     let (errors, warnings) = size::check_estimates(&tickets, &unestimated);
     report.errors.extend(errors);
     report.warnings.extend(warnings);
+    report.errors.extend(release::check(repo_root, &tickets));
     // The flaky gates' ledger names open tickets only (ticket 2064).
     let ids_in = |folder: Folder| -> HashSet<&str> {
         tickets
@@ -314,6 +326,20 @@ fn filename_errors(folder: Folder, filename: &str) -> Vec<String> {
     errors
 }
 
+/// The frontmatter's fields the later checks read; the body is set apart.
+fn read_fields(map: &serde_norway::Mapping) -> TicketFields {
+    TicketFields {
+        id: scalar_string(map, "id"),
+        title: scalar_string(map, "title"),
+        milestone: scalar_string(map, "milestone"),
+        status: scalar_string(map, "status"),
+        completed: scalar_string(map, "completed"),
+        kind: scalar_string(map, "type"),
+        effort: scalar_string(map, "effort"),
+        ..TicketFields::default()
+    }
+}
+
 fn parse_ticket(display_path: String, folder: Folder, filename: &str, content: &str) -> Ticket {
     let mut errors = filename_errors(folder, filename);
 
@@ -345,12 +371,7 @@ fn parse_ticket(display_path: String, folder: Folder, filename: &str, content: &
                     }
                 }
 
-                fields.id = scalar_string(map, "id");
-                fields.title = scalar_string(map, "title");
-                fields.status = scalar_string(map, "status");
-                fields.completed = scalar_string(map, "completed");
-                fields.kind = scalar_string(map, "type");
-                fields.effort = scalar_string(map, "effort");
+                fields = read_fields(map);
                 fields.blocked_by = read_blocked_by(map, &mut errors);
                 fields.touches = read_touches(map, &mut errors);
 
@@ -2870,6 +2891,43 @@ ticket 2001 adds y
         fs::create_dir_all(root.join("tickets/open")).unwrap();
         fs::create_dir_all(root.join("tickets/done")).unwrap();
         root
+    }
+
+    #[test]
+    fn run_fails_a_stale_release_list_until_roadmap_rewrites_it() {
+        let root = make_temp_tickets_dir("run-release-list");
+        fs::create_dir_all(root.join("docs")).unwrap();
+        let roadmap = "# Roadmap\n\n## Phase 2: the MVP, parity with the game\n\nText.\n";
+        fs::write(root.join(release::ROADMAP), roadmap).unwrap();
+        let ticket = |id: &str, blocked_by: &str| {
+            VALID_FRONTMATTER
+                .replace("2106", id)
+                .replace("[\"2102\", \"game#1131\"]", blocked_by)
+        };
+        fs::write(
+            root.join("tickets/open/2005-x.md"),
+            ticket("2005", "[\"2100\"]"),
+        )
+        .unwrap();
+        fs::write(root.join("tickets/open/2100-x.md"), ticket("2100", "[]")).unwrap();
+
+        let stale = run(&root, None, None, &GameSource::Checkout(&root));
+        assert_eq!(stale.errors.len(), 1, "{:?}", stale.errors);
+        assert!(
+            stale.errors[0].contains("cargo xtask roadmap"),
+            "{:?}",
+            stale.errors
+        );
+
+        release::run(&root).unwrap();
+        let written = fs::read_to_string(root.join(release::ROADMAP)).unwrap();
+        assert!(
+            written.contains("| 2100 | Test ticket | ready |"),
+            "{written}"
+        );
+        let fresh = run(&root, None, None, &GameSource::Checkout(&root));
+        assert!(fresh.errors.is_empty(), "{:?}", fresh.errors);
+        let _ = fs::remove_dir_all(&root);
     }
 
     #[test]

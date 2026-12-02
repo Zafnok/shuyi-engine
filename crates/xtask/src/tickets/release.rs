@@ -1,0 +1,594 @@
+//! What the first release waits for (ticket 2099), read while its ticket is
+//! in `tickets/open/`:
+//!
+//! - an open `MVP` ticket that the release's `blocked_by` doesn't name
+//!   fails, and so does an open ticket the release waits for, directly or
+//!   through a blocker's own `blocked_by`, whose milestone is neither `MVP`
+//!   nor `"Engine: public"` (Nick's rule of 2026-11-05, `docs/decisions.md`);
+//! - the list *Left before the release*, at the top of phase 2 in
+//!   `docs/ROADMAP.md` between [`START`] and [`END`], is what [`left`]
+//!   writes from `tickets/` alone: `cargo xtask roadmap` writes it, and the
+//!   ticket lint fails a list that differs.
+//!
+//! A `game#NNNN` id is named as it is and never looked up or followed.
+
+use std::collections::{HashMap, HashSet, VecDeque};
+use std::fmt::Write as _;
+use std::fs;
+use std::path::Path;
+
+use super::{Folder, GAME_PREFIX, Ticket, parse_ticket, read_ticket_files};
+
+/// The first release's ticket.
+pub const RELEASE: &str = "2005";
+/// The milestones an open ticket the release waits for may have.
+const RELEASE_MILESTONES: &[&str] = &["MVP", "Engine: public"];
+/// The milestone of a ticket the release waits for, whether named or not.
+const MVP: &str = "MVP";
+/// The file the list is written in, from the repository's root.
+pub const ROADMAP: &str = "docs/ROADMAP.md";
+/// The heading the list goes under when the markers are missing.
+const HEADING: &str = "## Phase 2: the MVP, parity with the game";
+/// The marker before the list.
+pub const START: &str =
+    "<!-- Left before the release: written by cargo xtask roadmap from tickets/; do not edit. -->";
+/// The marker after the list.
+pub const END: &str = "<!-- End of the list. -->";
+/// The command that writes the list, named in the lint's error.
+const COMMAND: &str = "cargo xtask roadmap";
+
+/// The open tickets, by id.
+fn open_by_id(tickets: &[Ticket]) -> HashMap<&str, &Ticket> {
+    tickets
+        .iter()
+        .filter(|t| t.folder == Folder::Open)
+        .filter_map(|t| Some((t.fields.id.as_deref()?, t)))
+        .collect()
+}
+
+fn blockers(ticket: &Ticket) -> &[String] {
+    ticket.fields.blocked_by.as_deref().unwrap_or_default()
+}
+
+/// The two errors: an open `MVP` ticket outside the release's `blocked_by`,
+/// and an open ticket the release waits for whose milestone comes after it.
+/// Nothing while the release isn't open.
+pub(super) fn check_blockers(tickets: &[Ticket]) -> Vec<String> {
+    let open = open_by_id(tickets);
+    let Some(release) = open.get(RELEASE) else {
+        return Vec::new();
+    };
+    let named: HashSet<&str> = blockers(release).iter().map(String::as_str).collect();
+    let mut errors = Vec::new();
+
+    let mut ids: Vec<&&str> = open.keys().collect();
+    ids.sort();
+    for id in ids {
+        let ticket = open[*id];
+        if *id != RELEASE && ticket.fields.milestone.as_deref() == Some(MVP) && !named.contains(*id)
+        {
+            errors.push(format!(
+                "{}: an open `MVP` ticket that {RELEASE}'s `blocked_by` doesn't name: \
+                 add it to {RELEASE}'s `blocked_by`, or give it the milestone it really has",
+                ticket.display_path
+            ));
+        }
+    }
+
+    // Breadth first from the release, so each ticket is reported with the
+    // shortest chain that reaches it; `seen` keeps a cycle from looping.
+    let mut seen: HashSet<&str> = HashSet::from([RELEASE]);
+    let mut queue: VecDeque<(&Ticket, Vec<&str>)> = VecDeque::from([(*release, vec![RELEASE])]);
+    while let Some((ticket, chain)) = queue.pop_front() {
+        for dep in blockers(ticket) {
+            if dep.starts_with(GAME_PREFIX) || !seen.insert(dep) {
+                continue;
+            }
+            let Some(blocker) = open.get(dep.as_str()) else {
+                continue;
+            };
+            let mut chain = chain.clone();
+            chain.push(dep);
+            let milestone = blocker.fields.milestone.as_deref();
+            if !milestone.is_some_and(|m| RELEASE_MILESTONES.contains(&m)) {
+                errors.push(format!(
+                    "{}: milestone `{}`, and {RELEASE} waits for it ({}): give it the \
+                     milestone `MVP` (and add it to {RELEASE}'s `blocked_by`), or take it \
+                     out of the `blocked_by` of {}",
+                    blocker.display_path,
+                    milestone.unwrap_or("none"),
+                    chain.join(" → "),
+                    chain[chain.len() - 2],
+                ));
+            }
+            queue.push_back((blocker, chain));
+        }
+    }
+    errors
+}
+
+/// What one row of the list says a ticket is: ready, in progress, or after
+/// the open engine tickets and the game tickets it waits for.
+fn readiness(ticket: &Ticket, open: &HashMap<&str, &Ticket>) -> Option<String> {
+    if ticket.fields.status.as_deref() == Some("in-progress") {
+        return Some("in progress".to_owned());
+    }
+    let waits: Vec<&str> = blockers(ticket)
+        .iter()
+        .map(String::as_str)
+        .filter(|dep| dep.starts_with(GAME_PREFIX) || open.contains_key(dep))
+        .collect();
+    (!waits.is_empty()).then(|| format!("after {}", waits.join(", ")))
+}
+
+/// The list between the markers, from its first line to its last, each
+/// ended by a newline; `None` while the release isn't open.
+pub(super) fn left(tickets: &[Ticket]) -> Option<String> {
+    let open = open_by_id(tickets);
+    let release = open.get(RELEASE)?;
+    let mut rows: Vec<(bool, &str, String, String)> = Vec::new();
+    let mut listed = HashSet::new();
+    for dep in blockers(release) {
+        let Some(ticket) = open.get(dep.as_str()) else {
+            continue;
+        };
+        if !listed.insert(dep.as_str()) {
+            continue;
+        }
+        let what = readiness(ticket, &open);
+        let title = ticket.fields.title.as_deref().unwrap_or_default();
+        rows.push((
+            what.is_some(),
+            dep.as_str(),
+            title.replace('|', "\\|"),
+            what.unwrap_or_else(|| "ready".to_owned()),
+        ));
+    }
+    rows.sort_by(|a, b| (a.0, a.1).cmp(&(b.0, b.1)));
+
+    let count = match rows.len() {
+        1 => "1 ticket is".to_owned(),
+        n => format!("{n} tickets are"),
+    };
+    let mut text = format!(
+        "*{count} left before the first release ({RELEASE}).*\n\n\
+         | Ticket | What | Ready |\n| --- | --- | --- |\n"
+    );
+    for (_, id, title, what) in rows {
+        let _ = writeln!(text, "| {id} | {title} | {what} |");
+    }
+    Some(text)
+}
+
+/// The markers and the list between them, as the file holds them (LF).
+fn block(list: &str) -> String {
+    format!("{START}\n{list}{END}")
+}
+
+/// Where the block is in `text`: from its start marker to the end of its
+/// end marker, or `None` when a marker is missing.
+/// An error when a marker is missing, repeated or out of order: rewriting
+/// then would leave a stale list beside the new one.
+fn block_span(text: &str) -> Result<Option<(usize, usize)>, String> {
+    let found = (text.find(START), text.find(END));
+    let once = text.matches(START).count() <= 1 && text.matches(END).count() <= 1;
+    match found {
+        (None, None) => Ok(None),
+        (Some(start), Some(end)) if once && start < end => Ok(Some((start, end + END.len()))),
+        _ => Err(format!(
+            "{ROADMAP}: the markers of the list *Left before the release* are incomplete, \
+             repeated or out of order: keep one `{START}` and one `{END}` after it, then \
+             run `{COMMAND}`"
+        )),
+    }
+}
+
+/// An error when the roadmap's list isn't what [`left`] writes: the markers
+/// missing, or the list between them stale. `roadmap` is the file's text,
+/// CRLF read as LF.
+pub(super) fn check_roadmap(roadmap: &str, tickets: &[Ticket]) -> Option<String> {
+    let roadmap = roadmap.replace("\r\n", "\n");
+    let Some(list) = left(tickets) else {
+        // After the release, a list left in place is stale.
+        let done = tickets
+            .iter()
+            .any(|t| t.folder == Folder::Done && t.fields.id.as_deref() == Some(RELEASE));
+        if !done {
+            return None;
+        }
+        return match block_span(&roadmap) {
+            Err(e) => Some(e),
+            Ok(None) => None,
+            Ok(Some(_)) => Some(format!(
+                "{ROADMAP}: {RELEASE} is done, and the list *Left before the release* is \
+                 still there: run `{COMMAND}` to take it out"
+            )),
+        };
+    };
+    let span = match block_span(&roadmap) {
+        Ok(span) => span,
+        Err(e) => return Some(e),
+    };
+    let Some((start, end)) = span else {
+        return Some(format!(
+            "{ROADMAP}: the list *Left before the release* is missing (its markers \
+             `{START}` and `{END}`): run `{COMMAND}`"
+        ));
+    };
+    (roadmap[start..end] != block(&list)).then(|| {
+        format!(
+            "{ROADMAP}: the list *Left before the release* isn't what `tickets/` says \
+             is left: run `{COMMAND}` and commit what it writes"
+        )
+    })
+}
+
+/// `roadmap`'s new text: the block rewritten in place, or added under the
+/// phase 2 heading when its markers are missing, or taken out once the
+/// release isn't open. The file's line endings are kept.
+pub(super) fn rewrite(roadmap: &str, tickets: &[Ticket]) -> Result<String, String> {
+    // The list goes only when the release is done, never because its
+    // ticket went missing.
+    if !tickets
+        .iter()
+        .any(|t| t.fields.id.as_deref() == Some(RELEASE))
+    {
+        return Err(format!(
+            "no ticket {RELEASE} in tickets/open or tickets/done, or none whose id \
+             can be read: the list can't be written"
+        ));
+    }
+    let crlf = roadmap.contains("\r\n");
+    let text = roadmap.replace("\r\n", "\n");
+    let new = match (left(tickets), block_span(&text)?) {
+        (Some(list), Some((start, end))) => {
+            format!("{}{}{}", &text[..start], block(&list), &text[end..])
+        }
+        (Some(list), None) => {
+            let at = text
+                .lines()
+                .scan(0, |offset, line| {
+                    let here = *offset;
+                    *offset += line.len() + 1;
+                    Some((here, line))
+                })
+                .find(|(_, line)| *line == HEADING)
+                .map(|(here, _)| here + HEADING.len())
+                .ok_or_else(|| {
+                    format!("{ROADMAP}: no heading `{HEADING}` to put the list under")
+                })?;
+            // The heading may be the file's last line, with no newline.
+            let (head, rest) = text.split_at(at);
+            let rest = rest.strip_prefix('\n').unwrap_or(rest);
+            format!("{head}\n\n{}\n{rest}", block(&list))
+        }
+        (None, Some((start, end))) => {
+            // The block, and the blank line after it.
+            let rest = text[end..].strip_prefix("\n\n").unwrap_or(&text[end..]);
+            let rest = rest.strip_prefix('\n').unwrap_or(rest);
+            format!("{}{rest}", &text[..start])
+        }
+        (None, None) => text,
+    };
+    // A title that holds a marker would leave a file the lint can't read:
+    // refuse it before writing.
+    block_span(&new)?;
+    Ok(if crlf { new.replace('\n', "\r\n") } else { new })
+}
+
+/// What the lint reads here: the two errors, and the roadmap's list
+/// against `tickets/`.
+pub(super) fn check(repo_root: &Path, tickets: &[Ticket]) -> Vec<String> {
+    let mut errors = check_blockers(tickets);
+    let roadmap = fs::read_to_string(repo_root.join(ROADMAP)).unwrap_or_default();
+    errors.extend(check_roadmap(&roadmap, tickets));
+    errors
+}
+
+/// `cargo xtask roadmap`: writes the list in `docs/ROADMAP.md` from
+/// `tickets/`.
+pub fn run(repo_root: &Path) -> Result<(), String> {
+    let mut tickets = Vec::new();
+    for folder in [Folder::Open, Folder::Done] {
+        let dir = repo_root.join("tickets").join(folder.dirname());
+        let files = read_ticket_files(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+        for (filename, content) in files {
+            let path = format!("tickets/{}/{filename}", folder.dirname());
+            tickets.push(parse_ticket(path, folder, &filename, &content));
+        }
+    }
+    let path = repo_root.join(ROADMAP);
+    let roadmap = fs::read_to_string(&path).map_err(|e| format!("{ROADMAP}: {e}"))?;
+    let new = rewrite(&roadmap, &tickets)?;
+    if new != roadmap {
+        fs::write(&path, new).map_err(|e| format!("{ROADMAP}: {e}"))?;
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::tests::ticket;
+    use super::*;
+
+    fn open(id: &str, milestone: &str, blocked_by: &[&str]) -> Ticket {
+        let mut t = ticket(id, Folder::Open, "todo", blocked_by);
+        t.fields.milestone = Some(milestone.to_owned());
+        t.fields.title = Some(format!("Ticket {id}"));
+        t
+    }
+
+    fn done(id: &str, milestone: &str) -> Ticket {
+        let mut t = ticket(id, Folder::Done, "done", &[]);
+        t.fields.milestone = Some(milestone.to_owned());
+        t
+    }
+
+    #[test]
+    fn an_open_mvp_ticket_outside_the_release_fails() {
+        let tickets = [
+            open("2005", "MVP", &["2100"]),
+            open("2100", "MVP", &[]),
+            open("2101", "MVP", &[]),
+        ];
+        let errors = check_blockers(&tickets);
+        assert_eq!(errors.len(), 1, "{errors:?}");
+        assert!(
+            errors[0].starts_with("tickets/open/2101-x.md"),
+            "{errors:?}"
+        );
+        assert!(errors[0].contains("2005's `blocked_by`"), "{errors:?}");
+    }
+
+    #[test]
+    fn the_release_waiting_for_an_after_mvp_ticket_fails() {
+        let tickets = [
+            open("2005", "MVP", &["2100"]),
+            open("2100", "After MVP", &[]),
+        ];
+        let errors = check_blockers(&tickets);
+        assert_eq!(errors.len(), 1, "{errors:?}");
+        assert!(
+            errors[0].contains("2100-x.md: milestone `After MVP`"),
+            "{errors:?}"
+        );
+    }
+
+    #[test]
+    fn a_blocker_waiting_for_an_after_mvp_ticket_fails_naming_both() {
+        let tickets = [
+            open("2005", "MVP", &["2100"]),
+            open("2100", "MVP", &["3100", "game#1200"]),
+            open("3100", "After MVP", &[]),
+        ];
+        let errors = check_blockers(&tickets);
+        assert_eq!(errors.len(), 1, "{errors:?}");
+        assert!(
+            errors[0].starts_with("tickets/open/3100-x.md"),
+            "{errors:?}"
+        );
+        assert!(errors[0].contains("2005 → 2100 → 3100"), "{errors:?}");
+        assert!(errors[0].contains("`blocked_by` of 2100"), "{errors:?}");
+    }
+
+    #[test]
+    fn done_tickets_and_unnamed_public_tickets_pass() {
+        let tickets = [
+            open("2005", "MVP", &["2100", "2101", "2102"]),
+            done("2100", "After MVP"),
+            done("2101", "Engine: networking"),
+            open("2102", "Engine: public", &[]),
+            open("2805", "Engine: public", &[]),
+            open("3100", "After MVP", &[]),
+        ];
+        assert_eq!(check_blockers(&tickets), Vec::<String>::new());
+    }
+
+    #[test]
+    fn a_done_release_reads_neither_error_nor_the_list() {
+        let tickets = [
+            done("2005", "MVP"),
+            open("2100", "MVP", &[]),
+            open("2101", "After MVP", &[]),
+        ];
+        assert_eq!(check_blockers(&tickets), Vec::<String>::new());
+        assert_eq!(left(&tickets), None);
+        assert_eq!(check_roadmap("# Roadmap\n", &tickets), None);
+    }
+
+    #[test]
+    fn a_cycle_in_blocked_by_ends() {
+        let tickets = [
+            open("2005", "MVP", &["2100"]),
+            open("2100", "MVP", &["2101"]),
+            open("2101", "MVP", &["2100", "2005"]),
+        ];
+        let errors = check_blockers(&tickets);
+        assert_eq!(errors.len(), 1, "{errors:?}");
+        assert!(
+            errors[0].contains("2101-x.md: an open `MVP` ticket"),
+            "{errors:?}"
+        );
+    }
+
+    #[test]
+    fn the_list_puts_ready_rows_first_each_by_id() {
+        let mut in_progress = open("2103", "MVP", &["2405"]);
+        in_progress.fields.status = Some("in-progress".to_owned());
+        let mut piped = open("2104", "MVP", &[]);
+        piped.fields.title = Some("A | B".to_owned());
+        let tickets = [
+            open(
+                "2005",
+                "MVP",
+                &["2405", "2102", "2101", "2103", "2104", "2100", "2106"],
+            ),
+            open("2405", "MVP", &["2100", "game#1300"]),
+            open("2102", "MVP", &["2100", "2405"]),
+            open("2101", "Engine: public", &["2106"]),
+            in_progress,
+            piped,
+            open("2100", "MVP", &[]),
+            done("2106", "MVP"),
+        ];
+        let expected = "\
+*6 tickets are left before the first release (2005).*
+
+| Ticket | What | Ready |
+| --- | --- | --- |
+| 2100 | Ticket 2100 | ready |
+| 2101 | Ticket 2101 | ready |
+| 2104 | A \\| B | ready |
+| 2102 | Ticket 2102 | after 2100, 2405 |
+| 2103 | Ticket 2103 | in progress |
+| 2405 | Ticket 2405 | after 2100, game#1300 |
+";
+        assert_eq!(left(&tickets).as_deref(), Some(expected));
+    }
+
+    #[test]
+    fn a_row_is_ready_once_its_blocker_is_done() {
+        let waiting = [
+            open("2005", "MVP", &["2100"]),
+            open("2100", "MVP", &["2405"]),
+            open("2405", "MVP", &[]),
+        ];
+        assert!(
+            left(&waiting)
+                .unwrap()
+                .contains("| 2100 | Ticket 2100 | after 2405 |")
+        );
+        let met = [
+            open("2005", "MVP", &["2100"]),
+            open("2100", "MVP", &["2405"]),
+            done("2405", "MVP"),
+        ];
+        let list = left(&met).unwrap();
+        assert!(list.starts_with("*1 ticket is left"), "{list}");
+        assert!(list.contains("| 2100 | Ticket 2100 | ready |"), "{list}");
+    }
+
+    const ROADMAP_TEXT: &str =
+        "# Roadmap\n\n## Phase 2: the MVP, parity with the game\n\nThe engine.\n\n## Phase 3\n";
+
+    #[test]
+    fn rewrite_adds_the_block_then_changes_nothing() {
+        let tickets = [open("2005", "MVP", &["2100"]), open("2100", "MVP", &[])];
+        assert!(
+            check_roadmap(ROADMAP_TEXT, &tickets)
+                .unwrap()
+                .contains("missing")
+        );
+        let once = rewrite(ROADMAP_TEXT, &tickets).unwrap();
+        assert_eq!(check_roadmap(&once, &tickets), None);
+        assert_eq!(rewrite(&once, &tickets).unwrap(), once);
+        let outside = |text: &str| {
+            let (start, end) = block_span(text).unwrap().unwrap();
+            format!("{}{}", &text[..start], &text[end..])
+        };
+        assert_eq!(
+            outside(&once),
+            "# Roadmap\n\n## Phase 2: the MVP, parity with the game\n\n\n\nThe engine.\n\n## Phase 3\n"
+        );
+        assert!(
+            once.contains(&format!("game\n\n{START}\n*1 ticket")),
+            "{once}"
+        );
+        assert!(once.contains(&format!("{END}\n\nThe engine.")), "{once}");
+    }
+
+    #[test]
+    fn rewrite_keeps_crlf_and_the_check_reads_it_as_lf() {
+        let tickets = [open("2005", "MVP", &["2100"]), open("2100", "MVP", &[])];
+        let crlf = ROADMAP_TEXT.replace('\n', "\r\n");
+        let once = rewrite(&crlf, &tickets).unwrap();
+        assert!(!once.replace("\r\n", "").contains('\n'), "{once:?}");
+        assert_eq!(check_roadmap(&once, &tickets), None);
+        assert_eq!(rewrite(&once, &tickets).unwrap(), once);
+    }
+
+    #[test]
+    fn a_list_one_ticket_behind_fails_with_the_command() {
+        let before = [
+            open("2005", "MVP", &["2100", "2101"]),
+            open("2100", "MVP", &[]),
+            open("2101", "MVP", &[]),
+        ];
+        let roadmap = rewrite(ROADMAP_TEXT, &before).unwrap();
+        let after = [
+            open("2005", "MVP", &["2100", "2101"]),
+            open("2100", "MVP", &[]),
+            done("2101", "MVP"),
+        ];
+        let error = check_roadmap(&roadmap, &after).unwrap();
+        assert!(error.contains("run `cargo xtask roadmap`"), "{error}");
+    }
+
+    #[test]
+    fn rewrite_takes_the_block_out_after_the_release() {
+        let tickets = [open("2005", "MVP", &["2100"]), open("2100", "MVP", &[])];
+        let with = rewrite(ROADMAP_TEXT, &tickets).unwrap();
+        let after = [done("2005", "MVP"), done("2100", "MVP")];
+        let stale = check_roadmap(&with, &after).unwrap();
+        assert!(stale.contains("2005 is done"), "{stale}");
+        assert_eq!(rewrite(&with, &after).unwrap(), ROADMAP_TEXT);
+        assert_eq!(check_roadmap(ROADMAP_TEXT, &after), None);
+        for broken in [with.replace(END, ""), with.replace(START, "")] {
+            let error = check_roadmap(&broken, &after).unwrap();
+            assert!(error.contains("incomplete"), "{error}");
+        }
+    }
+
+    #[test]
+    fn rewrite_refuses_without_the_release_ticket() {
+        let with = rewrite(ROADMAP_TEXT, &[open("2005", "MVP", &[])]).unwrap();
+        let error = rewrite(&with, &[open("2100", "MVP", &[])]).unwrap_err();
+        assert!(error.contains("no ticket 2005"), "{error}");
+    }
+
+    #[test]
+    fn rewrite_needs_the_heading() {
+        let tickets = [open("2005", "MVP", &[])];
+        assert!(
+            rewrite("# Roadmap\n", &tickets)
+                .unwrap_err()
+                .contains("no heading")
+        );
+    }
+
+    #[test]
+    fn rewrite_refuses_a_title_that_holds_a_marker() {
+        let mut marked = open("2100", "MVP", &[]);
+        marked.fields.title = Some(format!("A title with {END} in it"));
+        let tickets = [open("2005", "MVP", &["2100"]), marked];
+        assert!(rewrite(ROADMAP_TEXT, &tickets).is_err());
+    }
+
+    #[test]
+    fn rewrite_puts_the_list_under_a_heading_with_no_final_newline() {
+        let tickets = [open("2005", "MVP", &[])];
+        let text = "# Roadmap\n\n## Phase 2: the MVP, parity with the game";
+        let once = rewrite(text, &tickets).unwrap();
+        assert!(once.starts_with(&format!("{text}\n\n{START}\n")), "{once}");
+        assert!(once.ends_with(&format!("{END}\n")), "{once}");
+        assert_eq!(check_roadmap(&once, &tickets), None);
+    }
+
+    #[test]
+    fn incomplete_or_repeated_markers_fail_and_are_never_rewritten() {
+        let tickets = [open("2005", "MVP", &["2100"]), open("2100", "MVP", &[])];
+        let whole = rewrite(ROADMAP_TEXT, &tickets).unwrap();
+        let no_end = whole.replace(END, "");
+        let no_start = whole.replace(START, "");
+        let twice = format!("{whole}{}", block("stale\n"));
+        let reversed = format!("{END}\n{}", whole.replace(END, ""));
+        for broken in [no_end, no_start, twice, reversed] {
+            let error = check_roadmap(&broken, &tickets).unwrap();
+            assert!(
+                error.contains("incomplete, repeated or out of order"),
+                "{error}"
+            );
+            assert!(rewrite(&broken, &tickets).is_err(), "{broken}");
+        }
+    }
+}

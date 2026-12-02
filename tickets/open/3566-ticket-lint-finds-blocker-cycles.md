@@ -20,15 +20,14 @@ completed:
 `blocked_by` ids exist (`check_blocked_by_exists`) and that a blocked
 ticket's blockers aren't all done. It never checks for a cycle: two
 tickets that wait on each other are never ready, and nothing says so.
-2099 (open) plans a walk through blockers that keeps a seen set so a
-cycle doesn't loop, and reports nothing. A scheduler over the tickets
+2099 (done) walks through blockers keeping a seen set, so a cycle
+doesn't loop, and reports nothing. A scheduler over the tickets
 (the north star in `docs/ROADMAP.md`) needs a graph with no cycle; this
 check is its first guard.
 
-**Either order with 2099:** if 2099 is done, its walk may assume an
-acyclic graph and its seen set stays only as a guard; if not, nothing to
-do (2099 keeps its seen set, and its clause says this check reports
-cycles).
+**From 2099 (done):** its walk (`check_blockers` in
+`crates/xtask/src/tickets/release.rs`) keeps its seen set only as a
+guard; nothing to change there, and this check reports the cycles.
 
 ## Nick input
 

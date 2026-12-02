@@ -245,6 +245,9 @@ starts the work or in a small PR of its own.
 A ticket is **ready** when `status: todo` and every id in `blocked_by` is
 done: this repository's in `done/`, a `game#NNNN` in the game
 repository's `tickets/done/`. Prefer the order in `docs/ROADMAP.md`.
+What the first release still needs is its list *Left before the release*,
+at the top of phase 2, which `cargo xtask roadmap` writes from `tickets/`:
+one place to see it, not an order to work in.
 
 ## Nick input legend
 

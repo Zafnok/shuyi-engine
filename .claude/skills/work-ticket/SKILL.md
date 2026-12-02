@@ -88,7 +88,10 @@ CI reads the ticket from the PR's title (`[NNNN] …`) first, so a branch
 left unrenamed still passes, but a `t<NNNN>-` branch must name the
 title's ticket (`tickets/README.md`, *Pull requests*).
 
-Set `status: in-progress` in the ticket's frontmatter.
+Set `status: in-progress` in the ticket's frontmatter. For a ticket the
+first release (2005) waits for, run `cargo xtask roadmap` too: its row
+in the roadmap's list *Left before the release* says *in progress*, and
+the ticket lint fails a stale list (ticket 2099).
 
 **In a new worktree, seed its build before the first one** (ticket
 2078). The main worktree (the first line of `git worktree list
@@ -440,7 +443,8 @@ the PR.
    moved part tells every game it shipped. The lint warns when a ticket
    with a criterion not done keeps the title it had on `main`.
 4. Set `status: done` and `completed: YYYY-MM-DD`.
-5. `git mv tickets/open/<file>.md tickets/done/<file>.md`
+5. `git mv tickets/open/<file>.md tickets/done/<file>.md`, then
+   `cargo xtask roadmap` (it changes nothing unless 2005 waited for it).
 6. **Settle what named this ticket.** Run `grep -rnw "<NNNN>"
    tickets/open docs --exclude-dir=adr`, and for each hit:
    - a clause that waits on it (the forms are in the doc comment of

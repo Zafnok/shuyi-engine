@@ -248,6 +248,12 @@ missing id means a session starts work it can't finish.
   open ticket never names it back (2027). It can't read an **Out** line,
   so check those yourself: open the ticket and find the piece in its
   scope.
+- **An `MVP` ticket goes in 2005's `blocked_by`**, the first release's:
+  the ticket lint fails an open `MVP` ticket it doesn't name, and an
+  open ticket 2005 waits for, directly or through a blocker, whose
+  milestone is neither `MVP` nor `"Engine: public"` (ticket 2099). Then
+  run `cargo xtask roadmap`, which writes the roadmap's list of what is
+  left before the release.
 - **Look the other way too.** Search `tickets/open/` for tickets this one
   unblocks or makes wrong, and update them in the same PR.
 - **Game tickets** go in `blocked_by` as `"game#NNNN"`. If the engine
