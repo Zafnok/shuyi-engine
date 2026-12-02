@@ -37,6 +37,14 @@ A request from the game.
      (`stand_in.rs` 73–94). The engine writes it by hand too
      (`dialogue/check.rs` around 427, `dialogue/present.rs` around 158)
      and keeps a private `visit_mut` (`dialogue/line_id.rs` 113).
+     2026-12-01 (game#952, the game's pin move past 2140): a scene has
+     two kinds of `@if` block since 2140, `Step::If` (one character id)
+     and `Step::IfTest` (a test of the story's variables), each taking
+     one entry of `lines.blocks`; the game's copies take `IfTest` beside
+     `If`. The game added a sixth copy, `story_steps` in
+     `crates/content/src/dialogue.rs`, which finds `@set` and `@if
+     <test>` lines so its `parse_dlg` can refuse them (the game keeps no
+     story variables, game ADR-0055, until game#0780 decides).
    - **The character policy, about 90 lines:** the game's ADR-0045
      keeps `.dlg` text plain ASCII. Since 2350 the parser accepts any
      character but a control character, so the game's `parse_dlg`
@@ -49,7 +57,8 @@ A request from the game.
 4. **The generic shape:**
    - **A walker:** `ParsedScene::walk(|at: StepAt| …)`, where `StepAt`
      holds the step, its 1-based line, its depth, and whether it is
-     inside a reply or an `@if` branch; and `Scene::texts_mut(|text|
+     inside a reply or an `@if` branch of either kind (`Step::If` or
+     `Step::IfTest`, both parts of each); and `Scene::texts_mut(|text|
      …)` visiting every line of text a player reads, mutably. The
      engine's own three copies move onto it.
    - **A character policy:** a field of `DialogueLimits` (or an option
@@ -100,7 +109,8 @@ None.
    `present.rs`, `line_id.rs` (`visit_mut`), `font.rs`
    (`ascii_spelling`) and 2350 in `tickets/done/`.
 2. `walk` and `texts_mut`, with tests on a scene with a reply inside an
-   `@if` inside a reply.
+   `@if` inside a reply, and an `@if <test>` block with an `@else`
+   holding a `@set`.
 3. Move the engine's three hand-written recursions onto them; their
    tests pass unchanged.
 4. `TextChars` in `DialogueLimits`, the parser's check by it, the
@@ -110,9 +120,11 @@ None.
 ## Acceptance criteria
 
 - [ ] `walk` visits every step once, in file order, with its line, its
-      depth and its reply and `@if` flags (unit test on a nested scene).
-- [ ] `texts_mut` changes every line of text and reply label, and
-      nothing else (unit test).
+      depth and its reply and `@if` flags (unit test on a nested scene),
+      inside both parts of a `Step::If` and of a `Step::IfTest` block, a
+      `@set` among them.
+- [ ] `texts_mut` changes every line of text and reply label, inside
+      both kinds of `@if` block too, and nothing else (unit test).
 - [ ] With `TextChars::Ascii`, a line with `’` and `…` gives two
       errors at their columns, suggesting `'` and `...`; a comment with
       them gives none; with `Any`, results are as today.
@@ -127,7 +139,8 @@ None.
 
 - Unit: `walk`, `texts_mut`, both policies.
 - Property: for any scene, `walk` visits as many steps as the scene has
-  (counted by a plain recursion in the test).
+  (counted by a plain recursion in the test), its scenes made with both
+  kinds of `@if` block.
 - Snapshot / integration: none.
 
 ## Completion notes
