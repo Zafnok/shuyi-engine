@@ -162,7 +162,7 @@ panic, a stack overflow or a hang.
 
 ## Fuzzing
 
-The fuzz job (`.github/workflows/fuzz.yml`,
+The fuzz job (`.github/workflows/fuzz.yml`, which CI calls on a pull request,
 [ADR-0172](adr/0172-fuzzing-in-ci-every-registered-format-the-pack-and-the-script-sandbox.md))
 runs cargo-fuzz over the targets of the fuzz crate, `fuzz/`, outside the
 workspace, on a dated nightly, on Linux in CI only:

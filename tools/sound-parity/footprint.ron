@@ -304,6 +304,13 @@ const NOT_MODULES: [&str; 2] = ["shuyi", "xtask"];"##,
             find: "web-render, sound-parity, sound-give-up, templates,",
             with: "web-render, templates,",
         ),
+        // The two jobs' rows of the CI jobs' ledger (ticket 3593): the rows
+        // after them start with `templates`.
+        Cut(
+            file: "tools/ci-jobs.ron",
+            from: "        \"sound-give-up\": (",
+            to: "        \"templates\": (",
+        ),
         Cut(
             file: ".github/workflows/changes.yml",
             from: "# `sound` is narrower (ticket 2573",
@@ -777,8 +784,8 @@ pub(crate) mod device {
         ),
         Replace(
             file: ".github/workflows/mutants.yml",
-            find: "    needs: [changes, plan, baseline, pr, adapters]\n",
-            with: "    needs: [changes, plan, baseline, pr]\n",
+            find: "    needs: [plan, baseline, pr, adapters]\n",
+            with: "    needs: [plan, baseline, pr]\n",
         ),
         Replace(
             file: ".github/workflows/mutants.yml",

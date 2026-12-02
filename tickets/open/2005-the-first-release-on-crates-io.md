@@ -352,12 +352,12 @@ The sign-off also:
     each crate as the root of its own build too, so a `shuyi-app`
     published with `in-house-sound`'s dependencies gets no docs.rs page
     either, whatever its `[package.metadata.docs.rs]` turns on. CI's
-    `docs-rs` job documents it with that feature emptied and those
+    `checks` job (its `docs-rs` step, ticket 3593) documents it with that feature emptied and those
     dependencies removed (`LEFT_OUT` in `crates/xtask/src/docs_rs.rs`):
     the package published needs the same.
   - **The workspace's `publish` turns on here.** Cargo checks a package
     against the others of the same run only when they may be published,
-    so CI's `layers` job turns the workspace's `publish` on in its own checkout
+    so CI's `checks` job (ticket 3593) turns the workspace's `publish` on in its own checkout
     (`sed`, then `--allow-dirty`) before `cargo package`. Once this
     ticket sets `publish = true`, drop the `sed` and `--allow-dirty`
     from that step.

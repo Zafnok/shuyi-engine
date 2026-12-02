@@ -65,7 +65,7 @@ completed:
 ## Nick input
 
 **Setup:** hold the name `shuyi-server` on crates.io as an empty 0.0.0
-placeholder before this PR merges: CI's `layers` job runs `cargo xtask
+placeholder before this PR merges: CI's `checks` job runs `cargo xtask
 check-publish --index`, which fails an engine crate whose name isn't
 held. Nick decided on 2026-11-26 (`docs/decisions.md`) to hold it when
 this ticket makes the crate real; ask him with the `ask-nick` skill when

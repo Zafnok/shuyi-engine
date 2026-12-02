@@ -227,7 +227,7 @@ and 3527.
 8. Write `docs/remote-data.md` and its row in the docs map; add the
    features to the `shuyi` crate's catalog (`docs/modules.md`, 2003)
    if `cargo xtask check-modules` asks.
-9. Run the gates, `cargo xtask check-no-std` and the `layers` job with
+9. Run the gates, `cargo xtask check-no-std` and the `checks` job's layers steps with
    both features on.
 
 ## Acceptance criteria

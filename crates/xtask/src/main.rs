@@ -38,6 +38,7 @@
 //! - `cargo xtask pr-size [--base <rev>] [--hook] [--ticket <file>] [--pr-branch <branch>] [--pr-title <title>]`
 //! - `cargo xtask docs-rules [--base <rev>] [--head <rev>] [--pr-branch <branch>] [--pr-title <title>]`
 //! - `cargo xtask flaky rerun|report|calibration …`
+//! - `cargo xtask ci-jobs (--check | --measure [--runs N] [--branch B])`
 //! - `cargo xtask changelog [--site <content dir>] [--format keep-a-changelog] [--base <rev>]`
 //! - `cargo xtask changes --previous <dir> --listings <dir> --out <dir> --base-url <url> --commit <sha>`
 //! - `cargo xtask llms --public <dir> --base-url <url> --commit <sha>`
@@ -60,6 +61,7 @@ mod book;
 mod book_pad;
 mod changelog;
 mod changes;
+mod ci_jobs;
 mod compile_messages;
 mod compile_times;
 mod compress;
@@ -249,7 +251,7 @@ usage:
       [patch.crates-io], each crate the root of its own build, offline, on
       the api check's nightly, with its [package.metadata.docs.rs] features,
       `--cfg docsrs` and `-D warnings`; and check that shuyi-platform's
-      `Harness` carries the `harness` feature's label. CI's `docs-rs` job.
+      `Harness` carries the `harness` feature's label. CI's `checks` job.
   cargo xtask docs-rs --features-flag
       Print one `--features` value for the workspace, every crate's docs.rs
       list (`shuyi-core/std,...`), which pages.yml builds /api/ with.
@@ -357,6 +359,14 @@ usage:
       a missing line fails; otherwise it warns, and the ticket may still be
       in tickets/open/. A ticket-only, bot, Sonar or game PR is reported,
       not failed. A glob of the rules that matches no tracked file fails.
+  cargo xtask ci-jobs --check
+  cargo xtask ci-jobs --measure [--runs N] [--branch B]
+      The CI jobs' ledger, tools/ci-jobs.ron (ticket 3593, ADR-0188): each job
+      of ci.yml and the seconds it holds a runner. --check fails a job with no
+      row, a row with no job, and a job under 90 seconds whose row gives no
+      reason to stand alone (it is a step of `lint` or `checks` instead).
+      --measure reads the last N (20) completed CI runs on pull requests (of
+      branch B) through `gh`, and writes each job's median back.
   cargo xtask flaky rerun --failures <file> --attempt <n> --decision <file>
   cargo xtask flaky report --failures <file> --attempt <n>
   cargo xtask flaky calibration --job <name> --jobs <file> --dir <dir> --revision <sha> --summary <file>
@@ -530,6 +540,11 @@ fn main() -> ExitCode {
         Some("pr-size") => pr_size(&root, &args[1..]),
         Some("docs-rules") => docs_rules(&root, &args[1..]),
         Some("trim-targets") => trim_targets(&root, &args[1..]),
+        Some("ci-jobs") => report(
+            "ci-jobs",
+            &ci_jobs::run(&root, &args[1..]).err().unwrap_or_default(),
+            &[],
+        ),
         Some("flaky") => {
             let (errors, warnings) = flaky::run(&root, &args[1..]);
             report("flaky", &errors, &warnings)
