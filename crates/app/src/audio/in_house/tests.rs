@@ -176,10 +176,7 @@ fn with_every_voice_busy_a_sound_is_skipped_and_said_and_what_plays_goes_on() {
 fn a_file_that_is_neither_format_is_an_error_not_a_crash() {
     let (mut backend, _side) = backend();
     let refused = backend.load_effect(b"not a sound");
-    assert_eq!(
-        refused.err().as_deref(),
-        Some("not a readable OGG or WAV file")
-    );
+    assert_eq!(refused.err().as_deref(), Some(UNREAD));
     let refused = backend.load_effect(b"RIFF too short");
     assert!(refused.is_err());
     assert!(Track::new("bad.ogg", b"OggS is all it has".to_vec()).is_err());
@@ -424,7 +421,7 @@ fn an_ogg_files_own_region_is_gone_round_exactly() {
     );
     let whole = decoded(INTRO_LOOP);
     let expected = intro_then_round(&whole, 44_100, 88_200);
-    assert!(looped_samples(&clip, expected.len()) == expected);
+    assert_eq!(looped_samples(&clip, expected.len()), expected);
 }
 
 /// A cue's region wins, in the file's frames, both near the start (read again from
@@ -466,7 +463,7 @@ fn a_track_with_no_region_or_tags_that_do_not_read_loops_whole() {
     assert_eq!(looping, Ok(Looping::Unread(why)));
     let whole = decoded(INTRO_LOOP);
     let twice = [whole.as_slice(), whole.as_slice()].concat();
-    assert!(looped_samples(&unread, twice.len()) == twice);
+    assert_eq!(looped_samples(&unread, twice.len()), twice);
     // A sound of the bank has nothing to go round but itself.
     let effect = effect(&mut backend, &wav(3));
     let asked = LoopRegion::new(0, 1);
@@ -520,7 +517,108 @@ fn a_region_far_into_a_long_file_is_gone_round_by_a_seek_exactly() {
     );
     let whole = decoded(LONG);
     let expected = intro_then_round(&whole, 220_500, 264_600);
-    assert!(looped_samples(&clip, expected.len()) == expected);
+    assert_eq!(looped_samples(&clip, expected.len()), expected);
+}
+
+/// Ticket 2203's fixtures: 50 ms of a tone, stereo FLAC and mono MP3, at 44.1 kHz.
+const FLAC: &[u8] = include_bytes!("../../../../assets/tests/fixtures/formats/tone.flac");
+const MP3: &[u8] = include_bytes!("../../../../assets/tests/fixtures/formats/tone.mp3");
+const MP3_UNTAGGED: &[u8] =
+    include_bytes!("../../../../assets/tests/fixtures/formats/tone-untagged.mp3");
+
+/// The samples of the WAV `decode_to_wav` makes of `bytes`, named `name`: what the
+/// quad-snd backend plays (ticket 2234).
+fn decoded_to_wav(name: &str, bytes: &[u8]) -> Vec<i16> {
+    let wav = shuyi_assets::audio::decode_to_wav(name, bytes)
+        .unwrap_or_else(|| panic!("{name} is decoded"))
+        .unwrap_or_else(|e| panic!("{e}"));
+    let samples = wav.get(44..).unwrap_or_default();
+    let pairs = samples.as_chunks::<2>().0;
+    pairs.iter().map(|pair| i16::from_le_bytes(*pair)).collect()
+}
+
+/// Everything a play once of `clip` yields from its source, read in chunks of an
+/// odd size, as a worker would.
+fn streamed(clip: &Clip) -> Vec<i16> {
+    let Clip::Stream { track, .. } = clip else {
+        panic!("a track");
+    };
+    let mut source = track_source(track, None).unwrap_or_else(|e| panic!("{e}"));
+    let channels = usize::from(source.format().channels.count());
+    let mut out = Vec::new();
+    let mut chunk = [0; 1234];
+    loop {
+        let read = source.read(&mut chunk).unwrap_or_else(|e| panic!("{e}"));
+        if read == 0 {
+            return out;
+        }
+        out.extend_from_slice(&chunk[..read * channels]);
+    }
+}
+
+#[test]
+fn a_files_kind_is_what_it_starts_with() {
+    let kinds = [
+        (&b"RIFF....WAVE"[..], Kind::Wav),
+        (b"OggS", Kind::Ogg),
+        (b"fLaC", Kind::Flac),
+        (b"ID3\x04", Kind::Mp3),
+        (&[0xff, 0xfb, 0x90], Kind::Mp3),
+        (&[0xff, 0xe0], Kind::Mp3),
+    ];
+    for (bytes, kind) in kinds {
+        assert_eq!(Kind::of(bytes), Ok(kind), "{bytes:?}");
+    }
+    for bytes in [&b""[..], b"junk", b"fLa", b"ID", &[0xff, 0xdf], &[0xff]] {
+        assert_eq!(Kind::of(bytes), Err(UNREAD.to_owned()), "{bytes:?}");
+    }
+}
+
+/// Ticket 2275: a FLAC or MP3 track streams the samples the quad-snd backend plays,
+/// and says its length as `track_length_ms` does.
+#[test]
+fn a_flac_or_mp3_track_streams_what_decode_to_wav_makes() {
+    let (backend, _side) = backend();
+    let fixtures = [
+        ("tone.flac", FLAC, Kind::Flac),
+        ("tone.mp3", MP3, Kind::Mp3),
+        ("tone-untagged.mp3", MP3_UNTAGGED, Kind::Mp3),
+    ];
+    for (name, bytes, kind) in fixtures {
+        let track = Track::new(name, bytes.to_vec()).unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(track.kind, kind, "{name}");
+        assert_eq!(track.rate, 44_100, "{name}");
+        assert_eq!(track.file_region, Ok(None), "{name}");
+        let length_ms = shuyi_assets::audio::track_length_ms(name, bytes);
+        assert!(length_ms.is_some(), "{name}");
+        assert_eq!(track.length_ms, length_ms, "{name}");
+        let clip = clip_of(track);
+        let seconds = length_ms.map(|ms| f64::from(ms) / 1000.0);
+        assert_eq!(backend.length(&clip), seconds, "{name}");
+        let want = decoded_to_wav(name, bytes);
+        assert!(want.iter().any(|&sample| sample != 0), "{name}: a tone");
+        assert_eq!(streamed(&clip), want, "{name}");
+    }
+}
+
+/// Played, a FLAC and an MP3 track go through a feeding's ring to the mix, and a
+/// looped one comes round from its start.
+#[test]
+fn a_flac_and_an_mp3_track_play_through_the_ring_and_loop() {
+    let (mut backend, mut side) = backend();
+    for (name, bytes) in [("tone.flac", FLAC), ("tone.mp3", MP3)] {
+        let clip = stream(bytes.to_vec());
+        assert!(backend.play(&clip, 1.0, true).is_some(), "{name}");
+        until(&mut side, "the track was never heard", |side| {
+            left(side, 64).iter().any(|sample| *sample != 0)
+        });
+        backend.stop(&clip);
+    }
+    assert!(backend.said.is_empty(), "{:?}", backend.said);
+    let clip = stream(FLAC.to_vec());
+    let whole = decoded_to_wav("tone.flac", FLAC);
+    let twice = [whole.as_slice(), whole.as_slice()].concat();
+    assert_eq!(looped_samples(&clip, twice.len()), twice);
 }
 
 /// A track is named by its file, whichever way the path is written.

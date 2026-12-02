@@ -187,6 +187,31 @@ the key, not a line:
 `cargo shuyi font-atlas files-src/ter-u16n.bdf crates/game/files/font` remakes it: it
 runs the game, and keeps every character its text uses that the font has.
 
+Most pixel fonts come as a TTF or an OTF instead. `font-atlas` reads one too, drawn at
+the size you give in pixels per em, `--px`, the size the font was made for:
+
+```text
+cargo shuyi font-atlas --px 8 files-src/my-pixel-font.ttf crates/game/files/font
+```
+
+Each cell is the widest advance of the glyphs the atlas keeps by the font's line, unless
+`--cell 8x16` pins it. A glyph that reaches past its cell is cut, and the summary names
+it. A pixel half covered or more is drawn, the rest left clear. The atlas is made once,
+at that size, and the game checks it in: no font file is read while the game runs.
+
+A *proportional* font, each glyph its own width, is for text off the grid: a score or a
+title anywhere on the screen. The engine reads one as a `ProportionalFont`, from its RON
+form or a BMFont (`.fnt`) as it is; nothing draws one on the screen yet. `text-font`
+bakes one from a TTF or OTF:
+
+```text
+cargo shuyi text-font files-src/my-pixel-font.ttf crates/game/files/fonts --px 8
+```
+
+It writes `my-pixel-font.ron` and its page `my-pixel-font_0.png`, with the glyphs of
+the atlas's ranges; `--glyphs "ЖЁ"` keeps more, and fails if the font lacks one.
+`--smooth` keeps the edges' coverage, for a font that isn't pixel art.
+
 Japanese and Chinese characters are twice as wide as a letter: each takes *two cells*
 of the screen. They come from a second font, twice as wide (16 × 16 pixels beside
 8 × 16), given with `--wide`:

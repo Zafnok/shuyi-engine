@@ -84,10 +84,10 @@ jobs:
       # 1 shard up to 40 mutants, 4 up to 160, otherwise 8: every shard pays
       # for its own setup and first full build, so a small diff gets one.
       #
-      # `shuyi-sound`'s adapters (`wav.rs`, `vorbis.rs`) are built only with
-      # its `wav` and `vorbis` features, which a run with each package's
+      # `shuyi-sound`'s adapters (`wav.rs`, `vorbis.rs`, `flac.rs`, `mp3.rs`)
+      # are built only with their features, which a run with each package's
       # default features never turns on: they are counted apart, and tested
-      # with them on in the `adapters` job (ticket 2043).
+      # with them on in the `adapters` job (tickets 2043 and 2275).
       - name: Count mutants and pick shards
         id: count
         run: |
@@ -96,10 +96,10 @@ jobs:
           adapters=0
           if [ -s git.diff ]; then
             cargo mutants --in-diff git.diff --list \
-              -e crates/sound/src/wav.rs -e crates/sound/src/vorbis.rs > mutants.txt
+              -e crates/sound/src/wav.rs -e crates/sound/src/vorbis.rs -e crates/sound/src/flac.rs -e crates/sound/src/mp3.rs > mutants.txt
             mutants=$(wc -l < mutants.txt)
             cargo mutants --in-diff git.diff --list \
-              -f crates/sound/src/wav.rs -f crates/sound/src/vorbis.rs > adapters.txt
+              -f crates/sound/src/wav.rs -f crates/sound/src/vorbis.rs -f crates/sound/src/flac.rs -f crates/sound/src/mp3.rs > adapters.txt
             adapters=$(wc -l < adapters.txt)
           fi
           if [ "$mutants" -le 40 ]; then
@@ -191,7 +191,7 @@ jobs:
           CARGO_INCREMENTAL=1
           bash .github/mutants-total-memory.sh
           cargo mutants --in-diff git.diff --jobs 2
-          -e crates/sound/src/wav.rs -e crates/sound/src/vorbis.rs
+          -e crates/sound/src/wav.rs -e crates/sound/src/vorbis.rs -e crates/sound/src/flac.rs -e crates/sound/src/mp3.rs
           --shard "$SHARD/$OF" --sharding round-robin
           --test-tool=nextest --baseline=skip --timeout 720 -vV
       - name: Upload mutants.out
@@ -237,8 +237,8 @@ jobs:
           CARGO_INCREMENTAL=1
           bash .github/mutants-total-memory.sh
           cargo mutants --in-diff git.diff --jobs 2
-          -f crates/sound/src/wav.rs -f crates/sound/src/vorbis.rs
-          --features wav,vorbis
+          -f crates/sound/src/wav.rs -f crates/sound/src/vorbis.rs -f crates/sound/src/flac.rs -f crates/sound/src/mp3.rs
+          --features wav,vorbis,flac,mp3
           --test-tool=nextest --timeout 720 -vV
       - name: Upload mutants.out
         if: always()
@@ -312,7 +312,7 @@ jobs:
         run: >
           bash .github/mutants-total-memory.sh
           cargo mutants --shard ${{ matrix.shard }}/4 --baseline=skip
-          -e crates/sound/src/wav.rs -e crates/sound/src/vorbis.rs
+          -e crates/sound/src/wav.rs -e crates/sound/src/vorbis.rs -e crates/sound/src/flac.rs -e crates/sound/src/mp3.rs
       - name: Upload mutants.out
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -351,8 +351,8 @@ jobs:
           NEXTEST_PROFILE: mutants
         run: >
           bash .github/mutants-total-memory.sh
-          cargo mutants --features wav,vorbis
-          -f crates/sound/src/wav.rs -f crates/sound/src/vorbis.rs
+          cargo mutants --features wav,vorbis,flac,mp3
+          -f crates/sound/src/wav.rs -f crates/sound/src/vorbis.rs -f crates/sound/src/flac.rs -f crates/sound/src/mp3.rs
           --test-tool=nextest -vV
       - name: Upload mutants.out
         if: always()

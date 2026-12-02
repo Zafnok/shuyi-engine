@@ -121,6 +121,13 @@ encoding_rs = { version = "0.8.35", default-features = false, features = ["alloc
 # `cpp_demangle` and `smallvec`. The developer's tools only: nothing of it
 # reaches a game.
 addr2line = { version = "0.27", default-features = false, features = ["loader", "rustc-demangle"] }
+# `font-atlas --px` and `text-font`: a TTF or OTF font's outlines, metrics
+# and character map (ADR-0178 §4), read at tool time only. Without the
+# default `autohint_shaping`: we draw unhinted. Not `fontdue` or
+# `ab_glyph`, which bring the unmaintained `ttf-parser`.
+skrifa = { version = "0.50", default-features = false, features = ["std"] }
+# The coverage of those outlines, drawn into pixels (ADR-0178 §4).
+ab_glyph_rasterizer = { version = "0.1.10", default-features = false, features = ["std"] }
 
 [build-dependencies]
 shuyi-embed = { workspace = true }
@@ -136,6 +143,10 @@ shuyi-assets = { path = "../assets", features = ["png", "jpeg", "webp", "qoi", "
 proptest.workspace = true
 # The toy's perf summary and trace, as committed snapshots.
 insta.workspace = true
+# The fixture TTF of `font-atlas --px` and `text-font`'s tests, built in
+# the tests (`font_atlas::outline::tests::fixture_ttf`), so no font file is
+# committed. Its `read-fonts` is `skrifa`'s.
+write-fonts = { version = "0.56", default-features = false, features = ["tables"] }
 
 # `crash --symbols`'s tests (ticket 3441), where test builds carry DWARF:
 # `object` finds a function of the test program in its symbol table, and

@@ -521,8 +521,16 @@ What each one reads:
   refused with a message saying to export the text form. `shuyi import
   <file>.fnt --print` prints a BMFont in the RON form. Layout reads a font
   through `ProportionalFont::glyph`, `get` and `kerning` alone, so a
-  shaper can come later (ADR-0178 §7). TTF and OTF are baked to it by the
-  tools (ticket 3804).
+  shaper can come later (ADR-0178 §7). A TTF or OTF is baked to it at
+  tool time, never read at run time (ADR-0178 §3): `shuyi text-font
+  <font.ttf|.otf> <out-dir> --px <n> [--smooth] [--glyphs <chars>]`
+  writes `<name>.ron` and one page `<name>_0.png`, white with the glyphs'
+  alpha, 256 pixels wide or as wide as its widest glyph, the glyphs in
+  code-point order one pixel apart. It keeps the font's glyphs of the
+  atlas's ranges and of `--glyphs`, and fails if the font lacks one of
+  `--glyphs`. A pixel half covered or more is opaque and the rest clear;
+  `--smooth` keeps the coverage. No kerning is read from the font.
+  `font-atlas` cuts a TTF or OTF into cells the same way, with `--px`.
 - **A language pack** is read from its `lang.ron`, in a folder named by
   its BCP 47 tag as BCP 47 writes it (`lang/fr/lang.ron`,
   `lang/pt-BR/lang.ron`, `lang/zh-Hans/lang.ron`; `lang::LangCode`):
@@ -824,8 +832,13 @@ reaches them:
 - **Music.** On native, a FLAC or MP3 track is decoded to that WAV on
   the music's worker thread; on the web, the browser decodes the file as
   it is (Web Audio's `decodeAudioData`), off the page's thread. The
-  in-house backend plays them as sounds; its streamed tracks get them
-  with ticket 2275.
+  in-house backend (`shuyi-app`'s `in-house-sound`) streams one instead,
+  never decoded whole: `shuyi-sound`'s `FlacSource` and `Mp3Source`
+  (its `flac` and `mp3` features, over the same `claxon` and `nanomp3`)
+  decode a block or a frame at a time ahead of the mix, to the samples
+  `decode_to_wav` makes, and a loop starts the decoder again from the
+  file's start (ticket 2275). Its file's kind is what it starts with:
+  `fLaC`, or an `ID3` tag or a frame's sync.
 
 An MP3 starts and ends with silence its encoder added, and the
 decoders cut it only when a LAME tag says how much; the browser may

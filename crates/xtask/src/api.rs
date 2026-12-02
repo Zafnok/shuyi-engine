@@ -201,7 +201,7 @@ pub const API_CRATES: &[ApiCrate] = &[
     },
     ApiCrate {
         name: "shuyi-sound",
-        features: Features::Only(&["std", "wav", "vorbis"]),
+        features: Features::Only(&["std", "wav", "vorbis", "flac", "mp3"]),
     },
     ApiCrate {
         name: "shuyi-sound-out",

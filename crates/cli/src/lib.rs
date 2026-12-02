@@ -66,7 +66,7 @@ pub mod rust_lines;
 mod sha256;
 pub mod skills;
 pub mod template;
-mod text_font;
+pub mod text_font;
 #[cfg(feature = "toy")]
 pub mod toy;
 pub mod watch;
@@ -134,6 +134,7 @@ pub const COMMANDS: &[&str] = &[
     "check-skills",
     "lang-status",
     "font-atlas",
+    "text-font",
     "app-info",
     "glyph-tiles",
     "corners",
@@ -239,7 +240,12 @@ commands:
                                      build the font atlas from BDF fonts, with the characters
                                      the game's text uses; --no-text: without them; --wide:
                                      two cells wide from a font twice as wide (Japanese);
-                                     --bold: the font's bold face, for key caps
+                                     --bold: the font's bold face, for key caps; a .ttf or
+                                     .otf with --px <n> [--cell <w>x<h>]: drawn at that many
+                                     pixels per em, its cell its widest advance by its line
+  text-font <font.ttf> <out-dir> --px <n> [--smooth] [--glyphs <chars>]
+                                     bake a TTF or OTF font into a proportional font for
+                                     text off the grid: <name>.ron and its page <name>_0.png
   app-info [--check]                 write who the game is ({file}'s `app`) as its Rust
                                      constant; --check: fail if it is out of date
   glyph-tiles                        draw a tileset of the font's glyphs on colored squares
@@ -464,6 +470,7 @@ pub fn run(project: &Project, args: &[String], game: Option<&dyn GameTools>) -> 
             ),
             game => font_atlas(project, args, game),
         },
+        "text-font" => Ok(text_font(project, args)),
         "app-info" => app_info(project, args),
         "glyph-tiles" => glyph_tiles(project, args),
         "corners" => Ok(corners(project, args, game)),
@@ -702,6 +709,13 @@ const WIDE: &str = "--wide";
 /// `font-atlas`'s option naming the font's bold face.
 const BOLD: &str = "--bold";
 
+/// `font-atlas`'s and `text-font`'s option naming the size a TTF or OTF
+/// font is drawn at, in pixels per em.
+const PX: &str = "--px";
+
+/// `font-atlas`'s option pinning a TTF or OTF font's cell, `<w>x<h>`.
+const CELL: &str = "--cell";
+
 /// `args` (paths), each relative one made relative to `project`'s root
 /// rather than the working folder, for the game's tool program, which runs
 /// there.
@@ -712,15 +726,18 @@ fn from_the_root(project: &Project, args: &[String]) -> Vec<String> {
     if here == project.root {
         return args.to_vec();
     }
-    let moved = |arg: &String| {
+    let moved = |(before, arg): (Option<&String>, &String)| {
         let path = Path::new(arg);
-        if arg.starts_with('-') || path.is_absolute() {
+        // A size follows its option: it is no path.
+        let size = before.is_some_and(|b| b == PX || b == CELL);
+        if size || arg.starts_with('-') || path.is_absolute() {
             arg.clone()
         } else {
             here.join(path).to_string_lossy().into_owned()
         }
     };
-    args.iter().map(moved).collect()
+    let before = std::iter::once(None).chain(args.iter().map(Some));
+    before.zip(args).map(moved).collect()
 }
 
 /// `font-atlas`: with the game's tools, the atlas keeps the characters its
@@ -734,10 +751,22 @@ fn font_atlas(project: &Project, args: &[String], game: Option<&dyn GameTools>) 
     let mut rest: Vec<&String> = Vec::new();
     let mut wides: Vec<font_atlas::WideFont> = Vec::new();
     let mut bold: Option<PathBuf> = None;
+    let mut px: Option<u16> = None;
+    let mut cell: Option<(u32, u32)> = None;
     let mut words = args.iter().filter(|a| *a != NO_TEXT);
     let mut usage = false;
     while let Some(word) = words.next() {
-        if word == BOLD {
+        if word == PX {
+            match words.next().and_then(|n| n.parse::<u16>().ok()) {
+                Some(n) if n > 0 && px.is_none() => px = Some(n),
+                _ => usage = true,
+            }
+        } else if word == CELL {
+            match words.next().and_then(|c| font_atlas::parse_cell(c)) {
+                Some(size) if cell.is_none() => cell = Some(size),
+                _ => usage = true,
+            }
+        } else if word == BOLD {
             match words.next() {
                 Some(path) if bold.is_none() => bold = Some(PathBuf::from(path)),
                 _ => usage = true,
@@ -752,13 +781,20 @@ fn font_atlas(project: &Project, args: &[String], game: Option<&dyn GameTools>) 
             rest.push(word);
         }
     }
+    // A cell is pinned for a size.
+    let usage = usage || (cell.is_some() && px.is_none());
     let Some((out_dir, fonts @ [_, ..])) = rest.split_last().filter(|_| !usage) else {
         eprintln!(
             "usage: {command} font-atlas [{NO_TEXT}] [{WIDE} [<set>=]<wide.bdf>]... \
-             [{BOLD} <bold.bdf>] <font.bdf>... <out-dir> (one {WIDE} a set)"
+             [{BOLD} <bold.bdf>] [{PX} <n> [{CELL} <w>x<h>]] <font.bdf|.ttf|.otf>... <out-dir> \
+             (one {WIDE} a set; {PX} for a TTF or OTF)"
         );
         return Ok(2);
     };
+    let outline = px.map(|px| {
+        let size = font_atlas::OutlineSize::new(px);
+        cell.map_or(size, |cell| size.with_cell(cell))
+    });
     let fonts: Vec<PathBuf> = fonts.iter().map(PathBuf::from).collect();
     let chars = if let Some(game) = game.filter(|_| !no_text) {
         match game.lang() {
@@ -794,6 +830,7 @@ fn font_atlas(project: &Project, args: &[String], game: Option<&dyn GameTools>) 
         out_dir: PathBuf::from(out_dir),
         chars,
         bold,
+        outline,
     };
     Ok(match font_atlas::run(&options) {
         Ok(summary) => {
@@ -804,6 +841,63 @@ fn font_atlas(project: &Project, args: &[String], game: Option<&dyn GameTools>) 
             eprintln!("font-atlas: {e}");
             1
         }
+    })
+}
+
+/// `text-font`'s flag keeping the coverage as alpha.
+const SMOOTH: &str = "--smooth";
+
+/// `text-font`'s option naming characters to keep besides the ranges.
+const GLYPHS: &str = "--glyphs";
+
+/// `text-font`: a TTF or OTF font baked into a proportional font. It
+/// needs no part of the project file, only its command's name.
+fn text_font(project: &Project, args: &[String]) -> u8 {
+    let command = project.config.command();
+    let Some(options) = text_font_options(command, args) else {
+        eprintln!(
+            "usage: {command} text-font <font.ttf|.otf> <out-dir> {PX} <n> [{SMOOTH}] \
+             [{GLYPHS} <chars>]"
+        );
+        return 2;
+    };
+    match text_font::run(&options) {
+        Ok(summary) => {
+            println!("{summary}");
+            0
+        }
+        Err(e) => {
+            eprintln!("text-font: {e}");
+            1
+        }
+    }
+}
+
+/// What `text-font`'s `args` ask for, or `None` if they are wrong: a font
+/// and a folder, a size more than 0, each option once.
+fn text_font_options(command: &str, args: &[String]) -> Option<text_font::RunOptions> {
+    let mut paths = Vec::new();
+    let (mut px, mut smooth, mut glyphs) = (None, false, None);
+    let mut words = args.iter();
+    while let Some(word) = words.next() {
+        match word.as_str() {
+            PX if px.is_none() => {
+                px = Some(words.next()?.parse::<u16>().ok().filter(|&n| n > 0)?);
+            }
+            SMOOTH if !smooth => smooth = true,
+            GLYPHS if glyphs.is_none() => glyphs = Some(words.next()?.clone()),
+            flag if flag.starts_with("--") => return None,
+            path => paths.push(PathBuf::from(path)),
+        }
+    }
+    let [font, out_dir] = <[PathBuf; 2]>::try_from(paths).ok()?;
+    Some(text_font::RunOptions {
+        command: command.to_owned(),
+        font,
+        out_dir,
+        px: px?,
+        smooth,
+        glyphs: glyphs.unwrap_or_default(),
     })
 }
 
@@ -1086,6 +1180,131 @@ mod tests {
             from_the_root(&project, &relative),
             [here.to_string_lossy().into_owned(), NO_TEXT.to_owned()]
         );
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// `words` as arguments.
+    fn words(words: &[&str]) -> Vec<String> {
+        words.iter().map(|w| (*w).to_owned()).collect()
+    }
+
+    #[test]
+    fn font_atlas_draws_a_ttf_at_px_in_cells_pinned_by_cell() {
+        let dir = std::env::temp_dir().join(format!("shuyi-font-ttf-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let ttf = font_atlas::outline::tests::fixture_ttf();
+        fs::write(dir.join("f.ttf"), ttf).unwrap();
+        let project = Project {
+            root: dir.clone(),
+            config: project::Config::parse(r#"(font_atlas: (required_glyphs: "?"))"#).unwrap(),
+        };
+        let (font, out) = (dir.join("f.ttf"), dir.join("out"));
+        let paths = [
+            font.to_string_lossy().as_ref(),
+            out.to_string_lossy().as_ref(),
+        ]
+        .map(str::to_owned);
+        let with = |options: &[&str]| [words(options), paths.to_vec()].concat();
+        let atlas = || fs::read_to_string(out.join("atlas.ron")).unwrap();
+        assert_eq!(
+            font_atlas(&project, &with(&[PX, "8", CELL, "8x8"]), None),
+            Ok(0)
+        );
+        assert!(atlas().contains("cell_w: 8,"), "{}", atlas());
+        assert!(atlas().contains("from f.ttf."), "{}", atlas());
+        // Measured, 11 wide: too wide for the one-bit atlas, so it fails.
+        assert_eq!(font_atlas(&project, &with(&[PX, "8"]), None), Ok(1));
+        // Without `--px`, the TTF is refused.
+        assert_eq!(font_atlas(&project, &paths, None), Ok(1));
+        // A size more than 0, a cell `<w>x<h>`, each once, and a cell only
+        // with a size.
+        for wrong in [
+            &[PX, "0"][..],
+            &[PX, "eight"],
+            &[PX],
+            &[PX, "8", PX, "9"],
+            &[PX, "8", CELL, "8"],
+            &[PX, "8", CELL, "8x8", CELL, "9x9"],
+            &[CELL, "8x8"],
+        ] {
+            assert_eq!(font_atlas(&project, &with(wrong), None), Ok(2), "{wrong:?}");
+        }
+        // Moved to the root, a size stays a size: it is no path.
+        let relative = words(&[PX, "8", CELL, "8x8", "f.ttf"]);
+        let here = std::env::current_dir().unwrap().join("f.ttf");
+        let mut moved = words(&[PX, "8", CELL, "8x8"]);
+        moved.push(here.to_string_lossy().into_owned());
+        let elsewhere = Project {
+            root: dir.join("elsewhere"),
+            ..project
+        };
+        assert_eq!(from_the_root(&elsewhere, &relative), moved);
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn text_font_reads_a_font_a_folder_a_size_and_its_options_once_each() {
+        let options = text_font_options("shuyi", &words(&["f.ttf", "out", PX, "12"])).unwrap();
+        assert_eq!(
+            (
+                options.command.as_str(),
+                options.px,
+                options.smooth,
+                options.glyphs.as_str()
+            ),
+            ("shuyi", 12, false, "")
+        );
+        assert_eq!(
+            (options.font, options.out_dir),
+            ("f.ttf".into(), "out".into())
+        );
+        let all = words(&[SMOOTH, GLYPHS, "Жё", PX, "8", "f.otf", "out"]);
+        let options = text_font_options("game-tools", &all).unwrap();
+        assert_eq!(
+            (options.px, options.smooth, options.glyphs.as_str()),
+            (8, true, "Жё")
+        );
+        assert_eq!(options.font, PathBuf::from("f.otf"));
+        for wrong in [
+            &["f.ttf", "out"][..],
+            &["f.ttf", PX, "8"],
+            &["f.ttf", "out", "more", PX, "8"],
+            &["f.ttf", "out", PX, "0"],
+            &["f.ttf", "out", PX, "8", PX, "8"],
+            &["f.ttf", "out", PX, "8", SMOOTH, SMOOTH],
+            &["f.ttf", "out", PX, "8", GLYPHS],
+            &["f.ttf", "out", PX, "8", GLYPHS, "a", GLYPHS, "b"],
+            &["f.ttf", "out", PX, "8", "--wide"],
+            &["f.ttf", "out", PX],
+        ] {
+            assert_eq!(text_font_options("shuyi", &words(wrong)), None, "{wrong:?}");
+        }
+    }
+
+    #[test]
+    fn text_font_writes_the_font_and_its_page_or_says_why_not() {
+        let dir = std::env::temp_dir().join(format!("shuyi-text-font-cli-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(dir.join("f.ttf"), font_atlas::outline::tests::fixture_ttf()).unwrap();
+        // No part of the project file is needed.
+        let project = Project {
+            root: dir.clone(),
+            config: project::Config::parse("()").unwrap(),
+        };
+        let path = |name: &str| dir.join(name).to_string_lossy().into_owned();
+        let args = [path("f.ttf"), path("out"), PX.to_owned(), "8".to_owned()];
+        assert_eq!(text_font(&project, &args), 0);
+        let ron = fs::read_to_string(dir.join("out/f.ron")).unwrap();
+        assert!(
+            ron.starts_with("// Generated by `shuyi text-font --px 8` from f.ttf."),
+            "{ron}"
+        );
+        assert!(dir.join("out/f_0.png").exists());
+        let lacks = [args.to_vec(), words(&[GLYPHS, "z"])].concat();
+        assert_eq!(text_font(&project, &lacks), 1);
+        assert_eq!(text_font(&project, &args[..2]), 2);
+        assert!(COMMANDS.contains(&"text-font"));
+        assert!(usage("shuyi").contains("text-font <font.ttf> <out-dir> --px <n>"));
         fs::remove_dir_all(&dir).unwrap();
     }
 }
