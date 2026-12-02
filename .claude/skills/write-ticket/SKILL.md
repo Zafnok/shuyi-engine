@@ -13,15 +13,26 @@ them without asking questions.
 1. **Pick the block** (`tickets/README.md`). New tickets use `20xx`
    onward by area; the moved `1119`–`1150` keep their numbers. Bugs go
    in the block of the area they are in.
-2. **Pick the number** with `next-id`: the next one in that block that
-   neither `origin/main`, this checkout nor an open PR has taken (ticket
-   2052). Run `git fetch origin` first. It never fills a gap.
+2. **Pick the number** with `next-id`, from the branch that will open
+   the PR (rename a `claude/…` branch first, if it is to be renamed): the
+   next one in that block that neither `origin/main`, this checkout, an
+   open PR nor a reservation has taken (tickets 2052, 3564). It never
+   fills a gap, and it **reserves** the number for this branch's PR, as
+   the ref `refs/shuyi/ids/ticket/NNNN` on `origin`, so no other session
+   can take it. A ticket's follow-ups in one block take their numbers in
+   one call (one call a block, as `--count` stays in its block):
    ```bash
-   cargo xtask next-id ticket 22   # the block's two digits
+   cargo xtask next-id ticket 22             # the block's two digits
+   cargo xtask next-id ticket 22 --count 3   # three, one per line
    ```
-   If it warns that `gh` couldn't list the open PRs, check them by hand
-   (`gh pr list --state open`) before taking the number. A ticket lint
-   on the merge ref fails two tickets with one id.
+   `--dry-run` only prints. The ticket lint fails a PR that adds a ticket
+   whose number is neither on its base nor reserved for it, naming the
+   command that fixes it: `cargo xtask next-id reserve ticket NNNN` (a
+   number picked by hand, or a warning `not reserved: <reason>` when the
+   push was refused). If it warns that `gh` couldn't list the open PRs,
+   check them by hand (`gh pr list --state open --limit 1000`) before
+   taking the number. It warns too of a PR with more files than `gh`
+   lists (100): check that PR's tickets and ADRs by hand.
 3. Copy `tickets/TEMPLATE.md` to `tickets/open/NNNN-short-kebab-title.md`.
    Keep a bare `@word` out of the title. **The file name is a few words,
    not the title:** the path from the repository's root stays at 150

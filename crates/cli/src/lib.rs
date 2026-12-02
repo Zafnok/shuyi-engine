@@ -23,7 +23,9 @@
 //! ones play on ([`pool`]); and the seed and the trim of a repository's
 //! worktrees' build output ([`worktrees`]), as `seed-target` and
 //! `trim-targets` (not operations of the contract: they act on the
-//! repository's other worktrees).
+//! repository's other worktrees); and the refs on `origin` created by
+//! compare-and-swap that reserve a number ([`refs`], for `cargo xtask
+//! next-id`).
 //!
 //! They run on a project: the folder holding a `shuyi.ron`
 //! ([`project`]), which says what each command scans and builds; `new`,
@@ -60,6 +62,7 @@ pub mod pool;
 mod preview;
 pub mod private_assets;
 pub mod project;
+pub mod refs;
 mod repos;
 mod reveal;
 pub mod rust_lines;

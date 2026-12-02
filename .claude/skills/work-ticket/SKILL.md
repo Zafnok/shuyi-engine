@@ -74,6 +74,10 @@ GitHub.
 git branch -m t<NNNN>-<slug>
 ```
 
+Rename it before `cargo xtask next-id` too: a number it gives is
+reserved for the branch it runs on, and the ticket lint fails one
+reserved for another (ticket 3564).
+
 CI reads the ticket from the PR's title (`[NNNN] …`) first, so a branch
 left unrenamed still passes, but a `t<NNNN>-` branch must name the
 title's ticket (`tickets/README.md`, *Pull requests*).
@@ -198,7 +202,10 @@ built already.
   features you need (traps: ADR-0004 §7). `cargo deny check` must pass,
   and a non-crate asset gets a row in `THIRD_PARTY_ASSETS.md`.
 - **A new architectural choice** needs an ADR in the same PR (the
-  `write-adr` skill).
+  `write-adr` skill), whose number `cargo xtask next-id adr` gives and
+  reserves for this branch (ticket 3564). The follow-up tickets this one
+  leaves take their numbers in one call a block, `next-id ticket <block>
+  --count <n>`, when they are written together.
 - **Public API:** CI's `api` job finds the breaks on every PR, before
   and after the first crates.io release (ADR-0038): a break needs a
   `Breaking:` line (§5). A PR never raises the version or edits
@@ -410,11 +417,13 @@ the PR.
   `cargo xtask mend-merges` fixes it. Why: ten of the eleven PRs closed
   unmerged from 2026-11-17 to 2026-11-24 were replaced only for this.
 - **After the last merge of `main`** into the branch, re-read the PR
-  body and the completion notes for every ADR number, ticket id and
-  contract version (`contract::VERSION`) they name. A parallel PR may
-  have taken one first: renumber with `cargo xtask next-id` (and the
-  contract's, when this PR breaks it, to `main`'s plus one: ADR-0151),
-  fix the links to it, and edit the PR body to match. The squash message is the PR body (ticket 2052).
+  body and the completion notes for the contract version
+  (`contract::VERSION`) and the pack version they name. A parallel PR may
+  have taken one first: when this PR breaks the contract, move it to
+  `main`'s plus one (ADR-0151), and edit the PR body to match. The squash
+  message is the PR body (ticket 2052). Ticket ids and ADR numbers need no
+  renumbering: `next-id` reserved them, and the ticket lint fails one
+  that isn't (ticket 3564).
 - **Before the last push, re-read the PR body against the final diff:**
   - the gates it says ran are the gates that ran, named one by one,
     never "all gates" over a shorter list;

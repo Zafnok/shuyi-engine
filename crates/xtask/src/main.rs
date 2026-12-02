@@ -1,6 +1,6 @@
 //! `cargo xtask`: this repository's own tools, never shipped (ticket 2002).
 //!
-//! - `cargo xtask ticket-lint [--pr-branch <branch>] [--pr-title <title>] [--base <rev>] [--game-repo <path>]`
+//! - `cargo xtask ticket-lint [--pr-branch <branch>] [--pr-head-repo <owner>/<repo>] [--pr-title <title>] [--base <rev>] [--game-repo <path>]`
 //! - `cargo xtask check-links`
 //! - `cargo xtask check-docs`
 //! - `cargo xtask adr-index (--write | --check | --untouched <base-ref>)`
@@ -11,7 +11,7 @@
 //! - `cargo xtask check-merges [--base <rev>] [--head <rev>]`
 //! - `cargo xtask mend-merges`
 //! - `cargo xtask check-book`
-//! - `cargo xtask next-id ticket <block>` | `cargo xtask next-id adr`
+//! - `cargo xtask next-id (ticket <block> | adr) [--count <n>] [--dry-run]` | `cargo xtask next-id reserve (ticket | adr) <n> [--for <owner>/<repo>:<branch>]`
 //! - `cargo xtask check-no-std`
 //! - `cargo xtask check-layers`
 //! - `cargo xtask check-imports`
@@ -110,7 +110,7 @@ use std::process::ExitCode;
 
 const USAGE: &str = "\
 usage:
-  cargo xtask ticket-lint [--pr-branch <branch>] [--pr-title <title>] [--base <rev>] [--game-repo <path>]
+  cargo xtask ticket-lint [--pr-branch <branch>] [--pr-head-repo <owner>/<repo>] [--pr-title <title>] [--base <rev>] [--game-repo <path>]
       Check tickets/open and tickets/done (tickets/README.md). `game#NNNN` ids
       are checked against the game's checkout at <path>, or on GitHub with `gh`.
       With --pr-branch, check the PR's ticket, read from <title> first
@@ -119,6 +119,11 @@ usage:
       *Pull requests*.
       Warns, without failing, on a clause in an open ticket that waits on a
       done one (\"if NNNN is done\"): settle it (the work-ticket skill, §5).
+      Each ticket or ADR whose number is not on the base (<rev>, by default
+      where HEAD left origin/main) needs its ref refs/shuyi/ids/<kind>/<n>,
+      naming the PR's head (<owner>/<repo>, by default origin's, and
+      <branch>, by default the current one): with --base an error, else a
+      warning (`next-id reserve`, ticket 3564).
   cargo xtask check-links
       Check that every relative link in the Markdown files resolves, and
       every docs/ path a Rust comment under crates/ or examples/ names; not
@@ -163,12 +168,22 @@ usage:
       audience of the four, a topic, closed, not nested, on lines of their
       own, and no callout left in the old form (`> **Rust:**`); and that each
       term the book bolds has a row in its glossary (ticket 2852).
-  cargo xtask next-id ticket <block>
-  cargo xtask next-id adr
+  cargo xtask next-id ticket <block> [--count <n>] [--dry-run]
+  cargo xtask next-id adr [--count <n>] [--dry-run]
       Print the next ticket id in <block> (its two digits, tickets/README.md)
-      or the next ADR number that neither origin/main, this checkout nor an
-      open PR (`gh pr list`) has taken. Without `gh`, warns that it read
-      origin/main and this checkout only.
+      or the next ADR number that neither origin/main, this checkout, an
+      open PR (`gh pr list`) nor a reservation has taken, and reserve it for
+      this branch's PR: the ref refs/shuyi/ids/<kind>/<n> on origin, created
+      only if no other run has it (ticket 3564). --count <n> (1 to 9) takes
+      that many numbers, one per line; --dry-run reserves nothing. A push refused
+      for another reason than a lost race prints the number with `not
+      reserved: <reason>`. Without `gh`, warns that it read the rest only.
+  cargo xtask next-id reserve (ticket | adr) <n> [--for <owner>/<repo>:<branch>]
+      Reserve <n> for this branch's PR, or for the PR whose head --for
+      names (a fork's), or fail naming who holds it: origin/main, another
+      open PR, or another PR's ref. The ticket lint fails a PR that adds a
+      ticket or an ADR whose number is neither on its base nor reserved
+      for it.
   cargo xtask check-no-std
       Check that shuyi-core, shuyi-ui and shuyi-platform use no `std::` path
       outside `cfg(feature = \"std\")` (ADR-0008 §5).
@@ -686,6 +701,7 @@ fn mend_merges(root: &Path) -> ExitCode {
 
 fn ticket_lint(root: &Path, args: &[String]) -> ExitCode {
     let mut pr_branch = None;
+    let mut pr_head_repo = None;
     let mut pr_title = None;
     let mut base = None;
     let mut game_repo = None;
@@ -693,6 +709,10 @@ fn ticket_lint(root: &Path, args: &[String]) -> ExitCode {
     while let Some(arg) = rest.next() {
         match (arg.as_str(), rest.next()) {
             ("--pr-branch", Some(value)) => pr_branch = Some(value.as_str()),
+            // Empty outside a PR's event: then `origin`'s repository.
+            ("--pr-head-repo", Some(value)) => {
+                pr_head_repo = Some(value.as_str()).filter(|v| !v.is_empty());
+            }
             ("--pr-title", Some(value)) => pr_title = Some(value.as_str()),
             ("--base", Some(value)) => base = Some(value.as_str()),
             ("--game-repo", Some(value)) => game_repo = Some(PathBuf::from(value)),
@@ -710,27 +730,73 @@ fn ticket_lint(root: &Path, args: &[String]) -> ExitCode {
         branch,
         title: pr_title,
     });
-    let found = tickets::run(root, pr, base, &game);
+    let mut found = tickets::run(root, pr, base, &game);
+    // Each new number reserved for the PR (ticket 3564).
+    let (errors, warnings) = tickets::reserved::check(root, base, pr_head_repo, pr_branch);
+    found.errors.extend(errors);
+    found.warnings.extend(warnings);
     report("ticket-lint", &found.errors, &found.warnings)
 }
 
 fn next_id(root: &Path, args: &[String]) -> ExitCode {
-    let Some(kind) = ids::Kind::parse(args) else {
+    let Some(request) = ids::Request::parse(args) else {
         eprintln!("{USAGE}");
         return ExitCode::FAILURE;
     };
-    match ids::run(root, &kind) {
-        Ok((next, warnings)) => {
-            for warning in &warnings {
+    let open_prs = || ids::gh_open_prs(root);
+    let repo = ids::Repo {
+        root,
+        open_prs: &open_prs,
+    };
+    match request {
+        ids::Request::Next {
+            kind,
+            count,
+            dry_run,
+        } => {
+            let out = ids::run(&repo, &kind, count, dry_run, ids::checkout_owner(root));
+            let mut stdout = std::io::stdout().lock();
+            let printed = out
+                .numbers
+                .iter()
+                .all(|number| writeln!(stdout, "{number}").is_ok());
+            for warning in &out.warnings {
                 eprintln!("warning: {warning}");
             }
-            if writeln!(std::io::stdout().lock(), "{next}").is_ok() {
+            if !printed {
+                // Reserved, so said where it can still be read.
+                eprintln!(
+                    "error: the numbers could not be printed: {}",
+                    out.numbers.join(", ")
+                );
+                return ExitCode::FAILURE;
+            }
+            if out.errors.is_empty() {
                 ExitCode::SUCCESS
             } else {
-                ExitCode::FAILURE
+                report("next-id", &out.errors, &[])
             }
         }
-        Err(errors) => report("next-id", &errors, &[]),
+        ids::Request::Reserve {
+            kind,
+            number,
+            owner,
+        } => {
+            let owner = match owner.map_or_else(|| ids::checkout_owner(root), Ok) {
+                Ok(owner) => owner,
+                Err(e) => return report("next-id reserve", &[e], &[]),
+            };
+            match ids::reserve(&repo, kind, number, &owner) {
+                Ok((said, warnings)) => {
+                    for warning in &warnings {
+                        eprintln!("warning: {warning}");
+                    }
+                    eprintln!("next-id reserve: {said}");
+                    ExitCode::SUCCESS
+                }
+                Err(e) => report("next-id reserve", &[e], &[]),
+            }
+        }
     }
 }
 

@@ -5,12 +5,16 @@ description: Record a technical/architecture decision as an ADR in docs/adr/. Us
 
 # Write an ADR
 
-1. **Next number:** `git fetch origin`, then `cargo xtask next-id adr`.
-   It prints one past the highest that `origin/main`, this checkout and
-   every open PR hold (ticket 2052). If it warns that `gh` couldn't list
-   the open PRs, check them by hand before taking it. `cargo xtask
-   check-docs` fails two ADRs with one number, so on the merge ref the
-   second PR to take it fails: renumber yours with `next-id` again.
+1. **Next number:** `cargo xtask next-id adr`, from the branch that will
+   open the PR. It prints one past the highest that `origin/main`, this
+   checkout, every open PR and every reservation hold (ticket 2052), and
+   reserves it for this branch's PR as the ref `refs/shuyi/ids/adr/NNNN`
+   on `origin`, so no other session takes it (ticket 3564). The ticket
+   lint fails a PR that adds an ADR whose number is neither on its base
+   nor reserved for it, naming the fix: `cargo xtask next-id reserve adr
+   NNNN`. If it warns that `gh` couldn't list the open PRs, check them by
+   hand before taking it. `cargo xtask check-docs` still fails two ADRs
+   with one number on the merge ref.
 2. Copy `docs/adr/0000-template.md` to `docs/adr/NNNN-kebab-title.md`.
    The file name is a few words, not the whole title: `cargo xtask
    check-paths` fails a path over 150 characters, as a game's Windows

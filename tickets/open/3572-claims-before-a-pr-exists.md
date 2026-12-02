@@ -19,10 +19,19 @@ completed:
 Between choosing a ticket and opening its PR, a session is invisible:
 `status: in-progress` is never pushed (0 open tickets have it), and
 `tickets ready` (3514) and `tickets conflicts` (3568) see only open
-PRs. Two sessions can pick one ticket, or two that conflict. 3564
-writes `shuyi_cli::refs` (`crates/cli/src/refs.rs`), a compare-and-swap
-ref helper; a claim
-is `refs/shuyi/claims/NNNN` on `origin`.
+PRs. Two sessions can pick one ticket, or two that conflict.
+`shuyi_cli::refs` (`crates/cli/src/refs.rs`, 3564) is a compare-and-swap
+ref helper; a claim is `refs/shuyi/claims/NNNN` on `origin`.
+
+**From 3564 (done):** `refs::create(root, name, owner)` pushes the ref at
+a commit of the empty tree whose message has an `Owner:` line
+(`<owner>/<repo>:<branch>`), and answers `NotCreated::Lost` when the ref
+exists (or the push is up to date) or `Refused(reason)`;
+`refs::reserved(root, prefix)` lists the refs, `refs::owners(root, refs)`
+reads each one's owner, and `refs::delete(root, name, own)` leases on its
+commit. The pre-push hook skips a push to `refs/shuyi/*`, so a claim runs
+no gate. `next-id` names the owner from `origin`'s repository and the
+current branch (`ids::checkout_owner`), which a claim can reuse.
 
 ## Nick input
 
