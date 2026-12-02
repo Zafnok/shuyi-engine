@@ -114,20 +114,34 @@ where
     })
 }
 
-/// The game's verdict from the commit's statuses (`json`, GitHub's list):
+/// How much of an answer `gh` reads.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Read {
+    /// One object (a commit).
+    One,
+    /// Every page of a list, as `gh api --paginate --slurp` gives them: a
+    /// JSON array of the pages. A list read one page at a time misses what
+    /// is past the first hundred (a game status under a hundred newer ones
+    /// of other contexts), so every list read here takes this.
+    AllPages,
+}
+
+/// The game's verdict from the commit's statuses (`json`, every page of
+/// GitHub's list, [`Read::AllPages`]):
 /// `Ok` with the line to print when the newest [`GAME_CONTEXT`] status is
 /// `success`, `Err` naming why not.
 ///
 /// # Errors
 ///
 /// No such status, a newest one that isn't `success`, or JSON that isn't
-/// a list of statuses.
+/// pages of statuses.
 pub fn read_statuses(json: &str, commit: &str) -> Result<String, String> {
-    let statuses: Vec<Status> = serde_json::from_str(json)
+    let pages: Vec<Vec<Status>> = serde_json::from_str(json)
         .map_err(|e| format!("the game: the statuses of {commit} don't read: {e}"))?;
-    let Some(status) = newest(statuses.iter().filter(|s| s.context == GAME_CONTEXT), |s| {
-        &s.created_at
-    }) else {
+    let Some(status) = newest(
+        pages.iter().flatten().filter(|s| s.context == GAME_CONTEXT),
+        |s| &s.created_at,
+    ) else {
         return Err(format!(
             "the game: the game hasn't reported on this commit ({commit}, no `{GAME_CONTEXT}` \
              status): move its pin here and let its CI pass"
@@ -148,20 +162,23 @@ pub fn read_statuses(json: &str, commit: &str) -> Result<String, String> {
     }
 }
 
-/// This repository's verdict from the commit's push runs (`json`,
-/// GitHub's `workflow_runs`): `Ok` with the line to print when the newest
+/// This repository's verdict from the commit's push runs (`json`, every
+/// page of GitHub's answer, [`Read::AllPages`]): `Ok` with the line to print when the newest
 /// run of [`CI_WORKFLOW`] concluded `success`, `Err` naming the run and
 /// what to do.
 ///
 /// # Errors
 ///
 /// No CI run, one still running, one that concluded anything but
-/// `success`, or JSON that isn't a list of runs.
+/// `success`, or JSON that isn't pages of runs.
 pub fn read_runs(json: &str, commit: &str, repo: &str) -> Result<String, String> {
-    let runs: Runs = serde_json::from_str(json)
+    let pages: Vec<Runs> = serde_json::from_str(json)
         .map_err(|e| format!("our CI: the runs of {commit} don't read: {e}"))?;
     let Some(run) = newest(
-        runs.workflow_runs.iter().filter(|r| r.path == CI_WORKFLOW),
+        pages
+            .iter()
+            .flat_map(|page| &page.workflow_runs)
+            .filter(|r| r.path == CI_WORKFLOW),
         |r| &r.created_at,
     ) else {
         return Err(format!(
@@ -203,13 +220,17 @@ pub struct Outcome {
 }
 
 /// Resolves the reference, then reads both checks through `gh`, which
-/// takes the API path a `gh api` GET takes and answers its body.
-pub fn run(options: &Options, gh: &dyn Fn(&str) -> Result<String, String>) -> Outcome {
+/// takes the API path a `gh api` GET takes, and how much to read, and
+/// answers its body.
+pub fn run(options: &Options, gh: &dyn Fn(&str, Read) -> Result<String, String>) -> Outcome {
     let repo = &options.repo;
     let reference = &options.reference;
     let mut outcome = Outcome::default();
-    let commit = match gh(&format!("repos/{repo}/commits/{}", path_part(reference)))
-        .and_then(|body| commit_sha(&body))
+    let commit = match gh(
+        &format!("repos/{repo}/commits/{}", path_part(reference)),
+        Read::One,
+    )
+    .and_then(|body| commit_sha(&body))
     {
         Ok(sha) => sha,
         Err(e) => {
@@ -223,13 +244,15 @@ pub fn run(options: &Options, gh: &dyn Fn(&str) -> Result<String, String>) -> Ou
         outcome.notes.push(format!("{reference} is {commit}"));
     }
     let checks = [
-        gh(&format!(
-            "repos/{repo}/commits/{commit}/statuses?per_page=100"
-        ))
+        gh(
+            &format!("repos/{repo}/commits/{commit}/statuses?per_page=100"),
+            Read::AllPages,
+        )
         .and_then(|body| read_statuses(&body, &commit)),
-        gh(&format!(
-            "repos/{repo}/actions/runs?head_sha={commit}&event=push&per_page=100"
-        ))
+        gh(
+            &format!("repos/{repo}/actions/runs?head_sha={commit}&event=push&per_page=100"),
+            Read::AllPages,
+        )
         .and_then(|body| read_runs(&body, &commit, repo)),
     ];
     for check in checks {
@@ -268,15 +291,20 @@ fn commit_sha(body: &str) -> Result<String, String> {
         .map_err(|e| format!("the answer doesn't read: {e}"))
 }
 
-/// `gh api <path>`, a GET, its body or what `gh` said on failing.
+/// `gh api <path>`, a GET, its body or what `gh` said on failing; with
+/// [`Read::AllPages`], every page (`--paginate --slurp`).
 ///
 /// # Errors
 ///
 /// `gh` can't start, or exits with a failure (a missing commit, the
 /// network).
-pub fn gh_api(path: &str) -> Result<String, String> {
-    let output = std::process::Command::new("gh")
-        .args(["api", "--method", "GET", path])
+pub fn gh_api(path: &str, read: Read) -> Result<String, String> {
+    let mut command = std::process::Command::new("gh");
+    command.args(["api", "--method", "GET", path]);
+    if read == Read::AllPages {
+        command.args(["--paginate", "--slurp"]);
+    }
+    let output = command
         .output()
         .map_err(|e| format!("`gh` doesn't run: {e}"))?;
     if output.status.success() {
@@ -302,8 +330,9 @@ mod tests {
         )
     }
 
+    /// One page of statuses, slurped.
     fn statuses(items: &[String]) -> String {
-        format!("[{}]", items.join(","))
+        format!("[[{}]]", items.join(","))
     }
 
     fn ci_run(id: u64, path: &str, conclusion: &str, at: &str) -> String {
@@ -321,7 +350,7 @@ mod tests {
 
     fn runs(items: &[String]) -> String {
         format!(
-            r#"{{"total_count":{},"workflow_runs":[{}]}}"#,
+            r#"[{{"total_count":{},"workflow_runs":[{}]}}]"#,
             items.len(),
             items.join(",")
         )
@@ -394,6 +423,36 @@ mod tests {
     }
 
     #[test]
+    fn the_games_status_past_the_first_page_is_read() {
+        let others: Vec<String> = (0..100)
+            .map(|i| {
+                status(
+                    "other",
+                    "success",
+                    &format!("2026-12-01T09:{:02}:{:02}Z", i / 60, i % 60),
+                )
+            })
+            .collect();
+        let json = format!(
+            "[[{}],[{}]]",
+            others.join(","),
+            status(GAME_CONTEXT, "success", "2026-12-01T07:00:00Z")
+        );
+        assert!(read_statuses(&json, SHA).is_ok());
+    }
+
+    #[test]
+    fn the_newest_ci_run_is_found_across_pages() {
+        let json = format!(
+            r#"[{{"workflow_runs":[{}]}},{{"workflow_runs":[{}]}}]"#,
+            ci_run(7, CI_WORKFLOW, "success", "2026-12-01T07:00:00Z"),
+            ci_run(9, CI_WORKFLOW, "cancelled", "2026-12-01T08:00:00Z"),
+        );
+        let error = read_runs(&json, SHA, DEFAULT_REPO).unwrap_err();
+        assert!(error.contains("actions/runs/9"), "{error}");
+    }
+
+    #[test]
     fn no_run_says_the_commit_was_never_pushed_to_main() {
         let error = read_runs(&runs(&[]), SHA, DEFAULT_REPO).unwrap_err();
         assert!(error.contains("never pushed to main"), "{error}");
@@ -451,9 +510,12 @@ mod tests {
         assert!(error.contains("no push run of CI"), "{error}");
     }
 
-    /// A fake `gh` answering from a list of paths and bodies.
-    fn fake(answers: Vec<(String, String)>) -> impl Fn(&str) -> Result<String, String> {
-        move |path| {
+    /// A fake `gh` answering from a list of paths and bodies, refusing a
+    /// list read for less than every page.
+    fn fake(answers: Vec<(String, String)>) -> impl Fn(&str, Read) -> Result<String, String> {
+        move |path, read| {
+            let is_list = path.contains("/statuses") || path.contains("/actions/runs");
+            assert_eq!(read == Read::AllPages, is_list, "{path} read as {read:?}");
             answers
                 .iter()
                 .find(|(p, _)| p == path)
