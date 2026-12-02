@@ -7,7 +7,7 @@ tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: high
 status: todo
-blocked_by: ["3525"]
+blocked_by: []
 nick_input: none
 completed:
 ---
@@ -59,12 +59,12 @@ new state and the events as values (ADR-0093's views in, values out),
 and the adapter applies them all or nothing.
 
 Found by the blind-spot audit of 2026-11-23 (scripting, hot reload and
-modding). Decision 3525 asks Nick whether script-written rules are for
-1.0.
+modding). Nick kept script-written rules after the first release, at
+tier 2 (Nick, 2026-12-01, `docs/decisions.md`, *what 1.0 is for*).
 
 ## Nick input
 
-None here. The product question is decision 3525.
+None. Nick answered the product question on 2026-12-01.
 
 ## Scope
 

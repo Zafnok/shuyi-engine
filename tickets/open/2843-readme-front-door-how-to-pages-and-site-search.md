@@ -69,6 +69,12 @@ say whether a stranger would know what the engine is and how to start.
   start, the book, `/api/`, `/examples/`, the playground and `llms.txt`.
   Then, kept: what the engine is for, the crates in a short table, the
   first example, the license and the name.
+- **What the first release is for** (Nick, 2026-12-01, `docs/decisions.md`,
+  *what 1.0 is for*). The README's *what the engine is for* and the book's
+  introduction say plainly that this release is for turn-based and grid
+  games drawn as pixel art. Real time (free movement, collision, cameras
+  and scrolling) and smooth, non-pixel 2D come in later releases. Say
+  it in a sentence or two, and link the roadmap.
 - **The README's code is tested.** Its Rust block is an anchored region
   of a file in `site/snippets/` (the crate `book-snippets`, which CI
   builds and tests), named by a comment above the block. A new xtask

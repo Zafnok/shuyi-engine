@@ -7,7 +7,7 @@ tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: high
 status: todo
-blocked_by: ["3525", "3227"]
+blocked_by: ["3227"]
 nick_input: none
 completed:
 ---
@@ -84,16 +84,15 @@ scene, not the pixels.
 
 ## Nick input
 
-None. The product question (pixel art only, or smooth 2D too) is asked
-in 3525; this ticket starts only once he has said yes. Every question
-below is technical, and the agent decides it.
+None. Nick chose smooth 2D too, researched after the first release
+(Nick, 2026-12-01, `docs/decisions.md`, *what 1.0 is for*). Every question below is technical, and the agent decides it.
 
 ## Scope
 
 **In:** a report, `docs/research/3236-smooth-2d.md`, that answers each
 question below with its options, a recommendation and the facts dated;
-an ADR that decides them; and the parked or todo tickets that build the
-tier (as 3525's answer says), each one PR's worth.
+an ADR that decides them; and the tier-2 tickets that build the
+tier, each one PR's worth.
 
 1. **Where the choice lives.** A filter per image (in its `.meta`
    import settings), a default per game (in its project file), a choice
@@ -139,7 +138,8 @@ tier (as 3525's answer says), each one PR's worth.
    coverage audit of 2026-11-28 found no ticket that names it).
 
 **Out (do not do):**
-- the product question itself: 3525 asks Nick;
+- the product question itself: Nick answered it (2026-12-01, smooth 2D
+  too, after 1.0);
 - the colour space, blending space and alpha mode: 3227 decides them,
   and this ticket builds on its ADR;
 - UI and text at the window's own resolution: 3231. It draws baked
@@ -157,8 +157,7 @@ tier (as 3525's answer says), each one PR's worth.
 
 ## Implementation steps
 
-1. Read 3525's answer in `docs/decisions.md` and 3227's ADR. If 3525
-   says pixel art only, close this ticket as not planned and stop.
+1. Read 3227's ADR.
 2. Read the code and tickets as built: `crates/app/src/render.rs`,
    `crates/app/src/painted.rs`, `crates/ui/src/frame/` (the raster and
    the one-bit renderer), `crates/cli/src/frame_png.rs`, ADR-0052,
@@ -178,7 +177,8 @@ tier (as 3525's answer says), each one PR's worth.
 6. Write the report and the ADR (the `write-adr` skill). The ADR
    decides questions 1 to 7.
 7. Write the tickets that build the tier, each one PR's worth, with
-   their `blocked_by` chains, parked or todo as 3525's answer says.
+   their `blocked_by` chains, at tier 2. Their report goes to Nick
+   before anything is built (the `ask-nick` skill).
 8. Run the gates.
 
 ## Acceptance criteria
