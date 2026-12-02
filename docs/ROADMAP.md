@@ -483,7 +483,7 @@ tickets above and the amendments to open tickets its PR lists:
 | Ticket | What |
 | ------ | ---- |
 | 2623 | A room bounds its catch-ups per peer, and a client that keeps diverging or falls far behind says so and resyncs |
-| 2639 | The fault network stalls and cuts links, the reliable channel included, and the room tests say what network they run on (split from 2623) |
+| 2639 (done) | The fault network stalls and cuts links, the reliable channel included, and the room tests say what network they run on (split from 2623) |
 | 3553 | CI's weekly and slow jobs finish and stay in budget: the full mutation run, coverage outages, eval, fast gates' times, and `crash --symbols` off by default |
 | 3555 | The worktree tooling keeps up with cargo and writes clean commits: a Rust bump checks the target layout, and mend-merges' split commits read cleanly |
 | 3554 (done) | A split keeps its finished work, and a done ticket's title says only what shipped, along with three skill fixes |
@@ -492,7 +492,7 @@ tickets above and the amendments to open tickets its PR lists:
 | 3462 | A real MCP client checks the server in CI, and the `new` tool's description is generated from the templates and the input |
 | 3463 | The eval's checks exercise each task's rules, not only its first frame |
 
-2623 and 2639 are on the networking track and come before 2616.
+2623 and 2639 (done) are on the networking track and come before 2616.
 
 ### Where a release publishes (Nick, 2026-11-18)
 

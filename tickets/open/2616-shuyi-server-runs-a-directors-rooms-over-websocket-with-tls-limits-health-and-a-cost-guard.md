@@ -45,9 +45,9 @@ completed:
   the outbox's other `drop` peers, and `/stats` shows them in
   `DirectorStats::refused.desynced` with the rest of `DirectorStats`:
   nothing else to do here.
-- **2639 (needed first)** makes the memory network stall and cut links,
-  the reliable channel included, so the rooms' tests run on the faults a
-  socket has. It was split from 2623: nothing else to do here.
+- **2639 (done)** made the memory network stall and cut links, the
+  reliable channel included (`Faults::with_stall` and `with_cut`), and
+  the rooms' tests run on those faults: nothing else to do here.
 - What exists, checked on 2026-11-25: no tokio, tungstenite or rustls
   in `Cargo.lock`; `deny.toml` allows MIT, Apache-2.0, ISC, BSD and the
   rest (ring is Apache-2.0 AND ISC; rustls and tokio-rustls are
