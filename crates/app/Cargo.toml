@@ -120,7 +120,7 @@ log = "0.4"
 # `crates/cli/web/mq_js_bundle.js` (ticket 3346, `check-pins` rule 5).
 quad-snd = "=0.2.8"
 # The `in-house-sound` feature's mixer, adapters and output.
-shuyi-sound = { workspace = true, features = ["default", "wav", "vorbis"], optional = true }
+shuyi-sound = { workspace = true, features = ["default", "wav", "vorbis", "flac", "mp3"], optional = true }
 shuyi-sound-out = { workspace = true, optional = true }
 # The link's picture of the window as a PNG, and the capture mode's: the
 # version macroquad already uses, PNG only (the `link` and `capture`

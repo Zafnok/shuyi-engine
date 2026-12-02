@@ -202,10 +202,11 @@
         ),
         "shuyi-sound": (
             // Decoded sound, apart from the rest of the engine (ADR-0066), for
-            // a backend and for the tools alike. `hound` and `lewton` read bytes
-            // and touch no device, behind features that are off by default; they
-            // are on the `devices` list only so that a game's rules can't reach
-            // them. Its one float is a float WAV's sample on the way in (`wav`).
+            // a backend and for the tools alike. `hound`, `lewton`, `claxon` and
+            // `nanomp3` read bytes and touch no device, behind features that are
+            // off by default; the first two are on the `devices` list only so that
+            // a game's rules can't reach them. Its one float is a float WAV's
+            // sample on the way in (`wav`).
             engine: [],
             outside: Only([
                 // Typed errors (ADR-0002 §9).
@@ -213,6 +214,9 @@
                 // The optional adapters.
                 "hound",
                 "lewton",
+                // FLAC and MP3 (ticket 2275), the versions `shuyi-assets` reads.
+                "claxon",
+                "nanomp3",
             ]),
             devices: false,
             readers: ["lewton", "hound"],
