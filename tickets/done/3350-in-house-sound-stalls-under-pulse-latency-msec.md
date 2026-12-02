@@ -138,7 +138,11 @@ played, a failed play, or no file.
   waited for the game's next play, stop or load. Both fixed, the first with a test
   that asks for three. Also from it: the output never gives up at a look that sees
   another default device, even once, and a stream opened on another device than the
-  last one's starts a count of its own, whatever the rebuild was for. Its point that
+  last one's starts a count of its own, whatever the rebuild was for. A device given
+  up is the one: when the system's default becomes another, the output builds a
+  stream there. Its point that a stream which played less than its first second
+  counts toward giving up is the rule as designed: only a second of playing is
+  playing. Its point that
   a stream counts as having played from the look that saw its callback, not from
   the callback, is left: it matters only when the watch's thread is held up about
   800 ms, and then the output rebuilds as it did before.

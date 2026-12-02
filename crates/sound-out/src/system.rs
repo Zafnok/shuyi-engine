@@ -9,7 +9,8 @@
 //! stops calling back is built again too, and when [`GIVE_UP`] in a row stop before
 //! they had played, as each does under `PULSE_LATENCY_MSEC` on ALSA's plugin for
 //! `PulseAudio` when its blocks are longer than the variable's latency, the device is
-//! given up: the mix goes on unheard, and the owner is told why once.
+//! given up: the mix goes on unheard, and the owner is told why once. Another default
+//! device, when the system has one, gets streams of its own.
 
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::mpsc::{self, RecvTimeoutError, Sender};
@@ -389,6 +390,60 @@ impl Drop for SystemOutput {
     }
 }
 
+/// A stream and the device it plays on.
+type Playing = (Stream, cpal::Device);
+
+/// What the thread opens a stream with.
+struct Opener<'a> {
+    host: cpal::Host,
+    config: OutputConfig,
+    callback: &'a Callback,
+    lost: Arc<AtomicBool>,
+    stats: &'a Arc<Stats>,
+}
+
+impl Opener<'_> {
+    fn open(&self, held: bool) -> Result<Playing, OutputError> {
+        let Self {
+            host,
+            config,
+            callback,
+            lost,
+            stats,
+        } = self;
+        open_stream(host, *config, callback, lost, stats, held)
+    }
+
+    /// Builds a stream again on the default device, `current`'s dropped first as only
+    /// one may hold the callback. A stream on another device than `before`'s, the
+    /// last stream's, gets a count of its own: the streams that never played are the
+    /// device's. What it answers is the new stream, and the device to compare the
+    /// next with while there is none.
+    fn reopen(
+        &self,
+        current: Option<Playing>,
+        before: Option<cpal::Device>,
+        held: bool,
+        stall: &mut Stall,
+    ) -> (Option<Playing>, Option<cpal::Device>) {
+        let before = current.map(|(_, device)| device).or(before);
+        let now = self.open(held).ok();
+        self.stats.rebuilds.fetch_add(1, Ordering::Relaxed);
+        let calls = self.stats.callbacks.load(Ordering::Relaxed);
+        match (&now, &before) {
+            (Some((_, device)), Some(was)) if device != was => {
+                *stall = Stall::new(calls, Instant::now());
+            }
+            _ => stall.rebuilt(calls, Instant::now()),
+        }
+        if now.is_some() {
+            (now, None)
+        } else {
+            (now, before)
+        }
+    }
+}
+
 /// The thread: opens the stream, says how that went, then keeps a stream going until
 /// told otherwise.
 fn run(
@@ -398,10 +453,16 @@ fn run(
     inbox: &mpsc::Receiver<Order>,
     opened: &Sender<Result<(), OutputError>>,
 ) {
-    let host = cpal::default_host();
-    let lost = Arc::new(AtomicBool::new(false));
+    let streams = Opener {
+        host: cpal::default_host(),
+        config,
+        callback,
+        lost: Arc::new(AtomicBool::new(false)),
+        stats,
+    };
+    let host = &streams.host;
     let mut held = false;
-    let mut current = match open_stream(&host, config, callback, &lost, stats, held) {
+    let mut current = match streams.open(held) {
         Ok(stream) => {
             let _ = opened.send(Ok(()));
             Some(stream)
@@ -414,10 +475,11 @@ fn run(
     let mut quiet = Quiet::new(config);
     let mut moved_looks = 0;
     let mut stall = Stall::new(stats.callbacks.load(Ordering::Relaxed), Instant::now());
-    // Given up on the device: no stream is built again, and the mix goes on unheard.
-    let mut given_up = false;
-    // The device of the last stream that opened, while none is open: the count of
-    // streams that never played is that device's.
+    // The device given up on: no stream is built again while it is the default, and
+    // the mix goes on unheard. Another default is looked for at the watch's pace.
+    let mut given_up: Option<cpal::Device> = None;
+    let mut looked = Instant::now();
+    // The device of the last stream that opened, while none is open.
     let mut opened_on: Option<cpal::Device> = None;
     loop {
         match inbox.recv_timeout(if current.is_some() {
@@ -454,16 +516,22 @@ fn run(
         }
         // A device given up is the one the streams stalled on: a default that differs
         // at this look, even once, gets streams of its own first.
-        let moving = moved_looks >= MOVED_LOOKS;
         if verdict == Verdict::GiveUp && !moved {
             stats.give_up();
-            drop(current.take());
-            given_up = true;
+            given_up = current.take().map(|(_, device)| device);
         }
-        let erred = lost.swap(false, Ordering::AcqRel);
-        let why = if given_up {
-            None
-        } else if moving {
+        let erred = streams.lost.swap(false, Ordering::AcqRel);
+        let why = if let Some(device) = &given_up {
+            let look = looked.elapsed() >= WATCH;
+            if look {
+                looked = Instant::now();
+            }
+            let other = look
+                && host
+                    .default_output_device()
+                    .is_some_and(|now| now != *device);
+            other.then(|| "another default device than the one given up".to_owned())
+        } else if moved_looks >= MOVED_LOOKS {
             Some("the default device moved".to_owned())
         } else if stalled {
             Some("no callback for half a second".to_owned())
@@ -477,26 +545,9 @@ fn run(
         };
         if let Some(why) = why {
             *stats.rebuilt.lock().unwrap_or_else(PoisonError::into_inner) = why;
-            // The old stream goes first: only one may hold the callback.
             moved_looks = 0;
-            // The stream drops here, before another is built.
-            let before = current
-                .take()
-                .map(|(_, device)| device)
-                .or_else(|| opened_on.take());
-            current = open_stream(&host, config, callback, &lost, stats, held).ok();
-            stats.rebuilds.fetch_add(1, Ordering::Relaxed);
-            let calls = stats.callbacks.load(Ordering::Relaxed);
-            // Another device than the last stream's gets a count of its own.
-            match (&current, &before) {
-                (Some((_, device)), Some(was)) if device != was => {
-                    stall = Stall::new(calls, Instant::now());
-                }
-                _ => stall.rebuilt(calls, Instant::now()),
-            }
-            if current.is_none() {
-                opened_on = before;
-            }
+            let before = opened_on.take().or_else(|| given_up.take());
+            (current, opened_on) = streams.reopen(current.take(), before, held, &mut stall);
         }
         if current.is_none() && !held {
             quiet.run(callback);
