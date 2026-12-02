@@ -124,7 +124,7 @@ fn server_discover_declares_the_tasks_extension() {
     let found = asked(&mut server, "server/discover", json!({}));
     assert_eq!(
         found["result"]["capabilities"]["extensions"],
-        json!({ "io.modelcontextprotocol/tasks": {} })
+        json!({ "io.modelcontextprotocol/tasks": {}, "io.modelcontextprotocol/skills": {} })
     );
     fs::remove_dir_all(&dir).unwrap();
 }

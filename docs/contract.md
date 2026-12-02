@@ -1660,13 +1660,14 @@ model's context, so it is kept small.
 ([ADR-0156](adr/0156-the-mcp-server-speaks-2026-07-28-beside-the-old-protocol.md)):
 
 - **The old protocol**, 2024-11-05 to 2025-11-25: a client that starts
-  with `initialize` (Codex, older Claude Code). `ping`, `tools/list` and
-  `tools/call`, as before.
+  with `initialize` (Codex, older Claude Code). `ping`, `resources/list`,
+  `resources/read`, `tools/list` and `tools/call`.
 - **2026-07-28**: a request whose `params._meta` holds
   `io.modelcontextprotocol/protocolVersion` `"2026-07-28"` (Claude Code
   v2, which sends `server/discover` first to find out). No
   `initialize`; `server/discover` answers `supportedVersions:
-  ["2026-07-28"]`, the capabilities (`tools: { listChanged: true }`),
+  ["2026-07-28"]`, the capabilities (`tools: { listChanged: true }`,
+  `resources`, and the extensions),
   the instructions, `ttlMs` (an hour) and `cacheScope: "public"`. Each
   result carries `resultType` and `_meta["io.modelcontextprotocol/serverInfo"]`;
   `tools/list` the same tools in the same order, with `ttlMs: 0` and
@@ -1726,6 +1727,47 @@ window, not headless); and `new`'s `--no-input` and its repository step (`--gith
 The `new` tool's `dir` and `answers` are from the session's folder, and
 its answer's `result` is the game made, or with `questions` the questions
 (its output schema names both).
+
+The server serves the engine's docs to read whole, as it embeds them at
+the engine's revision it was built from
+([`mcp/resources.rs`](../crates/cli/src/mcp/resources.rs), ticket 3434):
+
+- **Skills**, on 2026-07-28: MCP's skills extension
+  (`io.modelcontextprotocol/skills`, SEP-2640). `server/discover`
+  declares `resources: {}` and the extension as `{}` (no
+  `directoryRead`). `skills/list` answers every skill of the pack in
+  name order, in one page (a `cursor` is `-32602`): its `uri`,
+  `skill://<name>/SKILL.md`; its `frontmatter`, the YAML between its
+  `---` lines as JSON, every field as written; and `resources`, the
+  manifest of its files, each `{ uri, digest, size }` with
+  `skill://<name>/<path>`, `sha256:<hex>` and its size in bytes.
+  `skills/get` (`{ uri }`, a `SKILL.md`'s) answers the same entry in
+  `skill`; another URI is `-32602`. Both carry `ttlMs` (an hour) and
+  `cacheScope: "public"`. Claude Code lists them as `shuyi:<name>`.
+- **Resources**, on both protocols (`initialize` declares
+  `resources: {}`): `resources/list` lists each Learn page as
+  `shuyi://learn/<path>`, its path under `site/content/learn/` (its
+  `title`, its front matter's), in path order, then each schema as
+  `shuyi://schema/<name>`, the names `shuyi schema` lists. On the old
+  protocol it lists each skill's `SKILL.md` first, for a client without
+  the extension. `resources/read` (`{ uri }`) answers `contents: [{ uri,
+  mimeType, text }]`: a skill's file as its bytes are, the ones its
+  digest was taken of (`text/markdown` for `.md`, `text/plain` for the
+  rest); a page as `# <title>`, a blank line, then the page as its
+  Markdown twin reads it, its shortcodes read (`text/markdown`); a
+  schema as `shuyi schema <name>` prints it (`application/json`).
+- **Errors**: a read with no `uri` is `-32602`; an unknown URI is
+  `-32602` on 2026-07-28 and `-32002` on the old protocol, with the URI
+  in `data` both ways.
+
+They change only with the engine: no subscriptions and no `listChanged`.
+A server that lists another workspace's server's tools asks that server
+first, with the request as it came, and answers its response when it has
+a `result`, so the skills are the game's pinned engine's; otherwise (a
+server older than this answers `-32601`) its own. A game made with `shuyi
+new` holds a copy of the pack in `.claude/skills/` too, for agents without
+the extension, so a client with it lists each skill twice; the served
+ones are the pinned engine's (ticket 2578 keeps the copy the same text).
 
 The **session's folder** is the client's first root: a client that
 declares `roots` in `initialize` gets a `roots/list` request after

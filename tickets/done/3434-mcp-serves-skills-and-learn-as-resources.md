@@ -5,10 +5,10 @@ type: feature
 milestone: After MVP
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: todo
+status: done
 blocked_by: ["3435"]
 nick_input: none
-completed:
+completed: 2026-12-02
 ---
 
 # 3434 — The MCP server serves the skills and the Learn pages as resources
@@ -240,31 +240,34 @@ pinned SDK can't make goes to a new ticket (`write-ticket`).
 
 ## Acceptance criteria
 
-- [ ] On 2026-07-28, `server/discover` declares `resources` and
+- [x] On 2026-07-28, `server/discover` declares `resources` and
       `io.modelcontextprotocol/skills`.
-- [ ] `skills/list` answers all 18 skills in name order; each entry's
+- [x] `skills/list` answers every skill of the pack (19 on 2026-12-02)
+      in name order; each entry's
       `uri` ends `/SKILL.md`, its `frontmatter.name` equals the URI's
       skill segment, and its manifest lists every file of the skill with
       a digest that equals the SHA-256 of the bytes `resources/read`
       answers for it.
-- [ ] `skills/get` of `skill://shuyi-input/SKILL.md` answers the same
+- [x] `skills/get` of `skill://shuyi-input/SKILL.md` answers the same
       entry as `skills/list`; of `skill://nope/SKILL.md`, `-32602`.
-- [ ] `resources/read` of `skill://shuyi-test/example.ron` answers that
+- [x] `resources/read` of `skill://shuyi-test/example.ron` answers that
       file's text; of `shuyi://learn/book/actions.md`, text that starts
       `# Actions, never keys` and holds no `{%` and no `{{ snippet`.
-- [ ] On 2025-11-25, `initialize` declares `resources`;
-      `resources/list` lists the 18 `SKILL.md` files then every Learn
+- [x] On 2025-11-25, `initialize` declares `resources`;
+      `resources/list` lists the pack's `SKILL.md` files then every Learn
       page (as many as `corpus::learn_pages()`); an unknown URI is
       `-32002` with the URI in `data`.
-- [ ] A read with no `uri` is `-32602` on both protocols.
-- [ ] A test fails a skill of more than 100 files or 400 KB, or a file
+- [x] A read with no `uri` is `-32602` on both protocols.
+- [x] A test fails a skill of more than 100 files or 400 KB, or a file
       over 100 KB, or a file that isn't UTF-8.
-- [ ] `prompts/list` is still `-32601`.
-- [ ] A server following another workspace's server answers that
+- [x] `prompts/list` is still `-32601`.
+- [x] A server following another workspace's server answers that
       server's `skills/list`, and its own when that one answers an
       error.
-- [ ] Checked in Claude Code by hand (step 6).
-- [ ] All gates in the `run-gates` skill pass.
+- [ ] ~~Checked in Claude Code by hand (step 6).~~ (not done: dropped, this
+      machine's Claude Code is 2.1.291, before 2.1.331, which loads a
+      server's skills; `mcp-check`'s real client checks the same messages)
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -277,5 +280,94 @@ pinned SDK can't make goes to a new ticket (`write-ticket`).
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done,
-deviations, follow-up tickets created, notes for Nick.)*
+The MCP server serves the engine's docs as it embeds them, in a new
+module `crates/cli/src/mcp/resources.rs`, answered through one
+`Server::resources` in `server.rs`:
+
+- **The skills extension** on 2026-07-28: `server/discover` declares
+  `resources: {}` and `io.modelcontextprotocol/skills: {}`;
+  `skills/list` answers each skill of `Pack::embedded()` in name order,
+  in one page (a `cursor` is `-32602`), with its `SKILL.md` URI, its
+  front matter as JSON (the YAML between the `---` lines, read by
+  `serde_norway` into a `Value`, through a new `Frontmatter::yaml` that
+  `Frontmatter::parse` now uses too) and the manifest of its files with
+  their `sha256:` digests and sizes; `skills/get` answers one. Both carry
+  `ttlMs` an hour and `cacheScope: "public"`.
+- **Resources** on both protocols: `resources/list` lists the Learn
+  pages (`shuyi://learn/<path>`, in path order) and the schemas
+  (`shuyi://schema/<name>`, 3471's part); on the old protocol the
+  skills' `SKILL.md` files first. `resources/read` answers a skill's
+  file as its bytes are (`text/markdown` or `text/plain`), a page as
+  `# <title>` and its cleaned text, a schema as `shuyi schema` prints it
+  (`application/json`). An unknown URI is `-32602` on 2026-07-28 and
+  `-32002` on the old protocol, with the URI in `data`; a missing `uri`
+  is `-32602`.
+- **Forwarding**: a server listing another workspace's server's tools
+  asks it first, with the request as it came (its `_meta` too, so the
+  other server answers on the same protocol), and answers its response
+  when it has a `result`; otherwise its own.
+- `INSTRUCTIONS` names `shuyi://learn/<path>`, `skill://<name>/<path>`
+  and `shuyi://schema/<tool>.output`.
+- `sha2` (0.11, `default-features = false`, already in `Cargo.lock`)
+  is a dependency of `shuyi-cli`; `cargo deny check licenses` passes.
+  `tools/layers.ron` lists `shuyi-cli`'s outside crates as `Any`, so it
+  has no line to add. The CLI is no part of a shipped game, so rule 13
+  (a toggle) doesn't apply.
+- `tools/mcp-check/check.py` (the real client, MCP Python SDK 2.3.0)
+  lists the resources on 2025-11-25 and reads a skill's `SKILL.md`
+  among them; on 2026-07-28 it lists the resources (a Learn page, no
+  skill), asks `skills/list`, and reads one file of a skill's manifest,
+  its digest checked. Run locally against this branch's `shuyi`: on
+  2025-11-25, 109 resources; on 2026-07-28, 90 resources and 19 skills;
+  `mcp-check: ok`.
+- Docs: `mcp.rs`'s and `server.rs`'s module docs, `docs/contract.md`'s
+  *The MCP server* (the skills and resources, and the methods of each
+  protocol), the book's *Tools for agents*, and `skills/README.md`.
+
+Deviations:
+
+- **19 skills, not 18** (fixed in the ticket's criteria): 2118 (#761)
+  added `shuyi-procgen` after the ticket was written. The tests count
+  `Pack::embedded()`'s skills instead of a number.
+- **`Server::resources` returns a `Value` and takes `stateless: bool`**,
+  not `-> String` with a `protocol`: 3435 left no `Protocol` type, and
+  its handlers return `Value`s.
+- **The pinned SDK doesn't speak the skills extension** (2.3.0 has no
+  `skills/list`), so `check.py` sends `skills/list` as its own request
+  type, as it already sends `tasks/get`, instead of leaving it to a new
+  ticket: the real client's transport and validation still carry it.
+- **`skills/get` of an unknown skill** has the URI in `data` too, and a
+  `SKILL.md` URI is the only one it answers (another file is `-32602`).
+- A server follows another workspace's server's resources only while it
+  lists that server's tools (`listing`), as the Scope says; a followed
+  server whose tool list is the same as this one's isn't `listing`, so
+  this server answers its own skills there. No ticket: the same tool
+  list means the same contract and, near enough, the same engine; and
+  the tool list's following is 3435's rule, not this ticket's.
+
+Not done here:
+
+- Step 6, the check by hand in Claude Code: the Claude Code on Nick's
+  machine is 2.1.291, and servers' skills load from 2.1.331. It stays
+  unticked; the real MCP client above checks the same messages, and the
+  first session on a newer Claude Code sees `shuyi:shuyi-input` or not.
+  No ticket: there is nothing to build until it is seen to fail.
+
+Follow-ups: none
+
+Behaviour: shuyi-cli: the MCP server's `initialize` declares
+`resources: {}`, and `server/discover` declares `resources: {}` and the
+`io.modelcontextprotocol/skills` extension; `resources/list`,
+`resources/read` (both protocols), `skills/list` and `skills/get`
+(2026-07-28) are answered where they were `-32601`.
+Behaviour: shuyi-cli: the MCP server's instructions name the resources'
+URIs.
+
+No break: the public items added are `shuyi_cli::mcp::resources`'s
+constants and functions, which return `serde_json::Value`s; nothing
+changes shape. `gh search code --repo ibasho-corp/visions-of-shuyi` for
+`resources/list`, `skills/list` and `Frontmatter` finds nothing of
+`shuyi-cli`'s: the game drives no MCP server itself.
+
+Game: nothing to adopt, the game's agent gets its pinned engine's skills
+from `shuyi mcp` after its next pin move, with no change of its own.
