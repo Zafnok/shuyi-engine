@@ -19,7 +19,8 @@ them without asking questions.
    open PR nor a reservation has taken (tickets 2052, 3564). It never
    fills a gap, and it **reserves** the number for this branch's PR, as
    the ref `refs/shuyi/ids/ticket/NNNN` on `origin`, so no other session
-   can take it. A ticket's follow-ups take their numbers in one call:
+   can take it. A ticket's follow-ups in one block take their numbers in
+   one call (one call a block, as `--count` stays in its block):
    ```bash
    cargo xtask next-id ticket 22             # the block's two digits
    cargo xtask next-id ticket 22 --count 3   # three, one per line
@@ -29,8 +30,9 @@ them without asking questions.
    command that fixes it: `cargo xtask next-id reserve ticket NNNN` (a
    number picked by hand, or a warning `not reserved: <reason>` when the
    push was refused). If it warns that `gh` couldn't list the open PRs,
-   check them by hand (`gh pr list --state open`) before taking the
-   number.
+   check them by hand (`gh pr list --state open --limit 1000`) before
+   taking the number. It warns too of a PR with more files than `gh`
+   lists (100): check that PR's tickets and ADRs by hand.
 3. Copy `tickets/TEMPLATE.md` to `tickets/open/NNNN-short-kebab-title.md`.
    Keep a bare `@word` out of the title. **The file name is a few words,
    not the title:** the path from the repository's root stays at 150

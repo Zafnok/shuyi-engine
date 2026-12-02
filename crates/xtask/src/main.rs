@@ -756,13 +756,20 @@ fn next_id(root: &Path, args: &[String]) -> ExitCode {
         } => {
             let out = ids::run(&repo, &kind, count, dry_run, ids::checkout_owner(root));
             let mut stdout = std::io::stdout().lock();
-            for number in &out.numbers {
-                if writeln!(stdout, "{number}").is_err() {
-                    return ExitCode::FAILURE;
-                }
-            }
+            let printed = out
+                .numbers
+                .iter()
+                .all(|number| writeln!(stdout, "{number}").is_ok());
             for warning in &out.warnings {
                 eprintln!("warning: {warning}");
+            }
+            if !printed {
+                // Reserved, so said where it can still be read.
+                eprintln!(
+                    "error: the numbers could not be printed: {}",
+                    out.numbers.join(", ")
+                );
+                return ExitCode::FAILURE;
             }
             if out.errors.is_empty() {
                 ExitCode::SUCCESS

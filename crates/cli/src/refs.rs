@@ -93,8 +93,9 @@ pub fn reserved(root: &Path, prefix: &str) -> Result<Vec<Ref>, String> {
 /// # Errors
 ///
 /// [`NotCreated::Lost`] when the ref exists (the push is rejected as stale,
-/// or reported up to date), [`NotCreated::Refused`] when the push fails for
-/// another reason or the commit can't be made.
+/// reported up to date, or rejected by the remote while another push created
+/// it), [`NotCreated::Refused`] when the push fails for another reason or
+/// the commit can't be made.
 pub fn create(root: &Path, name: &str, owner: &str) -> Result<Created, NotCreated> {
     let commit = commit_for(root, name, owner).map_err(NotCreated::Refused)?;
     let output = git(
@@ -112,8 +113,19 @@ pub fn create(root: &Path, name: &str, owner: &str) -> Result<Created, NotCreate
     match pushed(&output, name) {
         Some(Pushed::Done) => Ok(Created { commit }),
         Some(Pushed::UpToDate | Pushed::Stale) => Err(NotCreated::Lost),
-        Some(Pushed::Rejected(why)) => Err(NotCreated::Refused(why)),
+        // Two pushes that both saw the ref absent: the remote rejects the
+        // second one's update, not its lease. The ref then points elsewhere.
+        Some(Pushed::Rejected(why)) => Err(taken_or(root, name, &commit, why)),
         None => Err(NotCreated::Refused(stderr(&output))),
+    }
+}
+
+/// [`NotCreated::Lost`] when `name` now exists on [`REMOTE`] at a commit
+/// other than `commit`, else [`NotCreated::Refused`] with `why`.
+fn taken_or(root: &Path, name: &str, commit: &str, why: String) -> NotCreated {
+    match reserved(root, name) {
+        Ok(found) if found.iter().any(|r| r.name == name && r.commit != commit) => NotCreated::Lost,
+        _ => NotCreated::Refused(why),
     }
 }
 
@@ -148,7 +160,7 @@ pub fn delete(root: &Path, name: &str, own: &str) -> Result<(), String> {
 
 /// The owner each of `refs` names, in order: `None` for a ref whose
 /// message names none. Fetches their commits from [`REMOTE`], writing no
-/// ref and no `FETCH_HEAD`.
+/// ref and no `FETCH_HEAD`: `--refmap=` sets aside a configured mapping.
 ///
 /// # Errors
 ///
@@ -158,7 +170,14 @@ pub fn owners(root: &Path, refs: &[Ref]) -> Result<Vec<Option<String>>, String> 
     if refs.is_empty() {
         return Ok(Vec::new());
     }
-    let mut args = vec!["fetch", "--no-tags", "--no-write-fetch-head", REMOTE];
+    let mut args = vec![
+        "fetch",
+        "--no-tags",
+        "--no-prune",
+        "--no-write-fetch-head",
+        "--refmap=",
+        REMOTE,
+    ];
     args.extend(refs.iter().map(|r| r.name.as_str()));
     let output = git(root, &args)?;
     if !output.status.success() {
@@ -191,8 +210,8 @@ pub fn owner_in(commit: &str) -> Option<&str> {
 }
 
 /// The message of the commit made for `name`.
-fn message(name: &str, owner: &str, nonce: u64) -> String {
-    format!("Reserve {name}\n\n{OWNER}{owner}\nNonce: {nonce:016x}\n")
+fn message(name: &str, owner: &str, unique: u64) -> String {
+    format!("Reserve {name}\n\n{OWNER}{owner}\nNonce: {unique:016x}\n")
 }
 
 /// A commit of the empty tree with no parent, made for `name`.

@@ -28,6 +28,13 @@ impl Remote {
             &["init", "--bare", "--initial-branch=main", "remote.git"],
         );
         let remote = Self { dir };
+        // The fixture's own hooks, whatever a global `core.hooksPath` says.
+        let hooks = remote.hooks();
+        fs::create_dir_all(&hooks).unwrap();
+        run(
+            &remote.bare(),
+            &["config", "core.hooksPath", hooks.to_str().unwrap()],
+        );
         let seed = remote.clone_as("seed");
         fs::write(seed.join("README.md"), "seed\n").unwrap();
         run(&seed, &["add", "README.md"]);
@@ -42,12 +49,33 @@ impl Remote {
         let clone = self.dir.join(name);
         run(&clone, &["config", "user.name", "test"]);
         run(&clone, &["config", "user.email", "test@example.invalid"]);
+        let none = self.dir.join("no-hooks");
+        fs::create_dir_all(&none).unwrap();
+        run(
+            &clone,
+            &["config", "core.hooksPath", none.to_str().unwrap()],
+        );
         clone
     }
 
     /// The bare repository.
     pub(crate) fn bare(&self) -> PathBuf {
         self.dir.join("remote.git")
+    }
+    /// The bare repository's hooks, as its `core.hooksPath` names them.
+    pub(crate) fn hooks(&self) -> PathBuf {
+        self.dir.join("remote-hooks")
+    }
+
+    /// Installs `script` as the bare repository's `pre-receive` hook.
+    pub(crate) fn pre_receive(&self, script: &str) {
+        let hook = self.hooks().join("pre-receive");
+        fs::write(&hook, script).unwrap();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            fs::set_permissions(&hook, fs::Permissions::from_mode(0o755)).unwrap();
+        }
     }
 }
 
@@ -143,18 +171,26 @@ fn only_refs_under_the_prefix_are_listed() {
 #[test]
 fn a_remote_that_rejects_the_ref_refuses_it() {
     let remote = Remote::new("refused");
-    let hook = remote.bare().join("hooks").join("pre-receive");
-    fs::write(&hook, "#!/bin/sh\necho 'no refs here' >&2\nexit 1\n").unwrap();
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        fs::set_permissions(&hook, fs::Permissions::from_mode(0o755)).unwrap();
-    }
+    remote.pre_receive("#!/bin/sh\necho 'no refs here' >&2\nexit 1\n");
     let a = remote.clone_as("a");
     match create(&a, NAME, "o/r:ta") {
         Err(NotCreated::Refused(why)) => assert_ne!(why, ""),
         other => panic!("expected a refusal, got {other:?}"),
     }
+}
+
+/// Two pushes that both saw the ref absent: the remote rejects the second
+/// one's update, and the ref points at the first one's commit. That is a
+/// lost race, not a refusal.
+#[test]
+fn a_remote_rejection_while_another_push_created_the_ref_is_lost() {
+    let remote = Remote::new("rejected-race");
+    remote.pre_receive(
+        // Outside the push's quarantine, where a hook may not move a ref.
+        "#!/bin/sh\nunset GIT_QUARANTINE_PATH\nwhile read old new ref; do git update-ref \"$ref\" refs/heads/main; done\nexit 1\n",
+    );
+    let a = remote.clone_as("a");
+    assert_eq!(create(&a, NAME, "o/r:ta"), Err(NotCreated::Lost));
 }
 
 #[test]
@@ -197,7 +233,7 @@ fn the_porcelain_is_read() {
 
 #[test]
 fn the_owner_line_is_read() {
-    assert_eq!(owner_in(&message(NAME, "o/r:b", 7)), Some("o/r:b"));
+    assert_eq!(owner_in(&message(NAME, "o/r:b", nonce())), Some("o/r:b"));
     assert_eq!(owner_in("Reserve x\n\nNonce: 1\n"), None);
     assert_eq!(owner_in("Owner: \n"), None);
 }

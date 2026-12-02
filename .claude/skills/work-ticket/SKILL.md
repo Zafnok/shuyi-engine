@@ -204,8 +204,8 @@ built already.
 - **A new architectural choice** needs an ADR in the same PR (the
   `write-adr` skill), whose number `cargo xtask next-id adr` gives and
   reserves for this branch (ticket 3564). The follow-up tickets this one
-  leaves take their numbers in one call, `next-id ticket <block> --count
-  <n>`, when they are written together.
+  leaves take their numbers in one call a block, `next-id ticket <block>
+  --count <n>`, when they are written together.
 - **Public API:** CI's `api` job finds the breaks on every PR, before
   and after the first crates.io release (ADR-0038): a break needs a
   `Breaking:` line (§5). A PR never raises the version or edits

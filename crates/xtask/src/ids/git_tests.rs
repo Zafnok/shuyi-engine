@@ -38,6 +38,13 @@ impl Remote {
             ],
         );
         let remote = Self { dir };
+        // The fixture's own hooks, whatever a global `core.hooksPath` says.
+        let hooks = remote.hooks();
+        fs::create_dir_all(&hooks).unwrap();
+        git(
+            &remote.bare(),
+            &["config", "core.hooksPath", hooks.to_str().unwrap()],
+        );
         let seed = remote.clone_as("seed");
         for path in [
             "tickets/open/3501-a.md",
@@ -56,12 +63,33 @@ impl Remote {
         let clone = self.dir.join(name);
         git(&clone, &["config", "user.name", "test"]);
         git(&clone, &["config", "user.email", "test@example.invalid"]);
+        let none = self.dir.join("no-hooks");
+        fs::create_dir_all(&none).unwrap();
+        git(
+            &clone,
+            &["config", "core.hooksPath", none.to_str().unwrap()],
+        );
         git(&clone, &["checkout", "-q", "-b", &format!("t{name}")]);
         clone
     }
 
     pub(crate) fn bare(&self) -> PathBuf {
         self.dir.join("remote.git")
+    }
+    /// The bare repository's hooks, as its `core.hooksPath` names them.
+    pub(crate) fn hooks(&self) -> PathBuf {
+        self.dir.join("remote-hooks")
+    }
+
+    /// Installs `script` as the bare repository's `pre-receive` hook.
+    pub(crate) fn pre_receive(&self, script: &str) {
+        let hook = self.hooks().join("pre-receive");
+        fs::write(&hook, script).unwrap();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            fs::set_permissions(&hook, fs::Permissions::from_mode(0o755)).unwrap();
+        }
     }
 
     /// The names of the reserved refs on the remote.
@@ -230,13 +258,7 @@ fn a_lost_race_takes_the_next_number_and_a_sixth_fails() {
 #[test]
 fn a_refused_push_prints_the_number_unreserved() {
     let remote = Remote::new("refused");
-    let hook = remote.bare().join("hooks").join("pre-receive");
-    fs::write(&hook, "#!/bin/sh\nexit 1\n").unwrap();
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        fs::set_permissions(&hook, fs::Permissions::from_mode(0o755)).unwrap();
-    }
+    remote.pre_receive("#!/bin/sh\nexit 1\n");
     let a = remote.clone_as("a");
     let calls = Cell::new(0);
     let counted = || {
@@ -287,6 +309,7 @@ fn a_number_an_open_pr_took_is_let_go_unless_the_pr_is_the_owners() {
                 number: 9,
                 head: owner("other"),
                 paths: vec!["tickets/open/3503-y.md".into()],
+                unlisted: 0,
             }]
         } else {
             Vec::new()
@@ -348,6 +371,7 @@ fn reserve_takes_a_free_number_or_names_its_holder() {
             number: 7,
             head: owner("other"),
             paths: vec!["docs/adr/0011-z.md".into()],
+            unlisted: 0,
         }])
     };
     let held = reserve_as(&b, &in_pr, IdKind::Adr, 11, &owner("b")).unwrap_err();
@@ -363,6 +387,7 @@ fn reserve_keeps_a_number_only_the_owners_pr_uses() {
             number: 5,
             head: owner("b"),
             paths: vec!["tickets/open/3530-mine.md".into()],
+            unlisted: 0,
         }])
     };
     let kept = reserve_as(&b, &own, IdKind::Ticket, 3530, &owner("b"));
@@ -375,10 +400,32 @@ fn reserve_keeps_a_number_only_the_owners_pr_uses() {
             number: 6,
             head: fork.to_string(),
             paths: vec!["tickets/open/3531-theirs.md".into()],
+            unlisted: 0,
         }])
     };
     let kept = reserve_as(&b, &theirs, IdKind::Ticket, 3531, fork);
     assert!(kept.is_ok(), "{kept:?}");
     let listed = refs::reserved(&b, "refs/shuyi/ids/ticket/3531").unwrap();
     assert_eq!(refs::owners(&b, &listed).unwrap(), [Some(fork.to_string())]);
+}
+
+#[test]
+fn a_recheck_that_cant_read_main_is_not_clear() {
+    let remote = Remote::new("unchecked");
+    let b = remote.clone_as("b");
+    git(&b, &["remote", "set-url", "origin", "nowhere/remote.git"]);
+    let repo = Repo {
+        root: &b,
+        open_prs: &no_prs(),
+    };
+    match recheck(&repo, IdKind::Ticket, 3503, &owner("b")) {
+        Recheck::Unchecked(why) => assert!(why.contains("origin/main"), "{why}"),
+        other => panic!("expected unchecked, got {other:?}"),
+    }
+    // A ref it can't let go says how to delete it.
+    let left = let_go(&b, "refs/shuyi/ids/ticket/3503", "c0ffee").unwrap();
+    assert!(
+        left.contains("--force-with-lease=refs/shuyi/ids/ticket/3503:c0ffee"),
+        "{left}"
+    );
 }

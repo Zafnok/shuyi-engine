@@ -237,6 +237,23 @@ pub struct OpenPr {
     /// Its head: `<owner>/<repo>:<branch>`.
     pub head: String,
     pub paths: Vec<String>,
+    /// How many of its changed files `paths` lacks: `gh` lists at most 100.
+    pub unlisted: u64,
+}
+
+/// A warning for each PR of `prs` whose files `gh` didn't all list: a
+/// number among the others is not seen.
+fn unlisted(prs: &[OpenPr]) -> Vec<String> {
+    prs.iter()
+        .filter(|pr| pr.unlisted > 0)
+        .map(|pr| {
+            format!(
+                "open PR #{} changes {} files that `gh pr list` did not list; a number among \
+                 them is not seen, so check its tickets and ADRs by hand",
+                pr.number, pr.unlisted
+            )
+        })
+        .collect()
 }
 
 /// Where a run reads and pushes: the checkout, whose `origin` holds `main`
@@ -314,11 +331,28 @@ pub fn run(
         }
     };
     for done in 0..count {
-        match reserve_next(repo, kind, &owner, &mut taken) {
+        match reserve_next(repo, kind, &owner, &mut taken, &mut out.warnings) {
             Ok(number) => out.numbers.push(format!("{number:04}")),
             Err(Stop::Refused(why)) => {
-                let rest = following(&taken, count - done).unwrap_or_default();
-                let rest: Vec<String> = rest.iter().map(|n| format!("{n:04}")).collect();
+                // The rest may not fit the block any more: lost races moved
+                // past it. Those that fit are printed, and the shortfall is
+                // an error.
+                let mut rest = Vec::new();
+                for _ in done..count {
+                    match first_after(kind, &taken) {
+                        Ok(next) => {
+                            taken.insert(next);
+                            rest.push(format!("{next:04}"));
+                        }
+                        Err(e) => {
+                            out.errors.push(format!(
+                                "{e}: {} of the {count} numbers asked for were given",
+                                out.numbers.len() + rest.len()
+                            ));
+                            break;
+                        }
+                    }
+                }
                 out.warnings.push(format!(
                     "not reserved: {why} ({}); the ticket lint fails a PR that adds an \
                      unreserved number until `cargo xtask next-id reserve {} <number>` succeeds",
@@ -347,12 +381,14 @@ enum Stop {
 }
 
 /// Reserves the first number of `kind` after `taken`, retrying a lost race
-/// with the next one; each number tried joins `taken`.
+/// with the next one; each number tried joins `taken`. What the re-check
+/// could not read, or a ref it could not let go, joins `warnings`.
 fn reserve_next(
     repo: &Repo,
     kind: &Kind,
     owner: &str,
     taken: &mut BTreeSet<u32>,
+    warnings: &mut Vec<String>,
 ) -> Result<u32, Stop> {
     let id = kind.id();
     let mut lost = Vec::new();
@@ -361,12 +397,14 @@ fn reserve_next(
         taken.insert(number);
         let name = id.ref_name(number);
         match refs::create(repo.root, &name, owner) {
-            Ok(created) => match holder(repo, id, number, owner) {
-                None => return Ok(number),
-                Some(holder) => {
-                    // Not deleted: the next run's prune deletes it, as its
-                    // number is on `main` or about to be.
-                    let _ = refs::delete(repo.root, &name, &created.commit);
+            Ok(created) => match recheck(repo, id, number, owner) {
+                Recheck::Clear => return Ok(number),
+                Recheck::Unchecked(why) => {
+                    warnings.push(format!("{name} is kept, but {why}"));
+                    return Ok(number);
+                }
+                Recheck::Held(holder) => {
+                    warnings.extend(let_go(repo.root, &name, &created.commit));
                     lost.push(format!("{name} ({holder})"));
                 }
             },
@@ -387,24 +425,65 @@ fn reserve_next(
     }
 }
 
+/// What the re-check of a won ref found.
+#[derive(Debug, PartialEq, Eq)]
+enum Recheck {
+    /// No one else holds the number.
+    Clear,
+    /// Another holds it: who.
+    Held(String),
+    /// It could not be checked again: why. The first read found it free.
+    Unchecked(String),
+}
+
 /// Who holds `number` of `id` besides `owner`'s PR, read anew after its ref
 /// was won: an open PR's file, else a file of `origin/main` fetched again.
 /// The PRs come first: a PR that merges between the two reads is open at
-/// the first or on `main` at the second.
-fn holder(repo: &Repo, id: IdKind, number: u32, owner: &str) -> Option<String> {
-    if let Ok(prs) = (repo.open_prs)()
-        && let Some(pr) = prs
-            .iter()
-            .filter(|pr| !same_owner(&pr.head, owner))
-            .find(|pr| id.numbers(&pr.paths).contains_key(&number))
-    {
-        return Some(format!("in open PR #{}", pr.number));
+/// the first or on `main` at the second. A read that fails is never taken
+/// for a clear one.
+fn recheck(repo: &Repo, id: IdKind, number: u32, owner: &str) -> Recheck {
+    let mut unread = Vec::new();
+    match (repo.open_prs)() {
+        Ok(prs) => {
+            if let Some(pr) = prs
+                .iter()
+                .filter(|pr| !same_owner(&pr.head, owner))
+                .find(|pr| id.numbers(&pr.paths).contains_key(&number))
+            {
+                return Recheck::Held(format!("in open PR #{}", pr.number));
+            }
+        }
+        Err(e) => unread.push(format!("the open PRs were not read again ({e})")),
     }
-    let _ = fetch_main(repo.root);
-    let main = main_paths(repo.root).ok()?;
-    id.numbers(&main)
-        .get(&number)
-        .map(|path| format!("on origin/main, {path}"))
+    let main = fetch_main(repo.root).and_then(|()| main_paths(repo.root));
+    match main {
+        Ok(main) => {
+            if let Some(path) = id.numbers(&main).get(&number) {
+                return Recheck::Held(format!("on origin/main, {path}"));
+            }
+        }
+        Err(e) => unread.push(format!("origin/main was not read again ({e})")),
+    }
+    if unread.is_empty() {
+        Recheck::Clear
+    } else {
+        Recheck::Unchecked(format!(
+            "{}; check the number is free, or delete the ref",
+            unread.join("; ")
+        ))
+    }
+}
+
+/// Deletes `name`, won at `commit` for a number another holds, or says how
+/// to: a ref left behind is never pruned when its number never reaches
+/// `main`.
+fn let_go(root: &Path, name: &str, commit: &str) -> Option<String> {
+    refs::delete(root, name, commit).err().map(|e| {
+        format!(
+            "{e}: it stays reserved for this branch until deleted with `git push \
+             --force-with-lease={name}:{commit} origin :{name}`"
+        )
+    })
 }
 
 /// `next-id reserve <kind> <number>`: reserves `number` for `owner`, or
@@ -433,6 +512,7 @@ pub fn reserve(
     }
     match (repo.open_prs)() {
         Ok(prs) => {
+            warnings.extend(unlisted(&prs));
             if let Some((pr, path)) = prs
                 .iter()
                 .filter(|pr| !same_owner(&pr.head, owner))
@@ -472,15 +552,20 @@ pub fn reserve(
         return answer.map(|said| (said, warnings));
     }
     let said = match refs::create(repo.root, &name, owner) {
-        Ok(created) => {
-            if let Some(holder) = holder(repo, id, number, owner) {
-                let _ = refs::delete(repo.root, &name, &created.commit);
+        Ok(created) => match recheck(repo, id, number, owner) {
+            Recheck::Clear => format!("reserved {name} for {owner}"),
+            Recheck::Unchecked(why) => {
+                warnings.push(format!("{name} is kept, but {why}"));
+                format!("reserved {name} for {owner}")
+            }
+            Recheck::Held(holder) => {
+                let left = let_go(repo.root, &name, &created.commit)
+                    .map_or_else(String::new, |left| format!("; {left}"));
                 return Err(format!(
-                    "{label} is {holder}; take a new one with `cargo xtask next-id`"
+                    "{label} is {holder}; take a new one with `cargo xtask next-id`{left}"
                 ));
             }
-            format!("reserved {name} for {owner}")
-        }
+        },
         Err(NotCreated::Lost) => {
             let held = refs::reserved(repo.root, &id.prefix())?;
             match reserved(&held) {
@@ -591,8 +676,11 @@ pub fn checkout_owner(root: &Path) -> Result<String, String> {
 ///
 /// When `HEAD` is detached: no PR's head to name.
 pub fn current_branch(root: &Path) -> Result<String, String> {
-    git_line(root, &["symbolic-ref", "--short", "-q", "HEAD"])
-        .map_err(|_| "HEAD is detached; reserve from the branch that opens the PR".to_string())
+    // The full name, as `--short` may add `heads/` when a tag shares it.
+    git_line(root, &["symbolic-ref", "-q", "HEAD"])
+        .ok()
+        .and_then(|full| full.strip_prefix("refs/heads/").map(str::to_string))
+        .ok_or_else(|| "HEAD is detached; reserve from the branch that opens the PR".to_string())
 }
 
 /// `origin`'s repository, `<owner>/<repo>` ([`repo_of`]).
@@ -649,7 +737,10 @@ fn taken_paths(repo: &Repo) -> (Vec<String>, Vec<String>) {
     }
     paths.extend(local_paths(repo.root));
     match (repo.open_prs)() {
-        Ok(prs) => paths.extend(prs.into_iter().flat_map(|pr| pr.paths)),
+        Ok(prs) => {
+            warnings.extend(unlisted(&prs));
+            paths.extend(prs.into_iter().flat_map(|pr| pr.paths));
+        }
         Err(e) => warnings.push(format!(
             "{e}; this reads `origin/main` and this checkout only, so a number an open PR \
              has taken may be printed"
@@ -658,10 +749,17 @@ fn taken_paths(repo: &Repo) -> (Vec<String>, Vec<String>) {
     (paths, warnings)
 }
 
-/// Fetches `origin`'s `main`, so `origin/main` is as it is now.
+/// Fetches `origin`'s `main` into `origin/main`, so it is as it is now,
+/// whatever `origin`'s configured fetch maps.
 fn fetch_main(root: &Path) -> Result<(), String> {
     let output = Command::new("git")
-        .args(["fetch", "--no-tags", "-q", "origin", "main"])
+        .args([
+            "fetch",
+            "--no-tags",
+            "-q",
+            "origin",
+            "+refs/heads/main:refs/remotes/origin/main",
+        ])
         .env("GIT_TERMINAL_PROMPT", "0")
         .current_dir(root)
         .output()
@@ -716,6 +814,26 @@ pub fn tree_paths(root: &Path, rev: &str) -> Result<Vec<String>, String> {
 }
 
 /// The paths of this checkout's tickets and ADRs, on disk.
+///
+/// # Errors
+///
+/// When a folder of them can't be listed: a guard must not take a folder
+/// it couldn't read for an empty one.
+pub fn listed_paths(root: &Path) -> Result<Vec<String>, String> {
+    let mut paths = Vec::new();
+    for dir in TICKET_DIRS.iter().chain(&[ADR_DIR]) {
+        let entries =
+            fs::read_dir(root.join(dir)).map_err(|e| format!("{dir} can't be listed: {e}"))?;
+        for entry in entries {
+            let entry = entry.map_err(|e| format!("{dir} can't be listed: {e}"))?;
+            paths.push(format!("{dir}/{}", entry.file_name().to_string_lossy()));
+        }
+    }
+    Ok(paths)
+}
+
+/// The paths of this checkout's tickets and ADRs, on disk, skipping a
+/// folder that can't be listed: a number it holds is only printed again.
 pub fn local_paths(root: &Path) -> Vec<String> {
     TICKET_DIRS
         .iter()
@@ -745,7 +863,7 @@ pub fn gh_open_prs(root: &Path) -> Result<Vec<OpenPr>, String> {
             "--limit",
             "1000",
             "--json",
-            "number,files,headRefName,headRepository,headRepositoryOwner",
+            "number,files,changedFiles,headRefName,headRepository,headRepositoryOwner",
         ])
         .current_dir(root)
         .output()
@@ -759,8 +877,8 @@ pub fn gh_open_prs(root: &Path) -> Result<Vec<OpenPr>, String> {
     open_prs(&String::from_utf8_lossy(&output.stdout))
 }
 
-/// The PRs in `gh pr list --json number,files,headRefName,headRepository,
-/// headRepositoryOwner`'s answer.
+/// The PRs in `gh pr list --json number,files,changedFiles,headRefName,
+/// headRepository,headRepositoryOwner`'s answer.
 fn open_prs(json: &str) -> Result<Vec<OpenPr>, String> {
     let prs: serde_json::Value =
         serde_json::from_str(json).map_err(|e| format!("`gh pr list` answered no JSON ({e})"))?;
@@ -770,6 +888,15 @@ fn open_prs(json: &str) -> Result<Vec<OpenPr>, String> {
             .and_then(serde_json::Value::as_str)
             .unwrap_or_default()
             .to_string()
+    };
+    let paths = |pr: &serde_json::Value| -> Vec<String> {
+        pr.get("files")
+            .and_then(serde_json::Value::as_array)
+            .into_iter()
+            .flatten()
+            .filter_map(|file| file.get("path")?.as_str())
+            .map(str::to_string)
+            .collect()
     };
     Ok(prs
         .as_array()
@@ -786,14 +913,12 @@ fn open_prs(json: &str) -> Result<Vec<OpenPr>, String> {
                 text(pr, &["headRepository", "name"]),
                 text(pr, &["headRefName"])
             ),
-            paths: pr
-                .get("files")
-                .and_then(serde_json::Value::as_array)
-                .into_iter()
-                .flatten()
-                .filter_map(|file| file.get("path")?.as_str())
-                .map(str::to_string)
-                .collect(),
+            paths: paths(pr),
+            unlisted: pr
+                .get("changedFiles")
+                .and_then(serde_json::Value::as_u64)
+                .unwrap_or(0)
+                .saturating_sub(paths(pr).len() as u64),
         })
         .collect())
 }
@@ -992,6 +1117,14 @@ mod tests {
         assert_eq!(prs[0].head, "fork/shuyi-engine:t3552-x");
         assert_eq!(prs[0].paths, vec!["docs/adr/0090-b.md".to_string()]);
         assert_eq!(prs[1].paths, Vec::<String>::new());
+        assert_eq!((prs[0].unlisted, prs[1].unlisted), (0, 0));
+        // `gh` lists 100 files at most: the rest are counted, and warned of.
+        let many = open_prs(r#"[{"number":9,"changedFiles":130,"files":[{"path":"a"}]}]"#).unwrap();
+        assert_eq!(many[0].unlisted, 129);
+        assert!(
+            unlisted(&many)[0].contains("#9 changes 129 files"),
+            "{many:?}"
+        );
     }
 
     #[test]

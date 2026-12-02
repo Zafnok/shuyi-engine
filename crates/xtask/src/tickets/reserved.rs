@@ -19,13 +19,21 @@ use shuyi_cli::refs::{self, Ref};
 
 use crate::ids::{self, IdKind};
 
-/// The PR's head and the refs that reserve the new numbers, each with the
-/// owner its commit names.
+/// The PR's head and the refs that reserve the new numbers.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct Reservations {
     /// `<owner>/<repo>:<branch>`.
     pub owner: String,
-    pub refs: Vec<(String, Option<String>)>,
+    pub refs: Vec<Held>,
+}
+
+/// A ref that reserves a number: its name, its commit and the owner the
+/// commit names.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct Held {
+    pub name: String,
+    pub commit: String,
+    pub owner: Option<String>,
 }
 
 /// A file whose number the base doesn't have.
@@ -58,7 +66,18 @@ pub fn check(
             };
         }
     };
-    let added = new_numbers(&ids::local_paths(root), &base_paths);
+    let local = match ids::listed_paths(root) {
+        Ok(local) => local,
+        Err(e) => {
+            let message = format!("reserved numbers: the checkout can't be listed ({e})");
+            return if strict {
+                (vec![message], Vec::new())
+            } else {
+                (Vec::new(), vec![message])
+            };
+        }
+    };
+    let added = new_numbers(&local, &base_paths);
     if added.is_empty() {
         return (Vec::new(), Vec::new());
     }
@@ -75,7 +94,15 @@ pub fn check(
             .filter(|r| wanted.contains(&r.name))
             .collect();
         let owners = refs::owners(root, &held)?;
-        let refs = held.into_iter().map(|r| r.name).zip(owners).collect();
+        let refs = held
+            .into_iter()
+            .zip(owners)
+            .map(|(r, owner)| Held {
+                name: r.name,
+                commit: r.commit,
+                owner,
+            })
+            .collect();
         Ok(Reservations { owner, refs })
     });
     judge(&added, found.as_ref(), strict)
@@ -122,21 +149,23 @@ pub(super) fn judge(
                 let name = n.kind.ref_name(n.number);
                 let label = n.kind.label(n.number);
                 let path = &n.path;
-                let held = refs.iter().find(|(r, _)| *r == name).map(|(_, o)| o);
-                match held {
-                    Some(Some(other)) if ids::same_owner(other, owner) => None,
-                    Some(holder) => Some(format!(
+                match refs.iter().find(|held| held.name == name) {
+                    Some(Held {
+                        owner: Some(other), ..
+                    }) if ids::same_owner(other, owner) => None,
+                    Some(held) => Some(format!(
                         "{path}: {label} is reserved for {} ({name}): the number is another \
                          PR's; take a new one with `cargo xtask next-id {}` and renumber{}",
-                        holder.as_deref().unwrap_or("no named owner"),
+                        held.owner.as_deref().unwrap_or("no named owner"),
                         next_id_words(n),
-                        rename_hint(holder.as_deref(), owner, n)
+                        rename_hint(held, owner, n)
                     )),
                     None => Some(format!(
                         "{path}: {label} is new and not reserved for this PR ({owner}); run \
-                         `cargo xtask next-id reserve {} {:04} --for {owner}` (ticket 3564)",
+                         `cargo xtask next-id reserve {} {:04} --for {}` (ticket 3564)",
                         n.kind.word(),
-                        n.number
+                        n.number,
+                        quoted(owner)
                     )),
                 }
             })
@@ -149,24 +178,37 @@ pub(super) fn judge(
     }
 }
 
-/// When `holder` is another branch of `owner`'s repository, which may be
-/// this branch before a rename: how to move the reservation.
-fn rename_hint(holder: Option<&str>, owner: &str, n: &NewNumber) -> String {
+/// When `held` names another branch of `owner`'s repository, which may be
+/// this branch before a rename: how to move the reservation, the delete
+/// leased on the commit found, so it never deletes a reservation made since.
+fn rename_hint(held: &Held, owner: &str, n: &NewNumber) -> String {
     let same_repo = |a: &str, b: &str| match (a.split_once(':'), b.split_once(':')) {
         (Some((a, _)), Some((b, _))) => a.eq_ignore_ascii_case(b),
         _ => false,
     };
-    if holder.is_some_and(|holder| same_repo(holder, owner)) {
+    if held
+        .owner
+        .as_deref()
+        .is_some_and(|holder| same_repo(holder, owner))
+    {
         format!(
             ". If that branch is this one before a rename, delete its ref (`git push \
-             origin --delete {}`) and run `cargo xtask next-id reserve {} {:04}`",
-            n.kind.ref_name(n.number),
+             --force-with-lease={name}:{commit} origin :{name}`; if the lease fails, run the \
+             lint again) and run `cargo xtask next-id reserve {} {:04}`",
             n.kind.word(),
-            n.number
+            n.number,
+            name = held.name,
+            commit = held.commit,
         )
     } else {
         String::new()
     }
+}
+
+/// `text` as one word of a POSIX shell, quoted: a branch's name may hold
+/// `$`, `;` or a quote.
+fn quoted(text: &str) -> String {
+    format!("'{}'", text.replace('\'', "'\\''"))
 }
 
 /// The `next-id` words that take a new number like `n`'s.
@@ -202,9 +244,23 @@ mod tests {
             owner: OWNER.to_string(),
             refs: refs
                 .iter()
-                .map(|(name, owner)| ((*name).to_string(), owner.map(str::to_string)))
+                .map(|(name, owner)| Held {
+                    name: (*name).to_string(),
+                    commit: "c0ffee".to_string(),
+                    owner: owner.map(str::to_string),
+                })
                 .collect(),
         }
+    }
+
+    #[test]
+    fn the_owner_is_one_quoted_word_of_the_command() {
+        assert_eq!(quoted("o/r:fix-$USER;x"), "'o/r:fix-$USER;x'");
+        assert_eq!(quoted("o/r:it's"), "'o/r:it'\\''s'");
+        let mut reservations = found(&[]);
+        reservations.owner = "fork/r:fix-$USER".to_string();
+        let (errors, _) = judge(&added()[..1], Ok(&reservations), true);
+        assert!(errors[0].contains("--for 'fork/r:fix-$USER'"), "{errors:?}");
     }
 
     #[test]
@@ -260,7 +316,7 @@ mod tests {
         assert_eq!(errors.len(), 2, "{errors:?}");
         assert!(
             errors[0].contains(&format!(
-                "cargo xtask next-id reserve ticket 3601 --for {OWNER}"
+                "cargo xtask next-id reserve ticket 3601 --for '{OWNER}'"
             )),
             "{errors:?}"
         );
@@ -301,6 +357,10 @@ mod tests {
         assert!(errors[0].contains("t3599-y"), "{errors:?}");
         // Another branch of this repository may be this one renamed.
         assert!(errors[0].contains("before a rename"), "{errors:?}");
+        assert!(
+            errors[0].contains("--force-with-lease=refs/shuyi/ids/ticket/3601:c0ffee"),
+            "{errors:?}"
+        );
         assert!(!errors[1].contains("before a rename"), "{errors:?}");
         assert!(errors[0].contains("next-id ticket 36"), "{errors:?}");
         assert!(errors[1].contains("fork/shuyi-engine"), "{errors:?}");
