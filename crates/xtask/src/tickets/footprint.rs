@@ -624,17 +624,23 @@ fn co_change(history: &[Vec<String>], areas: &BTreeSet<String>) -> BTreeMap<Stri
         .collect()
 }
 
-/// The files of each commit in `git log --name-only --format=tformat:commit`
-/// output.
+/// What starts a commit in the log [`commits`] reads: no file name holds it.
+const COMMIT: &str = "\u{1}commit";
+
+/// The files of each commit in `git log -z --name-only
+/// --format=tformat:%x01commit` output: each a field of its own, unquoted
+/// whatever its name.
 fn commits(log: &str) -> Vec<Vec<String>> {
     let mut out: Vec<Vec<String>> = Vec::new();
-    for line in log.lines() {
-        if line == "commit" {
+    for field in log.split('\0') {
+        // The first file of a commit comes after a newline.
+        let field = field.strip_prefix('\n').unwrap_or(field);
+        if field == COMMIT {
             out.push(Vec::new());
         } else if let Some(files) = out.last_mut()
-            && !line.is_empty()
+            && !field.is_empty()
         {
-            files.push(line.to_string());
+            files.push(field.to_string());
         }
     }
     out
@@ -707,7 +713,8 @@ pub fn read_repo(root: &Path) -> Result<(Resources, Repo, Vec<String>), String> 
                 "log",
                 "--first-parent",
                 "--name-only",
-                "--format=tformat:commit",
+                "-z",
+                "--format=tformat:%x01commit",
                 "-n",
                 HISTORY,
                 rev,
@@ -769,10 +776,13 @@ pub fn run(root: &Path, id: &str, json: bool) -> Result<(String, Vec<String>), S
 }
 
 /// The `touches:` list of a ticket's frontmatter, empty without one, or
-/// the ticket lint's error when it isn't a list of strings.
+/// the ticket lint's error when the frontmatter doesn't read or the list
+/// isn't one of strings.
 fn touches_of(frontmatter: &str) -> Result<Vec<String>, String> {
-    let Ok(serde_norway::Value::Mapping(map)) = serde_norway::from_str(frontmatter) else {
-        return Ok(Vec::new());
+    let value = serde_norway::from_str(frontmatter)
+        .map_err(|e| format!("frontmatter is not valid YAML: {e}"))?;
+    let serde_norway::Value::Mapping(map) = value else {
+        return Err("frontmatter must be a YAML mapping".to_string());
     };
     let mut errors = Vec::new();
     let touches = super::read_touches(&map, &mut errors);
@@ -1161,8 +1171,11 @@ mod tests {
 
     #[test]
     fn commits_read_git_s_log() {
-        let log = "commit\n\na/b.rs\nc.md\ncommit\ncommit\n\nd\n";
-        assert_eq!(commits(log), [vec!["a/b.rs", "c.md"], vec![], vec!["d"]]);
+        let log = "\u{1}commit\0\na/b.rs\0caf\u{e9} \"x\".md\0\u{1}commit\0\u{1}commit\0\nd\0";
+        assert_eq!(
+            commits(log),
+            [vec!["a/b.rs", "caf\u{e9} \"x\".md"], vec![], vec!["d"]]
+        );
     }
 
     #[test]
@@ -1200,10 +1213,7 @@ mod tests {
     #[test]
     fn a_folder_is_one_entry_however_it_is_spelled() {
         let touches = ["crates/core".to_string()];
-        let body = "## Context
-
-In crates/core/ only.
-";
+        let body = "## Context\n\nIn crates/core/ only.\n";
         let footprint = predict("2001", &touches, body, &resources(), &repo());
         assert_eq!(
             path(&footprint, "crates/core/").unwrap().reasons,
@@ -1214,28 +1224,19 @@ In crates/core/ only.
 
     #[test]
     fn a_malformed_touches_fails_the_command_as_it_fails_the_lint() {
-        assert_eq!(
-            touches_of(
-                "id: \"1\"
-"
-            ),
-            Ok(Vec::new())
-        );
-        assert_eq!(
-            touches_of(
-                "touches: [\"c\"]
-"
-            ),
-            Ok(vec!["c".to_string()])
+        assert_eq!(touches_of("id: \"1\"\n"), Ok(Vec::new()));
+        assert_eq!(touches_of("touches: [\"c\"]\n"), Ok(vec!["c".to_string()]));
+        assert!(
+            touches_of("touches: \"c\"\n")
+                .unwrap_err()
+                .contains("must be a list")
         );
         assert!(
-            touches_of(
-                "touches: \"c\"
-"
-            )
-            .unwrap_err()
-            .contains("must be a list")
+            touches_of("touches: [\"c\"\n")
+                .unwrap_err()
+                .contains("not valid YAML")
         );
+        assert!(touches_of("- c\n").unwrap_err().contains("a YAML mapping"));
     }
 
     #[test]
