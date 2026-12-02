@@ -70,11 +70,17 @@ OGGENC = ["--quiet", "--quality=6", "--serial=2573"]
 # headless shell has no sound), SwiftShader as in tools/web-check/check.py.
 CHROMIUM_ARGS = ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"]
 # What the in-house probe plays without (ticket 3032). `PULSE_LATENCY_MSEC` is there for
-# quad-snd, which would otherwise get the null sink's largest blocks; through ALSA's
-# PulseAudio plugin it stalls CPAL's stream after its first callback (one callback,
-# nothing heard, in CI run 45163539957), and the in-house output asks for about 20 ms
-# itself. A player's system sets neither.
+# quad-snd, which would otherwise get the null sink's largest blocks; the in-house
+# output asks for about 20 ms itself, and under the variable for half its latency
+# (ticket 3350: blocks as long as it stalled CPAL's stream on ALSA's PulseAudio plugin,
+# one callback and nothing heard, in CI run 45163539957). Its timings are a player's
+# who doesn't set it, as a player's system doesn't; `write_pulse_latency` plays under it.
 IN_HOUSE_WITHOUT = ("PULSE_LATENCY_MSEC",)
+# The values of `PULSE_LATENCY_MSEC` the in-house probe plays `onset` under for the
+# `pulse-latency` cell (ticket 3350): the sink's own, and those the advice against
+# crackling under Wine and Proton gives. Through ALSA's PulseAudio plugin a stream
+# whose blocks are as long as that latency stalls, and the output asks for half.
+PULSE_LATENCIES = (20, 30, 60, 100)
 # What it plays with: the sink's rate, which the plugin's default of 48,000 Hz isn't,
 # so that PulseAudio's resampler isn't what the scenarios measure (ticket 3032).
 IN_HOUSE_WITH = {"SHUYI_SOUND_PROBE_RATE": str(RATE)}
@@ -812,9 +818,49 @@ def native(args: argparse.Namespace) -> int:
                 write_meta(run, args.revision, "in-house", {"probe_bytes": args.new_probe.stat().st_size, "build_seconds": args.build_seconds})
             write_perf(new, base)
             write_old_new(old, new, base)
+        if new is not None and args.only is None and not args.perf_only:
+            write_pulse_latency(new, target, args.dir / "linux-in-house")
         if new is not None and args.only is None and args.take_device:
             write_native_device_loss(new, target, args.dir / "linux-in-house")
     return 0
+
+
+def heard_ms(pcm: Path) -> float:
+    """How long a recording sounds, in milliseconds: its frames above `QUIET` on
+    either channel."""
+    samples = array.array("h")
+    samples.frombytes(pcm.read_bytes()[: pcm.stat().st_size // 4 * 4])
+    if sys.byteorder == "big":
+        samples.byteswap()
+    loud = sum(1 for i in range(0, len(samples), 2) if abs(samples[i]) > QUIET or abs(samples[i + 1]) > QUIET)
+    return loud / RATE * 1000
+
+
+def pulse_latency_row(latency_ms: int, pcm: Path, lines: list[str]) -> dict[str, object]:
+    """What the `pulse-latency` cell reads of one play: how long it was heard, and what
+    the output said it went through, its reason for silence among it."""
+    row: dict[str, object] = {"latency_ms": latency_ms, "heard_ms": heard_ms(pcm)}
+    for line in lines:
+        event = json.loads(line)
+        if event["event"] in ("output", "failed"):
+            row[event["event"]] = event
+    return row
+
+
+def write_pulse_latency(new: Native, target: Sink, base: Path) -> None:
+    """The in-house probe under each of `PULSE_LATENCIES`, which a player sets by hand
+    (ticket 3350): `onset` recorded on the sink, how long it was heard and what the
+    output said, in `pulse-latency.jsonl`. The gate holds each to being heard, or to
+    the output saying why it isn't: never silent with nothing said."""
+    with (base / "pulse-latency.jsonl").open("w", encoding="utf-8", newline="\n") as out:
+        for latency in PULSE_LATENCIES:
+            player = Native(new.probe, new.stage, target, (), {**new.added, "PULSE_LATENCY_MSEC": str(latency)})
+            record = base / f"pulse-latency-{latency}.pcm"
+            lines = player.play_once("scenario onset\n", record, None, refuse=False)
+            row = pulse_latency_row(latency, record, lines)
+            print(f"PULSE_LATENCY_MSEC={latency}: {row}", file=sys.stderr, flush=True)
+            out.write(json.dumps(row) + "\n")
+            out.flush()
 
 
 def write_native_device_loss(player: Native, target: Sink, base: Path) -> None:

@@ -13,7 +13,19 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
-from capture import PREFIX, DeviceRecorder, LoopbackRecorder, LostFrames, Native, read_probe, stalls_said, whole
+from capture import (
+    PREFIX,
+    RATE,
+    DeviceRecorder,
+    LoopbackRecorder,
+    LostFrames,
+    Native,
+    heard_ms,
+    pulse_latency_row,
+    read_probe,
+    stalls_said,
+    whole,
+)
 import loopback_test
 from loopback_test import compare
 
@@ -229,6 +241,35 @@ class Streams(unittest.TestCase):
     def test_a_failed_run_is_an_error(self):
         with self.assertRaises(ValueError):
             read_probe(['{"event":"failed","text":"no scenario"}'])
+
+
+class PulseLatency(unittest.TestCase):
+    """What the `pulse-latency` cell reads of a play (ticket 3350)."""
+
+    def recording(self, quiet: int, loud: int) -> Path:
+        """`quiet` silent frames, then `loud` frames sounding on the right alone."""
+        frames = array.array("h", [0, 0] * quiet + [0, 9000] * loud)
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        pcm = Path(folder.name) / "play.pcm"
+        # A stray byte at the end, as a recorder stopped mid-sample leaves.
+        pcm.write_bytes(frames.tobytes() + b"\x01")
+        return pcm
+
+    def test_a_recording_is_heard_for_its_sounding_frames(self):
+        pcm = self.recording(RATE, RATE // 2)
+        self.assertAlmostEqual(heard_ms(pcm), 500.0)
+        self.assertEqual(heard_ms(self.recording(RATE, 0)), 0.0, "silence, and a stray byte, is never heard")
+
+    def test_a_row_keeps_what_the_output_said_and_a_failure(self):
+        said = '{"event":"output","rebuilds":2,"stalls":3,"silent_because":"the sound device stopped asking for sound: 3 streams"}'
+        lines = ['{"event":"step","wall":1.0}', said, '{"event":"failed","text":"exit 1"}']
+        row = pulse_latency_row(20, self.recording(10, RATE // 10), lines)
+        self.assertEqual(row["latency_ms"], 20)
+        self.assertAlmostEqual(row["heard_ms"], 100.0)
+        self.assertEqual(row["output"]["silent_because"], "the sound device stopped asking for sound: 3 streams")
+        self.assertEqual(row["failed"]["text"], "exit 1")
+        self.assertNotIn("output", pulse_latency_row(30, self.recording(10, 0), []), "nothing said is nothing kept")
 
 
 if __name__ == "__main__":

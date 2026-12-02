@@ -89,6 +89,11 @@ pub enum OutputError {
     /// The device or the system refused.
     #[error("the sound device refused: {0}")]
     Device(String),
+    /// The output opened, but its device's streams stopped asking for sound each time
+    /// they were built, with no error: it goes on as having no device
+    /// ([`Output::take_problem`]).
+    #[error("the sound device stopped asking for sound: {0}")]
+    Stalled(String),
 }
 
 /// An open output. The callback runs until it is dropped.
@@ -324,6 +329,25 @@ impl Output {
         String::new()
     }
 
+    /// Why an output that opened went silent since, the first time it is asked after
+    /// it did, and `None` before and after: the caller's to say once, as
+    /// [`open_or_null`](Self::open_or_null)'s reason is. The system's output gives
+    /// its device up when each stream it builds stops calling back before it has
+    /// played ([`OutputError::Stalled`]): it then goes on as having no device, the
+    /// callback running on its own clock, rather than hold a stream that plays
+    /// nothing.
+    #[cfg_attr(
+        not(any(windows, target_os = "linux", target_os = "macos")),
+        allow(clippy::unused_self)
+    )]
+    pub fn take_problem(&self) -> Option<OutputError> {
+        #[cfg(any(windows, target_os = "linux", target_os = "macos"))]
+        if let Inner::System(output) = &self.inner {
+            return output.take_problem();
+        }
+        None
+    }
+
     /// Stops calling the callback, for as long as the system suspends the game.
     pub fn suspend(&self) {
         self.hold(true);
@@ -379,6 +403,7 @@ mod tests {
         assert_eq!(output.stats(), (0, 0), "it has no stream to build or lose");
         assert_eq!(output.dry_callbacks(), 0, "nor a buffer to run dry");
         assert!(!output.raised_priority(), "nor a system thread");
+        assert_eq!(output.take_problem(), None, "nor a device to give up");
         assert!(format!("{output:?}").contains("48000"));
         wait_for(&count, 0);
         assert_eq!(
@@ -422,5 +447,10 @@ mod tests {
         assert_eq!(OutputError::NoDevice.to_string(), "no sound device");
         let refused = OutputError::Device("busy".to_owned());
         assert_eq!(refused.to_string(), "the sound device refused: busy");
+        let stalled = OutputError::Stalled("3 streams".to_owned());
+        assert_eq!(
+            stalled.to_string(),
+            "the sound device stopped asking for sound: 3 streams"
+        );
     }
 }
