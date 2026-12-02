@@ -2,7 +2,7 @@
 
 Research for ticket 2904, measured **2026-12-01** on Nick's machine at
 engine commit `a9844e3c`.
-[ADR-0188](../adr/0188-an-opt-in-ecs-of-our-own-beside-the-arena.md)
+[ADR-0189](../adr/0189-an-opt-in-ecs-of-our-own-beside-the-arena.md)
 records the decision.
 
 **Our own ECS wins, and the arena stays the default.** Every candidate
@@ -77,7 +77,7 @@ before.
   and on `wasm32-wasip1`.
 - `src/bin/bench.rs` times one step at 1 000 and 10 000 units.
 - `src/sketches/` holds the sketches of what a world needs beyond a
-  store (ADR-0188 §7).
+  store (ADR-0189 §7).
 
 The harness's test runs in CI's `determinism` job on `wasm32-wasip1`
 under wasmtime, with `--features hecs,bevy,own`.
@@ -180,14 +180,14 @@ to fit.)
 Our own is the hardest for a person to read: one unit's parts sit in
 five lists, and each value repeats its id as a struct. `hecs`'s rows read
 best. `bevy_ecs`'s rows are the smallest, but they carry no id.
-ADR-0188 §3 keeps what our own's dump holds and gives it `hecs`'s row
+ADR-0189 §3 keeps what our own's dump holds and gives it `hecs`'s row
 layout.
 
 Leaving the change ticks out and marking a loaded world as seen (the
 last row of the table) holds only for this workload. A write by a
 system that runs after its reader is new to that reader on the next
 run; saved between the two, it is lost. The workload has no such pair,
-so the round trip test passed. ADR-0188 §3 keeps the ticks in the dump
+so the round trip test passed. ADR-0189 §3 keeps the ticks in the dump
 and the hash instead.
 
 ### 3. `no_std` with `alloc`
@@ -404,9 +404,9 @@ fit*](2907-game-types.md#how-the-ecs-candidates-of-2904-fit):
   (`"pos"`, `"next_unit"`). `type_name` appears only in a panic's
   message.
 - **Paths.** A JSON Pointer reads a dump by entity as
-  `/entities/<id>/pos/x` for `hecs`'s rows and for ADR-0188's layout.
+  `/entities/<id>/pos/x` for `hecs`'s rows and for ADR-0189's layout.
   Our own's measured layout gives `/components/pos/<place>/1/x`, which
-  depends on storage order; that is one reason ADR-0188 changes it.
+  depends on storage order; that is one reason ADR-0189 changes it.
 
 ## Line counts
 
@@ -428,7 +428,7 @@ Code lines: no blank lines, no `//` lines, nothing after `#[cfg(test)]`
 The sketches are in [`research/ecs/src/sketches/`](../../research/ecs/src/sketches/)
 (17 tests). They run on `stand_in.rs`, a copy of the arena (91 lines)
 and a minimal `World` (86 lines), since our own ECS wasn't written yet.
-ADR-0188 §6 and §7 give the answers. The counts:
+ADR-0189 §6 and §7 give the answers. The counts:
 
 | question | shared, store-free | arena side | `shuyi-ecs` side | file |
 | --- | --- | --- | --- | --- |
@@ -490,6 +490,6 @@ candidate it ran `C::new(2904, 3)`, ten `step()`s and `to_text()`, then
 - The sizes after `wasm-opt`, which crashed locally.
 - A linked `thumbv7em` binary. Rule 3 builds libraries, as 3005's gate
   does.
-- A parallel scheduler of our own. Its rule is ADR-0188 §3; 2108 builds
+- A parallel scheduler of our own. Its rule is ADR-0189 §3; 2108 builds
   and tests it.
 - Per-system times.

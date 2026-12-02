@@ -238,7 +238,7 @@ the tickets, and an adversarial review that fixed what it found.
 
 - **The choice:** an ECS of our own, sparse sets, no dependency but
   `serde`, no `unsafe`, recorded in
-  [ADR-0188](../../docs/adr/0188-an-opt-in-ecs-of-our-own-beside-the-arena.md),
+  [ADR-0189](../../docs/adr/0189-an-opt-in-ecs-of-our-own-beside-the-arena.md),
   which amends ADR-0003 §4 (the arena stays the default; `shuyi-ecs` is
   an opt-in module). The numbers are in
   [`docs/research/ecs.md`](../../docs/research/ecs.md). `bevy_ecs`
@@ -265,12 +265,12 @@ the tickets, and an adversarial review that fixed what it found.
   `research/ecs/src/sketches/`.
 - **Tickets changed to match the ADR:** 2107, 2108, 2221, 1119 (text),
   and beyond the four the ticket named: 2153, 2154, 2155, 2157 (relations,
-  messages, states, poses now answered by ADR-0188 §7), 2139 and 2705
+  messages, states, poses now answered by ADR-0189 §7), 2139 and 2705
   (their clauses on 2904 settled), 2142, 2156 and 2507 (mentions), and
   `docs/ROADMAP.md`, `docs/research/2907-game-types.md` and
   `docs/README.md` (where a harness a later ticket reuses lives). The
   kit tickets' store lines (1122, 1123, 2103, 2106, 2231, 2701) already
-  say what ADR-0188 §4 says and are unchanged.
+  say what ADR-0189 §4 says and are unchanged.
 
 Deviations (the ticket was 42 days old; checked against `main` and the
 tickets done since):
@@ -282,14 +282,14 @@ tickets done since):
 - The contract's `Scene` has a fifth field, `shape`; the debug view
   (2315, 2316) is built, not planned. Fixed in the Context.
 - 2107's **Out** no longer says no ticket plans relations or events:
-  2153–2157 were written on 2026-11-28. ADR-0188 §7 answers for them, so
+  2153–2157 were written on 2026-11-28. ADR-0189 §7 answers for them, so
   2153, 2154, 2155 and 2157 changed too.
 - The CI step runs without `--locked` (above), where 2705's plan for its
   own crate says `--locked`: a lock outside the workspace that builds
   engine crates by path would fail any later PR changing their
   dependencies.
 - After CodeRabbit's review: change ticks are state, kept in the dump
-  and the hash (ADR-0188 §3, 2107). The harness's `mark_seen` on load
+  and the hash (ADR-0189 §3, 2107). The harness's `mark_seen` on load
   drops a write a reader hasn't seen yet; its workload has none, so the
   test passed. Our schedule gives a system's commands a tick of their
   own after its run (the `hecs` layer moves its tick on after its last
@@ -299,7 +299,7 @@ tickets done since):
 
 Follow-ups: 2166, 2167, 2168, 2169
 
-Size: 7,713 counted lines, the harness is one measurement: every rule
+Size: 7,735 counted lines, the harness is one measurement: every rule
 compares the four candidates over one workload and one golden file, and
 the ADR's numbers come from all of it; it is research code that 2705
 deletes, finished and tested (32 tests, native and wasm32).

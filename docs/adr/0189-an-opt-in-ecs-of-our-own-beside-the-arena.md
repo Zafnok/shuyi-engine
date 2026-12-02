@@ -1,4 +1,4 @@
-# ADR-0188: An opt-in ECS of our own beside the arena: `shuyi-ecs` with sparse sets, kits tied to no store, and tools that read the dump
+# ADR-0189: An opt-in ECS of our own beside the arena: `shuyi-ecs` with sparse sets, kits tied to no store, and tools that read the dump
 
 - **Status:** Accepted
 - **Date:** 2026-12-01

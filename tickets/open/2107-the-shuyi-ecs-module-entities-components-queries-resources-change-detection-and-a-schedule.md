@@ -17,21 +17,21 @@ completed:
 
 Nick, 2026-10-20 ([`docs/decisions.md`](../../docs/decisions.md)): an "ECS system
 (perhaps optional)", as on Bevy's homepage. **From 2904 (done):**
-[ADR-0188](../../docs/adr/0188-an-opt-in-ecs-of-our-own-beside-the-arena.md)
+[ADR-0189](../../docs/adr/0189-an-opt-in-ecs-of-our-own-beside-the-arena.md)
 chose our own ECS, with sparse sets, no dependency but `serde` and no
 `unsafe`, over `bevy_ecs` and `hecs` (the numbers are in
 [`docs/research/ecs.md`](../../docs/research/ecs.md)). This ticket
 builds the ECS the harness measured, `research/ecs/src/own/ecs/` (992
-code lines), with the parts below it lacked. **If ADR-0188 differs from
+code lines), with the parts below it lacked. **If ADR-0189 differs from
 a line below, the ADR wins.**
 
 It is a module (ADR-0009): off by default, a feature of the `shuyi`
 crate (2003), listed in the catalog under its concern. The arena of
-plain structs stays the default (ADR-0003 §4, as ADR-0188 amends it).
+plain structs stays the default (ADR-0003 §4, as ADR-0189 amends it).
 
 Three stores for many things are planned side by side: the arena
 (`Arena<T>`, 2139), this module's `World`, and the real-time strategy
-columns (2705). ADR-0188 §7 keeps each store's own types and listing,
+columns (2705). ADR-0189 §7 keeps each store's own types and listing,
 with one id encoding (a `u64`: the generation in the high 32 bits, the
 slot in the low 32), no shared store trait, kits that name no store
 (§4) and tools that read the dump (§5). 2705 measures them at scale.
@@ -51,13 +51,13 @@ None.
     a stale id is never live again). An `Entity` serializes as one
     `u64`, the generation in the high 32 bits and the slot in the low
     32, the encoding 2139's `Id<T>` and 2705's `UnitId` share
-    (ADR-0188 §3, §7);
+    (ADR-0189 §3, §7);
   - components: one sparse set per type (a sparse `Vec<u32>`, a dense
     `Vec<Entity>`, ticks and the values; removal by swap-remove),
     columns kept in registration order (a `BTreeMap<TypeId, usize>`
     only finds one and is never walked). **A component is any
     `'static` serde type, with no trait and no derive**: there is no
-    `#[derive(Component)]` and no macro crate (ADR-0188 §2). A game
+    `#[derive(Component)]` and no macro crate (ADR-0189 §2). A game
     registers each with its name, `world.register::<Pos>("pos")`, and
     the registration keeps the type's save, load, remap and clone
     functions (`research/ecs/src/sketches/registry.rs`);
@@ -83,14 +83,14 @@ None.
     in queue order right after the system. A deferred spawn reserves
     its id when its system runs, so the system can name it (2108's
     parallel schedule never runs two systems with `Commands` at once,
-    ADR-0188 §3);
+    ADR-0189 §3);
   - systems as plain functions of these parameters, with no macro
     crate (the `&mut F` trick with a generic associated type, about 60
     lines in the harness);
   - `Schedule`: systems in the order they were added, with
     `.after(...)` and `.before(...)`, and a check that rejects cycles
     with both systems' names;
-  - **deterministic iteration**, ADR-0188 §3's rule quoted in `Query`'s
+  - **deterministic iteration**, ADR-0189 §3's rule quoted in `Query`'s
     docs: a query visits entities in the dense order of the shortest
     column it requires, the first named on a tie, the fetch before the
     filter, or in entity index order when it requires none; a column's
@@ -106,7 +106,7 @@ None.
     ticks too: the world's tick, each component's `added` and
     `changed`, and each system's last run, which the world keeps by the
     system's name, so a write a reader hasn't seen yet is still new to
-    it after a load (ADR-0188 §3; no `mark_seen`). `World::load` checks
+    it after a load (ADR-0189 §3; no `mark_seen`). `World::load` checks
     the allocator (each free index below the slots' count, listed once,
     not live, and every dead slot free) and refuses a broken one with
     an error, never a panic or two entities on one id. Components are written
@@ -116,10 +116,10 @@ None.
   - `World::hash()`: `shuyi_core::state_hash` of the dump. Every
     registered component and resource is in it, with no opt-in per
     component; a value that must stay out of the state lives outside
-    the world (ADR-0188 §3);
+    the world (ADR-0189 §3);
   - `World: Clone`, through a clone function per registered type, for
     the pilots' `S: TickSim + Clone` and `EcsRules`' `check` on a clone
-    (2108, ADR-0188 §8);
+    (2108, ADR-0189 §8);
   - no floats in the module's own code (`AGENTS.md` rule 5); a game's
     components may hold `Fx` (2139) or integers. The module itself
     needs no `Fx`, so 2139 (not built) doesn't block it. Hold it as 2015
@@ -138,7 +138,7 @@ None.
     and no `alternatives` (no other module answers its concern). There
     is no key for conflicts: the check fails on a key it doesn't know;
   - the concern in `docs/modules.ron`, which has no "simulation": a new
-    one, `state`, *Game state* (ADR-0188 §1), with `plain` (plain
+    one, `state`, *Game state* (ADR-0189 §1), with `plain` (plain
     structs and the arena, by `default`, `ready`) and `ecs` (by
     `shuyi-ecs`, `planned`, tickets 2107 and 2108). 2108 sets `ecs` to
     `ready` when its example passes CI;
@@ -152,11 +152,11 @@ None.
   coverage audit of 2026-11-28 ticketed: relations and entity extras in
   2153, messages, observers and hooks in 2154, schedule control and
   states in 2155, script systems in 2156, each blocked by this one.
-  ADR-0188 §7 answers them for both stores: the event queue and the
+  ADR-0189 §7 answers them for both stores: the event queue and the
   stage's state machine are store-free kits in `shuyi_core` (2166,
   2167) that 2154 and 2155 wrap, and parent and child transforms are
   2157's kit, run by 2168's system;
-- a parallel iteration inside a system (`par_iter`): ADR-0188 §3 leaves
+- a parallel iteration inside a system (`par_iter`): ADR-0189 §3 leaves
   it out until a measured game needs it;
 - running a schedule inside a game's stage, the parallel scheduler and
   the example (2108);
@@ -169,7 +169,7 @@ None.
 
 ## Implementation steps
 
-1. Read ADR-0188, `docs/research/ecs.md` and the harness's ECS,
+1. Read ADR-0189, `docs/research/ecs.md` and the harness's ECS,
    `research/ecs/src/own/ecs/`, with its tests (if 2705 has deleted
    the harness, at the commit `docs/research/ecs.md` links).
 2. Write the crate's core from it: world, entities, sparse sets,
@@ -177,7 +177,7 @@ None.
 3. Add resources, `Local<T>`, change detection, commands and the
    schedule, with the cycle check and the access check when it is
    built.
-4. Add the dump in ADR-0188 §3's layout and load, the hash, `Clone`,
+4. Add the dump in ADR-0189 §3's layout and load, the hash, `Clone`,
    the module metadata, the float ban and the `tools/layers.ron`
    entry.
 5. Run the gates.

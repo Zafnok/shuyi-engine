@@ -29,7 +29,7 @@ Bevy does this with dynamic components and dynamic queries
 `crates/bevy_ecs/src/query/builder.rs`), which its scripting crates
 build on. Here values cross the boundary through ADR-0084 (serde and
 JSON Pointer, no reflection registry), by the names 2221's
-`SceneRegistry` gives components. ADR-0188 (2904's) wins where it differs.
+`SceneRegistry` gives components. ADR-0189 (2904's) wins where it differs.
 
 ## Nick input
 
@@ -71,7 +71,7 @@ a new ticket.
 
 ## Implementation steps
 
-1. Read ADR-0188, 2101's `shuyi-script`, 2107's world and the table
+1. Read ADR-0189, 2101's `shuyi-script`, 2107's world and the table
    that names components (2107's registration by name, which 2221's
    `SceneRegistry` builds on).
 2. Parse the header; build an access set the schedule reads.

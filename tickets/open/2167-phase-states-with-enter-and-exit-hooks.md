@@ -16,7 +16,7 @@ completed:
 
 ## Context
 
-[ADR-0188](../../docs/adr/0188-an-opt-in-ecs-of-our-own-beside-the-arena.md)
+[ADR-0189](../../docs/adr/0189-an-opt-in-ecs-of-our-own-beside-the-arena.md)
 §7 (ticket 2904) answers *enter and exit hooks when a state changes*
 for both stores, with one rule: one transition point a step, exit
 before enter, hooks in registration order, then things in id order.
@@ -30,7 +30,7 @@ code lines, a thing's state 22, with tests), in 2904's harness. Once
 2705's last commit deletes the harness, read it at the commit
 `docs/research/ecs.md` links.
 
-It is a kit by the kit rule (ADR-0188 §4): generic over the world `W`
+It is a kit by the kit rule (ADR-0189 §4): generic over the world `W`
 and the id, it names no `Arena`, `Id<T>`, `World` or `Entity`. 2155's
 `State`, `NextState`, `OnEnter` and `OnExit` in `shuyi-ecs` wrap this
 rule, with schedules as the hooks.
@@ -88,7 +88,7 @@ None.
 
 ## Implementation steps
 
-1. Read ADR-0188 §4 and §7, and the sketch
+1. Read ADR-0189 §4 and §7, and the sketch
    `research/ecs/src/sketches/hooks.rs` with its tests.
 2. Write `crates/core/src/phase.rs` from it, with doc examples.
 3. Add it to `crates/core/src/lib.rs` and to the prelude if the prelude's

@@ -26,7 +26,7 @@ that an asset kind with a format, as ADR-0007 asks of every kind:
 standard text first, an optimized form derived and tested equal.
 
 **From 2904 (done):**
-[ADR-0188](../../docs/adr/0188-an-opt-in-ecs-of-our-own-beside-the-arena.md)
+[ADR-0189](../../docs/adr/0189-an-opt-in-ecs-of-our-own-beside-the-arena.md)
 §6 chose scenes for `shuyi-ecs` alone, with no store trait, and found
 what the sketches in `research/ecs/src/sketches/` (`scene_file.rs`,
 `registry.rs`, `scenes_ecs_only.rs`, 168 code lines with tests) show
@@ -64,7 +64,7 @@ None.
   An arena thing would be one part, named by its type. Archetypes and
   storage stay out of the file, and so does a generation as a field of
   its own: the `u64` is the whole id, so loading keeps it.
-  **Where the parts live** (ADR-0188 §6): the file, `SceneError`,
+  **Where the parts live** (ADR-0189 §6): the file, `SceneError`,
   `Remap` (the table from the file's `u64` ids, old to new) and the
   `MapIds` trait are in `shuyi-assets`, behind a `scene` feature of its
   own, as a format is (ADR-0007; its default as ADR-0173 says), naming
@@ -74,7 +74,7 @@ None.
   scenes, and changes nothing a game wrote here.
   An `Entity` inside a component serializes as the same `u64` as an
   entry's `id` (the generation in the high 32 bits, the slot in the low
-  32, ADR-0188 §3), so a file's references read like its ids.
+  32, ADR-0189 §3), so a file's references read like its ids.
 - **Saving:** `Scene::from_world(&World, filter)` writes the entities
   and resources a filter picks, in id order, so the text is stable.
 - **Loading keeps ids:** `scene.load_into(&mut World)` puts each entity
@@ -88,7 +88,7 @@ None.
   InstanceId` spawns fresh entities. A component field of type `Entity`
   is remapped to the new ids through the `MapIds` trait, which maps
   through `Remap`, so the same table serves 2169's arena scenes. There
-  is no derive (ADR-0188 §2): a component that holds an `Entity`
+  is no derive (ADR-0189 §2): a component that holds an `Entity`
   implements `MapIds` by hand (a line a field), the trait's default does
   nothing, and registration keeps each type's remap function as it keeps
   its save and load (`research/ecs/src/sketches/registry.rs`). So a door
@@ -121,7 +121,7 @@ None.
 - scenes for the arena of plain structs: 2169 (parked, blocked by 2139
   and this ticket), which reads this same file through this same remap
   over a small `SceneStore` trait. Until then the arena keeps its serde
-  dump (ADR-0188 §6);
+  dump (ADR-0189 §6);
 - Tiled or LDtk map objects read as a game's own types (2232, parked).
   Spawning them into an ECS world through `SceneRegistry` and
   `MapEntities` is a follow-up of 2232, written when a game on the ECS
@@ -129,7 +129,7 @@ None.
 
 ## Implementation steps
 
-1. Read ADR-0188 §3 and §6 and its sketches (`scene_file.rs`,
+1. Read ADR-0189 §3 and §6 and its sketches (`scene_file.rs`,
    `registry.rs`, `scenes_ecs_only.rs`), 2107's dump and load, 2220's
    `Hot`, ADR-0023 and ADR-0084.
 2. Write `SceneRegistry`, the format and its errors.
@@ -142,7 +142,7 @@ None.
 - [ ] A world saved to a scene and loaded into an empty world has the
       same entities, ids and components (property test). The test
       compares those, not the allocator: a scene keeps live ids, not
-      free slots (ADR-0188 §6).
+      free slots (ADR-0189 §6).
 - [ ] Two instances of a scene with a door pair point each door at its
       own partner.
 - [ ] Editing a scene file in a running test (2220's headless script)

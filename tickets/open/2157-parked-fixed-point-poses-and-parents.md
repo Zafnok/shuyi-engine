@@ -35,7 +35,7 @@ detection: the simulation calls `resolve` each step, and a view reads
 the result. 2105's bones and 2701's bodies may reuse it.
 
 **From 2904 (done):**
-[ADR-0188](../../docs/adr/0188-an-opt-in-ecs-of-our-own-beside-the-arena.md)
+[ADR-0189](../../docs/adr/0189-an-opt-in-ecs-of-our-own-beside-the-arena.md)
 §7 makes this the one transform kit for both stores, a kit by its §4:
 generic over the id, it names no `Arena`, `Id<T>`, `World` or `Entity`.
 An arena thing keeps `parent` and `local` as fields and the step calls
@@ -70,7 +70,7 @@ None.
 
 **Out (do not do):**
 - the `shuyi-ecs` system over this table and 2153's relations: 2168,
-  blocked by this ticket (ADR-0188 §7: no ECS transform hierarchy of
+  blocked by this ticket (ADR-0189 §7: no ECS transform hierarchy of
   its own);
 - 3D poses (3101, parked);
 - interpolating poses between steps for drawing (2361, parked).

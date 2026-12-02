@@ -23,7 +23,7 @@ scheduler"; here it must give the same hash as running the systems one
 by one, or it isn't allowed.
 
 **From 2904 (done):**
-[ADR-0188](../../docs/adr/0188-an-opt-in-ecs-of-our-own-beside-the-arena.md)
+[ADR-0189](../../docs/adr/0189-an-opt-in-ecs-of-our-own-beside-the-arena.md)
 §3 gives the parallel schedule's rules and §8 `EcsTickSim`'s steps.
 `bevy_ecs`'s multi-threaded executor kept the hashes on 24 threads, but
 on 2904's workload it was slower than its single-threaded one at 1 000
@@ -49,7 +49,7 @@ None.
   diff, whichever 2107's dump makes cheaper (measure).
 - **Tick games. From 2137 (done):** an `EcsTickSim`, implementing
   `shuyi_core::tick::TickSim`, holding a `World` and a `Schedule`. Each
-  `step`, as ADR-0188 §8 lists it:
+  `step`, as ADR-0189 §8 lists it:
   1. puts the step's `TickInput` in the world as a resource, replacing
      the last one;
   2. runs the step's fixed start: a set of systems the schedule runs
@@ -78,7 +78,7 @@ None.
 - **A parallel schedule:** a `parallel` feature, native only, on
   `std::thread::scope` with no `rayon`. Without `unsafe`, 2107's
   `RefCell` per column becomes a lock per column under the feature. The
-  web build and the Playdate run the serial schedule. ADR-0188 §3's
+  web build and the Playdate run the serial schedule. ADR-0189 §3's
   rules:
   1. each system's access (the columns and resources it reads and
      writes) is known when the schedule is built. **A system with
@@ -130,7 +130,7 @@ None.
   done): write the entity words of that row there, with the paths they
   name; `cargo xtask api-text --check` checks the paths. The chapter
   says when an ECS fits (many things that mix their parts) and when the
-  arena is faster (a few hundred things of a few kinds, ADR-0188 §1),
+  arena is faster (a few hundred things of a few kinds, ADR-0189 §1),
   and that code written for Bevy doesn't paste in: no derive,
   components registered by name, queries iterated with `for_each`.
   **Either order with 2168:** if 2168 is done, the chapter says where
@@ -153,7 +153,7 @@ None.
 
 1. Write `EcsRules`, with history.
 2. Write the tick adapter.
-3. Write the parallel schedule (ADR-0188 §3) and its property test, with
+3. Write the parallel schedule (ADR-0189 §3) and its property test, with
    a forked stream for each system that draws.
 4. Write the example, with its tests and web build.
 5. Run the gates.

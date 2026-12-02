@@ -251,7 +251,7 @@ step, and its own schema writer. So it isn't built.
 Written while 2904 was open. 2904 has since measured each candidate
 against this section ([`ecs.md`](ecs.md), rule 10) and chose an ECS of
 our own, registered by name with no reflection
-([ADR-0188](../adr/0188-an-opt-in-ecs-of-our-own-beside-the-arena.md)).
+([ADR-0189](../adr/0189-an-opt-in-ecs-of-our-own-beside-the-arena.md)).
 `bevy_ecs` 0.20 turns `bevy_reflect` on among its default
 features, and the ECS is opt-in (ADR-0003 §4, 2107), so a game on the
 arena must be described as well. Under ADR-0084:

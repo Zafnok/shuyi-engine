@@ -43,13 +43,13 @@ menus, pause and the game. This ticket is the rules' side, inside the
 world, and it must keep the world's hash the same on every run.
 
 **From 2904 (done):**
-[ADR-0188](../../docs/adr/0188-an-opt-in-ecs-of-our-own-beside-the-arena.md)
+[ADR-0189](../../docs/adr/0189-an-opt-in-ecs-of-our-own-beside-the-arena.md)
 §7 gives both stores one rule for a state change: one transition point
 a step (first in the step, or at the end of a command), exit before
 enter, hooks in registration order, then things in id order. 2167
 builds it store-free in `shuyi_core` (`Phase<S>`, `Hooks<W, S>`,
 `Watched<S>`); this ticket's states wrap it, with schedules as the
-hooks. ADR-0188 wins where it differs from this ticket's shape.
+hooks. ADR-0189 wins where it differs from this ticket's shape.
 
 ## Nick input
 
@@ -105,7 +105,7 @@ new ticket.
 
 ## Implementation steps
 
-1. Read ADR-0188 §7 and §8, and 2107's, 2108's and 2167's code.
+1. Read ADR-0189 §7 and §8, and 2107's, 2108's and 2167's code.
 2. Add conditions and sets to the schedule builder; reuse the cycle
    check.
 3. Add the system registry and `run_system`.

@@ -234,7 +234,7 @@ fn raw_round_trip<C: Candidate>(at: usize, failures: &mut Vec<String>) {
 }
 
 /// The arena and our own ECS keep their ids and iteration order through a
-/// save and a load (`docs/research/ecs.md`, rule 1; ADR-0188 §3): their
+/// save and a load (`docs/research/ecs.md`, rule 1; ADR-0189 §3): their
 /// text holds the allocator and the order. `bevy_ecs`'s doesn't, and
 /// `hecs`'s raw hash holds change ticks its text leaves out
 /// (`hecs_store::text`'s own test checks its ids and order).

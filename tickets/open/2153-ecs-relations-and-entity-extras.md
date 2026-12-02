@@ -40,13 +40,13 @@ replaced, and `iter_combinations` for every pair of matches
 Here every one of these keeps 2107's rules: no floats, iteration in a
 fixed order, and everything in the world's hash and its text dump.
 **From 2904 (done):**
-[ADR-0188](../../docs/adr/0188-an-opt-in-ecs-of-our-own-beside-the-arena.md)
+[ADR-0189](../../docs/adr/0189-an-opt-in-ecs-of-our-own-beside-the-arena.md)
 §2 builds `shuyi-ecs` with no derive and no macro crate: a component is
 any `'static` serde type, registered by name, so what this ticket
 declared in a derive is declared at registration. An `Entity` inside a
 component serializes as one `u64` (§3). Parent and child transforms
 are 2157's kit, run by 2168's system over this ticket's `ChildOf`
-(§7). ADR-0188 wins where it differs from this ticket's shape.
+(§7). ADR-0189 wins where it differs from this ticket's shape.
 
 ## Nick input
 
@@ -96,13 +96,13 @@ None.
 **Out (do not do):**
 - parent and child transforms: 2157 gives the fixed-point pose table,
   and 2168 is the `shuyi-ecs` system that resolves it over `ChildOf`
-  (ADR-0188 §7);
+  (ADR-0189 §7);
 - observers and hooks on these relations, and events that travel up a
   tree: 2154;
 - many-to-many relations and relations carrying data beyond the target:
   a follow-up if a game asks;
 - relations in the arena of plain structs: an arena thing keeps a
-  `parent` field (ADR-0188 §7).
+  `parent` field (ADR-0189 §7).
 
 **Estimated size:** about 1,400 lines (code 700, tests 550, docs 150).
 
@@ -111,7 +111,7 @@ required, immutable, combinations) into a new ticket.
 
 ## Implementation steps
 
-1. Read ADR-0188 and 2107's code (`crates/ecs/`), its registration
+1. Read ADR-0189 and 2107's code (`crates/ecs/`), its registration
    above all.
 2. Add the relation storage: forward component plus a reverse
    `Vec<Entity>` per target, kept in insertion order, updated by the

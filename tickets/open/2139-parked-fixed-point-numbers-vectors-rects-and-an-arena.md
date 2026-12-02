@@ -189,7 +189,7 @@ None (technical). Unparking is 3525's question.
     have without them. Two runs with the same inserts and removes give
     the same ids.
   - `Arena<T>` names no ECS. **From 2904 (done):** read
-    [ADR-0188](../../docs/adr/0188-an-opt-in-ecs-of-our-own-beside-the-arena.md)
+    [ADR-0189](../../docs/adr/0189-an-opt-in-ecs-of-our-own-beside-the-arena.md)
     first (§3, §7, §8). What the arena shares with `shuyi-ecs`:
     - `Id<T>` serializes as one `u64`, the generation in the high 32
       bits and the index in the low 32, the encoding `shuyi-ecs`'s

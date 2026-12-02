@@ -18,7 +18,7 @@ completed:
 2107 builds `shuyi-ecs` with `Commands` as the only way systems talk to
 each other. Its **Out** leaves "observers, and events beyond
 `Commands`" to later tickets. **From 2904 (done):**
-[ADR-0188](../../docs/adr/0188-an-opt-in-ecs-of-our-own-beside-the-arena.md)
+[ADR-0189](../../docs/adr/0189-an-opt-in-ecs-of-our-own-beside-the-arena.md)
 §7 makes the event queue a store-free kit, 2166's `Events<E>` in
 `shuyi_core`, which an arena stage keeps as a field and this ticket's
 `Messages<T>` wraps as a resource. The Bevy coverage audit of 2026-11-28
@@ -42,7 +42,7 @@ Bevy has three pieces:
 Here all three must keep the world deterministic: the same commands
 give the same hash, in the serial and the parallel schedule (2108). So
 nothing runs re-entrantly: triggers are queued and drained in a fixed
-order. ADR-0188 wins where it differs from this ticket's shape.
+order. ADR-0189 wins where it differs from this ticket's shape.
 
 ## Nick input
 
@@ -57,7 +57,7 @@ None.
   finish). It is `Events<E>`'s **double buffer**, turned at one fixed
   point **first** in each command or step (the step's fixed start,
   2108), not one buffer cleared at the end: a reader placed before its
-  writer would never see a message in one buffer (ADR-0188 §7). Each
+  writer would never see a message in one buffer (ADR-0189 §7). Each
   reader's cursor is kept in the world, keyed by the system's name, not
   in the system's `Local`, so a save keeps it. A message type is
   registered by name like a component and is saved and hashed with the
@@ -65,7 +65,7 @@ None.
   `research/ecs/src/sketches/events.rs`).
 - **Hooks:** `on_add`, `on_insert`, `on_replace`, `on_remove`, declared
   when the component is registered (`world.register::<T>("name")`, with
-  no derive, ADR-0188 §2). A hook sees the entity and gets `Commands`
+  no derive, ADR-0189 §2). A hook sees the entity and gets `Commands`
   only, never `&mut World`, so its effects queue like any system's.
 - **Observers:** `world.observe(name, system)` for an event type,
   globally or on one entity. `Commands::trigger(event)` and
@@ -78,7 +78,7 @@ None.
   hang.
 - **Into the game's events:** 2108's `EcsRules` and `EcsTickSim` may
   name one message type whose messages become the command's or the
-  step's `Vec<Event>` (`TurnRules`, `TickSim`; ADR-0188 §8's step 6).
+  step's `Vec<Event>` (`TurnRules`, `TickSim`; ADR-0189 §8's step 6).
   **Either order with 2108:** if 2108 is done, add that option to
   `EcsRules` and `EcsTickSim` and a test; if not, nothing to do (2108
   reads it from this ticket's module when it builds them).
@@ -92,7 +92,7 @@ None.
   do (2155 adds it);
 - ECS states and their enter and exit schedules: 2155;
 - observers in the arena of plain structs: an arena stage keeps 2166's
-  `Events<E>` as a field and reads it in its step (ADR-0188 §7);
+  `Events<E>` as a field and reads it in its step (ADR-0189 §7);
 - the queue itself, `Events<E>` and its `Reader` (2166);
 - scripts as observers: 2156.
 
@@ -103,7 +103,7 @@ new ticket, leaving messages and hooks here.
 
 ## Implementation steps
 
-1. Read ADR-0188 §7, and 2107's, 2153's and 2166's code.
+1. Read ADR-0189 §7, and 2107's, 2153's and 2166's code.
 2. Build `Messages<T>` over `Events<E>`, with the cursors in the world
    by system name; wire its `turn` into the start of a command or step.
 3. Add the hooks to component registration and call them from the

@@ -43,7 +43,7 @@ left here is using them: 2137's example sim on `FxVec2`, and the
 It needs the engine's code in this repository (the game's ticket 1131).
 
 **From 2904 (done):**
-[ADR-0188](../../docs/adr/0188-an-opt-in-ecs-of-our-own-beside-the-arena.md)
+[ADR-0189](../../docs/adr/0189-an-opt-in-ecs-of-our-own-beside-the-arena.md)
 amends ADR-0003 §4: the arena stays the default store of a tick stage,
 and `shuyi-ecs` (2107, 2108) is an opt-in module that is likely built
 before this ticket. That changes nothing here: kits name no store
@@ -90,7 +90,7 @@ None (technical). Scheduling: see above.
 - networking;
 - thousands of units (2705 measures an arena against columns and an
   ECS for the real-time strategy module, ADR-0015 §3);
-- an ECS stage (2107, 2108, opt-in, ADR-0188);
+- an ECS stage (2107, 2108, opt-in, ADR-0189);
 - timers: `shuyi_core::timer` (2115).
 
 **Estimated size:** about 400 lines (code 120, tests 100, docs 180).

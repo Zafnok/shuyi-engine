@@ -16,7 +16,7 @@ completed:
 
 ## Context
 
-[ADR-0188](../../docs/adr/0188-an-opt-in-ecs-of-our-own-beside-the-arena.md)
+[ADR-0189](../../docs/adr/0189-an-opt-in-ecs-of-our-own-beside-the-arena.md)
 §7 (ticket 2904) answers *parent and child transforms* for both stores
 with one kit: 2157's `Pose2` and `Parents`, store-free and generic over
 the id, resolved parents before children by (depth, id). An arena stage
@@ -62,14 +62,14 @@ None.
 - **Where it runs:** once a step, after the systems that move things and
   before those that read where things are (collision, the view). The
   game adds it to its schedule with `.after` and `.before`; the module
-  docs say where, as ADR-0188 §8's step 5 does for `EcsTickSim`.
+  docs say where, as ADR-0189 §8's step 5 does for `EcsTickSim`.
   **Either order with 2108:** if 2108 is done, add a paragraph on the
   pass and where it runs to the book's chapter "An optional ECS", with
   its snippet; if not, nothing to do (2108's chapter says it, from this
   ticket).
 - Both components are registered by name (`"local_pose"`,
   `"world_pose"`), so they are in the dump, the hash and a scene, like
-  any component (ADR-0188 §2, §3).
+  any component (ADR-0189 §2, §3).
 - `LocalPose` and `WorldPose` are tuple structs with a public field,
   listed in `tools/exhaustive.ron` as `plain` (ADR-0039).
 
@@ -84,7 +84,7 @@ None.
 
 ## Implementation steps
 
-1. Read ADR-0188 §7 and §8, the sketch with its tests, and the code of
+1. Read ADR-0189 §7 and §8, the sketch with its tests, and the code of
    2153 (`ChildOf`) and 2157 (`Parents`, `resolve`, `ParentsError`).
 2. Write `crates/ecs/src/transform.rs`: the two components, the
    `PoseError` resource and the `propagate` system.

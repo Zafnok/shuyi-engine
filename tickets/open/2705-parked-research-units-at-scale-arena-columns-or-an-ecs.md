@@ -23,7 +23,7 @@ unit count RTS games".
 
 **From 2904 (done):** it researched an ECS as an opt-in module for any
 game, against the same rules, and
-[ADR-0188](../../docs/adr/0188-an-opt-in-ecs-of-our-own-beside-the-arena.md)
+[ADR-0189](../../docs/adr/0189-an-opt-in-ecs-of-our-own-beside-the-arena.md)
 chose one of our own, `shuyi-ecs` (2107). Reuse its harness in
 `research/ecs/` (its `README.md` has the commands) and its numbers in
 [`docs/research/ecs.md`](../../docs/research/ecs.md), and measure only
@@ -86,7 +86,7 @@ None.
     the day (both are believed MIT OR Apache-2.0) and run `cargo deny
     check licenses` on the bench crate. Record the versions.
   - **Either order with 2107:** if 2107 is done, `shuyi-ecs`'s `World`
-    is a fifth contender, E (it wraps no crate: ADR-0188 chose an ECS
+    is a fifth contender, E (it wraps no crate: ADR-0189 chose an ECS
     of our own), and if an ECS wins, the new ADR says which one 2707
     builds on; if not, the four above, with the harness's own ECS
     (`research/ecs/src/own/ecs/`, the one 2107 builds) as E.
@@ -159,7 +159,7 @@ None.
   (GitHub keeps a PR's commits). 2707 writes `UnitTable` from scratch,
   with the report's lessons. `UnitId` serializes as one `u64`, the
   generation in the high 32 bits and the index in the low 32, as
-  `shuyi-ecs`'s `Entity` and 2139's `Id<T>` do (ADR-0188 §3, §7).
+  `shuyi-ecs`'s `Entity` and 2139's `Id<T>` do (ADR-0189 §3, §7).
   **From 2904 (done):** it left its harness in `research/ecs/` for this
   ticket. The same last commit deletes it too: the folder, its
   `exclude` line in the root `Cargo.toml`, and its step in CI's

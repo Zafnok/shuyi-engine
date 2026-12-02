@@ -14,11 +14,11 @@ completed:
 
 # 2169 — Scenes for the arena
 
-> **Parked** (ADR-0188 §6, ticket 2904, 2026-12-01): a shared store trait has no second real consumer today: the editor's tree reads the dump, no game on the arena asks for scenes, and 2705's columns stay inside their module. Nobody starts it until Nick unparks it, when a game on the arena asks for scenes or prefabs. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
+> **Parked** (ADR-0189 §6, ticket 2904, 2026-12-01): a shared store trait has no second real consumer today: the editor's tree reads the dump, no game on the arena asks for scenes, and 2705's columns stay inside their module. Nobody starts it until Nick unparks it, when a game on the arena asks for scenes or prefabs. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
 
 ## Context
 
-[ADR-0188](../../docs/adr/0188-an-opt-in-ecs-of-our-own-beside-the-arena.md)
+[ADR-0189](../../docs/adr/0189-an-opt-in-ecs-of-our-own-beside-the-arena.md)
 §6 (ticket 2904) chose scenes for `shuyi-ecs` alone: 2221 writes the
 `*.scene.ron` file, `SceneError`, `Remap` and `MapIds` in
 `shuyi-assets` behind its `scene` feature, naming nothing of the ECS,
@@ -73,7 +73,7 @@ None (technical). Scheduling: parked, see above.
 
 **Out (do not do):**
 - a store trait for anything but scenes (a listing, a query): the tools
-  read the dump (ADR-0188 §5, §7);
+  read the dump (ADR-0189 §5, §7);
 - 2705's `UnitTable` as a scene store: its columns stay inside their
   module (ADR-0015 §3);
 - scenes based on other scenes, and prefab overrides (2294);
@@ -84,7 +84,7 @@ None (technical). Scheduling: parked, see above.
 
 ## Implementation steps
 
-1. Read ADR-0188 §3, §6 and §7, the two sketches with their tests,
+1. Read ADR-0189 §3, §6 and §7, the two sketches with their tests,
    2221's code and 2139's arena.
 2. Move 2221's save, load and instance onto `SceneStore`; implement it
    for the `World`; check 2221's tests pass unchanged.

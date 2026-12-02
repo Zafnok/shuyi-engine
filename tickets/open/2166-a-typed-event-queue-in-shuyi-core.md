@@ -16,7 +16,7 @@ completed:
 
 ## Context
 
-[ADR-0188](../../docs/adr/0188-an-opt-in-ecs-of-our-own-beside-the-arena.md)
+[ADR-0189](../../docs/adr/0189-an-opt-in-ecs-of-our-own-beside-the-arena.md)
 §7 (ticket 2904) answers *a typed event queue* for both stores, the
 arena of plain structs and `shuyi-ecs`'s `World`: one store-free value
 type in `shuyi_core`, which an arena stage keeps as a field and 2154's
@@ -29,13 +29,13 @@ The sketch is `research/ecs/src/sketches/events.rs` (39 code lines,
 with tests), in 2904's harness. Once 2705's last commit deletes the
 harness, read it at the commit `docs/research/ecs.md` links.
 
-It is a kit by the kit rule (ADR-0188 §4): it names no `Arena`, `Id<T>`,
+It is a kit by the kit rule (ADR-0189 §4): it names no `Arena`, `Id<T>`,
 `World` or `Entity`.
 
 These events stay inside the state. `TickSim::step`'s `Vec<Event>` and
 `TurnRules::apply`'s are what the screen plays; a game may copy one
 queue's events into them, and that copy is the game's (2108's
-`EcsTickSim` does it for one message type, ADR-0188 §8).
+`EcsTickSim` does it for one message type, ADR-0189 §8).
 
 ## Nick input
 
@@ -75,7 +75,7 @@ None.
   nothing here.
 - The module's docs: the two buffers, the clear point first in a step,
   and an arena stage keeping one queue and two readers as fields
-  (ADR-0188 §7, *Arena*, 21 lines in the sketch).
+  (ADR-0189 §7, *Arena*, 21 lines in the sketch).
 - **The skill pack:** `skills/shuyi-stage-field/SKILL.md` and the turn
   game's skill, wherever they teach a step's events, name the queue in a
   line.
@@ -93,7 +93,7 @@ None.
 
 ## Implementation steps
 
-1. Read ADR-0188 §4 and §7, and the sketch
+1. Read ADR-0189 §4 and §7, and the sketch
    `research/ecs/src/sketches/events.rs` with its tests.
 2. Write `crates/core/src/events.rs` from the sketch, with doc examples:
    a writer, a reader after it, a reader before it.
