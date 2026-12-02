@@ -6,7 +6,7 @@ milestone: MVP
 tier: 1
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: todo
+status: in-progress
 blocked_by: []
 nick_input: none
 completed:
@@ -153,5 +153,10 @@ ticket; this PR keeps the named paths, crates, skills, words and
   co-change counts on a made-up commit list.
 - Integration: `tickets footprint` on a temporary repository with two
   crates and a resources file.
+
+## Progress
+
+- Started: branch renamed, build seeded; no live peer on an open engine ticket (Coordinated: no peers reachable). Next: step 1.
+- Steps 1–7: `tools/resources.ron`, `footprint.rs` (text pass, crates, skills, resources, co-change, `touches:`), the lint in `ticket-lint`, the command in `main.rs`; 16 tests pass, `ticket-lint` ok. Next: step 8 (docs).
 
 ## Completion notes

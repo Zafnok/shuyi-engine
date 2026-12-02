@@ -42,6 +42,7 @@ use std::process::Command;
 use serde_norway::Value;
 
 mod criteria;
+pub mod footprint;
 mod guard;
 mod pr;
 pub mod reserved;
@@ -111,6 +112,8 @@ struct TicketFields {
     kind: Option<String>,
     effort: Option<String>,
     blocked_by: Option<Vec<String>>,
+    /// The files and resources the author says it touches (ticket 3567).
+    touches: Vec<String>,
     /// Whether the title starts with `Parked:`.
     parked: bool,
     /// The body after the frontmatter, CRLF read as LF, and the line it
@@ -252,6 +255,12 @@ pub fn run(repo_root: &Path, pr: Option<Pr>, base: Option<&str>, game: &GameSour
     }
 
     report.errors.extend(check_mirrors(&tickets));
+    // The shared resources and the `touches:` lists (ticket 3567).
+    let touches: Vec<(&str, &[String])> = tickets
+        .iter()
+        .map(|t| (t.display_path.as_str(), t.fields.touches.as_slice()))
+        .collect();
+    report.errors.extend(footprint::lint(repo_root, &touches));
     let unestimated = fs::read_to_string(repo_root.join(size::UNESTIMATED))
         .map_or_default(|text| size::unestimated_ids(&text));
     let (errors, warnings) = size::check_estimates(&tickets, &unestimated);
@@ -357,6 +366,14 @@ fn parse_ticket(display_path: String, folder: Folder, filename: &str, content: &
                     )
                 {
                     errors.push("`blocked_by` must be a list of ticket id strings".to_string());
+                }
+                match string_list(map, "touches") {
+                    Some(touches) => fields.touches = touches,
+                    None if map.contains_key(Value::from("touches")) => {
+                        errors
+                            .push("`touches` must be a list of globs and resource ids".to_string());
+                    }
+                    None => {}
                 }
 
                 if let Some(id) = &fields.id {

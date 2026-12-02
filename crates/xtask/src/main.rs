@@ -1,6 +1,7 @@
 //! `cargo xtask`: this repository's own tools, never shipped (ticket 2002).
 //!
 //! - `cargo xtask ticket-lint [--pr-branch <branch>] [--pr-head-repo <owner>/<repo>] [--pr-title <title>] [--base <rev>] [--game-repo <path>]`
+//! - `cargo xtask tickets footprint <NNNN> [--json]`
 //! - `cargo xtask check-links`
 //! - `cargo xtask check-docs`
 //! - `cargo xtask adr-index (--write | --check | --untouched <base-ref>)`
@@ -126,6 +127,13 @@ usage:
       naming the PR's head (<owner>/<repo>, by default origin's, and
       <branch>, by default the current one): with --base an error, else a
       warning (`next-id reserve`, ticket 3564).
+  cargo xtask tickets footprint <NNNN> [--json]
+      Print the files, folders and shared resources (tools/resources.ron)
+      ticket <NNNN> will likely touch, each with why: the paths, crates and
+      skills it names, the resources they match or its words say and what
+      those imply, the areas that changed with them in the last 500 commits
+      of origin/main, and its `touches:` list; then the lift words it says
+      (ticket 3567). Computed on demand; it writes nothing.
   cargo xtask check-links
       Check that every relative link in the Markdown files resolves, and
       every docs/ path a Rust comment under crates/ or examples/ names; not
@@ -495,6 +503,7 @@ fn main() -> ExitCode {
     let root = repo_root();
     match args.first().map(String::as_str) {
         Some("ticket-lint") => ticket_lint(&root, &args[1..]),
+        Some("tickets") => tickets_command(&root, &args[1..]),
         Some("check-links") if args.len() == 1 => report("check-links", &links::run(&root), &[]),
         Some("check-docs") if args.len() == 1 => {
             let mut errors = docs::run(&root);
@@ -749,6 +758,28 @@ fn ticket_lint(root: &Path, args: &[String]) -> ExitCode {
     found.errors.extend(errors);
     found.warnings.extend(warnings);
     report("ticket-lint", &found.errors, &found.warnings)
+}
+
+/// `tickets footprint <NNNN> [--json]` (ticket 3567).
+fn tickets_command(root: &Path, args: &[String]) -> ExitCode {
+    let (id, json) = match args {
+        [command, id] if command == "footprint" => (id, false),
+        [command, id, flag] if command == "footprint" && flag == "--json" => (id, true),
+        _ => {
+            eprintln!("{USAGE}");
+            return ExitCode::FAILURE;
+        }
+    };
+    match tickets::footprint::run(root, id, json) {
+        Ok((out, warnings)) => {
+            for warning in warnings {
+                eprintln!("warning: {warning}");
+            }
+            print!("{out}");
+            ExitCode::SUCCESS
+        }
+        Err(e) => report("tickets footprint", &[e], &[]),
+    }
 }
 
 fn next_id(root: &Path, args: &[String]) -> ExitCode {
