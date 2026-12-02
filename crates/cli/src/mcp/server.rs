@@ -173,8 +173,9 @@ pub struct Server<'a> {
     listing: Option<PathBuf>,
     /// The workspace whose server answers the skills and the resources, if
     /// not its own: the followed one, once it is ready, whether or not its
-    /// tools are the same as this server's. It stays when that server is
-    /// lost: it answers again once a call has started it and it is ready.
+    /// tools are the same as this server's. Set when the folder moves there,
+    /// it stays when that server fails or is lost: it answers once it is
+    /// ready, started again by a call if need be.
     docs_at: Option<PathBuf>,
     /// The tools it lists.
     tools: Vec<Value>,
@@ -729,9 +730,12 @@ impl<'a> Server<'a> {
         };
         let root = project_root(&folder);
         self.folder = Some(folder);
-        // Its own skills and resources until the folder's server is ready.
+        // The folder's server answers the skills and resources once it is
+        // ready, even if it fails to start now and a later call starts it
+        // again; until then, this server's own.
         self.docs_at = None;
         if let Some(workspace) = self.forward_to(&root) {
+            self.docs_at = Some(workspace.clone());
             self.follow = Some(workspace);
             return self.polled();
         }

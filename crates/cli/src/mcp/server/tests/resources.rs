@@ -358,3 +358,23 @@ fn an_engine_moved_retry_leaves_the_skills_to_the_folders_server() {
     fs::remove_dir_all(&own).unwrap();
     fs::remove_dir_all(&theirs).unwrap();
 }
+
+#[test]
+fn a_folders_server_that_failed_to_start_answers_the_skills_once_it_is_ready() {
+    let own = scratch("resources-failed-own", GAME);
+    let theirs = scratch("resources-failed-theirs", GAME);
+    let game = Fake::default();
+    let workspaces = Workspaces::new(&[(&own, "own"), (&theirs, "theirs")]);
+    workspaces.fail.set(true);
+    let fail = Rc::clone(&workspaces.fail);
+    let (mut server, _) = forwarding(&own, &theirs, &game, workspaces);
+    let list = of_new("skills/list", &json!({}));
+    let theirs_of = |answered: &Value| answered["result"]["theirs"].clone();
+    // It failed to start: this server's own.
+    assert!(theirs_of(&handled(&mut server, &list)).is_null());
+    // Fixed, and ready: the skills are its.
+    fail.set(false);
+    assert_eq!(theirs_of(&handled(&mut server, &list)), "skills/list");
+    fs::remove_dir_all(&own).unwrap();
+    fs::remove_dir_all(&theirs).unwrap();
+}
