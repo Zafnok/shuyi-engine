@@ -36,7 +36,7 @@ change the ADR's own file.
 | [0013](0013-starting-a-game-a-wizard-over-the-catalog-and-templates-made-of-parts.md) | Starting a game: a wizard over the catalog, and templates made of parts | Accepted; its §1 sentences on the time concern are superseded by ADR-0148; §4 extended by ADR-0186 (the flow, declared moves and the door, as built) |
 | [0014](0014-midi-music-sequences-and-a-sound-bank-in-a-module.md) | MIDI music: sequences and a sound bank, in a module | Accepted; its tickets are parked |
 | [0015](0015-real-time-strategy-at-scale-command-sims-columns-flow-fields-and-ai-in-layers.md) | Real-time strategy at scale: command sims, units in columns, flow fields, and AI in layers | Accepted; its tickets are parked until after the game launches |
-| [0016](0016-visual-novels-and-detective-games-a-story-stage-a-case-file-and-a-fair-play-check.md) | Visual novels and detective games: a story stage, a case file, and a fair-play check | Accepted; its tickets are parked until after the game launches |
+| [0016](0016-visual-novels-and-detective-games-a-story-stage-a-case-file-and-a-fair-play-check.md) | Visual novels and detective games: a story stage, a case file, and a fair-play check | Accepted; its tickets are parked until after the game launches; §2 and §5 amended by ADR-0184 (`VnState`'s variables are a `StoryState`; the check is "a variable never declared") |
 | [0017](0017-sonar-backlog-becomes-batched-github-issues.md) | SonarCloud in CI, and its backlog as batched GitHub issues (game ADR-0071, adopted) | Accepted; extended by ADR-0037 |
 | [0018](0018-screen-results-a-screen-pops-with-a-value-and-hears-when-it-is-covered.md) | Screen results: a screen pops with a value, and hears when it is covered | Accepted |
 | [0019](0019-the-format-registry-kinds-are-types-a-format-reads-one-file.md) | The format registry: kinds are types, a format reads one file, conflicts are per kind | Accepted; extended by ADR-0057 (import settings: per file and per folder, beside §5's game-wide choices) and by ADR-0180 (§7: a game's own table in JSON or CSV too); extends ADR-0007 |
@@ -204,7 +204,10 @@ change the ADR's own file.
 | [0181](0181-lossless-where-pixels-must-be-exact.md) | Lossless where pixels must be exact | Accepted; amends ADR-0007 §5 |
 | [0182](0182-the-adr-index-written-by-a-bot-on-main.md) | The ADR index is written by a bot on main from the ADR files, and no PR edits its table | Accepted |
 | [0183](0183-pilots-for-tick-games.md) | Pilots for tick games, one a seat, planning on clones | Accepted; extends ADR-0148 and ADR-0027 |
+| [0184](0184-story-variables-a-typed-state-in-the-save.md) | Story variables: a typed state the game keeps in its save, declared, set and tested in `.dlg` | Accepted |
 | [0186](0186-several-stages-in-one-new-game-a-flow-that-holds-the-stage-moves-and-a-door.md) | Several stages in one new game: a flow screen that holds the stage, declared moves, and a door | Accepted; extends ADR-0013 §4 and ADR-0042 §1 and §2 |
+| [0187](0187-the-studio-state-as-data-a-pure-planner-thin-adapters.md) | The studio: state as data, a pure planner, and thin harness adapters | Accepted |
+| [0188](0188-short-ci-checks-are-steps-of-a-host-job-held-by-a-ledger-of-job-times.md) | Short CI checks are steps of a host job, held by a ledger of job times | Accepted |
 
 <!-- /adr-index -->
 
