@@ -418,7 +418,7 @@ with the `write-ticket` skill, blocked by this one, and add it to the
   ibasho-corp/visions-of-shuyi` for `shuyi_server` and `shuyi-server`
   finds nothing (the game pins 81ff016feb4c).
 
-Size: 3,906 counted lines, finished and tested past the split point: the ticket's estimate of 1,300 lines was for the whole crate with TLS and the cost guard, which went to 2640 unwritten; what stays (the crate, its routes, limits, loop and stop, with their tests) is the kept half the Split names.
+Size: 3,907 counted lines, finished and tested past the split point: the ticket's estimate of 1,300 lines was for the whole crate with TLS and the cost guard, which went to 2640 unwritten; what stays (the crate, its routes, limits, loop and stop, with their tests) is the kept half the Split names.
 
 No break: a new crate.
 

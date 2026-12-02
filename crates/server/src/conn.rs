@@ -96,11 +96,12 @@ async fn route(
                     .await
                     .is_ok_and(|written| written.is_ok())
                 {
+                    // Counted from its upgrade, before its task first runs,
+                    // so a stop waits for it to link and sends it
+                    // `Closing` too.
+                    let playing = shared.playing();
                     let shared = Arc::clone(shared);
                     tokio::spawn(async move {
-                        // Counted from its upgrade, so a stop waits for it
-                        // to link and sends it `Closing` too.
-                        let _playing = shared.playing();
                         let ws = WebSocketStream::from_partially_read(
                             stream,
                             rest,
@@ -109,7 +110,7 @@ async fn route(
                         )
                         .await;
                         link(ws, &shared).await;
-                        drop(slot);
+                        drop((playing, slot));
                     });
                 }
                 return;
