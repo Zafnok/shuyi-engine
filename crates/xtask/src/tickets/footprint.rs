@@ -243,34 +243,7 @@ pub fn predict(
     let text = text_of(body, &repo.template);
     let mut found = Gathered::default();
 
-    // 1 to 3: what the text names.
-    for (path, planned) in named_paths(&text, repo) {
-        found.path(path, planned, "named".to_string());
-    }
-    for (name, skill) in named_crates(&text, repo) {
-        match skill {
-            Some(folder) => found.path(folder, false, format!("skill {name}")),
-            None => {
-                let (folder, planned) = match repo.crates.get(&name) {
-                    Some(folder) => (format!("{folder}/"), false),
-                    None => (format!("crates/{}/", &name["shuyi-".len()..]), true),
-                };
-                found.path(folder, planned, format!("crate {name}"));
-            }
-        }
-    }
-    for (name, folder) in named_skills(&text, repo) {
-        found.path(folder, false, format!("skill {name}"));
-    }
-    // 6: the author's own list.
-    for entry in touches {
-        if resources.get(entry).is_some() {
-            found.resource(entry, "touches".to_string());
-        } else {
-            let planned = !entry.contains('*') && !repo.is_file(entry) && !repo.is_folder(entry);
-            found.path(entry.clone(), planned, "touches".to_string());
-        }
-    }
+    gather_named(&mut found, &text, touches, resources, repo);
 
     // 4: the resources, by path, then by word, then what they imply.
     let lower = text.to_lowercase();
@@ -355,6 +328,43 @@ pub fn predict(
     }
 }
 
+/// Steps 1 to 3, what the text names, and 6, the author's own list.
+fn gather_named(
+    found: &mut Gathered,
+    text: &str,
+    touches: &[String],
+    resources: &Resources,
+    repo: &Repo,
+) {
+    // 1 to 3: what the text names.
+    for (path, planned) in named_paths(text, repo) {
+        found.path(path, planned, "named".to_string());
+    }
+    for (name, skill) in named_crates(text, repo) {
+        if let Some(folder) = skill {
+            found.path(folder, false, format!("skill {name}"));
+        } else {
+            let (folder, planned) = match repo.crates.get(&name) {
+                Some(folder) => (format!("{folder}/"), false),
+                None => (format!("crates/{}/", &name["shuyi-".len()..]), true),
+            };
+            found.path(folder, planned, format!("crate {name}"));
+        }
+    }
+    for (name, folder) in named_skills(text, repo) {
+        found.path(folder, false, format!("skill {name}"));
+    }
+    // 6: the author's own list.
+    for entry in touches {
+        if resources.get(entry).is_some() {
+            found.resource(entry, "touches".to_string());
+        } else {
+            let planned = !entry.contains('*') && !repo.is_file(entry) && !repo.is_folder(entry);
+            found.path(entry.clone(), planned, "touches".to_string());
+        }
+    }
+}
+
 /// The body after `## Context`, without the template's lines and the
 /// **Out** list.
 fn text_of(body: &str, template: &str) -> String {
@@ -412,9 +422,9 @@ fn named_paths(text: &str, repo: &Repo) -> BTreeSet<(String, bool)> {
             token = rest;
         }
         let token = token.split('#').next().unwrap_or_default();
-        // `a/b.rs:42` names `a/b.rs`.
+        // `a/b.rs:42` and `a/b.rs:42-50` name `a/b.rs`.
         let token = match token.rsplit_once(':') {
-            Some((path, line)) if line.chars().all(|c| c.is_ascii_digit()) => path,
+            Some((path, lines)) if lines.chars().all(|c| c.is_ascii_digit() || c == '-') => path,
             _ => token,
         };
         let token = token
@@ -734,10 +744,13 @@ fn touches_of(frontmatter: &str) -> Vec<String> {
     }
 }
 
-/// The lint of [`RESOURCES`] and of the tickets' `touches:` lists
-/// (`lists`, each ticket's path and list). Without the file, only the
-/// lists are checked.
-pub fn lint(root: &Path, lists: &[(&str, &[String])]) -> Vec<String> {
+/// The lint of [`RESOURCES`] and of the tickets' `touches:` lists.
+/// Without the file, only the lists are checked.
+pub(super) fn lint(root: &Path, tickets: &[super::Ticket]) -> Vec<String> {
+    let lists: Vec<(&str, &[String])> = tickets
+        .iter()
+        .map(|t| (t.display_path.as_str(), t.fields.touches.as_slice()))
+        .collect();
     let resources = match fs::read_to_string(root.join(RESOURCES)) {
         Ok(text) => match Resources::parse(&text) {
             Ok(resources) => Some(resources),
@@ -752,11 +765,8 @@ pub fn lint(root: &Path, lists: &[(&str, &[String])]) -> Vec<String> {
         Ok(text) => text.lines().map(str::to_string).collect(),
         Err(e) => return vec![e],
     };
-    let mut errors = resources
-        .as_ref()
-        .map(|r| r.check(&tracked))
-        .unwrap_or_default();
-    errors.extend(check_touches(lists, resources.as_ref(), &tracked));
+    let mut errors = resources.as_ref().map_or_default(|r| r.check(&tracked));
+    errors.extend(check_touches(&lists, resources.as_ref(), &tracked));
     errors
 }
 
@@ -801,8 +811,8 @@ mod tests {
                 words: ["contract version"],
                 implies: [],
             ),
-            (id: "a", kind: Append, paths: ["docs/a.md"], words: [], implies: ["b"]),
-            (id: "b", kind: Ordinary(500), paths: ["docs/b.md"], words: [], implies: ["a", "c"]),
+            (id: "a", kind: Append, paths: ["notes/a.md"], words: [], implies: ["b"]),
+            (id: "b", kind: Ordinary(500), paths: ["notes/b.md"], words: [], implies: ["a", "c"]),
             (id: "c", kind: Exclusive, paths: ["crates/core/**"], words: [], implies: []),
         ],
         lift_words: [(word: "sprite", lift_permille: 4800, support: 13)],
@@ -820,8 +830,8 @@ mod tests {
                 "crates/cli/Cargo.toml",
                 "crates/core/src/lib.rs",
                 "docs/contract.md",
-                "docs/a.md",
-                "docs/b.md",
+                "notes/a.md",
+                "notes/b.md",
                 ".claude/skills/run-gates/SKILL.md",
                 "skills/shuyi-input/SKILL.md",
                 "AGENTS.md",
@@ -897,29 +907,29 @@ mod tests {
 
     #[test]
     fn the_template_s_lines_the_out_list_and_what_comes_before_the_context_are_left_out() {
-        let body = "# 2001 — a sprite\n\n## Context\n\nNothing.\n\n**In:**\n- `docs/a.md`\n\n\
-                    **Out (do not do):**\n- `docs/b.md` and sprites: 2002.\n\n**Estimated size:** 10\n\
+        let body = "# 2001 — a sprite\n\n## Context\n\nNothing.\n\n**In:**\n- `notes/a.md`\n\n\
+                    **Out (do not do):**\n- `notes/b.md` and sprites: 2002.\n\n**Estimated size:** 10\n\
                     `AGENTS.md`\n\n## Acceptance criteria\n\n- [ ] A changed schema or a sprite.\n";
         let footprint = predict("2001", &[], body, &resources(), &repo());
         assert!(footprint.lift_words.is_empty(), "{footprint:?}");
         assert!(path(&footprint, "AGENTS.md").is_some(), "{footprint:?}");
         assert_eq!(
-            path(&footprint, "docs/a.md").unwrap().reasons,
+            path(&footprint, "notes/a.md").unwrap().reasons,
             ["named", "resource a"]
         );
-        // `docs/b.md` is there only as `a` implies it.
+        // `notes/b.md` is there only as `a` implies it.
         assert_eq!(
-            path(&footprint, "docs/b.md").unwrap().reasons,
+            path(&footprint, "notes/b.md").unwrap().reasons,
             ["resource b"]
         );
     }
 
     #[test]
     fn implies_runs_to_a_fixed_point_through_a_loop() {
-        let footprint = of("See docs/a.md.");
+        let footprint = of("See notes/a.md.");
         assert_eq!(
             resource(&footprint, "a").unwrap().reasons,
-            ["implied by b", "path docs/a.md"]
+            ["implied by b", "path notes/a.md"]
         );
         assert_eq!(resource(&footprint, "b").unwrap().reasons, ["implied by a"]);
         assert_eq!(resource(&footprint, "c").unwrap().reasons, ["implied by b"]);
@@ -932,7 +942,7 @@ mod tests {
     #[test]
     fn named_paths_are_files_folders_or_planned() {
         let footprint = of(
-            "Read [it](../../docs/a.md#top), crates/cli/src/contract.rs:12, \
+            "Read [it](../../notes/a.md#top), crates/cli/src/contract.rs:12-14, \
              crates/core/** and crates/cli/src/. Add `crates/cli/src/new.rs` and \
              crates/cli/src/new_folder, not nowhere/x.rs, AGENTS, a/b or \
              https://example.com/crates/x.rs or tickets/open/<file>.md.",
@@ -951,7 +961,7 @@ mod tests {
                 ("crates/cli/src/new.rs", true),
                 ("crates/cli/src/new_folder/", true),
                 ("crates/core/", false),
-                ("docs/a.md", false),
+                ("notes/a.md", false),
             ]
         );
     }
@@ -1009,31 +1019,34 @@ mod tests {
 
     #[test]
     fn touches_entries_are_always_included() {
-        let touches = ["c".to_string(), "docs/**".to_string()];
+        let touches = ["c".to_string(), "notes/**".to_string()];
         let footprint = predict("2001", &touches, "## Context\n", &resources(), &repo());
         assert_eq!(
             resource(&footprint, "c").unwrap().reasons,
             ["implied by b", "touches"]
         );
-        assert_eq!(path(&footprint, "docs/**").unwrap().reasons, ["touches"]);
+        assert_eq!(path(&footprint, "notes/**").unwrap().reasons, ["touches"]);
         // A glob reaches the resources whose files it shares.
-        assert!(resource(&footprint, "registry:contract-version").is_some());
+        assert_eq!(
+            resource(&footprint, "b").unwrap().reasons,
+            ["implied by a", "path notes/**"]
+        );
     }
 
     #[test]
     fn co_change_needs_half_the_commits_and_three_of_them() {
-        let commit = |files: &[&str]| files.iter().map(|f| f.to_string()).collect::<Vec<_>>();
+        let commit = |files: &[&str]| files.iter().map(ToString::to_string).collect::<Vec<_>>();
         let history = vec![
             commit(&[
                 "crates/cli/src/a.rs",
                 "skills/x/SKILL.md",
-                "docs/one.md",
+                "notes/one.md",
                 "tickets/done/1.md",
             ]),
             commit(&[
                 "crates/cli/src/b.rs",
                 "skills/y/SKILL.md",
-                "docs/one.md",
+                "notes/one.md",
                 "tickets/done/2.md",
             ]),
             commit(&[
@@ -1049,7 +1062,7 @@ mod tests {
         let areas: BTreeSet<String> = ["crates/cli".to_string(), "crates/core".to_string()].into();
         let found = co_change(&history, &areas);
         // skills/x: 2 of crates/cli's 4 commits (3 needed), and 3 of
-        // crates/core's 3; Cargo.lock: 3 of 3 against 1 of 4; docs/one.md
+        // crates/core's 3; Cargo.lock: 3 of 3 against 1 of 4; notes/one.md
         // 2; tickets never.
         assert_eq!(
             found,
@@ -1104,7 +1117,7 @@ mod tests {
     fn the_lint_names_a_word_in_both_lists_and_a_glob_matching_nothing() {
         let text = RESOURCES_TEXT
             .replace(r#"words: ["contract version"]"#, r#"words: ["Sprite"]"#)
-            .replace("docs/b.md", "docs/gone/**")
+            .replace("notes/b.md", "notes/gone/**")
             .replace(r#"implies: ["b"]"#, r#"implies: ["z"]"#);
         let errors = Resources::parse(&text).unwrap().check(&repo().tracked);
         assert_eq!(errors.len(), 3, "{errors:?}");
@@ -1112,19 +1125,19 @@ mod tests {
             errors[0].contains("`Sprite` is a word of `registry:contract-version` and a lift word")
         );
         assert!(errors[1].contains("`a` implies `z`"), "{errors:?}");
-        assert!(errors[2].contains("`b`'s path `docs/gone/**` matches no tracked file"));
-        assert!(resources().check(&repo().tracked).is_empty());
+        assert!(errors[2].contains("`b`'s path `notes/gone/**` matches no tracked file"));
+        assert_eq!(resources().check(&repo().tracked), Vec::<String>::new());
     }
 
     #[test]
     fn the_lint_names_a_touches_entry_matching_nothing() {
         let list = [
             "c",
-            "docs/*.md",
+            "notes/*.md",
             "crates/core",
             "crates/cli/",
             "AGENTS.md",
-            "docs/nothing/**",
+            "notes/nothing/**",
         ]
         .map(str::to_string);
         let errors = check_touches(
@@ -1135,7 +1148,7 @@ mod tests {
         assert_eq!(
             errors,
             [
-                "tickets/open/2001-x.md: `touches:` entry `docs/nothing/**` is no resource of \
+                "tickets/open/2001-x.md: `touches:` entry `notes/nothing/**` is no resource of \
              tools/resources.ron and matches no tracked file or folder"
             ]
         );
@@ -1197,8 +1210,8 @@ mod tests {
         git(&["init", "-q"]);
         write(RESOURCES, RESOURCES_TEXT);
         write("docs/contract.md", "x");
-        write("docs/a.md", "x");
-        write("docs/b.md", "x");
+        write("notes/a.md", "x");
+        write("notes/b.md", "x");
         write("tickets/TEMPLATE.md", "## Context\n");
         write("crates/cli/schemas/versions.json", "{}");
         for (n, (name, folder)) in [("shuyi-cli", "cli"), ("shuyi-core", "core")]
@@ -1216,13 +1229,13 @@ mod tests {
         git(&["commit", "-q", "-m", "one"]);
         for n in 0..3 {
             write("crates/core/src/lib.rs", &n.to_string());
-            write("docs/c.md", &n.to_string());
+            write("notes/c.md", &n.to_string());
             git(&["add", "."]);
             git(&["commit", "-q", "-m", "more"]);
         }
         write(
             "tickets/open/2001-x.md",
-            "---\nid: \"2001\"\ntouches: [\"docs/b.md\"]\n---\n\n## Context\n\nThe `shuyi-core` crate, \
+            "---\nid: \"2001\"\ntouches: [\"notes/b.md\"]\n---\n\n## Context\n\nThe `shuyi-core` crate, \
              a sprite, and shuyi-dialogue.\n",
         );
         root
@@ -1241,12 +1254,12 @@ footprint of 2001
 paths:
   crates/core/: crate shuyi-core; resource c
   planned crates/dialogue/: crate shuyi-dialogue
-  docs/a.md: resource a
-  docs/b.md: resource b; touches
-  docs/c.md: co-change with crates/core (0.75, 3 commits)
+  notes/a.md: resource a
+  notes/b.md: resource b; touches
+  notes/c.md: co-change with crates/core (0.75, 3 commits)
 resources:
   a (Append): implied by b
-  b (Ordinary(500)): implied by a; path docs/b.md
+  b (Ordinary(500)): implied by a; path notes/b.md
   c (Exclusive): implied by b; path crates/core/
 lift words: sprite
 "

@@ -32,7 +32,8 @@
                 "crates/cli/schemas/versions.json",
                 "docs/contract.md",
             ],
-            words: ["contract version"],
+            // A new operation changes the schema and so the version.
+            words: ["contract version", "contract op", "mcp op"],
             implies: [],
         ),
         (
@@ -118,6 +119,7 @@
         ),
         (
             // The skill pack: a change moves crates/cli in 0.76 of commits.
+            // Its conflict rate isn't measured yet.
             id: "area:skills",
             kind: Ordinary(100),
             paths: ["skills/**"],
@@ -126,7 +128,7 @@
         ),
         (
             // The template: a change moves crates/cli (P = 1.00) and
-            // re-blesses its plans.
+            // re-blesses its plans. Its conflict rate isn't measured yet.
             id: "area:template",
             kind: Ordinary(100),
             paths: ["templates/shuyi-default/**"],
@@ -134,6 +136,8 @@
             implies: ["golden:template-plans"],
         ),
         (
+            // The knock-on areas' rates aren't measured yet: 100 until
+            // 3571's report gives one, as for area:skills and area:template.
             id: "area:hello-grid",
             kind: Ordinary(100),
             paths: ["examples/hello-grid/**"],

@@ -775,7 +775,7 @@ fn tickets_command(root: &Path, args: &[String]) -> ExitCode {
             for warning in warnings {
                 eprintln!("warning: {warning}");
             }
-            print!("{out}");
+            let _ = std::io::stdout().write_all(out.as_bytes());
             ExitCode::SUCCESS
         }
         Err(e) => report("tickets footprint", &[e], &[]),

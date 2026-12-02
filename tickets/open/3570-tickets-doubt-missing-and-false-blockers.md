@@ -65,7 +65,8 @@ None.
 2. The existence check with one `git grep -w -l` per name, batched.
 3. Reachability through `blocked_by` (transitive), and the clause check
    with `find_clauses` from `tickets.rs`.
-4. Kind 3 with 3567's `predict`.
+4. Kind 3 with 3567's `predict` (`tickets::footprint::predict`, done;
+   `footprint::read_repo` reads what it needs once for all the tickets).
 5. `main.rs`; the skill line; `sync-agent-skills.ps1 -Check`.
 6. Run it on `main`; check 20 of its findings by hand and put the count
    that held in the completion notes.
