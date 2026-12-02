@@ -343,7 +343,7 @@ fn an_engine_moved_retry_leaves_the_skills_to_the_folders_server() {
     let mut server = Server::new(own.clone(), Box::new(launch)).forwarding(Box::new(workspaces));
     initialized(&mut server, true);
     // The folder's server, with the same tools: the skills are its.
-    assert!(rooted(&mut server, &theirs).is_empty());
+    assert_eq!(rooted(&mut server, &theirs), Vec::<Value>::new());
     let list = of_new("skills/list", &json!({}));
     let root_of = |answered: &Value| answered["result"]["root"].clone();
     assert_eq!(root_of(&handled(&mut server, &list)), json!(theirs));
