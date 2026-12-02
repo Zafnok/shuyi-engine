@@ -25,6 +25,17 @@ were not kept. Nothing measures it again, so nobody will know whether
 on rest on 11 to 100 pairs each. Shuyi's rule is that tests
 are the review; a scheduler's tests are a backtest on real history.
 
+**Either order with 3730:** if 3730 is done, the learner also counts
+each `overlap` reply between two runs the planner let run together as a
+conflict of the resources that reply names (its `resources` field),
+once per pair and resource however many replies and merge conflicts
+say it. The journal never leaves its clone, so the weekly job reads
+them from the merged PRs' bodies, their `Overlap:` lines (3730 writes
+one per thread), with `gh pr list --json body`; a local run also reads
+the clone's journal, and a pair found in both counts once. If not,
+nothing to do (3730 writes those lines, and its learning step adds the
+count here).
+
 ## Nick input
 
 None.

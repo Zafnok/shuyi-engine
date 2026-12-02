@@ -3174,3 +3174,155 @@ Claude checked both:
   that points here), owned by `Zafnok`, published by Nick with a
   short-lived `publish-new` token for `shuyi-*`. 2118's PR merges after
   it.
+
+## 2026-12-02: the studio's layers serve the engine too, and sessions talk while they work
+
+Source: Nick, in a Claude Code session on 2026-12-02, amending *the
+north star* (2026-11-28):
+
+> "for the planned orchestrator and such, I know i said to focus on the
+> game, but I also guess some layers can also be used by the engine too
+> so yea I guess expand some layers
+>
+> and one thing I think of is a way to minimize merge conflicts or
+> otherwise redoing work
+>
+> say ticket A working on MCP has supposedly no blockers and ticket B
+> working on CLI has supposedly no blockers, typically I would start both
+> at one time and when we have a DAG it would be expected both would feed
+> into it at the same time but if it turns out they have overlapping
+> areas of concern in some part it would slow us down or cause
+> duplication of work or cause divergent ways of doing things which would
+> only be found in a later retro
+>
+> it would be good to have a cross-session messaging protocol (or find if
+> one already exists - since I know claude code for instance can message
+> cross-session) which broadcasts "hey I'm working on this file now for
+> this reason, lmk any concerns" and any concerned session can ping back
+> "hey I'm also working on this file" or "hey please let me know early
+> what you decide to do around this" and they can keep an open line of
+> communication *during* the dev process rather than only finding out
+> later during merge conflict and quick path to resolution process"
+
+Claude checked what exists, on 2026-12-02: each harness has messaging of
+its own, and none crosses harnesses or knows which files a session is
+on. Claude Code's local sessions message each other (`SendMessage`), and
+its experimental agent teams share a task list and a mailbox; Codex's
+`codex queue` sends a message into a running session. MCP Agent Mail
+gives agents an inbox and advisory file leases, but as a server of its
+own, which ADR-0187 §8 rejects for live state, and its Rust version's
+license carries a rider. So Shuyi's channel is a part of the journal
+(3703), delivered through each harness's own messaging and hooks.
+
+**Rules:**
+
+- **The studio's layers serve the engine's own tickets too, where they
+  fit.** Games stay first: Visions of Shuyi is the first test, and where
+  a game's need and the engine's pull apart, the game's wins. Which
+  layer fits the engine is technical, the agent's to say:
+  - already for both: the planner, the live state, landing, `status`
+    and the charter, context packs, answers by ref, the conductor and
+    stacked items (3701–3708, 3720);
+  - widened now: the validator, for an engine ticket's acceptance lines
+    (3714), and the harness plugins' surfaces, for the engine's
+    repository as well (3721);
+  - for games only, by their nature: a game's items, design, acceptance
+    files and asset footprints (3709–3711), the control levels (the
+    engine keeps its fixed profile, ADR-0187 §5), taste memory (the
+    engine's profile asks Nick every product question), the eval's
+    brief (3716, 3717), a game's conductor (3719), and the parked app
+    (3718).
+- **Sessions say what they are about to change, while they work.** A
+  session broadcasts the files and resources it is starting on and why;
+  a session on the same ones answers "me too", "tell me what you
+  decide" or a concern, and the line stays open until both land. 3729
+  does it now through the harness's own messaging, in the `work-ticket`
+  skill; 3730 makes it part of `shuyi work`'s journal, for the engine
+  and every game; 3731 delivers it through each harness's hooks.
+- **A message between sessions on one machine doesn't leave it,** so it
+  is not on the floor. A peer's message is advice: it never changes a
+  ticket's scope by itself, and an agreement between two sessions is
+  written in both tickets' completion notes.
+
+Later in the same session, on how the loop should feel (one misspelt
+word is in brackets, as Nick meant it):
+
+> "im envisioning for the user interfacing w the engine provided studio
+> one continuous thread, like Claude Desktop's Projects interface, and
+> just continuously hammering thru all unblocked tickets, only stopping
+> to prompt on explicit design decision questions (our current "needs
+> Nick" tickets) or setup tickets
+>
+> and the user can at any point turn on braindead mode and the
+> orchestrator will not prio those type of tickets and just do the ones
+> that don't need human in the loop
+>
+> and each ticket would get its own sub-session, potentially using
+> multiple agents per session (defaulted to not and only using rec model
+> / effort, but for research type tickets I find ultracode with a handful
+> agents [works] ok, and retro often needs a few agents too)
+>
+> and we would have to be smart about context mgmt
+>
+> basically we should take a bit of inspiration from i..e Lauren Tan and
+> Matt Pocock skills for making some bits work but without outright
+> stealing all their ideas bc a lot of this should be automatic behind
+> the scenes glue
+>
+> I want a nice looping infra"
+
+> "user might say "priority 0 is now getting 3D support on the engine"
+> and then we're unfolding the 3D as a track into a DAG and finding the
+> top lv blockers, getting them sorted, and just going thru the list,
+> concurrently if possible, up to a hardware limited cap (i.e on a
+> powerful machine like mine, maybe 10 sessions can run at once)"
+
+> "should be as few mrg conflicts or manual human touchpoints as possible
+> once they set the course... like a ship with autopilot"
+
+> "without compromising on involving the human in real design decisions
+> (or if their profile is to be very involved can involve whenever)"
+
+**Rules (the loop):**
+
+- **One thread runs until nothing is ready** (3732). It loops through
+  every ready ticket or item, each in its own worker session, and stops
+  for the human only at a design decision, a setup step or a sign-off
+  (an engine ticket's `nick_input: decision`, `setup` or `sign-off`; a
+  game's blocking question or the floor). While one waits, the loop goes
+  on with the rest; it stops only when nothing else is ready.
+- **The user sets the course** (3732): "priority 0 is 3D" unfolds the
+  goal's tickets and everything they wait on into one graph, top-level
+  blockers first, and the loop works that graph before anything else.
+  A parked ticket in it is a question to the user, never started on its
+  own (`AGENTS.md`, rule 3).
+- **Hands-off mode** (Nick's "braindead mode"; `hands-off` is the
+  working name in commands, which he may rename): the loop skips what
+  needs a human and does everything else, then lists what waits. It
+  never answers a design decision for the user and never crosses the
+  floor; it holds them.
+- **Real design decisions stay the user's.** Fewer touchpoints come
+  from better plans and fewer conflicts, never from deciding for the
+  user: what is asked is the user's control level (ADR-0187 §5), and an
+  `engineer` level is asked whenever it wants. The engine keeps its
+  fixed profile.
+- **The default is to check in on heavy design work only.** Nick, last
+  in the session:
+
+  > "but usually the person prob wanna be like me and only check in
+  > around the heavy design work not around technical minutiae that
+  > nobody who doesn't read the code would care about"
+
+  So `shuyi new` recommends `director` (3710), and at `director` a feel
+  or look-and-sound decision whose answers lead to large, different work
+  is asked, batched, instead of assumed (3712). Technical choices are
+  never asked below `engineer`.
+- **Each ticket gets its own session**, with one agent and the ticket's
+  recommended model and effort by default; a ticket that says so (a
+  research ticket, a retro) gets a handful (3733).
+- **The cap is the machine's**, and the user's agent count is a hard
+  cap over it (3733): about 10 sessions on Nick's machine, measured from
+  its cores, memory and disk, not assumed.
+- **Inspiration from others' skills, in our own words** (2925): Matt
+  Pocock's and Lauren Tan's published skills are studied for what the
+  studio should do automatically, behind the scenes; nothing is copied.

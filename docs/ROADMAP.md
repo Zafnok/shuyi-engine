@@ -290,8 +290,11 @@ Claude projects / Cursor but for games. One chat pane, never need to
 start a new session per ticket or manually care about context windows,
 auto compact, orchestrate multiple tickets in a DAG, even when tickets
 are wrong about blockers / concurrency". It is for every game made with
-Shuyi, not for the engine's own tickets, and Nick tries it first on
-Visions of Shuyi's work.
+Shuyi, and Nick tries it first on Visions of Shuyi's work. Its layers
+serve the engine's own tickets too, where they fit (2026-12-02): the
+planner, the live state, landing, the conductor, the validator, and the
+messages between sessions that say which files each is starting on, so
+an overlap the plan missed is found while both can still change course.
 
 **What it is.** A person makes a whole game in one chat, in the pane they
 already use. They never start a new session per task and never manage a
@@ -307,7 +310,7 @@ also on disk, so losing it loses nothing.
 1. **Harnesses first, tier 2.** The studio rides on Claude Code, Codex
    and Cursor: skills, MCP, and plugins and mods that change the
    harness's own UI and behaviour (3721), not skills and MCP alone.
-   Tickets 2923 (the architecture) and 3701–3721.
+   Tickets 2923 (the architecture), 2925, 3701–3721 and 3729–3733.
 2. **Shuyi Studio, tier 3:** an app of our own (a working name), with
    the game as the main surface. Its research, 3718, is parked.
 
