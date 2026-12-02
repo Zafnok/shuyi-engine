@@ -44,7 +44,7 @@ use super::attached::Attached;
 use super::forward::{Forward, Forwarding, path_of_uri};
 use super::host::{Reply, Request, failed, no_session, one_off};
 use super::tasks::{EXTENSION, State, Tasks};
-use super::{Expect, StartInput, takes_project, tasked, tool, tools};
+use super::{Expect, Groups, StartInput, group, not_listed, takes_project, tasked, tool, tools_in};
 use crate::contract::codes::{self, Code};
 use crate::contract::{Op, VERSION};
 use crate::project::Project;
@@ -67,7 +67,9 @@ const INSTRUCTIONS: &str = "Shuyi Engine's tool contract on a game. Each operati
     answer is an error result with a `code` (`SH0001`): branch on it, and `explain` says what \
     it means. Before guessing a type's, a function's or a file's name, call `docs` (`query`: \
     `play a sound`, `Sprite`): it searches the engine's Learn pages, skills, examples and \
-    problem codes at the game's engine revision.";
+    problem codes at the game's engine revision. Each tool's `annotations` say whether it \
+    only reads; its output schema keeps no field's description, which `shuyi schema \
+    <tool>.output` prints (`session.<tool>.output` for the session's).";
 
 /// The id of the server's `roots/list` request, and on 2026-07-28 the key
 /// of its `inputRequests` entry.
@@ -155,6 +157,8 @@ pub struct Server<'a> {
     listing: Option<PathBuf>,
     /// The tools it lists.
     tools: Vec<Value>,
+    /// The groups of tools it lists and answers (`--tools`).
+    groups: Groups,
     /// Whether its own workspace's calls go to a fresh server of it: the
     /// engine moved under it.
     restarted: bool,
@@ -396,7 +400,8 @@ impl<'a> Server<'a> {
             session_at: None,
             follow: None,
             listing: None,
-            tools: tools(),
+            tools: tools_in(Groups::ALL),
+            groups: Groups::ALL,
             restarted: false,
             run: 0,
             frames: None,
@@ -410,6 +415,15 @@ impl<'a> Server<'a> {
     #[must_use]
     pub fn forwarding(mut self, forwarding: Box<dyn Forwarding<'a> + 'a>) -> Self {
         self.forwarding = Some(forwarding);
+        self
+    }
+
+    /// The server, listing and answering only the tools of `groups`: a
+    /// call of another is refused (`-32602`), naming its group.
+    #[must_use]
+    pub(crate) fn listing_groups(mut self, groups: Groups) -> Self {
+        self.groups = groups;
+        self.tools = tools_in(groups);
         self
     }
 
@@ -601,10 +615,11 @@ impl<'a> Server<'a> {
         // moved back from another one.
         self.follow = None;
         self.listing = None;
-        if self.tools == tools() {
+        let own = tools_in(self.groups);
+        if self.tools == own {
             return Vec::new();
         }
-        self.tools = tools();
+        self.tools = own;
         self.changed()
     }
 
@@ -648,9 +663,18 @@ impl<'a> Server<'a> {
         let Ok(listed) = server.request("tools/list", &json!({})) else {
             return Vec::new();
         };
-        match listed["result"]["tools"].as_array() {
-            Some(list) if *list != self.tools => {
-                self.tools.clone_from(list);
+        // Its tools of the groups this server lists: an older server
+        // lists every one.
+        let groups = self.groups;
+        let list = listed["result"]["tools"].as_array().map(|list| {
+            list.iter()
+                .filter(|tool| groups.lists(tool["name"].as_str().unwrap_or_default()))
+                .cloned()
+                .collect::<Vec<Value>>()
+        });
+        match list {
+            Some(list) if list != self.tools => {
+                self.tools = list;
                 self.listing = Some(workspace);
                 self.changed()
             }
@@ -707,7 +731,12 @@ impl<'a> Server<'a> {
     fn task_call(&mut self, id: &Value, params: &Value) -> Option<Value> {
         let (op, session) = tool(params["name"].as_str()?)?;
         let arguments = params.get("arguments").cloned().unwrap_or(Value::Null);
-        if !tasked(op) || (session && op != Op::Start) || !arguments["link"].is_null() {
+        // A tool of a group it doesn't list is refused as `tools/call` is.
+        if !self.groups.has(group(op, session))
+            || !tasked(op)
+            || (session && op != Op::Start)
+            || !arguments["link"].is_null()
+        {
             return None;
         }
         let (arguments, root) = self.absolute(op, session, arguments);
@@ -946,6 +975,10 @@ impl<'a> Server<'a> {
             }
             return error(id, INVALID_PARAMS, &format!("Unknown tool: {name}"));
         };
+        if !self.groups.has(group(op, session)) {
+            let why = not_listed(name, group(op, session), self.groups);
+            return error(id, INVALID_PARAMS, &why);
+        }
         let gone = |op: Op, why: String| {
             response(
                 id,

@@ -36,6 +36,13 @@
 //! `docs` searches the engine's docs as the server embeds them, at the
 //! engine's revision it was built from (ADR-0154).
 //!
+//! `tools/list` stays cheap for the model that reads it: each tool's
+//! `annotations` say what it does to the world, its output schema keeps
+//! what validates an answer and none of the words below its top (`shuyi
+//! schema` prints them), the whole list stays under
+//! [`TOOLS_LIST_BUDGET`], and `--tools` (or [`TOOLS_VAR`]) lists only some
+//! groups of tools.
+//!
 //! The server runs no game itself. A tool that runs the game runs it in
 //! the game's tool program (`shuyi.ron`'s `game`), started with `cargo
 //! run` as `shuyi mcp-host` ([`host`]); the session keeps that program
@@ -53,6 +60,7 @@ mod news;
 pub mod server;
 mod tasks;
 
+use std::fmt::Write as _;
 use std::io::{BufRead, BufReader, Write};
 use std::path::Path;
 use std::process::Command;
@@ -671,6 +679,301 @@ pub fn tool(name: &str) -> Option<(Op, bool)> {
         .map(|op| (op, false))
 }
 
+/// What a tool does to the world beyond its answer, as MCP's tool
+/// annotations say it (`readOnlyHint`, `destructiveHint`,
+/// `idempotentHint`, `openWorldHint`), and its `title`: [`access`]'s row.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Access {
+    /// Its name for people (`Play the session's game on`).
+    pub title: &'static str,
+    /// What it changes.
+    pub effect: Effect,
+    /// A second call with the same input changes nothing more.
+    pub idempotent: bool,
+    /// It reaches past the machine (the network).
+    pub open_world: bool,
+}
+
+/// What a tool changes: MCP's `readOnlyHint` and `destructiveHint`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Effect {
+    /// Nothing: no file, no game a session runs.
+    Reads,
+    /// What it makes (files, a game played on), losing nothing.
+    Writes,
+    /// What may be lost: files replaced, a running game ended.
+    Loses,
+}
+
+impl Access {
+    /// A tool that only reads.
+    const fn reads(title: &'static str) -> Self {
+        Self {
+            title,
+            effect: Effect::Reads,
+            idempotent: true,
+            open_world: false,
+        }
+    }
+
+    /// A tool that writes what it makes and loses nothing, `idempotent`
+    /// if a second call writes the same.
+    const fn writes(title: &'static str, idempotent: bool) -> Self {
+        Self {
+            effect: Effect::Writes,
+            idempotent,
+            ..Self::reads(title)
+        }
+    }
+
+    /// A tool whose change may lose something: files it replaces, or the
+    /// session's running game.
+    const fn loses(title: &'static str, idempotent: bool) -> Self {
+        Self {
+            effect: Effect::Loses,
+            ..Self::writes(title, idempotent)
+        }
+    }
+
+    /// Its `annotations`, as `tools/list` lists them.
+    fn annotations(self) -> Value {
+        json!({
+            "title": self.title,
+            "readOnlyHint": self.effect == Effect::Reads,
+            "destructiveHint": self.effect == Effect::Loses,
+            "idempotentHint": self.idempotent,
+            "openWorldHint": self.open_world,
+        })
+    }
+}
+
+/// What the tool of `op` does to the world beyond its answer (a session
+/// tool if `session`): one row per tool, so a client knows which calls to
+/// ask the person about.
+pub(crate) fn access(op: Op, session: bool) -> Access {
+    match (op, session) {
+        // `new` refuses a folder that isn't empty unless `force` says.
+        (Op::New, _) => Access::writes("Make a new game", false),
+        (Op::Check, _) => Access::reads("Check the game's content"),
+        (Op::Lint, _) => Access::reads("Check the game's code"),
+        (Op::Modules, _) => Access::reads("List the engine's modules"),
+        // A second call answers `changed: false`.
+        (Op::Add, _) => Access::writes("Turn a module on", true),
+        (Op::Run, _) => Access::reads("Run the game once, headless"),
+        (Op::Scene, false) => Access::reads("Read a one-off run's scene"),
+        (Op::Scene, true) => Access::reads("Read the session's scene"),
+        (Op::Replay, _) => Access::reads("Replay a record"),
+        // The same replay gives the same bytes.
+        (Op::Clip, _) => Access::writes("Make a GIF of the game's play", true),
+        (Op::Compare, _) => Access::writes("Compare two values side by side", true),
+        (Op::Crash, _) => Access::reads("Read a crash report"),
+        // Each run is kept in the history, unless `no_history`.
+        (Op::Playtest, _) => Access::writes("Playtest with the game's bots", false),
+        // With `apply`, the stage's files are written over.
+        (Op::Autobalance, _) => Access::loses("Balance a stage with its knobs", false),
+        (Op::Import, _) => Access::reads("Read a file through the formats"),
+        (Op::Bake, _) => Access::writes("Bake the game's pack", true),
+        // It replaces its `out` folder.
+        (Op::Export, _) => Access::loses("Build and package the game", false),
+        (Op::Doctor, _) => Access::reads("Check the toolchain"),
+        (Op::Sfx, _) => Access::writes("Make a sound effect", true),
+        (Op::Explain, _) => Access::reads("Explain a problem code"),
+        (Op::Docs, _) => Access::reads("Search the engine's docs"),
+        // It fetches the change feed from the engine's site.
+        (Op::Changes, _) => Access {
+            open_world: true,
+            ..Access::reads("Read what changed in the engine")
+        },
+        // It presses a player's keys in a running build.
+        (Op::Attach, _) => Access::writes("Play a running build over the link", false),
+        // The running game is lost.
+        (Op::Start, _) => Access::loses("Start the session's game", false),
+        (Op::Step, _) => Access::writes("Play the session's game on", false),
+        // With `every`, it runs idle frames, again at each call: its
+        // description says so, and a client mustn't retry it as harmless.
+        (Op::FramePng, _) => Access {
+            idempotent: false,
+            ..Access::reads("Picture the session's frame")
+        },
+        (Op::Events, _) => Access::reads("Read the session's events"),
+        (Op::Perf, _) => Access::reads("Read the session's frame times"),
+        (Op::Reset, _) => Access::loses("Start the session's game again", false),
+        (Op::Stop, _) => Access::loses("Stop the session's game", true),
+    }
+}
+
+/// A group of tools that `shuyi mcp --tools` lists, or leaves out.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Group {
+    /// The session's tools and `attach`: play a game and look at it.
+    Play,
+    /// Read the engine's docs and check the game.
+    Look,
+    /// Make a game and its files.
+    Make,
+    /// Run the game, its records and its bots.
+    Test,
+    /// Package the game.
+    Ship,
+}
+
+impl Group {
+    /// Every group, in the order `--tools` names them.
+    pub(crate) const ALL: [Self; 5] = [Self::Play, Self::Look, Self::Make, Self::Test, Self::Ship];
+
+    /// Its name in `--tools`.
+    pub(crate) fn name(self) -> &'static str {
+        match self {
+            Self::Play => "play",
+            Self::Look => "look",
+            Self::Make => "make",
+            Self::Test => "test",
+            Self::Ship => "ship",
+        }
+    }
+
+    /// Its bit in [`Groups`].
+    fn bit(self) -> u8 {
+        match self {
+            Self::Play => 1,
+            Self::Look => 2,
+            Self::Make => 4,
+            Self::Test => 8,
+            Self::Ship => 16,
+        }
+    }
+}
+
+/// The group of the tool of `op` (a session tool if `session`).
+pub(crate) fn group(op: Op, session: bool) -> Group {
+    if session {
+        return Group::Play;
+    }
+    match op {
+        Op::Attach
+        | Op::Start
+        | Op::Step
+        | Op::FramePng
+        | Op::Events
+        | Op::Perf
+        | Op::Reset
+        | Op::Stop => Group::Play,
+        Op::Docs | Op::Explain | Op::Modules | Op::Check | Op::Lint | Op::Changes => Group::Look,
+        Op::New | Op::Add | Op::Import | Op::Sfx | Op::Bake => Group::Make,
+        Op::Run
+        | Op::Scene
+        | Op::Replay
+        | Op::Crash
+        | Op::Playtest
+        | Op::Autobalance
+        | Op::Clip
+        | Op::Compare => Group::Test,
+        Op::Export | Op::Doctor => Group::Ship,
+    }
+}
+
+/// The environment variable that names the groups `shuyi mcp` lists, as
+/// `--tools` does; `--tools` wins.
+pub const TOOLS_VAR: &str = "SHUYI_MCP_TOOLS";
+
+/// The groups of tools a server lists: every one by default.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Groups(u8);
+
+impl Default for Groups {
+    fn default() -> Self {
+        Self::ALL
+    }
+}
+
+impl Groups {
+    /// Every group.
+    pub(crate) const ALL: Self = Self(31);
+
+    /// Whether it holds `group`.
+    pub(crate) fn has(self, group: Group) -> bool {
+        self.0 & group.bit() != 0
+    }
+
+    /// Whether it lists the tool `name`: a tool this server doesn't know
+    /// (a forwarded server's) is that server's to leave out.
+    pub(crate) fn lists(self, name: &str) -> bool {
+        tool(name).is_none_or(|(op, session)| self.has(group(op, session)))
+    }
+
+    /// The groups `text` names, comma-separated (`play,look`, or `all`), or
+    /// why it names none.
+    pub(crate) fn parse(text: &str) -> Result<Self, String> {
+        let mut bits = 0;
+        for word in text.split(',').map(str::trim) {
+            if word == "all" {
+                bits = Self::ALL.0;
+            } else if let Some(group) = Group::ALL.iter().find(|g| g.name() == word) {
+                bits |= group.bit();
+            } else {
+                let names: Vec<&str> = Group::ALL.iter().map(|g| g.name()).collect();
+                return Err(format!(
+                    "--tools: `{word}` is no group of tools; the groups are {} (or `all`), \
+                     comma-separated",
+                    listed(&names, "and")
+                ));
+            }
+        }
+        Ok(Self(bits))
+    }
+
+    /// The groups `--tools` gives in `args` (`--tools <groups>`), else
+    /// those [`TOOLS_VAR`] (`from_env`) names, else all; and the arguments
+    /// left. Or why they name none.
+    pub(crate) fn of(
+        args: &[String],
+        from_env: Option<&str>,
+    ) -> Result<(Self, Vec<String>), String> {
+        let mut rest = Vec::new();
+        let mut given = None;
+        let mut iter = args.iter();
+        while let Some(arg) = iter.next() {
+            if arg == "--tools" {
+                let text = iter.next().ok_or("--tools needs the groups to list")?;
+                given = Some(Self::parse(text)?);
+            } else {
+                rest.push(arg.clone());
+            }
+        }
+        let groups = match (given, from_env) {
+            (Some(groups), _) => groups,
+            (None, Some(text)) => Self::parse(text).map_err(|e| format!("{TOOLS_VAR}: {e}"))?,
+            (None, None) => Self::ALL,
+        };
+        Ok((groups, rest))
+    }
+}
+
+impl std::fmt::Display for Groups {
+    /// As `--tools` takes them: `all`, or the names comma-separated.
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        if *self == Self::ALL {
+            return f.write_str("all");
+        }
+        let names: Vec<&str> = Group::ALL
+            .iter()
+            .filter(|g| self.has(**g))
+            .map(|g| g.name())
+            .collect();
+        f.write_str(&names.join(","))
+    }
+}
+
+/// Why the tool `name` of `group` isn't called: the server doesn't list
+/// its group (`listed`).
+pub(crate) fn not_listed(name: &str, group: Group, listed: Groups) -> String {
+    format!(
+        "Tool `{name}` is in the group `{group}`, which this server doesn't list (--tools \
+         {listed}): start it with `{group}` in --tools",
+        group = group.name()
+    )
+}
+
 /// What `sfx`'s tool does.
 const SFX: &str = "A sound effect (`.sfx.ron`: a wave, a pitch, how loud it rises, holds and \
      fades) from one of the engine's presets (`source`: `coin`; a `seed` varies it) or from a \
@@ -750,7 +1053,8 @@ const ATTACH: &str = "Reach a game's debug build already running in its window, 
 const FRAME_PNG: &str = "A picture of the session's frame now, as the game paints it, as an \
      image. With `every` (seconds) and `count`, frames over time: one sheet of `count` frames, \
      the first now, each labelled with its time; the session runs `every` idle frames between \
-     two and stays where the last left it.";
+     two and stays where the last left it, so with `every` it plays the game on (it only reads \
+     without).";
 
 /// What `start`'s tool does.
 const START: &str = "Build the game's tool program and start its game headless in the session, as \
@@ -985,7 +1289,8 @@ fn schema_value(text: &str, project: bool) -> Value {
     schema
 }
 
-/// The tool of `op`, as `tools/list` lists it.
+/// The tool of `op`, as `tools/list` lists it: its output schema
+/// compacted ([`compact`]).
 fn tool_listing(op: Op, session: bool) -> Value {
     let [input, output] = op_schemas(op, session);
     let mut tool = Map::new();
@@ -995,8 +1300,59 @@ fn tool_listing(op: Op, session: bool) -> Value {
         "inputSchema".to_owned(),
         schema_value(&input.text, takes_project(op, session)),
     );
-    tool.insert("outputSchema".to_owned(), output_schema(op, &output.text));
+    let mut output = output_schema(op, &output.text);
+    compact(&mut output);
+    tool.insert("outputSchema".to_owned(), output);
+    tool.insert("annotations".to_owned(), access(op, session).annotations());
     Value::Object(tool)
+}
+
+/// The keys of a schema whose value is a map of names to schemas.
+const SCHEMA_MAPS: [&str; 4] = ["properties", "$defs", "definitions", "patternProperties"];
+
+/// The keys of a schema whose value is a schema, or a list of them.
+const SCHEMA_PARTS: [&str; 8] = [
+    "items",
+    "prefixItems",
+    "additionalProperties",
+    "anyOf",
+    "oneOf",
+    "allOf",
+    "not",
+    "contains",
+];
+
+/// `schema` with every `description` and `title` below its top level
+/// left out: what validates an answer (`type`, `properties`, `required`,
+/// `$defs`, `$ref`, `enum`, `items`, `anyOf`, ...) is kept, and the words
+/// stay in the schema files (`shuyi schema <name>`). A property named
+/// `description` or `title` is kept: only a schema's own words go.
+pub(crate) fn compact(schema: &mut Value) {
+    let Some(object) = schema.as_object_mut() else {
+        return;
+    };
+    for key in SCHEMA_MAPS {
+        if let Some(map) = object.get_mut(key).and_then(Value::as_object_mut) {
+            map.values_mut().for_each(compact_below);
+        }
+    }
+    for key in SCHEMA_PARTS {
+        match object.get_mut(key) {
+            Some(Value::Array(parts)) => parts.iter_mut().for_each(compact_below),
+            Some(part) => compact_below(part),
+            None => {}
+        }
+    }
+}
+
+/// `schema`, a schema below the top level, compacted, its own words left
+/// out.
+fn compact_below(schema: &mut Value) {
+    if let Some(object) = schema.as_object_mut() {
+        object.remove("description");
+        object.remove("title");
+    }
+    compact(schema);
 }
 
 /// The output schema of `op`'s tool, from its answer's schema `text`; for
@@ -1028,14 +1384,32 @@ fn output_schema(op: Op, text: &str) -> Value {
 /// Every tool, as `tools/list` lists them: the operations ([`Op::ALL`],
 /// the one-off `scene` left out), then the session's ([`Op::SESSION`]).
 pub fn tools() -> Vec<Value> {
+    tools_in(Groups::ALL)
+}
+
+/// The tools of `groups`, as `tools/list` lists them, in [`tools`]'s
+/// order.
+pub(crate) fn tools_in(groups: Groups) -> Vec<Value> {
     let ops = Op::ALL
         .iter()
         .copied()
         .filter(|op| *op != Op::Scene)
-        .map(|op| tool_listing(op, false));
-    let session = Op::SESSION.iter().copied().map(|op| tool_listing(op, true));
-    ops.chain(session).collect()
+        .map(|op| (op, false));
+    let session = Op::SESSION.iter().copied().map(|op| (op, true));
+    ops.chain(session)
+        .filter(|(op, session)| groups.has(group(*op, *session)))
+        .map(|(op, session)| tool_listing(op, session))
+        .collect()
 }
+
+/// The most bytes the old protocol's `tools/list` result (`{"tools":
+/// [...]}`, compact JSON) may take with every tool listed, so what a
+/// client puts in the model's context doesn't grow unseen. Set to its
+/// measured size, 158,864 bytes, rounded up to 4 KiB (264,746 bytes before
+/// the output schemas were compacted). It only goes down, as
+/// `tools/line-budget.ron`'s budgets do: a tool that needs more makes
+/// room first.
+pub const TOOLS_LIST_BUDGET: usize = 159_744;
 
 /// `bytes` in standard base64, with padding: how MCP carries an image.
 pub fn base64(bytes: &[u8]) -> String {
@@ -1046,11 +1420,16 @@ pub fn base64(bytes: &[u8]) -> String {
 pub fn usage(command: &str) -> String {
     format!(
         "\
-usage: {command} mcp                    serve the tool contract over MCP on stdin and stdout
+usage: {command} mcp [--tools <groups>] serve the tool contract over MCP on stdin and stdout
        {command} mcp --ready            build what the server needs, then exit
        {command} mcp install [--dry-run] [--yes] [--command \"<how to run shuyi>\"]
+                         [--tools <groups>]
                                      register the server with the agents found here
 
+--tools lists only the groups of tools named, comma-separated (all of
+them by default, or what {TOOLS_VAR} names); a tool left out is
+refused, naming its group, and install writes the flag into each entry:
+{groups}
 --ready builds the server (it runs through the same command) and the
 game's tool program, if shuyi.ron names one, so an agent's first
 connection doesn't wait for a compile. A running server follows the
@@ -1061,21 +1440,62 @@ change and asks before writing, keeping a backup of each file it
 changes, then runs the server with --ready; --yes doesn't ask, and
 --dry-run writes nothing and prints each file as it would write it. The server is run as --command's
 words and `mcp` (the project's `command` in shuyi.ron, or `shuyi`, if not
-given)."
+given).",
+        groups = groups_help()
     )
+}
+
+/// A line per group of tools for [`usage`]: its name and its tools, in
+/// [`tools`]'s order.
+fn groups_help() -> String {
+    let every: Vec<(Op, bool)> = Op::ALL
+        .iter()
+        .filter(|op| **op != Op::Scene)
+        .map(|op| (*op, false))
+        .chain(Op::SESSION.iter().map(|op| (*op, true)))
+        .collect();
+    let mut help = String::new();
+    for g in Group::ALL {
+        let names: Vec<&str> = every
+            .iter()
+            .filter(|(op, session)| group(*op, *session) == g)
+            .map(|(op, _)| op.name())
+            .collect();
+        let _ = writeln!(help, "  {:<6} {}", g.name(), names.join(", "));
+    }
+    help
+}
+
+/// The groups `shuyi mcp` lists, from `--tools` in `args` or
+/// [`TOOLS_VAR`], with the arguments left; or why they name none.
+fn groups_of(args: &[String]) -> Result<(Groups, Vec<String>), String> {
+    let from_env = std::env::var(TOOLS_VAR).ok();
+    Groups::of(args, from_env.as_deref())
 }
 
 /// `shuyi mcp` with `args`, in the working folder `cwd`: the server on
 /// this process's stdin and stdout, or `install`. Returns the exit code.
 pub fn main(args: &[String], cwd: &Path) -> u8 {
+    if args.first().is_some_and(|first| first == "install") {
+        return install::main(&args[1..], cwd);
+    }
+    let (groups, args) = match groups_of(args) {
+        Ok(found) => found,
+        Err(e) => {
+            eprintln!("mcp: {e}\n\n{}", usage("shuyi"));
+            return 2;
+        }
+    };
     match args.split_first() {
         None => {
             if cfg!(windows) {
                 // So a build while it runs can write a fresh program.
                 aside::this_program();
             }
-            let mut server = server::Server::new(cwd.to_path_buf(), Box::new(child::Cargo));
+            let mut server = server::Server::new(cwd.to_path_buf(), Box::new(child::Cargo))
+                .listing_groups(groups);
             if std::env::var_os(forward::FORWARDED).is_none() {
+                forward::hand_on_groups(groups);
                 server = server.forwarding(Box::new(forward::Processes));
             }
             let stdout = std::io::stdout();
@@ -1087,7 +1507,6 @@ pub fn main(args: &[String], cwd: &Path) -> u8 {
                 }
             }
         }
-        Some((first, rest)) if first == "install" => install::main(rest, cwd),
         Some((first, [])) if first == "--ready" => ready(cwd),
         Some(_) => {
             eprintln!("{}", usage("shuyi"));

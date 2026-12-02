@@ -51,10 +51,15 @@ None.
 
 **In:**
 - `work/W-NNNN.md` (frontmatter: `id`, `title`, `blocked_by`, `touches`,
-  `assumes`, `rank`, `model`, `effort`; body: why, steps) and
-  `decisions/D-NNNN.ron` (the words verbatim, by whom, the rule, scope,
+  `assumes`, `rank`, `model`, `effort`, and `done:`, which only the
+  item's own landing writes; body: why, steps). No other status field:
+  claimed, running, held and the rest are live state in the journal,
+  the claims and the refs, never in a tracked file (ADR-0187 §1).
+- `decisions/D-NNNN.ron` (the words verbatim, by whom, the rule, scope,
   `supersedes`, `standing`, `provisional`).
-- `shuyi work new|list|ready` for a game, ids reserved as 3564 does.
+- `shuyi work new|list|ready` for a game, ids reserved as 3564 does
+  (`refs/shuyi/ids/<kind>/<n>` by compare-and-swap, with
+  `git update-ref` when the game has no remote, ADR-0187 §1).
 - `shuyi check` lints both: unique ids, cycles (`shuyi_work::check`),
   dangling `assumes`, a superseded decision still standing.
 - The template ships empty folders with a README each; the code is in

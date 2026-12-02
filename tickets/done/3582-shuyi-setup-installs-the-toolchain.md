@@ -6,10 +6,10 @@ milestone: MVP
 tier: 1
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: todo
+status: done
 blocked_by: ["3562"]
 nick_input: none
-completed:
+completed: 2026-12-01
 ---
 
 # 3582 — `shuyi setup` installs the toolchain
@@ -121,16 +121,16 @@ into a new ticket.
 
 ## Acceptance criteria
 
-- [ ] `shuyi setup` without `--yes` changes nothing and lists each
+- [x] `shuyi setup` without `--yes` changes nothing and lists each
       missing piece with its command.
-- [ ] On a Linux runner with no Rust, `shuyi setup --yes` installs it
+- [x] On a Linux runner with no Rust, `shuyi setup --yes` installs it
       and `doctor` then passes its Rust check (`binaries.yml`'s
       `setup (no Rust)` job, on this PR).
-- [ ] `cargo xtask check-install` holds `shuyi setup --yes` as the
+- [x] `cargo xtask check-install` holds `shuyi setup --yes` as the
       install line's last line on every page.
-- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
-- [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
-- [ ] All gates in the `run-gates` skill pass.
+- [x] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [x] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -143,4 +143,73 @@ into a new ticket.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket.)*
+The branch `t3582-shuyi-setup` (commit `9bad7feb`) was cherry-picked
+onto `main` at `a899b36e`, the same as the rebase the Context gives.
+`shuyi setup` (`crates/cli/src/contract/doctor/setup.rs`) and the
+`install` field of `doctor`'s checks (`doctor/install.rs`) are as the
+Context lists them. The install line's last line is `shuyi setup --yes`
+on the five pages and in both scripts' last lines, and the book's quick
+start says what setup installs on each system (*Install Rust*).
+`docs/releasing.md` describes the `setup (no Rust)` job.
+
+Run on this machine (Windows, GNU host, everything installed): `shuyi
+setup` answers `nothing to install, every check of doctor passes` and
+exits 0; `shuyi setup --nope` is refused with SH0001, exit 2.
+
+Deviations, each from what `main` brought since the branch was written:
+
+- The site moved to `https://shuyi.dev/`, and the site's pages give the
+  one-liners through the `install_line` shortcode (`SITE_LINES`). The
+  conflicts took `main`'s addresses and shortcode, and `SITE_LINES`'s
+  third line is `NEXT`. The constant keeps `main`'s name `NEXT` (the
+  branch had renamed it `SETUP`), as the Scope names it.
+- `main`'s `binaries.yml` holds every checkout to the caller's tag and
+  to the commit `plan` read (`check-install`). The branch's `setup` job
+  predated that rule; it now checks out and compares the same way as
+  `install`.
+- The skill (`skills/shuyi-new-game/SKILL.md`) keeps `main`'s note that a
+  `PATH` line printed by the script is run first, so `shuyi setup --yes`
+  is its own block after it. Before you start keeps `main`'s sentence
+  on the time before the first release, pointing at the quick start's
+  *Build the tools from source*.
+- The schemas' fingerprint is `b86e990ab7e229bc`, at contract 62
+  (`cargo xtask contract`: no break of a client).
+- The new code's doc comments name no ticket (`main`'s links check,
+  docs/README.md rule 4), and `docs/contract.md` names 3582, not 3562.
+  The quick start's systems are in italics, not bold (the book's
+  glossary rule).
+- The Scope's *Either order with 2843*: 2843 is open, so nothing to do
+  here; its clause now says the line ends with `shuyi setup --yes`.
+
+From the review: a `rust-toolchain.toml` channel that isn't a plain
+toolchain name never reaches the shell (setup falls back to `stable`);
+the MSYS2 GCC step puts `C:\msys64\mingw64\bin` on the user's `PATH`
+itself, since its binutils pass the `windres` and `objcopy` checks and
+their step never runs, and only when `gcc.exe` is there, failing the
+step when `pacman` failed; a failed step puts no folder on the `PATH`
+of setup's next checks, so setup never says done on that `PATH` alone; `setup`'s checks run with
+`RUSTUP_AUTO_INSTALL=0`, so listing never installs a pinned toolchain.
+
+Size: 1,411 counted lines, past the ticket's split point of 1,200, not
+split: the macOS `xcode-tools` check the **Split** names was already
+written and tested on the branch (about 40 lines), and finished work
+isn't reverted (work-ticket §3); taking it out would leave the PR past
+1,200 anyway.
+
+Book: the quick start's *Install the tools* and *Install Rust*, and
+Before you start's *Install the tools*, changed.
+Skills: `skills/shuyi-new-game/SKILL.md`'s first step installs with
+`shuyi setup --yes`; the schema's new field needs nothing else there.
+
+No break: `doctor`'s answer gains a field (`install`, string or null),
+and the contract stays at 62.
+Behaviour: shuyi-cli: `shuyi doctor` on macOS has a new check, `xcode-tools` (`xcode-select -p`), which fails on a Mac without Apple's Command Line Tools.
+Behaviour: shuyi-cli: each failed check of `shuyi doctor` that isn't optional names the command that installs it (`install`).
+Behaviour: shuyi-cli: the install scripts' last line says `shuyi setup --yes` instead of `shuyi doctor`.
+Searched the game (`gh search code --repo ibasho-corp/visions-of-shuyi
+doctor`): its copy of `shuyi-new-game` comes from the engine's skill
+pack and follows it at its next skill-pack update; no game code reads
+`doctor`'s answer.
+
+Nick input: none.
+Follow-ups: 3591 (`setup --yes` runs a game's Linux script only when it is the engine's own)

@@ -26,7 +26,7 @@ do. The decisions behind it are
   hands it (`clock`, below).
 - **Only a backend touches a device** (`AGENTS.md` rule 5): windows,
   files, audio devices, controllers, the clock. `shuyi-platform` itself
-  touches none, and `cargo xtask check-layers` (CI's `layers` job) keeps
+  touches none, and `cargo xtask check-layers` (CI's `checks` job) keeps
   macroquad, gilrs and audio crates out of it.
 - **Nothing of a game in a backend** (`AGENTS.md` rule 4). What a game
   wants of its backend (a card, a voice folder) it says through `Start`

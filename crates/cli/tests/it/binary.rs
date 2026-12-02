@@ -181,15 +181,19 @@ fn bad_arguments_print_the_usage() {
     for (args, said) in [
         (
             &["font-atlas", "one"][..],
-            "usage: shuyi font-atlas [--no-text] [--wide [<set>=]<wide.bdf>]... [--bold <bold.bdf>] <font.bdf>... <out-dir> (one --wide a set)",
+            "usage: shuyi font-atlas [--no-text] [--wide [<set>=]<wide.bdf>]... [--bold <bold.bdf>] [--px <n> [--cell <w>x<h>]] <font.bdf|.ttf|.otf>... <out-dir> (one --wide a set; --px for a TTF or OTF)",
         ),
         (
             &["font-atlas", "--no-text", "one"],
-            "usage: shuyi font-atlas [--no-text] [--wide [<set>=]<wide.bdf>]... [--bold <bold.bdf>] <font.bdf>... <out-dir> (one --wide a set)",
+            "usage: shuyi font-atlas [--no-text] [--wide [<set>=]<wide.bdf>]... [--bold <bold.bdf>] [--px <n> [--cell <w>x<h>]] <font.bdf|.ttf|.otf>... <out-dir> (one --wide a set; --px for a TTF or OTF)",
         ),
         (
             &["font-atlas", "one.bdf", "out", "--wide"],
-            "usage: shuyi font-atlas [--no-text] [--wide [<set>=]<wide.bdf>]... [--bold <bold.bdf>] <font.bdf>... <out-dir> (one --wide a set)",
+            "usage: shuyi font-atlas [--no-text] [--wide [<set>=]<wide.bdf>]... [--bold <bold.bdf>] [--px <n> [--cell <w>x<h>]] <font.bdf|.ttf|.otf>... <out-dir> (one --wide a set; --px for a TTF or OTF)",
+        ),
+        (
+            &["text-font", "one.ttf", "out"],
+            "usage: shuyi text-font <font.ttf|.otf> <out-dir> --px <n> [--smooth] [--glyphs <chars>]",
         ),
         (&["glyph-tiles", "one"], "usage: shuyi glyph-tiles"),
         (

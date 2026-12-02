@@ -282,7 +282,7 @@ record).
       *Ask*, *Always* and *Never*, keeps *Never*, and the saved settings
       read it back.
 - [ ] `Cargo.lock` gains no crate; `cargo xtask check-no-std` and CI's
-      `layers` job pass with
+      `checks` job pass with
       `serde_json` in `shuyi-platform`.
 - [ ] The ADR is written and listed in `docs/adr/README.md`.
 - [ ] All gates in the `run-gates` skill pass.

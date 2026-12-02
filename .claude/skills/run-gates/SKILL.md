@@ -240,7 +240,7 @@ The script runtime builds for the web (CI's `wasm` job, ticket 2101):
 cargo clippy --target wasm32-unknown-unknown -p shuyi-script --lib --locked -- -D warnings
 ```
 
-The crates' layers (CI's `layers` job, ADR-0032): which engine crate
+The crates' layers (CI's `checks` job, ADR-0032): which engine crate
 depends on which, the outside crates of the pure ones, no device crate
 below any crate but the backend's, and the float ban in the simulations,
 as `tools/layers.ron` writes them. A new engine crate, engine edge or
@@ -251,7 +251,7 @@ cargo xtask check-layers
 ```
 
 No two workspace packages build a binary, or an example, of the same
-name (CI's `layers` job, ticket 2056): Cargo writes them to one file, and
+name (CI's `checks` job, ticket 2056): Cargo writes them to one file, and
 on Windows the MSVC linker fails when both link at once.
 
 ```bash
@@ -261,7 +261,7 @@ cargo xtask check-targets
 A crate that copies the workspace's lints instead of inheriting them
 (`[lints]` without `workspace = true`, because Cargo can't override one
 inherited lint) holds every `[workspace.lints]` entry at its level
-(CI's `layers` job and `--fast`, ticket 3261). Only the entries the
+(CI's `checks` job and `--fast`, ticket 3261). Only the entries the
 allowlist in `crates/xtask/src/lint_copy.rs` names for that crate differ:
 `unsafe_code` in the backends and `shuyi-alloc-count`. A new lint in the
 workspace is added to each copy.
@@ -270,7 +270,7 @@ workspace is added to each copy.
 cargo xtask lint-copy
 ```
 
-The publish list (CI's `layers` job, ADR-0152): every engine crate is
+The publish list (CI's `checks` job, ADR-0152): every engine crate is
 published at the workspace's version, every other member says
 `publish = false`, and an engine crate's dependencies on the others come
 from `[workspace.dependencies]`, pinned with `=` (dev-dependencies stay
@@ -621,7 +621,7 @@ cargo xtask compile-times   # --json for JSON; the games are made in target/comp
 A slow rebuild is never fixed by raising the budget: find what grew
 (`cargo build --timings` in `target/compile-times/timed`) first.
 
-## What the compiler tells a game (CI's `compile-messages` job)
+## What the compiler tells a game (CI's `checks` job)
 
 The traits a game implements carry `#[diagnostic::on_unimplemented]`, so
 a missing impl says what to write and where to read (ticket 2510). Each
@@ -648,6 +648,7 @@ cargo xtask check-links   # relative links in every *.md (but the ADR index's ta
 cargo xtask template-lines --check   # a new `blank` game's code within tools/line-budget.ron's cap, and less than 10 under it (ticket 2512); prints each template's and example's code, tests, data and setup
 cargo xtask check-pins    # actions pinned by SHA, one SHA each, templates' workflows in dependabot.yml, templates' requirements = the root's
 cargo xtask check-toolchain   # one pinned Rust: the templates' channels, rust-version, Dependabot (the bump-rust skill)
+cargo xtask ci-jobs --check   # each job of ci.yml has a row of tools/ci-jobs.ron, and one under 90 seconds is a step of `lint` or `checks` or says why it stands alone (ticket 3593, ADR-0188); `--measure` writes the medians of the last runs
 cargo xtask check-devcontainers   # the book's dev container builds every step of site/tutorial/ and keeps the root's image and setup (ticket 2837); the steps resolve one set of features, native and web (`cargo tree`, ticket 2839)
 cargo xtask check-docs    # every *.md has a row in the docs map, docs/README.md; no two ADRs share a number
 cargo xtask check-paths   # no tracked path over 150 characters: a game's Windows checkout by Cargo adds about 80 (ticket 2071)
@@ -684,6 +685,20 @@ names no ticket, fails a `game#NNNN` with no `Game:` line, fails a
 `(not done: …)` that names no ticket and says no `dropped,`, and warns
 when it has one and keeps the title it had on the base (the
 `work-ticket` skill, §5).
+
+### A new CI job, or a step of one (ticket 3593)
+
+Most of `ci.yml`'s jobs start together, right after `changes`, and the
+account runs a fixed number at once. A check that takes seconds is a
+step of a host job with the same `needs`, not a job of its own: `lint`
+for one that builds nothing (fmt, machete, zizmor, cargo-deny), `checks`
+for one that builds the workspace (the docs, docs.rs, the compiler's
+messages, the layers). Give a new job its row in `tools/ci-jobs.ron`
+with the seconds you expect of it; `cargo xtask ci-jobs --check` fails
+one under 90 seconds whose row says no reason to stand alone (another
+runner, another token, a reusable workflow's contract, a result job:
+ADR-0188). Once it has run, `cargo xtask ci-jobs --measure` (or
+`--branch <yours>` on the PR's own runs) writes the measured medians.
 
 ## The website (CI's `site` job)
 
@@ -780,7 +795,7 @@ build script's path there reached 260 characters from a long worktree's
 name, and Windows starts no program at such a path ("could not execute
 process … (never executed)"), even with long paths on.
 
-## The docs as docs.rs builds them (CI's `docs-rs` job, CI only)
+## The docs as docs.rs builds them (CI's `checks` job, CI only)
 
 Not a local gate: it needs the api check's nightly (`NIGHTLY` in
 `crates/xtask/src/api.rs`). docs.rs builds each crate as the root of its

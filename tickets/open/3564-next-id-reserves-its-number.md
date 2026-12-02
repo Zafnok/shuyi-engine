@@ -82,9 +82,14 @@ None.
 
 **In:**
 - Reserving by default, on both kinds: after choosing the number, push
-  `refs/shuyi/ids/<kind>/<n>` (`ticket/3552`, `adr/0170`) at `HEAD`, with
-  the empty lease. A lost race takes the next number and tries again, at
-  most five times. `--dry-run` prints the number and reserves nothing.
+  `refs/shuyi/ids/<kind>/<n>` (`ticket/3552`, `adr/0170`) with the empty
+  lease, at a commit made for this reservation (`git commit-tree` of the
+  empty tree, no parent, its message naming the ref, the branch and a
+  random nonce), never `HEAD` itself: two sessions at one `HEAD` would both see
+  the push as up to date. `--porcelain` output that reports the ref up
+  to date counts as lost (ADR-0187 §1). A lost race takes the next
+  number and tries again, at most five times. `--dry-run` prints the
+  number and reserves nothing.
 - `--count <n>` (1 to 9, default 1): `n` numbers, one per line, each
   reserved as above, in increasing order. A ticket's follow-ups are
   taken in one call. A refused push after some succeeded prints the
@@ -111,9 +116,13 @@ None.
   prints the number with the warning `not reserved: <reason>` and exits 0,
   as `next-id` does today when `gh` fails. The guard then fails the PR
   until `next-id reserve` succeeds from a session that can push.
-- A small `crates/xtask/src/refs.rs`: `reserved(root, prefix)`,
-  `create(root, ref, sha) -> Result<Created, Lost>` and `delete(root, ref)`,
-  which 3572 reuses.
+- A small `crates/cli/src/refs.rs` (`shuyi_cli::refs`, as
+  `shuyi_cli::worktrees` is shared; `xtask` already depends on
+  `shuyi-cli`): `reserved(root, prefix)`, `create(root, ref) ->
+  Result<Created, Lost>` (a commit of the empty tree with no parent,
+  its message naming the ref, the branch and a nonce: no file is
+  published; ADR-0187 §1) and `delete(root, ref, own)` (a lease on its
+  own commit), which 3572 and 3703 reuse.
 - Docs: the `write-ticket` skill's step 2 and the `work-ticket` skill's
   ADR step say `next-id` reserves, and that a ticket's follow-ups take
   their numbers with one `--count` call; the `work-ticket` skill's
@@ -140,7 +149,7 @@ check and `next-id reserve`, steps 5 and 6) into a new ticket.
    ruleset refuses `refs/shuyi/*`. Write what happened in the completion
    notes; if refused, stop and write a ticket for a fallback (a GitHub
    issue counter) instead.
-2. `crates/xtask/src/refs.rs` as **In** says, running `git` with
+2. `crates/cli/src/refs.rs` as **In** says, running `git` with
    `Command`, as `ids.rs` runs `gh`.
 3. `ids.rs`: `parse` reads `--dry-run` and `--count <n>`; `run` reads
    the reserved refs into the taken set; `reserve` creates each ref,

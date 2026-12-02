@@ -56,16 +56,31 @@ None.
 **In:**
 - In `crates/cli`, `shuyi work journal|claim|release|watch`, storing
   under `<git common dir>/shuyi/`: `journal.jsonl` (append-only, one
-  event a line with an id, under a file lock), `claims.ron`.
+  event a line with an id, under a file lock), `claims.ron`. The event
+  schema has a `rework` event whose required `caused_by` names the item
+  or decision that made the redo necessary (written by 3712 and the
+  conductor), so a grader can tell a redo another item caused from an
+  item's own defect (3716).
 - A pre-commit hook in `scripts/git-hooks/` (the engine only; a game's
   copy is 3719's): maps the staged paths to resources with 3567's
   table and claims them; refuses a commit that writes another live run's
-  exclusive resource, naming the holder and `shuyi work release`.
+  exclusive resource, naming the holder and `shuyi work release`. A
+  claim on an `Exclusive` resource is also pushed as
+  `refs/shuyi/claims/res/<h>`, `<h>` the id's hashed name (3564's
+  `shuyi_cli::refs`, ADR-0187 §1),
+  so a run in another clone is refused too; offline, it is local only,
+  with a warning. This
+  `claim --staged` takes no `--ack`: it is git's guard on every commit,
+  not an agent's choice (ADR-0187 §4).
 - `shuyi work watch [--every SECONDS]`: `git merge-tree --write-tree`
   for every pair of live branches and each against `origin/main`; a new
   conflict is a journal event.
 - Playtest history's default moves to `<git common dir>/shuyi/playtest/`,
   with a `Behaviour:` line; `--history` keeps working.
+
+**Either order with 3716:** if 3716 is done, the `rework` event takes
+the shape its grader's fixture defines; if not, 3716's grader reads
+this schema's `rework` event.
 
 **Out (do not do):**
 - Pausing a run on a conflict: the conductor (3708) reads the event.

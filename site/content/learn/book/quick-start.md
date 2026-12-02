@@ -51,32 +51,6 @@ change to its files. If the preview isn't open, the editor's *Ports* tab opens
 the book in a tab of your browser, on port 4000. [The project's first
 page](@/learn/book/box-pusher/_index.md) says how to use it.
 
-## Install Rust
-
-Install Rust with [rustup](https://rustup.rs), Rust's installer. A game names the
-version of Rust it builds with, in a file called `rust-toolchain.toml`, and rustup
-fetches that version the first time you build.
-
-{% newcomer(to="programming", topic="a linker") %}
-Rust's compiler ends its work by calling a **linker**, the program that joins the
-compiled pieces into one file you can run.
-{% end %}
-
-Most of what can go wrong while installing is the linker. On Linux and macOS,
-rustup says what you need.
-
-On Windows, either of Rust's toolchains works. With the MSVC one (rustup's
-default), install Visual Studio's C++ build tools as rustup says. With the GNU one,
-rustup's own linker lacks libraries the game's window needs, so install MSYS2's:
-
-```bash
-winget install -e --id MSYS2.MSYS2
-C:\msys64\usr\bin\pacman.exe -S mingw-w64-x86_64-gcc
-```
-
-and put `C:\msys64\mingw64\bin` on your `PATH`, the list of folders your terminal
-looks in for programs. A new game's `.cargo/config.toml` already links with it.
-
 ## Install the tools
 
 The engine's tools are one program, `shuyi`. On Linux or macOS, in a terminal:
@@ -93,9 +67,68 @@ and refuses it if they differ. It puts `shuyi` in your own folder of programs
 (`~/.cargo/bin` if Rust is there, else `~/.local/bin`; on Windows
 `%USERPROFILE%\.cargo\bin`, else `%LOCALAPPDATA%\shuyi\bin`), so it needs no
 administrator, and says the line that adds that folder to your `PATH` if it isn't
-on it. Until the engine's first release there is nothing to download yet: the
-script says so, and you [build the tools from source](#build-the-tools-from-source)
-instead.
+on it. The `PATH` is the list of folders your terminal looks in for programs.
+Until the engine's first release there is nothing to download yet: the script says
+so, and you [build the tools from source](#build-the-tools-from-source) instead.
+
+## Install Rust
+
+A game is Rust code, so building one needs Rust and a C linker. `shuyi` installs
+them:
+
+```bash
+shuyi setup --yes
+```
+
+{% newcomer(to="programming", topic="a linker") %}
+Rust's compiler ends its work by calling a **linker**, the program that joins the
+compiled pieces into one file you can run.
+{% end %}
+
+`shuyi setup` runs the checks of `shuyi doctor`, then installs each piece they find
+missing, one command at a time, and checks it again. Without `--yes` it only lists
+each piece with its command, and changes nothing. What it installs:
+
+- **Rust**, with [rustup](https://rustup.rs), Rust's installer. A game names the
+  version of Rust it builds with, in a file called `rust-toolchain.toml`, and in a
+  game's folder setup installs that version.
+- *On Linux*, the C linker and the system libraries a game's window and sound
+  need, through your distribution's package manager. That needs `sudo`, so it may
+  ask for your password.
+- *On Windows*, MSYS2's C linker (`winget install -e --id MSYS2.MSYS2`, then its
+  `pacman`), which a new game's `.cargo/config.toml` already links with, and Rust's
+  GNU toolchain, which uses it. Visual Studio's build tools work too, with Rust's
+  MSVC toolchain, but setup doesn't install them.
+- *On macOS*, Apple's Command Line Tools bring the linker. Their installer
+  opens a dialog, so setup says to run `xcode-select --install` and click Install.
+
+Then open a new terminal, so that its `PATH` has what setup installed.
+
+### Build the tools from source
+
+The engine isn't on crates.io, Rust's public list of crates, yet. With Rust and a C
+linker installed (above, or with [rustup](https://rustup.rs) by hand), you can
+build its tools straight from its repository:
+
+```bash
+cargo install --locked --git https://github.com/ibasho-corp/shuyi-engine shuyi-cli
+```
+
+This takes some minutes. If it stops with ``linker `cc` not found``, or a similar
+line about a linker, the linker is what's missing: `shuyi doctor` says how to
+install it once `shuyi` is built. Before that, on Windows, the linker follows
+Rust's toolchain: Visual Studio's C++ build tools with the MSVC one (rustup's
+default), or MSYS2's GCC with the GNU one. For the GNU one, make it Rust's default
+first, then install MSYS2's GCC:
+
+```bash
+rustup set default-host x86_64-pc-windows-gnu
+rustup default stable-x86_64-pc-windows-gnu
+winget install -e --id MSYS2.MSYS2
+C:\msys64\usr\bin\pacman.exe -S mingw-w64-x86_64-gcc
+```
+
+with `C:\msys64\mingw64\bin` on your `PATH`.
 
 Then ask the tools whether your machine has the rest:
 
@@ -104,19 +137,7 @@ shuyi doctor
 ```
 
 `shuyi doctor` checks what a game needs, and says how to install each piece it
-finds missing.
-
-### Build the tools from source
-
-The engine isn't on crates.io, Rust's public list of crates, yet. With Rust and a
-C linker installed, you can also build its tools straight from its repository:
-
-```bash
-cargo install --locked --git https://github.com/ibasho-corp/shuyi-engine shuyi-cli
-```
-
-This takes some minutes. If it stops with ``linker `cc` not found``, or a similar
-line about a linker, [the linker](#install-rust) is what's missing.
+finds missing; `shuyi setup` installs them.
 
 ## Make a game
 

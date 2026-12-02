@@ -417,11 +417,18 @@ impl Lang {
                 }
                 Step::If {
                     then, otherwise, ..
+                }
+                | Step::IfTest {
+                    then, otherwise, ..
                 } => {
                     self.translate(code, scene, then, variant);
                     self.translate(code, scene, otherwise, variant);
                 }
-                Step::Place { .. } | Step::Clear { .. } | Step::Music(_) | Step::Directive(_) => {}
+                Step::Place { .. }
+                | Step::Clear { .. }
+                | Step::Music(_)
+                | Step::Directive(_)
+                | Step::Set { .. } => {}
             }
         }
     }

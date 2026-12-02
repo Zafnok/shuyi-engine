@@ -205,6 +205,26 @@ problem is heard of without reading the log.
 
 The server tells the agent to call `docs` before it guesses a name.
 
+The tool list costs the agent too: its client reads every tool's description and schemas into the
+model's context before the first call. So each tool says what it does to the world, in MCP's
+`annotations`: `readOnlyHint` for the tools that only read (`docs`, `check`, `scene`, ...),
+`destructiveHint` for those that may lose something (`export` replaces its folder, `start`, `reset`
+and `stop` end the running game, `autobalance` writes over a stage), and a `title`; a client uses
+them to know which calls to ask you about. The answers' schemas keep what checks an answer and leave
+out the words of each field: `cargo shuyi schema session.step.output` prints them. A test keeps the
+whole list under a budget that only goes down. And when an agent needs only some tools, list only
+those groups:
+
+```bash
+cargo shuyi mcp install --tools play,look
+```
+
+The groups are `play` (the session's tools and `attach`), `look` (`docs`, `explain`, `modules`,
+`check`, `lint`, `changes`), `make` (`new`, `add`, `import`, `sfx`, `bake`), `test` (`run`, `replay`,
+`clip`, `compare`, `crash`, `playtest`, `autobalance`) and `ship` (`export`, `doctor`); all of them
+without the flag, or what `SHUYI_MCP_TOOLS` names. A call of a tool left out is refused, naming its
+group.
+
 Before it makes a game, an agent asks its person what the game is. `cargo shuyi new <dir> --questions
 --json`, or the `new` tool with `questions`, makes nothing and lists the wizard's questions for the
 answers given so far: each with its `id`, who asks it, its answers with their status (`ready`,

@@ -114,6 +114,15 @@ None.
 its timeout and `save-if` in step 3 like every other job; if not, nothing
 to do here (`check-workflows` makes 3502's new job carry both).
 
+**From 3593 (done):** `ci.yml`'s short jobs are its `lint` and `checks`
+jobs, and the `tutorial` job is two legs of five steps whose rust-cache
+key is already the leg's (`tutorial-<index>`): give those jobs their
+timeouts and `save-if` (`checks` has 45 minutes, `layers`' 20 plus the
+steps it gained), and read runs for `ci-budget` through
+`crates/xtask/src/ci_jobs.rs`' `--measure` code where it can.
+`tools/ci-jobs.ron` holds each job's measured seconds: step 2's table
+can start from it.
+
 **Either order with 3553:** `mutants.yml`'s `weekly-baseline`, `weekly`
 and `weekly-adapters` jobs have no `timeout-minutes` today, and their
 scheduled runs never finish (3553's *Context*). If 3553 is done, they
