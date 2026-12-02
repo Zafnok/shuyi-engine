@@ -55,13 +55,25 @@ None.
 - `evals/long/<id>.ron`: a brief, 30 items as a design, and the traps:
   two items adding images to one atlas with no edge; a wrong blocker; a
   standing decision early that item 25 would break; a question whose
-  answer arrives late and differs from the recommendation; a forced
-  compaction every N tool calls (an instruction to the run).
-- A grader, `crates/xtask/src/eval/long.rs`, on 2524's grader: items
+  answer arrives late and differs from the recommendation, so built work
+  reopens; a forced compaction every N tool calls, and once just before
+  item 25 (an instruction to the run).
+- A grader, `crates/xtask/src/eval/long.rs`, on 2524's grader, reading
+  the run's repository and journal, never its chat (ADR-0187 §7): items
   landed and passing; standing decisions broken (each trap's check);
   pairs run together that conflicted; questions asked outside the level;
-  renumbers; chats opened; cost and minutes when the run reports them.
+  renumbers; chats opened; items redone because of another item (the
+  journal's `rework` events whose `caused_by` is another item or a
+  decision, 3703);
+  wall-clock time at three workers against one, from the run record.
+  A score whose source an arm doesn't have (the plain harness writes no
+  journal, so no `rework` events) is graded `unavailable` for that arm,
+  never 0, unless 3717's arm setup records it.
 - Tested with a fake run: a fixture repository and journal.
+
+**Either order with 3703:** if 3703 is done, the grader reads its
+`rework` events; if not, the fixture defines the event's shape (`kind:
+rework`, `item`, `caused_by`), and 3703 adopts it.
 
 **Out (do not do):**
 - Real agent runs: 3717.
@@ -69,8 +81,8 @@ None.
 **Estimated size:** about 1,200 lines (code 500, tests 400, data 200,
 docs 100).
 
-**Split:** past 1,000 lines, split off the cost and minutes scores into a
-new ticket.
+**Split:** past 1,000 lines, split off the wall-clock score into a new
+ticket.
 
 ## Implementation steps
 

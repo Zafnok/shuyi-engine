@@ -67,16 +67,22 @@ None.
   "animation", "tile", `.aseprite`, `.png` → the image kinds the format
   registry lists and the atlas or tileset that packs them; "keymap",
   "rebind", "controls" → `registry:keymap`; "balance", "damage", "spawn
-  rate" → `rules`), extendable by the game. A word the game has no asset
-  for yet (no atlas exists) still holds the pair apart, with the reason
-  "both add images; the atlas they will share does not exist yet".
+  rate" → `rules`), extended by the game's optional `work/resources.ron`.
+  A game never hand-writes its asset resources: the asset graph is the
+  one source (ADR-0187 §3). A word the game has no asset for yet (no
+  atlas exists) still holds the pair apart on a `kind:` resource
+  (`kind:image`), with the reason "both add images; the atlas they will
+  share does not exist yet".
 - `shuyi work footprint <item>|--diff <rev>` for a game: path → asset
   kind through the format registry of `shuyi-assets`, registry keys
   (strings ids, keymap actions), dependents (goldens and replays that
-  read them). Binary assets and the atlases that pack them, the palette,
-  the keymap and the rules crate are `Exclusive`; the strings table
-  `Append`. A new image of its own in its own file is `Ordinary` until
-  an atlas packs it.
+  read them, as `golden:` resources such as `golden:replays`). Binary
+  assets (`binary:<path>`) and the atlases that pack them, the palette,
+  the keymap (`registry:keymap`) and the rules crate (`rules`) are
+  `Exclusive`; the strings table (`registry:strings`) `Append`
+  (ADR-0187 §3). A new image of its own in its own file is a `binary:`
+  resource no other item writes, so it holds nothing apart until an
+  atlas packs it.
 - A keymap change also runs the duplicate-binding check.
 
 **Out (do not do):**
