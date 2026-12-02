@@ -128,8 +128,10 @@ pub enum ServerError {
 }
 
 /// Serves `game`'s rooms as `config` says, until a SIGTERM or a Ctrl-C:
-/// then it sends every player the room's `Closing` frame, waits up to 2
-/// seconds for them to go, and returns.
+/// then it sends each player the room's `Closing` frame and closes its
+/// link, waits up to 2 seconds for them to go, and returns. A player
+/// still linked after the 2 seconds, or whose queue of frames is full, is
+/// cut without it.
 ///
 /// It is [`Server::bind`] then [`Server::run`].
 pub fn run<G: RoomGame + Clone>(config: ServerConfig, game: G) -> Result<(), ServerError> {
@@ -167,8 +169,8 @@ pub struct Server<G> {
 pub struct Handle(Arc<watch::Sender<bool>>);
 
 impl Handle {
-    /// Starts the server's stop: `Closing` to every player, then [`Server::run`]
-    /// returns within about 2 seconds.
+    /// Starts the server's stop, as [`run`] says: `Closing` to each player,
+    /// then [`Server::run`] returns within about 2 seconds.
     pub fn shutdown(&self) {
         self.0.send_replace(true);
     }

@@ -128,7 +128,18 @@ fn upgrade(head: &Head) -> Option<String> {
     let connection = head.values("connection").any(|v| has_token(v, "upgrade"));
     let version = head.value("sec-websocket-version").map(str::trim) == Some("13");
     let key = head.value("sec-websocket-key").map(str::trim)?;
-    (upgrade && connection && version && !key.is_empty()).then(|| key.to_owned())
+    (upgrade && connection && version && key_of_16_bytes(key)).then(|| key.to_owned())
+}
+
+/// Whether `key` is base64 for 16 bytes, as RFC 6455 asks of a client's
+/// key: 22 characters of the alphabet, then `==`.
+fn key_of_16_bytes(key: &str) -> bool {
+    let bytes = key.as_bytes();
+    bytes.len() == 24
+        && bytes[22..] == *b"=="
+        && bytes[..22]
+            .iter()
+            .all(|b| b.is_ascii_alphanumeric() || *b == b'+' || *b == b'/')
 }
 
 /// Whether a comma-separated header value holds `token`, case aside.

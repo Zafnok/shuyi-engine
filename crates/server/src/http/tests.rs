@@ -76,14 +76,46 @@ fn an_upgrade_needs_every_header() {
         ("UPGRADE", "WebSocket"),
         ("CONNECTION", "UPGRADE"),
         ("SEC-WEBSOCKET-VERSION", "13"),
-        ("SEC-WEBSOCKET-KEY", "a2V5"),
+        ("SEC-WEBSOCKET-KEY", "AAECAwQFBgcICQoLDA0ODw=="),
     ];
     assert_eq!(
         route(&get("/play", &shouted)),
         Route::Play {
-            key: "a2V5".to_owned()
+            key: "AAECAwQFBgcICQoLDA0ODw==".to_owned()
         }
     );
+}
+
+#[test]
+fn a_key_is_base64_for_16_bytes() {
+    let with_key = |key: &str| {
+        let mut headers = UPGRADE;
+        headers[3].1 = key;
+        route(&get("/play", &headers))
+    };
+    // Bytes 0 to 15, and a key of every other character the alphabet has.
+    for key in ["AAECAwQFBgcICQoLDA0ODw==", "+/+/zz99AAaaBBbbCCcc+w=="] {
+        assert_eq!(
+            with_key(key),
+            Route::Play {
+                key: key.to_owned()
+            },
+            "{key}"
+        );
+    }
+    for key in [
+        // Three bytes, seventeen, and fifteen.
+        "a2V5",
+        "AAECAwQFBgcICQoLDA0ODxA=",
+        "AAECAwQFBgcICQoLDA0O",
+        // Twenty-four characters, but not base64 for 16 bytes.
+        "AAECAwQFBgcICQoLDA0ODwAA",
+        "AAECAwQFBgcICQoLDA0OD===",
+        "AAECAwQFBgcICQoLDA0OD!==",
+        "AAECAwQFBgcICQoLDA0O w==",
+    ] {
+        assert_eq!(with_key(key), Route::NoUpgrade, "{key}");
+    }
 }
 
 #[test]

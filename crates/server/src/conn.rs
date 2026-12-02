@@ -98,6 +98,9 @@ async fn route(
                 {
                     let shared = Arc::clone(shared);
                     tokio::spawn(async move {
+                        // Counted from its upgrade, so a stop waits for it
+                        // to link and sends it `Closing` too.
+                        let _playing = shared.playing();
                         let ws = WebSocketStream::from_partially_read(
                             stream,
                             rest,
@@ -139,7 +142,6 @@ async fn link<S: AsyncRead + AsyncWrite + Unpin>(ws: WebSocketStream<S>, shared:
     if shared.inbound.send(connected).await.is_err() {
         return;
     }
-    let _playing = shared.playing();
     let player = Player {
         ws,
         peer,
@@ -277,12 +279,21 @@ impl<S: AsyncRead + AsyncWrite + Unpin> Player<S> {
     }
 
     /// Closes the link with `code`, within [`CLOSE_TIME`].
+    /// Closes the link with `code`, and waits for the client's own close
+    /// within [`CLOSE_TIME`]: dropping the socket before it is read could
+    /// reset the link and lose the frames before the close.
     async fn bye(&mut self, code: CloseCode) {
         let frame = CloseFrame {
             code,
             reason: "".into(),
         };
-        let _ = timeout(CLOSE_TIME, self.ws.close(Some(frame))).await;
+        let _ = timeout(CLOSE_TIME, async {
+            if self.ws.close(Some(frame)).await.is_ok() {
+                // What comes before its close is dropped.
+                while let Some(Ok(_)) = self.ws.next().await {}
+            }
+        })
+        .await;
     }
 }
 

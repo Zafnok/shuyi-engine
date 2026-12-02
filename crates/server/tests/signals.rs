@@ -12,7 +12,7 @@ use shuyi_net::room::testing::Dots;
 use shuyi_net::room::wire::{ClientMsg, Frame};
 use shuyi_server::{Server, ServerConfig};
 use tokio::net::TcpStream;
-use tokio::time::{Instant, sleep, timeout};
+use tokio::time::{Instant, sleep, timeout, timeout_at};
 use tokio_tungstenite::client_async;
 use tokio_tungstenite::tungstenite::Message;
 
@@ -43,6 +43,9 @@ async fn sigterm_sends_every_player_closing_and_returns_ok() {
         };
         assert_eq!(Frame::decode::<Dots>(&bytes), Ok(Frame::Welcome));
     }
+    // From the signal: `Closing` to each player, its link closed, and `run`
+    // returned, within the 2 seconds a stop gives the links, and more.
+    let deadline = Instant::now() + Duration::from_secs(4);
     let pid = std::process::id().to_string();
     let killed = tokio::task::spawn_blocking(move || {
         std::process::Command::new("kill")
@@ -54,20 +57,20 @@ async fn sigterm_sends_every_player_closing_and_returns_ok() {
     .expect("kill runs");
     assert!(killed.success());
     for ws in &mut players {
-        let closing = timeout(PATIENCE, async {
+        // Read to the link's end, which answers the server's close.
+        let closing = timeout_at(deadline, async {
+            let mut closing = false;
             while let Some(Ok(message)) = ws.next().await {
                 if let Message::Binary(bytes) = message
                     && Frame::decode::<Dots>(&bytes) == Ok(Frame::Closing)
                 {
-                    return true;
+                    closing = true;
                 }
             }
-            false
+            closing
         });
         assert!(closing.await.expect("in time"));
     }
-    // `run` returns within the 2 seconds a stop gives the links, and more.
-    let deadline = Instant::now() + Duration::from_secs(4);
     while !serving.is_finished() {
         assert!(Instant::now() < deadline, "the server didn't stop");
         sleep(Duration::from_millis(10)).await;

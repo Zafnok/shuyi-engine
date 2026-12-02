@@ -305,7 +305,8 @@ with the `write-ticket` skill, blocked by this one, and add it to the
   config structs are `#[non_exhaustive]` with setters (ADR-0039);
   `Server` and `Handle` are listed `private` in `tools/exhaustive.ron`.
 - **One port:** each socket's head is read with `httparse` (4 KiB, 5
-  seconds) and routed: `GET /play` with an upgrade answers `101` itself
+  seconds) and routed: `GET /play` with an upgrade (version 13, a key of
+  16 bytes in base64, as RFC 6455 asks) answers `101` itself
   and wraps the stream with `WebSocketStream::from_partially_read` (the
   bytes read past the head are kept), `max_message_size` and
   `max_frame_size` at `max_msg_bytes`, a 4 KiB read buffer; `/healthz`
@@ -324,8 +325,9 @@ with the `write-ticket` skill, blocked by this one, and add it to the
   its task even mid-write; a link the director closes is cut too when
   its close isn't written within 5 seconds, so a player that stopped
   reading never keeps its socket. A ping every 5 seconds, a link silent
-  15 seconds let go, and a client's own close answered before the socket
-  drops.
+  15 seconds let go. A close from either end is answered, and the
+  server waits up to 2 seconds for the client's before it drops the
+  socket, so the frames before it aren't lost to a reset.
 - **The limits:** `max_conns` and `per_ip` are counted per open socket
   (`limits::Admission`), checked at the accept; a proxy's own sockets
   are counted after their head, by the address its header names
@@ -383,6 +385,10 @@ with the `write-ticket` skill, blocked by this one, and add it to the
     head first would let refused sockets hold tasks for 5 seconds each.
     A socket mid-head counts against both caps, so slow heads can't
     exhaust them past `max_conns`.
+  - **`/healthz` and `/stats` count against the caps as players do:**
+    a server full of players answers no probe. Play alone rarely
+    fills 200 sockets (10 rooms hold 160 players and watchers), so
+    2641 keeps a spare for requests.
   - **`/stats` holds two more fields,** `queue_cuts` and `bytes_sent`;
     `/play` without an upgrade answers `400`, and any method but `GET`
     `404`.
@@ -412,7 +418,7 @@ with the `write-ticket` skill, blocked by this one, and add it to the
   ibasho-corp/visions-of-shuyi` for `shuyi_server` and `shuyi-server`
   finds nothing (the game pins 81ff016feb4c).
 
-Size: 3,847 counted lines, finished and tested past the split point: the ticket's estimate of 1,300 lines was for the whole crate with TLS and the cost guard, which went to 2640 unwritten; what stays (the crate, its routes, limits, loop and stop, with their tests) is the kept half the Split names.
+Size: 3,906 counted lines, finished and tested past the split point: the ticket's estimate of 1,300 lines was for the whole crate with TLS and the cost guard, which went to 2640 unwritten; what stays (the crate, its routes, limits, loop and stop, with their tests) is the kept half the Split names.
 
 No break: a new crate.
 
@@ -422,4 +428,4 @@ Book: none, 2854 writes the book's chapter on online play, the server program an
 
 Skills: none, 2855 teaches online tick games in the skill pack, the server's answer in `shuyi modules` included.
 
-Follow-ups: 2640
+Follow-ups: 2640, 2641
