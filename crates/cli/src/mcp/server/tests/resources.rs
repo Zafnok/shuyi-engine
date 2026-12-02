@@ -224,9 +224,17 @@ fn a_server_following_another_answers_its_skills_and_its_own_when_it_cant() {
     let older = Rc::clone(&workspaces.older);
     let fail = Rc::clone(&workspaces.fail);
     let (mut server, _) = forwarding(&own, &theirs, &game, workspaces);
-    // While the other server builds, before it lists its tools: its own.
+    // While the other server builds, before it lists its tools: its own,
+    // kept by no one, since it follows the session's folder.
     let listed = handled(&mut server, &of_new("skills/list", &json!({})));
     assert!(listed["result"]["skills"].is_array(), "{listed}");
+    assert_eq!(
+        (
+            listed["result"]["ttlMs"].as_u64(),
+            listed["result"]["cacheScope"].as_str()
+        ),
+        (Some(0), Some("private"))
+    );
     ready.set(true);
     assert_eq!(server.poll().len(), 1, "now it lists theirs");
     for asked in [
@@ -247,6 +255,10 @@ fn a_server_following_another_answers_its_skills_and_its_own_when_it_cant() {
         assert_eq!(answered["result"]["theirs"], method, "{answered}");
         // The request as it came, its `_meta` too.
         assert_eq!(answered["result"]["params"], asked["params"]);
+        if asked["params"]["_meta"].is_object() {
+            assert_eq!(answered["result"]["ttlMs"], 0, "{answered}");
+            assert_eq!(answered["result"]["cacheScope"], "private");
+        }
     }
     // One older than the methods, or stopped: its own.
     older.set(true);
@@ -262,6 +274,45 @@ fn a_server_following_another_answers_its_skills_and_its_own_when_it_cant() {
         ),
     );
     assert!(read["result"]["contents"].is_array(), "{read}");
+    fs::remove_dir_all(&own).unwrap();
+    fs::remove_dir_all(&theirs).unwrap();
+}
+
+#[test]
+fn the_folders_server_answers_with_the_same_tools_and_not_while_it_runs_a_task() {
+    let own = scratch("resources-same-own", GAME);
+    let theirs = scratch("resources-same-theirs", GAME);
+    let game = Fake::default();
+    // The same tools as this server's: it lists its own, and the other
+    // server answers the skills all the same.
+    let workspaces = Workspaces::new(&[(&own, "own"), (&theirs, "theirs")]);
+    let answers = Rc::clone(&workspaces.answers);
+    let (mut server, written) = forwarding(&own, &theirs, &game, workspaces);
+    assert!(written.is_empty(), "the same list: {written:?}");
+    let theirs_of = |answered: &Value| answered["result"]["theirs"].clone();
+    let list = of_new("skills/list", &json!({}));
+    assert_eq!(theirs_of(&handled(&mut server, &list)), "skills/list");
+    // A task's call there, still running: asking it would wait for the
+    // call, so the answer is this server's own.
+    answers.set(false);
+    let tasks = json!({ "extensions": { "io.modelcontextprotocol/tasks": {} } });
+    let call = of_2026(
+        "t",
+        "tools/call",
+        json!({ "name": "playtest", "arguments": {} }),
+        &tasks,
+    );
+    let task = handled(&mut server, &call);
+    assert_eq!(task["result"]["resultType"], "task", "{task}");
+    let listed = handled(&mut server, &list);
+    assert!(theirs_of(&listed).is_null(), "{listed}");
+    assert!(listed["result"]["skills"].is_array(), "{listed}");
+    answers.set(true);
+    server.poll();
+    assert_eq!(theirs_of(&handled(&mut server, &list)), "skills/list");
+    // Back in its own workspace: its own again.
+    rooted(&mut server, &own);
+    assert!(theirs_of(&handled(&mut server, &list)).is_null());
     fs::remove_dir_all(&own).unwrap();
     fs::remove_dir_all(&theirs).unwrap();
 }

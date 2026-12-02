@@ -66,8 +66,9 @@ None.
    `tutorial locks` gate.
 2. Update the tests in `crates/xtask/src/gates.rs` that list `--fast`'s
    gates or their plans, and add one: with a changed
-   `crates/cli/Cargo.toml` the gate is planned in `--fast`; with only a
-   `.rs` file changed it is "not needed".
+   `crates/cli/Cargo.toml`, or a file under `site/tutorial/`, the gate
+   is planned in `--fast`; with only a `.rs` file under `crates/`
+   changed it is "not needed".
 3. Update the `run-gates` skill and `AGENTS.md` (the pre-push hook's
    list of gates) to name it.
 
@@ -76,8 +77,9 @@ None.
 - [ ] `cargo xtask gates --fast` on a diff that changes
       `crates/cli/Cargo.toml` runs `tutorial locks`, and fails when a
       step's lock is stale, printing the refresh hint.
-- [ ] On a diff with no manifest or lock changed, its row says "not
-      needed".
+- [ ] On a diff `touches_tutorial_locks` doesn't match (a `.rs` file
+      under `crates/` alone), its row says "not needed"; one that changes
+      a file under `site/tutorial/` runs it.
 - [ ] A test in `crates/xtask` holds both.
 - [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
 - [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).

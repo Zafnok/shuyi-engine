@@ -1761,10 +1761,15 @@ the engine's revision it was built from
   in `data` both ways.
 
 They change only with the engine: no subscriptions and no `listChanged`.
-A server that lists another workspace's server's tools asks that server
-first, with the request as it came, and answers its response when it has
-a `result`, so the skills are the game's pinned engine's; otherwise (a
-server older than this answers `-32601`) its own. A game made with `shuyi
+A server whose session folder is in another workspace asks that
+workspace's server first, once it is ready (whether or not its tools
+differ), with the request as it came, and answers its response when it
+has a `result`, so the skills are the game's pinned engine's; otherwise
+its own: while that server builds, while it answers a task's call (a
+request would wait for the call), or when it is older than this and
+answers `-32601`. A server that follows the session's folder answers
+these on 2026-07-28 with `ttlMs: 0` and `cacheScope: "private"`, as its
+`tools/list`, since the folder's engine may change. A game made with `shuyi
 new` holds a copy of the pack in `.claude/skills/` too, for agents without
 the extension, so a client with it lists each skill twice; the served
 ones are the pinned engine's (ticket 2578 keeps the copy the same text).

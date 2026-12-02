@@ -302,10 +302,11 @@ module `crates/cli/src/mcp/resources.rs`, answered through one
   (`application/json`). An unknown URI is `-32602` on 2026-07-28 and
   `-32002` on the old protocol, with the URI in `data`; a missing `uri`
   is `-32602`.
-- **Forwarding**: a server listing another workspace's server's tools
-  asks it first, with the request as it came (its `_meta` too, so the
-  other server answers on the same protocol), and answers its response
-  when it has a `result`; otherwise its own.
+- **Forwarding**: a server whose session folder is in another workspace
+  asks that workspace's server first, once it is ready, with the request
+  as it came (its `_meta` too, so the other server answers on the same
+  protocol), and answers its response when it has a `result`; otherwise
+  its own (deviations below).
 - `INSTRUCTIONS` names `shuyi://learn/<path>`, `skill://<name>/<path>`
   and `shuyi://schema/<tool>.output`.
 - `sha2` (0.11, `default-features = false`, already in `Cargo.lock`)
@@ -341,12 +342,21 @@ Deviations:
   ticket: the real client's transport and validation still carry it.
 - **`skills/get` of an unknown skill** has the URI in `data` too, and a
   `SKILL.md` URI is the only one it answers (another file is `-32602`).
-- A server follows another workspace's server's resources only while it
-  lists that server's tools (`listing`), as the Scope says; a followed
-  server whose tool list is the same as this one's isn't `listing`, so
-  this server answers its own skills there. No ticket: the same tool
-  list means the same contract and, near enough, the same engine; and
-  the tool list's following is 3435's rule, not this ticket's.
+- **The resources follow the session folder's server, not its tool
+  list** (`docs_at`, from CodeRabbit's review): the Scope said `listing`,
+  which stays unset when the followed server lists the same tools as
+  this one, and then a pinned engine that changed only its docs would
+  have been answered by this server's. `docs_at` is set when the
+  followed server is ready, whatever its list, and cleared when the
+  folder moves or the server is lost.
+- **Not while it runs a task's call**: a request to a server answering
+  a task's call would wait for the call, so this server answers its own
+  then, as `polled` asks no `tools/list` then.
+- **No hour's cache while following the folder**: on 2026-07-28 a
+  server with forwarding answers the skills and resources with `ttlMs:
+  0` and `cacheScope: "private"`, as its `tools/list` (3435), the
+  followed server's answers too; the Scope's hour holds for a server
+  without forwarding.
 
 Not done here:
 

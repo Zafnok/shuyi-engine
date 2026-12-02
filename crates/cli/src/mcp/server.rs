@@ -14,8 +14,9 @@
 //!   `-32022`.
 //!
 //! The skills and the resources are the engine's docs as the server embeds
-//! them ([`super::resources`]); a server that lists another workspace's
-//! server's tools answers that server's, so they are the game's pinned
+//! them ([`super::resources`]); a server whose session folder is in
+//! another workspace answers that workspace's server's, once it is ready
+//! and while it answers no task's call, so they are the game's pinned
 //! engine's.
 //!
 //! The session (`start` … `stop`) is the process's on both: on stdio one
@@ -170,6 +171,10 @@ pub struct Server<'a> {
     follow: Option<PathBuf>,
     /// The workspace whose server's tools it lists, if not its own.
     listing: Option<PathBuf>,
+    /// The workspace whose server answers the skills and the resources, if
+    /// not its own: the followed one, once it is ready, whether or not its
+    /// tools are the same as this server's.
+    docs_at: Option<PathBuf>,
     /// The tools it lists.
     tools: Vec<Value>,
     /// The groups of tools it lists and answers (`--tools`).
@@ -418,6 +423,7 @@ impl<'a> Server<'a> {
             session_at: None,
             follow: None,
             listing: None,
+            docs_at: None,
             tools: tools_in(Groups::ALL),
             groups: Groups::ALL,
             restarted: false,
@@ -603,20 +609,35 @@ impl<'a> Server<'a> {
 
     /// The response to `skills/list`, `skills/get`, `resources/list` or
     /// `resources/read` (`method`) with `params`, under `id`, on 2026-07-28
-    /// if `stateless`: the response of the server whose tools it lists, if
-    /// it answered one with a result, so they are its engine's; else its
-    /// own ([`super::resources`]). An unknown URI is `-32602` on 2026-07-28
-    /// and `-32002` on the old protocol, with the URI in `data`.
+    /// if `stateless`: the response of the session folder's server
+    /// (`docs_at`), if it answered one with a result, so they are its
+    /// engine's; else its own ([`super::resources`]), and its own too while
+    /// that server answers a task's call, which would hold this one until
+    /// the call ends. An unknown URI is `-32602` on 2026-07-28 and `-32002`
+    /// on the old protocol, with the URI in `data`.
+    ///
+    /// On 2026-07-28 a server that follows the session's folder answers
+    /// what may change with it, as its `tools/list` does: `ttlMs: 0` and
+    /// `cacheScope: "private"`, the followed server's answers too.
     fn resources(&mut self, id: &Value, method: &str, params: &Value, stateless: bool) -> Value {
-        if let Some(answered) = self.forwarded_resources(id, method, params) {
+        let (ttl, scope) = if self.forwarding.is_some() {
+            (0, "private")
+        } else {
+            (KEEP_MS, "public")
+        };
+        if let Some(mut answered) = self.forwarded_resources(id, method, params) {
+            if stateless && let Some(result) = answered["result"].as_object_mut() {
+                result.insert("ttlMs".to_owned(), json!(ttl));
+                result.insert("cacheScope".to_owned(), json!(scope));
+            }
             return answered;
         }
         let answered = |mut result: Value| {
             if !stateless {
                 return response(id, &result);
             }
-            result["ttlMs"] = json!(KEEP_MS);
-            result["cacheScope"] = json!("public");
+            result["ttlMs"] = json!(ttl);
+            result["cacheScope"] = json!(scope);
             of_2026(response(id, &result), "complete")
         };
         if method.ends_with("/list") {
@@ -658,13 +679,20 @@ impl<'a> Server<'a> {
         } })
     }
 
-    /// The response under `id` of the server whose tools it lists to
-    /// `method` with `params`, as that server sent it, when it has a
-    /// result: none if the server lists its own tools, or that server
-    /// answered an error (one older than the method's `-32601`) or none.
+    /// The response under `id` of the session folder's server (`docs_at`)
+    /// to `method` with `params`, as that server sent it, when it has a
+    /// result: none if there is none, it isn't ready or answers a task's
+    /// call, or it answered an error (one older than the method's
+    /// `-32601`) or nothing.
     fn forwarded_resources(&mut self, id: &Value, method: &str, params: &Value) -> Option<Value> {
-        let workspace = self.listing.clone()?;
+        let workspace = self.docs_at.clone()?;
+        if self.answers_a_task(&workspace) {
+            return None;
+        }
         let server = self.forwarded.get_mut(&workspace)?;
+        if !matches!(server.ready(false), Some(Ok(()))) {
+            return None;
+        }
         // Its `_meta` too: a 2026-07-28 request stays one there.
         let mut answered = server.request(method, params).ok()?;
         answered.get("result")?;
@@ -700,6 +728,8 @@ impl<'a> Server<'a> {
         };
         let root = project_root(&folder);
         self.folder = Some(folder);
+        // Its own skills and resources until the folder's server is ready.
+        self.docs_at = None;
         if let Some(workspace) = self.forward_to(&root) {
             self.follow = Some(workspace);
             return self.polled();
@@ -734,10 +764,7 @@ impl<'a> Server<'a> {
         };
         // A server answering a task's call would hold the loop on its list
         // until the call ends: it is asked after.
-        let busy = self.tasks.works().any(|work| {
-            matches!(work, Work::There(away) if away.workspace == workspace && away.id.is_some())
-        });
-        if busy {
+        if self.answers_a_task(&workspace) {
             return Vec::new();
         }
         let Some(server) = self.forwarded.get_mut(&workspace) else {
@@ -751,7 +778,10 @@ impl<'a> Server<'a> {
                 self.follow = None;
                 return Vec::new();
             }
-            Some(Ok(())) => self.follow = None,
+            Some(Ok(())) => {
+                self.follow = None;
+                self.docs_at = Some(workspace.clone());
+            }
         }
         let Ok(listed) = server.request("tools/list", &json!({})) else {
             return Vec::new();
@@ -781,6 +811,14 @@ impl<'a> Server<'a> {
             }
             None => Vec::new(),
         }
+    }
+
+    /// Whether the server of `workspace` answers a task's call now: a
+    /// request to it would wait until the call ends.
+    fn answers_a_task(&self, workspace: &Path) -> bool {
+        self.tasks.works().any(|work| {
+            matches!(work, Work::There(away) if away.workspace == workspace && away.id.is_some())
+        })
     }
 
     /// The response to `tasks/get` or `tasks/cancel` (`method`) with
@@ -956,6 +994,9 @@ impl<'a> Server<'a> {
     /// that ran there: the next call starts it again.
     fn lost(&mut self, workspace: &Path) {
         self.forwarded.remove(workspace);
+        if self.docs_at.as_deref() == Some(workspace) {
+            self.docs_at = None;
+        }
         if self.session_at.as_deref() == Some(workspace) {
             self.session_at = None;
         }
