@@ -495,5 +495,10 @@
                 "shuyi_net::room::testing::DotsSim", "shuyi_net::room::wire::Roster",
             ],
         ),
+        "shuyi-procgen": (
+            private: [
+                "shuyi_procgen::Noise", "shuyi_procgen::noise::Noise",
+            ],
+        ),
     },
 )

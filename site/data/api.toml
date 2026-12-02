@@ -56,6 +56,10 @@ name = "shuyi_net"
 text = "a module: the `Transport` trait a game's online play talks through, and an in-memory network with seeded faults for tests"
 
 [[crate]]
+name = "shuyi_procgen"
+text = "a module: maps made from a seed for grid games, value and gradient noise with octaves in integers, the same on every target"
+
+[[crate]]
 name = "shuyi_sound"
 text = "decoded sound, its WAV, Ogg Vorbis, FLAC and MP3 adapters and an integer mixer, which only the backend of `shuyi-app`'s `in-house-sound` feature plays through yet"
 

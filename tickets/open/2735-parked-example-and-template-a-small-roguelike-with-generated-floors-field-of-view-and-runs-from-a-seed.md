@@ -237,7 +237,7 @@ None.
   - how it sits beside the other `kind` answers (a tactics game with a
     generated map, say).
 - **The skill** `shuyi-procgen` (`skills/shuyi-procgen/SKILL.md`, which
-  2118 writes). **From 1134 (done):** finish it with a worked example,
+  2118 wrote). **From 1134 (done):** finish it with a worked example,
   `skills/shuyi-procgen/example.ron`, in which `shuyi add procgen` and a
   few lines run on a fresh `shuyi new` game, and drop 2735 from its
   `waits_for` (2118 put it there). It passes `check-skills`, and CI's

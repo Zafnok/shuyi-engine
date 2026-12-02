@@ -22,7 +22,8 @@
 //   - `name`: how the catalog says it;
 //   - `by`: who answers it, `default` (a kit of the default engine) or a
 //     module's crate (`shuyi-physics`);
-//   - `status`: `ready`, `planned` or `parked` (docs/ROADMAP.md);
+//   - `status`: `ready`, `building` (its crate is begun, not yet
+//     ready), `planned` or `parked` (docs/ROADMAP.md);
 //   - `tickets`: the tickets that build it.
 //
 // A ticket that adds a concern or an answer adds it here (ADR-0009 §2),
@@ -108,7 +109,7 @@
                 (id: "rts", name: "real-time strategy", by: "shuyi-rts", status: parked, tickets: ["2707"]),
                 (id: "visual-novel", name: "visual novel", by: "shuyi-vn", status: parked, tickets: ["2721"]),
                 (id: "mystery", name: "mystery", by: "shuyi-mystery", status: parked, tickets: ["2727"]),
-                (id: "roguelike", name: "roguelike", by: "shuyi-procgen", status: parked, tickets: ["2118", "2119", "2735"]),
+                (id: "roguelike", name: "roguelike", by: "shuyi-procgen", status: building, tickets: ["2118", "2119", "2120", "2735"]),
                 (id: "dungeon-crawler", name: "dungeon crawler", by: "shuyi-crawl", status: parked, tickets: ["2741"]),
                 (id: "party-rpg", name: "party RPG", by: "shuyi-rpg", status: parked, tickets: ["2745"]),
                 (id: "action-rpg", name: "action RPG", by: "shuyi-action", status: parked, tickets: ["2756"]),

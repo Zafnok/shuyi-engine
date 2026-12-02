@@ -22,6 +22,8 @@
 //!   play talks through, and an in-memory network for its tests; with
 //!   `app`, `net::connect` links the game to a server over the backend's
 //!   WebSocket client.
+//! - `procgen` (feature `procgen`): `shuyi-procgen`, maps made from a seed
+//!   for grid games: noise in integers, the same on every target.
 //! - `system-languages` (feature, on by default): the macroquad backend
 //!   reads the system's preferred languages on a desktop (`sys-locale`),
 //!   so a new player starts in the system's language when the game has
@@ -165,6 +167,8 @@ pub use shuyi_core as core;
 #[cfg(feature = "net")]
 pub mod net;
 pub use shuyi_platform as platform;
+#[cfg(feature = "procgen")]
+pub use shuyi_procgen as procgen;
 #[cfg(feature = "script")]
 pub use shuyi_script as script;
 pub use shuyi_ui as ui;

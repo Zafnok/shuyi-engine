@@ -191,6 +191,7 @@ pub const API_CRATES: &[ApiCrate] = &[
             "schema",
             "script",
             "net",
+            "procgen",
             "system-languages",
             "grid",
             "dialogue",
@@ -236,6 +237,11 @@ pub const API_CRATES: &[ApiCrate] = &[
     ApiCrate {
         name: "shuyi-net",
         features: Features::Only(&["testing"]),
+    },
+    // Maps made from a seed (ADR-0185): `std` its one feature.
+    ApiCrate {
+        name: "shuyi-procgen",
+        features: Features::Only(&["std"]),
     },
 ];
 

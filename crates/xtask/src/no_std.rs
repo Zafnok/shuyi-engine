@@ -23,6 +23,7 @@ pub const CRATES: &[&str] = &[
     "crates/ui",
     "crates/platform",
     "crates/sound",
+    "crates/procgen",
 ];
 
 /// What lets a line, or a whole file, use `std`.
