@@ -229,6 +229,11 @@ asked in 2005's sign-off.
   - **Either order with 2517:** if 2517 is done, step 6 is in; if not,
     leave step 6 out, and 2517 adds it when it lands. `check-skills` (1134) fails a skill that names an op the
     contract doesn't have.
+  - **Either order with 3728:** if 3728 is done, the skill says a
+    migration whose call sites read "not searched (this migration has
+    no find strings)" is searched for by hand, from its `before`; if
+    not, the skill says that of a migration whose `find` is empty in
+    the `--json` answer, and 3728 updates the words when it lands.
 - **The templates' `AGENTS.md`** (`templates/shuyi-default/base/AGENTS.md`):
   one line under the table of tools naming the `shuyi-upgrade` skill
   for moving to a newer engine (3456 adds the `cargo shuyi changes`
