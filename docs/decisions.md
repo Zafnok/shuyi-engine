@@ -2434,8 +2434,9 @@ pinned to that exact commit, builds and passes its tests, Nick chose:
   engine commit, says so to this repository, and the release can't be
   tagged at a commit without that green report.
 - **The tickets:** game#1426 (the game sends the report) and 3551 (the
-  release refuses a tag without it), linked both ways. 2005 waits for
-  3551.
+  release refuses a tag without it), linked both ways. Both are done
+  (3551 on 2026-12-01: `cargo xtask game-green`), and 2005's release
+  workflow runs that check first.
 
 ### Our own security advisories: GitHub only, for now
 
