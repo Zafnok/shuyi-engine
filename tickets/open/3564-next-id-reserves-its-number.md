@@ -84,28 +84,35 @@ None.
 - Reserving by default, on both kinds: after choosing the number, push
   `refs/shuyi/ids/<kind>/<n>` (`ticket/3552`, `adr/0170`) with the empty
   lease, at a commit made for this reservation (`git commit-tree` of the
-  empty tree, no parent, its message naming the ref, the branch and a
-  random nonce), never `HEAD` itself: two sessions at one `HEAD` would both see
+  empty tree, no parent, its message naming the ref, the owner as
+  `<owner>/<repo>:<branch>` (the head repository and branch of the PR
+  to come; `origin`'s repository by default) and a random nonce), never
+  `HEAD` itself: two sessions at one `HEAD` would both see
   the push as up to date. `--porcelain` output that reports the ref up
   to date counts as lost (ADR-0187 §1). A lost race takes the next
   number and tries again, at most five times. `--dry-run` prints the
   number and reserves nothing.
 - **A won ref is checked again.** Pruning (below) deletes the ref of a
   number once it is on `main`, so a run that read `main` before that
-  merge can create the ref anew. After creating it, the run fetches
-  `origin/main` again and lists the open PRs' files again; when the
-  number is now on either, it deletes its own ref (`delete`, leased on
-  its commit) and counts the try as lost.
+  merge can create the ref anew. After creating it, the run lists the
+  open PRs' files again, then fetches `origin/main` again, in that
+  order: a PR that merges between the two reads is still open at the
+  first or already on `main` at the second, so it is seen. When the
+  number is on `main` or in an open PR other than the current branch's
+  own, the run deletes its own ref (`delete`, leased on its commit) and
+  counts the try as lost.
 - `--count <n>` (1 to 9, default 1): `n` numbers, one per line, each
   reserved as above, in increasing order. A ticket's follow-ups are
   taken in one call. A refused push after some succeeded prints the
   reserved ones, then the warning.
 - `next-id reserve ticket <id>` and `next-id reserve adr <n>`: reserve
   one given number for the current branch, or fail naming who holds it
-  (on `main`, another open PR's file, or a ref naming another branch).
+  (on `main`, another open PR's file, or a ref naming another owner).
   The current branch's own PR, and this checkout's files, don't count
   as holders: a PR open when this lands reserves the number it already
   uses. It is also how a number chosen by hand passes the lint below.
+  `--for <owner>/<repo>:<branch>` reserves for another PR's head, as a
+  maintainer does for a fork's PR, which can't push the ref itself.
 - Both kinds read the reserved refs (`git ls-remote origin
   'refs/shuyi/ids/*'`) as taken, `--dry-run` included.
 - **The guard:** `cargo xtask ticket-lint --base <rev>` (CI's `tickets`
@@ -113,13 +120,18 @@ None.
   `tickets/open/`, `tickets/done/` or `docs/adr/` whose number is not on
   the base and has no ref `refs/shuyi/ids/<kind>/<n>` owned by the PR:
   the ref's commit message (fetched with `git fetch origin <ref>`) must
-  name the PR's branch (`--pr-branch`). A ref naming another branch
-  fails the file, naming that branch: the number is another PR's. A
-  missing ref fails it with the `next-id reserve` command that fixes
-  it. So numbers are reserved from the branch that opens the PR. A file
-  renamed within the PR (`git diff --find-renames`) is checked by its new
-  number. Without `--base` (the local `gates --fast`), or when
-  `ls-remote` fails, it warns instead.
+  name the PR's head repository and branch (`--pr-head-repo`, new, from
+  `github.event.pull_request.head.repo.full_name`, beside
+  `--pr-branch`): two forks' PRs can share a branch name. A ref naming
+  another owner fails the file, naming that owner: the number is
+  another PR's. A missing ref fails it with the `next-id reserve`
+  command that fixes it. So numbers are reserved from the branch that
+  opens the PR. A file renamed within the PR (`git diff
+  --find-renames`) is checked by its new number. With `--base`, refs
+  that can't be read (`ls-remote` or the fetch failing) fail the files
+  they would have cleared, so no new number merges unchecked; a re-run
+  of the job retries. Without `--base` (the local `gates --fast`), it
+  warns instead.
 - Pruning: each reserving run deletes the reserved refs of its kind whose
   number is on `origin/main` (a ticket file or an ADR file with it).
   A reserved number never used stays reserved; numbers are never reused
@@ -171,11 +183,14 @@ check and `next-id reserve`, steps 5 and 6) into a new ticket.
    retrying on `Lost`, and prunes.
 4. `crates/xtask/src/main.rs`: the usage text names the flags and the
    `reserve` form.
-5. `ids.rs`: `next-id reserve <kind> <n>`, through `refs::create`, with
-   the holder named on a refusal.
+5. `ids.rs`: `next-id reserve <kind> <n> [--for <owner>/<repo>:<branch>]`,
+   through `refs::create`, with the holder named on a refusal.
 6. The guard in `crates/xtask/src/tickets.rs` (beside the duplicate-id
    check), on the paths the PR adds against `--base`: tickets and ADRs,
-   errors with `--base`, warnings without it or offline.
+   errors with `--base` (unreadable refs included), warnings without
+   it. `main.rs` reads `--pr-head-repo`, and `.github/workflows/ci.yml`'s
+   `tickets` job passes it from
+   `github.event.pull_request.head.repo.full_name` through `env`.
 7. The two skills and `tickets/README.md`, then
    `pwsh -File scripts/sync-agent-skills.ps1 -Check`.
 
@@ -208,8 +223,12 @@ check and `next-id reserve`, steps 5 and 6) into a new ticket.
       exists; a ref naming another branch fails the file, naming that
       branch; a ticket already on the base, moved from `open/` to
       `done/`, passes with no ref.
-- [ ] Without `--base`, or with `ls-remote` failing, the same files give
-      warnings, not errors.
+- [ ] With `--base` and `ls-remote` failing, the same files fail; without
+      `--base`, they give warnings, not errors.
+- [ ] A ref naming the PR's branch in another repository fails the file
+      (`--pr-head-repo`); `next-id reserve --for` writes the owner given.
+- [ ] `next-id reserve` of a number only the current branch's own PR
+      uses keeps its ref through the re-check.
 - [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
 - [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
 - [ ] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).
