@@ -15,10 +15,10 @@ completed:
 
 ## Context
 
-1. **The game ticket:** game#1450, the tileset importer reading a Tiled
+1. **The game ticket:** game#1451, the tileset importer reading a Tiled
    sheet's tiles and loops, and making its corner recipes, through the
    engine
-   (`github.com/ibasho-corp/visions-of-shuyi/blob/main/tickets/open/1450-tileset-import-reads-tiled-loops-from-the-engine.md`).
+   (`github.com/ibasho-corp/visions-of-shuyi/blob/main/tickets/open/1451-tileset-import-reads-tiled-loops-from-the-engine.md`).
    It is not a blocker of this one.
 2. **The job in one sentence:** read a Tiled tileset's image, clear
    colour, tile size, columns, each tile's corners and each tile's
@@ -53,7 +53,7 @@ completed:
 
 Checked against the game at its pin `81ff016f`: `gh search code --repo
 ibasho-corp/visions-of-shuyi 'parse_tsx'` finds the game's own reader in
-`crates/tools/src/tileset_import.rs` (marked `engine-friction: 1450`).
+`crates/tools/src/tileset_import.rs` (marked `engine-friction: engine#3807`).
 The engine's `main` (`8f197ff7`) hasn't changed `corners/` since that
 pin.
 
