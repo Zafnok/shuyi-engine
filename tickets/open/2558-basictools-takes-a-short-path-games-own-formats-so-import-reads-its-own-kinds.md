@@ -80,6 +80,10 @@ that a `GameTools` method has, such as `importers`, would shadow it).
   already registers `KeymapRon::<A>` and the `KeymapDef<A>` kind; the
   game's `add` runs on top of those. If not, nothing to do (2517 adds
   the keymap kind beneath the game's, by its own clause).
+- **Either order with 3808:** if 3808 is done, `BasicTools::picture`
+  paints the frame with the game's own formats that `with_importers`
+  gives, through 3808's `frame_png::Painter` constructor that takes
+  formats; if not, nothing to do (3808 does it, by its own clause).
 
 **Out (do not do):**
 - giving `BasicGame` (`shuyi-platform`) a formats hook: `Importers` is a
