@@ -97,8 +97,11 @@ pub(crate) struct Stats {
 }
 
 impl Stats {
-    /// The device was given up, for `why`.
-    fn give_up(&self, why: String) {
+    /// The device was given up: [`GIVE_UP`] of its streams in a row stopped calling
+    /// back before they had played.
+    fn give_up(&self) {
+        let why = format!("{GIVE_UP} streams in a row stopped calling back before they had played");
+        *self.rebuilt.lock().unwrap_or_else(PoisonError::into_inner) = format!("given up: {why}");
         *self.gave_up.lock().unwrap_or_else(PoisonError::into_inner) = Some(why);
     }
 
@@ -413,6 +416,9 @@ fn run(
     let mut stall = Stall::new(stats.callbacks.load(Ordering::Relaxed), Instant::now());
     // Given up on the device: no stream is built again, and the mix goes on unheard.
     let mut given_up = false;
+    // The device of the last stream that opened, while none is open: the count of
+    // streams that never played is that device's.
+    let mut opened_on: Option<cpal::Device> = None;
     loop {
         match inbox.recv_timeout(if current.is_some() {
             WATCH
@@ -446,15 +452,11 @@ fn run(
         if stalled {
             stats.stalls.fetch_add(1, Ordering::Relaxed);
         }
-        // A device given up is the one the streams stalled on: a new default gets its
-        // own streams first, and its own count.
+        // A device given up is the one the streams stalled on: a default that differs
+        // at this look, even once, gets streams of its own first.
         let moving = moved_looks >= MOVED_LOOKS;
-        if verdict == Verdict::GiveUp && !moving {
-            let why =
-                format!("{GIVE_UP} streams in a row stopped calling back before they had played");
-            *stats.rebuilt.lock().unwrap_or_else(PoisonError::into_inner) =
-                format!("given up: {why}");
-            stats.give_up(why);
+        if verdict == Verdict::GiveUp && !moved {
+            stats.give_up();
             drop(current.take());
             given_up = true;
         }
@@ -477,14 +479,23 @@ fn run(
             *stats.rebuilt.lock().unwrap_or_else(PoisonError::into_inner) = why;
             // The old stream goes first: only one may hold the callback.
             moved_looks = 0;
-            drop(current.take());
+            // The stream drops here, before another is built.
+            let before = current
+                .take()
+                .map(|(_, device)| device)
+                .or_else(|| opened_on.take());
             current = open_stream(&host, config, callback, &lost, stats, held).ok();
             stats.rebuilds.fetch_add(1, Ordering::Relaxed);
             let calls = stats.callbacks.load(Ordering::Relaxed);
-            if moving {
-                stall = Stall::new(calls, Instant::now());
-            } else {
-                stall.rebuilt(calls, Instant::now());
+            // Another device than the last stream's gets a count of its own.
+            match (&current, &before) {
+                (Some((_, device)), Some(was)) if device != was => {
+                    stall = Stall::new(calls, Instant::now());
+                }
+                _ => stall.rebuilt(calls, Instant::now()),
+            }
+            if current.is_none() {
+                opened_on = before;
             }
         }
         if current.is_none() && !held {
@@ -556,8 +567,13 @@ mod tests {
         let stats = Stats::default();
         assert_eq!(stats.take_gave_up(), None, "nothing given up");
         assert_eq!(stats.take_gave_up(), None);
-        stats.give_up("3 streams".to_owned());
-        assert_eq!(stats.take_gave_up().as_deref(), Some("3 streams"));
+        stats.give_up();
+        let why = "3 streams in a row stopped calling back before they had played";
+        assert_eq!(stats.take_gave_up().as_deref(), Some(why));
+        assert_eq!(
+            *stats.rebuilt.lock().unwrap_or_else(PoisonError::into_inner),
+            format!("given up: {why}")
+        );
         assert_eq!(stats.take_gave_up(), None, "told already");
         assert_eq!(stats.take_gave_up(), None);
     }

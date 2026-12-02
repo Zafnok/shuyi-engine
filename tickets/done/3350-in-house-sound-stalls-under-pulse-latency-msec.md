@@ -136,8 +136,9 @@ played, a failed play, or no file.
 - **From CodeRabbit's review:** a stream that played and then stalled started the
   streak, so two failed replacements gave the device up, not three; and the report
   waited for the game's next play, stop or load. Both fixed, the first with a test
-  that asks for three. Also from it: a move of the default device now goes before a
-  give-up, and the new device's streams start a count of their own. Its point that
+  that asks for three. Also from it: the output never gives up at a look that sees
+  another default device, even once, and a stream opened on another device than the
+  last one's starts a count of its own, whatever the rebuild was for. Its point that
   a stream counts as having played from the look that saw its callback, not from
   the callback, is left: it matters only when the watch's thread is held up about
   800 ms, and then the output rebuilds as it did before.
