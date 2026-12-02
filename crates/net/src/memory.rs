@@ -318,7 +318,9 @@ impl MemoryNetwork {
                 .ways
                 .get(&(item.from, item.to))
                 .map_or(0, |way| way.stalled_until);
-            if until >= now {
+            // A cut's notice is never held: a stall on the link linked
+            // again after it belongs to the new link, not the old one.
+            if until >= now && !matches!(item.what, What::Cut) {
                 shared.flight.insert(
                     Slot {
                         due: until + 1,

@@ -551,3 +551,36 @@ fn connect_links_a_cut_pair_again_and_an_endpoints_close_for_good() {
         Err(SendError::Closed(b.id()))
     );
 }
+
+#[test]
+fn a_stall_on_a_pair_linked_again_holds_the_new_link_not_the_cuts_notice() {
+    let (mut net, mut a, mut b) = linked();
+    net.set_faults(Faults::none().with_cut(1_000));
+    net.step();
+    // Linked again before the notice arrives, and the first send stalls
+    // the way the notice takes.
+    net.set_faults(Faults::none().with_stall(1_000, 3));
+    net.connect(a.id(), b.id());
+    a.send(b.id(), Channel::Reliable, b"held").unwrap();
+    net.set_faults(Faults::none());
+    net.step();
+    let got = b.poll();
+    assert!(
+        matches!(got[..], [NetEvent::Disconnected { .. }]),
+        "the notice at the next step: {got:?}"
+    );
+    for _ in 0..3 {
+        net.step();
+    }
+    assert_eq!(
+        b.poll(),
+        [
+            NetEvent::Connected(a.id()),
+            NetEvent::Message {
+                peer: a.id(),
+                channel: Channel::Reliable,
+                bytes: b"held".to_vec(),
+            },
+        ]
+    );
+}
