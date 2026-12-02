@@ -20,8 +20,8 @@ passes CI. Level generators and weighted tables come with 2119.
   (`shuyi_core::sight`, 2120): a turn game without generated maps uses it
   too.
 - **Worlds without a grid.** Samples are at whole tiles, and a period is
-  in tiles. A free-moving world's noise is parked with the engine's fixed
-  point (2139).
+  in tiles. A free-moving world's noise waits for the engine's fixed
+  point (2139) and the real-time work on it.
 
 The rest of this page, what it costs and how to start, comes with its
 example (2735).

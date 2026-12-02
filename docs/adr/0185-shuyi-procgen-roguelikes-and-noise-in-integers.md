@@ -22,8 +22,9 @@ can't use any of them in a seeded run that must replay the same natively
 and on the web's wasm32.
 
 ADR-0009 §4 says a module's simulation part is in `Fx`, the engine's
-fixed point. `Fx` is ticket 2139's, an `i32` with 8 fraction bits,
-parked with real time; a turn game's map needs none of it.
+fixed point. `Fx` is ticket 2139's, an `i32` with 8 fraction bits, not
+built yet (in 1.0 since Nick's decision of 2026-12-01); a turn game's
+map needs none of it.
 
 ADR-0143 froze the outputs of `SimRng` and of `mix64` and `mix_at`, the
 engine's one SplitMix64.
@@ -90,8 +91,8 @@ ARM64 and on wasm32 in CI's `determinism` job.
 - A wrong value is fixed only as a break, so the noise is pinned by its
   golden table, unit tests at the lattice points and property tests of
   its range and its steps from one tile to the next.
-- A free-moving world's noise waits for `Fx` (2139): samples are at whole
-  tiles.
+- A free-moving world's noise waits for `Fx` (2139) and the real-time
+  work on it: samples are at whole tiles.
 - The catalog has a fourth status, `building`, which `shuyi modules`
   answers with: a client treats a status it doesn't know as unknown
   (`docs/contract.md`).
@@ -103,7 +104,7 @@ ARM64 and on wasm32 in CI's `determinism` job.
 - **The `noise` crate.** Floats, so not the same on every target, and
   its values move with its versions.
 - **`Fx` samples.** 8 fraction bits flatten a long period into steps,
-  and `Fx` is parked; a shift converts when it lands.
+  and `Fx` isn't built yet; a shift converts when it lands.
 - **Wait for 2735's example to mark the answer at all.** `parked` would
   say the crate isn't started, and `ready` that an example passes; a
   game that turns it on today needs neither lie.
