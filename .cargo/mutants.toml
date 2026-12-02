@@ -42,6 +42,10 @@ exclude_re = [
     # `shuyi_procgen::noise::lattice` joins `x`'s bits above `y`'s, which
     # never overlap, so `|` and `^` give the same index.
     'replace \| with \^ in lattice',
+    # `shuyi-server`'s `director_seed` reads the clock for the director's
+    # seed: any number is a valid seed, and no test can tell which it drew.
+    'replace director_seed -> u64',
+    ' in director_seed$',
     # `shuyi_embed::Table::write` reads Cargo's `CARGO_MANIFEST_DIR` and
     # `OUT_DIR` and prints to Cargo, which only a build script has: what it
     # does is `write_and_report`, tested, and `crates/embed/fixture`'s build
@@ -69,10 +73,6 @@ exclude_re = [
     'replace Backend::frame with \(\)',
     # The default `hold_output` does nothing: its only viable mutant is itself.
     'replace Backend::hold_output with \(\)',
-    # `shuyi-server`'s `director_seed` reads the clock for the director's
-    # seed: any number is a valid seed, and no test can tell which it drew.
-    'replace director_seed -> u64',
-    ' in director_seed$',
     # What only a system's stream answers: the device's rate, and what the stream has
     # been through, for a probe to read (ticket 3032). The tests run where no stream
     # opens, as on CI's runners, so the null output's answers are all they see; the

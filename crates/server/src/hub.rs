@@ -36,8 +36,8 @@ pub(crate) enum Out {
 /// A player's queue of `frames` frames and one close: the close always
 /// has its place, behind a full queue too.
 pub(crate) fn queue(frames: u32) -> (mpsc::Sender<Out>, mpsc::Receiver<Out>) {
-    let frames = usize::try_from(frames).unwrap_or(usize::MAX - 1).max(1);
-    mpsc::channel(frames + 1)
+    let frames = usize::try_from(frames.max(1)).unwrap_or(usize::MAX);
+    mpsc::channel(frames.saturating_add(1))
 }
 
 /// What a connection task tells the director's task.
