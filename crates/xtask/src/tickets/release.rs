@@ -193,12 +193,17 @@ pub(super) fn check_roadmap(roadmap: &str, tickets: &[Ticket]) -> Option<String>
         let done = tickets
             .iter()
             .any(|t| t.folder == Folder::Done && t.fields.id.as_deref() == Some(RELEASE));
-        return (done && roadmap.contains(START)).then(|| {
-            format!(
+        if !done {
+            return None;
+        }
+        return match block_span(&roadmap) {
+            Err(e) => Some(e),
+            Ok(None) => None,
+            Ok(Some(_)) => Some(format!(
                 "{ROADMAP}: {RELEASE} is done, and the list *Left before the release* is \
                  still there: run `{COMMAND}` to take it out"
-            )
-        });
+            )),
+        };
     };
     let span = match block_span(&roadmap) {
         Ok(span) => span,
@@ -528,6 +533,10 @@ mod tests {
         assert!(stale.contains("2005 is done"), "{stale}");
         assert_eq!(rewrite(&with, &after).unwrap(), ROADMAP_TEXT);
         assert_eq!(check_roadmap(ROADMAP_TEXT, &after), None);
+        for broken in [with.replace(END, ""), with.replace(START, "")] {
+            let error = check_roadmap(&broken, &after).unwrap();
+            assert!(error.contains("incomplete"), "{error}");
+        }
     }
 
     #[test]
