@@ -47,6 +47,32 @@ The release workflow itself is 2005's.
 
 A version on crates.io can never be replaced or deleted, only yanked.
 
+## Before a release
+
+A release is cut from a commit that is green twice over (Nick,
+2026-11-28, [`decisions.md`](decisions.md)): the game builds and passes
+its tests pinned to it, and this repository's own CI passed on it.
+`main` has no required checks day to day, so this is where a green
+`main` is asked for.
+
+1. **The game moves its pin to the release commit**, and its CI passes
+   on its `main`. That run sets the commit status `visions-of-shuyi` to
+   `success` on the commit here (the game's `engine-status` job,
+   game#1426); a red run sets `failure`.
+2. **`cargo xtask game-green <commit>` passes** (a tag or a branch
+   works too). It reads both greens with `gh api`, no token needed, and
+   names each:
+   - *the game*: the newest `visions-of-shuyi` status is `success`; with
+     none, move the game's pin there first;
+   - *our CI*: the newest push run of `ci.yml` on the commit concluded
+     `success`. `ci.yml` cancels a run when a newer push starts, so a
+     release commit's run is often `cancelled`: the error gives its
+     `gh run rerun <id>` command. A commit with no push run was never
+     on `main`, and a release is cut from one that was.
+
+The release workflow runs the same command as its first step, before
+`cargo publish`, and stops on a failure (2005).
+
 ## A publish that stopped part way
 
 The publish job failed after some crates went out. Some are live at the

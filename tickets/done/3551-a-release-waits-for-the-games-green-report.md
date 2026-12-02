@@ -5,10 +5,10 @@ type: infra
 milestone: MVP
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
-status: todo
+status: done
 blocked_by: ["game#1426"]
 nick_input: none
-completed:
+completed: 2026-12-01
 ---
 
 # 3551 — A release waits for the game's green report
@@ -129,20 +129,20 @@ anything is published, and 2005's sign-off shows Nick the green status.
 
 ## Acceptance criteria
 
-- [ ] `cargo xtask game-green <commit>` passes on a commit whose newest
+- [x] `cargo xtask game-green <commit>` passes on a commit whose newest
       `visions-of-shuyi` status is `success`, and fails, saying why, on
       one with none, with `failure`, with `error` or with `pending`.
-- [ ] It fails a commit whose newest `CI` run concluded `cancelled`,
+- [x] It fails a commit whose newest `CI` run concluded `cancelled`,
       `skipped` or `failure`, or that has none, naming the run and the
       re-run command, and passes only when both checks are green.
-- [ ] A tag resolves to its commit.
-- [ ] Run on the game's current pin, its output is in the completion
+- [x] A tag resolves to its commit.
+- [x] Run on the game's current pin, its output is in the completion
       notes.
-- [ ] `docs/releasing.md` has *Before a release* with this step, and
+- [x] `docs/releasing.md` has *Before a release* with this step, and
       2005's Scope runs it first in the release workflow.
-- [ ] The book's chapter is updated (2802), or the completion notes have
+- [x] The book's chapter is updated (2802), or the completion notes have
       a `Book:` line saying why not.
-- [ ] All gates in the `run-gates` skill pass.
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -155,5 +155,56 @@ anything is published, and 2005's sign-off shows Nick the green status.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done,
-deviations, follow-up tickets created, notes for Nick.)*
+- **`cargo xtask game-green <commit> [--repo <owner>/<name>]`**
+  (`crates/xtask/src/game_green.rs`). It resolves the reference
+  (`gh api repos/<repo>/commits/<ref>`, so a tag or a branch works),
+  then reads, GET only and with no token, the commit's statuses and its
+  push runs. `read_statuses` and `read_runs` read the JSON apart from
+  the calls, and `run` takes the `gh` call as a function, so the tests
+  feed fixtures to both and to the whole command (17 tests: every case
+  of *Tests required*, plus a run still in progress, the newest chosen
+  whatever the listed order, a tag resolved, one red check of two, a
+  reference that names nothing, and the arguments).
+- **The game's half matched *Context*:** game#1426's notes give the
+  context `visions-of-shuyi` and the states `success` and `failure`
+  (never `pending` or `error`, which still fail here). `GAME_CONTEXT`'s
+  doc comment links game#1426.
+- **Our CI** is matched by the run's `path`
+  (`.github/workflows/ci.yml`), not its name, which can change. A run still
+  running fails with "wait for it". Every red conclusion
+  names the run and its `gh run rerun <id> --repo <repo>`.
+- `docs/releasing.md` has *Before a release* (3459 isn't done, so the
+  section has this step alone; 3459's clause now says to add its step
+  beside it). 2005's Scope runs `cargo xtask game-green "$GITHUB_SHA"`
+  first in `release.yml`. The docs map's release row names the check.
+- **Run on the game's pin** (`shuyi-engine.rev` =
+  `4a7b556f837d0de9d864665bead5569b68412fa4`), 2026-12-01: the game is
+  green there, and our CI isn't, its push run having been cancelled by
+  a newer push. That is the case the check exists for:
+
+  ```text
+  the game: green at 4a7b556f837d0de9d864665bead5569b68412fa4, reported 2026-12-02T01:32:09Z (https://github.com/ibasho-corp/visions-of-shuyi/actions/runs/46787439848)
+  error: our CI: its newest run on 4a7b556f837d0de9d864665bead5569b68412fa4 concluded `cancelled` (https://github.com/ibasho-corp/shuyi-engine/actions/runs/46230202302): run it again with `gh run rerun 46230202302 --repo ibasho-corp/shuyi-engine`, and run this once it passes
+  game-green: 1 error(s)
+  ```
+
+  And on `main` (`d786b1cc`), a branch resolved to its commit, which
+  the game hasn't pinned and whose CI was running:
+
+  ```text
+  main is d786b1cc686b3adbde28fb1473e5743622dcb1f0
+  error: the game: the game hasn't reported on this commit (d786b1cc686b3adbde28fb1473e5743622dcb1f0, no `visions-of-shuyi` status): move its pin here and let its CI pass
+  error: our CI: its run on d786b1cc686b3adbde28fb1473e5743622dcb1f0 is still `in_progress` (https://github.com/ibasho-corp/shuyi-engine/actions/runs/46787540336): wait for it, then run this again
+  game-green: 2 error(s)
+  ```
+
+  The repository has no tag yet, so a tag's resolving is shown by the
+  test `a_tag_resolves_to_its_commit_and_both_greens_pass`; `gh api
+  repos/<repo>/commits/<ref>` takes a tag as it takes a branch.
+- Deviations: none.
+- Follow-ups: none
+- Game: nothing to adopt, the game's side (game#1426) is done and
+  this ticket only reads what it sets; no engine API changed.
+- No break: `xtask` isn't published.
+- Book: none, a check of this repository's releases, not something a
+  game uses.

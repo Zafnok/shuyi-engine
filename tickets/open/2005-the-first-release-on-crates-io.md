@@ -310,7 +310,11 @@ The sign-off also:
   version, `AGENTS.md` at the tag and
   `<ENGINE_SITE>/v<x.y>/llms-full.txt`.
 - A release workflow (`.github/workflows/release.yml`): on a tag
-  `vX.Y.Z`, a check that the tag is `v` and the workspace's `version`,
+  `vX.Y.Z`, first `cargo xtask game-green "$GITHUB_SHA"` (3551, done:
+  the game's green report and this repository's CI on the tagged
+  commit, `docs/releasing.md`, *Before a release*), stopping the run on
+  a failure before anything is published; then a check that the tag is
+  `v` and the workspace's `version`,
   the gates, then `cargo publish --workspace`, which publishes the
   engine crates of 3510's `cargo xtask check-publish --order` (fifteen on
   2026-11-28, `shuyi-net` among them, which 2613 added; one more if 3517

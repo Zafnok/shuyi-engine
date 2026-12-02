@@ -38,6 +38,7 @@
 //! - `cargo xtask pr-size [--base <rev>] [--hook] [--ticket <file>] [--pr-branch <branch>] [--pr-title <title>]`
 //! - `cargo xtask docs-rules [--base <rev>] [--head <rev>] [--pr-branch <branch>] [--pr-title <title>]`
 //! - `cargo xtask flaky rerun|report|calibration …`
+//! - `cargo xtask game-green <commit> [--repo <owner>/<name>]`
 //! - `cargo xtask ci-jobs (--check | --measure [--runs N] [--branch B])`
 //! - `cargo xtask changelog [--site <content dir>] [--format keep-a-changelog] [--base <rev>]`
 //! - `cargo xtask changes --previous <dir> --listings <dir> --out <dir> --base-url <url> --commit <sha>`
@@ -74,6 +75,7 @@ mod docs_rules;
 mod eval;
 mod exercises;
 mod flaky;
+mod game_green;
 mod gates;
 mod golden;
 mod guides;
@@ -359,6 +361,15 @@ usage:
       a missing line fails; otherwise it warns, and the ticket may still be
       in tickets/open/. A ticket-only, bot, Sonar or game PR is reported,
       not failed. A glob of the rules that matches no tracked file fails.
+  cargo xtask game-green <commit> [--repo <owner>/<name>]
+      Whether <commit> (a commit, a tag or a branch, resolved first) may be
+      released (ticket 3551): pass only when both are green on it. The game's
+      report: the newest `visions-of-shuyi` commit status, which Visions of
+      Shuyi sets when its CI passes at a pin on this commit (game#1426), is
+      `success`. Our CI: the newest push run of ci.yml on it concluded
+      `success`; a cancelled, skipped or failed run fails with its
+      `gh run rerun` command. Reads <owner>/<name> (by default
+      ibasho-corp/shuyi-engine) with `gh api`, GET only, no token needed.
   cargo xtask ci-jobs --check
   cargo xtask ci-jobs --measure [--runs N] [--branch B]
       The CI jobs' ledger, tools/ci-jobs.ron (ticket 3593, ADR-0188): each job
@@ -540,6 +551,7 @@ fn main() -> ExitCode {
         Some("pr-size") => pr_size(&root, &args[1..]),
         Some("docs-rules") => docs_rules(&root, &args[1..]),
         Some("trim-targets") => trim_targets(&root, &args[1..]),
+        Some("game-green") => game_green(&args[1..]),
         Some("ci-jobs") => report(
             "ci-jobs",
             &ci_jobs::run(&root, &args[1..]).err().unwrap_or_default(),
@@ -1005,6 +1017,20 @@ fn trim_targets(root: &Path, args: &[String]) -> ExitCode {
         Ok(_) => ExitCode::SUCCESS,
         Err(e) => report("trim-targets", &[e], &[]),
     }
+}
+
+fn game_green(args: &[String]) -> ExitCode {
+    let Some(options) = game_green::Options::parse(args) else {
+        eprintln!("{USAGE}");
+        return ExitCode::FAILURE;
+    };
+    let outcome = game_green::run(&options, &game_green::gh_api);
+    let mut stdout = std::io::stdout().lock();
+    for note in &outcome.notes {
+        // A line that can't be printed leaves the verdict as it is.
+        let _ = writeln!(stdout, "{note}");
+    }
+    report("game-green", &outcome.errors, &[])
 }
 
 fn pr_size(root: &Path, args: &[String]) -> ExitCode {

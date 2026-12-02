@@ -91,9 +91,8 @@ costs money beyond the usual plan.
   `docs/releasing.md`. It says the smoke test runs at the release
   commit before every release, links the skill, and says the release
   waits until the breaks it filed are done. 2005's sign-off line points
-  at it. **Either order with 3551:** if 3551 is done, the section exists
-  with its `cargo xtask game-green` step; add this one beside it; if
-  not, write the section with this step, and 3551 adds its own.
+  at it. The section exists (3551, done) with its `cargo xtask
+  game-green` step: add this one beside it.
 - The docs map (`docs/README.md`): a row for `evals/smoke/`, and the
   skill in the skills table (the `document` skill).
 
