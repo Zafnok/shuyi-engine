@@ -148,6 +148,11 @@ None.
 - [ ] Editing a scene file in a running test (2220's headless script)
       changes the instance and keeps a run-time component.
 - [ ] A broken scene file's error names the file, entity and component.
+- [ ] A load or an instance that fails (an id taken, an unknown name,
+      a part that doesn't read) leaves the world as it was: every id
+      and part is checked before the first spawn, and a retry of the
+      fixed scene succeeds. (2904's `scenes_ecs_only.rs` sketch spawns
+      first; the shared sketch checks first, `scenes_shared.rs`.)
 - [ ] The pack's equality test passes with a scene.
 - [ ] The scene file, `SceneError`, `Remap` and `MapIds` are in
       `shuyi-assets` behind its `scene` feature, the `World` side in
