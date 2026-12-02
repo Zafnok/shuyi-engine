@@ -336,7 +336,6 @@ fn read_fields(map: &serde_norway::Mapping) -> TicketFields {
         completed: scalar_string(map, "completed"),
         kind: scalar_string(map, "type"),
         effort: scalar_string(map, "effort"),
-        blocked_by: string_list(map, "blocked_by"),
         ..TicketFields::default()
     }
 }
@@ -373,16 +372,8 @@ fn parse_ticket(display_path: String, folder: Folder, filename: &str, content: &
                 }
 
                 fields = read_fields(map);
-
-                if map.contains_key(Value::from("blocked_by"))
-                    && fields.blocked_by.is_none()
-                    && !matches!(
-                        map.get(Value::from("blocked_by")),
-                        Some(Value::Sequence(seq)) if seq.is_empty()
-                    )
-                {
-                    errors.push("`blocked_by` must be a list of ticket id strings".to_string());
-                }
+                fields.blocked_by = read_blocked_by(map, &mut errors);
+                fields.touches = read_touches(map, &mut errors);
 
                 if let Some(id) = &fields.id {
                     if let Some(stem) = filename.strip_suffix(".md") {
