@@ -184,6 +184,11 @@ CI reads the ticket a PR is for from its **title** first, then its branch
 | `Post: …` | a post for the website's News, by hand or with the `write-post` skill (ticket 2805) | it changes only `site/content/news/` and `THIRD_PARTY_ASSETS.md` |
 | `sonar(…)`, `[advisory #N] …`, `engine-pin…`, a `dependabot/` branch | the bots' and the Sonar batches' | as before: a break fails |
 
+A ticket in `open/` may keep a `## Progress` section: one line per step
+(done, failing check, next), so a compacted or new chat continues from it.
+The PR deletes it with the completion notes, and the lint fails a done
+ticket that keeps one (ticket 3573).
+
 A done ticket's criterion that was done is ticked, `- [x] …`. One that
 wasn't stays unticked and says why: `- [ ] ~~…~~ (not done: moved to
 NNNN)`, a `game#NNNN` too, or `(not done: dropped, <why>)` (ticket 3554).

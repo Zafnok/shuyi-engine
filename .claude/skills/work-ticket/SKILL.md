@@ -30,6 +30,12 @@ so discipline here is the whole quality system.
    deviations of a retro (2026-11-08) were in tickets 14–16 days old.
    3042 planned a method 2411 had built, and 2350 and 2252 named files
    and loaders that were gone.
+4. **After a compaction, or in a new chat on an existing branch**, read
+   the ticket's `## Progress`, `git status` and `git log origin/main..HEAD`
+   before anything else, then continue from the Progress section's last
+   line (§3). Why: a compacted chat's summary drops constraints; the
+   ticket file on the branch is already read first and travels with it
+   (ticket 3573).
 
 ## 1. Choose the ticket
 
@@ -115,6 +121,10 @@ built already.
 
 - Follow the **Implementation steps** in order. If a step turns out to be
   wrong, deviate minimally and explain it in the Completion notes.
+- **Keep a `## Progress` section** in the ticket on its branch (ticket
+  3573). After each implementation step add one line under that heading:
+  the step, what is done, the failing check if any, and the next step.
+  Commit it with the step's code. §5 deletes it.
 - **Respect the layers (ADR-0002):**
   - `shuyi-core` is pure and deterministic, with no floats in a
     simulation;
@@ -236,7 +246,9 @@ the PR.
 
 1. **Write the docs.** Run the `document` skill over the change, or say
    in the completion notes why the change needs none.
-2. Fill in `## Completion notes`: what was done, deviations, follow-up
+2. Fill in `## Completion notes`, and delete the ticket's `## Progress`
+   section (§3): the ticket lint fails a done ticket that keeps one. The
+   notes say what was done, deviations, follow-up
    tickets, and anything Nick should know. The ticket lint reads the
    notes of the ticket the PR moves to `done/` (ticket 2059):
 

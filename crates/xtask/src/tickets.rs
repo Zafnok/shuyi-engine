@@ -46,7 +46,7 @@ mod guard;
 mod pr;
 pub mod reserved;
 mod size;
-use criteria::check_done_boxes;
+use criteria::{check_done_boxes, check_done_progress};
 pub use pr::{Pr, PrKind};
 pub(crate) use size::size_line;
 
@@ -389,6 +389,7 @@ fn parse_ticket(display_path: String, folder: Folder, filename: &str, content: &
                 match folder {
                     Folder::Done => {
                         errors.extend(check_done_boxes(body, first_line_of(&content, body)));
+                        errors.extend(check_done_progress(body, first_line_of(&content, body)));
                         if fields.status.as_deref() != Some("done") {
                             errors.push(
                                 "tickets in `tickets/done/` must have `status: done`".to_string(),

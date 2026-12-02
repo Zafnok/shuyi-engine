@@ -6,10 +6,10 @@ milestone: After MVP
 tier: 2
 model: sonnet-5 / gpt-6.1-terra
 effort: low
-status: todo
+status: done
 blocked_by: []
 nick_input: none
-completed:
+completed: 2026-12-02
 ---
 
 # 3573 — A progress note per ticket
@@ -57,16 +57,23 @@ None.
 
 ## Acceptance criteria
 
-- [ ] A done ticket with `## Progress` fails the lint, naming the file.
-- [ ] An open ticket with one passes.
-- [ ] The `work-ticket` skill's §0, §3 and §5 say what **In** says.
-- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
-- [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
-- [ ] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).
-- [ ] All gates in the `run-gates` skill pass.
+- [x] A done ticket with `## Progress` fails the lint, naming the file.
+- [x] An open ticket with one passes.
+- [x] The `work-ticket` skill's §0, §3 and §5 say what **In** says.
+- [x] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [x] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
+- [x] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
 - Unit: the two lint cases.
 
 ## Completion notes
+
+Done as scoped: the skill's §0 (new step 4), §3 (the Progress bullet) and §5 (delete it); `check_done_progress` in `crates/xtask/src/tickets/criteria.rs`, beside `check_done_boxes`, with its two unit tests; one paragraph in `tickets/README.md`.
+
+Coordinated: 3729 (3729 owns §2's "Tell the other sessions", §3's "Keep the other sessions told" and §6's Body clause and landed first; 3573 added its §3 bullet after the "Follow the Implementation steps" bullet, and §0 and §5, no shared hunk)
+Follow-ups: none
+Book: none, an internal process rule, no public API changed
+Skills: none, no schema, template, format or problem code changed (the `work-ticket` skill is the repo's own, synced with sync-agent-skills.ps1)
