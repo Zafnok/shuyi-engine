@@ -151,8 +151,11 @@ None.
 - [ ] A load or an instance that fails (an id taken, an unknown name,
       a part that doesn't read) leaves the world as it was: every id
       and part is checked before the first spawn, and a retry of the
-      fixed scene succeeds. (2904's `scenes_ecs_only.rs` sketch spawns
-      first; the shared sketch checks first, `scenes_shared.rs`.)
+      fixed scene succeeds. (Neither 2904 sketch does this yet:
+      `scenes_ecs_only.rs` spawns before it checks, and
+      `scenes_shared.rs` checks one entry before spawning it, so a bad
+      second entry leaves the first spawned. The check covers the whole
+      scene, or a failure rolls back what it spawned.)
 - [ ] The pack's equality test passes with a scene.
 - [ ] The scene file, `SceneError`, `Remap` and `MapIds` are in
       `shuyi-assets` behind its `scene` feature, the `World` side in
