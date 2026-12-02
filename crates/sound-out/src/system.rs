@@ -546,8 +546,13 @@ fn run(
         if let Some(why) = why {
             *stats.rebuilt.lock().unwrap_or_else(PoisonError::into_inner) = why;
             moved_looks = 0;
+            let retrying = given_up.is_some();
             let before = opened_on.take().or_else(|| given_up.take());
             (current, opened_on) = streams.reopen(current.take(), before, held, &mut stall);
+            // Another default that didn't open leaves the device given up as it was.
+            if retrying && current.is_none() {
+                given_up = opened_on.take();
+            }
         }
         if current.is_none() && !held {
             quiet.run(callback);
