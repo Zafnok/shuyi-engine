@@ -113,6 +113,28 @@ pub(super) fn check_done_boxes(body: &str, first_line: usize) -> Vec<String> {
     errors
 }
 
+/// An error when a done ticket still has a `## Progress` heading: the
+/// working note of a ticket in `open/`, deleted when the completion notes
+/// are written (ticket 3573, the `work-ticket` skill's §3 and §5). A
+/// heading inside a fenced block is quoted, not a section. `first_line`
+/// is the body's first line in the file.
+pub(super) fn check_done_progress(body: &str, first_line: usize) -> Vec<String> {
+    let mut fenced = false;
+    let mut errors = Vec::new();
+    for (n, line) in body.lines().enumerate() {
+        if line.trim_start().starts_with("```") {
+            fenced = !fenced;
+        } else if !fenced && line.trim_end().eq_ignore_ascii_case("## progress") {
+            errors.push(format!(
+                "line {}: a done ticket has no `## Progress` section: delete it when the \
+                 completion notes are written (the `work-ticket` skill, §5)",
+                first_line + n
+            ));
+        }
+    }
+    errors
+}
+
 /// The why of a not-done criterion's plain words: those after `(not done:`
 /// up to its closing parenthesis, or to the end.
 fn why_not_done(text: &str) -> Option<&str> {
@@ -210,6 +232,22 @@ mod tests {
         assert_eq!(errors.len(), 1, "{errors:?}");
         let quoted = boxes("- [x] The lint names `(not done: why)` in its message.");
         assert_eq!(quoted, Vec::<String>::new());
+    }
+
+    #[test]
+    fn a_done_ticket_with_a_progress_section_fails() {
+        let body = "# X\n\n## Progress\n\n- step 1 done\n\n## Completion notes\n";
+        let errors = check_done_progress(body, 1);
+        assert_eq!(errors.len(), 1, "{errors:?}");
+        assert!(errors[0].starts_with("line 3: "), "{errors:?}");
+    }
+
+    #[test]
+    fn a_done_ticket_without_one_passes_and_a_quoted_heading_is_not_one() {
+        let plain = "# X\n\n## Completion notes\n";
+        assert_eq!(check_done_progress(plain, 1), Vec::<String>::new());
+        let quoted = "## Completion notes\n\n```text\n## Progress\n```\n";
+        assert_eq!(check_done_progress(quoted, 1), Vec::<String>::new());
     }
 
     #[test]

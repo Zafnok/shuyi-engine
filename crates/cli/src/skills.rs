@@ -316,6 +316,16 @@ impl Frontmatter {
     /// The frontmatter of `SKILL.md`'s text, and the line its body starts
     /// on (from 1); or what is wrong with it.
     pub fn parse(text: &str) -> Result<(Self, usize), String> {
+        let yaml = Self::yaml(text)?;
+        let frontmatter: Self = serde_norway::from_str(yaml).map_err(|e| {
+            format!("the frontmatter doesn't read as the open format's keys, each metadata value a string: {e}")
+        })?;
+        Ok((frontmatter, yaml.lines().count() + 3))
+    }
+
+    /// The YAML of `SKILL.md`'s text between its `---` lines, as
+    /// [`Self::parse`] finds it; or what is wrong with it.
+    pub(crate) fn yaml(text: &str) -> Result<&str, &'static str> {
         let rest = text
             .strip_prefix("---\n")
             .ok_or("the file starts with no `---` line before its frontmatter")?;
@@ -323,11 +333,7 @@ impl Frontmatter {
             .find("\n---\n")
             .or_else(|| rest.strip_suffix("\n---").map(str::len))
             .ok_or("the frontmatter has no closing `---` line")?;
-        let yaml = &rest[..end];
-        let frontmatter: Self = serde_norway::from_str(yaml).map_err(|e| {
-            format!("the frontmatter doesn't read as the open format's keys, each metadata value a string: {e}")
-        })?;
-        Ok((frontmatter, yaml.lines().count() + 3))
+        Ok(&rest[..end])
     }
 
     /// The ticket ids it waits for: `metadata.waits_for`, split on spaces

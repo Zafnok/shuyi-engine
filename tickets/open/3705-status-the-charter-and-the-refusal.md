@@ -16,13 +16,16 @@ completed:
 
 ## Context
 
-Nick's answers of 2026-11-28 (`docs/decisions.md`, *the north star*)
-shape this ticket, and where its text below says otherwise they win:
+Nick's answers of 2026-11-28 (`docs/decisions.md`, *the north star*),
+as amended on 2026-12-02 (*the studio's layers serve the engine too,
+and sessions talk while they work*), shape this ticket, and where its
+text below says otherwise they win:
 
-- **The studio is for games, not for the engine.** It is for every game
-  made with Shuyi, and Nick tries it first on Visions of Shuyi's work.
-  The engine's own ticket tools (3564–3573) are separate repository
-  work.
+- **The studio is for games first, and its layers serve the engine
+  too** (amended 2026-12-02). It is for every game made with Shuyi, and
+  Nick tries it first on Visions of Shuyi's work; where a game's need and
+  the engine's pull apart, the game's wins. The decision lists which
+  layers serve the engine's own tickets.
 - **Harnesses first, at tier 2.** It rides on the agent tools people
   already use (Claude Code, Codex, Cursor), through skills, MCP, and
   plugins and mods that change the harness's own UI and behaviour
@@ -50,6 +53,14 @@ compaction hook) and after 25 state-changing calls, so a summary that
 kept an old id is still refused, and a client with no hook rereads at
 least every 25 calls (ADR-0187 §4). 3516 gives the engine's decisions ids and a
 standing-rules page; this ticket reads it.
+
+**Either order with 3730:** if 3730 is done, `status` shows the
+reader's unread message count and its open threads, each a ref; if not,
+nothing to do (3730 adds them).
+
+**Either order with 3733:** if 3733 is done, `status` shows the run's
+`agents` and `sessions` caps and what bound each; if not, nothing to do
+(3733 adds them).
 
 ## Nick input
 
@@ -89,9 +100,14 @@ None.
 **Out (do not do):**
 - Context packs: 3706. Refs on every contract answer: 3707.
 
-**Either order with 3434:** if 3434 is done, serve `shuyi://status` on
-its resource machinery with `listChanged`; if not, add the resource
-here, and 3434 keeps its own resources static.
+**From 3434 (done):** the server answers `resources/list` and
+`resources/read` on both protocols (`Server::resources` in
+`crates/cli/src/mcp/server.rs`, the entries and texts in
+`crates/cli/src/mcp/resources.rs`: `list` and `read`). Serve
+`shuyi://status` there, beside `shuyi://learn/<path>` and
+`shuyi://schema/<name>`. Its resources are static, so `initialize` and
+`server/discover` declare `resources: {}`; `listChanged` (and its
+notification) is this ticket's to add.
 
 **Estimated size:** about 1,200 lines (code 500, tests 500, docs 200).
 

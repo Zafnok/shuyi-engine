@@ -5,10 +5,10 @@ type: feature
 milestone: "Engine: networking"
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
-status: todo
+status: done
 blocked_by: ["2623"]
 nick_input: none
-completed:
+completed: 2026-12-02
 ---
 
 # 2639 — The fault network stalls and cuts links
@@ -97,25 +97,25 @@ None.
 
 ## Acceptance criteria
 
-- [ ] With stalls and cuts off, `MemoryNetwork`'s deliveries for the
+- [x] With stalls and cuts off, `MemoryNetwork`'s deliveries for the
       seeds of the existing tests in `crates/net/tests/faults.rs` are the
       same as before (those tests pass unchanged, the pinned session's
       hash included).
-- [ ] A client whose link stalls for 10 seconds of steps (`with_stall`,
+- [x] A client whose link stalls for 10 seconds of steps (`with_stall`,
       the server's direction only) resyncs once it is `FAR_BEHIND` steps
       behind, is equal to the room at its next hash check after the
       catch-up, and its queue never holds more than `FAR_BEHIND` steps.
-- [ ] Three clients on a network with stalls and cuts (`with_stall` and
+- [x] Three clients on a network with stalls and cuts (`with_stall` and
       `with_cut` on, seeded) over ten rounds: each client cut is a bot's
       seat at the next step, each is linked again by `connect` with a new
       client, and every client keeps the room's hash at each check after
       its catch-up.
-- [ ] No test in `crates/net/tests/rooms.rs` is named for a "bad"
+- [x] No test in `crates/net/tests/rooms.rs` is named for a "bad"
       network that only delays.
-- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
-- [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
-- [ ] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).
-- [ ] All gates in the `run-gates` skill pass.
+- [x] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [x] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
+- [x] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -132,6 +132,53 @@ None.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done,
-deviations, notes for Nick, and always a `Follow-ups:` line naming the
-tickets it leaves or saying `Follow-ups: none`.)*
+What was done:
+
+- `Faults::with_stall(per_mille, steps)`, `stall()`, `stall_steps()`,
+  `with_cut(per_mille)` and `cut()` (`crates/net/src/faults.rs`), the
+  chances clamped to 1,000 as the others are.
+- `MemoryNetwork` (`crates/net/src/memory.rs`): a link is open, closed
+  by an end, or cut; each direction keeps the last step a stall holds
+  it. A send on a direction not stalled draws its stall first (when
+  stalls are on); `step` holds what is due on a stalled direction,
+  `Connected`, `Reliable` and a close alike, for the step after the
+  stall, in order; at the end of `step` each open link draws its cut
+  (when cuts are on), the lower ids' pair first, and a cut throws away
+  what was on its way both ways and tells both ends at the next step
+  with `DisconnectReason::Error`. `connect` links a cut pair again, not
+  one an end closed. `MemoryNetwork`'s *Faults* doc lists the draws in
+  order, and `Faults`' doc points there.
+- Tests: five unit tests in `memory/tests.rs`; two property tests in
+  `tests/faults.rs` (stalls and cuts off change no delivery; with them
+  on, `Reliable` messages arrive once and in order, and on a cut link
+  those that arrived are the first sent); in `tests/rooms.rs`,
+  `bad_network` is `delaying_network` and its three tests end
+  `_on_a_delaying_network`, the 10-second test stalls the server's way
+  to the player through `with_stall` instead of the player not reading,
+  and a new test runs three clients over ten rounds with stalls and
+  cuts, the host checking each cut seat is the bot's at the step.
+
+Deviations:
+
+- The code was written in 2623's session on the local branch
+  `t2639-link-faults`, stacked on 2623's branch. 2623 was squash-merged,
+  so its one commit of this ticket was cherry-picked onto `main` (clean),
+  then reviewed and finished here.
+- The 10-second test kept 2623's name's sense but is renamed
+  `a_client_whose_link_stalls_ten_seconds_resyncs_far_behind_and_is_equal_after`:
+  the network now stalls the link, which is what its name says.
+
+No break: the new `Faults` fields are behind `#[non_exhaustive]` and
+their builders and getters are additions. Seeds with stalls and cuts
+off give the deliveries they gave (the property test, and the existing
+`tests/faults.rs` tests pass unchanged, the pinned hash included), so
+no `Behaviour:` line. Searched the game (`gh search code --repo
+ibasho-corp/visions-of-shuyi 'MemoryNetwork'` and `'Faults'`): only its
+`docs/engine/pins.md` row for 2620 names them; no code uses them.
+
+Book: none, the book has no networking chapter yet and no page names
+`Faults` or `MemoryNetwork`; their rustdoc is where these live.
+Skills: none, no schema, template, format or problem code changed.
+Guides: none, no new direction, module or move.
+
+Follow-ups: none

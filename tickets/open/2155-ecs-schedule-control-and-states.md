@@ -6,7 +6,7 @@ milestone: After MVP
 model: opus-5.5 / gpt-6.1-sol
 effort: high
 status: todo
-blocked_by: ["2107", "2108"]
+blocked_by: ["2107", "2108", "2167"]
 nick_input: none
 completed:
 ---
@@ -40,8 +40,16 @@ Bevy has:
 
 The screen stack (`crates/ui/src/screen.rs`) stays the app's structure:
 menus, pause and the game. This ticket is the rules' side, inside the
-world, and it must keep the world's hash the same on every run. 2904's
-ADR wins where it differs from this ticket's shape.
+world, and it must keep the world's hash the same on every run.
+
+**From 2904 (done):**
+[ADR-0189](../../docs/adr/0189-an-opt-in-ecs-of-our-own-beside-the-arena.md)
+§7 gives both stores one rule for a state change: one transition point
+a step (first in the step, or at the end of a command), exit before
+enter, hooks in registration order, then things in id order. 2167
+builds it store-free in `shuyi_core` (`Phase<S>`, `Hooks<W, S>`,
+`Watched<S>`); this ticket's states wrap it, with schedules as the
+hooks. ADR-0189 wins where it differs from this ticket's shape.
 
 ## Nick input
 
@@ -64,11 +72,18 @@ None.
   a turn game an error refuses the whole command: the world rolls back
   to the command's start and the error is the refusal (2108's
   `EcsRules`). In a tick game it is logged with the step and the step
-  goes on.
+  goes on. **Either order with 2168:** if 2168 is done, its transform
+  system also returns a loop of parents as an `EcsError`, with a test;
+  if not, nothing to do (2168 returns it through `EcsError` when it
+  lands after this ticket).
 - **Startup:** a `Startup` set run once from the game's `Start`.
-- **States:** `State<S>` and `NextState<S>` as resources. A transition
-  applies at one fixed point per command or step, running `OnExit(old)`
-  then `OnEnter(new)` systems. Sub-states exist only while their parent
+- **States:** `State<S>` and `NextState<S>` as resources, over 2167's
+  `Phase<S>`. A transition applies at one fixed point per command or
+  step (in a tick game, the step's fixed start, 2108), running
+  `OnExit(old)` then `OnEnter(new)` schedules, each in the order added;
+  a transition asked for inside them applies at the next point. An
+  entity's own state uses 2167's `Watched<S>` with one system, in id
+  order. Sub-states exist only while their parent
   state has a given value; computed states are pure functions of their
   sources. `DespawnOnExit(S)` removes tagged entities in `Commands`
   order. All of it is saved and hashed.
@@ -90,7 +105,7 @@ new ticket.
 
 ## Implementation steps
 
-1. Read 2904's ADR and 2107's and 2108's code.
+1. Read ADR-0189 §7 and §8, and 2107's, 2108's and 2167's code.
 2. Add conditions and sets to the schedule builder; reuse the cycle
    check.
 3. Add the system registry and `run_system`.

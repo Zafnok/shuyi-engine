@@ -5,7 +5,12 @@
 //! so it covers both ways, a stream rerouted and one lost, and a default that changed
 //! under a stream still running. On Linux the default is ALSA's `default` device,
 //! which the system's sound server or its card stands behind: what goes away there is
-//! the stream, which errs, and the watch then builds another (ADR-0142).
+//! the stream, which errs, and the watch then builds another (ADR-0142). A stream that
+//! stops calling back is built again too, and when [`GIVE_UP`] in a row stop before
+//! they had played, as each does under `PULSE_LATENCY_MSEC` on ALSA's plugin for
+//! `PulseAudio` when its blocks are longer than the variable's latency, the device is
+//! given up: the mix goes on unheard, and the owner is told why once. Another default
+//! device, when the system has one, gets streams of its own.
 
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::mpsc::{self, RecvTimeoutError, Sender};
@@ -25,7 +30,10 @@ mod rules;
 
 #[cfg(not(windows))]
 use rules::Raised;
-use rules::{FIXED_BUFFER, PASSING_BACKEND_ERRORS, Stall, buffer_size, ends_the_stream};
+use rules::{
+    FIXED_BUFFER, GIVE_UP, PASSING_BACKEND_ERRORS, PULSE_LATENCY, Stall, Verdict, buffer_size,
+    ends_the_stream, pulse_latency,
+};
 
 /// How often the thread looks at the default device: well under the second a player
 /// has to be heard on the speakers again.
@@ -83,6 +91,28 @@ pub(crate) struct Stats {
     pub(crate) errors: AtomicU32,
     /// Why a stream was last built again.
     pub(crate) rebuilt: Mutex<String>,
+    /// Why the output gave its device up and went on as having none, if it did
+    /// ([`Verdict::GiveUp`]), and whether its owner was told.
+    pub(crate) gave_up: Mutex<Option<String>>,
+    pub(crate) told: AtomicBool,
+}
+
+impl Stats {
+    /// The device was given up: [`GIVE_UP`] of its streams in a row stopped calling
+    /// back before they had played.
+    fn give_up(&self) {
+        let why = format!("{GIVE_UP} streams in a row stopped calling back before they had played");
+        *self.rebuilt.lock().unwrap_or_else(PoisonError::into_inner) = format!("given up: {why}");
+        *self.gave_up.lock().unwrap_or_else(PoisonError::into_inner) = Some(why);
+    }
+
+    /// Why the device was given up, the first time it is asked after it was: told
+    /// once, however often the owner asks.
+    fn take_gave_up(&self) -> Option<String> {
+        let gave_up = self.gave_up.lock().unwrap_or_else(PoisonError::into_inner);
+        let why = gave_up.as_ref()?;
+        (!self.told.swap(true, Ordering::AcqRel)).then(|| why.clone())
+    }
 }
 
 /// Tells when a callback finds the device's buffer empty: the device has played all
@@ -234,6 +264,7 @@ fn open_stream(
         supported.buffer_size(),
         stream_config.sample_rate,
         FIXED_BUFFER,
+        pulse_latency(std::env::var_os(PULSE_LATENCY).as_deref()),
     );
     let (shared, flag, counted) = (Arc::clone(callback), Arc::clone(lost), Arc::clone(stats));
     let stream = match format {
@@ -343,6 +374,11 @@ impl SystemOutput {
     pub(crate) fn raised_priority(&self) -> bool {
         self.stats.raised.load(Ordering::Relaxed)
     }
+
+    /// Why the output gave its device up, the first time it is asked after it did.
+    pub(crate) fn take_problem(&self) -> Option<OutputError> {
+        self.stats.take_gave_up().map(OutputError::Stalled)
+    }
 }
 
 impl Drop for SystemOutput {
@@ -350,6 +386,60 @@ impl Drop for SystemOutput {
         let _ = self.orders.send(Order::Close);
         if let Some(thread) = self.thread.take() {
             let _ = thread.join();
+        }
+    }
+}
+
+/// A stream and the device it plays on.
+type Playing = (Stream, cpal::Device);
+
+/// What the thread opens a stream with.
+struct Opener<'a> {
+    host: cpal::Host,
+    config: OutputConfig,
+    callback: &'a Callback,
+    lost: Arc<AtomicBool>,
+    stats: &'a Arc<Stats>,
+}
+
+impl Opener<'_> {
+    fn open(&self, held: bool) -> Result<Playing, OutputError> {
+        let Self {
+            host,
+            config,
+            callback,
+            lost,
+            stats,
+        } = self;
+        open_stream(host, *config, callback, lost, stats, held)
+    }
+
+    /// Builds a stream again on the default device, `current`'s dropped first as only
+    /// one may hold the callback. A stream on another device than `before`'s, the
+    /// last stream's, gets a count of its own: the streams that never played are the
+    /// device's. What it answers is the new stream, and the device to compare the
+    /// next with while there is none.
+    fn reopen(
+        &self,
+        current: Option<Playing>,
+        before: Option<cpal::Device>,
+        held: bool,
+        stall: &mut Stall,
+    ) -> (Option<Playing>, Option<cpal::Device>) {
+        let before = current.map(|(_, device)| device).or(before);
+        let now = self.open(held).ok();
+        self.stats.rebuilds.fetch_add(1, Ordering::Relaxed);
+        let calls = self.stats.callbacks.load(Ordering::Relaxed);
+        match (&now, &before) {
+            (Some((_, device)), Some(was)) if device != was => {
+                *stall = Stall::new(calls, Instant::now());
+            }
+            _ => stall.rebuilt(calls, Instant::now()),
+        }
+        if now.is_some() {
+            (now, None)
+        } else {
+            (now, before)
         }
     }
 }
@@ -363,10 +453,16 @@ fn run(
     inbox: &mpsc::Receiver<Order>,
     opened: &Sender<Result<(), OutputError>>,
 ) {
-    let host = cpal::default_host();
-    let lost = Arc::new(AtomicBool::new(false));
+    let streams = Opener {
+        host: cpal::default_host(),
+        config,
+        callback,
+        lost: Arc::new(AtomicBool::new(false)),
+        stats,
+    };
+    let host = &streams.host;
     let mut held = false;
-    let mut current = match open_stream(&host, config, callback, &lost, stats, held) {
+    let mut current = match streams.open(held) {
         Ok(stream) => {
             let _ = opened.send(Ok(()));
             Some(stream)
@@ -379,6 +475,12 @@ fn run(
     let mut quiet = Quiet::new(config);
     let mut moved_looks = 0;
     let mut stall = Stall::new(stats.callbacks.load(Ordering::Relaxed), Instant::now());
+    // The device given up on: no stream is built again while it is the default, and
+    // the mix goes on unheard. Another default is looked for at the watch's pace.
+    let mut given_up: Option<cpal::Device> = None;
+    let mut looked = Instant::now();
+    // The device of the last stream that opened, while none is open.
+    let mut opened_on: Option<cpal::Device> = None;
     loop {
         match inbox.recv_timeout(if current.is_some() {
             WATCH
@@ -403,12 +505,33 @@ fn run(
             .is_some_and(|(_, device)| host.default_output_device().as_ref() != Some(device));
         moved_looks = if moved { moved_looks + 1 } else { 0 };
         let calls = stats.callbacks.load(Ordering::Relaxed);
-        let stalled = current.is_some() && stall.stalled(calls, held, Instant::now());
+        let verdict = if current.is_some() {
+            stall.look(calls, held, Instant::now())
+        } else {
+            Verdict::Plays
+        };
+        let stalled = verdict != Verdict::Plays;
         if stalled {
             stats.stalls.fetch_add(1, Ordering::Relaxed);
         }
-        let erred = lost.swap(false, Ordering::AcqRel);
-        let why = if moved_looks >= MOVED_LOOKS {
+        // A device given up is the one the streams stalled on: a default that differs
+        // at this look, even once, gets streams of its own first.
+        if verdict == Verdict::GiveUp && !moved {
+            stats.give_up();
+            given_up = current.take().map(|(_, device)| device);
+        }
+        let erred = streams.lost.swap(false, Ordering::AcqRel);
+        let why = if let Some(device) = &given_up {
+            let look = looked.elapsed() >= WATCH;
+            if look {
+                looked = Instant::now();
+            }
+            let other = look
+                && host
+                    .default_output_device()
+                    .is_some_and(|now| now != *device);
+            other.then(|| "another default device than the one given up".to_owned())
+        } else if moved_looks >= MOVED_LOOKS {
             Some("the default device moved".to_owned())
         } else if stalled {
             Some("no callback for half a second".to_owned())
@@ -422,12 +545,14 @@ fn run(
         };
         if let Some(why) = why {
             *stats.rebuilt.lock().unwrap_or_else(PoisonError::into_inner) = why;
-            // The old stream goes first: only one may hold the callback.
             moved_looks = 0;
-            drop(current.take());
-            current = open_stream(&host, config, callback, &lost, stats, held).ok();
-            stats.rebuilds.fetch_add(1, Ordering::Relaxed);
-            stall = Stall::new(stats.callbacks.load(Ordering::Relaxed), Instant::now());
+            let retrying = given_up.is_some();
+            let before = opened_on.take().or_else(|| given_up.take());
+            (current, opened_on) = streams.reopen(current.take(), before, held, &mut stall);
+            // Another default that didn't open leaves the device given up as it was.
+            if retrying && current.is_none() {
+                given_up = opened_on.take();
+            }
         }
         if current.is_none() && !held {
             quiet.run(callback);
@@ -490,6 +615,23 @@ mod tests {
         }
         assert!(dry.ran_dry(1_000), "late: the device played it all");
         assert!(!dry.ran_dry(400));
+    }
+
+    /// The owner is told why the device was given up once, and not before it was.
+    #[test]
+    fn a_device_given_up_is_told_once() {
+        let stats = Stats::default();
+        assert_eq!(stats.take_gave_up(), None, "nothing given up");
+        assert_eq!(stats.take_gave_up(), None);
+        stats.give_up();
+        let why = "3 streams in a row stopped calling back before they had played";
+        assert_eq!(stats.take_gave_up().as_deref(), Some(why));
+        assert_eq!(
+            *stats.rebuilt.lock().unwrap_or_else(PoisonError::into_inner),
+            format!("given up: {why}")
+        );
+        assert_eq!(stats.take_gave_up(), None, "told already");
+        assert_eq!(stats.take_gave_up(), None);
     }
 
     /// A first callback given less than the buffer: the empty buffer later is larger.

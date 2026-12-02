@@ -64,6 +64,7 @@ mod check;
 mod line_id;
 mod parse;
 mod present;
+mod walk;
 
 use alloc::collections::BTreeMap;
 use core::fmt;
@@ -82,8 +83,10 @@ pub use line_id::{
 };
 pub use parse::{
     Lines, ParsedScene, PartLines, bad_id, char_problem, is_id, parse_dlg, parse_dlg_file,
+    parse_dlg_file_with,
 };
 pub use present::{Present, TextBoxAt};
+pub use walk::StepAt;
 
 use crate::error::{ContentError, codes};
 use crate::format::{AssetKind, AssetPath, DecodeCx, TextFormat};
@@ -93,7 +96,7 @@ use crate::format::{AssetKind, AssetPath, DecodeCx, TextFormat};
 ///
 /// Kind 2 of ADR-0039: a game builds it in a `const` with
 /// [`DialogueLimits::new`] and the `with_<field>` methods, as it grows (2289
-/// gives it a character policy):
+/// gave it [`TextChars`], a character policy):
 ///
 /// ```
 /// use shuyi_assets::dialogue::DialogueLimits;
@@ -121,6 +124,9 @@ pub struct DialogueLimits {
     /// Most text steps (speech or narration) in one reply's reaction, so
     /// the scene rejoins quickly.
     pub max_reaction_texts: usize,
+    /// Which characters a scene's text may hold ([`TextChars`]): what
+    /// [`scripts_from_sources`] and [`scripts_from_files`] parse with.
+    pub text_chars: TextChars,
 }
 
 impl DialogueLimits {
@@ -138,6 +144,7 @@ impl DialogueLimits {
             min_options: 2,
             max_options: 4,
             max_reaction_texts: 3,
+            text_chars: TextChars::Any,
         }
     }
 
@@ -175,6 +182,61 @@ impl DialogueLimits {
     pub const fn with_max_reaction_texts(mut self, max_reaction_texts: usize) -> Self {
         self.max_reaction_texts = max_reaction_texts;
         self
+    }
+
+    /// These limits with [`Self::text_chars`] at `text_chars`.
+    #[must_use]
+    pub const fn with_text_chars(mut self, text_chars: TextChars) -> Self {
+        self.text_chars = text_chars;
+        self
+    }
+}
+
+/// Which characters a scene's text may hold: its speech, narration,
+/// replies, captions and directions. Comments are not checked, and ids are
+/// always lowercase ASCII ([`is_id`]).
+///
+/// `#[non_exhaustive]` (ADR-0039 kind 6): a game's match over it ends with
+/// `_`. Whether the game's font draws a character is checked once its text
+/// and atlas load ([`crate::font::undrawn`]), not here.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+#[non_exhaustive]
+pub enum TextChars {
+    /// Every character but a control character: the default.
+    #[default]
+    Any,
+    /// Printable ASCII only (`' '` to `'~'`): each other character is an
+    /// error at its column, suggesting its ASCII spelling when it has one
+    /// ([`crate::font::ascii_spelling`]: `’` is `'`, `…` is `...`).
+    Ascii,
+}
+
+impl TextChars {
+    /// What is wrong with character `c` in dialogue text under this
+    /// policy, if anything ([`char_problem`] for [`TextChars::Any`]).
+    ///
+    /// ```
+    /// use shuyi_assets::dialogue::TextChars;
+    ///
+    /// assert_eq!(TextChars::Any.problem('\u{2019}'), None);
+    /// let problem = TextChars::Ascii.problem('\u{2019}').unwrap();
+    /// assert!(problem.ends_with("write ' instead"), "{problem}");
+    /// ```
+    pub fn problem(self, c: char) -> Option<String> {
+        if let Some(problem) = char_problem(c) {
+            return Some(problem);
+        }
+        match self {
+            TextChars::Ascii if !(' '..='~').contains(&c) => {
+                let shown = crate::font::describe(c);
+                let message = format!("{shown} in dialogue text isn't plain ASCII");
+                Some(match crate::font::ascii_spelling(c) {
+                    Some(spelling) => format!("{message}; write {spelling} instead"),
+                    None => message,
+                })
+            }
+            TextChars::Any | TextChars::Ascii => None,
+        }
     }
 }
 
@@ -563,12 +625,36 @@ impl<D: 'static> AssetKind for DialogueFile<D> {
 /// `D`: a file's scenes, with every syntax and structure error
 /// [`parse_dlg`] finds. The checks that need the game's rules are
 /// [`scripts_from_parsed`]'s.
-pub struct Dlg<D = NoDirective>(PhantomData<fn() -> D>);
+pub struct Dlg<D = NoDirective> {
+    /// The characters a scene's text may hold.
+    text_chars: TextChars,
+    directives: PhantomData<fn() -> D>,
+}
 
 impl<D> Dlg<D> {
-    /// The format, for a game's directives `D`.
+    /// The format, for a game's directives `D`, whose text holds any
+    /// character but a control character ([`TextChars::Any`]).
     pub const fn new() -> Self {
-        Self(PhantomData)
+        Self {
+            text_chars: TextChars::Any,
+            directives: PhantomData,
+        }
+    }
+
+    /// This format, reading text with the character policy `text_chars`:
+    /// give it the game's [`DialogueLimits::text_chars`], so the format
+    /// finds what [`scripts_from_sources`] does.
+    ///
+    /// ```
+    /// use shuyi_assets::dialogue::{Dlg, NoDirective, TextChars};
+    ///
+    /// const DLG: Dlg<NoDirective> = Dlg::new().with_text_chars(TextChars::Ascii);
+    /// # let _ = DLG;
+    /// ```
+    #[must_use]
+    pub const fn with_text_chars(mut self, text_chars: TextChars) -> Self {
+        self.text_chars = text_chars;
+        self
     }
 }
 
@@ -601,7 +687,7 @@ impl<D: Directive + 'static> TextFormat for Dlg<D> {
         text: &str,
         _cx: &DecodeCx<'_>,
     ) -> Result<DialogueFile<D>, Vec<ContentError>> {
-        let (parsed, errors) = parse_dlg_file(file.shown(), text);
+        let (parsed, errors) = parse_dlg_file_with(file.shown(), text, self.text_chars);
         if errors.is_empty() {
             Ok(parsed)
         } else {
@@ -639,16 +725,18 @@ pub fn scripts_from_files<D: Directive>(
 
 /// Parses and validates dialogue files given as `(file name, source)`
 /// pairs, each scene with [`check_scene`] and the game's own
-/// [`SceneRules::scene_problems`], then the scene ids across files.
-/// Reports every problem, ordered by file and line.
+/// [`SceneRules::scene_problems`], then the scene ids across files. Text
+/// is held to the rules' [`DialogueLimits::text_chars`]. Reports every
+/// problem, ordered by file and line.
 pub fn scripts_from_sources<D: Directive, F: AsRef<str>>(
     files: &[(F, &str)],
     rules: &impl SceneRules<D>,
 ) -> Result<Scripts<D>, Vec<ContentError>> {
     let mut parsed = Vec::new();
     let mut errors = Vec::new();
+    let text_chars = rules.limits().text_chars;
     for (file, source) in files {
-        let (file, e) = parse_dlg_file(file.as_ref(), source);
+        let (file, e) = parse_dlg_file_with(file.as_ref(), source, text_chars);
         errors.extend(e);
         parsed.push(file);
     }

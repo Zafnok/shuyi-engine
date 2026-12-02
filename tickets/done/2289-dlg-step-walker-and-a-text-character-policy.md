@@ -5,10 +5,10 @@ type: feature
 milestone: After MVP
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
-status: todo
+status: done
 blocked_by: []
 nick_input: none
-completed:
+completed: 2026-12-01
 ---
 
 # 2289 — A walker over a scene's steps, and a text character policy
@@ -119,21 +119,22 @@ None.
 
 ## Acceptance criteria
 
-- [ ] `walk` visits every step once, in file order, with its line, its
+- [x] `walk` visits every step once, in file order, with its line, its
       depth and its reply and `@if` flags (unit test on a nested scene),
       inside both parts of a `Step::If` and of a `Step::IfTest` block, a
       `@set` among them.
-- [ ] `texts_mut` changes every line of text and reply label, inside
+- [x] `texts_mut` changes every line of text and reply label, inside
       both kinds of `@if` block too, and nothing else (unit test).
-- [ ] With `TextChars::Ascii`, a line with `’` and `…` gives two
+- [x] With `TextChars::Ascii`, a line with `’` and `…` gives two
       errors at their columns, suggesting `'` and `...`; a comment with
       them gives none; with `Any`, results are as today.
-- [ ] The engine's dialogue tests pass unchanged after the three copies
-      move onto `walk`.
-- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
-- [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
-- [ ] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).
-- [ ] All gates in the `run-gates` skill pass.
+- [x] The engine's dialogue tests pass unchanged after the three copies
+      move onto `walk` (`check.rs`'s stays: see the deviations).
+- [x] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [x] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
+- [x] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).
+- [x] All gates in the `run-gates` skill pass (locally `gates --fast`
+      and the touched crates' clippy and tests; CI runs the rest).
 
 ## Tests required
 
@@ -145,5 +146,71 @@ None.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done,
-deviations, follow-up tickets created, notes for Nick.)*
+- **The walker** is a new module, `crates/assets/src/dialogue/walk.rs`:
+  `ParsedScene::walk(|at: StepAt| …)` visits every step once, in file
+  order (a block step before the steps inside it), with its 1-based line
+  (0 for a step the scene doesn't record, as in a scene built in code),
+  its `depth`, `in_reply` and `in_if` (both parts of `Step::If` and
+  `Step::IfTest`). `StepAt` also carries `parts`, the `PartLines` of a
+  block step, so a check finds each reply's own line, as the game's
+  copies and the CLI's leak check do. `StepAt` is `#[non_exhaustive]`.
+  `Scene::texts_mut(|text| …)` visits every text a player reads, in
+  script order (a reply's label before its reaction): captions too,
+  since a player reads them and the game's stand-in copy rewrites what
+  is shown. Line ids are kept; `assign_line_ids` makes new ones.
+- **Moved onto them:** `line_id.rs`'s private `visit_mut` is gone
+  (`assign_line_ids` runs on the private mutable walker under
+  `texts_mut`); `present.rs`'s `conditions` and `tests` recursions run on
+  the walker, and its private `NO_LINES` moved to `walk.rs`; the CLI's
+  `said_in` (`crates/cli/src/check_leaks.rs`), a copy the ticket didn't
+  list, runs on `walk` too, sorting by line so a reply comes before its
+  reaction as before. Every existing dialogue test passes unchanged.
+- **The character policy:** `TextChars::{Any, Ascii}`
+  (`#[non_exhaustive]`, `Any` the default) with `TextChars::problem(c)`;
+  a field `DialogueLimits::text_chars` with `const fn with_text_chars`
+  (`Any` in `new`); `parse_dlg_file_with(file, source, text_chars)`
+  (`parse_dlg_file` is it with `Any`); `scripts_from_sources` and
+  `scripts_from_files` parse with the rules' `limits().text_chars`; and
+  `Dlg::new().with_text_chars(..)` for the format, a `const fn`.
+  `Ascii` refuses each character outside `' '`..=`'~'` in speech,
+  narration, continuation lines, replies, captions and directions, each
+  at its column, with `ascii_spelling`'s suggestion: "'’' (U+2019) in
+  dialogue text isn't plain ASCII; write ' instead". A control
+  character keeps today's message under both policies, so the game's
+  `retain` on "control character U+" still works until it drops it.
+  Comments are never read.
+
+Deviations:
+- `check.rs`'s recursion (`Checker::steps`) stays as it is: it clones
+  the screen state at each block and compares what each part leaves, so
+  a flat visit can't carry it. No ticket: it is not a copy of the walk
+  but a different traversal; nothing is duplicated that `walk` would
+  remove. `present.rs`'s `Walk` (the text boxes as a scene plays) stays
+  for the same reason: it follows one path of playback, not every step.
+  `Scene::lines` (`line_id.rs`'s `collect`) keeps its own short
+  recursion: it is read-only, and `walk` visits steps, not a reply's
+  label in its place before its reaction.
+- The ticket's age (4 days) was checked against `main`: 2140's
+  `Step::IfTest` was already in it, and nothing done since built a walker.
+
+Searches in the game: `gh search code --repo ibasho-corp/visions-of-shuyi
+'char_problem'`, `'DialogueLimits {'` and `'Dlg('`: the game calls
+`char_problem` (unchanged), destructures `DialogueLimits` with `..`
+(a new field is fine, it is `#[non_exhaustive]` since 2096) and keeps
+its own `AsciiDlg` format, which it can now drop (game#1408).
+
+No break: `DialogueLimits` and the new types are `#[non_exhaustive]`;
+`Dlg`'s field was already private.
+Behaviour: shuyi-assets: a control character in a line's direction or
+a `@delivery` is now reported at its column, as one in text always was
+(the message is the same). With `TextChars::Any`, the default, nothing
+else changes.
+Book: the dialogue section of `site/content/learn/book/games-and-screens.md`
+names `walk` and `TextChars::Ascii`.
+Skills: `skills/shuyi-dialogue/SKILL.md`'s line on characters names the
+policy, its step 1 no longer says the format refuses non-ASCII (stale
+since 2350), and step 3 names `walk`, `texts_mut` and `text_chars`.
+Guides: none, this adds no direction, module of the guides or move.
+Game: game#1408 adopts it (drops its five walker copies, its ASCII pass,
+`AsciiDlg` and its own `scripts_from_sources`).
+Follow-ups: none

@@ -5,10 +5,10 @@ type: research
 milestone: After MVP
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: todo
+status: done
 blocked_by: []
 nick_input: none
-completed:
+completed: 2026-12-01
 ---
 
 # 2904 — Research: an optional ECS
@@ -27,9 +27,10 @@ readable as text, and compile time, and left an ECS open behind a
 measured spike. Nick's decision keeps the arena as the default and adds
 an ECS as an **opt-in module** (ADR-0009). This ticket picks how.
 
-2705 (parked, the real-time strategy module) plans to time an arena,
-columns and `hecs` on thousands of units. **Either order:** if 2705 is
-still parked when this runs, this ticket's benchmark harness is written
+2705 (the real-time strategy module's research; tier 2 since
+2026-11-28, blocked by 1119, 2116 and 2139) plans to time an arena,
+columns and `hecs` on thousands of units. **Either order:** if 2705
+hasn't run when this runs, this ticket's benchmark harness is written
 so 2705 can reuse it; if 2705 ran first, use its numbers.
 
 The 2026-10-20 comparison with Bevy 0.20, Godot 4.7, Unity 6 and
@@ -47,11 +48,11 @@ Most tools already name no store:
 
 - `state_hash` takes any `Serialize` (`crates/core/src/hash.rs`);
 - saves go through `SaveFormat` over serde (`crates/core/src/save.rs`);
-- the contract's `scene` answer is a `Scene { screen, kind, text, data }`
-  that a game builds with `Headless::with_scene`
-  (`crates/cli/src/contract/session.rs`);
-- the planned debug view reads `Screen::debug_draw` (2315) and
-  `Screen::debug_readout` (2316).
+- the contract's `scene` answer is a `Scene { screen, kind, text, data,
+  shape }` (built with `Scene::new` and `with_data`) that a game gives
+  with `Headless::with_scene` (`crates/cli/src/contract/session.rs`);
+- the debug view reads `Screen::debug_draw` (2315, done) and
+  `Screen::debug_readout` (2316, done).
 
 What still turns on the store is scenes with id remapping (2221), saves
 by id, and what the editor's tree lists (2507). This ticket's ADR
@@ -132,7 +133,7 @@ None. This is technical.
       ECS-only while the arena keeps its serde dump. A shared store
       trait (one trait over `Arena<T>` and `World`) comes in only if the
       ADR finds a second real consumer for it. Building it is then a
-      follow-up ticket blocked by 2139 and parked with it.
+      follow-up ticket blocked by 2139 and parked.
     - **What a world needs beyond a store.** Bevy, Godot and Unity each
       give a game more than storage. For the arena and for `shuyi-ecs`,
       the ADR answers each of these, with a sketch of each way and its
@@ -152,12 +153,15 @@ None. This is technical.
         beside the scenes for the arena above.
 
       Building any of them is a follow-up ticket (the `write-ticket`
-      skill), blocked by the ticket it builds on. 2107's **Out** says
-      no ticket plans relations or events beyond `Commands`; the update
-      to 2107 below points that line at the ADR's answer.
-    - **The order with 1119.** Nick keeps 1119 parked until Visions of
-      Shuyi launches (2026-10-20), so `shuyi-ecs` is the first general
-      store the engine builds. The ADR says why that is acceptable: it
+      skill), blocked by the ticket it builds on. 2107's **Out** leaves
+      relations, observers and events beyond `Commands` to 2153, 2154
+      and 2155 (the Bevy coverage audit of 2026-11-28); the update to
+      2107 below points that line at the ADR's answer.
+    - **The order with 1119.** Nick parked 1119 until Visions of Shuyi
+      launches (2026-10-20) and moved it to tier 2 on 2026-11-28; it
+      waits on 2139, which Nick put in the first release on 2026-12-01.
+      So the arena is built first and `shuyi-ecs` after it. The ADR
+      says why either order would be safe: it
       is opt-in; a turn game keeps its state as a plain struct behind
       `TurnRules` (`crates/core/src/turn.rs`); tick games get no store
       until 2139; and since kits name no store, nothing built before
@@ -190,8 +194,8 @@ None. This is technical.
   them);
 - the real-time strategy module's columns (ADR-0015 §3, 2705, 2707),
   which stay inside that module;
-- whether 1119 is unparked: Nick answered on 2026-10-20
-  (`docs/decisions.md`), and only he changes it.
+- when 1119 starts: Nick moved it to tier 2 on 2026-11-28
+  (`docs/decisions.md`), and only he changes its order.
 
 ## Implementation steps
 
@@ -208,18 +212,18 @@ None. This is technical.
 
 ## Acceptance criteria
 
-- [ ] Every rule has a result for every candidate in
+- [x] Every rule has a result for every candidate in
       `docs/research/ecs.md`.
-- [ ] The ADR names the choice and amends ADR-0003 §4.
-- [ ] The ADR states the kit rule, what the tools read, its answer for
+- [x] The ADR names the choice and amends ADR-0003 §4.
+- [x] The ADR states the kit rule, what the tools read, its answer for
       scenes of the arena with the line counts behind it, and the order
       with 1119 and 2139.
-- [ ] The ADR answers each question of *What a world needs beyond a
+- [x] The ADR answers each question of *What a world needs beyond a
       store* (transforms, events, state hooks, one entity model,
       scenes and prefabs of an arena world) for the arena and for
       `shuyi-ecs`.
-- [ ] 2107, 2108, 2221 and 1119 match the ADR.
-- [ ] All gates in the `run-gates` skill pass.
+- [x] 2107, 2108, 2221 and 1119 match the ADR.
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -228,4 +232,79 @@ None. This is technical.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket.)*
+Done on 2026-12-01 with ten agents: a harness, three candidates and the
+sketches, the measurements on a quiet machine, the report and the ADR,
+the tickets, and an adversarial review that fixed what it found.
+
+- **The choice:** an ECS of our own, sparse sets, no dependency but
+  `serde`, no `unsafe`, recorded in
+  [ADR-0189](../../docs/adr/0189-an-opt-in-ecs-of-our-own-beside-the-arena.md),
+  which amends ADR-0003 §4 (the arena stays the default; `shuyi-ecs` is
+  an opt-in module). The numbers are in
+  [`docs/research/ecs.md`](../../docs/research/ecs.md). `bevy_ecs`
+  0.20.1 lost on size (+483 KB of `.wasm`, +13.6 %), on
+  `wasm-bindgen` and `js-sys` in its tree, on the crates it pulls (61
+  against 9) and on memory at 10 000 units (14.5 MiB against 3.7 MiB);
+  it was the fastest at 10 000 units. `hecs` 0.11.2 needed a layer of
+  our own for the schedule and change detection, and its change
+  detection isn't enforced. Ours is about twice the arena's time per
+  step, which the ADR accepts for an opt-in store.
+- **The harness:** `research/ecs/`, outside the workspace (the root's
+  `exclude`), with its own lock: no candidate is in the workspace's
+  `Cargo.lock`. A `Candidate` trait over a workload of pure functions
+  (move, collide on a grid, count, churn); every candidate's canonical
+  hash list equals the arena's, two runs give the same raw hashes, a
+  save and a load keep the canonical hashes (the raw hashes only for the
+  arena and our own: `bevy_ecs` loads other ids and order, and `hecs`'s
+  change ticks start over), and `golden/hashes.ron` holds the lists, so
+  CI's `determinism` job compares the native run with `wasm32` (a step
+  of its own, run without `--locked` because the crate builds
+  `shuyi-core` and `shuyi-assets` by path). It stays until 2705 is done;
+  2705's last commit deletes it, its `exclude` line and the CI step.
+  The world-beyond-a-store sketches, with their line counts, are in
+  `research/ecs/src/sketches/`.
+- **Tickets changed to match the ADR:** 2107, 2108, 2221, 1119 (text),
+  and beyond the four the ticket named: 2153, 2154, 2155, 2157 (relations,
+  messages, states, poses now answered by ADR-0189 §7), 2139 and 2705
+  (their clauses on 2904 settled), 2142, 2156 and 2507 (mentions), and
+  `docs/ROADMAP.md`, `docs/research/2907-game-types.md` and
+  `docs/README.md` (where a harness a later ticket reuses lives). The
+  kit tickets' store lines (1122, 1123, 2103, 2106, 2231, 2701) already
+  say what ADR-0189 §4 says and are unchanged.
+
+Deviations (the ticket was 42 days old; checked against `main` and the
+tickets done since):
+
+- 1119, 2139 and 2705 are no longer parked: Nick moved them to tier 2 on
+  2026-11-28, and 2139 into the first release on 2026-12-01 (3525,
+  `docs/decisions.md`). None is done. The text says so: the arena is
+  built first, and the follow-up for a shared store trait is blocked by
+  2139 rather than "parked with it".
+- The contract's `Scene` has a fifth field, `shape`; the debug view
+  (2315, 2316) is built, not planned. Fixed in the Context.
+- 2107's **Out** no longer says no ticket plans relations or events:
+  2153–2157 were written on 2026-11-28. ADR-0189 §7 answers for them, so
+  2153, 2154, 2155 and 2157 changed too.
+- The CI step runs without `--locked` (above), where 2705's plan for its
+  own crate says `--locked`: a lock outside the workspace that builds
+  engine crates by path would fail any later PR changing their
+  dependencies.
+- After CodeRabbit's review: change ticks are state, kept in the dump
+  and the hash (ADR-0189 §3, 2107). The harness's `mark_seen` on load
+  drops a write a reader hasn't seen yet; its workload has none, so the
+  test passed. Our schedule gives a system's commands a tick of their
+  own after its run (the `hecs` layer moves its tick on after its last
+  system), so a write between runs or by a system's own commands is new
+  to every system; the loader checks the allocator, and the sketches' event
+  cursor and shared scene read were fixed, each with a test.
+
+Follow-ups: 2166, 2167, 2168, 2169
+
+Size: 7,738 counted lines, the harness is one measurement: every rule
+compares the four candidates over one workload and one golden file, and
+the ADR's numbers come from all of it; it is research code that 2705
+deletes, finished and tested (32 tests, native and wasm32).
+
+No break: no public item, format or golden value of the engine changed.
+
+Nick input: none.

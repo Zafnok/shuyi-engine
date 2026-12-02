@@ -20,6 +20,7 @@ pub(crate) const LIMITS: DialogueLimits = DialogueLimits {
     min_options: 2,
     max_options: 3,
     max_reaction_texts: 4,
+    text_chars: crate::dialogue::TextChars::Any,
 };
 
 /// The tests' game's directives.
@@ -511,6 +512,7 @@ fn a_fixture_script_parses_and_checks_with_custom_limits() {
             min_options: 2,
             max_options: 2,
             max_reaction_texts: 1,
+            text_chars: crate::dialogue::TextChars::Any,
         },
     };
     let scripts = scripts_from_sources(&[("story/gate.dlg", FIXTURE)], &roomy).unwrap();
@@ -1877,3 +1879,4 @@ fn a_new_table_is_the_literal_read_from_no_file() {
 }
 
 mod story;
+mod walk;

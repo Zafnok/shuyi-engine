@@ -10,6 +10,7 @@ use shuyi_core::story::{Expr, StoryDecls, Test, Value, VarName};
 
 use super::{
     CharacterId, ChoiceOption, DialogueFile, Directive, LineId, MusicLine, Scene, Side, Step,
+    TextChars,
 };
 use crate::error::ContentError;
 
@@ -119,8 +120,30 @@ pub fn parse_dlg_file<D: Directive>(
     file: &str,
     source: &str,
 ) -> (DialogueFile<D>, Vec<ContentError>) {
+    parse_dlg_file_with(file, source, TextChars::Any)
+}
+
+/// Parses dialogue `source` as [`parse_dlg_file`] does, holding its text
+/// (speech, narration, replies, captions, directions; not comments) to
+/// the character policy `text_chars`: each character it refuses is an
+/// error at its column.
+///
+/// ```
+/// use shuyi_assets::dialogue::{NoDirective, TextChars, parse_dlg_file_with};
+///
+/// let source = "@scene gate\n> It\u{2019}s late.\n@end\n";
+/// let (_, errors) = parse_dlg_file_with::<NoDirective>("gate.dlg", source, TextChars::Ascii);
+/// assert_eq!(errors[0].column, Some(5));
+/// assert!(errors[0].message.ends_with("write ' instead"));
+/// ```
+pub fn parse_dlg_file_with<D: Directive>(
+    file: &str,
+    source: &str,
+    text_chars: TextChars,
+) -> (DialogueFile<D>, Vec<ContentError>) {
     let mut p = Parser {
         file,
+        text_chars,
         scenes: Vec::new(),
         open: None,
         blocks: Vec::new(),
@@ -155,8 +178,9 @@ pub fn is_id(s: &str) -> bool {
             .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
 }
 
-/// What is wrong with character `c` in dialogue text, if anything: text
-/// holds any character but a control character. Whether the font draws it
+/// What is wrong with character `c` in dialogue text, if anything, under
+/// [`TextChars::Any`]: text holds any character but a control character
+/// ([`TextChars::problem`] for a game's own policy). Whether the font draws it
 /// is checked once the game's text and its atlas load
 /// ([`crate::font::undrawn`]), not here.
 pub fn char_problem(c: char) -> Option<String> {
@@ -179,6 +203,8 @@ pub fn bad_id(id: &str) -> String {
 
 struct Parser<'a, D> {
     file: &'a str,
+    /// The characters text may hold.
+    text_chars: TextChars,
     scenes: Vec<ParsedScene<D>>,
     /// The scene being read (after `@scene`, before `@end`).
     open: Option<ParsedScene<D>>,
@@ -269,7 +295,7 @@ impl<D: Directive> Parser<'_, D> {
                 self.err(n, "narration has no text");
             } else {
                 self.check_chars(n, line, text);
-                let direction = self.direction(n, own);
+                let direction = self.direction(n, line, own);
                 self.push(
                     n,
                     Step::Narrate {
@@ -669,7 +695,7 @@ impl<D: Directive> Parser<'_, D> {
             "left" => self.place(n, Side::Left, args),
             "right" => self.place(n, Side::Right, args),
             "music" => self.music(n, args),
-            "delivery" => self.delivery_line(n, args),
+            "delivery" => self.delivery_line(n, line, args),
             "choice" => self.open_choice(n, args),
             "endchoice" => self.end_choice(n, args),
             "if" => self.open_if(n, args),
@@ -813,7 +839,7 @@ impl<D: Directive> Parser<'_, D> {
             return;
         }
         self.check_chars(n, line, text);
-        let direction = self.direction(n, own);
+        let direction = self.direction(n, line, own);
         self.push(
             n,
             Step::Say {
@@ -827,31 +853,39 @@ impl<D: Directive> Parser<'_, D> {
         self.continuable = self.open.is_some();
     }
 
-    /// The direction of the line on line `n`: `own`, the one written on it,
-    /// else the `@delivery` in force.
-    fn direction(&mut self, n: u32, own: Option<&str>) -> Option<String> {
+    /// The direction of `line`, line `n`: `own`, the one written on it (a
+    /// part of `line`), else the `@delivery` in force.
+    fn direction(&mut self, n: u32, line: &str, own: Option<&str>) -> Option<String> {
         match own {
-            Some(own) => self.checked_direction(n, own, "a line's ( ) has no direction in it"),
+            Some(own) => {
+                self.checked_direction(n, line, own, "a line's ( ) has no direction in it")
+            }
             None => self.delivery.clone(),
         }
     }
 
-    /// `direction`, trimmed, reporting `when_empty` if nothing is left and
-    /// every control character ([`char_problem`]).
-    fn checked_direction(&mut self, n: u32, direction: &str, when_empty: &str) -> Option<String> {
+    /// `direction` (a part of `line`, line `n`), trimmed, reporting
+    /// `when_empty` if nothing is left and every character the policy
+    /// refuses ([`TextChars::problem`]), with its column.
+    fn checked_direction(
+        &mut self,
+        n: u32,
+        line: &str,
+        direction: &str,
+        when_empty: &str,
+    ) -> Option<String> {
         let direction = direction.trim();
         if direction.is_empty() {
             self.err(n, when_empty);
             return None;
         }
-        for message in direction.chars().filter_map(char_problem) {
-            self.err(n, message);
-        }
+        self.check_chars(n, line, direction);
         Some(direction.into())
     }
 
-    /// `@delivery` with `args`: a direction, or `clear`.
-    fn delivery_line(&mut self, n: u32, args: &str) {
+    /// `@delivery` with `args` (a part of `line`, line `n`): a direction,
+    /// or `clear`.
+    fn delivery_line(&mut self, n: u32, line: &str, args: &str) {
         if self.target().is_none() {
             self.no_target(n);
             return;
@@ -859,7 +893,7 @@ impl<D: Directive> Parser<'_, D> {
         self.delivery = if args == "clear" {
             None
         } else {
-            self.checked_direction(n, args, "@delivery needs a direction, or \"clear\"")
+            self.checked_direction(n, line, args, "@delivery needs a direction, or \"clear\"")
         };
     }
 
@@ -879,12 +913,14 @@ impl<D: Directive> Parser<'_, D> {
         }
     }
 
-    /// Reports every control character of `text`, a suffix of `line`,
-    /// with its column.
+    /// Reports every character of `text`, a part of `line`, that the
+    /// policy refuses ([`TextChars::problem`]), with its column.
     fn check_chars(&mut self, n: u32, line: &str, text: &str) {
-        let before = line[..line.len() - text.len()].chars().count();
+        // Where `text` starts in `line`, in bytes: it is a slice of it.
+        let start = (text.as_ptr() as usize).wrapping_sub(line.as_ptr() as usize);
+        let before = line.get(..start).map_or(0, |b| b.chars().count());
         for (i, c) in text.chars().enumerate() {
-            if let Some(message) = char_problem(c) {
+            if let Some(message) = self.text_chars.problem(c) {
                 let column = u32::try_from(before + i + 1).unwrap_or(u32::MAX);
                 self.errors
                     .push(ContentError::new(self.file, message).at(n, Some(column)));

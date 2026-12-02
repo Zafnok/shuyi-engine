@@ -10,6 +10,7 @@ use alloc::collections::BTreeSet;
 
 use shuyi_core::story::{StoryState, Test};
 
+use super::walk::{NO_LINES, each_step};
 use super::{CharacterId, ChoiceOption, Lines, ParsedScene, Scene, Step};
 
 /// Who is there when a scene plays.
@@ -74,47 +75,19 @@ impl<D> Scene<D> {
 /// Adds the characters the `@if` blocks and `@set` values of `steps` ask
 /// about to `found`, those not in it yet.
 fn conditions<D>(steps: &[Step<D>], found: &mut Vec<CharacterId>) {
-    for step in steps {
-        match step {
-            Step::Set { value, .. } => {
-                for character in value.characters() {
-                    if !found.contains(character) {
-                        found.push(character.clone());
-                    }
-                }
+    each_step(steps, |step| {
+        let asked = match step {
+            Step::Set { value, .. } => value.characters(),
+            Step::If { character, .. } => vec![character],
+            Step::IfTest { test, .. } => test.characters(),
+            _ => Vec::new(),
+        };
+        for character in asked {
+            if !found.contains(character) {
+                found.push(character.clone());
             }
-            Step::If {
-                character,
-                then,
-                otherwise,
-            } => {
-                if !found.contains(character) {
-                    found.push(character.clone());
-                }
-                conditions(then, found);
-                conditions(otherwise, found);
-            }
-            Step::IfTest {
-                test,
-                then,
-                otherwise,
-            } => {
-                for character in test.characters() {
-                    if !found.contains(character) {
-                        found.push(character.clone());
-                    }
-                }
-                conditions(then, found);
-                conditions(otherwise, found);
-            }
-            Step::Choice { options } => {
-                for option in options {
-                    conditions(&option.steps, found);
-                }
-            }
-            _ => {}
         }
-    }
+    });
 }
 
 impl<D> Scene<D> {
@@ -130,31 +103,11 @@ impl<D> Scene<D> {
 
 /// Adds the tests of the `@if <test>` blocks of `steps` to `found`.
 fn tests<'a, D>(steps: &'a [Step<D>], found: &mut Vec<&'a Test>) {
-    for step in steps {
-        match step {
-            Step::If {
-                then, otherwise, ..
-            } => {
-                tests(then, found);
-                tests(otherwise, found);
-            }
-            Step::IfTest {
-                test,
-                then,
-                otherwise,
-            } => {
-                found.push(test);
-                tests(then, found);
-                tests(otherwise, found);
-            }
-            Step::Choice { options } => {
-                for option in options {
-                    tests(&option.steps, found);
-                }
-            }
-            _ => {}
+    each_step(steps, |step| {
+        if let Step::IfTest { test, .. } = step {
+            found.push(test);
         }
-    }
+    });
 }
 
 /// One text box of a scene as it plays: where its line is, and the line.
@@ -221,12 +174,6 @@ impl<D> ParsedScene<D> {
         Some(boxes.iter().rposition(|b| b.line <= line).unwrap_or(0))
     }
 }
-
-/// Where the steps of a block part the parser left no record of are: nowhere.
-static NO_LINES: Lines = Lines {
-    steps: Vec::new(),
-    blocks: Vec::new(),
-};
 
 /// A walk through a scene as it plays: who is there, the story as the
 /// steps passed have left it, and the replies to take.

@@ -30,6 +30,10 @@ open [Agent Skills](https://agentskills.io) format. Each skill is a folder:
 - **With another agent:** each skill is a `skills/<name>/SKILL.md`
   folder at this repository's root, the layout skill installers read.
   Copy the folders you want into your agent's skills folder.
+- **From the MCP server:** `shuyi mcp` serves the pack it was built with
+  through MCP's skills extension, so a game's agent also gets the skills
+  of the engine the game pins (`shuyi:shuyi-input` in Claude Code),
+  beside the game's own copy (`docs/contract.md`, *The MCP server*).
 
 ## Checking them
 

@@ -65,9 +65,10 @@ None.
   only in case, and it sorts by `/`-path. A walker converted to it
   takes those rules: say so in a `Behaviour:` line if any shipped
   command's output order changes.
-- **Either order with 2845 and 3434:** if they are done, move what they
-  added to either reader into `shortcodes`. If not, nothing to do
-  (they extend `shortcodes`, as their clauses say).
+- **Either order with 2845:** if it is done, move what it added to
+  either reader into `shortcodes`. If not, nothing to do (it extends
+  `shortcodes`, as its clause says). 3434 (done) changed neither
+  reader: its Learn-page resources call `corpus::learn_page`.
 
 **Out (do not do):**
 - Walkers that skip unreadable entries silently or record metadata

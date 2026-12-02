@@ -56,10 +56,16 @@ stream to another sink itself, so the backend sees nothing, and a sink made anew
 its monitor nothing for about 2 seconds, so a recording started then can't see the
 time. The gate fails a report without that lead, or whose backend didn't build its
 stream again (`output.rebuilds`). Windows' times are the wall clock's from when its
-endpoint is back (`clock: "wall"`). The in-house probe plays without `PULSE_LATENCY_MSEC`, which quad-snd needs
-here and which stalls CPAL's stream on ALSA's PulseAudio plugin (3350), and mixes at the
-sink's 44,100 Hz (`SHUYI_SOUND_PROBE_RATE`), as the plugin says 48,000 Hz whatever the
-sink runs at. CI copies each build aside first, as both are
+endpoint is back (`clock: "wall"`). The in-house probe plays its scenarios and timings
+without `PULSE_LATENCY_MSEC`, which quad-snd needs here and a player's system doesn't
+set, and mixes at the sink's 44,100 Hz (`SHUYI_SOUND_PROBE_RATE`), as the plugin says
+48,000 Hz whatever the sink runs at. The `pulse-latency` cell plays `onset` under the
+variable at 20, 30, 60 and 100 ms, as players set it by hand against crackling under
+Wine and Proton (ticket 3350): through ALSA's PulseAudio plugin a stream whose blocks are
+as long as that latency calls back once and is never heard, so the output asks for half
+of it, and gives up a device whose every stream stops before it played. Each value must
+be heard for 800 ms of the scenario's sound (`pulse-latency.jsonl`), or the output must
+say why not (`silent_because`): silent with nothing said fails. CI copies each build aside first, as both are
 `target/release/examples/sound_probe`.
 
 A scenario quad-snd's own output underran in is never judged either: ALSA ran dry,
@@ -281,7 +287,9 @@ recordings are held to the same expected signals, and their own timings to the s
 kind of limits, every cell mandatory. `old-new.jsonl` holds the same workload on the
 old backend and the new in turn, and each `old-new:<metric>` is judged by the median of
 the paired ratios against `old_new` in the budget. The decoders and the mixer stay
-measured on the old platform's row, being the same code.
+measured on the old platform's row, being the same code. A new backend with a device to
+lose has a `device-loss` cell (`device_loss_ms`), and one that plays through ALSA's
+PulseAudio plugin a `pulse-latency` cell (`pulse_latency_ms`), each described above.
 
 ## macOS's route
 
@@ -350,6 +358,7 @@ of it mandatory.
 | 3030 mixer | 2210 | Exact mixer samples from independent signals; an offline render budget; bounded decoded PCM over short and long streams |
 | 3031 Windows, web | 3030, and Windows `port-ready` | A selectable backend beside quad-snd; old against new; `future_pause`, `future_rate`, `stream_gapless` and `voices_full` |
 | 3032 Linux, macOS | 3031 | `linux-in-house`, its `device-loss` and the sniper floor; macOS built, tested and its floor checked, not recorded |
+| 3350 `PULSE_LATENCY_MSEC` | 3032 | `linux-in-house`'s `pulse-latency`: heard under the variable, or said why not |
 | 2397 regions | 3031 | `future_region` on the in-house backends, from the file's tags; `mixer:region-from-the-file` |
 | 3084 new default | 3032, 2397, 2234, 2378 | The complete matrix on both backends, then one line flipped |
 | 3079 removal | 3084, and the game having run on it | A fresh, complete matrix, the removal, and its revert rehearsed |

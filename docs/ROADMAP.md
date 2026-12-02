@@ -290,8 +290,11 @@ Claude projects / Cursor but for games. One chat pane, never need to
 start a new session per ticket or manually care about context windows,
 auto compact, orchestrate multiple tickets in a DAG, even when tickets
 are wrong about blockers / concurrency". It is for every game made with
-Shuyi, not for the engine's own tickets, and Nick tries it first on
-Visions of Shuyi's work.
+Shuyi, and Nick tries it first on Visions of Shuyi's work. Its layers
+serve the engine's own tickets too, where they fit (2026-12-02): the
+planner, the live state, landing, the conductor, the validator, and the
+messages between sessions that say which files each is starting on, so
+an overlap the plan missed is found while both can still change course.
 
 **What it is.** A person makes a whole game in one chat, in the pane they
 already use. They never start a new session per task and never manage a
@@ -307,7 +310,7 @@ also on disk, so losing it loses nothing.
 1. **Harnesses first, tier 2.** The studio rides on Claude Code, Codex
    and Cursor: skills, MCP, and plugins and mods that change the
    harness's own UI and behaviour (3721), not skills and MCP alone.
-   Tickets 2923 (the architecture) and 3701–3721.
+   Tickets 2923 (the architecture), 2925, 3701–3721 and 3729–3733.
 2. **Shuyi Studio, tier 3:** an app of our own (a working name), with
    the game as the main surface. Its research, 3718, is parked.
 
@@ -483,7 +486,7 @@ tickets above and the amendments to open tickets its PR lists:
 | Ticket | What |
 | ------ | ---- |
 | 2623 | A room bounds its catch-ups per peer, and a client that keeps diverging or falls far behind says so and resyncs |
-| 2639 | The fault network stalls and cuts links, the reliable channel included, and the room tests say what network they run on (split from 2623) |
+| 2639 (done) | The fault network stalls and cuts links, the reliable channel included, and the room tests say what network they run on (split from 2623) |
 | 3553 | CI's weekly and slow jobs finish and stay in budget: the full mutation run, coverage outages, eval, fast gates' times, and `crash --symbols` off by default |
 | 3555 | The worktree tooling keeps up with cargo and writes clean commits: a Rust bump checks the target layout, and mend-merges' split commits read cleanly |
 | 3554 (done) | A split keeps its finished work, and a done ticket's title says only what shipped, along with three skill fixes |
@@ -492,7 +495,7 @@ tickets above and the amendments to open tickets its PR lists:
 | 3462 | A real MCP client checks the server in CI, and the `new` tool's description is generated from the templates and the input |
 | 3463 | The eval's checks exercise each task's rules, not only its first frame |
 
-2623 and 2639 are on the networking track and come before 2616.
+2623 and 2639 (done) are on the networking track and come before 2616.
 
 ### Where a release publishes (Nick, 2026-11-18)
 
@@ -519,22 +522,22 @@ Each feature on bevy.org (read 2026-10-20), and where it lives:
 
 | Bevy's homepage | Here | State |
 | --------------- | ---- | ----- |
-| Data driven: an ECS, components as structs, systems as functions, queries, resources, change detection, a parallel scheduler | 2904 (research), 2107 (`shuyi-ecs`), 2108 (in a game, parallel with the same hashes, an example). Opt-in; the arena stays the default (ADR-0003 §4) | after MVP |
+| Data driven: an ECS, components as structs, systems as functions, queries, resources, change detection, a parallel scheduler | 2904 (researched: an ECS of our own, ADR-0189), 2107 (`shuyi-ecs`), 2108 (in a game, parallel with the same hashes, an example). Opt-in; the arena stays the default (ADR-0003 §4) | after MVP |
 | 2D renderer: sprite sheets, dynamic texture atlases, cameras, textures, materials | 1123 and 2231 (sprite sheets and clips), 2222 (atlases), 2335–2338 (rotation, shapes, tints and blends, nine-slice), 3282 (draw order), 1120 (cameras), 2327 (materials and a game's shaders) | 2231 and 3282 in the MVP (2026-12-01); 2222 and 2335–2338 after MVP; the rest tier 2 |
 | 3D renderer: lights, shadows, cameras, meshes, materials, glTF | 3101–3109 | parked |
 | Render graph | 3325 (`shuyi-gpu` over wgpu, not tied to one API; 3034's research done), 2331 (the graph) | parked |
 | Animation: skeletal rigs, blending, morph targets, glTF | 1123 and 2231 (clips), 2104 (state machines), 2105 (2D skeletons), 3102 (glTF), 3110 (3D blending and morph targets) | 2231 in the MVP (2026-12-01); the rest tier 2 |
 | Cross platform: Windows, macOS, Linux, the web, iOS, Android | 3004 (desktop and the web), 3071 (Linux on Arm), 3015 (mobile) | partial: Windows, Linux, macOS and the web done (3004); 3071 after MVP; 3015 parked |
 | UI: layout in the style of flexbox, declared in code or a file | 2329 (layout), 2355 (focus between widgets), 2330 (`.ui.ron`), 2224, 3804 and 2334 (fonts and text off the cell grid) | after MVP |
-| Scenes: save and load worlds keeping ids, instances, live reload | 2221 | after MVP |
+| Scenes: save and load worlds keeping ids, instances, live reload | 2221; 2169 for the arena | after MVP; 2169 parked |
 | Sound | The player every backend shares (cues, variants, fades, streamed music; ADR-0063), on desktop, the web and the Playdate; 2341–2345, 2394 and 2225 (crossfades, groups and ducking, handles and pauses, cue rules, made sounds); 2363 (positional) and 2365 (a beat clock) | partial: the rest after MVP, 2363 and 2365 parked |
 | Hot reload of assets | 2220 (every asset kind), 2242 (pictures a backend uploaded), 1124's maps through it | partial: values of every kind (2220) and pictures (2242) done; the rest after MVP |
 | Hot reload of code (not on Bevy's homepage; Bevy has it experimentally) | 2905 (researched: a rebuild that replays to the same moment, ADR-0177), 3724 (the desktop), 3725 (the web), 3726 (MCP), 3281 (a data reload that keeps the place), 2145 (scripts) | after MVP |
 | Fast compiles | 2009 (measured, gated, a fast setup in the templates; README.md, *Fast compiles*) | done |
 | Free and open source, MIT or Apache 2.0 | `LICENSE-MIT`, `LICENSE-APACHE` | done |
 
-The order, after the MVP: 2329 and 2222, then 2355, then 2904,
-2107, 2108 and 2221, then 2330, 3724 and 3725.
+The order, after the MVP: 2329 and 2222, then 2355, then 2107, 2108
+and 2221 (2904 is done), then 2330, 3724 and 3725.
 
 These are not parked, but they come after the MVP:
 
@@ -569,7 +572,7 @@ Research 3236 gained a question on anti-aliasing in the smooth tier.
 | Racing | No | 2795 (a top-down racer), on 1119, 1122, 2335, 2122, 2124, 2158 | parked |
 | Tower defense | No | 2796 (on the grid), on 2776's flow fields | parked |
 | Idle and incremental games | No | 2794 (big numbers, time away) | parked |
-| ECS simulations, colony games, rules that react | No ECS yet | 2904, 2107, 2108, 2221, 2153 (relations), 2154 (observers), 2155 (states), 2294 (prefabs) | after MVP |
+| ECS simulations, colony games, rules that react | No ECS yet (chosen: ADR-0189) | 2107, 2108, 2221, 2153 (relations), 2154 (observers), 2155 (states), 2294 (prefabs); 2166 (an event queue) and 2167 (states with enter and exit hooks), for any stage; 2168 (transforms) | after MVP |
 | Moddable, data-driven games | Scripts (2101) | 2145, 2156 (script systems), 2146 | after MVP; 2146 parked |
 | Skeletal 2D characters that blend, layer and deform | No | 2105, 2134, 2159 (layers, blend spaces), 2160 (mesh deform), 3262 (textured triangles) | parked; 3262 after MVP |
 | Vector-looking 2D: shapes, gradients, SVG art | Pixel tier: sprites, rectangles | 2336, 3263 (arcs, gradients, panels), 2293 (more formats, SVG), 3236 | after MVP; smooth tier parked |

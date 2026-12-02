@@ -3,6 +3,7 @@
 //! when one that went quiet counts as lost, and the audio thread's priority where it
 //! isn't raised.
 
+use std::ffi::OsStr;
 use std::time::{Duration, Instant};
 
 use cpal::{BufferSize, ErrorKind, SupportedBufferSize};
@@ -12,13 +13,43 @@ use cpal::{BufferSize, ErrorKind, SupportedBufferSize};
 /// seconds of buffer.
 pub(super) const FIXED_BUFFER: bool = cfg!(target_os = "linux");
 
+/// The variable a player sets to ask `PulseAudio`'s client library, and so ALSA's
+/// plugin for it, for a buffer of so many milliseconds: common advice against
+/// crackling under Wine and Proton.
+pub(super) const PULSE_LATENCY: &str = "PULSE_LATENCY_MSEC";
+
+/// [`PULSE_LATENCY`]'s milliseconds, from its value: whole and above zero, or none,
+/// as the library ignores any other.
+pub(super) fn pulse_latency(value: Option<&OsStr>) -> Option<u32> {
+    value?.to_str()?.parse().ok().filter(|&ms| ms > 0)
+}
+
 /// The frames a stream asks to be called for: about 20 ms when `fixed`, inside what
 /// the device allows; otherwise the system's own choice, as on Windows and macOS.
-pub(super) fn buffer_size(supported: &SupportedBufferSize, rate: u32, fixed: bool) -> BufferSize {
+///
+/// Under [`PULSE_LATENCY`]'s `latency_ms`, at most half that: ALSA's plugin for
+/// `PulseAudio` calls a stream whose blocks are about as long as the buffer the
+/// variable gives, or longer, once or never, and nothing is heard. Measured in CI at
+/// 44,100 Hz on `PulseAudio` 16.1:
+/// blocks of 882 frames stalled at 20 ms, of 1,764 at 20, of 4,410 at 20 to 100,
+/// and the plugin's own choice at 20; on `PipeWire` 1.0's server for it, 1,764 at 20
+/// and 30 and 4,410 at 20 to 60. Half the latency played at each of 1, 2, 5, 10, 15,
+/// 20, 25, 30, 60 and 100 on both. `PipeWire`'s own ALSA plugin ignores the
+/// variable, and played every block at each.
+pub(super) fn buffer_size(
+    supported: &SupportedBufferSize,
+    rate: u32,
+    fixed: bool,
+    latency_ms: Option<u32>,
+) -> BufferSize {
     if !fixed {
         return BufferSize::Default;
     }
-    let want = (rate / 50).max(1);
+    let mut want = (rate / 50).max(1);
+    if let Some(ms) = latency_ms {
+        let half = u64::from(rate) * u64::from(ms) / 2_000;
+        want = want.min(u32::try_from(half).unwrap_or(u32::MAX).max(1));
+    }
     match *supported {
         SupportedBufferSize::Range { min, max } => BufferSize::Fixed(want.max(min).min(max)),
         SupportedBufferSize::Unknown => BufferSize::Fixed(want),
@@ -45,33 +76,99 @@ pub(super) const fn ends_the_stream(kind: ErrorKind, backend_passes: bool) -> bo
 /// and every system calls back many times a second.
 const STALLED: Duration = Duration::from_millis(500);
 
-/// Tells a stream that stopped calling back, as a lost one doesn't always say so.
+/// How long after it was built a stream must still be calling back for it to have
+/// played: a stall after that is the stream's, and the next may play. A stream that
+/// stalls before it has played is the device's way: under a `PULSE_LATENCY_MSEC`
+/// shorter than its blocks, ALSA's plugin for `PulseAudio` calls back once and never
+/// again, however often the stream is built.
+const PLAYED: Duration = Duration::from_secs(1);
+
+/// How many streams in a row may stall before they had played, before the output gives
+/// up on the device and goes on as having none: building more would only hold a stream
+/// that plays nothing.
+pub(super) const GIVE_UP: u32 = 3;
+
+/// What the watch makes of a stream at a look.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Verdict {
+    /// It calls back, or is held, or hasn't been quiet long enough to say.
+    Plays,
+    /// It stopped calling back: build another.
+    Stalled,
+    /// It stopped calling back, and so did the [`GIVE_UP`] streams before it, each
+    /// before it had played: give the device up.
+    GiveUp,
+}
+
+/// Tells a stream that stopped calling back, as a lost one doesn't always say so, and
+/// a device whose every stream does.
 #[derive(Debug, Clone, Copy)]
 pub(super) struct Stall {
     calls: u32,
     since: Instant,
+    /// When the stream was built.
+    built: Instant,
+    /// Whether the stream called back [`PLAYED`] after it was built.
+    played: bool,
+    /// How many streams in a row stalled before they had played.
+    streak: u32,
 }
 
 impl Stall {
     pub(super) const fn new(calls: u32, now: Instant) -> Self {
-        Self { calls, since: now }
+        Self {
+            calls,
+            since: now,
+            built: now,
+            played: false,
+            streak: 0,
+        }
     }
 
-    /// Whether a stream whose callbacks number `calls` at `now` has made none for
-    /// [`STALLED`]. A held stream is meant to be quiet, so it never has.
-    pub(super) fn stalled(&mut self, calls: u32, held: bool, now: Instant) -> bool {
+    /// A stream was built again at `now`, its callbacks numbering `calls`: the wait
+    /// starts again, and the streak goes on.
+    pub(super) const fn rebuilt(&mut self, calls: u32, now: Instant) {
+        *self = Self {
+            streak: self.streak,
+            ..Self::new(calls, now)
+        };
+    }
+
+    /// What a stream whose callbacks number `calls` at `now` is: stalled when it has
+    /// made none for [`STALLED`]. A held stream is meant to be quiet, so it never has.
+    /// A callback [`PLAYED`] after the stream was built ends the streak, and the
+    /// stream's own stall later doesn't start another.
+    pub(super) fn look(&mut self, calls: u32, held: bool, now: Instant) -> Verdict {
         if held || calls != self.calls {
-            *self = Self::new(calls, now);
-            return false;
+            if !held && now.duration_since(self.built) >= PLAYED {
+                self.played = true;
+                self.streak = 0;
+            }
+            self.calls = calls;
+            self.since = now;
+            return Verdict::Plays;
         }
-        now.duration_since(self.since) >= STALLED
+        if now.duration_since(self.since) < STALLED {
+            return Verdict::Plays;
+        }
+        // Counted once: the next look is of the stream built for it.
+        self.since = now;
+        if self.played {
+            return Verdict::Stalled;
+        }
+        self.streak += 1;
+        if self.streak >= GIVE_UP {
+            Verdict::GiveUp
+        } else {
+            Verdict::Stalled
+        }
     }
 
     /// The stream was let go at `now`, its callbacks numbering `calls`: the wait
     /// starts here, not at the last look while it was held, which a busy thread
-    /// may have taken long before.
+    /// may have taken long before. Whether it plays is counted from here too.
     pub(super) const fn resumed(&mut self, calls: u32, now: Instant) {
-        *self = Self::new(calls, now);
+        self.rebuilt(calls, now);
     }
 }
 
@@ -128,18 +225,32 @@ mod tests {
         let start = Instant::now();
         let at = |ms| start + Duration::from_millis(ms);
         let mut stall = Stall::new(0, start);
-        assert!(!stall.stalled(0, false, at(200)));
-        assert!(!stall.stalled(0, false, at(499)));
-        assert!(stall.stalled(0, false, at(500)), "half a second with none");
-        assert!(!stall.stalled(1, false, at(600)), "a callback came");
-        assert!(!stall.stalled(1, false, at(1_000)));
-        assert!(stall.stalled(1, false, at(1_100)));
-        assert!(!stall.stalled(1, true, at(5_000)), "held: quiet on purpose");
-        assert!(
-            !stall.stalled(1, false, at(5_400)),
+        assert_eq!(stall.look(0, false, at(200)), Verdict::Plays);
+        assert_eq!(stall.look(0, false, at(499)), Verdict::Plays);
+        assert_eq!(
+            stall.look(0, false, at(500)),
+            Verdict::Stalled,
+            "half a second with none"
+        );
+        stall.rebuilt(0, at(500));
+        for (calls, ms) in (600..=2_000).step_by(100).enumerate() {
+            let calls = u32::try_from(calls).unwrap_or(u32::MAX) + 1;
+            assert_eq!(stall.look(calls, false, at(ms)), Verdict::Plays, "{ms}");
+        }
+        assert_eq!(stall.look(15, false, at(2_499)), Verdict::Plays);
+        assert_eq!(stall.look(15, false, at(2_500)), Verdict::Stalled);
+        stall.rebuilt(15, at(2_500));
+        assert_eq!(
+            stall.look(15, true, at(5_000)),
+            Verdict::Plays,
+            "held: quiet on purpose"
+        );
+        assert_eq!(
+            stall.look(15, false, at(5_400)),
+            Verdict::Plays,
             "the wait starts when let go"
         );
-        assert!(stall.stalled(1, false, at(5_500)));
+        assert_eq!(stall.look(15, false, at(5_500)), Verdict::Stalled);
     }
 
     /// A stream let go long after its last look while held isn't stalled at once:
@@ -149,16 +260,178 @@ mod tests {
         let start = Instant::now();
         let at = |ms| start + Duration::from_millis(ms);
         let mut stall = Stall::new(0, start);
-        assert!(
-            !stall.stalled(0, true, at(1_000)),
+        assert_eq!(
+            stall.look(0, true, at(1_000)),
+            Verdict::Plays,
             "the last look while held"
         );
         stall.resumed(0, at(1_600));
-        assert!(!stall.stalled(0, false, at(1_600)), "let go just now");
-        assert!(!stall.stalled(0, false, at(2_099)));
-        assert!(
-            stall.stalled(0, false, at(2_100)),
+        assert_eq!(
+            stall.look(0, false, at(1_600)),
+            Verdict::Plays,
+            "let go just now"
+        );
+        assert_eq!(stall.look(0, false, at(2_099)), Verdict::Plays);
+        assert_eq!(
+            stall.look(0, false, at(2_100)),
+            Verdict::Stalled,
             "half a second with none"
+        );
+    }
+
+    /// Looks every 200 ms, as the watch does, at a stream built at `from` ms whose
+    /// callbacks number `calls` from then on, until it is found stalled: what was
+    /// found, and when. The stream built for it starts there.
+    fn until_stalled(stall: &mut Stall, start: Instant, calls: u32, from: u64) -> (Verdict, u64) {
+        let mut ms = from;
+        loop {
+            ms += 200;
+            let verdict = stall.look(calls, false, start + Duration::from_millis(ms));
+            if verdict != Verdict::Plays {
+                stall.rebuilt(calls, start + Duration::from_millis(ms));
+                return (verdict, ms);
+            }
+            assert!(ms < from + 10_000, "never found stalled");
+        }
+    }
+
+    /// Under too short a `PULSE_LATENCY_MSEC` each stream calls back once and never
+    /// again: the third in a row gives the device up, about two seconds in.
+    #[test]
+    fn streams_that_never_play_give_the_device_up() {
+        let start = Instant::now();
+        let mut stall = Stall::new(0, start);
+        let mut calls = 0;
+        let mut ms = 0;
+        let mut found = Vec::new();
+        for _ in 0..GIVE_UP {
+            calls += 1;
+            let first = start + Duration::from_millis(ms + 10);
+            assert_eq!(
+                stall.look(calls, false, first),
+                Verdict::Plays,
+                "its one callback"
+            );
+            let (verdict, when) = until_stalled(&mut stall, start, calls, ms + 10);
+            found.push(verdict);
+            ms = when;
+        }
+        assert_eq!(found, [Verdict::Stalled, Verdict::Stalled, Verdict::GiveUp]);
+        assert!((1_500..=2_500).contains(&ms), "given up at {ms} ms");
+    }
+
+    /// A stream that played a second before it stalled ends the streak: its stall is
+    /// its own, not one before it played, and the device gets [`GIVE_UP`] more
+    /// streams, each of which must fail.
+    #[test]
+    fn a_stream_that_played_ends_the_streak() {
+        let start = Instant::now();
+        let at = |ms| start + Duration::from_millis(ms);
+        let mut stall = Stall::new(0, start);
+        let (first, ms) = until_stalled(&mut stall, start, 0, 0);
+        assert_eq!(first, Verdict::Stalled);
+        let (second, ms) = until_stalled(&mut stall, start, 0, ms);
+        assert_eq!(second, Verdict::Stalled);
+        // The third plays a second and a half, then stops.
+        let mut calls = 0;
+        for step in 1..=15 {
+            calls += 1;
+            assert_eq!(
+                stall.look(calls, false, at(ms + step * 100)),
+                Verdict::Plays
+            );
+        }
+        let (third, ms) = until_stalled(&mut stall, start, calls, ms + 1_500);
+        assert_eq!(third, Verdict::Stalled, "it had played");
+        let (fourth, ms) = until_stalled(&mut stall, start, calls, ms);
+        assert_eq!(fourth, Verdict::Stalled);
+        let (fifth, ms) = until_stalled(&mut stall, start, calls, ms);
+        assert_eq!(fifth, Verdict::Stalled, "two that never played");
+        let (sixth, _) = until_stalled(&mut stall, start, calls, ms);
+        assert_eq!(sixth, Verdict::GiveUp, "three in a row that never played");
+    }
+
+    /// A stream that calls back only within its first second hasn't played: its
+    /// stall goes on the streak. Held, a stream's callbacks never count as playing.
+    #[test]
+    fn only_a_callback_a_second_in_and_unheld_ends_the_streak() {
+        let start = Instant::now();
+        let at = |ms| start + Duration::from_millis(ms);
+        let mut stall = Stall::new(0, start);
+        let (_, ms) = until_stalled(&mut stall, start, 0, 0);
+        assert_eq!(
+            stall.look(1, false, at(ms + 999)),
+            Verdict::Plays,
+            "a callback"
+        );
+        let (_, ms) = until_stalled(&mut stall, start, 1, ms + 999);
+        assert_eq!(stall.look(2, true, at(ms + 5_000)), Verdict::Plays, "held");
+        stall.resumed(2, at(ms + 5_000));
+        let (verdict, _) = until_stalled(&mut stall, start, 2, ms + 5_000);
+        assert_eq!(verdict, Verdict::GiveUp);
+    }
+
+    /// The variable's value as the library reads it.
+    #[test]
+    fn the_latency_is_whole_milliseconds_above_zero() {
+        let read = |value: &str| pulse_latency(Some(OsStr::new(value)));
+        assert_eq!(read("20"), Some(20));
+        assert_eq!(read("100"), Some(100));
+        for ignored in ["0", "-20", "20ms", "", " 20", "2.5"] {
+            assert_eq!(read(ignored), None, "{ignored:?}");
+        }
+        assert_eq!(pulse_latency(None), None, "unset");
+    }
+
+    /// Under the variable a stream asks for at most half its latency, which played
+    /// at every value CI tried: 20 ms at 44,100 Hz is 441 frames, not 882.
+    #[test]
+    fn under_pulse_latency_a_block_is_at_most_half_of_it() {
+        let range = |min, max| SupportedBufferSize::Range { min, max };
+        let wide = range(16, 174_763);
+        assert_eq!(
+            buffer_size(&wide, 44_100, true, Some(20)),
+            BufferSize::Fixed(441)
+        );
+        assert_eq!(
+            buffer_size(&wide, 44_100, true, Some(30)),
+            BufferSize::Fixed(661)
+        );
+        assert_eq!(
+            buffer_size(&wide, 48_000, true, Some(20)),
+            BufferSize::Fixed(480)
+        );
+        assert_eq!(
+            buffer_size(&wide, 44_100, true, Some(40)),
+            BufferSize::Fixed(882),
+            "half of 40 ms is the 20 ms asked anyway"
+        );
+        assert_eq!(
+            buffer_size(&wide, 44_100, true, Some(100)),
+            BufferSize::Fixed(882)
+        );
+        assert_eq!(
+            buffer_size(&wide, 44_100, true, Some(1)),
+            BufferSize::Fixed(22)
+        );
+        assert_eq!(
+            buffer_size(&range(64, 8192), 44_100, true, Some(1)),
+            BufferSize::Fixed(64),
+            "the device's least"
+        );
+        assert_eq!(
+            buffer_size(&SupportedBufferSize::Unknown, 1_000, true, Some(1)),
+            BufferSize::Fixed(1),
+            "never none"
+        );
+        assert_eq!(
+            buffer_size(&wide, 44_100, true, Some(u32::MAX)),
+            BufferSize::Fixed(882)
+        );
+        assert_eq!(
+            buffer_size(&wide, 44_100, false, Some(20)),
+            BufferSize::Default,
+            "the system's own choice where none is asked"
         );
     }
 
@@ -168,31 +441,31 @@ mod tests {
     fn a_fixed_buffer_is_20_ms_inside_the_devices_range() {
         let range = |min, max| SupportedBufferSize::Range { min, max };
         assert_eq!(
-            buffer_size(&range(64, 8192), 48_000, true),
+            buffer_size(&range(64, 8192), 48_000, true, None),
             BufferSize::Fixed(960)
         );
         assert_eq!(
-            buffer_size(&range(64, 8192), 44_100, true),
+            buffer_size(&range(64, 8192), 44_100, true, None),
             BufferSize::Fixed(882)
         );
         assert_eq!(
-            buffer_size(&range(2048, 8192), 48_000, true),
+            buffer_size(&range(2048, 8192), 48_000, true, None),
             BufferSize::Fixed(2048)
         );
         assert_eq!(
-            buffer_size(&range(64, 512), 48_000, true),
+            buffer_size(&range(64, 512), 48_000, true, None),
             BufferSize::Fixed(512)
         );
         assert_eq!(
-            buffer_size(&SupportedBufferSize::Unknown, 48_000, true),
+            buffer_size(&SupportedBufferSize::Unknown, 48_000, true, None),
             BufferSize::Fixed(960)
         );
         assert_eq!(
-            buffer_size(&range(64, 8192), 48_000, false),
+            buffer_size(&range(64, 8192), 48_000, false, None),
             BufferSize::Default
         );
         assert_eq!(
-            buffer_size(&range(64, 8192), 0, true),
+            buffer_size(&range(64, 8192), 0, true, None),
             BufferSize::Fixed(64)
         );
     }

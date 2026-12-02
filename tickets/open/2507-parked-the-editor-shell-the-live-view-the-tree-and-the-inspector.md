@@ -81,10 +81,10 @@ comments on how it feels and looks.
   a game builds with `Headless::with_scene`). That holds whatever store
   the stage keeps them in: a plain struct behind `TurnRules`, 1119's
   `Arena<T>` or `shuyi-ecs`'s `World` (2107). The tree reads the dump,
-  never a store. **Either order with 2904:** if 2904 is done, its
-  ADR's part on what the tools read says the same, so cite it; if
-  not, nothing changes here (2904's ADR writes the rule down, as its
-  own clause says). The live link doesn't carry `data` (2521's Out),
+  never a store. **From 2904 (done):** ADR-0189 §5 (what the tools
+  read) says the same: saves by id, entity inspection and the editor's
+  tree read a stage's dump and its hash, and a tool lists entities by
+  walking the dump's value tree, with nothing per store; cite it. The live link doesn't carry `data` (2521's Out),
   so 2506 adds it. **Either order with 1120:** if 1120 is done, under
   a stage that has them, its world layers; if not, nothing here (1120
   adds them). Choosing a node turns on the matching channel and, if
@@ -130,8 +130,8 @@ comments on how it feels and looks.
 
 ## Implementation steps
 
-1. Read the ADRs of 2506, 2515, 2907 (ADR-0084), 2904 (what the tools read, if
-   2904 is done) and 2521; the code of 2521, 2315 and 2316; 1129's
+1. Read the ADRs of 2506, 2515, 2907 (ADR-0084), 2904 (ADR-0189 §5,
+   what the tools read) and 2521; the code of 2521, 2315 and 2316; 1129's
    contract and 2220's hot reload; and 3416's `Pick`, `Handles` and
    `--drag`.
 2. Add the contract operations 2506 named, with their JSON and CLI

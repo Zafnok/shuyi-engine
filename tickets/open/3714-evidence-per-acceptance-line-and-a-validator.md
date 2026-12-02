@@ -1,6 +1,6 @@
 ---
 id: "3714"
-title: "An item is done only with evidence for each acceptance line, and a fresh validator plays each milestone and files fix items"
+title: "An item is done only with evidence for each acceptance line, a fresh validator plays each milestone and files fix items, and an engine ticket's boxes get the same check"
 type: feature
 milestone: "Engine: studio"
 tier: 2
@@ -16,13 +16,16 @@ completed:
 
 ## Context
 
-Nick's answers of 2026-11-28 (`docs/decisions.md`, *the north star*)
-shape this ticket, and where its text below says otherwise they win:
+Nick's answers of 2026-11-28 (`docs/decisions.md`, *the north star*),
+as amended on 2026-12-02 (*the studio's layers serve the engine too,
+and sessions talk while they work*), shape this ticket, and where its
+text below says otherwise they win:
 
-- **The studio is for games, not for the engine.** It is for every game
-  made with Shuyi, and Nick tries it first on Visions of Shuyi's work.
-  The engine's own ticket tools (3564–3573) are separate repository
-  work.
+- **The studio is for games first, and its layers serve the engine
+  too** (amended 2026-12-02). It is for every game made with Shuyi, and
+  Nick tries it first on Visions of Shuyi's work; where a game's need and
+  the engine's pull apart, the game's wins. The decision lists which
+  layers serve the engine's own tickets.
 - **Harnesses first, at tier 2.** It rides on the agent tools people
   already use (Claude Code, Codex, Cursor), through skills, MCP, and
   plugins and mods that change the harness's own UI and behaviour
@@ -61,11 +64,25 @@ None.
 - Failures reported per level: the engineer gets the error; the designer
   gets "I can't make X work as described; here are two cheaper
   versions"; one-shot gets the end list.
+- **The engine's validator** (`docs/decisions.md`, 2026-12-02: the
+  studio's layers serve the engine too): an engine skill
+  `.claude/skills/validate-ticket/` with its loader. A fresh worker gets
+  the ticket, its PR's diff and its CI results, never the builder's
+  chat. For each acceptance box it names the evidence (a test by name, a
+  CI job, a line of the diff) or says there is none. A box ticked with
+  no evidence becomes one PR comment naming it; a defect found becomes a
+  fix ticket (`write-ticket`). A person runs it on any PR; a conductor
+  runs it on an item before landing it.
 
 **Out (do not do):**
 - Judging fun by a model.
+- A gate that fails a PR on the validator's word: its comments are
+  advice, as CodeRabbit's are (`AGENTS.md`, rule 6).
 
-**Estimated size:** about 1,000 lines (code 450, skills 250, tests 300).
+**Estimated size:** about 1,250 lines (code 450, skills 400, tests 400).
+
+**Split:** past 1,000 lines, split off the engine's validator into a new
+ticket.
 
 ## Implementation steps
 
@@ -78,6 +95,9 @@ None.
 - [ ] `done` on an item whose playtest band fails is refused, with the
       band and the replay ref.
 - [ ] A fix item names a replay and a tick that reproduce the failure.
+- [ ] On a fixture engine PR whose ticket ticks a box with no test or
+      diff behind it, `validate-ticket` names that box and no other.
+- [ ] `sync-agent-skills.ps1 -Check` passes.
 - [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
 - [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
 - [ ] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).

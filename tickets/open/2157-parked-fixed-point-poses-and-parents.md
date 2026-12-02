@@ -34,6 +34,17 @@ Here it is a pure table in `shuyi-core`, with no ECS and no change
 detection: the simulation calls `resolve` each step, and a view reads
 the result. 2105's bones and 2701's bodies may reuse it.
 
+**From 2904 (done):**
+[ADR-0189](../../docs/adr/0189-an-opt-in-ecs-of-our-own-beside-the-arena.md)
+§7 makes this the one transform kit for both stores, a kit by its §4:
+generic over the id, it names no `Arena`, `Id<T>`, `World` or `Entity`.
+An arena thing keeps `parent` and `local` as fields and the step calls
+`resolve`; `shuyi-ecs` runs it from one system, 2168, over 2153's
+`ChildOf`. The order is parents before children, by (depth, id), so a
+child reads its parent's pose of this step even when the parent was
+spawned after it. The sketch is `research/ecs/src/sketches/transforms.rs`
+(53 code lines for the kit, with tests).
+
 ## Nick input
 
 None.
@@ -46,17 +57,21 @@ None.
   `apply_inverse`, worked in `i64` inside so composition never
   overflows within the documented range; angles through 2335's
   `Angle` and sine table.
-- `Parents<Id>`: a plain table of (child, parent, local `Pose2`),
-  checked acyclic with parents before children when built, and
-  `resolve(&roots, out: &mut [Pose2])` in table order,
-  deterministic and allocation-free.
+- `Parents<K>`, generic over the id (`K: Ord + Copy`): a plain table of
+  (child, parent, local `Pose2`), checked acyclic and sorted when built,
+  by (depth, id), so the order never depends on the order the game
+  listed them in, and `resolve(&roots, out: &mut [Pose2])` in table
+  order, deterministic and allocation-free. A parent the table doesn't
+  hold (a despawned thing) counts as none: its child is a root where it
+  stands.
 - serde on both, and both in the world's hash when a game stores them.
 - `Pose2` is a plain `Copy` struct with public fields; `ParentsError` is
   `#[non_exhaustive]` (ADR-0039).
 
 **Out (do not do):**
-- an ECS transform hierarchy: 2904's ADR says whether `shuyi-ecs` uses
-  this table through 2153's relations;
+- the `shuyi-ecs` system over this table and 2153's relations: 2168,
+  blocked by this ticket (ADR-0189 §7: no ECS transform hierarchy of
+  its own);
 - 3D poses (3101, parked);
 - interpolating poses between steps for drawing (2361, parked).
 
@@ -72,8 +87,9 @@ None.
 - [ ] `a.then(a.inverse())` is the identity within one unit, for any
   pose in the documented range (property test).
 - [ ] `resolve` equals a brute-force fold of each chain.
-- [ ] A cycle or a child listed before its parent fails the build with
-  `ParentsError`.
+- [ ] A cycle fails the build with `ParentsError`; a child listed
+  before its parent is sorted after it, and a child of a parent not in
+  the table resolves as a root.
 - [ ] Golden values of a three-level chain are equal on native and
   wasm32.
 - [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.

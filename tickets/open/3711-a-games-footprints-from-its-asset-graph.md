@@ -16,13 +16,16 @@ completed:
 
 ## Context
 
-Nick's answers of 2026-11-28 (`docs/decisions.md`, *the north star*)
-shape this ticket, and where its text below says otherwise they win:
+Nick's answers of 2026-11-28 (`docs/decisions.md`, *the north star*),
+as amended on 2026-12-02 (*the studio's layers serve the engine too,
+and sessions talk while they work*), shape this ticket, and where its
+text below says otherwise they win:
 
-- **The studio is for games, not for the engine.** It is for every game
-  made with Shuyi, and Nick tries it first on Visions of Shuyi's work.
-  The engine's own ticket tools (3564–3573) are separate repository
-  work.
+- **The studio is for games first, and its layers serve the engine
+  too** (amended 2026-12-02). It is for every game made with Shuyi, and
+  Nick tries it first on Visions of Shuyi's work; where a game's need and
+  the engine's pull apart, the game's wins. The decision lists which
+  layers serve the engine's own tickets.
 - **Harnesses first, at tier 2.** It rides on the agent tools people
   already use (Claude Code, Codex, Cursor), through skills, MCP, and
   plugins and mods that change the harness's own UI and behaviour
@@ -54,6 +57,10 @@ not an advantage it has today.
 
 A game's text words are matched as 3568 does (the lift words); the
 asset graph then names the atlas, so the reason is concrete.
+
+**Either order with 3730:** if 3730 is done, add a game's item's
+footprint to its addressing, so a run hears an intent on an atlas its
+item will pack into; if not, nothing to do (3730 reads the footprints).
 
 ## Nick input
 

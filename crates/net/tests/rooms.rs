@@ -1,9 +1,9 @@
 //! Rooms over the in-memory network: a host loop around a `Room` of
 //! `Dots`, and `RoomClient`s that follow it under delays, loss,
 //! duplicates and reordering, a joiner mid-round and a client whose
-//! catch-up was spoiled on the way. And the bounds on catch-ups: a client
-//! that asks one every step, one whose sim differs from the room's, and
-//! one that falls far behind.
+//! catch-up was spoiled on the way; then under stalls and cuts of their
+//! links. And the bounds on catch-ups: a client that asks one every step,
+//! one whose sim differs from the room's, and one that falls far behind.
 
 use std::collections::BTreeMap;
 
@@ -16,7 +16,9 @@ use shuyi_net::room::{
     Advance, CATCH_UPS, FAR_BEHIND, HASH_EVERY, Joined, Outbox, Room, RoomClient, RoomGame,
     RoundEnd, Seat,
 };
-use shuyi_net::{Channel, Faults, MemoryEndpoint, MemoryNetwork, NetEvent, PeerId, Transport};
+use shuyi_net::{
+    Channel, DisconnectReason, Faults, MemoryEndpoint, MemoryNetwork, NetEvent, PeerId, Transport,
+};
 
 /// The room's sim's hash after each of its steps, by round and step.
 type Hashes = BTreeMap<(u32, u32), u64>;
@@ -27,6 +29,8 @@ struct Host {
     end: MemoryEndpoint,
     out: Outbox,
     hashes: Hashes,
+    /// The links the network cut, as this end was told.
+    cuts: u32,
 }
 
 impl Host {
@@ -36,28 +40,48 @@ impl Host {
             end: net.endpoint(),
             out: Outbox::new(),
             hashes: Hashes::new(),
+            cuts: 0,
         }
     }
 
     /// One step of the server: what peers did, the room's step, and what
-    /// it wrote sent on the reliable channel.
+    /// it wrote sent on the reliable channel. A seat whose player's link
+    /// was cut is the bot's at the step.
     fn tick(&mut self) {
+        let mut cut_seats = Vec::new();
+        let mut joined = Vec::new();
         for event in self.end.poll() {
             match event {
                 NetEvent::Connected(peer) => {
                     let _ = self.room.join(peer);
+                    joined.push(peer);
                 }
                 NetEvent::Message { peer, bytes, .. } => {
                     if let Ok(msg) = ClientMsg::decode(&bytes) {
                         self.room.receive(peer, msg);
                     }
                 }
-                NetEvent::Disconnected { peer, .. } => self.room.leave(peer),
+                NetEvent::Disconnected { peer, reason } => {
+                    if matches!(reason, DisconnectReason::Error(_)) {
+                        self.cuts += 1;
+                        if let Some(seat) = self.room.place(peer).and_then(Joined::seat) {
+                            cut_seats.push(seat);
+                        }
+                    }
+                    self.room.leave(peer);
+                }
                 _ => {}
             }
         }
         self.out.clear();
         self.room.step(&mut self.out);
+        for seat in cut_seats {
+            let rider = self.room.seats()[seat];
+            assert!(
+                rider == Seat::Bot || joined.iter().any(|p| rider == Seat::Human(*p)),
+                "seat {seat} of a cut link is the bot's at the step, not {rider:?}"
+            );
+        }
         for (peer, frame) in &self.out.frames {
             // A peer gone meanwhile leaves at the next poll.
             let _ = self.end.send(*peer, Channel::Reliable, &frame.encode());
@@ -88,6 +112,8 @@ struct Player {
     most_behind: usize,
     /// Where each catch-up it received left its client: round and step.
     catch_ups: Vec<(u32, u32)>,
+    /// The steps since its link was cut, while it is.
+    cut: Option<u32>,
 }
 
 impl Player {
@@ -104,6 +130,7 @@ impl Player {
             equal: Vec::new(),
             most_behind: 0,
             catch_ups: Vec::new(),
+            cut: None,
         }
     }
 
@@ -111,11 +138,16 @@ impl Player {
         let _ = self.end.send(self.server, Channel::Reliable, bytes);
     }
 
-    /// Hands the client each frame that arrived.
+    /// Hands the client each frame that arrived, and notes a cut link.
     fn receive(&mut self) {
         for event in self.end.poll() {
-            let NetEvent::Message { mut bytes, .. } = event else {
-                continue;
+            let mut bytes = match event {
+                NetEvent::Message { bytes, .. } => bytes,
+                NetEvent::Disconnected { .. } => {
+                    self.cut = Some(0);
+                    continue;
+                }
+                _ => continue,
             };
             let catch_up = matches!(Frame::decode::<Dots>(&bytes), Ok(Frame::Joined { .. }));
             if catch_up && self.spoil {
@@ -180,7 +212,7 @@ impl Player {
 
 /// A network with delays of 1 to 4 steps, and loss, duplicates and
 /// reordering on: they spare the reliable channel, which the frames take.
-fn bad_network(seed: u64) -> MemoryNetwork {
+fn delaying_network(seed: u64) -> MemoryNetwork {
     let faults = Faults::none()
         .with_seed(seed)
         .with_loss(100)
@@ -202,8 +234,8 @@ fn tick(host: &mut Host, net: &mut MemoryNetwork, players: &mut [Player]) {
 }
 
 #[test]
-fn three_clients_keep_the_rooms_hash_over_ten_rounds_on_a_bad_network() {
-    let mut net = bad_network(11);
+fn three_clients_keep_the_rooms_hash_over_ten_rounds_on_a_delaying_network() {
+    let mut net = delaying_network(11);
     let mut host = Host::new(&mut net, 21);
     let server = host.end.id();
     let mut players: Vec<Player> = (0..3).map(|n| Player::new(&mut net, server, n)).collect();
@@ -228,8 +260,9 @@ fn three_clients_keep_the_rooms_hash_over_ten_rounds_on_a_bad_network() {
 }
 
 #[test]
-fn a_client_that_joins_mid_round_reaches_the_rooms_state_and_passes_its_next_check() {
-    let mut net = bad_network(12);
+fn a_client_that_joins_mid_round_reaches_the_rooms_state_and_passes_its_next_check_on_a_delaying_network()
+ {
+    let mut net = delaying_network(12);
     let mut host = Host::new(&mut net, 22);
     let server = host.end.id();
     let mut players: Vec<Player> = (0..2).map(|n| Player::new(&mut net, server, n)).collect();
@@ -268,8 +301,8 @@ fn a_client_that_joins_mid_round_reaches_the_rooms_state_and_passes_its_next_che
 }
 
 #[test]
-fn a_client_whose_catch_up_was_spoiled_resyncs_and_is_equal_after() {
-    let mut net = bad_network(13);
+fn a_client_whose_catch_up_was_spoiled_resyncs_and_is_equal_after_on_a_delaying_network() {
+    let mut net = delaying_network(13);
     let mut host = Host::new(&mut net, 23);
     let server = host.end.id();
     let mut players: Vec<Player> = (0..3).map(|n| Player::new(&mut net, server, n)).collect();
@@ -470,8 +503,8 @@ fn an_honest_client_whose_sim_differs_is_warned_at_its_catch_ups_then_let_go() {
 }
 
 #[test]
-fn a_client_that_hears_nothing_for_ten_seconds_resyncs_far_behind_and_is_equal_after() {
-    let mut net = bad_network(14);
+fn a_client_whose_link_stalls_ten_seconds_resyncs_far_behind_and_is_equal_after() {
+    let mut net = delaying_network(14);
     let mut host = Host::new(&mut net, 24);
     let server = host.end.id();
     let mut players = vec![Player::new(&mut net, server, 4)];
@@ -479,13 +512,23 @@ fn a_client_that_hears_nothing_for_ten_seconds_resyncs_far_behind_and_is_equal_a
         tick(&mut host, &mut net, &mut players);
     }
     assert!(players[0].client.sim().is_some());
-    // Ten seconds of steps in which nothing reaches the player, and then
-    // all of it at once, as a stalled link delivers: it reads nothing,
-    // and its own messages go on.
-    for _ in 0..10 * Dots::STEPS_PER_SECOND {
+    // Ten seconds of steps on the server's way to the player: the host's
+    // first send draws it, and the player's way runs on.
+    let calm = net.faults();
+    let stall = calm.with_stall(1_000, 10 * Dots::STEPS_PER_SECOND);
+    loop {
+        net.set_faults(stall);
         host.tick();
+        net.set_faults(calm);
+        let stalled = !host.out.frames.is_empty();
         net.step();
-        players[0].advance(&host.hashes);
+        for player in &mut players {
+            player.receive();
+            player.advance(&host.hashes);
+        }
+        if stalled {
+            break;
+        }
     }
     for _ in 0..15 * Dots::STEPS_PER_SECOND {
         tick(&mut host, &mut net, &mut players);
@@ -503,4 +546,53 @@ fn a_client_that_hears_nothing_for_ten_seconds_resyncs_far_behind_and_is_equal_a
     let past = |sim: &DotsSim| sim.steps >= (step / HASH_EVERY + 1) * HASH_EVERY;
     assert!(player.client.round() > round || player.client.sim().is_some_and(past));
     assert!(host.room.place(player.end.id()).is_some());
+}
+
+#[test]
+fn three_clients_keep_the_rooms_hash_over_ten_rounds_on_a_network_that_stalls_and_cuts() {
+    let faults = delaying_network(15)
+        .faults()
+        .with_stall(2, 2 * HASH_EVERY)
+        .with_cut(1);
+    let mut net = MemoryNetwork::with_faults(faults);
+    let mut host = Host::new(&mut net, 25);
+    let server = host.end.id();
+    let mut players: Vec<Player> = (0..3).map(|n| Player::new(&mut net, server, n)).collect();
+    let mut steps = 0;
+    let mut cut = 0;
+    while host.room.stats().round <= 10 {
+        tick(&mut host, &mut net, &mut players);
+        for player in &mut players {
+            // A cut link is linked again a second later, with a new client.
+            let Some(waited) = player.cut.as_mut() else {
+                continue;
+            };
+            *waited += 1;
+            if *waited >= Dots::STEPS_PER_SECOND {
+                cut += 1;
+                net.connect(server, player.end.id());
+                player.client = RoomClient::new(Dots);
+                player.cut = None;
+            }
+        }
+        steps += 1;
+        assert!(steps < 20_000, "ten rounds end well before");
+    }
+    // The host's tick checked each cut seat was the bot's at the step.
+    assert!(
+        host.cuts > 0 && cut > 0,
+        "{} cuts at the host, {cut} at the players",
+        host.cuts
+    );
+    // A stall held a player's frames.
+    let most = players.iter().map(|p| p.most_behind).max();
+    assert!(
+        most.is_some_and(|most| most > count(HASH_EVERY)),
+        "{most:?}"
+    );
+    for player in &players {
+        assert!(player.equal.iter().all(|equal| *equal));
+        assert!(player.equal.len() > 500);
+        assert_ne!(player.catch_ups, []);
+    }
 }

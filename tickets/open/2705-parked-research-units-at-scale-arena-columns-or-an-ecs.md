@@ -21,10 +21,28 @@ completed:
 Nick, 2026-10-18 (`docs/decisions.md`): "I wanna be able to support high
 unit count RTS games".
 
-2904 (after MVP, not parked) researches an ECS as an opt-in module for
-any game, against the same rules. If it ran first, reuse its harness
-in `research/ecs/` and its numbers, and measure only what is new here
-(columns, and the scale of an army).
+**From 2904 (done):** it researched an ECS as an opt-in module for any
+game, against the same rules, and
+[ADR-0189](../../docs/adr/0189-an-opt-in-ecs-of-our-own-beside-the-arena.md)
+chose one of our own, `shuyi-ecs` (2107). Reuse its harness in
+`research/ecs/` (its `README.md` has the commands) and its numbers in
+[`docs/research/ecs.md`](../../docs/research/ecs.md), and measure only
+what is new here (columns, and the scale of an army):
+- its `Candidate` trait and one module per store behind a feature: the
+  arena (a stand-in for 2139's, until 2139 is done), `hecs`, `bevy_ecs`
+  and the ECS of our own, each with a dump and a hash;
+- `tests/determinism.rs` with its golden table, `golden/hashes.ron`,
+  already a step of its own in CI's `determinism` job on
+  `wasm32-wasip1` (`--manifest-path research/ecs/Cargo.toml`);
+- `src/bin/bench.rs`, which times a step at 1 000 and 10 000 units, and
+  its no_std, web, size and compile-time commands.
+
+Its workload is not this ticket's (five parts a unit, churn, a grid
+collision and counts with `Added` and `Changed`, in integers), so this
+ticket adds its own workload beside it, or writes `research/units-at-scale/`
+over the same `Candidate` shape, whichever is shorter. At 10 000 units
+2904 measured the arena at 257–315 µs a step, `bevy_ecs` at 257–266,
+`hecs` with our layer at 455–475 and our own at 476–479.
 [ADR-0015](../../docs/adr/0015-real-time-strategy-at-scale-command-sims-columns-flow-fields-and-ai-in-layers.md)
 §3 decides that the RTS module keeps its units in a table of columns
 (`UnitTable`), not in an `Arena<T>` of structs. Its last bullet says this
@@ -56,16 +74,22 @@ None.
     by swapping the last row in. Write only what the workload needs;
   - **C:** `hecs`;
   - **D:** `bevy_ecs`, only if it builds for `wasm32-unknown-unknown`
-    without `wasm-bindgen` (game ADR-0034). Check with
-    `cargo tree --target wasm32-unknown-unknown -i wasm-bindgen` and a
-    build. If it doesn't, record why and skip it.
+    without `wasm-bindgen` (game ADR-0034). **From 2904 (done):**
+    `bevy_ecs` 0.20.1 has `wasm-bindgen` and `js-sys` in its
+    `wasm32-unknown-unknown` tree (through `bevy_tasks` and
+    `web-task`) but links none of their imports
+    (`docs/research/ecs.md`, rule 4). Check the version of the day the
+    same way, with `cargo tree --target wasm32-unknown-unknown -i
+    wasm-bindgen` and the `.wasm`'s import list. If it links them,
+    record why and skip it.
   - Check each crate's license from its `Cargo.toml` and repository on
     the day (both are believed MIT OR Apache-2.0) and run `cargo deny
     check licenses` on the bench crate. Record the versions.
   - **Either order with 2107:** if 2107 is done, `shuyi-ecs`'s `World`
-    is a fifth contender, E (the report says which crate it wraps, if
-    any), and if an ECS wins, the new ADR says which one 2707 builds
-    on; if not, the four above.
+    is a fifth contender, E (it wraps no crate: ADR-0189 chose an ECS
+    of our own), and if an ECS wins, the new ADR says which one 2707
+    builds on; if not, the four above, with the harness's own ECS
+    (`research/ecs/src/own/ecs/`, the one 2107 builds) as E.
 - **The workload**, the same for all four, in `Fx` only (no floats):
   - a 256 × 256 tile map, units placed by the core's seeded random
     numbers, half on each of two teams;
@@ -133,9 +157,15 @@ None.
   workspace's `Cargo.lock`. The last commit of the PR deletes the
   crate. The report links to the PR's commit before the deletion
   (GitHub keeps a PR's commits). 2707 writes `UnitTable` from scratch,
-  with the report's lessons. If 2904 left its harness in
-  `research/ecs/` for this ticket (it keeps it until this one is done),
-  the same last commit deletes it too, with its `exclude` line.
+  with the report's lessons. `UnitId` serializes as one `u64`, the
+  generation in the high 32 bits and the index in the low 32, as
+  `shuyi-ecs`'s `Entity` and 2139's `Id<T>` do (ADR-0189 §3, §7).
+  **From 2904 (done):** it left its harness in `research/ecs/` for this
+  ticket. The same last commit deletes it too: the folder, its
+  `exclude` line in the root `Cargo.toml`, and its step in CI's
+  `determinism` job. It points `docs/research/ecs.md`'s links to
+  `research/ecs/` at the commit before, and so for the research row of
+  `docs/README.md`, which names `research/ecs/README.md`.
 
 **Out (do not do):**
 - the real `UnitTable` (2707) and the real spatial grid (2708);
@@ -157,7 +187,8 @@ None.
 5. Write the superseding ADR and update 2707 and the RTS tickets built
    on its rows and columns, only if the verdict says so.
 6. Delete the crate in the last commit, and 2904's `research/ecs/` with
-   its `exclude` line if it is there.
+   its `exclude` line and its CI step, and point the links to it at the
+   commit before.
 
 ## Acceptance criteria
 
@@ -177,7 +208,8 @@ None.
 - [ ] This PR adds no `hecs` or `bevy_ecs` to the workspace
       `Cargo.lock`. At the end of the PR, `research/units-at-scale/`
       is gone, and so is 2904's `research/ecs/` with its `exclude`
-      line, if it was there.
+      line and its CI step; `docs/research/ecs.md` and
+      `docs/README.md` link the commit before.
 - [ ] All gates in the `run-gates` skill pass.
 
 ## Tests required

@@ -291,6 +291,14 @@
         "windows-in-house": 1000,
         "linux-in-house": 1000,
     },
+    // The values of `PULSE_LATENCY_MSEC` under which a new backend that plays through
+    // ALSA's PulseAudio plugin must be heard, or say why it isn't, never silent with
+    // nothing said (ticket 3350): the null sink's own 20, and the 30, 60 and 100 that
+    // advice against crackling under Wine and Proton gives. `capture.py` plays `onset`
+    // under each; heard is 800 ms of its sound.
+    pulse_latency_ms: {
+        "linux-in-house": [20, 30, 60, 100],
+    },
     // Each platform's evidence. Only a `Captured` one can support a parity claim,
     // and every cell of it is mandatory. `Blocked` says who must establish it.
     platforms: {

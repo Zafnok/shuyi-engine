@@ -16,13 +16,16 @@ completed:
 
 ## Context
 
-Nick's answers of 2026-11-28 (`docs/decisions.md`, *the north star*)
-shape this ticket, and where its text below says otherwise they win:
+Nick's answers of 2026-11-28 (`docs/decisions.md`, *the north star*),
+as amended on 2026-12-02 (*the studio's layers serve the engine too,
+and sessions talk while they work*), shape this ticket, and where its
+text below says otherwise they win:
 
-- **The studio is for games, not for the engine.** It is for every game
-  made with Shuyi, and Nick tries it first on Visions of Shuyi's work.
-  The engine's own ticket tools (3564–3573) are separate repository
-  work.
+- **The studio is for games first, and its layers serve the engine
+  too** (amended 2026-12-02). It is for every game made with Shuyi, and
+  Nick tries it first on Visions of Shuyi's work; where a game's need and
+  the engine's pull apart, the game's wins. The decision lists which
+  layers serve the engine's own tickets.
 - **Harnesses first, at tier 2.** It rides on the agent tools people
   already use (Claude Code, Codex, Cursor), through skills, MCP, and
   plugins and mods that change the harness's own UI and behaviour
@@ -55,7 +58,10 @@ None.
   answer is scored.
 - A class whose last 10 predictions matched at least 8 moves from
   `AskBatched` to `AssumeAndTell`, and the user is told in one line how
-  to undo it. An override moves it back.
+  to undo it. An override moves it back. The switch never moves a
+  `divergence: large` decision (asked at every level that asks its
+  class, and at `director` for feel and look-and-sound, 3712) nor the
+  floor: those stay asked however well they are predicted.
 - Contradictions are asked, never resolved silently.
 
 **Out (do not do):**
@@ -72,6 +78,8 @@ None.
 - [ ] After 8 matches of 10 in a class, the next question of it is
       assumed and told.
 - [ ] One override sends the class back to asking.
+- [ ] After 10 matches of 10 in feel at director, a feel decision with
+      `divergence: large` is still asked.
 - [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
 - [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
 - [ ] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).
