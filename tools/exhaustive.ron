@@ -500,5 +500,10 @@
                 "shuyi_procgen::Noise", "shuyi_procgen::noise::Noise",
             ],
         ),
+        "shuyi-server": (
+            private: [
+                "shuyi_server::Handle", "shuyi_server::Server",
+            ],
+        ),
     },
 )

@@ -6,7 +6,7 @@ milestone: "Engine: networking"
 model: opus-5.5 / gpt-6.1-sol
 effort: high
 status: todo
-blocked_by: ["2633", "2616"]
+blocked_by: ["2633", "2616", "2640"]
 nick_input: none
 completed:
 ---
@@ -55,8 +55,8 @@ completed:
     `POST /auth/finish`; the server answers it with CORS for that one
     origin (`allowed_origin` in the config).
 - What 2616 gives: one port, request heads read with `httparse`,
-  `/play`, `/healthz`, `/stats`, anything else `404`; rustls with `ring`,
-  and `deny.toml` banning `webpki-roots` and `webpki-root-certs`
+  `/play`, `/healthz`, `/stats`, anything else `404`; and 2640's rustls
+  with `ring`, and `deny.toml` banning `webpki-roots` and `webpki-root-certs`
   (CDLA-Permissive-2.0, not allowed). So the outgoing HTTPS of the code
   exchange must verify the providers with the system's roots:
   `rustls-native-certs` (Apache-2.0 OR ISC OR MIT), never webpki-roots.

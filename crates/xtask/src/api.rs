@@ -243,6 +243,11 @@ pub const API_CRATES: &[ApiCrate] = &[
         name: "shuyi-procgen",
         features: Features::Only(&["std"]),
     },
+    // The headless server backend (ADR-0155 §5): the crate has no feature.
+    ApiCrate {
+        name: "shuyi-server",
+        features: Features::Only(&[]),
+    },
 ];
 
 /// The crates of [`API_CRATES`] `cargo-semver-checks` can't read, each with

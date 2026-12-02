@@ -21,8 +21,8 @@ completed:
   (`pub fn run<G: RoomGame>(config, game)`). This ticket adds a second
   kind of server in the same crate: `run_world<R: WorldRules>`, over
   2631's `World`, 2632's views, 2634's sign-in and 2635's chat. The
-  socket, TLS, limits, `/healthz`, `/stats`, the cost guard, the logs and
-  SIGTERM handling are 2616's and are reused, not copied.
+  socket, limits, `/healthz`, `/stats`, the logs and SIGTERM handling are
+  2616's, TLS and the cost guard 2640's, and all are reused, not copied.
 - The decision keeps the operator able to act without reading reports:
   ban an account, delete a character. That needs a way in that isn't the
   public port.

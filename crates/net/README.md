@@ -22,8 +22,9 @@ jitter buffer, checks the room's hash and asks for a catch-up when its copy
 differs. Its `director` module is quick play: a `Director` greets each
 client, checks its build, seats each that asks to play in the room with
 the most players that has a free seat, and opens rooms up to a cap, with
-no lobby, account or name. The server around it (2616) is planned;
-lockstep, rollback and a referee are parked (1140–1150).
+no lobby, account or name. The server around it is `shuyi-server`
+(2616), which serves a director's rooms over WebSocket; lockstep,
+rollback and a referee are parked (1140–1150).
 
 ## What it is not for
 
