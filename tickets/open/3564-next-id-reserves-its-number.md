@@ -98,8 +98,8 @@ None.
   open PRs' files again, then fetches `origin/main` again, in that
   order: a PR that merges between the two reads is still open at the
   first or already on `main` at the second, so it is seen. When the
-  number is on `main` or in an open PR other than the current branch's
-  own, the run deletes its own ref (`delete`, leased on its commit) and
+  number is on `main` or in an open PR other than the owner's own (the
+  PR whose head is the reservation's owner), the run deletes its own ref (`delete`, leased on its commit) and
   counts the try as lost.
 - `--count <n>` (1 to 9, default 1): `n` numbers, one per line, each
   reserved as above, in increasing order. A ticket's follow-ups are
@@ -108,9 +108,11 @@ None.
 - `next-id reserve ticket <id>` and `next-id reserve adr <n>`: reserve
   one given number for the current branch, or fail naming who holds it
   (on `main`, another open PR's file, or a ref naming another owner).
-  The current branch's own PR, and this checkout's files, don't count
-  as holders: a PR open when this lands reserves the number it already
-  uses. It is also how a number chosen by hand passes the lint below.
+  The owner's own PR (the current branch's, or the one `--for` names),
+  and this checkout's files, don't count as holders, in this check and
+  in the re-check after the ref is won; `main` always does. A PR open
+  when this lands reserves the number it already uses. It is also how
+  a number chosen by hand passes the lint below.
   `--for <owner>/<repo>:<branch>` reserves for another PR's head, as a
   maintainer does for a fork's PR, which can't push the ref itself.
 - Both kinds read the reserved refs (`git ls-remote origin
@@ -226,7 +228,9 @@ check and `next-id reserve`, steps 5 and 6) into a new ticket.
 - [ ] With `--base` and `ls-remote` failing, the same files fail; without
       `--base`, they give warnings, not errors.
 - [ ] A ref naming the PR's branch in another repository fails the file
-      (`--pr-head-repo`); `next-id reserve --for` writes the owner given.
+      (`--pr-head-repo`); `next-id reserve --for` writes the owner given,
+      and reserves a number only that owner's open PR uses, keeping the
+      ref through the re-check.
 - [ ] `next-id reserve` of a number only the current branch's own PR
       uses keeps its ref through the re-check.
 - [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
