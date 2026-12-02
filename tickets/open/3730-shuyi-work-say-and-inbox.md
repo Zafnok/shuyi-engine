@@ -124,7 +124,11 @@ None.
   together is a journal fact 3571's weights read as a missed pair.
   **Either order with 3571:** if 3571 is done, its learner counts these
   as conflicts of the resources each `overlap` names, once per pair and
-  resource; if not, nothing to do (3571 reads them).
+  resource; if not, nothing to do (3571 reads them). Since the journal
+  stays in its clone, `shuyi work inbox --pr-lines` prints one line per
+  overlap thread of the run, `Overlap: <other item> on <resources>`,
+  and the skill parts put them in the PR body beside `Coordinated:`,
+  where 3571's weekly job reads them.
 - **An ADR amending ADR-0187** (`write-adr`): §1's live-state list gains
   the messages; §6's matrix gains the row "message a running session"
   (Claude Code: `SendMessage` between local sessions, agent teams'
@@ -177,6 +181,8 @@ into a new ticket.
 - [ ] `agree` with B as the owner makes `plan` hold A's landing after B
       with code `discovered`.
 - [ ] Every `shuyi work` answer carries the `inbox` field.
+- [ ] `inbox --pr-lines` prints one `Overlap:` line per overlap thread
+      of the run, naming the other item and the resources.
 - [ ] `inbox --peek` is byte-identical for one journal read twice, and
       fits its budget, saying what it cut; a plain `inbox` then answers
       the same, and the next one answers nothing new.
