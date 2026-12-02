@@ -7,7 +7,7 @@ tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: high
 status: todo
-blocked_by: ["3525", "2337", "2340"]
+blocked_by: ["2337", "2340"]
 nick_input: none
 completed:
 ---
@@ -69,7 +69,7 @@ line about 2327) and 3017 (its clauses with 2326 and 2327).
 
 ## Nick input
 
-None. (The decision to start it is 3525's.)
+None. Nick kept it at tier 2 (Nick, 2026-12-01, `docs/decisions.md`, *what 1.0 is for*): effects come on today's renderer, after the first release.
 
 ## Scope
 

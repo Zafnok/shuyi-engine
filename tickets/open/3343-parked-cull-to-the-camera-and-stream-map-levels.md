@@ -7,7 +7,7 @@ tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: high
 status: todo
-blocked_by: ["3525", "1120", "1124"]
+blocked_by: ["1120", "1124"]
 nick_input: none
 completed:
 ---
@@ -60,7 +60,7 @@ pictures and map data the view draws; what the rules read stays theirs
 
 ## Nick input
 
-None (the unpark is 3525's).
+None. Cameras (1120) and map import (1124) stay tier 2 (Nick, 2026-12-01, `docs/decisions.md`, *what 1.0 is for*), so this does too.
 
 ## Scope
 
