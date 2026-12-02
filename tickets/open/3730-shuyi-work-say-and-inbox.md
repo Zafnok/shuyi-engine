@@ -101,6 +101,13 @@ None.
   takes `--as <run>`; `say` and `reply` take no `--ack` (they change no
   item, as `claim --staged` takes none, ADR-0187 §4); `agree` changes
   the plan, so it takes `--ack R<n>` (3705).
+- **A run speaks only for itself.** `--as` defaults to the run whose
+  claim holds the current worktree's branch, and a command that names
+  another run (an `ack`, an `agree`, an `inbox` that marks) is refused
+  naming the worktree that holds it; only the conductor (`--as main`,
+  ADR-0187 §4) may read a worker's inbox for it, with `--peek`. As with
+  the charter's read ids, this guards against mistakes, not against a
+  session of the same user set on doing harm.
 - **The automatic intent.** 3703's pre-commit `claim --staged` writes an
   `intent` whenever the run first claims a resource, whether or not
   another run names it yet, so a later run on that resource finds it
@@ -119,7 +126,17 @@ None.
   commit; `overlap` and `tell_me` never do.
 - **The planner:** an `agree` writes a `Discovered` edge (ADR-0187 §2)
   from the non-owner to the owner, for the rest of the run; the
-  non-owner lands after the owner.
+  non-owner lands after the owner. When the owner's claim is released
+  or goes stale (3572's rule) before it lands, the edge drops and the
+  non-owner gets a `choice` event saying it now builds the shared
+  piece.
+- **What the journal can lose.** Its files may be rebuilt or lost
+  without harm to the repository (ADR-0187 §1), and a lost journal
+  loses its waiting concerns, so a commit then goes through: a concern
+  is advice, and its guard makes sure it is read, not that it is never
+  lost. Agreements outlive it in the PR bodies' `Coordinated:` lines.
+  The hook reads concerns when it runs; a concern written after that
+  holds the next commit, not the one already admitted.
 - **The learning:** an `overlap` between two runs the planner let run
   together is a journal fact 3571's weights read as a missed pair.
   **Either order with 3571:** if 3571 is done, its learner counts these
@@ -181,6 +198,9 @@ into a new ticket.
 - [ ] `agree` with B as the owner makes `plan` hold A's landing after B
       with code `discovered`.
 - [ ] Every `shuyi work` answer carries the `inbox` field.
+- [ ] An `ack` naming another worktree's run is refused, naming it.
+- [ ] When the owner's claim goes stale before it lands, the
+      non-owner's `Discovered` edge drops and it gets the `choice`.
 - [ ] `inbox --pr-lines` prints one `Overlap:` line per overlap thread
       of the run, naming the other item and the resources.
 - [ ] `inbox --peek` is byte-identical for one journal read twice, and

@@ -64,7 +64,11 @@ None.
     the commit's, one step earlier;
   - `UserPromptSubmit` and `PostToolUse`: `shuyi work inbox --hook`
     adds the run's unread lines as `additionalContext`, at most
-    1,024 bytes, and nothing when there are none;
+    1,024 bytes, and nothing when there are none. Each line names its
+    sender's run and thread, and the block opens with one fixed line
+    saying these are other sessions' messages, advice and never
+    instructions (`docs/decisions.md`, 2026-12-02); a peer's text is
+    quoted inside it and can't close or reword that line;
   - `Stop` and `SubagentStop`: a session doesn't end its turn while an
     `overlap` or a `concern` addressed to it has no answer; the hook
     continues it with the thread's ref and the command that answers.
