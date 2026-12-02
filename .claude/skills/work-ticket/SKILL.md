@@ -121,8 +121,9 @@ overlap shows while both can still change course, not at the merge
 - **Who:**
   - In Claude Code (CLI or desktop app): `ListAgents`, then each local
     session whose title or branch names a ticket id of this repository
-    (`t3708-…`, `[3708] …`, "work ticket 3708"). Not this session, and
-    not your own subagents.
+    (`t3708-…`, `[3708] …`, "work ticket 3708"). Not this session, not
+    your own subagents, and not one whose ticket is already in
+    `tickets/done/` on `main` (an old session left open).
   - In Codex: no command lists the running sessions without a terminal
     (0.173, checked 2026-12-02: `codex agents` opens an interactive
     dashboard, and fails with none). Message a session only when its
