@@ -188,9 +188,10 @@ None.
   change, and the game's PR that moves the pin needs no edit for this.
   The PR says so.
 - **Size.** If the PR passes about 600 changed lines (not counting
-  fixtures and snapshots), `UnitClips` goes to a follow-up ticket,
-  parked like this one, and this PR keeps the moving tiles and the
-  clock rule.
+  fixtures and snapshots), `UnitClips` goes to a follow-up ticket with
+  this one's milestone (MVP) and tier (0), added to 2005's `blocked_by`
+  in the same PR, and this PR keeps the moving tiles and the clock rule.
+  Nick put unit frames in the first release (2026-12-01).
 
 - **Either order with 3250:** if 3250 is done, its `PieceLook::picture`
   may come from this ticket's clip at the scene's clock; if not, nothing

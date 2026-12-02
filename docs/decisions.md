@@ -3093,10 +3093,19 @@ them later doesn't break games:
 
 ### The rest
 
-Nick took the recommendation on each of the others: the real-time core
-after 1.0, and the release says so; 3237's effects on today's renderer
-kept, at tier 2; smooth 2D too, researched after 1.0; positional sound,
-script-written rules and the two reference games after 1.0.
+Nick took the recommendation on each of the others, picking these
+answers:
+
+- the real-time core: "After 1.0, say so (Recommended)";
+- 3237's effects on today's renderer: "Keep 3237, tier 2 (Recommended)";
+- pixel art or smooth 2D: "Smooth 2D too, after 1.0 (Recommended)";
+- positional sound: "After 1.0 (Recommended)";
+- a game's whole rules as a script: "After 1.0 (Recommended)";
+- two reference games: "Neither, after 1.0 (Recommended)".
+
+Tiled and LDtk (2274) was not asked on its own: his answer on
+animation ("the importers seem firmly tier 2") was recorded as its
+answer, and he was told so.
 
 **Rules:**
 

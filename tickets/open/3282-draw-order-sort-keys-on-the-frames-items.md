@@ -76,6 +76,10 @@ None. The decision above is the input.
   default. So no snapshot in this repository or the game's changes.
 - Whatever cuts and clips items (cells replacing items, `base`) keeps
   working on sorted items. Sorting changes only the order of drawing.
+- **What is clicked is what is drawn on top.** `GlyphBuffer::hit_at`
+  today picks the hit area registered last. Where a hit area belongs
+  to a sorted item, it follows the item's draw order, so two items that
+  overlap, added A then B but drawn B under A, give A's hit.
 
 **Out (do not do):**
 - cameras, scrolling, zoom between whole steps, parallax, world pixels
@@ -119,7 +123,8 @@ None. The decision above is the input.
 ## Tests required
 
 - Unit: the order of `z`, then `y`, then `order`; the foot helper with
-  and without `base`; equal keys keep the order they were added in.
+  and without `base`; equal keys keep the order they were added in;
+  `hit_at` over two overlapping items picks the one drawn on top.
 - Property: for any list of items, the sort is a stable permutation,
   and the painters draw the same sequence.
 - Snapshot: the test scene, and an unchanged older scene.

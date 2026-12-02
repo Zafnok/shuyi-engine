@@ -41,7 +41,7 @@ each had to cover. Here the default store, `Arena<T>`
 (2026-12-01, `docs/decisions.md`). 1119, the real-time stage that uses it,
 is tier 2, after the first release.
 `shuyi-ecs` (2107, 2108) and its scenes (2221) come after the MVP. So
-the opt-in store is likely built first.
+the default store is built first, and the opt-in ECS comes after it.
 
 Most tools already name no store:
 
