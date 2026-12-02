@@ -2,7 +2,7 @@
 id: "3585"
 title: Judge the CodeRabbit trial and keep, tune or remove it
 type: research
-milestone: MVP
+milestone: After MVP
 tier: 1
 model: sonnet-5 / gpt-6.1-terra
 effort: medium

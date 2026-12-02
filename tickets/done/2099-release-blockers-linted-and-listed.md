@@ -5,10 +5,10 @@ type: infra
 milestone: MVP
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
-status: todo
+status: done
 blocked_by: []
 nick_input: none
-completed:
+completed: 2026-12-02
 ---
 
 # 2099 — The ticket lint fails an open MVP ticket the first release doesn't wait for, and the roadmap lists what is left before the release
@@ -189,25 +189,25 @@ marker-block splice onto `generated.rs`. If not, nothing to do (they use
 
 ## Acceptance criteria
 
-- [ ] A faked tree whose open MVP ticket is missing from 2005's
+- [x] A faked tree whose open MVP ticket is missing from 2005's
       `blocked_by` fails the lint, naming the ticket and 2005.
-- [ ] A faked tree where 2005 names an open `After MVP` ticket fails;
+- [x] A faked tree where 2005 names an open `After MVP` ticket fails;
       one where 2005 names an open MVP ticket that waits for an open
       `After MVP` ticket fails too, naming both.
-- [ ] 2005 naming done tickets of any milestone, and an open
+- [x] 2005 naming done tickets of any milestone, and an open
       `"Engine: public"` ticket outside 2005's list, pass.
-- [ ] With 2005 in `done/`, neither error is read and the list's check
+- [x] With 2005 in `done/`, neither error is read and the list's check
       passes without the block.
-- [ ] `cargo xtask roadmap` run twice changes nothing the second time,
+- [x] `cargo xtask roadmap` run twice changes nothing the second time,
       and leaves every line of `docs/ROADMAP.md` outside the block as it
       was.
-- [ ] A list one ticket behind fails the lint with the command to run.
-- [ ] A row says *after 2405* for a ticket that waits for open 2405,
+- [x] A list one ticket behind fails the lint with the command to run.
+- [x] A row says *after 2405* for a ticket that waits for open 2405,
       and *ready* once 2405 is in `done/`.
-- [ ] `cargo xtask ticket-lint` passes on `main`, with the block in
+- [x] `cargo xtask ticket-lint` passes on `main`, with the block in
       `docs/ROADMAP.md`.
-- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
-- [ ] All gates in the `run-gates` skill pass.
+- [x] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -224,5 +224,36 @@ marker-block splice onto `generated.rs`. If not, nothing to do (they use
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done,
-deviations, follow-up tickets created, notes for Nick.)*
+- `crates/xtask/src/tickets/release.rs` holds the two errors
+  (`check_blockers`), the list (`left`), its check (`check_roadmap`) and
+  the rewrite (`rewrite`, `run`); `TicketFields` gained `milestone`.
+  `cargo xtask roadmap` writes the block, and `run` in `tickets.rs`
+  checks it beside `size::check_estimates`.
+- Which tickets the list shows: the open tickets that 2005's
+  `blocked_by` names directly. The first error keeps every open MVP
+  ticket among them, so the transitive ones would add only open
+  `"Engine: public"` tickets, which don't hold the release up.
+- **The lint found six open MVP tickets outside 2005's list.** Added to
+  2005's `blocked_by`: 3567 and 3568 (Nick's decision of 2026-11-28
+  puts them in the MVP by name), 3583 (the no-std gate's host tests,
+  a gate that doesn't test what it says), 3723 (split from 3467, which
+  2005 waits for) and 3563 (the tiers, written as MVP beside the tiers
+  decision). Moved to `After MVP`: 3585, the CodeRabbit trial's verdict,
+  which starts on or after 2026-12-20 and that no crates.io release
+  waits for. The second error found nothing.
+- The list now has 22 tickets, not the 9 the Context guessed: 2005's list
+  grew after the ticket was written.
+- Deviation: the `work-ticket` skill says to run `cargo xtask roadmap`
+  after setting `status: in-progress` and after the move to `done/`, since
+  both change a row; the ticket's step 6 named only `write-ticket`.
+- With 2005 in `done/`, `cargo xtask roadmap` takes the block out
+  (tested), so the file needs no hand edit after the release.
+- 3513 wasn't done, so the marker functions are in `release.rs`; the
+  clauses of 3513, 2844 and 3516 now say 3513 moves them to
+  `generated.rs`. 3566's clause says the walk keeps its seen set as a
+  guard.
+- Book: none, no public API changed: xtask is the repository's own tool.
+- Coordinated: no peers (no running session named a ticket of this
+  repository).
+
+Follow-ups: none

@@ -41,6 +41,34 @@ Nick's Chapter 1 playtest (game ticket 0804):
 
 ## Phase 2: the MVP, parity with the game
 
+<!-- Left before the release: written by cargo xtask roadmap from tickets/; do not edit. -->
+*21 tickets are left before the first release (2005).*
+
+| Ticket | What | Ready |
+| --- | --- | --- |
+| 2035 | cargo xtask golden --breaks: a changed or removed golden value fails CI's determinism job without a Breaking: line naming its table | ready |
+| 2139 | A game gets deterministic fixed-point numbers, vectors, rects, angles, square roots and an arena from shuyi-core | ready |
+| 2231 | Animation clips for any game: AnimationClip, frame_at and a RON file of clips, split out of 1123 | ready |
+| 2786 | A cookbook of about 25 small tested examples, one task each, and shuyi-audio and shuyi-save skills in the pack | ready |
+| 2843 | The README is a front door, and the site has how-to pages and search | ready |
+| 3282 | Draw order in the frame: sprites and overlays carry a sort key (z, y, order), and every painter draws each layer by it | ready |
+| 3459 | Before every release, a fresh agent makes the box pusher from llms.txt and the MCP server alone, and each miss it hits becomes a ticket | ready |
+| 3511 | The published minimum Rust trails the pinned toolchain, and CI's msrv job builds on it | ready |
+| 3512 | Security releases, advisories and yanks follow a written runbook | ready |
+| 3518 | A throwaway module built outside the workspace uses the extension API before it freezes, and an ADR decides how the extension traits are versioned | ready |
+| 3529 | Nick decides the project's legal stance: the EU Cyber Resilience Act, agent-written code, the starter code's license, the community files now, a trademark and the DCO | ready |
+| 3556 | Before the first release, every growable type is under ADR-0039: the exhaustive list's `open` types are moved or argued, and the constructor check reads `Result<Self>`, `Option<Self>` and private-field types | ready |
+| 3560 | Every file a crate builds in counts as code, in CI's path filter and in the local gates, and each local gate runs its CI job's steps | ready |
+| 3563 | Every open ticket has a tier: the ticket lint requires `tier: 0` to `3`, each open ticket gets one, and the roadmap counts the ready tickets by tier | ready |
+| 3567 | tools/resources.ron names the shared registries, and cargo xtask tickets footprint predicts the files and registries a ticket will touch | ready |
+| 3583 | The no-std gate's host tests run without std | ready |
+| 3591 | shuyi setup --yes runs a game's scripts/setup-linux.sh only when it is the engine's own, else the distribution's package manager | ready |
+| 3723 | With answer: "new", the MCP session answers a changed scene as an RFC 6902 patch of its data | ready |
+| 2359 | Animated tiles and unit frames as data in the grid kit: terrain pictures that move by the screen's clock, and idle and walk clips | after 2231 |
+| 2847 | Agent-written code has a provenance policy, and a PR that adds license text outside a notice file fails | after 3529 |
+| 3568 | cargo xtask tickets conflicts says which tickets may run together, against each other and against open PRs, and why | after 3567 |
+<!-- End of the list. -->
+
 The engine does everything the game needs today, from this repository,
 and agents can drive it. On 2026-10-20 Nick added protections for the
 code to the MVP, before the first release (the second comparison, in
@@ -236,7 +264,7 @@ These tickets, in order:
 | 3556 | Before the first release, every growable type is under ADR-0039: the exhaustive list's `open` types are moved or argued, and the constructor check reads `Result<Self>`, `Option<Self>` and private-field types |
 | 2161 (done) | The level solver dedupes on a key the game gives, and the template's check warns instead of failing when a search hits its limit |
 | 3560 | Every file a crate builds in counts as code, in CI's path filter and in the local gates, and each local gate runs its CI job's steps |
-| 2099 | The ticket lint fails an open MVP ticket the first release doesn't wait for, and the roadmap lists what is left before the release |
+| 2099 (done) | The ticket lint fails an open MVP ticket the first release doesn't wait for, and the roadmap lists what is left before the release |
 | 3282 | Draw order in the frame: sprites and overlays carry a sort key (z, y, order), and every painter draws each layer by it |
 | 2139 | A game gets deterministic fixed-point numbers, vectors, rects, angles, square roots and an arena from shuyi-core |
 | 2231 | Animation clips for any game: AnimationClip, frame_at and a RON file of clips |

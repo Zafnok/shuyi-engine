@@ -1,6 +1,7 @@
 //! `cargo xtask`: this repository's own tools, never shipped (ticket 2002).
 //!
 //! - `cargo xtask ticket-lint [--pr-branch <branch>] [--pr-head-repo <owner>/<repo>] [--pr-title <title>] [--base <rev>] [--game-repo <path>]`
+//! - `cargo xtask roadmap`
 //! - `cargo xtask check-links`
 //! - `cargo xtask check-docs`
 //! - `cargo xtask adr-index (--write | --check | --untouched <base-ref>)`
@@ -126,6 +127,13 @@ usage:
       naming the PR's head (<owner>/<repo>, by default origin's, and
       <branch>, by default the current one): with --base an error, else a
       warning (`next-id reserve`, ticket 3564).
+      While the first release (2005) is open, fails an open MVP ticket it
+      doesn't wait for, an open ticket it waits for whose milestone is
+      neither MVP nor \"Engine: public\", and a list *Left before the
+      release* in docs/ROADMAP.md that `roadmap` would write otherwise.
+  cargo xtask roadmap
+      Write the list *Left before the release* at the top of phase 2 in
+      docs/ROADMAP.md from tickets/ (ticket 2099).
   cargo xtask check-links
       Check that every relative link in the Markdown files resolves, and
       every docs/ path a Rust comment under crates/ or examples/ names; not
@@ -495,6 +503,7 @@ fn main() -> ExitCode {
     let root = repo_root();
     match args.first().map(String::as_str) {
         Some("ticket-lint") => ticket_lint(&root, &args[1..]),
+        Some("roadmap") if args.len() == 1 => roadmap(&root),
         Some("check-links") if args.len() == 1 => report("check-links", &links::run(&root), &[]),
         Some("check-docs") if args.len() == 1 => {
             let mut errors = docs::run(&root);
@@ -592,6 +601,13 @@ fn main() -> ExitCode {
             ExitCode::FAILURE
         }
     }
+}
+
+/// `roadmap`: the list *Left before the release* in `docs/ROADMAP.md`
+/// (ticket 2099).
+fn roadmap(root: &Path) -> ExitCode {
+    let errors: Vec<String> = tickets::release::run(root).err().into_iter().collect();
+    report("roadmap", &errors, &[])
 }
 
 /// `adr-index (--write | --check | --untouched <base-ref>)` (ticket 3565).

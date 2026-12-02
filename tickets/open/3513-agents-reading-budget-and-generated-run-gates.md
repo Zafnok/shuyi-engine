@@ -114,13 +114,11 @@ None.
   repository's own docs. Nothing in the game changes; the game pins no
   file of `.claude/skills/run-gates/`.
 
-**Either order with 2099:** if 2099 is done, move its marker-block
-functions (the read, compare and rewrite of the block between two marker
-comments, CRLF read as LF, the file's own line endings kept) out of
-`crates/xtask/src/tickets/release.rs` into a new
-`crates/xtask/src/generated.rs`, and use them for both blocks; if not,
-write `crates/xtask/src/generated.rs` here with those functions, and
-2099 uses it.
+**From 2099 (done):** move its marker-block functions (the read,
+compare and rewrite of the block between two marker comments, CRLF read
+as LF, the file's own line endings kept: `block_span`, `check_roadmap`
+and `rewrite`) out of `crates/xtask/src/tickets/release.rs` into a new
+`crates/xtask/src/generated.rs`, and use them for both blocks.
 
 **Either order with 3514:** if 3514 is done and `work-ticket` §1 no
 longer reads `docs/ROADMAP.md` whole, give it no row (or a report-only
@@ -185,7 +183,7 @@ marker-block splice onto `generated.rs`. If not, nothing to do (they use
 
 ## Implementation steps
 
-1. **The marker helper.** Settle the clause with 2099 above:
+1. **The marker helper.** Move 2099's functions, as above, into
    `crates/xtask/src/generated.rs` with
    `block(text, begin, end) -> Option<&str>`,
    `replace_block(text, begin, end, body) -> Result<String, String>`
