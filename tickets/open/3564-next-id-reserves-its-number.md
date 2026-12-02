@@ -1,6 +1,6 @@
 ---
 id: "3564"
-title: "next-id --reserve takes a ticket id or an ADR number with a git ref no other session can take"
+title: "next-id reserves each ticket id or ADR number it gives with a git ref no other session can take, and the ticket lint fails a new one that isn't reserved"
 type: infra
 milestone: MVP
 tier: 1
@@ -49,6 +49,28 @@ assigned when an item lands (3704). Until then the `versions.json`
 race (8 of 8 concurrent pairs that touched it conflicted) stays, fixed by
 hand as today.
 
+**Reserving is the default, and a lint holds it** (Nick, 2026-12-01).
+An opt-in flag leaves the race open for every session that forgets
+it, and a session's follow-ups are the numbers it takes in a hurry.
+So `next-id` reserves unless asked not to, takes several numbers in
+one call (a ticket's follow-ups, written together), and the ticket
+lint fails a PR that adds a ticket or an ADR whose number is neither
+on its base nor reserved. That lint is the guard: a session that
+picks a number by hand, or an older checkout's `next-id`, fails on
+its first push instead of on `main` (`AGENTS.md` rule 14).
+
+**Placeholders assigned at merge were weighed and not taken.** A
+session would write `new-3592-a` and a bot on `main` would swap in a
+number after the merge, as the ADR index's bot (3565) writes the
+table. It wastes no number on abandoned work, but the number is
+unknown until the merge, so every copy of a placeholder must be
+rewritten afterwards: the PR body (the squash message, on `main` for
+good), branches that merged `main` while a placeholder was on it, a
+game ticket that names `engine#NNNN` before the engine's PR merges,
+and a stacked follow-up PR's `[NNNN]` title. A reserved number is
+final when it is written, so nothing is rewritten and no bot needs
+`main`.
+
 This is the north star's first piece (`docs/ROADMAP.md`, *The north
 star*): ids are reserved when work starts.
 
@@ -59,25 +81,44 @@ None.
 ## Scope
 
 **In:**
-- `--reserve` on both kinds: after choosing the number, push
+- Reserving by default, on both kinds: after choosing the number, push
   `refs/shuyi/ids/<kind>/<n>` (`ticket/3552`, `adr/0170`) at `HEAD`, with
   the empty lease. A lost race takes the next number and tries again, at
-  most five times.
+  most five times. `--dry-run` prints the number and reserves nothing.
+- `--count <n>` (1 to 9, default 1): `n` numbers, one per line, each
+  reserved as above, in increasing order. A ticket's follow-ups are
+  taken in one call. A refused push after some succeeded prints the
+  reserved ones, then the warning.
+- `next-id reserve ticket <id>` and `next-id reserve adr <n>`: reserve
+  one given number, or fail naming who holds it (on `main`, an open PR's
+  file, or a ref). It is how a PR open when this lands, or a number
+  chosen by hand, passes the lint below.
 - Both kinds read the reserved refs (`git ls-remote origin
-  'refs/shuyi/ids/*'`) as taken, with or without `--reserve`.
-- Pruning: each `--reserve` deletes the reserved refs of its kind whose
+  'refs/shuyi/ids/*'`) as taken, `--dry-run` included.
+- **The guard:** `cargo xtask ticket-lint --base <rev>` (CI's `tickets`
+  job passes `--base HEAD^1`) fails each file the PR adds under
+  `tickets/open/`, `tickets/done/` or `docs/adr/` whose number is not on
+  the base and has no ref `refs/shuyi/ids/<kind>/<n>`. The error names
+  the file and the `next-id reserve` command that fixes it. A file
+  renamed within the PR (`git diff --find-renames`) is checked by its new
+  number. Without `--base` (the local `gates --fast`), or when
+  `ls-remote` fails, it warns instead.
+- Pruning: each reserving run deletes the reserved refs of its kind whose
   number is on `origin/main` (a ticket file or an ADR file with it).
   A reserved number never used stays reserved; numbers are never reused
   anyway (`tickets/README.md`).
 - A push refused for any reason but a lost race (no rights, offline)
   prints the number with the warning `not reserved: <reason>` and exits 0,
-  as `next-id` does today when `gh` fails.
+  as `next-id` does today when `gh` fails. The guard then fails the PR
+  until `next-id reserve` succeeds from a session that can push.
 - A small `crates/xtask/src/refs.rs`: `reserved(root, prefix)`,
   `create(root, ref, sha) -> Result<Created, Lost>` and `delete(root, ref)`,
   which 3572 reuses.
 - Docs: the `write-ticket` skill's step 2 and the `work-ticket` skill's
-  ADR step use `--reserve`; the renumber step stays for numbers taken
-  without one and for contract and pack versions.
+  ADR step say `next-id` reserves, and that a ticket's follow-ups take
+  their numbers with one `--count` call; the `work-ticket` skill's
+  renumber step after a merge of `main` keeps only contract and pack
+  versions; `tickets/README.md`'s *Numbering* names the guard.
 
 **Out (do not do):**
 - Contract and pack versions: assigned at landing, 3704 (ADR-0150).
@@ -85,8 +126,13 @@ None.
 - One file per `versions.json` entry: it removes the textual conflict but
   not the sequence one; 3704 decides with the queue in hand.
 - Any change a game sees: `next-id` is the engine repository's tool.
+- Placeholders swapped for numbers by a bot after the merge: weighed
+  in the Context and not taken.
 
-**Estimated size:** about 650 lines (code 230, tests 320, docs 100).
+**Estimated size:** about 1,150 lines (code 400, tests 600, docs 150).
+
+**Split:** past 1,000 lines, split off the guard (the ticket lint's
+check and `next-id reserve`, steps 5 and 6) into a new ticket.
 
 ## Implementation steps
 
@@ -96,27 +142,45 @@ None.
    issue counter) instead.
 2. `crates/xtask/src/refs.rs` as **In** says, running `git` with
    `Command`, as `ids.rs` runs `gh`.
-3. `ids.rs`: `parse` reads `--reserve`; `run` reads the reserved refs into
-   the taken set; `reserve` creates the ref, retrying on `Lost`, and
-   prunes.
-4. `crates/xtask/src/main.rs`: the usage text names the flag.
-5. The two skills, then `pwsh -File scripts/sync-agent-skills.ps1 -Check`.
+3. `ids.rs`: `parse` reads `--dry-run` and `--count <n>`; `run` reads
+   the reserved refs into the taken set; `reserve` creates each ref,
+   retrying on `Lost`, and prunes.
+4. `crates/xtask/src/main.rs`: the usage text names the flags and the
+   `reserve` form.
+5. `ids.rs`: `next-id reserve <kind> <n>`, through `refs::create`, with
+   the holder named on a refusal.
+6. The guard in `crates/xtask/src/tickets.rs` (beside the duplicate-id
+   check), on the paths the PR adds against `--base`: tickets and ADRs,
+   errors with `--base`, warnings without it or offline.
+7. The two skills and `tickets/README.md`, then
+   `pwsh -File scripts/sync-agent-skills.ps1 -Check`.
 
 ## Acceptance criteria
 
-- [ ] Two `next-id ticket 35 --reserve` runs against one remote get two
-      different numbers, and both refs exist.
-- [ ] Two `next-id adr --reserve` runs get two different numbers.
-- [ ] A number reserved by a ref is skipped by a later run without
-      `--reserve`.
+- [ ] Two `next-id ticket 35` runs against one remote get two different
+      numbers, and both refs exist.
+- [ ] Two `next-id adr` runs get two different numbers.
+- [ ] `next-id ticket 35 --count 3` prints three increasing numbers and
+      leaves three refs; a second such run gets three others.
+- [ ] A number reserved by a ref is skipped by a later `--dry-run`, which
+      creates no ref.
 - [ ] A lost race retries with the next number; a sixth loss fails with a
       message naming the refs.
 - [ ] A push refused for lack of rights prints the number and `not
       reserved`, exit 0.
 - [ ] A reserved ref whose number is on `origin/main` is deleted by the
-      next `--reserve` of its kind.
-- [ ] `next-id` without `--reserve` and with no reserved refs prints what
-      it prints today (a test on a fixed tree).
+      next reserving run of its kind.
+- [ ] `next-id --dry-run` with no reserved refs prints what `next-id`
+      prints today (a test on a fixed tree).
+- [ ] `next-id reserve ticket <id>` reserves a free id, and refuses one
+      on `main`, in an open PR or already reserved, naming which.
+- [ ] `ticket-lint --base <rev>` fails a PR that adds a ticket and one
+      that adds an ADR with an unreserved number, naming the `next-id
+      reserve` command, and passes both once the ref exists; a ticket
+      already on the base, moved from `open/` to `done/`, passes with no
+      ref.
+- [ ] Without `--base`, or with `ls-remote` failing, the same files give
+      warnings, not errors.
 - [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
 - [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
 - [ ] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).
@@ -124,7 +188,11 @@ None.
 
 ## Tests required
 
-- Unit (`ids.rs`): parsing the flag; the taken set with reserved numbers.
+- Unit (`ids.rs`): parsing the flags and the `reserve` form; the taken
+  set with reserved numbers; `--count` past a block's end fails as a
+  full block does today.
+- Unit (`tickets.rs`): the guard on fixed lists of added paths and
+  reserved refs: a new ticket, a new ADR, a move to `done/`, a rename.
 - Integration (`refs.rs`): a bare repository in a temporary folder as the
   remote, two clones; create, lose a race, retry, prune, delete. No
   network.
