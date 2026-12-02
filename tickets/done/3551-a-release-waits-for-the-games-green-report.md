@@ -161,7 +161,7 @@ anything is published, and 2005's sign-off shows Nick the green status.
   then reads, GET only through a signed-in `gh` (no extra scope), every page (`--paginate --slurp`) of the commit's statuses and its
   push runs. `read_statuses` and `read_runs` read the JSON apart from
   the calls, and `run` takes the `gh` call as a function, so the tests
-  feed fixtures to both and to the whole command (20 tests: every case
+  feed fixtures to both and to the whole command (21 tests: every case
   of *Tests required*, plus a run still in progress, the newest chosen
   whatever the listed order, a tag resolved, a ref with a `#` encoded in the path, one red check of two, a
   reference that names nothing, and the arguments).
@@ -170,7 +170,8 @@ anything is published, and 2005's sign-off shows Nick the green status.
   (never `pending` or `error`, which still fail here). `GAME_CONTEXT`'s
   doc comment links game#1426.
 - **Our CI** is matched by the run's `path`
-  (`.github/workflows/ci.yml`), not its name, which can change. A run still
+  (`.github/workflows/ci.yml`, with or without an `@<ref>` after it),
+  not its name, which can change. A run still
   running fails with "wait for it". Every red conclusion
   names the run and its `gh run rerun <id> --repo <repo>`.
 - `docs/releasing.md` has *Before a release* (3459 isn't done, so the

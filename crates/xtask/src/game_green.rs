@@ -178,7 +178,7 @@ pub fn read_runs(json: &str, commit: &str, repo: &str) -> Result<String, String>
         pages
             .iter()
             .flat_map(|page| &page.workflow_runs)
-            .filter(|r| r.path == CI_WORKFLOW),
+            .filter(|r| is_ci(&r.path)),
         |r| &r.created_at,
     ) else {
         return Err(format!(
@@ -208,6 +208,12 @@ pub fn read_runs(json: &str, commit: &str, repo: &str) -> Result<String, String>
              `{rerun}`"
         )),
     }
+}
+
+/// Whether a run's `path` is [`CI_WORKFLOW`]: GitHub may write it with the
+/// ref it ran from (`.github/workflows/ci.yml@main`), or without.
+fn is_ci(path: &str) -> bool {
+    path.split_once('@').map_or(path, |(file, _)| file) == CI_WORKFLOW
 }
 
 /// What a run found: the lines to print, and the errors that fail it.
@@ -496,6 +502,25 @@ mod tests {
             .replace("\"completed\"", "\"in_progress\"")]);
         let error = read_runs(&json, SHA, DEFAULT_REPO).unwrap_err();
         assert!(error.contains("still `in_progress`"), "{error}");
+    }
+
+    #[test]
+    fn a_path_with_its_ref_is_still_ci() {
+        assert!(is_ci(CI_WORKFLOW));
+        assert!(is_ci(".github/workflows/ci.yml@main"));
+        assert!(!is_ci(".github/workflows/ci.yml.bak"));
+        assert!(!is_ci(".github/workflows/codeql.yml@main"));
+        let json = runs(&[
+            ci_run(
+                9,
+                ".github/workflows/ci.yml@main",
+                "failure",
+                "2026-12-01T08:00:00Z",
+            ),
+            ci_run(7, CI_WORKFLOW, "success", "2026-12-01T07:00:00Z"),
+        ]);
+        let error = read_runs(&json, SHA, DEFAULT_REPO).unwrap_err();
+        assert!(error.contains("actions/runs/9"), "{error}");
     }
 
     #[test]
