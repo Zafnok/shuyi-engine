@@ -394,9 +394,10 @@ with the `write-ticket` skill, blocked by this one, and add it to the
     tokio-macros, mio, socket2, signal-hook-registry, futures-sink and
     tokio-tungstenite (MIT, or MIT OR Apache-2.0).
 - **Nick input:** `shuyi-server` was still free on crates.io's index on
-  2026-12-02. Under the decision of 2026-11-26 it is held now that the
-  crate is real: asked at the PR, and CI's `check-publish --index` waits
-  for it.
+  2026-12-02. Asked at the PR, Nick chose to hold it now (decision of
+  2026-12-02, `docs/decisions.md`): an empty 0.0.0 placeholder he
+  publishes; CI's `check-publish --index` waits for it, and this PR
+  merges after.
 - Nothing in the game must change: `gh search code --repo
   ibasho-corp/visions-of-shuyi` for `shuyi_server` and `shuyi-server`
   finds nothing (the game pins 81ff016feb4c).
