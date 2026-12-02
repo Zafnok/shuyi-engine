@@ -66,8 +66,10 @@ None.
 - **Journal events** (3703's schema in `crates/cli/schemas/`, a new
   minor version):
   - `intent { run, resources, paths, why }`: a run is starting on these;
-  - `reply { to: E<n>, run, kind, why }`, `kind` one of `overlap` (me
-    too), `tell_me` (send me your choice), `concern`, `ack`;
+  - `reply { to: E<n>, run, kind, resources, why }`, `kind` one of
+    `overlap` (me too), `tell_me` (send me your choice), `concern`,
+    `ack`; `resources` is the part of the intent's resources the reply
+    is about, all of them when not given;
   - `choice { run, resources, what, thread: E<n> }`: a run's decision on
     a resource, sent to those who asked `tell_me`;
   - `agree { thread: E<n>, owner: run, shape }`: who builds the shared
@@ -86,7 +88,8 @@ None.
   footprints to the addressing.
 - **Commands** in `crates/cli` (`shuyi work …`):
   - `say <paths|resources> --why <text> [--as <run>]`;
-  - `reply E<n> --kind overlap|tell-me|concern|ack --why <text>`;
+  - `reply E<n> --kind overlap|tell-me|concern|ack [--on <resources>]
+    --why <text>`;
   - `choice <resources> --what <text> [--thread E<n>]`;
   - `agree E<n> --owner <run> --shape <text>`;
   - `inbox [--as <run>] [--since E<n>] [--budget BYTES] [--peek]
@@ -120,8 +123,8 @@ None.
 - **The learning:** an `overlap` between two runs the planner let run
   together is a journal fact 3571's weights read as a missed pair.
   **Either order with 3571:** if 3571 is done, its learner counts these
-  as conflicts of the pair's shared resources; if not, nothing to do
-  (3571 reads them).
+  as conflicts of the resources each `overlap` names, once per pair and
+  resource; if not, nothing to do (3571 reads them).
 - **An ADR amending ADR-0187** (`write-adr`): §1's live-state list gains
   the messages; §6's matrix gains the row "message a running session"
   (Claude Code: `SendMessage` between local sessions, agent teams'

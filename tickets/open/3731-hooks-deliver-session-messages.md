@@ -62,8 +62,8 @@ None.
     edit, with 3730's message, when
     a concern on that resource waits for this run, the same refusal as
     the commit's, one step earlier;
-  - `UserPromptSubmit` and `PostToolUse`: `shuyi work inbox --unread
-    --hook` adds the run's unread lines as `additionalContext`, at most
+  - `UserPromptSubmit` and `PostToolUse`: `shuyi work inbox --hook`
+    adds the run's unread lines as `additionalContext`, at most
     1,024 bytes, and nothing when there are none;
   - `Stop` and `SubagentStop`: a session doesn't end its turn while an
     `overlap` or a `concern` addressed to it has no answer; the hook

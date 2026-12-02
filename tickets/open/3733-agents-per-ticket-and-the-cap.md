@@ -66,7 +66,8 @@ None.
 - **Each open research ticket** (a title starting `Research:`) gets
   `agents: 4` unless its scope says one is enough.
 - **The worker's instructions** in the `work-ticket` skill: with
-  `agents: 1`, no sub-agents beyond the harness's own lookups; with
+  `agents: 1`, no sub-agents at all, the harness's own lookup agents
+  included (each counts as an agent); with
   more, up to `agents − 1` sub-agents beside the worker, read-only unless the ticket's scope says
   otherwise. In Claude Code a fan-out of more than two runs as a
   workflow script, which the harness starts only on the user's opt-in;
