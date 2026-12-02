@@ -84,15 +84,21 @@ None.
   a `Make::Tiled` recipe, the tile id it takes for each mix, 1 to 15.
 - `Recipe::from_make(file, make)`: a recipe built in code (the source's
   lines all 1).
+- `recipe::Tile::new(image, rect)` (`rect` an `ImageRect`, the tile's
+  place and size), so a `Make::Generated` can be built outside
+  `shuyi-assets`: `Tile` is `#[non_exhaustive]` with no constructor
+  today (`Wobble` and `Rim` have theirs). ADR-0151: no two neighbouring
+  numbers, hence the rect, not `at` and `size`.
 - The recipe module's docs and `docs/formats.md`'s terrain tiles; the
   `shuyi-import-art` skill names the read.
-- New public types follow ADR-0039: `Tileset` `#[non_exhaustive]`.
+- New public types follow ADR-0039: `Tileset` `#[non_exhaustive]`;
+  `Tile` stays `#[non_exhaustive]` with its new constructor.
 
 **Out (do not do):**
 - Tiled maps (`.tmx`), objects, properties: 1124 and 2274.
 - Changing what any recipe makes.
 
-**Estimated size:** about 500 lines (code 200, tests 220, docs 80).
+**Estimated size:** about 540 lines (code 210, tests 250, docs 80).
 
 ## Implementation steps
 
@@ -110,7 +116,10 @@ None.
 - [ ] `Recipe::tiles` of a `Tiled` recipe gives, for each mix, the tile
       whose picture `sheet_reading` puts there.
 - [ ] `Recipe::from_make` makes the same sheet as `parse` of the same
-      `make` written out.
+      `make` written out, for each `Make` variant.
+- [ ] A test outside `shuyi-assets` (an integration test of the crate,
+      or `shuyi-cli`'s) builds a `Make::Generated` recipe with
+      `Tile::new` and `Recipe::from_make`, and makes its sheet.
 - [ ] Existing recipes and their tests are unchanged.
 - [ ] The book's chapter is updated, or the completion notes have a `Book:` line saying why not.
 - [ ] The skill pack (`skills/`) is updated, or the completion notes have a `Skills:` line saying why not.
