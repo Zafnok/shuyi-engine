@@ -586,11 +586,7 @@ fn main() -> ExitCode {
         Some("docs-rules") => docs_rules(&root, &args[1..]),
         Some("trim-targets") => trim_targets(&root, &args[1..]),
         Some("game-green") => game_green(&args[1..]),
-        Some("ci-jobs") => report(
-            "ci-jobs",
-            &ci_jobs::run(&root, &args[1..]).err().unwrap_or_default(),
-            &[],
-        ),
+        Some("ci-jobs") => ci_jobs_command(&root, &args[1..]),
         Some("flaky") => {
             let (errors, warnings) = flaky::run(&root, &args[1..]);
             report("flaky", &errors, &warnings)
@@ -610,6 +606,15 @@ fn main() -> ExitCode {
             ExitCode::FAILURE
         }
     }
+}
+
+/// `ci-jobs (--check | --measure …)`: the CI jobs' list and their times.
+fn ci_jobs_command(root: &Path, args: &[String]) -> ExitCode {
+    report(
+        "ci-jobs",
+        &ci_jobs::run(root, args).err().unwrap_or_default(),
+        &[],
+    )
 }
 
 /// `roadmap`: the list *Left before the release* in `docs/ROADMAP.md`
