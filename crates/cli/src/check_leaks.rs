@@ -53,7 +53,7 @@ use std::path::Path;
 use std::process::Command;
 
 use serde_norway::Value;
-use shuyi_assets::dialogue::{Directive, Lines, Parsed, Step, parse_dlg};
+use shuyi_assets::dialogue::{Directive, Parsed, ParsedScene, Step, parse_dlg};
 use shuyi_assets::grid_map;
 
 use crate::project::{Leaks, PrivateAssets};
@@ -142,7 +142,7 @@ impl Sources {
         let (scenes, _) = parse_dlg::<AnyDirective>(shown, text);
         let mut said = Vec::new();
         for scene in &scenes {
-            said_in(&scene.scene.steps, &scene.lines, &mut said);
+            said_in(scene, &mut said);
         }
         for (line, text) in said {
             let from = format!("{shown}:{line}");
@@ -213,44 +213,28 @@ impl Sources {
     }
 }
 
-/// Each line of `steps` that puts text on screen, with the line of the file
-/// it starts on: a caption, a speech, a narration, a reply, and those in a
-/// reply's reaction or an `@if` block.
-fn said_in<'a, D>(steps: &'a [Step<D>], lines: &Lines, out: &mut Vec<(u32, &'a str)>) {
-    let mut blocks = lines.blocks.iter();
-    for (index, step) in steps.iter().enumerate() {
-        let line = lines.steps.get(index).copied().unwrap_or_default();
-        match step {
-            Step::Caption { text } | Step::Say { text, .. } | Step::Narrate { text, .. } => {
-                out.push((line, text));
-            }
-            Step::Choice { options } => {
-                let parts = blocks.next().map_or(&[][..], Vec::as_slice);
-                for (number, option) in options.iter().enumerate() {
-                    let part = parts.get(number);
-                    out.push((part.map_or(line, |part| part.line), &option.text));
-                    let empty = Lines::default();
-                    let lines = part.map_or(&empty, |part| &part.lines);
-                    said_in(&option.steps, lines, out);
-                }
-            }
-            Step::If {
-                then, otherwise, ..
-            }
-            | Step::IfTest {
-                then, otherwise, ..
-            } => {
-                let parts = blocks.next().map_or(&[][..], Vec::as_slice);
-                let empty = Lines::default();
-                let lines = |number: usize| parts.get(number).map_or(&empty, |part| &part.lines);
-                said_in(then, lines(0), out);
-                said_in(otherwise, lines(1), out);
-            }
-            // Nothing said: a portrait, the music, a game's line, a
-            // variable set, and steps of later formats.
-            _ => {}
+/// Each line of `scene` that puts text on screen, with the line of the file
+/// it starts on, in file order: a caption, a speech, a narration, a reply,
+/// and those in a reply's reaction or an `@if` block.
+fn said_in<'a, D>(scene: &'a ParsedScene<D>, out: &mut Vec<(u32, &'a str)>) {
+    let mut said = Vec::new();
+    scene.walk(|at| match at.step {
+        Step::Caption { text } | Step::Say { text, .. } | Step::Narrate { text, .. } => {
+            said.push((at.line, text.as_str()));
         }
-    }
+        Step::Choice { options } => {
+            for (number, option) in options.iter().enumerate() {
+                let line = at.parts.get(number).map_or(at.line, |part| part.line);
+                said.push((line, option.text.as_str()));
+            }
+        }
+        // Nothing said: a portrait, the music, a game's line, a variable
+        // set, an `@if` (its lines are visited), and steps of later formats.
+        _ => {}
+    });
+    // A reply's label comes before its reaction, as in the file.
+    said.sort_by_key(|&(line, _)| line);
+    out.extend(said);
 }
 
 /// The parts of `said` between its tokens (`{n:keeper}`, `{lead|the exile}`).

@@ -10,6 +10,7 @@ use shuyi_core::story::{Expr, StoryDecls, Test, Value, VarName};
 
 use super::{
     CharacterId, ChoiceOption, DialogueFile, Directive, LineId, MusicLine, Scene, Side, Step,
+    TextChars,
 };
 use crate::error::ContentError;
 
@@ -119,8 +120,30 @@ pub fn parse_dlg_file<D: Directive>(
     file: &str,
     source: &str,
 ) -> (DialogueFile<D>, Vec<ContentError>) {
+    parse_dlg_file_with(file, source, TextChars::Any)
+}
+
+/// Parses dialogue `source` as [`parse_dlg_file`] does, holding its text
+/// (speech, narration, replies, captions, directions; not comments) to
+/// the character policy `text_chars`: each character it refuses is an
+/// error at its column.
+///
+/// ```
+/// use shuyi_assets::dialogue::{NoDirective, TextChars, parse_dlg_file_with};
+///
+/// let source = "@scene gate\n> It\u{2019}s late.\n@end\n";
+/// let (_, errors) = parse_dlg_file_with::<NoDirective>("gate.dlg", source, TextChars::Ascii);
+/// assert_eq!(errors[0].column, Some(5));
+/// assert!(errors[0].message.ends_with("write ' instead"));
+/// ```
+pub fn parse_dlg_file_with<D: Directive>(
+    file: &str,
+    source: &str,
+    text_chars: TextChars,
+) -> (DialogueFile<D>, Vec<ContentError>) {
     let mut p = Parser {
         file,
+        text_chars,
         scenes: Vec::new(),
         open: None,
         blocks: Vec::new(),
@@ -155,8 +178,9 @@ pub fn is_id(s: &str) -> bool {
             .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
 }
 
-/// What is wrong with character `c` in dialogue text, if anything: text
-/// holds any character but a control character. Whether the font draws it
+/// What is wrong with character `c` in dialogue text, if anything, under
+/// [`TextChars::Any`]: text holds any character but a control character
+/// ([`TextChars::problem`] for a game's own policy). Whether the font draws it
 /// is checked once the game's text and its atlas load
 /// ([`crate::font::undrawn`]), not here.
 pub fn char_problem(c: char) -> Option<String> {
@@ -179,6 +203,8 @@ pub fn bad_id(id: &str) -> String {
 
 struct Parser<'a, D> {
     file: &'a str,
+    /// The characters text may hold.
+    text_chars: TextChars,
     scenes: Vec<ParsedScene<D>>,
     /// The scene being read (after `@scene`, before `@end`).
     open: Option<ParsedScene<D>>,
@@ -837,14 +863,15 @@ impl<D: Directive> Parser<'_, D> {
     }
 
     /// `direction`, trimmed, reporting `when_empty` if nothing is left and
-    /// every control character ([`char_problem`]).
+    /// every character the policy refuses ([`TextChars::problem`]).
     fn checked_direction(&mut self, n: u32, direction: &str, when_empty: &str) -> Option<String> {
         let direction = direction.trim();
         if direction.is_empty() {
             self.err(n, when_empty);
             return None;
         }
-        for message in direction.chars().filter_map(char_problem) {
+        let text_chars = self.text_chars;
+        for message in direction.chars().filter_map(|c| text_chars.problem(c)) {
             self.err(n, message);
         }
         Some(direction.into())
@@ -879,12 +906,12 @@ impl<D: Directive> Parser<'_, D> {
         }
     }
 
-    /// Reports every control character of `text`, a suffix of `line`,
-    /// with its column.
+    /// Reports every character of `text`, a suffix of `line`, that the
+    /// policy refuses ([`TextChars::problem`]), with its column.
     fn check_chars(&mut self, n: u32, line: &str, text: &str) {
         let before = line[..line.len() - text.len()].chars().count();
         for (i, c) in text.chars().enumerate() {
-            if let Some(message) = char_problem(c) {
+            if let Some(message) = self.text_chars.problem(c) {
                 let column = u32::try_from(before + i + 1).unwrap_or(u32::MAX);
                 self.errors
                     .push(ContentError::new(self.file, message).at(n, Some(column)));

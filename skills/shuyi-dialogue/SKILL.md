@@ -84,7 +84,11 @@ scout: I'll keep watch.
   story's variables (below).
 - Text holds any character but a control character. `check` names a
   character the font atlas can't draw, with its file and key; `font-atlas`
-  adds it if the font has it.
+  adds it if the font has it. A game whose text keeps to plain ASCII says
+  so in its limits, `.with_text_chars(TextChars::Ascii)`: each other
+  character of a line, a reply, a caption or a direction is then an error
+  at its column, with its ASCII spelling (`’` is `'`, `…` is `...`).
+  Comments are not checked.
 
 Every speech, narration and reply line has a line id,
 `<scene id>_<8 hex>`, a hash of who says it and its English. Translations
@@ -105,7 +109,9 @@ map) with a type that implements `Directive`: the parser hands it every
 
    `import` reads it through the engine's `.dlg` format: every syntax
    and structure error (an unknown line, a bad id, a block left open, a
-   missing `@end`, text that isn't ASCII), each with its line.
+   missing `@end`, a control character in text), each with its line. A
+   game that keeps its text ASCII registers the format so:
+   `formats.replace(Dlg::<Cue>::new().with_text_chars(TextChars::Ascii))`.
 
 2. **Read it into the game's data.** On the short path the game's own
    part of its data is a stage's `Own`, which its `own` function reads
@@ -132,8 +138,9 @@ map) with a type that implements `Directive`: the parser hands it every
    - `limits`: a `DialogueLimits`, the cells per line of the box
      (`box_width`), its lines per page (`box_lines`), the longest line
      (`max_text`) and reply (`max_option`), how many replies a choice
-     offers (`min_options`, `max_options`), and the most lines in one
-     reaction (`max_reaction_texts`). Build it in a `const` with
+     offers (`min_options`, `max_options`), the most lines in one
+     reaction (`max_reaction_texts`), and the characters text may hold
+     (`text_chars`: `TextChars::Any`, or `TextChars::Ascii`). Build it in a `const` with
      `DialogueLimits::new(box_width, box_lines)`, which takes the rest
      from the box (a line fills one page, a reply 30 cells, 2 to 4
      replies, 3 lines a reaction), and change any with its `with_<field>`
@@ -146,6 +153,13 @@ map) with a type that implements `Directive`: the parser hands it every
    expressions the game doesn't know, text too long for the box, replies
    too many or too few, an `@if` that leaves the screen different either
    way, music cues the game lacks, and two lines whose ids would clash.
+
+   A check of the game's own (in `scene_problems`) walks the scene with
+   `parsed.walk(|at| …)`: every step once, in file order, inside replies
+   and both parts of each `@if` block, with its line (`at.line`), its
+   `depth`, and whether it is `in_reply` or `in_if`; a block's `parts`
+   give each reply's line. `scene.texts_mut(|text| …)` changes every text
+   a player reads (captions, lines, replies) in place.
 
 4. **Play it** in a screen ([`example/talk.rs`](example/talk.rs) is a
    whole one):
