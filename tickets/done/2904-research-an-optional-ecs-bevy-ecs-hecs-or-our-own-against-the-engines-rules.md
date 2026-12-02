@@ -159,8 +159,9 @@ None. This is technical.
       2107 below points that line at the ADR's answer.
     - **The order with 1119.** Nick parked 1119 until Visions of Shuyi
       launches (2026-10-20) and moved it to tier 2 on 2026-11-28; it
-      waits on 2139, which waits on 3525. So `shuyi-ecs` is likely the
-      first general store the engine builds. The ADR says why that is acceptable: it
+      waits on 2139, which Nick put in the first release on 2026-12-01.
+      So the arena is built first and `shuyi-ecs` after it. The ADR
+      says why either order would be safe: it
       is opt-in; a turn game keeps its state as a plain struct behind
       `TurnRules` (`crates/core/src/turn.rs`); tick games get no store
       until 2139; and since kits name no store, nothing built before
@@ -275,9 +276,10 @@ Deviations (the ticket was 42 days old; checked against `main` and the
 tickets done since):
 
 - 1119, 2139 and 2705 are no longer parked: Nick moved them to tier 2 on
-  2026-11-28 (`docs/decisions.md`). None is done. The text says so, and
-  the follow-up for a shared store trait is blocked by 2139 rather than
-  "parked with it".
+  2026-11-28, and 2139 into the first release on 2026-12-01 (3525,
+  `docs/decisions.md`). None is done. The text says so: the arena is
+  built first, and the follow-up for a shared store trait is blocked by
+  2139 rather than "parked with it".
 - The contract's `Scene` has a fifth field, `shape`; the debug view
   (2315, 2316) is built, not planned. Fixed in the Context.
 - 2107's **Out** no longer says no ticket plans relations or events:
@@ -298,7 +300,7 @@ tickets done since):
 
 Follow-ups: 2166, 2167, 2168, 2169
 
-Size: 7,735 counted lines, the harness is one measurement: every rule
+Size: 7,738 counted lines, the harness is one measurement: every rule
 compares the four candidates over one workload and one golden file, and
 the ADR's numbers come from all of it; it is research code that 2705
 deletes, finished and tested (32 tests, native and wasm32).

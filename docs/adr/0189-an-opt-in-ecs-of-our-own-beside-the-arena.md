@@ -66,10 +66,11 @@ builds, and the debug view reads `Screen::debug_draw` and
 On 2026-10-20 Nick kept real time (1119) parked until Visions of Shuyi
 launches. 2139, which took the arena from 1119 on 2026-11-23, was
 parked with it. On 2026-11-28 he moved both to tier 2 (*parity with
-the other engines*). Neither is done, and 2139 waits on Nick's decision
-ticket 3525. 2107 waits only on this ADR: 2003 and
-2015 are done. So `shuyi-ecs` is still likely the first general store
-the engine builds.
+the other engines*). On 2026-12-01 (3525, *what 1.0 is for*) he put
+2139 in the first release; 1119 stays tier 2. Neither is done. 2107
+waits only on this ADR (2003 and 2015 are done) but comes after the
+MVP. So the default store, `Arena<T>`, is built first, and the opt-in
+ECS after it.
 
 ## Decision
 
@@ -442,8 +443,9 @@ an arena world 2169 (parked).
 
 ### 8. The order with 1119 and 2139
 
-`shuyi-ecs` is the first general store the engine builds, likely before
-1119 and 2139 (Context). That is acceptable:
+2139's `Arena<T>` is in the first release (Nick, 2026-12-01), and
+`shuyi-ecs` (2107, 2108) comes after the MVP, so the default store is
+built first. If 2107 were taken up before 2139 is done, nothing breaks:
 
 - **It is opt-in.** No game, template or example changes, and no default
   crate depends on it.
@@ -452,7 +454,7 @@ an arena world 2169 (parked).
 - **A tick game gets no store until 2139.** 2137's example keeps its
   state in fields, as a small tick game can.
 - **Kits name no store** (§4), so nothing built before 2139 is rewritten
-  for it.
+  for it, and nothing of the arena is rewritten for `shuyi-ecs`.
 
 **What 2108's `EcsTickSim` does over 2137's `TickSim`.** `TickSim` is
 `type Event`, `step(&mut self, &TickInput) -> Vec<Event>` and
@@ -487,8 +489,9 @@ functions (§2). A turn game goes through `EcsRules` the same way: a
 command goes in as a resource and runs the schedule, and `check` runs it
 on a clone.
 
-**The order with 2139.** 2139 isn't done. It reads this ADR before
-writing the arena, and takes from it:
+**The order with 2139.** 2139 isn't done; it is in the first release
+and comes before 2107. It reads this ADR before writing the arena, and
+takes from it:
 
 - `Id<T>` serializes as the shared `u64` (§3, §7);
 - the arena's serde dump holds its slots and free list, so a loaded

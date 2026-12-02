@@ -34,7 +34,7 @@ so the parked tickets that wait for 1119 still wait for it, and for
 2137 through it.
 
 **Split again on 2026-11-23** (the blind-spot audit): the numbers and
-the arena went to 2139 (parked), which gathers `Fx`, `FxVec2`,
+the arena went to 2139 (in the first release), which gathers `Fx`, `FxVec2`,
 `FxRect`, `Angle`'s `Fx` sine and cosine, square roots, lengths,
 `Lerp` for `Fx` and `FxVec2`, and `Arena<T>` into one ticket. What is
 left here is using them: 2137's example sim on `FxVec2`, and the
@@ -45,8 +45,8 @@ It needs the engine's code in this repository (the game's ticket 1131).
 **From 2904 (done):**
 [ADR-0189](../../docs/adr/0189-an-opt-in-ecs-of-our-own-beside-the-arena.md)
 amends ADR-0003 §4: the arena stays the default store of a tick stage,
-and `shuyi-ecs` (2107, 2108) is an opt-in module that is likely built
-before this ticket. That changes nothing here: kits name no store
+and `shuyi-ecs` (2107, 2108) is an opt-in module, after the MVP; 2139
+is in the first release (Nick, 2026-12-01). That changes nothing here: kits name no store
 (its §4), so nothing built before 2139 is rewritten for the arena, and
 the example sim keeps its state in plain structs.
 
