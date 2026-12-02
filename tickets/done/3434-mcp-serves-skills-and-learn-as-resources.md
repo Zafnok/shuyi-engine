@@ -348,7 +348,8 @@ Deviations:
   this one, and then a pinned engine that changed only its docs would
   have been answered by this server's. `docs_at` is set when the
   followed server is ready, whatever its list, and cleared when the
-  folder moves or the server is lost.
+  folder moves; while that server is lost and until a call has started
+  it again and it is ready, this server answers its own.
 - **Not while it runs a task's call**: a request to a server answering
   a task's call would wait for the call, so this server answers its own
   then, as `polled` asks no `tools/list` then.

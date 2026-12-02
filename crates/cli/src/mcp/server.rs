@@ -173,7 +173,8 @@ pub struct Server<'a> {
     listing: Option<PathBuf>,
     /// The workspace whose server answers the skills and the resources, if
     /// not its own: the followed one, once it is ready, whether or not its
-    /// tools are the same as this server's.
+    /// tools are the same as this server's. It stays when that server is
+    /// lost: it answers again once a call has started it and it is ready.
     docs_at: Option<PathBuf>,
     /// The tools it lists.
     tools: Vec<Value>,
@@ -993,10 +994,9 @@ impl<'a> Server<'a> {
     /// Forgets the server of `workspace`, which stops it, and the session
     /// that ran there: the next call starts it again.
     fn lost(&mut self, workspace: &Path) {
+        // `docs_at` stays: until the next call starts that server again and
+        // it is ready, the server answers the skills itself.
         self.forwarded.remove(workspace);
-        if self.docs_at.as_deref() == Some(workspace) {
-            self.docs_at = None;
-        }
         if self.session_at.as_deref() == Some(workspace) {
             self.session_at = None;
         }

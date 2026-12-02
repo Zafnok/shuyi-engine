@@ -310,6 +310,18 @@ fn the_folders_server_answers_with_the_same_tools_and_not_while_it_runs_a_task()
     answers.set(true);
     server.poll();
     assert_eq!(theirs_of(&handled(&mut server, &list)), "skills/list");
+    // That server lost (its task cancelled): its own; started again by a
+    // call and ready, the skills are its again.
+    answers.set(false);
+    let task = handled(&mut server, &call);
+    let id = task["result"]["taskId"].clone();
+    let cancel = of_2026("x", "tasks/cancel", json!({ "taskId": id }), &tasks);
+    assert!(handled(&mut server, &cancel)["result"].is_object());
+    assert!(theirs_of(&handled(&mut server, &list)).is_null());
+    answers.set(true);
+    let again = called(&mut server, "playtest", &json!({}));
+    assert_eq!(again["structuredContent"]["by"], "forwarded", "{again}");
+    assert_eq!(theirs_of(&handled(&mut server, &list)), "skills/list");
     // Back in its own workspace: its own again.
     rooted(&mut server, &own);
     assert!(theirs_of(&handled(&mut server, &list)).is_null());

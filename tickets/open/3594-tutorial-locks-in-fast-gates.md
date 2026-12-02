@@ -1,6 +1,6 @@
 ---
 id: "3594"
-title: The tutorial locks gate runs in `gates --fast` when a manifest or lock changes
+title: The tutorial locks gate runs in `gates --fast`
 type: infra
 milestone: After MVP
 model: sonnet-5 / gpt-6.1-terra
@@ -11,7 +11,7 @@ nick_input: none
 completed:
 ---
 
-# 3594 — The tutorial locks gate runs in `gates --fast` when a manifest or lock changes
+# 3594 — The tutorial locks gate runs in `gates --fast`
 
 ## Context
 
@@ -24,7 +24,9 @@ stale, and those three jobs fail.
 
 2073 added the gate that finds this in seconds: `tutorial locks` in
 `crates/xtask/src/gates.rs` runs `cargo metadata --locked` in each step,
-and only when `touches_tutorial_locks` says a manifest or lock changed.
+and only when `touches_tutorial_locks` matches the diff: a manifest or
+lock of the engine's crates or the root, or a file under `site/tutorial/`
+or `site/tutorial-steps/`.
 But it isn't one of `--fast`'s gates (no `.fast(…)`), and the local run
 is `--fast` alone (ADR-0166, the `run-gates` skill): it never runs before
 a push. So the same failure reached CI three times in a fortnight:
@@ -46,8 +48,10 @@ None.
 
 **In:**
 - `tutorial locks` gets `.fast(Fast::Yes)`, keeping its `Local::When`
-  rule, so `--fast` runs it only when a manifest or lock that can make a
-  step's lock stale changed, and says "not needed" otherwise.
+  rule, so `--fast` runs it only when `touches_tutorial_locks` matches
+  (a manifest or lock that can make a step's lock stale, or a file under
+  `site/tutorial/` or `site/tutorial-steps/`), and says "not needed"
+  otherwise.
 - Its failure prints the existing hint (the refresh loop and
   `cargo xtask tutorial-steps --locks`).
 - `--fast`'s list in the `run-gates` skill (its *Before a push* and the
