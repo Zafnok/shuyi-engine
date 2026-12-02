@@ -34,8 +34,16 @@ struct Client {
 impl Client {
     /// `shuyi mcp` started in `dir`.
     fn start(dir: &Path) -> Self {
+        Self::start_with(dir, &[])
+    }
+
+    /// `shuyi mcp` with `args` started in `dir`, with no groups of tools
+    /// from the environment.
+    fn start_with(dir: &Path, args: &[&str]) -> Self {
         let mut server = Command::new(env!("CARGO_BIN_EXE_shuyi"))
             .arg("mcp")
+            .args(args)
+            .env_remove("SHUYI_MCP_TOOLS")
             .current_dir(dir)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
@@ -128,6 +136,7 @@ fn an_agent_starts_hello_grid_steps_into_the_stage_and_looks_at_it() {
     assert_eq!(init["result"]["serverInfo"]["name"], "shuyi");
     client.send(&json!({ "jsonrpc": "2.0", "method": "notifications/initialized" }));
     let tools = client.request("tools/list", &json!({}));
+    let step_schema = listed_output_schema(&tools, "step");
     let names: Vec<&str> = tools["result"]["tools"]
         .as_array()
         .unwrap()
@@ -179,6 +188,7 @@ fn an_agent_starts_hello_grid_steps_into_the_stage_and_looks_at_it() {
         "{result}"
     );
     assert!(result["log"].is_array());
+    is_described_by(&stepped["structuredContent"], &step_schema);
 
     read_the_scene(&mut client);
 
@@ -589,7 +599,7 @@ fn this_repository_mcp_json_is_what_install_writes_for_claude_code() {
     let claude = &shuyi_cli::mcp::install::AGENTS[0];
     assert_eq!(claude.name, "Claude Code");
     assert!(
-        text == claude.file_text(None, ENGINE_COMMAND).unwrap(),
+        text == claude.file_text(None, ENGINE_COMMAND, None).unwrap(),
         ".mcp.json is not what `cargo shuyi mcp install --dry-run --command \"{ENGINE_COMMAND}\"` \
          prints for Claude Code: write that"
     );
@@ -606,3 +616,165 @@ fn this_repository_mcp_json_is_what_install_writes_for_claude_code() {
 
 /// How this repository runs `shuyi`, which has none installed.
 const ENGINE_COMMAND: &str = "cargo run -q --bin shuyi --";
+
+/// The output schema of the tool `name` in the `tools/list` response
+/// `listed`.
+fn listed_output_schema(listed: &Value, name: &str) -> Value {
+    listed["result"]["tools"]
+        .as_array()
+        .unwrap_or_else(|| panic!("no tools in {listed}"))
+        .iter()
+        .find(|t| t["name"] == name)
+        .unwrap_or_else(|| panic!("{name} isn't listed"))["outputSchema"]
+        .clone()
+}
+
+/// Checks that `answer` is what the listed (compacted) output `schema`
+/// describes, as a client validating `structuredContent` does.
+fn is_described_by(answer: &Value, schema: &Value) {
+    let mut wrong = Vec::new();
+    conforms(answer, schema, schema, "", &mut wrong);
+    assert!(wrong.is_empty(), "{wrong:?}");
+    // The check sees a field the schema doesn't have.
+    let mut extra = answer.clone();
+    extra["bogus"] = json!(1);
+    conforms(&extra, schema, schema, "", &mut wrong);
+    assert_eq!(wrong, ["/bogus: not in the schema"]);
+}
+
+/// Whether `value` is what `schema` describes, its `$ref`s read in
+/// `root`, each mismatch pushed to `wrong` with its path: the parts of
+/// JSON Schema the listed output schemas keep (`$ref`, `anyOf`, `oneOf`,
+/// `const`, `enum`, `type`, `properties`, `required`,
+/// `additionalProperties: false`, `items`).
+fn conforms(value: &Value, schema: &Value, root: &Value, at: &str, wrong: &mut Vec<String>) {
+    if let Some(Value::String(reference)) = schema.get("$ref") {
+        let name = reference.trim_start_matches("#/$defs/");
+        assert!(
+            root["$defs"][name].is_object(),
+            "{at}: {reference} names nothing"
+        );
+        return conforms(value, &root["$defs"][name], root, at, wrong);
+    }
+    for key in ["anyOf", "oneOf"] {
+        if let Some(Value::Array(options)) = schema.get(key) {
+            let fitting = options
+                .iter()
+                .filter(|option| {
+                    let mut found = Vec::new();
+                    conforms(value, option, root, at, &mut found);
+                    found.is_empty()
+                })
+                .count();
+            if fitting == 0 || (key == "oneOf" && fitting > 1) {
+                wrong.push(format!("{at}: {value} fits {fitting} of its {key}"));
+            }
+        }
+    }
+    if schema.get("const").is_some_and(|c| c != value) {
+        wrong.push(format!("{at}: {value} is not {}", schema["const"]));
+    }
+    if let Some(Value::Array(choices)) = schema.get("enum")
+        && !choices.contains(value)
+    {
+        wrong.push(format!("{at}: {value} is none of {choices:?}"));
+    }
+    let types: Vec<&str> = match schema.get("type") {
+        Some(Value::String(one)) => vec![one.as_str()],
+        Some(Value::Array(some)) => some.iter().filter_map(Value::as_str).collect(),
+        _ => Vec::new(),
+    };
+    let kind = match value {
+        Value::Null => "null",
+        Value::Bool(_) => "boolean",
+        Value::Number(n) if n.is_u64() || n.is_i64() => "integer",
+        Value::Number(_) => "number",
+        Value::String(_) => "string",
+        Value::Array(_) => "array",
+        Value::Object(_) => "object",
+    };
+    let fits = types.contains(&kind) || (kind == "integer" && types.contains(&"number"));
+    if !types.is_empty() && !fits {
+        wrong.push(format!("{at}: a {kind}, not {types:?}"));
+    }
+    if let Value::Object(fields) = value {
+        let properties = schema.get("properties");
+        for (name, field) in fields {
+            match properties.and_then(|p| p.get(name)) {
+                Some(property) => conforms(field, property, root, &format!("{at}/{name}"), wrong),
+                None if schema.get("additionalProperties") == Some(&Value::Bool(false)) => {
+                    wrong.push(format!("{at}/{name}: not in the schema"));
+                }
+                None => {}
+            }
+        }
+        for name in schema["required"].as_array().into_iter().flatten() {
+            if !fields.contains_key(name.as_str().unwrap_or_default()) {
+                wrong.push(format!("{at}: no {name}"));
+            }
+        }
+    }
+    if let (Value::Array(items), Some(item)) = (value, schema.get("items")) {
+        for (n, element) in items.iter().enumerate() {
+            conforms(element, item, root, &format!("{at}/{n}"), wrong);
+        }
+    }
+}
+
+#[test]
+fn a_server_cut_to_groups_lists_only_theirs_and_refuses_the_others_naming_the_group() {
+    let mut client = Client::start_with(&root(), &["--tools", "play,look"]);
+    client.request(
+        "initialize",
+        &json!({ "protocolVersion": "2025-06-18", "capabilities": {},
+                "clientInfo": { "name": "the test", "version": "1" } }),
+    );
+    client.send(&json!({ "jsonrpc": "2.0", "method": "notifications/initialized" }));
+    let tools = client.request("tools/list", &json!({}));
+    let listed = tools["result"]["tools"].as_array().unwrap();
+    let mut names: Vec<&str> = listed.iter().filter_map(|t| t["name"].as_str()).collect();
+    names.sort_unstable();
+    let mut expected = vec![
+        "attach",
+        "start",
+        "step",
+        "scene",
+        "frame_png",
+        "events",
+        "perf",
+        "reset",
+        "stop",
+        "check",
+        "lint",
+        "modules",
+        "explain",
+        "docs",
+        "changes",
+    ];
+    expected.sort_unstable();
+    assert_eq!(names, expected);
+    for tool in listed {
+        let hints = &tool["annotations"];
+        assert!(hints["title"].is_string(), "{tool}");
+        for hint in [
+            "readOnlyHint",
+            "destructiveHint",
+            "idempotentHint",
+            "openWorldHint",
+        ] {
+            assert!(hints[hint].is_boolean(), "{}: {hint}", tool["name"]);
+        }
+    }
+    let export = client.request(
+        "tools/call",
+        &json!({ "name": "export", "arguments": { "plan": true } }),
+    );
+    assert_eq!(export["error"]["code"], -32_602, "{export}");
+    let message = export["error"]["message"].as_str().unwrap();
+    assert!(message.contains("`ship`"), "{message}");
+    let explained = client.call("explain", &json!({ "code": "SH0001" }));
+    assert_eq!(explained["isError"], false, "{explained}");
+    client.stdin = None;
+    let status = client.server.wait().unwrap();
+    assert!(status.success(), "{status}");
+}
