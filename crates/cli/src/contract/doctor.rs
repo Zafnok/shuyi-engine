@@ -1,7 +1,8 @@
 //! `doctor`: checks the toolchain a game on the engine builds with: Rust
 //! and Cargo, rustup's targets, MSYS2's linker, `windres` and `objcopy` on
 //! the Windows GNU toolchain, on Linux the C linker, `pkg-config` and the
-//! system libraries the backend links and opens, and the web target; and,
+//! system libraries the backend links and opens, on macOS Apple's Command
+//! Line Tools, and the web target; and,
 //! as optional checks that never fail it, `gh`, which only `shuyi repos`
 //! needs, `ssh-keygen`, which it and `export --recipient` need, and, in a
 //! git checkout, the disk its worktrees take: whether git's
@@ -12,7 +13,9 @@
 //! Each check says what it found and, if it failed, how to fix it (its
 //! help): on Linux, the install command for the distribution's package
 //! manager (`/etc/os-release`), and `scripts/setup-linux.sh`, which
-//! installs the same list. It passes when
+//! installs the same list. A failed check that isn't optional also names
+//! the one command that installs it (`install`), which `shuyi setup`
+//! runs. It passes when
 //! every check does; when one fails, it answers [`codes::TOOLCHAIN`] and
 //! exits 3.
 //!
@@ -29,7 +32,9 @@ use serde::{Deserialize, Serialize};
 
 use super::{Answer, Op, codes};
 
+pub(crate) mod install;
 pub(crate) mod linux;
+pub(crate) mod setup;
 
 /// The web build's target.
 pub const WASM_TARGET: &str = "wasm32-unknown-unknown";
@@ -63,6 +68,10 @@ pub struct Check {
     pub found: Option<String>,
     /// How to fix it, if it failed.
     pub help: Option<String>,
+    /// The command that installs what it lacks, if it failed and one does:
+    /// what `shuyi setup` lists, and runs with `--yes`.
+    #[serde(default)]
+    pub install: Option<String>,
 }
 
 /// What `doctor` found.
@@ -106,6 +115,13 @@ pub trait Probe {
     fn compressed(&self, path: &Path) -> Option<bool> {
         let _ = path;
         None
+    }
+
+    /// The operating system, as `std::env::consts::OS` names it (`linux`,
+    /// `windows`, `macos`): what `doctor` knows of the host before Rust is
+    /// installed. By default, this program's.
+    fn os(&self) -> &str {
+        std::env::consts::OS
     }
 }
 
@@ -164,6 +180,7 @@ fn pass(name: &str, found: impl Into<String>) -> Check {
         optional: false,
         found: Some(found.into()),
         help: None,
+        install: None,
     }
 }
 
@@ -176,6 +193,7 @@ fn fail(name: &str, found: Option<String>, help: impl Into<String>) -> Check {
         optional: false,
         found,
         help: Some(help.into()),
+        install: None,
     }
 }
 
@@ -398,10 +416,28 @@ pub fn checks(probe: &dyn Probe) -> DoctorOutput {
             format!("for the web build: `rustup target add {WASM_TARGET}`"),
         )
     });
+    if host.as_deref().is_some_and(|h| h.ends_with("apple-darwin")) {
+        checks.push(xcode_check(probe));
+    }
     checks.extend(repos_checks(probe));
     let windows = host.as_deref().is_some_and(|h| h.contains("-windows-"));
     checks.extend(worktree_checks(probe, windows));
+    install::fill(probe, host.as_deref(), &mut checks);
     DoctorOutput { host, checks }
+}
+
+/// The check of Apple's Command Line Tools on a Mac, which bring the C
+/// linker Rust links with: `xcode-select -p` names their folder.
+fn xcode_check(probe: &dyn Probe) -> Check {
+    match probe.output("xcode-select", &["-p"]) {
+        Some(text) => pass("xcode-tools", first_line(&text)),
+        None => fail(
+            "xcode-tools",
+            None,
+            "Rust links with the C linker of Apple's Command Line Tools: `xcode-select --install` \
+             opens a dialog, where a person clicks Install",
+        ),
+    }
 }
 
 /// The check of binutils' `windres`, which compiles the Windows program's
@@ -469,6 +505,9 @@ pub fn text(output: &DoctorOutput) -> String {
         if let Some(help) = &check.help {
             let _ = writeln!(out, "       help: {help}");
         }
+        if let Some(install) = &check.install {
+            let _ = writeln!(out, "       install: {install}");
+        }
     }
     out
 }
@@ -489,6 +528,8 @@ mod tests {
         texts: BTreeMap<PathBuf, String>,
         /// Its folders, each compressed or not (`None`: unreadable).
         folders: BTreeMap<PathBuf, Option<bool>>,
+        /// Its operating system (empty: `linux`).
+        pub(super) os: &'static str,
     }
 
     impl Fake {
@@ -533,6 +574,10 @@ mod tests {
 
         fn compressed(&self, path: &Path) -> Option<bool> {
             self.folders.get(path).copied().flatten()
+        }
+
+        fn os(&self) -> &str {
+            if self.os.is_empty() { "linux" } else { self.os }
         }
     }
 

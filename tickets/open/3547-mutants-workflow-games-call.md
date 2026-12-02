@@ -72,6 +72,13 @@ None.
   so).
 - **The game's adoption is game#1425.**
 
+**From 3593 (done):** `mutants.yml` already has `workflow_call` with a
+`code` input, and the engine's pull-request run is `ci.yml`'s call (no
+`pull_request` trigger of its own, no `changes` job): add the inputs
+beside `code`, keep the engine's run as CI's call (not a `pull_request`
+trigger, as the **In** above says), and a game's call gives `code` or
+leaves it empty to run. The PR's check is `mutants / mutants (diff)`.
+
 **Out (do not do):**
 - Changing what is mutated, or the engine's thresholds.
 - The game's own workflow file: game#1425 replaces it with a call.

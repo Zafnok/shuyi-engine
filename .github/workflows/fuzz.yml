@@ -19,7 +19,15 @@ name: Fuzz
 # on Windows, never on Nick's machine, never in the gates.
 
 on:
-  pull_request:
+  # A pull request's run is CI's (ticket 3593, ADR-0188): `ci.yml` calls
+  # this workflow with its own `changes` job's outputs, so a pull request
+  # classifies its files once. No input (the schedule, a dispatch) runs it.
+  workflow_call:
+    inputs:
+      assets:
+        description: "`changes.yml`'s `assets` output; 'false' skips the run"
+        type: string
+        default: ""
   schedule:
     - cron: "0 6 * * 0" # Sunday 06:00 UTC, away from Monday's mutants
   workflow_dispatch:
@@ -41,13 +49,8 @@ env:
   FUZZ_TOOLCHAIN: nightly-2026-11-28
 
 jobs:
-  changes:
-    name: changes
-    uses: ./.github/workflows/changes.yml
-
   fuzz:
-    needs: changes
-    if: needs.changes.outputs.assets == 'true'
+    if: inputs.assets != 'false'
     name: fuzz (${{ matrix.target }})
     runs-on: ubuntu-latest
     timeout-minutes: 45

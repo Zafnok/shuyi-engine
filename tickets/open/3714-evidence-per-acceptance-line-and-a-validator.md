@@ -50,13 +50,14 @@ None.
 ## Scope
 
 **In:**
-- `shuyi work done <item>`: runs the item's `accept.ron` lines in its
+- `shuyi work done <item>`: runs the item's acceptance lines (its files
+  in `design/accept/`, one per item or pillar, ADR-0187 §1) in its
   worktree; refuses without passing evidence for each; records each
   result's ref in the journal. `Human` lines go to the question queue.
 - A validator role in `shuyi-conduct`: after a milestone, a fresh worker
-  gets the brief and `accept.ron` only, never the builders' transcripts,
-  plays through `playtest` and `replay`, and files fix items with the
-  replay and tick.
+  gets the brief and `design/accept/` only, never the builders'
+  transcripts, plays through `playtest` and `replay`, and files fix
+  items with the replay and tick.
 - Failures reported per level: the engineer gets the error; the designer
   gets "I can't make X work as described; here are two cheaper
   versions"; one-shot gets the end list.

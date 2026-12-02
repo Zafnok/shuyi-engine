@@ -4,7 +4,13 @@
 use crate::prelude::*;
 use serde::{Deserialize, Serialize};
 
-use super::{CharacterId, ChoiceOption, Directive, LineId, MusicLine, Scene, Side, Step};
+use alloc::collections::BTreeMap;
+
+use shuyi_core::story::{Expr, StoryDecls, Test, Value, VarName};
+
+use super::{
+    CharacterId, ChoiceOption, DialogueFile, Directive, LineId, MusicLine, Scene, Side, Step,
+};
 use crate::error::ContentError;
 
 /// A scene as written in a file, with the source lines the checks point at.
@@ -21,15 +27,15 @@ pub struct ParsedScene<D = super::NoDirective> {
 }
 
 /// Where the steps of one list of steps (a scene's, a reaction's, one part
-/// of an `@if` block) are in the file.
+/// of an `@if` block, of either kind) are in the file.
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct Lines {
     /// 1-based line where each step starts, in the order of the steps.
     pub steps: Vec<u32>,
-    /// The parts of each block among the steps (a `Step::Choice` or a
-    /// `Step::If`), in the order of the blocks: a choice's options; an
-    /// `@if` block's two parts, the steps played with the character there
-    /// and those played without.
+    /// The parts of each block among the steps (a `Step::Choice`, a
+    /// `Step::If` or a `Step::IfTest`), in the order of the blocks: a
+    /// choice's options; an `@if` block's two parts, the steps played when
+    /// it holds and those played when it doesn't.
     pub blocks: Vec<Vec<PartLines>>,
 }
 
@@ -60,7 +66,7 @@ enum Open<D> {
     If {
         /// Line of its `@if`.
         line: u32,
-        character: CharacterId,
+        condition: Condition,
         then: (Vec<Step<D>>, Lines),
         /// The line of its `@else` and the steps after it, once read.
         otherwise: Option<(u32, Vec<Step<D>>, Lines)>,
@@ -80,17 +86,39 @@ impl<D> Open<D> {
     }
 }
 
+/// What an `@if` tests.
+enum Condition {
+    /// One character id alone: whether they are there, settled when the
+    /// scene starts.
+    Character(CharacterId),
+    /// Anything more: tested when playback reaches it.
+    Test(Test),
+}
+
 /// How far reaction lines are indented under their option.
 const REACTION_INDENT: usize = 2;
 
 /// Parses dialogue `source` (errors attributed to `file`) into its scenes,
 /// in file order, and every syntax error found. A scene with errors in it
 /// is still returned (without the broken lines), so later checks can run.
-/// A directive the engine doesn't know is read by the game's `D`.
+/// A directive the engine doesn't know is read by the game's `D`. The
+/// file's `@var` lines are read and dropped: [`parse_dlg_file`] keeps
+/// them.
 pub fn parse_dlg<D: Directive>(
     file: &str,
     source: &str,
 ) -> (Vec<ParsedScene<D>>, Vec<ContentError>) {
+    let (parsed, errors) = parse_dlg_file(file, source);
+    (parsed.scenes, errors)
+}
+
+/// Parses dialogue `source` as [`parse_dlg`] does, keeping the story
+/// variables its `@var` lines declare: one declared twice with two
+/// defaults is an error.
+pub fn parse_dlg_file<D: Directive>(
+    file: &str,
+    source: &str,
+) -> (DialogueFile<D>, Vec<ContentError>) {
     let mut p = Parser {
         file,
         scenes: Vec::new(),
@@ -98,6 +126,8 @@ pub fn parse_dlg<D: Directive>(
         blocks: Vec::new(),
         continuable: false,
         delivery: None,
+        story: StoryDecls::new(),
+        var_lines: BTreeMap::new(),
         errors: Vec::new(),
     };
     for (i, line) in source.split('\n').enumerate() {
@@ -108,7 +138,13 @@ pub fn parse_dlg<D: Directive>(
         p.no_end(&open);
         p.finish(open);
     }
-    (p.scenes, p.errors)
+    let parsed = DialogueFile {
+        scenes: p.scenes,
+        file: file.into(),
+        story: p.story,
+        var_lines: p.var_lines,
+    };
+    (parsed, p.errors)
 }
 
 /// Whether `s` is a valid scene, character or expression id: lowercase
@@ -126,6 +162,14 @@ pub fn is_id(s: &str) -> bool {
 pub fn char_problem(c: char) -> Option<String> {
     c.is_control()
         .then(|| format!("control character U+{:04X} in dialogue text", u32::from(c)))
+}
+
+/// Whether `@if <word>`, one word, names a character: a valid id
+/// ([`is_id`], `7th` too), or a word that starts as one does (a bad id, told
+/// so), as `@if` always read it. A test that would print as such a word is
+/// written in parentheses.
+pub(crate) fn reads_as_id(word: &str) -> bool {
+    is_id(word) || word.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
 }
 
 /// What an id that isn't one ([`is_id`]) is told.
@@ -147,6 +191,10 @@ struct Parser<'a, D> {
     /// The direction of the last `@delivery`, for the lines without their
     /// own.
     delivery: Option<String>,
+    /// The variables the file's `@var` lines declare.
+    story: StoryDecls,
+    /// The line of each one's `@var`.
+    var_lines: BTreeMap<VarName, u32>,
     errors: Vec<ContentError>,
 }
 
@@ -343,29 +391,109 @@ impl<D: Directive> Parser<'_, D> {
         }
     }
 
-    /// `@if <character>` on line `n`.
+    /// `@if <character>` or `@if <test>` on line `n`.
     fn open_if(&mut self, n: u32, args: &str) {
-        let words: Vec<&str> = args.split_whitespace().collect();
-        let character = if let [character] = words[..] {
-            if !is_id(character) {
-                self.bad_id(n, character);
-            }
-            character
-        } else {
-            self.err(n, "@if needs one character id");
-            ""
-        };
+        let condition = self.condition(n, args);
         if self.target().is_none() {
             self.no_target(n);
             return;
         }
         self.blocks.push(Open::If {
             line: n,
-            character: CharacterId(character.into()),
+            condition,
             then: (Vec::new(), Lines::default()),
             otherwise: None,
             outer_delivery: self.delivery.clone(),
         });
+    }
+
+    /// What `@if <args>` on line `n` tests: one word that reads as a
+    /// character's id ([`reads_as_id`]) is one (valid or not), as it always
+    /// was, and anything else is a test.
+    fn condition(&mut self, n: u32, args: &str) -> Condition {
+        let nobody = || Condition::Character(CharacterId(String::new()));
+        let words: Vec<&str> = args.split_whitespace().collect();
+        match words[..] {
+            [] => {
+                self.err(n, "@if needs a character id or a test");
+                nobody()
+            }
+            [word] if reads_as_id(word) => {
+                if !is_id(word) {
+                    self.bad_id(n, word);
+                }
+                Condition::Character(CharacterId(word.into()))
+            }
+            _ => match Test::parse(args) {
+                Ok(test) => match test.character() {
+                    Some(character) => Condition::Character(character.clone()),
+                    None => Condition::Test(test),
+                },
+                Err(error) => {
+                    self.err(n, format!("@if {args}: {error}"));
+                    nobody()
+                }
+            },
+        }
+    }
+
+    /// `@var <args>` on line `n`: a variable and its default, at the file's
+    /// top, before its first scene.
+    fn var(&mut self, n: u32, args: &str) {
+        if self.open.is_some() || !self.scenes.is_empty() {
+            self.err(n, "@var goes at the file's top, before its first @scene");
+            return;
+        }
+        let (name, default) = args.split_once(' ').unwrap_or((args, ""));
+        let Some(name) = VarName::new(name) else {
+            let message = if name.is_empty() {
+                "@var needs a variable and its default: @var $name <default>".to_owned()
+            } else {
+                shuyi_core::story::StoryError::BadName(name.into()).to_string()
+            };
+            self.err(n, message);
+            return;
+        };
+        let default = match Value::parse(default) {
+            Ok(default) => default,
+            Err(error) => {
+                self.err(n, format!("@var {name}: {error}"));
+                return;
+            }
+        };
+        let Some((was, &line)) = self.story.vars.get(&name).zip(self.var_lines.get(&name)) else {
+            self.var_lines.insert(name.clone(), n);
+            self.story.vars.insert(name, default);
+            return;
+        };
+        if *was != default {
+            let message = super::redeclared(&name, &default, was, self.file, line);
+            self.err(n, message);
+        }
+    }
+
+    /// `@set <args>` on line `n`: `$name = <expression>`.
+    fn set(&mut self, n: u32, args: &str) {
+        let parts = args
+            .split_once('=')
+            .filter(|(_, value)| !value.starts_with('='));
+        let Some((name, value)) = parts else {
+            self.err(
+                n,
+                "@set needs a variable, = and a value: @set $name = <value>",
+            );
+            return;
+        };
+        let name = name.trim();
+        let Some(name) = VarName::new(name) else {
+            let error = shuyi_core::story::StoryError::BadName(name.into());
+            self.err(n, error.to_string());
+            return;
+        };
+        match Expr::parse(value) {
+            Ok(value) => self.push(n, Step::Set { name, value }),
+            Err(error) => self.err(n, format!("@set {name}: {error}")),
+        }
     }
 
     /// `@else` on line `n`.
@@ -419,7 +547,7 @@ impl<D: Directive> Parser<'_, D> {
             }
             Open::If {
                 line,
-                character,
+                condition,
                 then,
                 otherwise,
                 outer_delivery,
@@ -427,10 +555,18 @@ impl<D: Directive> Parser<'_, D> {
                 self.delivery = outer_delivery;
                 let (else_line, otherwise, else_lines) =
                     otherwise.unwrap_or((line, Vec::new(), Lines::default()));
-                let step = Step::If {
-                    character,
-                    then: then.0,
-                    otherwise,
+                let then_steps = then.0;
+                let step = match condition {
+                    Condition::Character(character) => Step::If {
+                        character,
+                        then: then_steps,
+                        otherwise,
+                    },
+                    Condition::Test(test) => Step::IfTest {
+                        test,
+                        then: then_steps,
+                        otherwise,
+                    },
                 };
                 let part = |line, lines| PartLines { line, lines };
                 (
@@ -539,6 +675,8 @@ impl<D: Directive> Parser<'_, D> {
             "if" => self.open_if(n, args),
             "else" => self.else_if(n, args),
             "endif" => self.end_if(n, args),
+            "var" => self.var(n, args),
+            "set" => self.set(n, args),
             _ => match D::parse(name, args) {
                 Some(parsed) => self.game_directive(n, parsed),
                 None => self.err(n, format!("unknown directive \"@{name}\"")),

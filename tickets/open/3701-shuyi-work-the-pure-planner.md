@@ -42,7 +42,7 @@ for the engine's tickets only, as pure functions; this crate takes them
 over unchanged and adds the rest. A game needs the same logic, and the
 north star's rule is that the scheduler is a program, not a prompt: a
 model cannot hold a 40-node graph with claims across a compaction; a
-tested function can. 2923's ADR fixes its types. ADR-0002's core
+tested function can. ADR-0187 §2 fixes its types. ADR-0002's core
 rules apply: no I/O, no clock, no floats, the same plan byte for byte
 from the same inputs, which also keeps a chat's prompt cache warm.
 
@@ -54,21 +54,39 @@ None.
 
 **In:**
 - A new crate `crates/work` (`shuyi-work`), pure, with its line in
-  `tools/layers.ron` (no device crates, no floats, `serde` only).
+  `tools/layers.ron` as ADR-0187 §2 writes it (`engine: []`,
+  `outside: Only(["serde"])`, no devices, no floats).
 - Types, each `#[non_exhaustive]` with a constructor (ADR-0039,
-  ADR-0151): `Item { id, blocked_by, resources, words, rank, assumes }`,
-  `Resource { id, mode: Exclusive | Append | Ordinary(Permille) }`,
-  `Edge { from, to, kind: Hard | InferredExclusive | Soft | Discovered,
-  why }`, `Running { item, claimed }`, `Params { cap, hold_at,
-  speculate_from }`, `Plan { run, speculative, held: Vec<Held { item,
-  why }> }`.
-- `plan(items, running, params) -> Plan`: ready = hard edges met and no
-  open floor question; sort by (rank, critical-path length descending,
-  id); take while under the cap, no exclusive clash and pair score under
-  `hold_at`; between `speculate_from` and `hold_at` with slots left,
-  speculative. Every held item has a `why` in the form 2923 fixes.
-- `pair(a, b, weights) -> Verdict`, 3568's score moved here.
-- `check(items) -> Vec<Problem>`: cycles, unknown ids, dangling resources.
+  ADR-0151), as ADR-0187 §2 lists them: `Graph { items, resources,
+  done }`,
+  `Item { id, blocked_by, resources, words, rank, assumes, doubted }`,
+  `Resource { id, mode: Exclusive | Append | Semantic(Permille) |
+  Ordinary(Permille), words }`, `Edge { from, to, kind: Hard |
+  InferredExclusive | Soft | Discovered, why }`, `Running { item,
+  claimed, stacked_on }`, `Params { cap, hold_at, hold_lift,
+  speculate_from, weights, open_blocking }`, `Plan { run, speculative,
+  held: Vec<Held { item, why }>, edges }`, `Permille(u16)` (a probability, 0..=1000), `Lift(u32)` (permille of the
+  base rate, unbounded above, so `hold_lift` can be 3000).
+- `plan(graph: &Graph, running: &[Running], params: &Params) -> Plan`:
+  ready = hard edges met (a blocker is met when it is in `Graph::done`;
+  the loader lists done items and never drops an edge) and no open
+  `AskBlocking` question (the floor's
+  or another class's, ADR-0187 §5) holds it; sort by
+  (rank, critical-path length descending, id); take while under the
+  cap, no exclusive clash and pair score under `hold_at`; between
+  `speculate_from` and `hold_at` with slots left, speculative. A doubted
+  blocker stays a hard edge, marked. Every held item has one `why` line
+  in ADR-0187 §2's form (at most 160 bytes; its JSON carries the code:
+  `blocked`, `exclusive`, `lift`, `score`, `cap`, `question`, `discovered`
+  or `cycle`).
+- `pair(a, b, graph, params) -> Verdict` (`params` for `weights`,
+  `hold_at` and `hold_lift`), 3568's score moved here, in
+  ADR-0187 §2's fixed point, 3568's own: `1000 − Π(1000 − p)` folded
+  from `acc = 1000` in ascending `p` (then id) with `acc = acc × (1000 −
+  p) / 1000`, floored after each step; an `Exclusive` resource or a word at or over `hold_lift`
+  holds the pair apart unscored.
+- `check(graph) -> Vec<Problem>`: cycles, unknown ids, dangling
+  resources and `assumes`.
 - Golden tables: `crates/work/tests/golden/plans.ron`, a graph and
   running set in, the plan and its whys out, checked on wasm32 too by the
   determinism job (2116's pattern).
@@ -98,7 +116,8 @@ score and the whys.
 - [ ] `cargo xtask check-layers` passes with the new crate as pure.
 - [ ] The golden table holds at least 12 cases: an exclusive clash, a
       shared high-lift word, a soft hold, a speculative pick, the cap, a
-      cycle, a floor question, rank order, and critical-path order among
+      cycle, a blocking question, rank order, critical-path order, a done
+      blocker that releases its item and an open one that holds it among
       them.
 - [ ] 3568's and 3569's unit cases pass against `pair` and `plan`
       unchanged.

@@ -13,7 +13,8 @@
 //! - **Music and voices** stream. A [`Feeding`] on a worker decodes ahead into a ring
 //!   a track's length doesn't change. It loops by starting its decoder again, so a
 //!   loop's way back is in the ring before the mix gets there; round a loop region,
-//!   the decoder of an Ogg file seeks to the region's exact frame. In the browser there
+//!   the decoder of an Ogg file seeks to the region's exact frame. A WAV, FLAC or MP3
+//!   track streams the same way, and goes round a region by decoding from its start. In the browser there
 //!   are no threads, and the feeding is done as the page asks for frames.
 //!
 //! **What the web hands the adapters.** A library's panic stops the program there, as
@@ -29,11 +30,13 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use shuyi_assets::audio::LoopRegion;
 use shuyi_platform::audio::player::{Backend, Looping};
+use shuyi_sound::flac::FlacSource;
 use shuyi_sound::mix::queue::{Inbox, Remote};
 use shuyi_sound::mix::stream::{self, Feeder, LoopedRegion};
 use shuyi_sound::mix::{
     Config, Mixer, Params, Region, SharedPcm, SoundId, StreamId, UNITY, VoiceId,
 };
+use shuyi_sound::mp3::Mp3Source;
 use shuyi_sound::vorbis::{SEEK_LEAD, VorbisSource};
 use shuyi_sound::wav::WavSource;
 use shuyi_sound::{Channels, Error, Limits, Pcm, PcmFormat, Source, read_all};
@@ -64,21 +67,29 @@ const VOLUME_RAMP_MS: u64 = 8;
 /// The mix's rate when the device doesn't say: the corpus's own.
 const DEFAULT_RATE: u32 = 44_100;
 
+/// What a file of none of the kinds is told.
+const UNREAD: &str = "not a readable OGG, WAV, FLAC or MP3 file";
+
 /// A file's kind, from what it starts with: an asset kind's formats, not its name.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Kind {
     Wav,
     Ogg,
+    Flac,
+    Mp3,
 }
 
 impl Kind {
+    /// As `shuyi-assets`' formats sniff them: an MP3 file starts with an `ID3v2`
+    /// tag, or a frame's sync (eleven bits set).
     fn of(bytes: &[u8]) -> Result<Self, String> {
-        if bytes.starts_with(b"RIFF") {
-            Ok(Self::Wav)
-        } else if bytes.starts_with(b"OggS") {
-            Ok(Self::Ogg)
-        } else {
-            Err("not a readable OGG or WAV file".to_owned())
+        match bytes {
+            [b'R', b'I', b'F', b'F', ..] => Ok(Self::Wav),
+            [b'O', b'g', b'g', b'S', ..] => Ok(Self::Ogg),
+            [b'f', b'L', b'a', b'C', ..] => Ok(Self::Flac),
+            [b'I', b'D', b'3', ..] => Ok(Self::Mp3),
+            [0xff, second, ..] if second & 0xe0 == 0xe0 => Ok(Self::Mp3),
+            _ => Err(UNREAD.to_owned()),
         }
     }
 }
@@ -89,6 +100,8 @@ fn decode(bytes: &[u8]) -> Result<SharedPcm, String> {
     let pcm = match Kind::of(bytes)? {
         Kind::Wav => WavSource::new(bytes, &limits).and_then(|mut s| read_all(&mut s, &limits)),
         Kind::Ogg => VorbisSource::new(bytes, &limits).and_then(|mut s| read_all(&mut s, &limits)),
+        Kind::Flac => FlacSource::new(bytes, &limits).and_then(|mut s| read_all(&mut s, &limits)),
+        Kind::Mp3 => Mp3Source::new(bytes, &limits).and_then(|mut s| read_all(&mut s, &limits)),
     };
     pcm.map(SharedPcm::new).map_err(|e| e.to_string())
 }
@@ -122,7 +135,8 @@ fn track_limits() -> Limits {
 /// A source of a track's bytes, decoding as it is asked, going round `region` if it
 /// has one. An Ogg file's way round a region that starts far in is an exact seek,
 /// so the intro isn't decoded again on the worker each time round:
-/// decoding a long one would hold the ring up past what it holds.
+/// decoding a long one would hold the ring up past what it holds. A FLAC or MP3
+/// file's starts its decoder again, as a WAV file's does.
 fn track_source(track: &Track, region: Option<Region>) -> Result<Box<dyn Source + Send>, String> {
     let limits = track_limits();
     let bytes = Arc::clone(&track.bytes);
@@ -133,6 +147,25 @@ fn track_source(track: &Track, region: Option<Region>) -> Result<Box<dyn Source 
             looping(
                 first,
                 move || WavSource::new(Arc::clone(&bytes), &limits),
+                region,
+            )
+        }
+        Kind::Flac => {
+            let first = FlacSource::new(Arc::clone(&bytes), &limits).map_err(failed)?;
+            looping(
+                first,
+                move || FlacSource::new(Arc::clone(&bytes), &limits),
+                region,
+            )
+        }
+        // `Track::new` read the length: a play and each time round skip the walk over
+        // the frames that finds it, which on a long file without a LAME tag would hold
+        // the worker up.
+        Kind::Mp3 => {
+            let first = Mp3Source::unscanned(Arc::clone(&bytes), &limits).map_err(failed)?;
+            looping(
+                first,
+                move || Mp3Source::unscanned(Arc::clone(&bytes), &limits),
                 region,
             )
         }
@@ -158,7 +191,7 @@ pub struct Track {
     name: Arc<str>,
     bytes: Arc<[u8]>,
     kind: Kind,
-    /// How long it plays, if it is an OGG file.
+    /// How long it plays, if it is an OGG, FLAC or MP3 file that says.
     length_ms: Option<u32>,
     /// Its frames a second.
     rate: u32,
@@ -173,17 +206,38 @@ impl Track {
     /// player says why.
     fn new(path: &str, bytes: Vec<u8>) -> Result<Self, String> {
         let kind = Kind::of(&bytes)?;
-        let length_ms = shuyi_assets::audio::ogg_length_ms(&bytes);
         let limits = track_limits();
         let failed = |e: Error| e.to_string();
-        let (rate, file_region) = match kind {
+        // A FLAC or MP3 file's length is what its adapter reads, as `shuyi-assets`'
+        // `track_length_ms` reads it, which only has it with its own features on.
+        let said = |source: &dyn Source| {
+            let format = source.format();
+            (
+                format.rate,
+                source
+                    .total_frames()
+                    .and_then(|frames| length_ms(frames, format.rate)),
+            )
+        };
+        let (rate, length_ms, file_region) = match kind {
             Kind::Wav => {
                 let source = WavSource::new(&bytes[..], &limits).map_err(failed)?;
-                (source.format().rate, Ok(None))
+                (source.format().rate, None, Ok(None))
             }
             Kind::Ogg => {
                 let source = VorbisSource::new(&bytes[..], &limits).map_err(failed)?;
-                (source.format().rate, source.loop_region().map_err(failed))
+                let length_ms = shuyi_assets::audio::ogg_length_ms(&bytes);
+                let region = source.loop_region().map_err(failed);
+                (source.format().rate, length_ms, region)
+            }
+            Kind::Flac => {
+                let (rate, length_ms) =
+                    said(&FlacSource::new(&bytes[..], &limits).map_err(failed)?);
+                (rate, length_ms, Ok(None))
+            }
+            Kind::Mp3 => {
+                let (rate, length_ms) = said(&Mp3Source::new(&bytes[..], &limits).map_err(failed)?);
+                (rate, length_ms, Ok(None))
             }
         };
         Ok(Self {
@@ -206,6 +260,14 @@ impl Track {
             end: secs(region.end()),
         }
     }
+}
+
+/// How long `frames` frames at `rate` play, in milliseconds to the nearest, as
+/// `shuyi-assets` rounds a track's length; `None` if that doesn't fit.
+fn length_ms(frames: u64, rate: u32) -> Option<u32> {
+    let rate = u64::from(rate);
+    let ms = frames.checked_mul(1000)?.checked_add(rate / 2)? / rate;
+    u32::try_from(ms).ok()
 }
 
 /// A decoded sound in the bank, or a track.
@@ -1214,7 +1276,7 @@ mod web {
         loop {
             match shuyi_sound_out::web::vetted(number) {
                 Some(true) => return Ok(()),
-                Some(false) => return Err("not a readable OGG or WAV file".to_owned()),
+                Some(false) => return Err(super::UNREAD.to_owned()),
                 None => macroquad::window::next_frame().await,
             }
         }

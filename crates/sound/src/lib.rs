@@ -14,6 +14,8 @@
 //! - `wav` (feature `wav`): `WavSource`, over the `hound` crate.
 //! - `vorbis` (feature `vorbis`): `VorbisSource`, over the `lewton` crate, with
 //!   a file's comments and page positions.
+//! - `flac` (feature `flac`): `FlacSource`, over the `claxon` crate.
+//! - `mp3` (feature `mp3`): `Mp3Source`, over the `nanomp3` crate, gapless.
 //!
 //! Without features the crate is `no_std` with `alloc`. Samples are whole
 //! numbers from end to end, the mix's too; the one float is a float WAV's own
@@ -35,8 +37,12 @@ pub mod pcm;
 pub mod source;
 pub mod tags;
 
-#[cfg(any(feature = "wav", feature = "vorbis"))]
+#[cfg(feature = "flac")]
+pub mod flac;
+#[cfg(any(feature = "wav", feature = "vorbis", feature = "flac", feature = "mp3"))]
 mod guard;
+#[cfg(feature = "mp3")]
+pub mod mp3;
 #[cfg(feature = "vorbis")]
 pub mod vorbis;
 #[cfg(feature = "wav")]

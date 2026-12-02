@@ -11,8 +11,7 @@
 # it against the release's SHA256SUMS and refuses it on a mismatch, then
 # puts shuyi.exe in %USERPROFILE%\.cargo\bin if that folder exists, else in
 # %LOCALAPPDATA%\shuyi\bin. No administrator. Then it says what to run
-# next: `shuyi doctor`, which checks what a game builds with and says how
-# to install each missing piece.
+# next: `shuyi setup`, which installs what a game builds with.
 #
 # SHUYI_INSTALL_FROM, a folder or a URL holding the archive and SHA256SUMS,
 # replaces the release's address: the engine's CI tests this script with it.
@@ -152,9 +151,8 @@ function Install-Shuyi([string]$Version) {
             Write-Host ("shuyi-install:   `$env:Path = '$quoted;' + `$env:Path; [Environment]::SetEnvironmentVariable('Path', " +
                 "'$quoted;' + [Environment]::GetEnvironmentVariable('Path', 'User'), 'User')")
         }
-        Write-Host 'shuyi-install: next, check what a game builds with (Rust and a C linker):'
-        Write-Host 'shuyi-install:   shuyi doctor'
-        Write-Host 'shuyi-install: It says how to install each piece it finds missing.'
+        Write-Host 'shuyi-install: next, install what a game builds with (Rust and a C linker):'
+        Write-Host 'shuyi-install:   shuyi setup --yes'
         Write-Host 'shuyi-install: then make a game:'
         Write-Host 'shuyi-install:   shuyi new my-game --template blank'
     } finally {

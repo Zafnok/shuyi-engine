@@ -1884,7 +1884,7 @@ const CONFIGURATIONS: &[(&str, &[&str])] = &[
             "bots",
         ],
     ),
-    ("shuyi-sound", &["std", "wav", "vorbis"]),
+    ("shuyi-sound", &["std", "wav", "vorbis", "flac", "mp3"]),
     ("shuyi-sound-out", &[]),
     ("shuyi-playdate", &[]),
     ("shuyi-alloc-count", &["global"]),

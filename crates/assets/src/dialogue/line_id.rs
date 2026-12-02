@@ -109,7 +109,7 @@ pub fn caption_key(scene: &str, text: &str) -> String {
 
 /// Calls `f(speaker, text, id)` for every line of `steps` that shows text,
 /// in script order: a reply, then its reaction, then the next reply; an
-/// `@if` block's lines, then its `@else`'s.
+/// `@if` block's lines, then its `@else`'s (of either kind of `@if`).
 fn visit_mut<D>(steps: &mut [Step<D>], f: &mut impl FnMut(&str, &str, &mut LineId)) {
     for step in steps {
         match step {
@@ -128,6 +128,9 @@ fn visit_mut<D>(steps: &mut [Step<D>], f: &mut impl FnMut(&str, &str, &mut LineI
             }
             Step::If {
                 then, otherwise, ..
+            }
+            | Step::IfTest {
+                then, otherwise, ..
             } => {
                 visit_mut(then, f);
                 visit_mut(otherwise, f);
@@ -136,7 +139,8 @@ fn visit_mut<D>(steps: &mut [Step<D>], f: &mut impl FnMut(&str, &str, &mut LineI
             | Step::Place { .. }
             | Step::Clear { .. }
             | Step::Music(_)
-            | Step::Directive(_) => {}
+            | Step::Directive(_)
+            | Step::Set { .. } => {}
         }
     }
 }
@@ -180,6 +184,9 @@ fn collect<'a, D>(steps: &'a [Step<D>], out: &mut Vec<Line<'a>>) {
             }
             Step::If {
                 then, otherwise, ..
+            }
+            | Step::IfTest {
+                then, otherwise, ..
             } => {
                 collect(then, out);
                 collect(otherwise, out);
@@ -188,7 +195,8 @@ fn collect<'a, D>(steps: &'a [Step<D>], out: &mut Vec<Line<'a>>) {
             | Step::Place { .. }
             | Step::Clear { .. }
             | Step::Music(_)
-            | Step::Directive(_) => {}
+            | Step::Directive(_)
+            | Step::Set { .. } => {}
         }
     }
 }

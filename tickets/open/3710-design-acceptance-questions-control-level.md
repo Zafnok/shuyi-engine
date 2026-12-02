@@ -54,9 +54,11 @@ north star*): `engineer`, `designer`, `director` and `one-shot`.
 
 **In:**
 - `design/brief.ron` (pitch, audience, pillars with ids, out of scope).
-- `design/accept.ron`: `(id, says, check)`, `check` one of `Scene`,
-  `Playtest(bot, band)`, `Perf(target, budget)`, `Target`, `Replay`,
-  `Human(clip, by)`.
+- `design/accept/<owner>.ron`, one file per item or pillar, so parallel
+  items add files instead of editing one list (ADR-0187 §1); an item's
+  own branch writes only its own file. Each entry is `(id, says, check)`,
+  `check` one of `Scene`, `Playtest(bot, band)`, `Perf(target, budget)`,
+  `Target`, `Replay`, `Human(clip, by)`.
 - `design/questions/Q-NNNN.ron`: class, options with costs, the
   recommendation, the predicted answer, the assumption in force, what
   waits on it.
@@ -65,7 +67,9 @@ north star*): `engineer`, `designer`, `director` and `one-shot`.
   disagreed (`small`, `some`, `large`); the one-shot end list and the
   designer's milestone list are read from here.
 - `direction:` in `shuyi.ron`: `control` (the levels Nick chose),
-  `overrides` per area, `batch`, `default_after`, `floor`.
+  `overrides` per area, `batch`, `default_after`, `floor`, and the
+  planner's `hold_at`, `hold_lift` and `speculate_from` (ADR-0187 §2;
+  defaults 500, 3000 of the base rate, and 300, in permille).
 - `shuyi new` asks the control level first. **Either order with 3437:**
   if 3437 is done, ask it by elicitation with the other questions; if
   not, ask it in `--questions --json`, and 3437 asks it with the rest.
@@ -87,7 +91,7 @@ into a new ticket.
 
 ## Acceptance criteria
 
-- [ ] An `accept.ron` entry with an unknown check kind fails, naming it.
+- [ ] A `design/accept/` entry with an unknown check kind fails, naming it.
 - [ ] A question with no recommendation fails.
 - [ ] An assumption naming an item that doesn't exist fails.
 - [ ] `shuyi new --questions --json` lists the control level first.

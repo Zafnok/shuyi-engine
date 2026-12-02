@@ -1,7 +1,7 @@
 //! `cargo xtask check-install`: every page that says how to install
 //! `shuyi` says it with the same lines (ticket 3562). The install script's
 //! one-liner for Linux and macOS, PowerShell's for Windows, then `shuyi
-//! doctor`, as [`LINES`] holds them, in each of [`DOCS`]. A page of the
+//! setup --yes`, as [`LINES`] holds them, in each of [`DOCS`]. A page of the
 //! site names no host (`site/check-build.sh`), so it gives the one-liners
 //! through the `install_line` shortcode ([`SITE_LINES`]), whose template
 //! must build the same lines from the base URL, and which `cargo xtask
@@ -26,8 +26,8 @@ pub const SH: &str = "curl -fsSL https://shuyi.dev/install.sh | sh";
 /// The one-liner for Windows' PowerShell.
 pub const PS: &str = "irm https://shuyi.dev/install.ps1 | iex";
 
-/// What says how to install the rest, once `shuyi` is there.
-pub const NEXT: &str = "shuyi doctor";
+/// What installs the rest, once `shuyi` is there.
+pub const NEXT: &str = "shuyi setup --yes";
 
 /// The install lines, in order.
 pub const LINES: [&str; 3] = [SH, PS, NEXT];
@@ -327,10 +327,10 @@ mod tests {
 
     #[test]
     fn a_page_without_a_line_fails() {
-        let text = page().replace(NEXT, "shuyi check");
+        let text = page().replace(NEXT, "shuyi doctor");
         assert_eq!(
             check("a.md", &text, &LINES),
-            ["a.md: no line `shuyi doctor` (crates/xtask/src/install_lines.rs)"]
+            ["a.md: no line `shuyi setup --yes` (crates/xtask/src/install_lines.rs)"]
         );
     }
 

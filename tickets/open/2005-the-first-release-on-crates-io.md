@@ -6,7 +6,7 @@ milestone: MVP
 model: opus-5.5 / gpt-6.1-sol
 effort: high
 status: todo
-blocked_by: ["2002", "2919", "1129", "1133", "1134", "2801", "2804", "2010", "2011", "2012", "2013", "2509", "2513", "2808", "2812", "2041", "3085", "2577", "2250", "2251", "2823", "2824", "2825", "2826", "2827", "3069", "2814", "2820", "2828", "2817", "2822", "2777", "2576", "2544", "2391", "2388", "2389", "2082", "2083", "2084", "2085", "2086", "2087", "2088", "2089", "2412", "2906", "2347", "2348", "3218", "2405", "2409", "2133", "2136", "2239", "3041", "3044", "2262", "2090", "2095", "2096", "3503", "3537", "3539", "2098", "3406", "3407", "3504", "3510", "3511", "3512", "3442", "3518", "3520", "2020", "2035", "2847", "2842", "2872", "2843", "2786", "3459", "3551", "3467", "3471", "3562", "3582", "2099", "2161", "3529", "3560", "3556"]
+blocked_by: ["2002", "2919", "1129", "1133", "1134", "2801", "2804", "2010", "2011", "2012", "2013", "2509", "2513", "2808", "2812", "2041", "3085", "2577", "2250", "2251", "2823", "2824", "2825", "2826", "2827", "3069", "2814", "2820", "2828", "2817", "2822", "2777", "2576", "2544", "2391", "2388", "2389", "2082", "2083", "2084", "2085", "2086", "2087", "2088", "2089", "2412", "2906", "2347", "2348", "3218", "2405", "2409", "2133", "2136", "2239", "3041", "3044", "2262", "2090", "2095", "2096", "3503", "3537", "3539", "2098", "3406", "3407", "3504", "3510", "3511", "3512", "3442", "3518", "3520", "2020", "2035", "2847", "2842", "2872", "2843", "2786", "3459", "3551", "3467", "3471", "3562", "3582", "3591", "2099", "2161", "3529", "3560", "3556"]
 nick_input: sign-off
 completed:
 ---
@@ -352,12 +352,12 @@ The sign-off also:
     each crate as the root of its own build too, so a `shuyi-app`
     published with `in-house-sound`'s dependencies gets no docs.rs page
     either, whatever its `[package.metadata.docs.rs]` turns on. CI's
-    `docs-rs` job documents it with that feature emptied and those
+    `checks` job (its `docs-rs` step, ticket 3593) documents it with that feature emptied and those
     dependencies removed (`LEFT_OUT` in `crates/xtask/src/docs_rs.rs`):
     the package published needs the same.
   - **The workspace's `publish` turns on here.** Cargo checks a package
     against the others of the same run only when they may be published,
-    so CI's `layers` job turns the workspace's `publish` on in its own checkout
+    so CI's `checks` job (ticket 3593) turns the workspace's `publish` on in its own checkout
     (`sed`, then `--allow-dirty`) before `cargo package`. Once this
     ticket sets `publish = true`, drop the `sed` and `--allow-dirty`
     from that step.

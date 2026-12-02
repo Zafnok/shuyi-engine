@@ -94,20 +94,7 @@ and you'll see all its files down the side.
 
 ## Install the tools
 
-You need two things: Rust, and Shuyi's own tools.
-
-**Rust.** Go to [rustup.rs](https://rustup.rs) and follow what it says for your
-system. On Windows, the installer offers to set up what else Rust needs, which
-is the simplest choice: say yes. When it finishes, close your terminal and open
-a new one, then check it worked:
-
-```bash
-cargo --version
-```
-
-If it prints a version number, you have Rust. **Cargo** is the tool you will use
-the most. It runs the compiler for you, fetches the code your game depends on,
-and runs your game and your tests.
+You need two things: Shuyi's own tools, and Rust.
 
 **Shuyi's tools.** They are one program, `shuyi`. On Linux or macOS, paste this
 into a terminal:
@@ -120,18 +107,39 @@ On Windows, paste this into PowerShell:
 
 It downloads `shuyi`, checks that the file is the one the engine released, and
 says what to run next. Before the engine's first release there is nothing to
-download yet, and it gives the line that builds the tools from their source
-instead, which takes a few minutes.
+download yet: it says so, and the [quick
+start](@/learn/book/quick-start.md#build-the-tools-from-source) says how to build
+the tools from their source instead, which takes a few minutes.
 
-Then ask them whether your computer has what a game needs. If something is
-missing, this says what, and how to install it:
+**Rust.** Then `shuyi` installs Rust, and what else a game needs to build:
+
+```bash
+shuyi setup --yes
+```
+
+It says each thing it installs, and its command, as it goes. On Linux it may ask
+for your password, to install the system's libraries. On a Mac, if it says Apple's
+Command Line Tools are missing, run `xcode-select --install`, click Install in the
+window that opens, wait for it to finish, then run `shuyi setup --yes` again. When
+it finishes, close your terminal and open a new one, then check it worked:
+
+```bash
+cargo --version
+```
+
+If it prints a version number, you have Rust. **Cargo** is the tool you will use
+the most. It runs the compiler for you, fetches the code your game depends on,
+and runs your game and your tests.
+
+Whenever you wonder whether your computer has what a game needs, this says what
+is missing, and how to install it:
 
 ```bash
 shuyi doctor
 ```
 
 If anything here doesn't go as described, the
-[quick start](@/learn/book/quick-start.md#install-rust) has more detail for each
+[quick start](@/learn/book/quick-start.md#install-the-tools) has more detail for each
 system.
 
 ## How to read these pages

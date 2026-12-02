@@ -141,12 +141,16 @@ impl Agent {
         in_folder || self.programs.iter().any(|p| machine.has_program(p))
     }
 
-    /// Its entry for the server, run as `command`'s words and `mcp`.
-    pub fn entry(&self, command: &str) -> Value {
+    /// Its entry for the server, run as `command`'s words and `mcp`, then
+    /// `--tools` and `tools` if given (the groups of tools it lists).
+    pub fn entry(&self, command: &str, tools: Option<&str>) -> Value {
         let mut words = command.split_whitespace().map(str::to_owned);
         let program = words.next().unwrap_or_else(|| NAME.to_owned());
         let mut args: Vec<String> = words.collect();
         args.push("mcp".to_owned());
+        if let Some(tools) = tools {
+            args.extend(["--tools".to_owned(), tools.to_owned()]);
+        }
         let mut entry = Map::new();
         if self.typed {
             entry.insert("type".to_owned(), json!("stdio"));
@@ -156,10 +160,15 @@ impl Agent {
         Value::Object(entry)
     }
 
-    /// Its file with the server's entry for `command` set, from the file
-    /// as it is (`old`, if there is one), everything else in it kept; or
-    /// why it can't be (not a JSON object).
-    pub fn file_text(&self, old: Option<&str>, command: &str) -> Result<String, String> {
+    /// Its file with the server's entry for `command` and `tools` set
+    /// ([`Self::entry`]), from the file as it is (`old`, if there is one),
+    /// everything else in it kept; or why it can't be (not a JSON object).
+    pub fn file_text(
+        &self,
+        old: Option<&str>,
+        command: &str,
+        tools: Option<&str>,
+    ) -> Result<String, String> {
         let mut file = match old.map(str::trim) {
             None | Some("") => Map::new(),
             Some(text) => match serde_json::from_str::<Value>(text) {
@@ -174,7 +183,7 @@ impl Agent {
         let Value::Object(servers) = servers else {
             return Err(format!("{}: `{}` is not an object", self.file, self.key));
         };
-        servers.insert(NAME.to_owned(), self.entry(command));
+        servers.insert(NAME.to_owned(), self.entry(command, tools));
         let mut text = serde_json::to_string_pretty(&Value::Object(file)).unwrap_or_default();
         text.push('\n');
         Ok(text)
@@ -226,14 +235,19 @@ pub struct Planned {
 }
 
 /// The file of each agent found in `root` or on `machine`, with the
-/// server run as `command`'s words and `mcp`, and Claude Code's settings
-/// after its file.
-pub fn plan(root: &Path, machine: &Machine, command: &str) -> Result<Vec<Planned>, String> {
+/// server run as `command`'s words and `mcp` (then `--tools` and `tools`,
+/// if given), and Claude Code's settings after its file.
+pub fn plan(
+    root: &Path,
+    machine: &Machine,
+    command: &str,
+    tools: Option<&str>,
+) -> Result<Vec<Planned>, String> {
     let mut planned = Vec::new();
     for agent in AGENTS.iter().filter(|agent| agent.found(root, machine)) {
         let path = root.join(agent.file);
         let old = fs::read_to_string(&path).ok();
-        let new = agent.file_text(old.as_deref(), command)?;
+        let new = agent.file_text(old.as_deref(), command, tools)?;
         planned.push(Planned {
             agent: agent.name,
             path,
@@ -294,6 +308,8 @@ pub fn diff(old: &str, new: &str) -> String {
 
 /// What `install` was asked.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
+// What a command line asked: it may grow (ADR-0039).
+#[non_exhaustive]
 pub struct Options {
     /// Write nothing; print each file as it would be written.
     pub dry_run: bool,
@@ -301,6 +317,9 @@ pub struct Options {
     pub yes: bool,
     /// How to run `shuyi`, if given.
     pub command: Option<String>,
+    /// The groups of tools the server lists (`--tools`), if not all: as
+    /// `shuyi mcp --tools` takes them, `play,look`.
+    pub tools: Option<String>,
 }
 
 /// Reads `install`'s arguments.
@@ -317,6 +336,12 @@ pub fn parse_args(args: &[String]) -> Result<Options, String> {
                     return Err("--command: the words that run shuyi, not nothing".to_owned());
                 }
                 options.command = Some(command.clone());
+            }
+            "--tools" => {
+                let tools = iter.next().ok_or("--tools needs the groups to list")?;
+                // Written as given, `all` too: without the flag the server
+                // lists what its environment names.
+                options.tools = Some(super::Groups::parse(tools)?.to_string());
             }
             other => return Err(format!("unknown argument: {other}")),
         }
@@ -337,7 +362,7 @@ pub fn install(
     ask: &mut dyn FnMut(&str) -> bool,
     ready: &mut dyn FnMut(&str) -> Result<Duration, String>,
 ) -> Result<String, String> {
-    let planned = plan(root, machine, command)?;
+    let planned = plan(root, machine, command, options.tools.as_deref())?;
     let (same, changed): (Vec<Planned>, Vec<Planned>) = planned
         .into_iter()
         .partition(|p| p.old.as_deref() == Some(p.new.as_str()));

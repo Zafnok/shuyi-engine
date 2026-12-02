@@ -36,12 +36,15 @@ servers together; its desktop app has mods that add panes, bands and
 toasts beside the chat. Codex has hooks, profiles and its own config;
 Cursor has rules, hooks and extensions (it is a VS Code fork, so a VS
 Code extension can add views). A studio that keeps the game's state as
-files (2923, 3705) can show that state in the pane the user already
-works in, and its hooks can refuse what the studio forbids before the
-agent does it.
+files (ADR-0187 §1, 3705) can show that state in the pane the user
+already works in, and its hooks can refuse what the studio forbids
+before the agent does it.
 
-2923 decides the studio's architecture; this research decides how each
-harness carries it, so that the harness-first studio feels like one
+ADR-0187 sets the studio's architecture: state as data, a pure planner,
+and thin adapters that call `shuyi work` and hold no logic of their own.
+Its §6 matrix (checked 2026-12-01) says what each harness offers the
+adapters; this research starts from it and decides how each harness
+carries the studio, so that the harness-first studio feels like one
 product, not a pile of skills.
 
 ## Nick input
@@ -71,8 +74,10 @@ shift" he meant, before its build tickets are written.
   without the charter's digest (3705) before the tool runs; refusing a
   write to a file another worker has claimed (3703); running the
   game's checks after an edit (3486); and stopping at the floor (money,
-  accounts, publishing, licenses, anything that leaves the machine)
-  whatever the harness's permission mode.
+  accounts, publishing, licenses, anything that leaves the machine).
+  Each rail already holds without a hook, in the CLI or a git hook
+  (ADR-0187 §6); a harness hook adds the same refusal earlier, never a
+  rule of its own, and leaves the harness's permission mode the user's.
 - **One source, several harnesses:** how much can be one package (the
   skill pack and MCP are already shared, `AGENTS.md`'s *Shared
   instructions and skills*) and what must be per harness; how `shuyi
@@ -95,8 +100,9 @@ the tickets 150).
 
 ## Implementation steps
 
-1. Read each harness's plugin, hook and extension docs; record what each
-   can do in a table, with links and versions.
+1. Start from ADR-0187 §6's matrix: check its "to verify" cells, then
+   read each harness's plugin, hook and extension docs past it; record
+   what each can do in a table, with links and versions.
 2. Sketch the studio's surfaces and rails for Claude Code first, then
    map them to Codex and Cursor, naming what each can't do.
 3. Write the report, the ADR draft and the build tickets.
@@ -106,7 +112,8 @@ the tickets 150).
 - [ ] The report has the per-harness table, the surfaces and rails per
       harness, and the upkeep numbers, each with a source.
 - [ ] The build tickets exist in `tickets/open/`, each one PR, with
-      `blocked_by` on 2923's outcome and the studio tickets they show.
+      `blocked_by` on the studio tickets they show (ADR-0187 names
+      which ticket builds each part).
 - [ ] Nick's sign-off is in the completion notes.
 - [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
 - [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
