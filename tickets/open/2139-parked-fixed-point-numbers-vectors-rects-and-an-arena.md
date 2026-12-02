@@ -2,19 +2,19 @@
 id: "2139"
 title: "A game gets deterministic fixed-point numbers, vectors, rects, angles, square roots and an arena from shuyi-core"
 type: feature
-milestone: "Engine: real time"
-tier: 2
+milestone: MVP
+tier: 1
 model: opus-5.5 / gpt-6.1-sol
 effort: high
 status: todo
-blocked_by: ["3525"]
+blocked_by: []
 nick_input: none
 completed:
 ---
 
 # 2139 — Fixed-point numbers, vectors, rects, angles, square roots and an arena in shuyi-core
 
-> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): real-time core moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
+> **Before 1.0** (Nick, 2026-12-01, `docs/decisions.md`, *what 1.0 is for*): Nick: "I want to consolidate all similar types we need before mvp". The engine's one number type is fixed before games build on it; the real-time work on it (1119, 1122) stays tier 2. The first release (2005) waits for it. It starts when every id in `blocked_by` is done.
 
 ## Context
 
@@ -88,7 +88,7 @@ game changes.
 
 ## Nick input
 
-None (technical). Unparking is 3525's question.
+None (technical). Nick put it in the first release (Nick, 2026-12-01, `docs/decisions.md`, *what 1.0 is for*).
 
 ## Scope
 

@@ -5,10 +5,10 @@ type: decision
 milestone: After MVP
 model: sonnet-5 / gpt-6.1-terra
 effort: low
-status: todo
+status: done
 blocked_by: []
 nick_input: decision
-completed:
+completed: 2026-12-01
 ---
 
 # 3525 — Nick decides what 1.0 is for
@@ -229,15 +229,15 @@ otherwise:
 
 ## Acceptance criteria
 
-- [ ] `docs/decisions.md` has an answer to each asked question in
+- [x] `docs/decisions.md` has an answer to each asked question in
       Nick's words, and the rules from it.
-- [ ] Every ticket named in the answers has the status, title, milestone
+- [x] Every ticket named in the answers has the status, title, milestone
       and `blocked_by` the answer gives, and 2005's `blocked_by` holds
       each "before 1.0" ticket.
-- [ ] No ticket left parked by a "no" lost its `Parked:` prefix.
-- [ ] `docs/ROADMAP.md` matches the tickets' new status.
-- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
-- [ ] All gates in the `run-gates` skill pass.
+- [x] No ticket left parked by a "no" lost its `Parked:` prefix.
+- [x] `docs/ROADMAP.md` matches the tickets' new status.
+- [x] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -245,5 +245,49 @@ otherwise:
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done,
-deviations, follow-up tickets created, notes for Nick.)*
+Nick answered all eleven questions on 2026-12-01. His words and the rules
+are in `docs/decisions.md`, *what 1.0 is for*.
+
+- **Joins the first release:** draw order (3282, new, split out of
+  1120, tier 1), the number type (2139, tier 1), and animation clips and
+  animated tiles (2231, 2359, tier 0, since Nick said the game will need
+  them). 2005's `blocked_by` holds all four.
+- **Stays tier 2, after the release:** 1120 (cameras, scrolling, zoom,
+  parallax, viewports, now over 3282's sort keys), 3343, 1123, 1124,
+  2274, 2103, the real-time core (1119, 1122, 2124), 2604 and 2605,
+  3237, 3236, 2363, 2146, 2736 and 2738. Each one that waited for 3525
+  dropped it from `blocked_by`, and its Nick-input line now names the
+  answer.
+- **No room for cameras in 1.0** (question 2): Nick chose a break when
+  they come, once the game's watcher reads breaks on released versions.
+  The note is on 1120.
+- **The release says what it is for** (question 6, "after 1.0, say
+  so"): 2843 was still open, so it got the line (README and the book's
+  introduction: turn-based and grid games drawn as pixel art).
+- Clauses that named 3525 now say what holds: 2904, 3236, 3250 (its
+  y-sorting reference moves to 3282), 3526 and 3559.
+
+Deviations:
+
+- **The ticket was stale.** Written 2026-11-23, it framed questions 1 to
+  10 as unparking parked work. Nick's answer of 2026-11-28 (*the tiers*)
+  had since unparked all of it to tier 2. The questions were reframed as
+  "joins 1.0" or "stays tier 2", a "close" answer was offered only where
+  it still meant something (3237, 3236, 2146), and no ticket's title
+  had a `Parked:` prefix left to change.
+- **Asked three or four at a time,** as the `ask-nick` skill allows,
+  not one at a time. Question 2 was asked after question 1's answer, as
+  the ticket wanted.
+- **Question 5 (Tiled and LDtk, 2274) was not asked on its own.** Nick's
+  answer to question 4 said "the importers seem firmly tier 2". He was
+  told that was taken as question 5's answer too, with room to veto.
+- **Question 1's split** differs from the audit's, which put cameras
+  and screen regions in the general part. Nick wants only draw order in
+  1.0, so 3282 is draw order alone, and cameras, viewports and world
+  pixels stay in 1120.
+- 2231 and 2359 are tier 0, not 1, because Nick's reason was the game's
+  need.
+
+Follow-ups: 3282
+Book: none, no public API changed; 2843 now carries the line the book's
+introduction gets.

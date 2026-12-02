@@ -2,8 +2,8 @@
 id: "2359"
 title: "Animated tiles and unit frames as data in the grid kit: terrain pictures that move by the screen's clock, and idle and walk clips"
 type: feature
-milestone: "Engine: real time"
-tier: 2
+milestone: MVP
+tier: 0
 model: sonnet-5 / gpt-6.1-terra
 effort: high
 status: todo
@@ -14,7 +14,7 @@ completed:
 
 # 2359 — Animated tiles and unit frames as data in the grid kit
 
-> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): real-time core moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
+> **Before 1.0** (Nick, 2026-12-01, `docs/decisions.md`, *what 1.0 is for*): Nick: "since Visions of Shuyi will need animated tiles and sprites I think they should be 1.0". It needs only 2231, which joins 1.0 with it. The first release (2005) waits for it. It starts when every id in `blocked_by` is done.
 
 > **From the game's sweep (game#1397, 2026-11-27):** the game now has moving tiles of its own. Game tickets 1315 (flowing water and swaying trees) and 1378 (lamps) shipped them as `content/src/tileset/frames.rs` (about 240 production lines over `TerrainTiles`, `Look` and `ImageRect`), a looping frame clip in `content/src/tileset/trees.rs` (about 35), and about 60 lines in its sprite skin. Its follow-up, game 1357, is blocked by this ticket. So the line "No game ticket asks for moving tiles today" below is out of date, and this ticket's unpark condition is met. It stays parked until Nick unparks it.
 

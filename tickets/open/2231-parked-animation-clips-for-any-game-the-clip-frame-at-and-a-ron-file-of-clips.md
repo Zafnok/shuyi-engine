@@ -2,8 +2,8 @@
 id: "2231"
 title: "Animation clips for any game: AnimationClip, frame_at and a RON file of clips, split out of 1123"
 type: feature
-milestone: "Engine: real time"
-tier: 2
+milestone: MVP
+tier: 0
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
 status: todo
@@ -14,7 +14,7 @@ completed:
 
 # 2231 — Animation clips for any game
 
-> **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): real-time core moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
+> **Before 1.0** (Nick, 2026-12-01, `docs/decisions.md`, *what 1.0 is for*): Nick: "since Visions of Shuyi will need animated tiles and sprites I think they should be 1.0 but the importers seem firmly tier 2". The importer (1123) and particles (2103) stay tier 2. The first release (2005) waits for it. It starts when every id in `blocked_by` is done.
 
 ## Context
 
