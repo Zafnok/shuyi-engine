@@ -44,5 +44,9 @@ Budget(
     // 172: plus `shuyi-procgen`, the front door's optional `procgen` module
     // (ticket 2118), which the lock holds though a game builds it only with
     // the feature.
-    dependencies: 172,
+    // 179: plus 7 for the SHA-256 of each file of a skill the MCP server
+    // serves (MCP's skills extension, ticket 3434), in the game's tools
+    // only: `sha2`, `digest`, `block-buffer`, `crypto-common`,
+    // `hybrid-array`, `typenum` and `cpufeatures`.
+    dependencies: 179,
 )

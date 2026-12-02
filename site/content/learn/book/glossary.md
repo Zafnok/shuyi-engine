@@ -109,6 +109,7 @@ as the notes in the pages say.
 | Reveal kit | Shuyi | What shows which art and clips are yours and when they existed, made before a game is first shown | [Chapter 9](@/learn/book/targets-and-export.md#before-the-reveal) |
 | Tool contract, contract | Shuyi | The operations the engine's tools offer, the same from the command line and to an agent | [Chapter 10](@/learn/book/tools-for-agents.md#the-tool-contract) |
 | Agent | Programming | An AI that writes code by reading your files and running commands | [Chapter 10](@/learn/book/tools-for-agents.md) |
+| Resource | Programming | A document an MCP server lets an agent list and read by its address, such as a page of this book | [Chapter 10](@/learn/book/tools-for-agents.md#the-mcp-server) |
 | Exit code | Programming | The number a program ends with, saying how it went | [Chapter 10](@/learn/book/tools-for-agents.md#the-tool-contract) |
 | JSON Schema, JSON Pointer | Programming | A description of every key a JSON document may have; a path of keys to one value in it | [Chapter 10](@/learn/book/tools-for-agents.md#the-tool-contract) |
 | MCP | Shuyi | The way an agent calls the tools of the contract | [Chapter 10](@/learn/book/tools-for-agents.md#the-mcp-server) |
