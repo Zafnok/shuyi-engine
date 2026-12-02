@@ -128,7 +128,7 @@ played, a failed play, or no file.
 - **No ADR.** This adds a measured rule to ADR-0142's output, with no new pattern,
   format or dependency. The rule and its numbers are in `rules.rs`'s rustdoc and the
   sound-parity README.
-- **The estimate was 400 lines**; `pr-size` counts about 720, mostly the rule's tests
+- **The estimate was 400 lines**; `pr-size` counts about 820, mostly the rule's tests
   and the gate's.
 - **`Output::take_problem` joins the mutants' exclusions** for what only a system's
   stream answers (`.cargo/mutants.toml`, quoted in `footprint.ron`): CI's runners open
