@@ -321,7 +321,7 @@ pub fn run(
                 let rest: Vec<String> = rest.iter().map(|n| format!("{n:04}")).collect();
                 out.warnings.push(format!(
                     "not reserved: {why} ({}); the ticket lint fails a PR that adds an \
-                     unreserved number until `cargo xtask next-id reserve {} <n>` succeeds",
+                     unreserved number until `cargo xtask next-id reserve {} <number>` succeeds",
                     rest.join(", "),
                     id.word()
                 ));

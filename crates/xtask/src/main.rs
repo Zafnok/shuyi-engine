@@ -175,7 +175,7 @@ usage:
       open PR (`gh pr list`) nor a reservation has taken, and reserve it for
       this branch's PR: the ref refs/shuyi/ids/<kind>/<n> on origin, created
       only if no other run has it (ticket 3564). --count <n> (1 to 9) takes
-      n numbers, one per line; --dry-run reserves nothing. A push refused
+      that many numbers, one per line; --dry-run reserves nothing. A push refused
       for another reason than a lost race prints the number with `not
       reserved: <reason>`. Without `gh`, warns that it read the rest only.
   cargo xtask next-id reserve (ticket | adr) <n> [--for <owner>/<repo>:<branch>]
