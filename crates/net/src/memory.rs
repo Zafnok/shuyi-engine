@@ -287,12 +287,14 @@ impl MemoryNetwork {
         let due = shared.now + 1;
         for (from, to) in [(b, a), (a, b)] {
             // After a cut, its notice comes first and the `Connected`
-            // after it opens the way again.
+            // after it opens the way again: until an end is told of the
+            // new link, it hears nothing more of the old one's peer.
+            let gone = shared.ways.get(&(from, to)).is_some_and(|way| way.gone);
             shared.ways.insert(
                 (from, to),
                 Way {
                     reliable_due: due,
-                    gone: false,
+                    gone,
                     stalled_until: 0,
                 },
             );

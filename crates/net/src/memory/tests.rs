@@ -605,6 +605,32 @@ fn a_cuts_notice_comes_after_what_was_sent_before_it_due_the_same_step() {
 }
 
 #[test]
+fn an_end_never_told_of_a_link_linked_again_hears_nothing_of_its_cut() {
+    let (mut net, mut a, mut b) = linked();
+    net.set_faults(Faults::none().with_cut(1_000));
+    net.step();
+    net.set_faults(Faults::none());
+    net.step();
+    assert_eq!(a.poll().len(), 1);
+    assert_eq!(b.poll().len(), 1);
+    // Linked again, `b`'s way stalled by `a`'s send, and cut at once: `b`
+    // never hears of the new link, so not of its cut either.
+    net.connect(a.id(), b.id());
+    net.set_faults(Faults::none().with_stall(1_000, 5));
+    a.send(b.id(), Channel::Reliable, b"lost").unwrap();
+    net.set_faults(Faults::none().with_cut(1_000));
+    net.step();
+    net.set_faults(Faults::none());
+    assert_eq!(a.poll(), [NetEvent::Connected(b.id())]);
+    net.step();
+    assert!(
+        matches!(a.poll()[..], [NetEvent::Disconnected { .. }]),
+        "`a` saw the link, and its cut"
+    );
+    assert_eq!(b.poll(), []);
+}
+
+#[test]
 fn a_stall_on_a_pair_linked_again_holds_the_new_link_not_the_cuts_notice() {
     let (mut net, mut a, mut b) = linked();
     net.set_faults(Faults::none().with_cut(1_000));
