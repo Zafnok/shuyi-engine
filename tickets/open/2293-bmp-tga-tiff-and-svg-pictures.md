@@ -58,8 +58,10 @@ None.
 
 **Out (do not do):**
 - HDR and EXR (they need 3227's colour space and a GPU renderer);
-- GPU-compressed textures (KTX2, Basis, DDS): 2901's research names
-  them;
+- GPU-compressed textures (KTX2, Basis, DDS): 2901 measured them (a
+  quarter of the GPU memory, bigger downloads, worst on pixel art, and
+  miniquad can't upload them;
+  [its result](../../docs/research/2901-better-images.md));
 - animated SVG, and SVG text that needs system fonts (refused with a
   problem code).
 

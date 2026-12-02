@@ -876,7 +876,10 @@ decoders work in integers, with no SIMD, so a picture decodes to the
 same pixels on every target. `jxl-oxide` renders a lossy JPEG XL in
 floats with SIMD it picks at run time (AVX2 and FMA on x64, NEON on
 ARM64): the fixture's pixels are pinned on x64, ARM64 and wasm32, but
-another lossy picture could round a pixel apart on another machine. A
+another lossy picture could round a pixel apart on another machine. On
+ticket 2901's 15 paintings and portraits at `cjxl -d 1`, every one did:
+natively (x64) and in wasm32 they differed on 0.007 % of the pixels, each
+by one level ([its result](research/2901-better-images.md)). A
 modular lossless JPEG XL (`cjxl -d 0` from a PNG in sRGB) is exact
 everywhere. One whose colour is encoded otherwise (a PNG with a gamma
 of 1.0) is converted to sRGB in floats as it renders, so it is not.
