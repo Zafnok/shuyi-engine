@@ -5,7 +5,11 @@
 //! so it covers both ways, a stream rerouted and one lost, and a default that changed
 //! under a stream still running. On Linux the default is ALSA's `default` device,
 //! which the system's sound server or its card stands behind: what goes away there is
-//! the stream, which errs, and the watch then builds another (ADR-0142).
+//! the stream, which errs, and the watch then builds another (ADR-0142). A stream that
+//! stops calling back is built again too, and when [`GIVE_UP`] in a row stop before
+//! they had played, as each does under `PULSE_LATENCY_MSEC` on ALSA's plugin for
+//! `PulseAudio` when its blocks are longer than the variable's latency, the device is
+//! given up: the mix goes on unheard, and the owner is told why once.
 
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::mpsc::{self, RecvTimeoutError, Sender};
@@ -25,7 +29,10 @@ mod rules;
 
 #[cfg(not(windows))]
 use rules::Raised;
-use rules::{FIXED_BUFFER, PASSING_BACKEND_ERRORS, Stall, buffer_size, ends_the_stream};
+use rules::{
+    FIXED_BUFFER, GIVE_UP, PASSING_BACKEND_ERRORS, PULSE_LATENCY, Stall, Verdict, buffer_size,
+    ends_the_stream, pulse_latency,
+};
 
 /// How often the thread looks at the default device: well under the second a player
 /// has to be heard on the speakers again.
@@ -83,6 +90,25 @@ pub(crate) struct Stats {
     pub(crate) errors: AtomicU32,
     /// Why a stream was last built again.
     pub(crate) rebuilt: Mutex<String>,
+    /// Why the output gave its device up and went on as having none, if it did
+    /// ([`Verdict::GiveUp`]), and whether its owner was told.
+    pub(crate) gave_up: Mutex<Option<String>>,
+    pub(crate) told: AtomicBool,
+}
+
+impl Stats {
+    /// The device was given up, for `why`.
+    fn give_up(&self, why: String) {
+        *self.gave_up.lock().unwrap_or_else(PoisonError::into_inner) = Some(why);
+    }
+
+    /// Why the device was given up, the first time it is asked after it was: told
+    /// once, however often the owner asks.
+    fn take_gave_up(&self) -> Option<String> {
+        let gave_up = self.gave_up.lock().unwrap_or_else(PoisonError::into_inner);
+        let why = gave_up.as_ref()?;
+        (!self.told.swap(true, Ordering::AcqRel)).then(|| why.clone())
+    }
 }
 
 /// Tells when a callback finds the device's buffer empty: the device has played all
@@ -234,6 +260,7 @@ fn open_stream(
         supported.buffer_size(),
         stream_config.sample_rate,
         FIXED_BUFFER,
+        pulse_latency(std::env::var_os(PULSE_LATENCY).as_deref()),
     );
     let (shared, flag, counted) = (Arc::clone(callback), Arc::clone(lost), Arc::clone(stats));
     let stream = match format {
@@ -343,6 +370,11 @@ impl SystemOutput {
     pub(crate) fn raised_priority(&self) -> bool {
         self.stats.raised.load(Ordering::Relaxed)
     }
+
+    /// Why the output gave its device up, the first time it is asked after it did.
+    pub(crate) fn take_problem(&self) -> Option<OutputError> {
+        self.stats.take_gave_up().map(OutputError::Stalled)
+    }
 }
 
 impl Drop for SystemOutput {
@@ -379,6 +411,8 @@ fn run(
     let mut quiet = Quiet::new(config);
     let mut moved_looks = 0;
     let mut stall = Stall::new(stats.callbacks.load(Ordering::Relaxed), Instant::now());
+    // Given up on the device: no stream is built again, and the mix goes on unheard.
+    let mut given_up = false;
     loop {
         match inbox.recv_timeout(if current.is_some() {
             WATCH
@@ -403,12 +437,28 @@ fn run(
             .is_some_and(|(_, device)| host.default_output_device().as_ref() != Some(device));
         moved_looks = if moved { moved_looks + 1 } else { 0 };
         let calls = stats.callbacks.load(Ordering::Relaxed);
-        let stalled = current.is_some() && stall.stalled(calls, held, Instant::now());
+        let verdict = if current.is_some() {
+            stall.look(calls, held, Instant::now())
+        } else {
+            Verdict::Plays
+        };
+        let stalled = verdict != Verdict::Plays;
         if stalled {
             stats.stalls.fetch_add(1, Ordering::Relaxed);
         }
+        if verdict == Verdict::GiveUp {
+            let why =
+                format!("{GIVE_UP} streams in a row stopped calling back before they had played");
+            *stats.rebuilt.lock().unwrap_or_else(PoisonError::into_inner) =
+                format!("given up: {why}");
+            stats.give_up(why);
+            drop(current.take());
+            given_up = true;
+        }
         let erred = lost.swap(false, Ordering::AcqRel);
-        let why = if moved_looks >= MOVED_LOOKS {
+        let why = if given_up {
+            None
+        } else if moved_looks >= MOVED_LOOKS {
             Some("the default device moved".to_owned())
         } else if stalled {
             Some("no callback for half a second".to_owned())
@@ -427,7 +477,7 @@ fn run(
             drop(current.take());
             current = open_stream(&host, config, callback, &lost, stats, held).ok();
             stats.rebuilds.fetch_add(1, Ordering::Relaxed);
-            stall = Stall::new(stats.callbacks.load(Ordering::Relaxed), Instant::now());
+            stall.rebuilt(stats.callbacks.load(Ordering::Relaxed), Instant::now());
         }
         if current.is_none() && !held {
             quiet.run(callback);
@@ -490,6 +540,18 @@ mod tests {
         }
         assert!(dry.ran_dry(1_000), "late: the device played it all");
         assert!(!dry.ran_dry(400));
+    }
+
+    /// The owner is told why the device was given up once, and not before it was.
+    #[test]
+    fn a_device_given_up_is_told_once() {
+        let stats = Stats::default();
+        assert_eq!(stats.take_gave_up(), None, "nothing given up");
+        assert_eq!(stats.take_gave_up(), None);
+        stats.give_up("3 streams".to_owned());
+        assert_eq!(stats.take_gave_up().as_deref(), Some("3 streams"));
+        assert_eq!(stats.take_gave_up(), None, "told already");
+        assert_eq!(stats.take_gave_up(), None);
     }
 
     /// A first callback given less than the buffer: the empty buffer later is larger.

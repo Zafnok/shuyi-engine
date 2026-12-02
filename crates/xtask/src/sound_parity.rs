@@ -91,6 +91,9 @@ pub(crate) struct Budget {
     /// How long each new backend with a device to lose may take to be heard again,
     /// in milliseconds.
     device_loss_ms: BTreeMap<String, f64>,
+    /// The values of `PULSE_LATENCY_MSEC` each new backend that plays through ALSA's
+    /// `PulseAudio` plugin must be heard under, or say why it isn't (ticket 3350).
+    pulse_latency_ms: BTreeMap<String, Vec<u32>>,
     /// Which platforms a parity claim needs, and who establishes the others.
     platforms: BTreeMap<String, Contract>,
 }
@@ -542,6 +545,7 @@ fn platform_cells(
     if matches!(budget.platforms.get(platform), Some(Contract::NewBackend)) {
         cells.extend(old_new_cells(platform, &base, budget));
         cells.extend(device_loss_cell(platform, &base, budget));
+        cells.extend(pulse_latency_cell(platform, &base, budget));
     } else {
         cells.extend(decoder_speed_cells(platform, &base, budget));
         cells.extend(mixer_speed_cells(platform, &base, budget));
@@ -591,6 +595,62 @@ fn device_loss_cell(platform: &str, base: &Path, budget: &Budget) -> Option<Valu
     };
     let detail = format!("{report} from {}, limit {limit} ms", path.display());
     Some(cell(platform, "device-loss", true, status, &detail))
+}
+
+/// The least a play of `onset` under `PULSE_LATENCY_MSEC` must sound to be heard, in
+/// milliseconds: its tone alone lasts a second, and a stream that stalls sounds none.
+const PULSE_LATENCY_HEARD_MS: f64 = 800.0;
+
+/// Whether a backend under each of the budget's `PULSE_LATENCY_MSEC` values was heard,
+/// or said why it was silent, from `base/pulse-latency.jsonl` (ticket 3350): none for
+/// a platform with no values. Silent with nothing said fails, and so does a value not
+/// played or a play that failed: evidence missing is never a pass.
+fn pulse_latency_cell(platform: &str, base: &Path, budget: &Budget) -> Option<Value> {
+    let values = budget.pulse_latency_ms.get(platform)?;
+    let path = base.join("pulse-latency.jsonl");
+    let rows: Vec<Value> = fs::read_to_string(&path)
+        .unwrap_or_default()
+        .lines()
+        .filter_map(|line| serde_json::from_str(line).ok())
+        .collect();
+    let mut problems = Vec::new();
+    let mut said = Vec::new();
+    for &ms in values {
+        let Some(row) = rows.iter().find(|row| row["latency_ms"] == json!(ms)) else {
+            problems.push(format!("{ms} ms: not played"));
+            continue;
+        };
+        let heard = row["heard_ms"].as_f64().unwrap_or(0.0);
+        let why = row["output"]["silent_because"].as_str();
+        if !row["failed"].is_null() {
+            problems.push(format!("{ms} ms: the play failed: {}", row["failed"]));
+        } else if heard < PULSE_LATENCY_HEARD_MS {
+            match why {
+                Some(why) => said.push(format!("{ms} ms: silent, and said so: {why}")),
+                None => problems.push(format!("{ms} ms: {heard:.0} ms heard, and nothing said")),
+            }
+        }
+    }
+    let status = if problems.is_empty() {
+        "passed"
+    } else {
+        "failed"
+    };
+    let detail = format!(
+        "{} from {}, heard at least {PULSE_LATENCY_HEARD_MS} ms or said why: {}",
+        problems
+            .iter()
+            .chain(&said)
+            .cloned()
+            .collect::<Vec<_>>()
+            .join("; "),
+        path.display(),
+        rows.iter()
+            .map(|row| format!("{}: {} ms", row["latency_ms"], row["heard_ms"]))
+            .collect::<Vec<_>>()
+            .join(", "),
+    );
+    Some(cell(platform, "pulse-latency", true, status, &detail))
 }
 
 /// A new backend against the old on its platform, from `base/old-new.jsonl`: the same

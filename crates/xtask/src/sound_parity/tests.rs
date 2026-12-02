@@ -497,6 +497,7 @@ fn a_gate_without_budget_or_samples_fails_closed() {
         mixer_memory: ron::from_str("(max_held_frames: 1)").unwrap_or_else(|e| panic!("{e}")),
         old_new: BTreeMap::new(),
         device_loss_ms: BTreeMap::new(),
+        pulse_latency_ms: BTreeMap::new(),
         platforms: BTreeMap::new(),
     };
     let dir = std::env::temp_dir();
@@ -718,6 +719,7 @@ fn a_platform_without_decoder_evidence_fails_closed() {
         mixer_memory: ron::from_str("(max_held_frames: 1)").unwrap_or_else(|e| panic!("{e}")),
         old_new: BTreeMap::new(),
         device_loss_ms: BTreeMap::new(),
+        pulse_latency_ms: BTreeMap::new(),
         platforms: BTreeMap::new(),
     };
     let cells = decoder_speed_cells("linux-native", &dir, &budget);
@@ -742,6 +744,7 @@ fn new_backend_budget() -> Budget {
         mixer_memory: ron::from_str("(max_held_frames: 1)").unwrap_or_else(|e| panic!("{e}")),
         old_new: BTreeMap::from([("new".to_owned(), metrics)]),
         device_loss_ms: BTreeMap::from([("new".to_owned(), 1000.0)]),
+        pulse_latency_ms: BTreeMap::from([("new".to_owned(), vec![20, 30])]),
         platforms: BTreeMap::from([("new".to_owned(), Contract::NewBackend)]),
     }
 }
@@ -1017,6 +1020,71 @@ fn a_device_loss_time_counts_only_on_a_clock_that_saw_the_loss() {
         ),
         "failed",
         "a backend that didn't say what it went through"
+    );
+}
+
+/// Under `PULSE_LATENCY_MSEC` a backend is heard, or says why it isn't: never silent
+/// with nothing said (ticket 3350), and every value is played.
+#[test]
+fn under_pulse_latency_a_backend_is_heard_or_says_why_not() {
+    let budget = new_backend_budget();
+    let report = |name: &str, rows: &[&str]| {
+        let dir = empty_folder(name);
+        let text: String = rows.iter().map(|row| format!("{row}\n")).collect();
+        fs::write(dir.join("pulse-latency.jsonl"), text).unwrap_or_else(|e| panic!("{e}"));
+        let cell = pulse_latency_cell("new", &dir, &budget).unwrap_or_else(|| panic!("values"));
+        assert_eq!(cell["check"], "pulse-latency");
+        assert_eq!(cell["mandatory"], true);
+        cell["status"].as_str().unwrap_or("").to_owned()
+    };
+    let heard = |ms: u32, heard: f64| {
+        format!(r#"{{"latency_ms":{ms},"heard_ms":{heard},"output":{{"silent_because":null}}}}"#)
+    };
+    let said = r#"{"latency_ms":30,"heard_ms":0.0,"output":{"silent_because":"the sound device stopped asking for sound: 3 streams"}}"#;
+    assert_eq!(
+        report("heard", &[&heard(20, 1_100.0), &heard(30, 800.0)]),
+        "passed"
+    );
+    assert_eq!(
+        report("said", &[&heard(20, 1_100.0), said]),
+        "passed",
+        "silent, and said why"
+    );
+    assert_eq!(
+        report("unsaid", &[&heard(20, 1_100.0), &heard(30, 799.0)]),
+        "failed",
+        "silent with nothing said, as before 3350"
+    );
+    assert_eq!(
+        report("missing", &[&heard(20, 1_100.0)]),
+        "failed",
+        "a value not played"
+    );
+    assert_eq!(
+        report(
+            "no-output",
+            &[&heard(20, 1_100.0), r#"{"latency_ms":30,"heard_ms":0.0}"#]
+        ),
+        "failed",
+        "a backend that said nothing at all"
+    );
+    assert_eq!(
+        report(
+            "crashed",
+            &[
+                &heard(20, 1_100.0),
+                r#"{"latency_ms":30,"heard_ms":1100.0,"failed":{"event":"failed","text":"exit 101"}}"#
+            ]
+        ),
+        "failed",
+        "a play that failed"
+    );
+    let empty = empty_folder("no-pulse-latency");
+    let cell = pulse_latency_cell("new", &empty, &budget).unwrap_or_else(|| panic!("values"));
+    assert_eq!(cell["status"], "failed", "no evidence is a failure");
+    assert!(
+        pulse_latency_cell("another", &empty, &budget).is_none(),
+        "no values to play"
     );
 }
 

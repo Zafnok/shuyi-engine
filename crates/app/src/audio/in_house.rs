@@ -40,7 +40,7 @@ use shuyi_sound::mp3::Mp3Source;
 use shuyi_sound::vorbis::{SEEK_LEAD, VorbisSource};
 use shuyi_sound::wav::WavSource;
 use shuyi_sound::{Channels, Error, Limits, Pcm, PcmFormat, Source, read_all};
-use shuyi_sound_out::{HandOut, HandTo, Output, OutputConfig, handover};
+use shuyi_sound_out::{HandOut, HandTo, Output, OutputConfig, OutputError, handover};
 use shuyi_ui::audio::{Samples, SharedSamples};
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -761,6 +761,15 @@ impl InHouse {
         log::warn!(target: "audio", "{line}");
     }
 
+    /// Says once why the output discards: it wouldn't open, or it gave its device up.
+    fn silent(&mut self, problem: &OutputError) {
+        self.say(&format!("the game runs silent: {problem}"));
+        #[cfg(all(feature = "sound-probe", not(target_arch = "wasm32")))]
+        {
+            self.silent_because = Some(problem.to_string());
+        }
+    }
+
     /// The engine, opened on the system's output, or an output that discards: no
     /// sound, and one line to say so, rather than a crash.
     fn engine(&mut self) -> &mut Engine {
@@ -772,11 +781,7 @@ impl InHouse {
             let config = OutputConfig::new(rate, Channels::Stereo, BLOCK_FRAMES);
             let (output, problem) = Output::open_or_null(config, move |out| side.fill(out));
             if let Some(problem) = problem {
-                self.say(&format!("the game runs silent: {problem}"));
-                #[cfg(all(feature = "sound-probe", not(target_arch = "wasm32")))]
-                {
-                    self.silent_because = Some(problem.to_string());
-                }
+                self.silent(&problem);
             }
             engine.output = Some(output);
             if self.framing {
@@ -855,7 +860,7 @@ impl InHouse {
     }
 
     /// What is left to do at any call: the streams that ended, and what the worker
-    /// has to say.
+    /// and the output have to say.
     fn tidy(&mut self) {
         let Some(engine) = &mut self.engine else {
             return;
@@ -863,8 +868,13 @@ impl InHouse {
         engine.collect();
         engine.sweep();
         let problems = engine.feedings.take_problems();
+        // Given once by the output: the device it gave up (ticket 3350).
+        let silent = engine.output.as_ref().and_then(Output::take_problem);
         for problem in problems {
             self.say(&problem);
+        }
+        if let Some(problem) = silent {
+            self.silent(&problem);
         }
     }
 
