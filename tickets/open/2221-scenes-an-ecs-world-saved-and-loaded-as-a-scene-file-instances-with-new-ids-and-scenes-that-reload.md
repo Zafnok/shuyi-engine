@@ -154,8 +154,8 @@ None.
       fixed scene succeeds. (Neither 2904 sketch does this yet:
       `scenes_ecs_only.rs` spawns before it checks, and
       `scenes_shared.rs` checks one entry before spawning it, so a bad
-      second entry leaves the first spawned. The check covers the whole
-      scene, or a failure rolls back what it spawned.)
+      second entry leaves the first spawned. 2221 checks the whole
+      scene, every entry's id and parts, before its first spawn.)
 - [ ] The pack's equality test passes with a scene.
 - [ ] The scene file, `SceneError`, `Remap` and `MapIds` are in
       `shuyi-assets` behind its `scene` feature, the `World` side in
