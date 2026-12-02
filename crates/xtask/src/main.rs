@@ -767,6 +767,30 @@ fn ticket_lint(root: &Path, args: &[String]) -> ExitCode {
     report("ticket-lint", &found.errors, &found.warnings)
 }
 
+/// `tickets footprint <NNNN> [--json]` (ticket 3567).
+fn tickets_command(root: &Path, args: &[String]) -> ExitCode {
+    let (id, json) = match args {
+        [command, id] if command == "footprint" => (id, false),
+        [command, id, flag] if command == "footprint" && flag == "--json" => (id, true),
+        _ => {
+            eprintln!("{USAGE}");
+            return ExitCode::FAILURE;
+        }
+    };
+    match tickets::footprint::run(root, id, json) {
+        Ok((out, warnings)) => {
+            for warning in warnings {
+                eprintln!("warning: {warning}");
+            }
+            match std::io::stdout().write_all(out.as_bytes()) {
+                Ok(()) => ExitCode::SUCCESS,
+                Err(e) => report("tickets footprint", &[format!("stdout: {e}")], &[]),
+            }
+        }
+        Err(e) => report("tickets footprint", &[e], &[]),
+    }
+}
+
 fn next_id(root: &Path, args: &[String]) -> ExitCode {
     let Some(request) = ids::Request::parse(args) else {
         eprintln!("{USAGE}");

@@ -96,8 +96,18 @@ status: todo         # todo | in-progress | blocked | done
 blocked_by: ["2002", "game#1131"]  # this repo's ids, or game#NNNN for the game's
 nick_input: none     # none | decision | setup | sign-off
 completed:           # YYYY-MM-DD when done
+touches: ["registry:pack-version", "crates/ui/**"]  # optional
 ---
 ```
+
+`touches:` is optional: the files and shared resources the ticket's
+author knows it will change and its text doesn't name. Each entry is a
+glob or a path matching a tracked file or folder, or a resource id of
+[`tools/resources.ron`](../tools/resources.ron); the ticket lint fails one
+that is neither. `cargo xtask tickets footprint NNNN` always includes it
+in the ticket's predicted footprint, beside the paths, crates, skills and
+words its text names and the areas that changed with them (ticket 3567).
+The footprint is computed on demand and never written into the ticket.
 
 ## Tiers
 

@@ -25,6 +25,16 @@ apart with a reason, such as "apart: both write
 footprint, read the way `open_pr_paths` in `crates/xtask/src/ids.rs`
 already reads `gh pr list --json number,files`.
 
+**From 3567 (done):** a ticket's footprint is
+`tickets::footprint::predict(id, touches, body, &resources, &repo) ->
+Footprint { paths, resources, lift_words }` (`crates/xtask/src/tickets/footprint.rs`),
+each resource entry with its `Kind` (`Exclusive`, `Append`,
+`Ordinary(permille)`). `tools/resources.ron` is read with
+`deny_unknown_fields` into `footprint::Resources`, so `hold_at_permille`
+and `hold_lift_permille` are new fields of that struct, and its lint
+(`Resources::check`) is the place to bound them. `LiftWord` already holds
+`lift_permille` and `support`.
+
 The score, from the study's conflict model, in whole numbers
 (permille): apart when a shared resource is `Exclusive`; apart when both
 tickets name a `lift_words` word whose lift is at or above

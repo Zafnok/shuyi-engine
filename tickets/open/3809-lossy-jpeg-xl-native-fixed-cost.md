@@ -1,0 +1,111 @@
+---
+id: "3809"
+title: "A lossy JPEG XL picture costs about 50 ms more to decode natively than in wasm32: find why, and take the cost out"
+type: bug
+milestone: After MVP
+tier: 2
+model: opus-5.5 / gpt-6.1-sol
+effort: high
+status: todo
+blocked_by: []
+nick_input: none
+completed:
+---
+
+# 3809 — A lossy JPEG XL decode's fixed native cost
+
+## Context
+
+`shuyi-assets` decodes JPEG XL with jxl-oxide 0.12.6 behind its
+`jpeg-xl` feature (ticket 2203, `crates/assets/src/image/codecs.rs`,
+module `jpeg_xl`). Research 2901 timed the engine's decoders on
+paintings and portraits encoded by `cjxl -d 1`
+([result](../../docs/research/2901-better-images.md); the probe and
+the per-picture times are in the research repository's
+[`2901/`](https://github.com/ibasho-corp/shuyi-engine-research/tree/main/2901),
+`results/lossy-jxl-fixed-*.tsv`). Fitting the fastest of 9 decodes
+against size over 15 pictures, on Nick's machine (Windows 11, x64,
+`x86_64-pc-windows-gnu`, release build):
+
+| Build | Fixed cost a picture | Per megapixel |
+| --- | ---: | ---: |
+| native | about 65 ms | about 71 ms |
+| wasm32-wasip1 under wasmtime 50 | about 16 ms | about 156 ms |
+
+The engine's own 20 × 12 lossy fixture (`picture.jxl`) takes about
+56 ms natively and 7 ms in wasm32. So every lossy JPEG XL picture costs
+a desktop game about 50 ms more than wasm32 before its pixels, and a
+small one decodes slower natively than in wasm32. A lossless (modular)
+JPEG XL has no such cost (the research's `pictures.tsv` medians: about 0
+natively, 9 ms in wasm32), nor do the other formats. A lossy decode's
+peak heap is about 36 bytes a pixel natively. The cause is not known.
+
+No earlier ticket fixed this: `tickets/done` has no other mention of
+jxl-oxide's speed.
+
+## Nick input
+
+None.
+
+## Scope
+
+**In:**
+- Find the cause, on Windows and on Linux (CI's x64 and ARM64 runners),
+  native against wasm32: whether it is Windows-only, x64-only, or every
+  native build.
+- Take the cost out in this repository (`AGENTS.md` rule 12: no pull
+  request or issue on jxl-oxide), inside `shuyi-assets`: a setting of
+  jxl-oxide's builder, a different call, or code of our own around it. A
+  `[patch.crates-io]` in the engine's root is no fix: it reaches only the
+  engine's own workspace, and every game would have to copy it
+  (ADR-0142). If no fix is possible here, say why in the completion
+  notes and leave `docs/formats.md` saying what a game pays.
+- The guard (`work-ticket` §3): what now fails if the cost comes back.
+  A wall-clock bound in a test is flaky; prefer a count that names the
+  cause (the decode's allocations or its threads, say). Where only a
+  time can show it, a benchmark CI runs with a generous bound, listed in
+  `tools/flaky.ron` if it ever flakes.
+- The decoded pixels don't change: every golden row of
+  `crates/assets/tests/golden/formats.ron` stays.
+
+**Out (do not do):**
+- The one-level differences between native and wasm32 lossy decodes
+  (`docs/formats.md`, *Formats behind a feature*; ADR-0181 keeps lossy
+  JPEG XL away from pictures whose pixels a rule reads).
+- Making lossless JPEG XL faster.
+
+**Estimated size:** about 800 lines (code 300, tests 350, docs 150).
+
+## Implementation steps
+
+1. Reproduce: time `image::JpegXl` on `picture.jxl` and on a 1920 ×
+   1080 `cjxl -d 1` file, natively and in wasm32-wasip1, on Windows, and
+   on Linux in CI or a container. Fit fixed and per-megapixel costs as
+   the table above does.
+2. Find where the fixed time goes (a profiler, or timing jxl-oxide's
+   stages: header, the frame's table of contents, the render's setup,
+   the render).
+3. Fix it here (Scope), then measure again with step 1's method; write
+   both tables in the completion notes.
+4. Add the guard, and update `docs/formats.md` if what a game pays
+   changes.
+
+## Acceptance criteria
+
+- [ ] The cause is named in the completion notes, with the measurement
+  that shows it.
+- [ ] Natively, a lossy decode's fixed cost is within 2 times wasm32's
+  on the same machine (step 1's fit), or the notes say why it can't be
+  and `docs/formats.md` says what a game pays.
+- [ ] Every golden row of `crates/assets/tests/golden/formats.ron` is
+  unchanged.
+- [ ] The guard named on the notes' `Guard:` line fails when the cost
+  comes back.
+- [ ] All gates in the `run-gates` skill pass.
+
+## Tests required
+
+- The guard (Scope).
+- The existing JPEG XL format tests and golden rows, unchanged.
+
+## Completion notes

@@ -44,7 +44,8 @@ come from people outside the engine's team:
   README's first paragraph. It knows nothing outside this repository.
   The `shuyi` crate's features turn on only the engine's own modules.
 - §4 already lets heavy or experimental work live in a repository of
-  its own (2901 is the first). Nick, 2026-10-19 (`docs/decisions.md`),
+  its own. 2901 was to be the first; its research failed, and no
+  repository started (decision of 2026-12-02). Nick, 2026-10-19 (`docs/decisions.md`),
   also wants the in-house platform pieces carved into "their own repos
   which we pull into engine" one day. `shuyi add` can't reach either.
 - §7 writes a module only when a kind of game needs it. So the modules
