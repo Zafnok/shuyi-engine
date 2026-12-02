@@ -319,3 +319,19 @@ fn dropping_a_forwarded_server_ends_it() {
     drop(process);
     assert!(!runs(pid), "it ended with the drop");
 }
+
+#[test]
+fn a_forwarded_servers_own_tools_flag_is_left_out() {
+    let words = |items: &[&str]| -> Vec<String> { items.iter().map(|s| (*s).to_owned()).collect() };
+    assert_eq!(
+        without_tools(&words(&["run", "--", "mcp", "--tools", "look"])),
+        words(&["run", "--", "mcp"])
+    );
+    assert_eq!(
+        without_tools(&words(&[
+            "mcp", "--tools", "play", "--tools", "ship", "--x"
+        ])),
+        words(&["mcp", "--x"])
+    );
+    assert_eq!(without_tools(&words(&["mcp"])), words(&["mcp"]));
+}

@@ -11,6 +11,7 @@ use serde_json::Map;
 use super::*;
 use crate::contract::fake::Fake;
 use crate::mcp::host::InProcess;
+use crate::mcp::{Groups, tools, tools_in};
 
 /// A fresh folder under the system temp folder holding a project whose
 /// `shuyi.ron` says `config`.
@@ -1616,3 +1617,85 @@ fn a_subscription_hears_the_tool_list_follow_the_folder() {
 }
 
 mod tasks;
+
+#[test]
+fn a_server_cut_to_groups_lists_only_their_tools_and_refuses_the_others() {
+    let own = scratch("groups-own", GAME);
+    let theirs = scratch("groups-theirs", GAME);
+    let game = Fake::default();
+    let groups = Groups::parse("play,look").unwrap();
+    let names = |list: &Value| -> Vec<String> {
+        list.as_array()
+            .unwrap()
+            .iter()
+            .map(|t| t["name"].as_str().unwrap().to_owned())
+            .collect()
+    };
+    let mut server =
+        Server::new(own.clone(), Box::new(InProcess::new(&game))).listing_groups(groups);
+    let list = handled(
+        &mut server,
+        &json!({ "jsonrpc": "2.0", "id": 1, "method": "tools/list" }),
+    );
+    assert_eq!(list["result"]["tools"], json!(tools_in(groups)));
+    let listed = names(&list["result"]["tools"]);
+    assert!(listed.contains(&"step".to_owned()) && listed.contains(&"docs".to_owned()));
+    assert!(!listed.contains(&"export".to_owned()) && !listed.contains(&"run".to_owned()));
+    // A call of a tool left out is refused, naming its group: on the old
+    // protocol, and on 2026-07-28 from a client with tasks (`export` is a
+    // long tool), with no task made.
+    let refused = handled(
+        &mut server,
+        &json!({ "jsonrpc": "2.0", "id": 2, "method": "tools/call",
+                 "params": { "name": "export", "arguments": {} } }),
+    );
+    assert_eq!(refused["error"]["code"], -32_602, "{refused}");
+    let message = refused["error"]["message"].as_str().unwrap();
+    assert!(
+        message.contains("`ship`") && message.contains("play,look"),
+        "{message}"
+    );
+    let tasks = json!({ "extensions": { "io.modelcontextprotocol/tasks": {} } });
+    let call = of_2026(
+        "3",
+        "tools/call",
+        json!({ "name": "export", "arguments": {} }),
+        &tasks,
+    );
+    let refused = handled(&mut server, &call);
+    assert_eq!(refused["error"]["code"], -32_602, "{refused}");
+    // A tool of a group it lists answers.
+    let docs = called(&mut server, "docs", &json!({ "query": "sprite" }));
+    assert_eq!(docs["structuredContent"]["op"], "docs", "{docs}");
+    // A forwarded server's list is cut to the same groups; a tool this
+    // server doesn't know is that server's to list.
+    let mut workspaces = Workspaces::new(&[(&own, "own"), (&theirs, "theirs")]);
+    let fly = json!({ "name": "fly", "description": "Fly.", "inputSchema": { "type": "object" } });
+    workspaces.tools.push(fly);
+    let mut server = Server::new(own.clone(), Box::new(InProcess::new(&game)))
+        .forwarding(Box::new(workspaces))
+        .listing_groups(groups);
+    initialized(&mut server, true);
+    rooted(&mut server, &theirs);
+    let list = handled(
+        &mut server,
+        &json!({ "jsonrpc": "2.0", "id": 4, "method": "tools/list" }),
+    );
+    let mut expected: Vec<String> = names(&json!(tools_in(groups)));
+    expected.push("fly".to_owned());
+    assert_eq!(names(&list["result"]["tools"]), expected);
+    let refused = handled(
+        &mut server,
+        &json!({ "jsonrpc": "2.0", "id": 5, "method": "tools/call",
+                 "params": { "name": "bake", "arguments": {} } }),
+    );
+    assert_eq!(refused["error"]["code"], -32_602, "{refused}");
+    assert!(
+        refused["error"]["message"]
+            .as_str()
+            .unwrap()
+            .contains("`make`")
+    );
+    fs::remove_dir_all(&own).unwrap();
+    fs::remove_dir_all(&theirs).unwrap();
+}

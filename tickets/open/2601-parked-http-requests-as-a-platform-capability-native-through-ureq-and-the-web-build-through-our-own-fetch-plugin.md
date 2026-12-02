@@ -276,7 +276,7 @@ scope:
     backend with the feature on, and `None` without it or on wasm32.
 - **The gates see the feature:**
   - `deny.toml`'s `[graph]` gains `features = ["shuyi-app/http"]`, or
-    CI's `deny` job and the `run-gates` skill run `cargo deny` with that
+    CI's `lint` job (its cargo-deny step) and the `run-gates` skill run `cargo deny` with that
     feature: either way `cargo deny check` checks the TLS crates. Shown
     once in the PR, not committed: with ureq's default features on,
     `cargo deny check` fails on `webpki-roots`' license;
@@ -300,7 +300,7 @@ scope:
 - **What changes for the game:** nothing; the `http` feature is off.
 
 Its steps: read `Pending`, `backend.rs`, `deny.toml`, the `clippy`,
-`test` and `deny` jobs and `tools/layers.ron`; move `Pending`; write the
+`test` and `lint` jobs and `tools/layers.ron`; move `Pending`; write the
 gates first and show the failing `webpki-roots` case; write the backend
 and its tests; build it on the Windows GNU toolchain.
 

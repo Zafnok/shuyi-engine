@@ -53,16 +53,25 @@ None. Nick chose the four levels and the floor on 2026-11-28
 **In:**
 - In `shuyi-work`, pure: `route(level, overrides, class, divergence) ->
   AskBlocking | AskBatched | AssumeAndTell | DecideSilently`, a golden
-  table over every combination. The floor is `AskBlocking` at every
-  level. Classes: floor, vision, feel, look and sound, player-visible
-  technical, internal technical.
-- An item's class computed from its resources (`rules` → feel; palette
-  or sprite → look; a save format or target → player-visible technical;
-  an internal crate → internal technical).
+  table over every combination that matches ADR-0187 §5's table cell
+  for cell. The
+  floor is `AskBlocking` at every level and no override lowers it.
+  `divergence: large` turns `AskBatched` into `AskBlocking`; nothing
+  else blocks. Classes: `floor`, `vision`, `feel`, `look-and-sound`,
+  `player-visible-technical`, `internal-technical`.
+- An item's class computed from its resources (`rules` → feel; the
+  palette or an image → look-and-sound; a save format or a target →
+  player-visible technical; an internal crate → internal technical).
 - `shuyi work ask|answer|assume`: a question file, a provisional decision
-  with `provisional: true`, `assumes:` written on dependent items; an
-  answer that differs files rework items for exactly those, and the
-  scheduler runs them.
+  with `provisional: true`; each item built on it carries `assumes:`,
+  written on its own branch (ADR-0187 §1); an answer that differs files
+  rework items for exactly those, and the planner schedules them.
+- `answer` and `level` change state, so each takes `--ack R<n>`, a
+  fresh charter read (3705, ADR-0187 §4).
+- An open `AskBlocking` question holds the items it names: the planner
+  gets them as `Params::open_blocking` (3701, ADR-0187 §2).
+- An answer that differs writes a `rework` journal event for each item
+  it reopens, with `caused_by` naming the decision (3703's schema).
 - Batches of at most three, in `ask-nick`'s shape, worded per level
   (player words at designer; nothing but the floor at one-shot).
 - `shuyi work level <level> [--area <area>]`: the user changes the level
@@ -88,8 +97,9 @@ ticket.
 
 ## Acceptance criteria
 
-- [ ] The golden table covers every level × class, and the floor is
-      blocking in every row.
+- [ ] The golden table covers every level × class × divergence, equals
+      ADR-0187 §5's table, and the floor is `AskBlocking` in every
+      column and under every override.
 - [ ] At designer, an internal-technical question is never asked.
 - [ ] A differing answer files rework for the two items that assumed it
       and none other.

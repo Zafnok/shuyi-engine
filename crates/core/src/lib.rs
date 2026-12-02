@@ -9,7 +9,9 @@
 //! end), a hash of a state that replays
 //! compare, the stamp of what made a record or a save ([`made`]), the
 //! version every [`save`] names, and what text and stories need below the
-//! assets: character ids and the `{token}` splitter.
+//! assets: character ids, the `{token}` splitter, and a story's variables
+//! ([`story`]: [`StoryDecls`] and the [`StoryState`] a game keeps in its
+//! save, at the root).
 //!
 //! **The `bots` feature**, on by default (ADR-0173): the bots and the
 //! threat areas. A game whose rules need no bot turns it off, and its
@@ -72,6 +74,7 @@ pub mod path;
 pub mod rng;
 pub mod save;
 pub mod search;
+pub mod story;
 pub mod text;
 #[cfg(feature = "bots")]
 pub mod threat;
@@ -98,6 +101,7 @@ pub use path::{Reach, flow_field, reachable};
 pub use rng::{Bag, RandomSource, ScriptedRng, SimRng};
 pub use save::{SaveFormat, SaveHeader};
 pub use search::{Limits, SearchKey, Solve, SolveError, Solver, solve, solve_keyed};
+pub use story::{StoryDecls, StoryState};
 pub use text::{Part, split_tokens};
 #[cfg(feature = "bots")]
 pub use threat::{
@@ -113,8 +117,9 @@ pub use turn::TurnRules;
 /// writes `shuyi::core::prelude`): the RNG, the turn and step traits, the
 /// step's input, record, move and [`tick`] module (for [`tick::replay`]),
 /// the timers, the grid's positions and paths, the ease and tween types, a
-/// state's hash and a save's header, the bots that play a turn game and
-/// the pilots that play a tick game (with the `bots` feature) and the level solver that proves a level winnable
+/// state's hash and a save's header, a story's variables, the bots that
+/// play a turn game and the pilots that play a tick game (with the `bots`
+/// feature) and the level solver that proves a level winnable
 /// (the playtest runner and the autobalance search are in
 /// `shuyi::prelude::test`). A game's code names nothing deeper than a
 /// prelude but the paths `cargo xtask check-imports` allows
@@ -126,9 +131,9 @@ pub mod prelude {
     pub use crate::{
         ActionId, Bag, ContentHash, Countdown, Dir, Ease, Every, Family, Grid, History, Limits,
         Made, Move, Pos, RandomSource, Reach, SaveFormat, SaveHeader, ScriptedRng, SearchKey,
-        SeatInput, SimRng, Solve, SolveError, Solver, StateHash, TerrainId, TerrainNames,
-        TickInput, TickRecord, TickSim, TurnRules, Tween, flow_field, reachable, solve,
-        solve_keyed, state_hash,
+        SeatInput, SimRng, Solve, SolveError, Solver, StateHash, StoryDecls, StoryState, TerrainId,
+        TerrainNames, TickInput, TickRecord, TickSim, TurnRules, Tween, flow_field, reachable,
+        solve, solve_keyed, state_hash,
     };
     #[cfg(feature = "bots")]
     pub use crate::{

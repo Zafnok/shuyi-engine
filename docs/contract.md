@@ -931,11 +931,18 @@ Checks Rust, Cargo, rustup's targets, MSYS2's linker, `windres` (for
 `x86_64-w64-mingw32-windres` if found, else `windres`) and `objcopy`
 (for `export --release`) on the Windows GNU toolchain, on Linux the C
 linker, `pkg-config` and the system libraries the backend links and
-opens, and the web target.
+opens, on macOS Apple's Command Line Tools (`xcode-tools`), and the web
+target.
 
 Flags: none.
 
-Answers: how to fix each. As optional checks (`optional`)
+Answers: how to fix each (`help`), and for a failed check that isn't
+optional the one command that installs it (`install`, or null): rustup's
+installer with the working folder's `rust-toolchain.toml` toolchain,
+`rustup target add`, MSYS2 through `winget` and its `pacman`, the
+game's `scripts/setup-linux.sh` or the distribution's package manager,
+or `xcode-select --install`. `shuyi setup` lists them, and with `--yes`
+runs them in order (ticket 3582). As optional checks (`optional`)
 that never fail it: `gh`, which only `shuyi repos` needs, `ssh-keygen`,
 which it and `export --recipient` need, and, in a git checkout, the disk
 its worktrees take: `git-hooks`, whether `core.hooksPath` names the
@@ -1598,6 +1605,56 @@ error result, with its `code` and `help` as they are: branch on the
 game's folder from the session's folder (the session folder's own
 project if it is left out). `lint` runs in the server, not the game's
 tool program.
+
+**What `tools/list` sends**: a client puts the list in the
+model's context, so it is kept small.
+
+- **Annotations.** Every tool has MCP's `annotations`: a `title` and all
+  four hints, from one table (`access` in `crates/cli/src/mcp.rs`, a row
+  per tool):
+
+  | Hint | Tools |
+  | ---- | ----- |
+  | `readOnlyHint: true` | `check`, `lint`, `modules`, `run`, `replay`, `crash`, `import`, `doctor`, `explain`, `docs`, `changes`, and the session's `scene`, `frame_png`, `events`, `perf` |
+  | writes, `destructiveHint: false` | `new`, `add`, `bake`, `sfx`, `clip`, `compare`, `playtest` (its history), `attach` (a player's keys), `step` |
+  | `destructiveHint: true` | `autobalance` (`apply` writes the stage's files), `export` (replaces its `out`), `start`, `reset`, `stop` (the running game is lost) |
+  | `idempotentHint: true` | the read-only tools but `frame_png` (with `every`, each call plays on), `add` (`changed: false` the second time), `bake`, `sfx`, `clip`, `compare`, `stop` |
+  | `openWorldHint: true` | `changes` alone (it fetches the change feed); `new` never makes a repository through MCP |
+
+  `frame_png` with `every` plays idle frames, so it isn't read-only then:
+  its description says so.
+- **Compact answer schemas.** A tool's `outputSchema` keeps what
+  validates `structuredContent` (`type`, `properties`, `required`,
+  `$defs`, `$ref`, `enum`, `const`, `items`, `anyOf`, `oneOf`,
+  `additionalProperties`) and leaves out every `description` and `title`
+  below its top level; a property of either name stays. The words stay
+  in the checked-in schemas, which `shuyi schema <name>` prints
+  (`session.step.output`). The input schemas are whole.
+- **A budget.** The old protocol's `tools/list` result, compact JSON, is
+  at most `TOOLS_LIST_BUDGET` bytes (`crates/cli/src/mcp.rs`): 159,744,
+  set at 158,864 measured, from 264,746 before the schemas were
+  compacted. It only goes down, and its test fails when the list is 4 KiB
+  or more under it, naming the size.
+- **Groups.** `shuyi mcp --tools <groups>` (or `SHUYI_MCP_TOOLS`; the
+  flag wins) lists only the groups named, comma-separated, and answers
+  only their tools; `all`, the default, lists every one:
+
+  | Group | Tools |
+  | ----- | ----- |
+  | `play` | the session's tools, `attach` |
+  | `look` | `docs`, `explain`, `modules`, `check`, `lint`, `changes` |
+  | `make` | `new`, `add`, `import`, `sfx`, `bake` |
+  | `test` | `run`, `replay`, `clip`, `compare`, `crash`, `playtest`, `autobalance` |
+  | `ship` | `export`, `doctor` |
+
+  A call of a tool left out is `-32602`, its message naming the tool's
+  group and the groups listed; on 2026-07-28 it makes no task. A
+  forwarded server is started with the same groups in `SHUYI_MCP_TOOLS`
+  (`all` too), a `--tools` in its own entry left out, and its list is cut
+  to them too (a tool this server doesn't know is that server's to list).
+  `shuyi mcp install --tools <groups>` writes `--tools <groups>` after
+  `mcp` in each agent's entry, `all` too, so it wins over the
+  environment. An unknown group is refused, naming the groups.
 
 **Two generations of the protocol**, chosen per request
 ([ADR-0156](adr/0156-the-mcp-server-speaks-2026-07-28-beside-the-old-protocol.md)):

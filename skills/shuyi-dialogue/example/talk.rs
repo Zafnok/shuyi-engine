@@ -4,8 +4,9 @@
 //! the cursor while the replies are up; Cancel leaves. It closes when the
 //! scene ends.
 //!
-//! Its part of the game's data is [`Own`]: every scene of the file, read
-//! and checked with the rest of the files ([`own`]). What it shows is a
+//! Its part of the game's data is [`Own`]: every scene of the file and the
+//! story variables it declares, read and checked with the rest of the files
+//! ([`own`]). A scene plays over the story at its declared defaults. What it shows is a
 //! [`TextView`], plain data, that the engine's glyph skin paints.
 
 use std::any::Any;
@@ -15,6 +16,7 @@ use shuyi::assets::dialogue::{
     DialogueFile, DialogueLimits, DialogueTable, NoDirective, NoTokens, Present, SceneRules, Side,
     Tokens, scripts_from_parsed,
 };
+use shuyi::core::prelude::StoryDecls;
 use shuyi::prelude::*;
 use shuyi::ui::dialogue::text_box::glyph::{self, BoxPlace};
 use shuyi::ui::dialogue::{DialoguePlayer, Plain, Step, TextBox, TextView, WaitView};
@@ -58,11 +60,14 @@ impl SceneRules<NoDirective> for Rules {
     }
 }
 
-/// The stage's part of the game's data: every scene of [`TALK`], by id.
+/// The stage's part of the game's data: every scene of [`TALK`], by id,
+/// and the story variables it declares (`@var`).
 #[derive(Debug)]
 pub struct Own {
     /// The scenes.
     pub scenes: DialogueTable,
+    /// The story's variables, each with its default.
+    pub story: StoryDecls,
 }
 
 /// Reads the scenes from the game's files through the engine's `.dlg`
@@ -73,6 +78,7 @@ pub fn own(bundle: &Bundle) -> Result<Own, Vec<ContentError>> {
     let scripts = scripts_from_parsed([file], &Rules)?;
     Ok(Own {
         scenes: scripts.table,
+        story: scripts.story,
     })
 }
 
@@ -99,10 +105,12 @@ pub struct Talk {
 
 impl Talk {
     /// The game's scene `id`, played as it is for everyone (an empty one
-    /// if the game has none).
+    /// if the game has none), over the story at its declared defaults (a
+    /// game with a save plays it over the story its save keeps).
     pub fn new(ctx: &Ctx<Data>, id: &str) -> Self {
         let scene = ctx.game.own.scenes.get(id).cloned().unwrap_or_default();
-        let player = DialoguePlayer::new(&scene, Plain, &Present::Everyone);
+        let story = ctx.game.own.story.start();
+        let player = DialoguePlayer::with_story(&scene, Plain, &Present::Everyone, &story);
         let text = Self::text_of(&player, ctx);
         Self {
             player,

@@ -52,22 +52,39 @@ None.
 ## Scope
 
 **In:**
-- `shuyi work land <item>`: one lander at a time (a lock in the store);
-  rebase on `origin/main`; renumber an id or ADR number that `main` took
+- `shuyi work land <item>`: one lander at a time (the engine: the shared
+  ref `refs/shuyi/land`, taken by compare-and-swap with 3564's
+  `shuyi_cli::refs`, so landers in two clones exclude each other; a
+  game: `land.lock` in the store, since it lands on its local `main`;
+  ADR-0187 §1), the lock held until the item is on `main` (the
+  engine: its PR merged; a game: its local merge), so the next item
+  rebases on a `main` that has it. Before the engine's push, a failed
+  step or a stop releases it at once (a retry takes it again). After
+  the push, nothing releases it but the PR's merge or close, so a late
+  merge never bypasses the queue;
+  rebase on `origin/main` (the engine) or on local `main` (a game, with
+  or without a remote); renumber an id or ADR number that `main` took
   without a reservation; **assign** the contract and pack versions: an
   item whose schemas break a client gets `main`'s `VERSION` plus one and
   its `versions.json` line, as ADR-0150's gate requires, and an item that
   doesn't keeps `main`'s (the steps the `work-ticket` skill does by hand:
   the constant, the `versions.json` entry, an ADR file and its links);
   regenerate the indexes that have a generator (3514's marks, 3516's
-  index when they exist); re-bless golden sets marked `mechanical` in
-  `tools/resources.ron` with their regenerate command; run the item's
-  checks (the engine: `cargo xtask gates --fast` plus the touched
-  crates' tests; a game: `shuyi check` and its golden replays); then
-  push for the PR (the engine) or merge locally (a game without a
-  remote). A replay or scene golden that moves is never re-blessed: the
-  item fails, with the diff.
-- A `mechanical` flag and a `regenerate` command per golden resource.
+  index when they exist); re-bless `Ordinary` golden sets marked
+  `mechanical: true` (in `tools/resources.ron` for the engine) with
+  their `regenerate` command; re-run the check of each `Semantic` set
+  the item touches (ADR-0187 §3); run the item's checks (the engine:
+  `cargo xtask gates --fast` plus the touched crates' tests; a game:
+  `shuyi check` and its golden replays); then push for the PR (the
+  engine, whose profile counts a PR's push as approved, ADR-0187 §6),
+  a game merges into its local `main` and releases the lock. Pushing a
+  game's `main` to its remote is a separate step, only with a floor
+  answer recorded in the journal; a push that fails leaves local `main`
+  as it is, and the queue goes on from it. A replay or scene
+  golden is `Semantic`: one that moves is never re-blessed, and the
+  item fails with the diff.
+- A `mechanical` flag and a `regenerate` command per `Ordinary` golden
+  resource.
 - Journal events for each step.
 
 **Out (do not do):**
@@ -99,7 +116,15 @@ None.
 - [ ] A mechanical golden that conflicts is regenerated and committed
       with a journal event.
 - [ ] A moved golden replay fails the landing with the replay diff.
-- [ ] Two landers at once: the second waits for the lock.
+- [ ] Two landers at once, in one clone or in two: the second waits for
+      the lock, and starts only after the first item is on `main`.
+- [ ] A landing that fails (a moved replay) releases the lock, and the
+      next item lands.
+- [ ] A game lands on local `main`, remote or not; its push waits for a
+      floor answer, and a failed push doesn't stop the next landing,
+      which rebases on local `main`.
+- [ ] An engine landing that fails or is stopped after its push keeps
+      the lock until its PR merges or closes.
 - [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
 - [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
 - [ ] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).

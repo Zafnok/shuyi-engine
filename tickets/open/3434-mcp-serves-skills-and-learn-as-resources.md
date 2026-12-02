@@ -158,7 +158,16 @@ missing resource is `-32602` (SEP-2164), on the old protocol `-32002`.
   `serde_json::Value`.
 - **Estimated size:** about 900 lines (code 350, tests 400, docs 150).
 
-- **Either order with 3471** (The MCP tool list says each tool's access (read-only, destructive, idempotent), stays under a size budget with compact answer schemas, and can be cut to groups; written 2026-11-28 from the analysis of other engines): 3471 builds beside this ticket and its scope says what it takes from here. If 3471 is done, build on what it added where the two touch the same code, and don't make a second copy of it; if not, nothing to do (3471 does its part when it lands).
+- **From 3471 (done):** the tools' output schemas in `tools/list` are
+  compacted (`compact` in `crates/cli/src/mcp.rs`: no `description` or
+  `title` below the top), and the words are served by `shuyi schema
+  <name>` alone. This ticket also serves each checked-in schema as a
+  resource, `shuyi://schema/<name>` (the names `shuyi schema` lists:
+  `run.output`, `session.step.output`), its text as the file holds it,
+  listed by `resources/list` and read with `resources/read` beside
+  `shuyi://learn/<path>`; and the sentence of `INSTRUCTIONS` that names
+  `shuyi schema <tool>.output` names the resource too. Resources are not
+  in `tools/list`, so 3471's `TOOLS_LIST_BUDGET` doesn't count them.
 
 **Either order with 3705:** if 3705 is done, serve its
 `shuyi://status` resource through this ticket's resource machinery with

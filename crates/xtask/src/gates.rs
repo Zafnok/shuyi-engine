@@ -289,7 +289,7 @@ const BUILDS_A_GAME: Local = Local::When(
 
 /// Every gate, fast to slow: a run stops at the first failure.
 pub const GATES: &[Gate] = &[
-    gate("fmt", "fmt", CODE)
+    gate("fmt", "lint", CODE)
         .fast(Fast::Yes)
         .steps(&["cargo fmt --all --check"]),
     gate("typos", "tickets", Filter::Always)
@@ -303,7 +303,7 @@ pub const GATES: &[Gate] = &[
         .steps(&["cargo run -q -p shuyi-cli --locked -- lint"]),
     // The template's, the examples', the snippets' and the skills' imports
     // through the preludes (ADR-0161).
-    gate("imports", "layers", CODE)
+    gate("imports", "checks", CODE)
         .fast(Fast::Yes)
         .steps(&["cargo xtask check-imports"]),
     gate("skill loaders", "tickets", Filter::Always)
@@ -321,7 +321,7 @@ pub const GATES: &[Gate] = &[
         )
         .steps(&["cargo xtask tutorial-steps --check"]),
     // A crate's copy of the workspace's lints (ticket 3261).
-    gate("lint copy", "layers", CODE)
+    gate("lint copy", "checks", CODE)
         .fast(Fast::Yes)
         .steps(&["cargo xtask lint-copy"]),
     gate("tickets' checks", "tickets", Filter::Always).steps(&[
@@ -329,6 +329,7 @@ pub const GATES: &[Gate] = &[
         "cargo xtask changelog >null",
         "cargo xtask check-pins",
         "cargo xtask check-toolchain",
+        "cargo xtask ci-jobs --check",
         "cargo xtask check-devcontainers",
         "cargo xtask check-docs",
         "cargo xtask check-paths",
@@ -336,8 +337,8 @@ pub const GATES: &[Gate] = &[
         "cargo xtask check-merges",
         "cargo xtask docs-rules",
     ]),
-    // `check-publish --index` needs the network: CI's `layers` job runs it.
-    gate("layers", "layers", CODE).steps(&["cargo xtask check-layers", "cargo xtask check-publish"]),
+    // `check-publish --index` needs the network: CI's `checks` job runs it.
+    gate("layers", "checks", CODE).steps(&["cargo xtask check-layers", "cargo xtask check-publish"]),
     // CI runs it on every pull request; it reads the site, the problem
     // codes, the examples (Hello, Grid's files, each one's preview.png and
     // shots/), the tickets (the feature cards) and the guides (the book's,
@@ -388,16 +389,16 @@ pub const GATES: &[Gate] = &[
     gate("clippy", "clippy", CODE).steps(&[
         "cargo clippy --workspace --all-targets --features shuyi-app/capture,hello-grid/capture --locked -- -D warnings",
     ]),
-    gate("docs", "docs", CODE).steps(&[
+    gate("docs", "checks", CODE).steps(&[
         "RUSTDOCFLAGS=\"-D warnings\" cargo doc --workspace --no-deps --locked",
         "cargo xtask check-doc-examples",
     ]),
     // `--all-features`, as CI's action passes it: the features off by
     // default bring outside crates too (`net`'s TLS, ticket 2617).
-    gate("deny", "deny", CODE).steps(&["cargo deny --all-features check"]),
+    gate("deny", "lint", CODE).steps(&["cargo deny --all-features check"]),
     // `cargo-machete` itself: started by cargo under `cargo xtask`, it
     // reads its subcommand's name as a folder to check.
-    gate("machete", "machete", CODE).steps(&["cargo-machete"]),
+    gate("machete", "lint", CODE).steps(&["cargo-machete"]),
     gate("test", "test", CODE)
         .steps(&["cargo test --workspace --locked --no-fail-fast"]),
     // The host test denies its warnings through cargo's `build.warnings`,
@@ -484,7 +485,7 @@ pub const GATES: &[Gate] = &[
     // local run holds the crates' count alone.
     gate("compile-times (crates)", "compile-times", CODE)
         .steps(&["cargo xtask compile-times --budget tools/compile-budget.ron --count-only"]),
-    gate("compile-messages", "compile-messages", CODE)
+    gate("compile-messages", "checks", CODE)
         .steps(&["cargo xtask compile-messages"]),
     gate("skill examples", "skills", CODE)
         .local(Local::When(
@@ -536,15 +537,22 @@ pub const GATES: &[Gate] = &[
     gate("bench", "bench", CODE).ci_only("counts instructions with Valgrind"),
     gate("coverage", "coverage", CODE)
         .ci_only("cargo llvm-cov and the SonarCloud scan"),
-    gate("zizmor", "zizmor", CODE).ci_only("the zizmor action audits the workflows"),
+    gate("zizmor", "lint", CODE).ci_only("the zizmor action audits the workflows"),
     gate("api", "api", CRATES).ci_only("needs a nightly and two tools"),
-    gate("docs.rs", "docs-rs", CODE).ci_only("needs a nightly"),
+    gate("docs.rs", "checks", CODE).ci_only("needs a nightly"),
     gate("sound parity", "sound-parity", Filter::Output("sound")).ci_only(
         "records the backend's output from PulseAudio, Chromium and a Windows runner",
     ),
     gate("sound give-up", "sound-give-up", Filter::Output("sound"))
         .ci_only("takes the sound replacement out of a checkout and builds what is left"),
     gate("playtest", "playtest", Filter::Always).ci_only("a bot plays Hello, Grid"),
+    // Called from CI with its classifier (ticket 3593); each filters its
+    // own jobs by the output it is given.
+    gate("fuzz", "fuzz", Filter::Always)
+        .ci_only("cargo-fuzz on a dated nightly, Linux only (ADR-0172)"),
+    gate("mutants", "mutants", Filter::Always)
+        .ci_only("mutation testing runs in CI only, never on Nick's machine"),
+    gate("codeql", "codeql", Filter::Always).ci_only("GitHub's CodeQL action"),
     gate("perspectives", "perspectives", Filter::Always).ci_only(
         "builds each game shuyi-cli's `perspectives` test writes in target/tmp/perspectives/, one a pair of ready perspectives, so how many is the catalog's; the templates gates build a new game locally",
     ),
@@ -1837,7 +1845,7 @@ done
         ];
         let text = summary(&header, &rows);
         assert!(text.contains("at `abc123`"), "{text}");
-        assert!(text.contains("| fmt | `fmt` | passed (3 s) |"), "{text}");
+        assert!(text.contains("| fmt | `lint` | passed (3 s) |"), "{text}");
         assert!(
             text.contains("| typos | `tickets` | **failed** (1 s): `typos (exit code: 2)` |"),
             "{text}"
@@ -1871,7 +1879,7 @@ CI only (`cargo xtask gates --list` gives each reason): imports, skill loaders.
         );
         assert!(listed.contains("(`cargo xtask gates --list`)"), "{listed}");
         assert!(
-            listed.contains("| imports | `layers` | CI only: needs Xvfb |"),
+            listed.contains("| imports | `checks` | CI only: needs Xvfb |"),
             "{listed}"
         );
         assert!(listed.contains("CI only: needs Chromium"), "{listed}");

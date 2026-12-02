@@ -1,6 +1,6 @@
 ---
 name: shuyi-dialogue
-description: Write a game's talk on Shuyi Engine in `.dlg` files (scenes, speakers placed left and right, narration, reply choices, `@if` blocks, music changes), read them through the format registry, check them against the game's rules, and play them one text box at a time in the engine's text box. Use when adding or changing a scene of dialogue, a choice the player answers, the screen that plays a talk, or the checks a game's scenes keep to. Not for a timed sequence of shots with no reading (shuyi-cinematic), or for a screen with no talk in it (shuyi-screen).
+description: Write a game's talk on Shuyi Engine in `.dlg` files (scenes, speakers placed left and right, narration, reply choices, `@if` blocks, story variables set and tested, music changes), read them through the format registry, check them against the game's rules, and play them one text box at a time in the engine's text box. Use when adding or changing a scene of dialogue, a choice the player answers, the screen that plays a talk, or the checks a game's scenes keep to. Not for a timed sequence of shots with no reading (shuyi-cinematic), or for a screen with no talk in it (shuyi-screen).
 license: MIT OR Apache-2.0
 metadata:
   version: "1.0"
@@ -80,6 +80,8 @@ scout: I'll keep watch.
   shown. Every reply rejoins the scene after the block.
 - `@if <id>` … `@else` … `@endif`: lines that play only while that
   character is there (`Present`), and the lines played instead.
+- `@var $name <default>`, `@set $name = <value>` and `@if <test>`: the
+  story's variables (below).
 - Text holds any character but a control character. `check` names a
   character the font atlas can't draw, with its file and key; `font-atlas`
   adds it if the font has it.
@@ -113,13 +115,15 @@ map) with a type that implements `Directive`: the parser hands it every
    pub fn own(bundle: &Bundle) -> Result<Own, Vec<ContentError>> {
        let file = Formats::standard().load::<DialogueFile>(bundle, TALK)?;
        let scripts = scripts_from_parsed([file], &Rules)?;
-       Ok(Own { scenes: scripts.table })
+       Ok(Own { scenes: scripts.table, story: scripts.story })
    }
    ```
 
-   `scripts_from_parsed` runs `check_scene` on each scene, then the
+   `scripts_from_parsed` runs `check_scene_in` on each scene (against
+   every file's story variables), then the
    game's own `SceneRules::scene_problems`, then `check_duplicates`
-   across files. `scripts.table` is a `DialogueTable`: `get(id)` gives a
+   across files. `scripts.story` is the files' story variables (below).
+   `scripts.table` is a `DialogueTable`: `get(id)` gives a
    scene. Every problem reaches `cargo shuyi check`.
 
 3. **Give the game's rules** with a type that implements `SceneRules`.
@@ -190,6 +194,70 @@ map) with a type that implements `Directive`: the parser hands it every
    --frames 1` answers with the frame as text (`/result/frame`), and
    `frame-png` draws it. The MCP session's `step` and `frame_png` do the
    same between calls.
+
+## Story variables
+
+What the story remembers (the player paid the toll, has 3 keys, saw the
+festival) is a variable: `$`, then a lowercase id. Declare each at a
+file's top, before its first scene, with its default, whose type is the
+variable's: `true`/`false`, a whole number, or `"text"` (ASCII; no
+fractions).
+
+```text
+@var $festival_done false
+@var $visits 0
+
+@scene shop
+@left keeper calm
+@set $visits = $visits + 1
+keeper: Seeds, tools, a bite to eat?
+@choice
+* earnest: How was the festival?
+  @set $festival_done = true
+  keeper: Loud. Lanterns everywhere.
+* wry: Just looking.
+@endchoice
+@if $festival_done and $visits > 0
+keeper: Come back for the harvest.
+@else
+keeper: Mind the step.
+@endif
+@end
+```
+
+- `@set $name = <value>` sets one when the scene reaches the line, read
+  or skipped. A value is a literal, a variable, `+` and `-` on numbers
+  (they stop at the `i64` bounds), or a test.
+- `@if <test>` is tested when the scene reaches it, after the `@set`
+  lines before it: `not`, `and`, `or`, parentheses, `== != < <= > >=`,
+  at most 16 levels. A bare id in a test is "this character is there"
+  (`@if scout and $trust > 2`). `@if scout` alone is settled when the
+  scene starts, as always: any one word that reads as an id names a
+  character, `@if true` too, so a test of one word goes in parentheses
+  (`@if (true)`).
+- One name declared in two files with two defaults is an error naming
+  both. `check` names a variable set or read but never declared, and a
+  value of the wrong type (`$gold == true`), each with its line.
+
+The game keeps the story in its own save, as plain data:
+
+- `StoryDecls` (`shuyi::core::prelude`) is every declaration:
+  `scripts.story` from `scripts_from_parsed`, or built in code with
+  `StoryDecls::new().bool("$met", false).int("$keys", 0)`. A new game's
+  story is `decls.start()`.
+- `StoryState` goes in the save type (`story: StoryState`). After loading,
+  `story.complete(&decls)` adds the variables declared since the save
+  was written, so a new one needs no new save version.
+- Play a scene over it with `DialoguePlayer::with_story(&scene, hooks,
+  &present, &story)` (`new` plays over no variables). When the scene
+  ends, `player.story_changes()` is what it set: a turn game sends them
+  as one command, whose rules call `story.apply(&changes)`.
+- `from_text_box_with`, `text_boxes_with` and `text_box_at_with` take the
+  story too; a preview has a switch for each true-or-false variable a
+  scene's tests read.
+- In a game's own code, `Test::parse("$keys >= 3")` and
+  `test.holds(&story, &|who| here(who))` (`shuyi::core::story`) test the
+  same way.
 
 ## A preview for your writer
 
@@ -276,3 +344,10 @@ line, the narration, both replies, the first reply's reaction, and the
 title again after the second. It drops the `@endchoice`, and `import`
 names line 9. It makes a line too long for the box, and `check` names
 line 11. Fixed, every gate passes.
+
+[`example-story.ron`](example-story.ron) plays a farming game's
+shopkeeper ([`example/shop.dlg`](example/shop.dlg)) in the same screen:
+asked about the festival, the reply's `@set` makes the `@if` after the
+choice play its first part, and just looking plays the `@else`. It reads
+a variable never declared, and `check` names line 18; it sets the
+true-or-false to `1`, and `check` names line 14.
