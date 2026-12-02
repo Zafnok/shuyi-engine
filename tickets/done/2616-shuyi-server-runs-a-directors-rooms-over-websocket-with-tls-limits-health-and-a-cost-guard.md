@@ -412,8 +412,8 @@ with the `write-ticket` skill, blocked by this one, and add it to the
 - **Nick input:** `shuyi-server` was still free on crates.io's index on
   2026-12-02. Asked at the PR, Nick chose to hold it now (decision of
   2026-12-02, `docs/decisions.md`): an empty 0.0.0 placeholder he
-  publishes; CI's `check-publish --index` waits for it, and this PR
-  merges after.
+  published that day, which crates.io's index lists; CI's
+  `check-publish --index` passes on it.
 - Nothing in the game must change: `gh search code --repo
   ibasho-corp/visions-of-shuyi` for `shuyi_server` and `shuyi-server`
   finds nothing (the game pins 81ff016feb4c).
