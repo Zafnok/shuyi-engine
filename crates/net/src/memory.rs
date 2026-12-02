@@ -301,34 +301,23 @@ impl MemoryNetwork {
     }
 
     /// Delivers what is due at this step into the endpoints' inboxes: in
-    /// the order sent, the held back last, a stalled direction's held for
-    /// the step after its stall. Then, when cuts are on, draws each open
-    /// link's cut.
+    /// the order sent, the held back last; a stalled direction's stay on
+    /// their way until the step after its stall. Then, when cuts are on,
+    /// draws each open link's cut.
     pub fn step(&mut self) {
-        let mut shared = self.shared.borrow_mut();
+        let shared = &mut *self.shared.borrow_mut();
         shared.now += 1;
         let now = shared.now;
-        while let Some(entry) = shared.flight.first_entry() {
-            let slot = *entry.key();
-            if slot.due > now {
-                break;
-            }
-            let item = entry.remove();
-            let until = shared
-                .ways
-                .get(&(item.from, item.to))
-                .map_or(0, |way| way.stalled_until);
-            // A cut's notice is never held: a stall on the link linked
-            // again after it belongs to the new link, not the old one.
-            if until >= now && !matches!(item.what, What::Cut) {
-                shared.flight.insert(
-                    Slot {
-                        due: until + 1,
-                        ..slot
-                    },
-                    item,
-                );
-            } else {
+        let ways = &shared.ways;
+        let ready: Vec<Slot> = shared
+            .flight
+            .iter()
+            .take_while(|(slot, _)| slot.due <= now)
+            .filter(|(_, item)| !held_by_a_stall(ways, item, now))
+            .map(|(slot, _)| *slot)
+            .collect();
+        for slot in ready {
+            if let Some(item) = shared.flight.remove(&slot) {
                 shared.deliver(item);
             }
         }
@@ -555,6 +544,16 @@ impl Shared {
         self.push(now + 1, false, to, from, What::Closed);
         self.push(after, false, from, to, What::Closed);
     }
+}
+
+/// Whether a stall holds `item` at step `now`. A cut's notice is never
+/// held: a stall on the pair linked again after it belongs to the new
+/// link, not the old one.
+fn held_by_a_stall(ways: &BTreeMap<(PeerId, PeerId), Way>, item: &Item, now: u64) -> bool {
+    !matches!(item.what, What::Cut)
+        && ways
+            .get(&(item.from, item.to))
+            .is_some_and(|way| way.stalled_until >= now)
 }
 
 /// `peer`'s place in [`Shared::ends`].

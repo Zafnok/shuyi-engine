@@ -473,6 +473,24 @@ fn a_stall_holds_one_way_of_a_link_reliable_included_then_delivers_in_order() {
 }
 
 #[test]
+fn a_send_at_a_stalls_last_step_may_stall_the_way_again() {
+    let (mut net, mut a, mut b) = linked();
+    net.set_faults(Faults::none().with_stall(1_000, 2));
+    a.send(b.id(), Channel::Reliable, b"1").unwrap();
+    net.step();
+    net.step();
+    // The stall held this step, its last: the way isn't stalled from the
+    // next, so this send draws a new stall, which holds both.
+    a.send(b.id(), Channel::Reliable, b"2").unwrap();
+    net.set_faults(Faults::none());
+    net.step();
+    net.step();
+    assert_eq!(b.poll(), [], "held by the second stall");
+    net.step();
+    assert_eq!(b.poll().len(), 2);
+}
+
+#[test]
 fn a_cut_tells_both_ends_at_the_next_step_and_throws_away_what_was_on_its_way() {
     let mut net = MemoryNetwork::new();
     let mut a = net.endpoint();
