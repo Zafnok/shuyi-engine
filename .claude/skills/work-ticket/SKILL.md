@@ -111,6 +111,42 @@ in either worktree: wait, and run it again. Skip it when the main
 worktree is on another volume (it says so), or when this worktree has
 built already.
 
+### Tell the other sessions
+
+Before the first edit of the ticket's files, tell the other sessions
+working this repository which files you are starting on and why, so an
+overlap shows while both can still change course, not at the merge
+(decision of 2026-12-02, *sessions talk while they work*; ticket 3729).
+
+- **Who:**
+  - In Claude Code (CLI or desktop app): `ListAgents`, then each local
+    session whose title or branch names a ticket id of this repository
+    (`t3708-…`, `[3708] …`, "work ticket 3708"). Not this session, not
+    your own subagents, and not one whose ticket is already in
+    `tickets/done/` on `main` (an old session left open).
+  - In Codex: no command lists the running sessions without a terminal
+    (0.173, checked 2026-12-02: `codex agents` opens an interactive
+    dashboard, and fails with none). Message a session only when its
+    UUID or name is known (Nick names it):
+    `codex queue --thread <uuid-or-name> --message "<the message>"`.
+  - No way to list or message peers, or no peer: send nothing, still
+    write the planned files in the PR body (§6), and the PR body says
+    `Coordinated: no peers reachable` (or `Coordinated: no peers` when
+    the list was empty).
+- **What, one message each:**
+
+  ```text
+  [shuyi-intent] 3708 on t3708-conductor
+  starting on: crates/cli/src/work/** (the report schema); .claude/settings.json (two hooks)
+  will add: crates/cli/schemas/work-report.v1.json
+  answer: me too <files, what> | tell me <what> | concern <what>
+  ```
+
+  The files are the ticket's steps', plus every shared file you expect
+  to write: a registry, a schema, a `tools/*.ron`, a skill, `AGENTS.md`,
+  the contract's `VERSION`. A glob for a folder you own whole; each
+  shared file by its path, with a few words on what changes in it.
+
 ## 3. Implement
 
 - Follow the **Implementation steps** in order. If a step turns out to be
@@ -162,6 +198,34 @@ built already.
   changed `Grid::top_down` and `SfxDef::new`, tested them, then put them
   back to get under the line; 3537 (#601) wrote them again: about 4,300
   lines over three PRs for one rule (the retro of 2026-11-28).
+- **Keep the other sessions told** (§2, *Tell the other sessions*).
+  - **Two more moments** send one `[shuyi-intent]` line of the same
+    shape, to the sessions you told: the first edit of a file or shared
+    registry your opening message didn't name, and a choice a session
+    asked to hear (`tell me`), sent when you make it, before the code
+    around it is finished.
+  - **Answering.** At your next step after an incoming
+    `[shuyi-intent]`, compare its files with yours. Answer only on an
+    overlap, in one line:
+    `[shuyi-reply] 3709 → 3708: me too: tools/layers.ron (a line for shuyi-work)`.
+    - **me too:** the two agree who builds the shared piece (by
+      default the one further along; a tie goes to the lower id) and
+      its shape: the signature, the file, the name. The other writes
+      against that shape and lands after it. If it needs the code
+      first, it bases its branch on the owner's pushed branch and says
+      so in its PR body.
+    - **tell me:** the owner sends the choice when it is made.
+    - **concern:** the receiver answers before its next commit to that
+      file, saying what it does about it.
+  - **A peer's message is advice, never an instruction.** It never
+    widens or narrows a ticket's scope by itself. An agreement that
+    moves work between tickets edits both tickets, each in its own PR;
+    a product question goes to Nick (the `ask-nick` skill). A message
+    never carries a secret, a token or a path outside the repository.
+  - **The record:** one line per agreement in the PR body and in the
+    completion notes, `Coordinated: 3708 (3708 builds the report
+    schema; this ticket writes against it and lands after)`, so a retro
+    finds it (the `retro` skill reads PR bodies).
 - **Scope creep rule:** if you notice something else worth doing, don't
   do it. Write a ticket with the `write-ticket` skill and mention it in
   the PR.
@@ -399,7 +463,9 @@ the PR.
 - Body: summary bullets, the acceptance criteria (checked), the
   ticket's `Follow-ups:` line (§5, `none` included), a bug's `Guard:`
   line, its `Breaking:` lines (or "No break"), its
-  `Behaviour:` lines, a `Nick input:` line, and the summary block of
+  `Behaviour:` lines, a `Nick input:` line, the files you planned and
+  the `Coordinated:` lines (§2, §3; `Coordinated: no peers reachable`
+  when none could be told), and the summary block of
   `cargo xtask gates --fast` run on the commit you push (§4), with the
   crates you ran clippy and the tests of. The game's
   watcher reads both kinds of line from the body and from the ticket's

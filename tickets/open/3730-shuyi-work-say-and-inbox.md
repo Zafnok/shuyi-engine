@@ -41,10 +41,14 @@ The prediction (3568's score, 3570's doubts, the planner's
 before a run starts; this catches the one it missed, while both runs
 can change course. A missed overlap is evidence for 3571's weights.
 
-**Either order with 3729:** if 3729 is done, replace its part of the
-`work-ticket` skill with `shuyi work say`, `reply` and `inbox`, keeping
-the harness's own messaging only as the push 3731 describes; if not,
-write the skill's part from scratch, and 3729 is closed as dropped.
+**From 3729 (done):** the `work-ticket` skill's §2 *Tell the other
+sessions* and §3 *Keep the other sessions told* carry the protocol
+through the harness's own messaging (`ListAgents` and `SendMessage` in
+Claude Code; `codex queue` to a known session in Codex, whose 0.173 has
+no session list without a terminal). Replace that part with `shuyi work
+say`, `reply` and `inbox`, keeping the message shapes (`[shuyi-intent]`,
+`[shuyi-reply]`, the `Coordinated:` line) and the harness's own
+messaging only as the push 3731 describes.
 
 **Either order with 3705:** if 3705 is done, `status` gains the
 reader's unread count and its open threads, each a ref; if not, nothing
