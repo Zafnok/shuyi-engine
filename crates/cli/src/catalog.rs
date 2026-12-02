@@ -130,6 +130,9 @@ pub enum Status {
     Planned,
     /// Not started until the plan says.
     Parked,
+    /// Its crate begun and usable, its example not passing CI yet. Last,
+    /// so the variants before it keep their discriminants.
+    Building,
 }
 
 impl Status {
@@ -139,6 +142,7 @@ impl Status {
             Status::Ready => "ready",
             Status::Planned => "planned",
             Status::Parked => "parked",
+            Status::Building => "building",
         }
     }
 }

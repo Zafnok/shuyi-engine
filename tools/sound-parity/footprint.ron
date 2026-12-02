@@ -74,18 +74,18 @@ text = \"hands a mix to the system: CPAL on Windows, a Web Audio worklet in the 
         // Ticket 3030: the mixer's tests in the jobs and the gates that run others.
         Replace(
             file: ".github/workflows/ci.yml",
-            find: "run: cargo test -p shuyi-core -p shuyi-ui -p shuyi-platform -p shuyi-sound --no-default-features --locked --no-fail-fast",
-            with: "run: cargo test -p shuyi-core -p shuyi-ui -p shuyi-platform --no-default-features --locked --no-fail-fast",
+            find: "run: cargo test -p shuyi-core -p shuyi-ui -p shuyi-platform -p shuyi-sound -p shuyi-procgen --no-default-features --locked --no-fail-fast",
+            with: "run: cargo test -p shuyi-core -p shuyi-ui -p shuyi-platform -p shuyi-procgen --no-default-features --locked --no-fail-fast",
         ),
         Replace(
             file: ".github/workflows/ci.yml",
-            find: "run: cargo test --target wasm32-wasip1 --locked --no-fail-fast --lib --tests -p shuyi-core -p shuyi-assets -p shuyi-ui -p shuyi-platform -p shuyi-sound -p shuyi-script -p shuyi-net -- --nocapture",
-            with: "run: cargo test --target wasm32-wasip1 --locked --no-fail-fast --lib --tests -p shuyi-core -p shuyi-assets -p shuyi-ui -p shuyi-platform -p shuyi-script -p shuyi-net -- --nocapture",
+            find: "run: cargo test --target wasm32-wasip1 --locked --no-fail-fast --lib --tests -p shuyi-core -p shuyi-assets -p shuyi-ui -p shuyi-platform -p shuyi-sound -p shuyi-script -p shuyi-net -p shuyi-procgen -- --nocapture",
+            with: "run: cargo test --target wasm32-wasip1 --locked --no-fail-fast --lib --tests -p shuyi-core -p shuyi-assets -p shuyi-ui -p shuyi-platform -p shuyi-script -p shuyi-net -p shuyi-procgen -- --nocapture",
         ),
         Replace(
             file: ".claude/skills/run-gates/SKILL.md",
-            find: "CARGO_BUILD_WARNINGS=deny cargo test -p shuyi-core -p shuyi-ui -p shuyi-platform -p shuyi-sound --no-default-features --locked --no-fail-fast",
-            with: "CARGO_BUILD_WARNINGS=deny cargo test -p shuyi-core -p shuyi-ui -p shuyi-platform --no-default-features --locked --no-fail-fast",
+            find: "CARGO_BUILD_WARNINGS=deny cargo test -p shuyi-core -p shuyi-ui -p shuyi-platform -p shuyi-sound -p shuyi-procgen --no-default-features --locked --no-fail-fast",
+            with: "CARGO_BUILD_WARNINGS=deny cargo test -p shuyi-core -p shuyi-ui -p shuyi-platform -p shuyi-procgen --no-default-features --locked --no-fail-fast",
         ),
         Replace(
             file: ".claude/skills/run-gates/SKILL.md",
@@ -99,8 +99,8 @@ text = \"hands a mix to the system: CPAL on Windows, a Web Audio worklet in the 
         ),
         Replace(
             file: ".claude/skills/run-gates/SKILL.md",
-            find: "cargo test --target wasm32-wasip1 --locked --no-fail-fast --lib --tests -p shuyi-core -p shuyi-assets -p shuyi-ui -p shuyi-platform -p shuyi-sound -p shuyi-script -p shuyi-net -- --nocapture",
-            with: "cargo test --target wasm32-wasip1 --locked --no-fail-fast --lib --tests -p shuyi-core -p shuyi-assets -p shuyi-ui -p shuyi-platform -p shuyi-script -p shuyi-net -- --nocapture",
+            find: "cargo test --target wasm32-wasip1 --locked --no-fail-fast --lib --tests -p shuyi-core -p shuyi-assets -p shuyi-ui -p shuyi-platform -p shuyi-sound -p shuyi-script -p shuyi-net -p shuyi-procgen -- --nocapture",
+            with: "cargo test --target wasm32-wasip1 --locked --no-fail-fast --lib --tests -p shuyi-core -p shuyi-assets -p shuyi-ui -p shuyi-platform -p shuyi-script -p shuyi-net -p shuyi-procgen -- --nocapture",
         ),
         Replace(
             file: "crates/app/Cargo.toml",
@@ -119,13 +119,19 @@ text = \"hands a mix to the system: CPAL on Windows, a Web Audio worklet in the 
     "crates/ui",
     "crates/platform",
     "crates/sound",
+    "crates/procgen",
 ];"##,
-            with: r##"&["crates/core", "crates/ui", "crates/platform"];"##,
+            with: r##"&[
+    "crates/core",
+    "crates/ui",
+    "crates/platform",
+    "crates/procgen",
+];"##,
         ),
         Replace(
             file: "crates/xtask/src/api/tests.rs",
-            find: "assert_eq!(API_CRATES.len(), 15);",
-            with: "assert_eq!(API_CRATES.len(), 13);",
+            find: "assert_eq!(API_CRATES.len(), 16);",
+            with: "assert_eq!(API_CRATES.len(), 14);",
         ),
         Replace(
             file: "crates/xtask/src/api.rs",
@@ -854,8 +860,8 @@ pub(crate) mod device {
         // Ticket 2054: the local gates mirror CI's jobs.
         Replace(
             file: "crates/xtask/src/gates.rs",
-            find: " -p shuyi-platform -p shuyi-sound --no-default-features",
-            with: " -p shuyi-platform --no-default-features",
+            find: " -p shuyi-platform -p shuyi-sound -p shuyi-procgen --no-default-features",
+            with: " -p shuyi-platform -p shuyi-procgen --no-default-features",
         ),
         Replace(
             file: "crates/xtask/src/gates.rs",

@@ -41,5 +41,8 @@ Budget(
     // `ab_glyph_rasterizer`, `bytemuck_derive`, `foldhash` 0.2, `smallvec`
     // 1, `synstructure`, `yoke`, `yoke-derive`, `zerofrom` and
     // `zerofrom-derive`.
-    dependencies: 171,
+    // 172: plus `shuyi-procgen`, the front door's optional `procgen` module
+    // (ticket 2118), which the lock holds though a game builds it only with
+    // the feature.
+    dependencies: 172,
 )

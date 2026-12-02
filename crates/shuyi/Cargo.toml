@@ -18,6 +18,7 @@ features = [
     "schema",
     "script",
     "net",
+    "procgen",
     "system-languages",
     "grid",
     "dialogue",
@@ -41,7 +42,7 @@ workspace = true
 # default (ADR-0173).
 [features]
 default = ["std", "app", "system-languages", "grid", "dialogue", "cinematic", "bots"]
-std = ["shuyi-core/std", "shuyi-assets/std", "shuyi-ui/std", "shuyi-platform/std"]
+std = ["shuyi-core/std", "shuyi-assets/std", "shuyi-ui/std", "shuyi-platform/std", "shuyi-procgen?/std"]
 app = ["std", "dep:shuyi-app"]
 # `system-languages`: the macroquad backend reads the system's preferred
 # languages on a desktop (`sys-locale`, ticket 2349), so a new player starts
@@ -83,6 +84,9 @@ script = ["std", "dep:shuyi-script"]
 # bytes on Windows GNU, 5,102,592 to 6,709,760; +1,688,440 on Linux,
 # 5,411,928 to 7,100,368).
 net = ["std", "dep:shuyi-net", "shuyi-app?/net"]
+# `shuyi-procgen` (ADR-0185): maps made from a seed, noise in integers; a
+# library the rules call, so no `Module`. It builds without `std`.
+procgen = ["dep:shuyi-procgen"]
 
 [dependencies]
 shuyi-core = { workspace = true }
@@ -91,6 +95,7 @@ shuyi-ui = { workspace = true }
 shuyi-platform = { workspace = true }
 shuyi-script = { workspace = true, optional = true }
 shuyi-net = { workspace = true, optional = true }
+shuyi-procgen = { workspace = true, optional = true }
 
 # The macroquad backend, on every target with a window. WASI has none, and
 # macroquad's web callbacks there are imports nothing provides: a game's

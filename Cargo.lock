@@ -2396,6 +2396,7 @@ dependencies = [
  "shuyi-core",
  "shuyi-net",
  "shuyi-platform",
+ "shuyi-procgen",
  "shuyi-script",
  "shuyi-ui",
  "tungstenite",
@@ -2565,6 +2566,17 @@ dependencies = [
  "shuyi-assets",
  "shuyi-platform",
  "shuyi-ui",
+]
+
+[[package]]
+name = "shuyi-procgen"
+version = "0.1.0"
+dependencies = [
+ "proptest",
+ "ron",
+ "serde",
+ "shuyi-assets",
+ "shuyi-core",
 ]
 
 [[package]]

@@ -77,14 +77,10 @@ None.
   - the catalog row in `docs/modules.md` (2003 wrote it as parked): set
     its status to building, with tickets 2721–2726. 2726 sets the row
     and the answer to ready, when the example passes CI;
-  - **the `building` status.** 2003 (done) gave the catalog three
-    statuses: ready, planned and parked. If `shuyi_cli::catalog::Status`
-    (`crates/cli/src/catalog.rs`) has no `Building` yet, add it, named
-    `building`, with its doc, to the enum,
-    `crates/cli/schemas/modules.output.json`, the `status` line of
-    `docs/modules.ron`'s header and the *Status* line of *How to read
-    it* in `docs/modules.md`. It is a new variant of `Status`,
-    which is `#[non_exhaustive]` since 2086 (done), so no break. 2118 adds it the same way if it lands first;
+  - **the `building` status.** **From 2118 (done):**
+    `shuyi_cli::catalog::Status::Building`, named `building`, is in the
+    enum, its schema, `docs/modules.ron`'s header and *How to read it*
+    in `docs/modules.md`: use it, nothing to add;
   - the README's first two sections in ADR-0009 §4's order (what it is
     for, what it is not for). 2726 finishes the rest;
   - the `shuyi-vn` skill. **From 1134 (done):** a short skill,

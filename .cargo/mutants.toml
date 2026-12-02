@@ -39,6 +39,9 @@ exclude_globs = [
 timeout_multiplier = 3.0
 # Mutants no test can catch, each for the reason beside it:
 exclude_re = [
+    # `shuyi_procgen::noise::lattice` joins `x`'s bits above `y`'s, which
+    # never overlap, so `|` and `^` give the same index.
+    'replace \| with \^ in lattice',
     # `shuyi_embed::Table::write` reads Cargo's `CARGO_MANIFEST_DIR` and
     # `OUT_DIR` and prints to Cargo, which only a build script has: what it
     # does is `write_and_report`, tested, and `crates/embed/fixture`'s build

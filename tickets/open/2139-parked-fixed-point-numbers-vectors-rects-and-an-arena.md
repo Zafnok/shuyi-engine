@@ -174,9 +174,9 @@ None (technical). Nick put it in the first release (Nick, 2026-12-01, `docs/deci
   `Lerp` for integers rounds (to the nearest, halves up), so a tween of
   an `Fx` moves as a tween of an `i32` does. A test shows `mix` hits
   both ends exactly.
-  - **Either order with 2118:** if 2118 is done, add its one-line
+  - **From 2118 (done):** add the one-line
     `shuyi_procgen::noise::to_fx` (a noise value as an `Fx`, `n >> 8`)
-    with a test; if not, nothing to do (2118 adds it).
+    with a test.
 - **`shuyi_core::arena`**: `Arena<T>` with generational `Id<T>` (an
   index and a generation, both `u32`, read through `index()` and
   `generation()`; `Copy`, `Eq`, `Ord` and `Hash` written by hand so `T`

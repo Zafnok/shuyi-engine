@@ -1625,7 +1625,7 @@ fn the_catalog_is_the_real_workspaces_engine_crates() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let real = packages(&root, &System).unwrap().into_keys().collect();
     assert_eq!(check_catalog(&real, API_CRATES), Ok(()));
-    assert_eq!(API_CRATES.len(), 15);
+    assert_eq!(API_CRATES.len(), 16);
 }
 
 #[test]
@@ -1877,6 +1877,7 @@ const CONFIGURATIONS: &[(&str, &[&str])] = &[
             "schema",
             "script",
             "net",
+            "procgen",
             "system-languages",
             "grid",
             "dialogue",
@@ -1892,6 +1893,7 @@ const CONFIGURATIONS: &[(&str, &[&str])] = &[
     ("shuyi-embed-macros", &[]),
     ("shuyi-script", &["fuzz"]),
     ("shuyi-net", &["testing"]),
+    ("shuyi-procgen", &["std"]),
 ];
 
 /// The features a crate's manifest has that its check leaves out, each for
