@@ -19,7 +19,7 @@ use crate::credits::{self, CreditsRon, Places};
 use crate::dialogue::tests::{Cue, HeroTokens, LIMITS};
 use crate::dialogue::{
     CharacterId, DialogueFile, DialogueLimits, DialogueTable, Dlg, NoDirective, NoTokens,
-    SceneRules, Tokens, parse_dlg, scripts_from_parsed, scripts_from_sources,
+    SceneRules, Tokens, parse_dlg, parse_dlg_file, scripts_from_parsed, scripts_from_sources,
 };
 use crate::font::bmfont::BmFont;
 use crate::font::{FontAtlasDef, FontAtlasRon, ProportionalFont, ProportionalFontRon};
@@ -967,10 +967,10 @@ fn names_are_read_as_the_names_table_is() {
 #[test]
 fn dlg_reads_a_files_scenes_as_the_parser_does() {
     let format = Dlg::<Cue>::new();
-    let (scenes, errors) = parse_dlg::<Cue>("story/gate.dlg", SCRIPT);
+    let (parsed, errors) = parse_dlg_file::<Cue>("story/gate.dlg", SCRIPT);
     assert_eq!(errors, []);
     let read = alone(&format, "story/gate.dlg", SCRIPT.as_bytes());
-    assert_eq!(read, Ok(DialogueFile { scenes }));
+    assert_eq!(read, Ok(parsed));
     // Its errors are the parser's.
     let broken = "@scene gate\nmentor: Hi.\n@weather\n";
     let (_, errors) = parse_dlg::<Cue>("story/gate.dlg", broken);

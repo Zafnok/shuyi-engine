@@ -41,7 +41,8 @@
                 "shuyi_core::Dir", "shuyi_core::Part", "shuyi_core::Solve", "shuyi_core::bots::playtest::GapVerdict",
                 "shuyi_core::bots::playtest::MedianVerdict", "shuyi_core::bots::playtest::Want",
                 "shuyi_core::grid::Dir", "shuyi_core::made::Part", "shuyi_core::prelude::Dir",
-                "shuyi_core::prelude::Solve", "shuyi_core::search::Solve", "shuyi_core::text::Part",
+                "shuyi_core::prelude::Solve", "shuyi_core::search::Solve", "shuyi_core::story::Cmp",
+                "shuyi_core::text::Part",
                 "shuyi_core::toy::DotEvent",
             ],
             private: [
@@ -138,7 +139,7 @@
                 "shuyi_assets::dialogue::ChoiceOption", "shuyi_assets::dialogue::Line", "shuyi_assets::dialogue::Lines",
                 "shuyi_assets::dialogue::MusicLine", "shuyi_assets::dialogue::Parsed",
                 "shuyi_assets::dialogue::ParsedScene", "shuyi_assets::dialogue::PartLines",
-                "shuyi_assets::dialogue::Scene", "shuyi_assets::dialogue::Step", "shuyi_assets::dialogue::TextBoxAt",
+                "shuyi_assets::dialogue::Scene", "shuyi_assets::dialogue::TextBoxAt",
                 "shuyi_assets::format::DecodeCx", "shuyi_assets::format::Limits", "shuyi_assets::grid_map::GridMap",
                 "shuyi_assets::grid_map::Legend", "shuyi_assets::keymap::ChordDef", "shuyi_assets::keymap::CrankDef",
                 "shuyi_assets::keymap::RepeatDef", "shuyi_assets::keymap::sample::Action",

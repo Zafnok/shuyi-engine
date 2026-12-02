@@ -164,9 +164,10 @@ None.
 - Reading Tiled and LDtk maps (1124, parked) or writing them.
 - Keymaps and cinematics: 2244's `set_field` and `append_to_list` cover
   their RON when a tool needs it.
-- New `.dlg` syntax. 2140 plans `@set` and `@if` over story variables.
-  A step it adds is written back through `print_step`, which it extends,
-  so this code covers it with no change.
+- New `.dlg` syntax. 2140 (done) added `@set` and `@if <test>` over
+  story variables, written back through `print_step`, so this code
+  covers them with no change; a file's `@var` lines are outside any
+  scene, and `print_vars` writes them.
 - Bringing files up to a newer form of a format: 2517 does that at
   token spans, and it leaves `.dlg` and the map's tile rows out.
 - Fuzzing the new functions in CI (2020 covers the registered formats).

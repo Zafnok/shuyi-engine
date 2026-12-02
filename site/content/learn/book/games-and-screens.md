@@ -329,6 +329,14 @@ in; a strip over the scene shows the file, the line and how the line is said; an
 Problems tab lists what the format's checks and yours find, with the file and line,
 while the last good version keeps playing.
 
+A scene can remember, too. `@var $paid false` at the top of a `.dlg` file declares a
+story variable and its default, `@set $paid = true` sets it as the scene reaches that
+line, and `@if $paid` tests it there, so a reply's reaction can change what is said
+after the choice. Your game keeps the story in its own save as a `StoryState`, plays a
+scene over it with `DialoguePlayer::with_story`, and takes back what the scene set with
+`story_changes()`. In the preview, each true-or-false variable a scene's tests read has
+a switch, at its default first. The `shuyi-dialogue` skill has the whole format.
+
 The engine has the program's screen, `DialoguePreview`. You hand it what only your game
 knows, with the trait `PreviewGame`: the rules your scenes are checked against, and the
 screen that plays one. Here is Moon Garden's dialogue screen:
