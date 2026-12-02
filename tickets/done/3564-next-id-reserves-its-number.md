@@ -319,7 +319,7 @@ check and `next-id reserve`, steps 5 and 6) into a new ticket.
 
 Follow-ups: none
 
-Size: 2,699 counted lines, the guard (the ticket's split point) is
+Size: 2,783 counted lines, the guard (the ticket's split point) is
 finished and tested, and reserving by default leans on it (Nick,
 2026-12-01): without the lint, a number picked by hand or by an older
 checkout's `next-id` merges unchecked, so the two halves land together.

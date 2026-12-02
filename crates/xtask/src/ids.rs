@@ -452,6 +452,18 @@ fn recheck(repo: &Repo, id: IdKind, number: u32, owner: &str) -> Recheck {
             {
                 return Recheck::Held(format!("in open PR #{}", pr.number));
             }
+            // A PR whose files `gh` didn't all list may hold it unseen.
+            let cut: Vec<String> = prs
+                .iter()
+                .filter(|pr| pr.unlisted > 0 && !same_owner(&pr.head, owner))
+                .map(|pr| format!("#{}", pr.number))
+                .collect();
+            if !cut.is_empty() {
+                unread.push(format!(
+                    "open PR {} changes more files than `gh` lists",
+                    cut.join(", ")
+                ));
+            }
         }
         Err(e) => unread.push(format!("the open PRs were not read again ({e})")),
     }
@@ -480,8 +492,10 @@ fn recheck(repo: &Repo, id: IdKind, number: u32, owner: &str) -> Recheck {
 fn let_go(root: &Path, name: &str, commit: &str) -> Option<String> {
     refs::delete(root, name, commit).err().map(|e| {
         format!(
-            "{e}: it stays reserved for this branch until deleted with `git push \
-             --force-with-lease={name}:{commit} origin :{name}`"
+            "{e}: its deletion is not confirmed. Read it again (`git ls-remote origin \
+             {name}`): if it still points at {commit}, it is this branch's, and `git push \
+             --force-with-lease={name}:{commit} origin :{name}` deletes it; else it is \
+             another reservation's, so leave it"
         )
     })
 }
@@ -549,7 +563,20 @@ pub fn reserve(
         })
     };
     if let Some(answer) = reserved(&held) {
-        return answer.map(|said| (said, warnings));
+        // Already this owner's: checked again, as a new ref would be, since
+        // a PR may have merged the number after the reads above.
+        let said = answer?;
+        return match recheck(repo, id, number, owner) {
+            Recheck::Clear => Ok((said, warnings)),
+            Recheck::Unchecked(why) => {
+                warnings.push(format!("{name} is kept, but {why}"));
+                Ok((said, warnings))
+            }
+            Recheck::Held(holder) => Err(format!(
+                "{label} is {holder}, though {name} is reserved for {owner}; take a new one \
+                 with `cargo xtask next-id`"
+            )),
+        };
     }
     let said = match refs::create(repo.root, &name, owner) {
         Ok(created) => match recheck(repo, id, number, owner) {
@@ -780,7 +807,9 @@ fn fetch_main(root: &Path) -> Result<(), String> {
 ///
 /// When `origin/main` can't be read.
 pub fn main_paths(root: &Path) -> Result<Vec<String>, String> {
-    tree_paths(root, "origin/main").map_err(|e| format!("{e}; run `git fetch origin` first"))
+    // In full: a tag named `origin/main` would come first.
+    tree_paths(root, "refs/remotes/origin/main")
+        .map_err(|e| format!("{e}; run `git fetch origin` first"))
 }
 
 /// The paths of `rev`'s tickets and ADRs.
@@ -789,7 +818,8 @@ pub fn main_paths(root: &Path) -> Result<Vec<String>, String> {
 ///
 /// When `git ls-tree` fails.
 pub fn tree_paths(root: &Path, rev: &str) -> Result<Vec<String>, String> {
-    let mut args = vec!["ls-tree", "--name-only", rev, "--"];
+    // `-z`: names as they are, not quoted when they hold non-ASCII bytes.
+    let mut args = vec!["ls-tree", "-z", "--name-only", rev, "--"];
     let dirs: Vec<String> = TICKET_DIRS
         .iter()
         .chain(&[ADR_DIR])
@@ -808,7 +838,8 @@ pub fn tree_paths(root: &Path, rev: &str) -> Result<Vec<String>, String> {
         ));
     }
     Ok(String::from_utf8_lossy(&output.stdout)
-        .lines()
+        .split('\0')
+        .filter(|path| !path.is_empty())
         .map(str::to_string)
         .collect())
 }

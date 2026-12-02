@@ -429,3 +429,54 @@ fn a_recheck_that_cant_read_main_is_not_clear() {
         "{left}"
     );
 }
+
+#[test]
+fn a_recheck_past_a_pr_gh_cut_short_is_not_clear() {
+    let remote = Remote::new("cut");
+    let b = remote.clone_as("b");
+    let cut = || {
+        Ok(vec![OpenPr {
+            number: 8,
+            head: owner("other"),
+            paths: vec!["crates/x.rs".into()],
+            unlisted: 30,
+        }])
+    };
+    let repo = Repo {
+        root: &b,
+        open_prs: &cut,
+    };
+    match recheck(&repo, IdKind::Ticket, 3503, &owner("b")) {
+        Recheck::Unchecked(why) => assert!(why.contains("#8"), "{why}"),
+        other => panic!("expected unchecked, got {other:?}"),
+    }
+}
+
+#[test]
+fn an_own_reservation_whose_number_reached_main_is_refused() {
+    let remote = Remote::new("own-main");
+    let a = remote.clone_as("a");
+    let b = remote.clone_as("b");
+    refs::create(&b, &IdKind::Ticket.ref_name(3540), &owner("b")).unwrap();
+    // Another PR, never reserved, merged 3540 after this run's reads: the
+    // re-check's list of the PRs is where it lands.
+    let calls = Cell::new(0);
+    let merging = || {
+        calls.set(calls.get() + 1);
+        if calls.get() == 2 {
+            merge_to_main(&a, "tickets/open/3540-theirs.md");
+        }
+        Ok(Vec::new())
+    };
+    let refused = reserve_as(&b, &merging, IdKind::Ticket, 3540, &owner("b")).unwrap_err();
+    assert!(refused.contains("origin/main"), "{refused}");
+}
+
+#[test]
+fn a_name_with_non_ascii_bytes_is_read_from_main() {
+    let remote = Remote::new("utf8");
+    let a = remote.clone_as("a");
+    merge_to_main(&a, "docs/adr/0011-caf\u{e9}.md");
+    let paths = main_paths(&a).unwrap();
+    assert!(IdKind::Adr.numbers(&paths).contains_key(&11), "{paths:?}");
+}
