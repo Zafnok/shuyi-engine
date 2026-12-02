@@ -70,8 +70,13 @@ None.
     instructions (`docs/decisions.md`, 2026-12-02); a peer's text is
     quoted inside it and can't close or reword that line;
   - `Stop` and `SubagentStop`: a session doesn't end its turn while an
-    `overlap` or a `concern` addressed to it has no answer; the hook
-    continues it with the thread's ref and the command that answers.
+    `overlap` or a `concern` addressed to it, on a resource it holds or
+    still plans to write, has no answer; the hook continues it once
+    per thread with the thread's ref and the command that answers. It
+    never continues a turn the user stopped (the harness's flag for a
+    hook already continuing, `stop_hook_active` in Claude Code, ends
+    it), nor for a thread whose sender's claim is gone: that thread
+    is closed with a note instead.
 - **Codex**, in `.codex/config.toml`: the same on `apply_patch`,
   `UserPromptSubmit` and `Stop`, as its docs say on the day.
 - **The push:** the skill parts (3730's) say, after a `say`, to send

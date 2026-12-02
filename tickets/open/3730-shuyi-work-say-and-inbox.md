@@ -126,10 +126,16 @@ None.
   commit; `overlap` and `tell_me` never do.
 - **The planner:** an `agree` writes a `Discovered` edge (ADR-0187 §2)
   from the non-owner to the owner, for the rest of the run; the
-  non-owner lands after the owner. When the owner's claim is released
-  or goes stale (3572's rule) before it lands, the edge drops and the
-  non-owner gets a `choice` event saying it now builds the shared
-  piece.
+  non-owner lands after the owner. The edge is met when the owner's
+  item is done on `main`, as a hard edge is (ADR-0187 §2), journal or
+  no journal. When the owner's claim is released or goes stale
+  (3572's rule) and its item is not done, the edge drops and exactly
+  one non-owner becomes the owner: the live one whose `agree` came
+  first in the journal (lowest event id). It gets a `choice` event
+  saying it now builds the shared piece; each other non-owner's edge
+  moves to it, with a `choice` saying so. After a lost journal, a
+  non-owner records its edge again from its own PR body's
+  `Coordinated:` line (`agree` again), and the skill says so.
 - **What the journal can lose.** Its files may be rebuilt or lost
   without harm to the repository (ADR-0187 §1), and a lost journal
   loses its waiting concerns, so a commit then goes through: a concern
@@ -199,8 +205,11 @@ into a new ticket.
       with code `discovered`.
 - [ ] Every `shuyi work` answer carries the `inbox` field.
 - [ ] An `ack` naming another worktree's run is refused, naming it.
-- [ ] When the owner's claim goes stale before it lands, the
-      non-owner's `Discovered` edge drops and it gets the `choice`.
+- [ ] When the owner's claim goes stale before it lands, with two
+      non-owners, only the one that agreed first gets the build
+      `choice`; the other's edge moves to it.
+- [ ] An owner whose item is done on `main` meets the edge, and no
+      `choice` is sent when its claim is later deleted.
 - [ ] `inbox --pr-lines` prints one `Overlap:` line per overlap thread
       of the run, naming the other item and the resources.
 - [ ] `inbox --peek` is byte-identical for one journal read twice, and

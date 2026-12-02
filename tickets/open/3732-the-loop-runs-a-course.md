@@ -38,7 +38,9 @@ that exists nowhere else); §5 says who is asked what.
 
 **Either order with 3712:** if 3712 is done, a game's item reads
 `human` from its open `AskBlocking` questions and the floor; if not, a
-game's items read none, and 3712 sets it.
+game's items read none, and 3712 sets it. Either way the floor holds:
+`shuyi` refuses what leaves the machine without a floor answer
+(ADR-0187 §6), with no class needed.
 
 Today 85 open engine tickets need Nick (35 `decision`, 28 `setup`, 22
 `sign-off`, counted 2026-12-02 with `grep -h '^nick_input:'
@@ -78,7 +80,10 @@ in the decision; he may rename it, which changes only the words.
   ticket's `nick_input` and from a game's open `AskBlocking` question or
   floor class (3712). A `Decision` or `Setup` is held before its work
   starts; a `SignOff` is worked like any item and held after, before
-  it lands, since the user signs off on its result. Attended (the
+  it lands, since the user signs off on its result. `shuyi work land`
+  (3704) itself refuses a `SignOff` item unless the journal holds the
+  user's sign-off for its current head commit; a later commit makes it
+  stale, so a resumed run or a direct call can't land an unseen result. Attended (the
   default): the loop asks each one as it becomes ready, in `ask-nick`'s shape for a decision (at most three
   at a time), the exact steps for a setup, the thing to look at for a
   sign-off; the item is held with code `human` while the rest of the
@@ -133,6 +138,8 @@ into a new ticket.
 - [ ] A parked ticket in a course is held with code `parked`: asked when
       attended; held and listed, not asked, when hands-off.
 - [ ] `course` without a fresh `--ack` is refused.
+- [ ] `land` refuses a `sign-off` item whose sign-off names an earlier
+      head commit.
 - [ ] A `sign-off` ticket is worked, then held before landing with code
       `human`.
 - [ ] Attended: a `decision` ticket is asked once and held with code
