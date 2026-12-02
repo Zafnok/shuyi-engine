@@ -72,7 +72,8 @@ Why it matters:
 
 - **The game first.** Visions of Shuyi is turn-based, and its units step
   and walk as `walk.rs` hard-codes. Nothing in the game asks for clips
-  today, so this stays parked with real time. It is the small piece the
+  yet, but Nick put this in the first release (2026-12-01) because the
+  game will need moving tiles and unit frames. It is the small piece the
   game can have the day it asks for moving water or unit frames as data,
   without the tick simulation.
 - **Other 2D games.** Puzzles, card games and visual novels animate
@@ -278,8 +279,8 @@ a sheet flipbook: frame sizes, frame times and an anchor read from the
 `.json` beside a sheet, and the frame at a time from the start. That is
 this ticket's `AnimationClip` and `frame_at`. The game's sweep game#1397
 notes the game already writes it twice (`content/src/tileset/frames.rs`
-and `trees.rs`). The strike-kind table stays the game's. Unparking is
-Nick's call.
+and `trees.rs`). The strike-kind table stays the game's. Nick put it in
+the first release on 2026-12-01.
 
 ## Implementation steps
 

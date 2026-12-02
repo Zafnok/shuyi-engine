@@ -191,7 +191,7 @@ None (technical). Nick put it in the first release (Nick, 2026-12-01, `docs/deci
   - `Arena<T>` names no ECS. **Either order with 2904:** if 2904 is
     done, read its ADR first and follow what it says the arena shares
     with `shuyi-ecs` (kits name neither store; a shared store trait only
-    as the ADR says, as a follow-up ticket written here, parked with
+    as the ADR says, as a follow-up ticket written here, at tier 2 with
     1119); if not, nothing to do (2904's ADR describes this arena as
     planned here).
 - **An ADR** (the `write-adr` skill, the next free number): the numeric
@@ -234,7 +234,9 @@ None (technical). Nick put it in the first release (Nick, 2026-12-01, `docs/deci
 **Estimated size:** about 1,800 lines (code 900, tests 750, docs 150).
 
 **Split:** past 1,100 lines, split off step 7 (the arena) into a new
-ticket, parked with this one and put in 1119's `blocked_by` beside it.
+ticket with this one's milestone (MVP) and tier (1), put in 2005's and
+1119's `blocked_by` beside it: Nick wants the number types settled
+before the first release (2026-12-01).
 
 ## Implementation steps
 
