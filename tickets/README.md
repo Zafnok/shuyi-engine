@@ -18,6 +18,14 @@ tickets/
 words, not the whole title: no tracked path may be over 150 characters
 (`cargo xtask check-paths`, ticket 2071; the `write-ticket` skill says why).
 
+A number comes from `cargo xtask next-id ticket <block>` (`--count <n>`
+for several), which reserves it for the branch's PR as the ref
+`refs/shuyi/ids/ticket/NNNN` on `origin` (ticket 3564; ADRs the same, as
+`refs/shuyi/ids/adr/NNNN`). **The guard:** the ticket lint fails a PR
+that adds a ticket or an ADR whose number is neither on its base nor
+reserved for the PR's head (`<owner>/<repo>:<branch>`), naming the fix,
+`cargo xtask next-id reserve ticket NNNN`. Locally it warns.
+
 | Ids | What |
 | --- | ---- |
 | `1119`–`1150` | Moved here from the game repository on 2026-10-14, keeping their numbers so links from the game still make sense |

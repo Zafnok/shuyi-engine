@@ -26,6 +26,10 @@
 //! `Follow-ups: none` (ticket 3549), and, for a `bug`, when no `Guard:`
 //! line names what fails if the problem comes back (ticket 3574, `guard`).
 //!
+//! A ticket or an ADR whose number the PR's base doesn't have needs a ref
+//! reserving it for the PR (ticket 3564, `reserved`): `main.rs` runs that
+//! guard beside these rules.
+//!
 //! An open `feature` or `infra` ticket of effort `high` or above has an
 //! estimate of its size, and past 1,000 lines a split point; the PR's done
 //! ticket's `Size:` line has a number and a reason (ticket 2053, `size`).
@@ -40,6 +44,7 @@ use serde_norway::Value;
 mod criteria;
 mod guard;
 mod pr;
+pub mod reserved;
 mod size;
 use criteria::check_done_boxes;
 pub use pr::{Pr, PrKind};

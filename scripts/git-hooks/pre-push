@@ -15,12 +15,17 @@
 set -eu
 
 # Git hands one line per ref: `<local ref> <local sha> <remote ref> <remote sha>`.
-# A push that only deletes refs sends no commit, so it needs no gate.
+# A push that only deletes refs sends no commit, so it needs no gate. Nor
+# does a ref under refs/shuyi/: `next-id` reserves a number with a commit of
+# the empty tree (ticket 3564).
 ranges=
-while read -r _local_ref local_sha _remote_ref remote_sha; do
+while read -r _local_ref local_sha remote_ref remote_sha; do
   case "$local_sha" in
     *[!0]*) ;;
     *) continue ;;
+  esac
+  case "$remote_ref" in
+    refs/shuyi/*) continue ;;
   esac
   # From the remote's commit when this clone has it; else from main.
   base=origin/main

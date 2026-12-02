@@ -1682,6 +1682,9 @@ jobs:
       EVENT_NAME: ${{ github.event_name }}
       PR_NUMBER: ${{ github.event.pull_request.number }}
       PR_TITLE: ${{ github.event.pull_request.title }}
+      # The PR's head repository: a new number's ref must name it and the
+      # branch, as two forks' PRs can share a branch's name (ticket 3564).
+      PR_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
       # For `gh api` on the game's tickets (`game#NNNN` ids), and the PR's
       # title as it is now. Without access to the game repository the lint
       # warns and skips those ids.
@@ -1699,12 +1702,14 @@ jobs:
         shell: pwsh
         run: ./scripts/sync-agent-skills.ps1 -Check
       # The PR's ticket is read from its title first (ticket 2051), as the
-      # title is now: pr-title.yml re-runs this job after a retitle.
+      # title is now: pr-title.yml re-runs this job after a retitle. Each
+      # ticket or ADR whose number HEAD^1 lacks needs its reservation's ref
+      # on origin (ticket 3564): read anonymously, the repository is public.
       - name: Run ticket lint
         run: |
           if [ "$EVENT_NAME" = "pull_request" ]; then
             title=$(bash scripts/pr-title.sh)
-            cargo xtask ticket-lint --pr-branch "$HEAD_REF" --pr-title "$title" --base HEAD^1
+            cargo xtask ticket-lint --pr-branch "$HEAD_REF" --pr-head-repo "$PR_HEAD_REPO" --pr-title "$title" --base HEAD^1
           else
             cargo xtask ticket-lint
           fi

@@ -6,10 +6,10 @@ milestone: MVP
 tier: 1
 model: sonnet-5 / gpt-6.1-terra
 effort: high
-status: todo
+status: done
 blocked_by: []
 nick_input: none
-completed:
+completed: 2026-12-01
 ---
 
 # 3564 — next-id reserves the number it gives
@@ -198,45 +198,45 @@ check and `next-id reserve`, steps 5 and 6) into a new ticket.
 
 ## Acceptance criteria
 
-- [ ] Two `next-id ticket 35` runs against one remote get two different
+- [x] Two `next-id ticket 35` runs against one remote get two different
       numbers, and both refs exist.
-- [ ] Two `next-id adr` runs get two different numbers.
-- [ ] `next-id ticket 35 --count 3` prints three increasing numbers and
+- [x] Two `next-id adr` runs get two different numbers.
+- [x] `next-id ticket 35 --count 3` prints three increasing numbers and
       leaves three refs; a second such run gets three others.
-- [ ] A number reserved by a ref is skipped by a later `--dry-run`, which
+- [x] A number reserved by a ref is skipped by a later `--dry-run`, which
       creates no ref.
-- [ ] A lost race retries with the next number; a sixth loss fails with a
+- [x] A lost race retries with the next number; a sixth loss fails with a
       message naming the refs.
-- [ ] A push refused for lack of rights prints the number and `not
+- [x] A push refused for lack of rights prints the number and `not
       reserved: <reason>`, exit 0, with no retry (`NotCreated::Refused`).
-- [ ] A run that wins a ref for a number `main` took after the run read
+- [x] A run that wins a ref for a number `main` took after the run read
       it (its ref pruned meanwhile) deletes that ref and takes the next
       number.
-- [ ] A reserved ref whose number is on `origin/main` is deleted by the
+- [x] A reserved ref whose number is on `origin/main` is deleted by the
       next reserving run of its kind.
-- [ ] `next-id --dry-run` with no reserved refs prints what `next-id`
+- [x] `next-id --dry-run` with no reserved refs prints what `next-id`
       prints today (a test on a fixed tree).
-- [ ] `next-id reserve ticket <id>` reserves a free id, and one only the
+- [x] `next-id reserve ticket <id>` reserves a free id, and one only the
       current branch's own PR uses; it refuses one on `main`, in another
       open PR or reserved for another branch, naming which.
-- [ ] `ticket-lint --base <rev>` fails a PR that adds a ticket and one
+- [x] `ticket-lint --base <rev>` fails a PR that adds a ticket and one
       that adds an ADR with an unreserved number, naming the `next-id
       reserve` command, and passes both once a ref naming the PR's branch
       exists; a ref naming another branch fails the file, naming that
       branch; a ticket already on the base, moved from `open/` to
       `done/`, passes with no ref.
-- [ ] With `--base` and `ls-remote` failing, the same files fail; without
+- [x] With `--base` and `ls-remote` failing, the same files fail; without
       `--base`, they give warnings, not errors.
-- [ ] A ref naming the PR's branch in another repository fails the file
+- [x] A ref naming the PR's branch in another repository fails the file
       (`--pr-head-repo`); `next-id reserve --for` writes the owner given,
       and reserves a number only that owner's open PR uses, keeping the
       ref through the re-check.
-- [ ] `next-id reserve` of a number only the current branch's own PR
+- [x] `next-id reserve` of a number only the current branch's own PR
       uses keeps its ref through the re-check.
-- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
-- [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
-- [ ] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).
-- [ ] All gates in the `run-gates` skill pass.
+- [x] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [x] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
+- [x] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -253,3 +253,84 @@ check and `next-id reserve`, steps 5 and 6) into a new ticket.
   No network.
 
 ## Completion notes
+
+- **Step 1, a ref pushed by hand (2026-12-01):** a commit of the empty
+  tree pushed to `refs/shuyi/ids/test/0001` on `origin` with the empty
+  lease was created (`*`, `[new reference]`); the same push again said
+  `=` `[up to date]` with exit 0, as the ticket warned; another commit
+  with the empty lease was `[rejected] (stale info)`; `git fetch origin
+  <ref>` read it; a delete leased on the wrong commit was refused and one
+  on its own commit deleted it. No ruleset refuses `refs/shuyi/*`, so no
+  fallback ticket.
+- `shuyi_cli::refs` (`crates/cli/src/refs.rs`): `reserved`, `create`
+  (`Created` or `NotCreated::Lost`/`Refused`), `delete` (leased on its
+  own commit), and `owners`/`owner_in`, which read the `Owner:` line of a
+  ref's commit (fetched with `--no-write-fetch-head`). The commit's
+  author is a tool's (`shuyi refs`), not the person's, so a reservation
+  publishes no address, and `GIT_TERMINAL_PROMPT=0` makes a push that
+  needs a password a refusal, not a wait.
+- `cargo xtask next-id` (`crates/xtask/src/ids.rs`) reserves by default,
+  takes `--count <n>` (1 to 9) and `--dry-run`, reads the reserved refs as
+  taken, retries a lost race at most five times, checks a won ref again
+  (the open PRs, then `origin/main` fetched anew, the owner's own PR not
+  counted), and prunes its kind's refs whose number is on `origin/main`.
+  `next-id reserve ticket|adr <n> [--for <owner>/<repo>:<branch>]`
+  reserves a given number or names its holder. The PRs come from a
+  closure (`Repo::open_prs`), so the tests run against a bare remote with
+  no `gh`.
+- The guard (`crates/xtask/src/tickets/reserved.rs`, run by
+  `ticket-lint` in `main.rs`): CI's `tickets` job passes
+  `--pr-head-repo` from `github.event.pull_request.head.repo.full_name`
+  through `env`. Locally the head is `origin`'s repository and the
+  current branch, and each finding is a warning.
+- The pre-push hook skips a push to `refs/shuyi/*`: a reservation carries
+  no code, and running the fast gates there would make a session's first
+  `next-id` wait on, or fail with, its unfinished work.
+- **Deviations:**
+  - The guard compares numbers, not paths: the files on disk against the
+    base's tree (`git ls-tree`), per kind. A ticket moved to `done/` keeps
+    a number the base has, and a file renamed within the PR is checked by
+    its new number, as `git diff --find-renames` would give, and an
+    untracked new file is seen locally too.
+  - The work-ticket skill names no ADR step of its own (the `write-adr`
+    skill's step 1 is it): both say `next-id` reserves. The work-ticket
+    skill also says to rename a `claude/…` branch before the first
+    `next-id`, since a number is reserved for the branch it runs on.
+  - `next-id reserve` exits 1 on a refused push (`not reserved:
+    <reason>`): reserving is all it does. `next-id` itself exits 0 then,
+    printing every number it was asked for, the unreserved ones after the
+    reserved ones, and the warning names them.
+  - A lost race takes the next number without reading the refs again, as
+    the ticket says; the five retries bound it.
+- **Found live:** a worktree's `core.hooksPath` may be the main
+  checkout's absolute `scripts/git-hooks`, so the hook a push runs can be
+  another checkout's, older: the first live `next-id reserve` ran the old
+  pre-push hook, whose gates refused it. `refs`' pushes now skip the
+  pre-push hook (`--no-verify`; a test sets a refusing one), and the
+  hook skips `refs/shuyi/*` too, for a push by hand.
+- **A branch renamed after `next-id`:** its numbers are reserved for the
+  old name, and the guard fails them, naming the old branch; for another
+  branch of the same repository its message says how to move the
+  reservation (delete the ref, `next-id reserve`).
+- The two open PRs that add a number not on `main` when this was written
+  (#776's ADR-0189, #761's ADR-0185) were reserved for their branches
+  with `next-id reserve adr <n> --for`, so their next CI run passes the
+  guard.
+
+Follow-ups: none
+
+Size: 2,395 counted lines, the guard (the ticket's split point) is
+finished and tested, and reserving by default leans on it (Nick,
+2026-12-01): without the lint, a number picked by hand or by an older
+checkout's `next-id` merges unchecked, so the two halves land together.
+About 900 of the lines are tests, most of them against a bare remote.
+
+Book: none, `shuyi_cli::refs` is the engine repository's own tool for
+`cargo xtask next-id` (and 3572's claims); no game calls it.
+
+Skills: none, no schema, template, format or problem code changed.
+
+No break. No `Behaviour:` line: `next-id`, the ticket lint and the
+pre-push hook are this repository's tools, which no game runs (`gh search
+code --repo ibasho-corp/visions-of-shuyi 'refs/shuyi'` finds nothing; the
+game's `next-id` hits are its own xtask's).
