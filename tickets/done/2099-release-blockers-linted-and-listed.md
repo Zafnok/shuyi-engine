@@ -241,7 +241,7 @@ marker-block splice onto `generated.rs`. If not, nothing to do (they use
   decision). Moved to `After MVP`: 3585, the CodeRabbit trial's verdict,
   which starts on or after 2026-12-20 and that no crates.io release
   waits for. The second error found nothing.
-- The list now has 22 tickets, not the 9 the Context guessed: 2005's list
+- The list now has 21 tickets, not the 9 the Context guessed: 2005's list
   grew after the ticket was written.
 - Deviation: the `work-ticket` skill says to run `cargo xtask roadmap`
   after setting `status: in-progress` and after the move to `done/`, since
