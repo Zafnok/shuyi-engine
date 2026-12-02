@@ -194,8 +194,9 @@ api-text --check` checks the paths.
   written in the same PR as this ticket).
 - A grid-shaped inventory (2759), loot rolls (2758), shops (2752).
 - Scripts reading or writing stats (a later script ticket can expose
-  them), the editor's inspector, and an ECS component form (2107 and
-  2904 decide components).
+  them), the editor's inspector, and an ECS component form: none is
+  needed, since a `shuyi-ecs` component is any serde type, registered
+  by name (2107, ADR-0189 §2 and §4).
 - Moving the game onto these types (the game's choice).
 
 **Estimated size:** about 1,900 lines (code 900, tests 750, docs 250).

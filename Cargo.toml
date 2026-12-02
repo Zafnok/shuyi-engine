@@ -1,5 +1,8 @@
 [workspace]
 members = ["crates/*", "crates/embed/fixture", "examples/*", "site/snippets"]
+# Ticket 2904's ECS harness, a workspace of its own so no candidate enters
+# this lock; 2705's last commit deletes it and this line (research/ecs/README.md).
+exclude = ["research/ecs"]
 resolver = "3"
 
 [workspace.package]

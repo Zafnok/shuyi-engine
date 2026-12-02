@@ -1395,6 +1395,13 @@ jobs:
         run: cargo test --target wasm32-wasip1 --locked --no-fail-fast -p snake --no-default-features --test golden -- --nocapture
       - name: Trails' golden table on wasm32
         run: cargo test --target wasm32-wasip1 --locked --no-fail-fast -p trails --no-default-features --test golden -- --nocapture
+      # Outside the workspace (its own lock); 2705's last commit removes
+      # this step with the crate. It builds shuyi-core and shuyi-assets by
+      # path, so it runs without `--locked`: a PR that changes their
+      # dependencies doesn't fail here, and the lock keeps the candidates'
+      # versions.
+      - name: The ECS research harness on wasm32 (ticket 2904; 2705 deletes it)
+        run: cargo test --target wasm32-wasip1 --no-fail-fast --manifest-path research/ecs/Cargo.toml --features hecs,bevy,own -- --nocapture
 
   # The performance budgets (ticket 3008, ADR-0008 §6, ADR-0081): `shuyi
   # bench` plays Hello, Grid's scenarios under Valgrind's Callgrind and

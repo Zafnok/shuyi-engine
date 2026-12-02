@@ -188,12 +188,19 @@ None (technical). Nick put it in the first release (Nick, 2026-12-01, `docs/deci
     a save and a load the next `insert` returns the same id it would
     have without them. Two runs with the same inserts and removes give
     the same ids.
-  - `Arena<T>` names no ECS. **Either order with 2904:** if 2904 is
-    done, read its ADR first and follow what it says the arena shares
-    with `shuyi-ecs` (kits name neither store; a shared store trait only
-    as the ADR says, as a follow-up ticket written here, at tier 2 with
-    1119); if not, nothing to do (2904's ADR describes this arena as
-    planned here).
+  - `Arena<T>` names no ECS. **From 2904 (done):** read
+    [ADR-0189](../../docs/adr/0189-an-opt-in-ecs-of-our-own-beside-the-arena.md)
+    first (§3, §7, §8). What the arena shares with `shuyi-ecs`:
+    - `Id<T>` serializes as one `u64`, the generation in the high 32
+      bits and the index in the low 32, the encoding `shuyi-ecs`'s
+      `Entity` and 2705's `UnitId` use;
+    - its serde dump holds its slots and free list (above), so a loaded
+      arena hands out the same ids;
+    - iteration in id order (ADR-0003 §4);
+    - no trait shared with `World`, and kits name neither store (its
+      §4);
+    - `Arena::insert_at`, for scenes that keep ids, is not built here:
+      2169 (parked, scenes for the arena) adds it.
 - **An ADR** (the `write-adr` skill, the next free number): the numeric
   core. `Fixed<F>` with `Fx = Fixed<8>`; products in `i64` rounding
   toward negative infinity; which operations saturate; squares, dots
