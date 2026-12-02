@@ -195,9 +195,9 @@ Deviations:
 - `parse_ticket` was at clippy's line limit: its `blocked_by` check moved
   into `read_blocked_by`, beside the new `read_touches`.
 
-Size: 1,630 counted lines, co-change (the split point) was finished and
+Size: 1,658 counted lines, co-change (the split point) was finished and
 tested before the count passed 1,000, and a split keeps finished work;
-the review's fixes (folders, plurals, bounds, unquoted file names) added
+the review's fixes (folders, plurals, bounds, unquoted file names, areas gone from the tree) added
 the rest.
 
 The ten open tickets (`main` at d2fbf5b7):

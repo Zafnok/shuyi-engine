@@ -297,10 +297,13 @@ pub fn predict(
     // 5: what changed with them.
     let areas: BTreeSet<String> = found.paths.keys().filter_map(|p| area(p)).collect();
     for (other, reason) in co_change(&repo.history, &areas) {
+        // An area the history has and the tree no longer does is left out.
         let path = if repo.is_file(&other) {
             other
-        } else {
+        } else if repo.is_folder(&other) {
             format!("{other}/")
+        } else {
+            continue;
         };
         found.path(path, false, reason);
     }
@@ -722,7 +725,18 @@ pub fn read_repo(root: &Path) -> Result<(Resources, Repo, Vec<String>), String> 
         )
     };
     let history = match log("origin/main").or_else(|_| log("HEAD")) {
-        Ok(text) => commits(&text),
+        Ok(text) => {
+            let history = commits(&text);
+            let shallow = super::git(root, &["rev-parse", "--is-shallow-repository"]);
+            if shallow.is_ok_and(|s| s.trim() == "true") {
+                warnings.push(format!(
+                    "a shallow clone: co-change read {} commits, not {HISTORY}; the rest of \
+                     the footprint doesn't read the history",
+                    history.len()
+                ));
+            }
+            history
+        }
         Err(e) => {
             warnings.push(format!("no co-change: {e}"));
             Vec::new()
@@ -1125,15 +1139,28 @@ mod tests {
         );
         let mut repo = repo();
         repo.history = history;
-        let footprint = predict(
-            "2001",
-            &[],
-            "## Context\n\n`shuyi-core`\n",
-            &resources(),
-            &repo,
-        );
+        let predicted = |repo: &Repo| {
+            predict(
+                "2001",
+                &[],
+                "## Context\n\n`shuyi-core`\n",
+                &resources(),
+                repo,
+            )
+        };
+        // Neither `skills/x/` nor `Cargo.lock` is in the tree: left out.
+        let footprint = predicted(&repo);
+        assert!(path(&footprint, "skills/x/").is_none(), "{footprint:?}");
+        assert!(path(&footprint, "Cargo.lock").is_none(), "{footprint:?}");
+        repo.tracked
+            .extend(["skills/x/SKILL.md", "Cargo.lock"].map(str::to_string));
+        let footprint = predicted(&repo);
         assert_eq!(
             path(&footprint, "skills/x/").unwrap().reasons,
+            ["co-change with crates/core (1.00, 3 commits)"]
+        );
+        assert_eq!(
+            path(&footprint, "Cargo.lock").unwrap().reasons,
             ["co-change with crates/core (1.00, 3 commits)"]
         );
     }
