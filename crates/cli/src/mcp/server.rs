@@ -768,6 +768,11 @@ impl<'a> Server<'a> {
         if self.answers_a_task(&workspace) {
             return Vec::new();
         }
+        // The skills are the session folder's server's: not a fresh server
+        // of this one's workspace, followed after the engine moved, while
+        // the folder is in another.
+        let folder = project_root(&self.folder().to_path_buf());
+        let the_folders = self.workspace_of(&folder).as_ref() == Some(&workspace);
         let Some(server) = self.forwarded.get_mut(&workspace) else {
             self.follow = None;
             return Vec::new();
@@ -781,7 +786,9 @@ impl<'a> Server<'a> {
             }
             Some(Ok(())) => {
                 self.follow = None;
-                self.docs_at = Some(workspace.clone());
+                if the_folders {
+                    self.docs_at = Some(workspace.clone());
+                }
             }
         }
         let Ok(listed) = server.request("tools/list", &json!({})) else {

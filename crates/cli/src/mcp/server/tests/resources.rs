@@ -2,6 +2,8 @@
 //! those of the server another workspace's server's tools are listed
 //! from.
 
+use std::cell::Cell;
+
 use super::*;
 use crate::contract::docs::corpus;
 use crate::skills::Pack;
@@ -325,6 +327,34 @@ fn the_folders_server_answers_with_the_same_tools_and_not_while_it_runs_a_task()
     // Back in its own workspace: its own again.
     rooted(&mut server, &own);
     assert!(theirs_of(&handled(&mut server, &list)).is_null());
+    fs::remove_dir_all(&own).unwrap();
+    fs::remove_dir_all(&theirs).unwrap();
+}
+
+#[test]
+fn an_engine_moved_retry_leaves_the_skills_to_the_folders_server() {
+    let own = scratch("resources-moved-own", GAME);
+    let theirs = scratch("resources-moved-theirs", GAME);
+    let game_contract = Rc::new(Cell::new(VERSION));
+    let workspaces = Workspaces::new(&[(&own, "own"), (&theirs, "theirs")]);
+    let launch = Moving {
+        contract: Rc::clone(&game_contract),
+    };
+    let mut server = Server::new(own.clone(), Box::new(launch)).forwarding(Box::new(workspaces));
+    initialized(&mut server, true);
+    // The folder's server, with the same tools: the skills are its.
+    assert!(rooted(&mut server, &theirs).is_empty());
+    let list = of_new("skills/list", &json!({}));
+    let root_of = |answered: &Value| answered["result"]["root"].clone();
+    assert_eq!(root_of(&handled(&mut server, &list)), json!(theirs));
+    // The engine moves under a call in this server's own workspace: a
+    // fresh server of it answers, and the skills stay the folder's.
+    game_contract.set(VERSION + 1);
+    let own_project = json!({ "project": own.display().to_string() });
+    let moved = called(&mut server, "playtest", &own_project);
+    assert_eq!(moved["structuredContent"]["by"], "forwarded", "{moved}");
+    server.poll();
+    assert_eq!(root_of(&handled(&mut server, &list)), json!(theirs));
     fs::remove_dir_all(&own).unwrap();
     fs::remove_dir_all(&theirs).unwrap();
 }

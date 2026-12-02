@@ -353,6 +353,14 @@ Deviations:
 - **Not while it runs a task's call**: a request to a server answering
   a task's call would wait for the call, so this server answers its own
   then, as `polled` asks no `tools/list` then.
+- **Only the session folder's server**: a fresh server of this one's
+  own workspace, followed after the engine moved under a call there,
+  doesn't take the skills while the folder is in another workspace.
+  While the folder's server answers a task's call, a `skills/list` is
+  this server's and a later read the folder's: if their engines differ,
+  a client that checks the digests refuses the file and lists again.
+  No ticket: the window is a task's call, the answers carry `ttlMs: 0`,
+  and the digest check is the spec's own guard against it.
 - **No hour's cache while following the folder**: on 2026-07-28 a
   server with forwarding answers the skills and resources with `ttlMs:
   0` and `cacheScope: "private"`, as its `tools/list` (3435), the

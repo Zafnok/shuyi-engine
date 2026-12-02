@@ -708,7 +708,7 @@ impl Forward for Forwarded {
                     let unknown = json!({ "code": -32_601, "message": "Method not found" });
                     return Ok(json!({ "jsonrpc": "2.0", "id": 99, "error": unknown }));
                 }
-                json!({ "theirs": method, "params": params })
+                json!({ "theirs": method, "params": params, "root": self.root })
             }
             _ => panic!("{method}"),
         };
