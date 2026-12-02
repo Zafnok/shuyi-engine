@@ -353,7 +353,15 @@ Not done here:
   first session on a newer Claude Code sees `shuyi:shuyi-input` or not.
   No ticket: there is nothing to build until it is seen to fail.
 
-Follow-ups: none
+Follow-ups: 3594
+
+The first push failed CI's `tutorial`, `exercises` and `tickets` jobs:
+each tutorial step's `Cargo.lock` locks `shuyi-cli`, which gained
+`sha2`. The second commit refreshes them (`cargo metadata --offline` in
+each step, then `cargo xtask tutorial-steps --locks`; the versions are
+the root lock's). 2073's `tutorial locks` gate finds this in seconds but
+isn't one of `--fast`'s, and 2118 and 3804 hit the same failure: 3594
+puts it in `--fast`.
 
 Behaviour: shuyi-cli: the MCP server's `initialize` declares
 `resources: {}`, and `server/discover` declares `resources: {}` and the
