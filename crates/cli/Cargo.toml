@@ -96,6 +96,9 @@ toml_edit = { version = "0.25", default-features = false, features = ["parse", "
 semver = { version = "1", default-features = false, features = ["std", "serde"] }
 # A skill's frontmatter (`SKILL.md`'s YAML), for `check-skills`.
 serde_norway = "0.9"
+# The digest of each file of a skill the MCP server serves (MCP's skills
+# extension, ticket 3434).
+sha2 = { version = "0.11", default-features = false }
 # `export`'s archives: deflate and gzip for its zips and `tar.gz`
 # (miniz_oxide, in Rust), and the zip's CRC-32.
 flate2 = { version = "1", default-features = false, features = ["rust_backend"] }

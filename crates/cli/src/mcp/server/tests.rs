@@ -109,7 +109,7 @@ fn it_speaks_json_rpc() {
     assert_eq!(invalid["error"]["code"], -32_600);
     let unknown = handled(
         &mut server,
-        &json!({ "jsonrpc": "2.0", "id": 5, "method": "resources/list" }),
+        &json!({ "jsonrpc": "2.0", "id": 5, "method": "prompts/list" }),
     );
     assert_eq!(unknown["error"]["code"], -32_601);
     let unknown = handled(
@@ -581,9 +581,12 @@ struct Asked {
 /// `"fail"` not ok), or stop while `fail` is set, and are ready once
 /// `ready` is. A call sent without waiting is answered once `answers`
 /// is set, and `dropped` counts the servers dropped (a cancel's stop).
+/// They answer the skills' and resources' methods with what they were
+/// asked, or, while `older` is set, as a server older than them.
 struct Workspaces {
     of: Vec<(PathBuf, PathBuf)>,
     tools: Vec<Value>,
+    older: Rc<Cell<bool>>,
     fail: Rc<Cell<bool>>,
     ready: Rc<Cell<bool>>,
     answers: Rc<Cell<bool>>,
@@ -599,6 +602,7 @@ impl Workspaces {
                 .map(|(folder, ws)| (folder.to_path_buf(), PathBuf::from(ws)))
                 .collect(),
             tools: tools(),
+            older: Rc::default(),
             fail: Rc::default(),
             ready: Rc::new(Cell::new(true)),
             answers: Rc::new(Cell::new(true)),
@@ -625,6 +629,7 @@ impl<'a> Forwarding<'a> for Workspaces {
         Box::new(Forwarded {
             root: root.to_path_buf(),
             tools: self.tools.clone(),
+            older: Rc::clone(&self.older),
             fail: Rc::clone(&self.fail),
             ready: Rc::clone(&self.ready),
             answers: Rc::clone(&self.answers),
@@ -640,6 +645,7 @@ impl<'a> Forwarding<'a> for Workspaces {
 struct Forwarded {
     root: PathBuf,
     tools: Vec<Value>,
+    older: Rc<Cell<bool>>,
     fail: Rc<Cell<bool>>,
     ready: Rc<Cell<bool>>,
     answers: Rc<Cell<bool>>,
@@ -697,6 +703,13 @@ impl Forward for Forwarded {
                 json!({ "tools": self.tools })
             }
             "tools/call" => self.called(params),
+            "skills/list" | "skills/get" | "resources/list" | "resources/read" => {
+                if self.older.get() {
+                    let unknown = json!({ "code": -32_601, "message": "Method not found" });
+                    return Ok(json!({ "jsonrpc": "2.0", "id": 99, "error": unknown }));
+                }
+                json!({ "theirs": method, "params": params, "root": self.root })
+            }
             _ => panic!("{method}"),
         };
         Ok(json!({ "jsonrpc": "2.0", "id": 99, "result": result }))
@@ -1616,6 +1629,7 @@ fn a_subscription_hears_the_tool_list_follow_the_folder() {
     fs::remove_dir_all(&theirs).unwrap();
 }
 
+mod resources;
 mod tasks;
 
 #[test]

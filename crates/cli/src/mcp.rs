@@ -34,7 +34,10 @@
 //! answers with the scene of a one-off run.
 //!
 //! `docs` searches the engine's docs as the server embeds them, at the
-//! engine's revision it was built from (ADR-0154).
+//! engine's revision it was built from (ADR-0154), and the server serves
+//! them to read whole ([`resources`]): each skill of the pack as a skill,
+//! to a client that speaks MCP's skills extension, and each Learn page and
+//! schema as a resource.
 //!
 //! `tools/list` stays cheap for the model that reads it: each tool's
 //! `annotations` say what it does to the world, its output schema keeps
@@ -57,6 +60,7 @@ pub mod forward;
 pub mod host;
 pub mod install;
 mod news;
+pub mod resources;
 pub mod server;
 mod tasks;
 

@@ -7,12 +7,16 @@ server agree on the mistake. This one is the official Python SDK's client
 
 - on **2025-11-25** (the `initialize` handshake) it lists the tools,
   checks that `start`, `step`, `scene` and `new` are there with an input
-  schema, and calls `start`, `step`, `scene` and `stop`;
+  schema, lists the resources and reads a skill's `SKILL.md` among them
+  (ticket 3434), and calls `start`, `step`, `scene` and `stop`;
 - on **2026-07-28** (`server/discover`) it declares the tasks extension
-  (`io.modelcontextprotocol/tasks`) and the roots capability, calls
-  `start`, answers the server's `input_required` `roots/list` through the
-  SDK's own roots callback, gets a task, polls `tasks/get` until it is
-  `completed`, then calls `step` and `stop`.
+  (`io.modelcontextprotocol/tasks`) and the roots capability, lists the
+  resources (a Learn page, and no skill), asks `skills/list` (the skills
+  extension, `io.modelcontextprotocol/skills`, which the SDK doesn't
+  speak: sent as its own request) and reads one file of a skill's manifest,
+  its digest checked, calls `start`, answers the server's `input_required`
+  `roots/list` through the SDK's own roots callback, gets a task, polls
+  `tasks/get` until it is `completed`, then calls `step` and `stop`.
 
 It prints each call and its result's status, and exits 1 on the first
 failure, naming the call. CI's `mcp-client` job runs it:
@@ -25,6 +29,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import hashlib
 import json
 import sys
 import time
@@ -43,6 +48,9 @@ warnings.filterwarnings("ignore", category=DeprecationWarning)
 
 TASKS = "io.modelcontextprotocol/tasks"
 """The tasks extension's name, as `server/discover` and the capabilities carry it."""
+
+SKILLS = "io.modelcontextprotocol/skills"
+"""The skills extension's name, as `server/discover` declares it."""
 
 LISTED = ("start", "step", "scene", "new")
 """The tools that must be listed, each with an input schema."""
@@ -105,6 +113,25 @@ class GetTaskParams(types.RequestParams):
 class GetTask(types.Request[GetTaskParams, Literal["tasks/get"]]):
     method: Literal["tasks/get"] = "tasks/get"
     params: GetTaskParams
+
+
+class ListSkillsParams(types.RequestParams):
+    pass
+
+
+class ListSkills(types.Request[ListSkillsParams, Literal["skills/list"]]):
+    method: Literal["skills/list"] = "skills/list"
+    params: ListSkillsParams
+
+
+class SkillsListed(types.Result):
+    """What `skills/list` answers: each skill's `SKILL.md` URI, front matter
+    and manifest."""
+
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+
+    skills: list[dict[str, Any]]
+    next_cursor: str | None = Field(alias="nextCursor", default=None)
 
 
 class Tasks(ClientExtension):
@@ -180,6 +207,46 @@ async def listed(client: Client, version: str) -> None:
     say(f"tools/list ({version})", f"ok, {len(tools)} tools")
 
 
+def text_of(read: types.ReadResourceResult, uri: str) -> str:
+    """The text `resources/read` of `uri` answered."""
+    contents = read.contents
+    if len(contents) != 1 or not isinstance(contents[0], types.TextResourceContents):
+        raise Failed(f"resources/read {uri}", "not one text")
+    if str(contents[0].uri) != uri:
+        raise Failed(f"resources/read {uri}", f"answered {contents[0].uri}")
+    return contents[0].text
+
+
+async def resources(client: Client, version: str) -> list[str]:
+    """Lists the resources on `version`: their URIs, a Learn page among them."""
+    CURRENT[0] = f"resources/list ({version})"
+    uris = [str(resource.uri) for resource in (await client.list_resources()).resources]
+    if not any(uri.startswith("shuyi://learn/") for uri in uris):
+        raise Failed(CURRENT[0], "no Learn page")
+    say(CURRENT[0], f"ok, {len(uris)} resources")
+    return uris
+
+
+async def skills(client: Client) -> None:
+    """2026-07-28: `skills/list`, then a read of one file of a skill's
+    manifest, its digest and size checked."""
+    CURRENT[0] = "skills/list"
+    listed = await client.session.send_request(ListSkills(params=ListSkillsParams()), SkillsListed)
+    if not listed.skills:
+        raise Failed("skills/list", "no skill")
+    skill = next((s for s in listed.skills if s["frontmatter"]["name"] == "shuyi-input"), None)
+    if skill is None or skill["uri"] != "skill://shuyi-input/SKILL.md":
+        raise Failed("skills/list", "no skill://shuyi-input/SKILL.md")
+    say("skills/list", f"ok, {len(listed.skills)} skills")
+    file = skill["resources"][0]
+    CURRENT[0] = f"resources/read {file['uri']}"
+    text = text_of(await client.read_resource(file["uri"]), file["uri"])
+    data = text.encode()
+    if file["digest"] != "sha256:" + hashlib.sha256(data).hexdigest() or file["size"] != len(data):
+        raise Failed(CURRENT[0], "its bytes aren't the manifest's digest and size")
+    say(CURRENT[0], "ok, its digest")
+
+
 def server(args: argparse.Namespace) -> StdioServerParameters:
     """`shuyi mcp`, run in the game's folder."""
     return StdioServerParameters(
@@ -203,6 +270,14 @@ async def handshake(args: argparse.Namespace) -> None:
         say("initialize", f"ok, {version}")
         CURRENT[0] = "tools/list"
         await listed(client, version)
+        uris = await resources(client, version)
+        skill = next((uri for uri in uris if uri.startswith("skill://")), None)
+        if skill is None:
+            raise Failed(f"resources/list ({version})", "no skill's SKILL.md")
+        CURRENT[0] = f"resources/read {skill}"
+        if not text_of(await client.read_resource(skill), skill).startswith("---\n"):
+            raise Failed(CURRENT[0], "no front matter")
+        say(CURRENT[0], "ok")
         await call(client, "start", {"project": str(args.project)})
         await call(client, "step", {"frames": 2})
         await call(client, "scene", {})
@@ -229,11 +304,15 @@ async def stateless(args: argparse.Namespace) -> None:
         if version != "2026-07-28":
             raise Failed("server/discover", f"the server agreed on {version}, not 2026-07-28")
         extensions = client.server_capabilities.extensions or {}
-        if TASKS not in extensions:
-            raise Failed("server/discover", f"no {TASKS} extension")
+        for extension in (TASKS, SKILLS):
+            if extension not in extensions:
+                raise Failed("server/discover", f"no {extension} extension")
         say("server/discover", f"ok, {version}")
         CURRENT[0] = "tools/list"
         await listed(client, version)
+        if any(uri.startswith("skill://") for uri in await resources(client, version)):
+            raise Failed(f"resources/list ({version})", "a skill, which skills/list lists")
+        await skills(client)
         # Relative to the root the server asks for.
         await call(client, "start", {"project": "."})
         if not asked:

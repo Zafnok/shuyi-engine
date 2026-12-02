@@ -2,13 +2,22 @@
 //! in both generations of the protocol, and the session.
 //!
 //! - **The old protocol** ([`PROTOCOL_VERSIONS`]): `initialize`, `ping`,
-//!   `tools/list` and `tools/call`, for a client that starts with
-//!   `initialize` and sends no version in a request's `_meta`.
+//!   `resources/list`, `resources/read`, `tools/list` and `tools/call`, for
+//!   a client that starts with `initialize` and sends no version in a
+//!   request's `_meta`.
 //! - **2026-07-28** (`STATELESS`): a request whose `params._meta` holds
 //!   `io.modelcontextprotocol/protocolVersion`. `server/discover`,
-//!   `tools/list`, `tools/call` and `subscriptions/listen`; each result
-//!   carries `resultType` and the server's `serverInfo`, and a version the
-//!   server doesn't know is `-32022`.
+//!   `skills/list` and `skills/get` (MCP's skills extension),
+//!   `resources/list`, `resources/read`, `tools/list`, `tools/call` and
+//!   `subscriptions/listen`; each result carries `resultType` and the
+//!   server's `serverInfo`, and a version the server doesn't know is
+//!   `-32022`.
+//!
+//! The skills and the resources are the engine's docs as the server embeds
+//! them ([`super::resources`]); a server whose session folder is in
+//! another workspace answers that workspace's server's, once it is ready
+//! and while it answers no task's call, so they are the game's pinned
+//! engine's.
 //!
 //! The session (`start` … `stop`) is the process's on both: on stdio one
 //! client has the process, so it needs no handle.
@@ -69,7 +78,11 @@ const INSTRUCTIONS: &str = "Shuyi Engine's tool contract on a game. Each operati
     `play a sound`, `Sprite`): it searches the engine's Learn pages, skills, examples and \
     problem codes at the game's engine revision. Each tool's `annotations` say whether it \
     only reads; its output schema keeps no field's description, which `shuyi schema \
-    <tool>.output` prints (`session.<tool>.output` for the session's).";
+    <tool>.output` prints (`session.<tool>.output` for the session's) and the resource \
+    `shuyi://schema/<tool>.output` holds. Read a doc whole as a resource, at the engine \
+    revision the game pins: each Learn page is `shuyi://learn/<path>` \
+    (`shuyi://learn/book/actions.md`), each file of a skill `skill://<name>/<path>` \
+    (`skill://shuyi-input/SKILL.md`).";
 
 /// The id of the server's `roots/list` request, and on 2026-07-28 the key
 /// of its `inputRequests` entry.
@@ -87,6 +100,9 @@ const META_CAPABILITIES: &str = "io.modelcontextprotocol/clientCapabilities";
 const META_SERVER: &str = "io.modelcontextprotocol/serverInfo";
 /// A notification's `_meta` key naming the subscription it is sent on.
 const META_SUBSCRIPTION: &str = "io.modelcontextprotocol/subscriptionId";
+/// MCP's skills extension (SEP-2640), as `server/discover` declares it:
+/// `skills/list` and `skills/get`, with no `resources/directory/read`.
+const SKILLS_EXTENSION: &str = "io.modelcontextprotocol/skills";
 
 /// How long a client may keep what doesn't change while the process runs
 /// (`server/discover`, and a list that follows no folder): an hour, in
@@ -155,6 +171,12 @@ pub struct Server<'a> {
     follow: Option<PathBuf>,
     /// The workspace whose server's tools it lists, if not its own.
     listing: Option<PathBuf>,
+    /// The workspace whose server answers the skills and the resources, if
+    /// not its own: the followed one, once it is ready, whether or not its
+    /// tools are the same as this server's. Set when the folder moves there,
+    /// it stays when that server fails or is lost: it answers once it is
+    /// ready, started again by a call if need be.
+    docs_at: Option<PathBuf>,
     /// The tools it lists.
     tools: Vec<Value>,
     /// The groups of tools it lists and answers (`--tools`).
@@ -318,6 +340,9 @@ const UNSUPPORTED_VERSION: i64 = -32022;
 /// The request needs a capability its client didn't declare: a task's,
 /// from a client without the tasks extension.
 const MISSING_CAPABILITY: i64 = -32021;
+/// The old protocol's code for a resource there is none of (2026-07-28
+/// answers `INVALID_PARAMS`, SEP-2164).
+const RESOURCE_NOT_FOUND: i64 = -32002;
 
 /// A JSON-RPC response to `id` with `result`.
 fn response(id: &Value, result: &Value) -> Value {
@@ -400,6 +425,7 @@ impl<'a> Server<'a> {
             session_at: None,
             follow: None,
             listing: None,
+            docs_at: None,
             tools: tools_in(Groups::ALL),
             groups: Groups::ALL,
             restarted: false,
@@ -511,6 +537,7 @@ impl<'a> Server<'a> {
                 response(id, &initialize(params))
             }
             "ping" => response(id, &json!({})),
+            "resources/list" | "resources/read" => self.resources(id, method, params, false),
             "tools/list" => response(id, &json!({ "tools": self.tools })),
             "tools/call" => self.tool_call(id, params),
             _ => error(id, METHOD_NOT_FOUND, &format!("Method not found: {method}")),
@@ -524,6 +551,9 @@ impl<'a> Server<'a> {
         let complete = |message| of_2026(message, "complete");
         match method {
             "server/discover" => vec![complete(response(id, &discover()))],
+            "skills/list" | "skills/get" | "resources/list" | "resources/read" => {
+                vec![self.resources(id, method, params, true)]
+            }
             "tools/list" => {
                 // A list that follows the session's folder may change, and
                 // is this client's.
@@ -579,6 +609,99 @@ impl<'a> Server<'a> {
         }
     }
 
+    /// The response to `skills/list`, `skills/get`, `resources/list` or
+    /// `resources/read` (`method`) with `params`, under `id`, on 2026-07-28
+    /// if `stateless`: the response of the session folder's server
+    /// (`docs_at`), if it answered one with a result, so they are its
+    /// engine's; else its own ([`super::resources`]), and its own too while
+    /// that server answers a task's call, which would hold this one until
+    /// the call ends. An unknown URI is `-32602` on 2026-07-28 and `-32002`
+    /// on the old protocol, with the URI in `data`.
+    ///
+    /// On 2026-07-28 a server that follows the session's folder answers
+    /// what may change with it, as its `tools/list` does: `ttlMs: 0` and
+    /// `cacheScope: "private"`, the followed server's answers too.
+    fn resources(&mut self, id: &Value, method: &str, params: &Value, stateless: bool) -> Value {
+        let (ttl, scope) = if self.forwarding.is_some() {
+            (0, "private")
+        } else {
+            (KEEP_MS, "public")
+        };
+        if let Some(mut answered) = self.forwarded_resources(id, method, params) {
+            if stateless && let Some(result) = answered["result"].as_object_mut() {
+                result.insert("ttlMs".to_owned(), json!(ttl));
+                result.insert("cacheScope".to_owned(), json!(scope));
+            }
+            return answered;
+        }
+        let answered = |mut result: Value| {
+            if !stateless {
+                return response(id, &result);
+            }
+            result["ttlMs"] = json!(ttl);
+            result["cacheScope"] = json!(scope);
+            of_2026(response(id, &result), "complete")
+        };
+        if method.ends_with("/list") {
+            if !params["cursor"].is_null() {
+                return error(
+                    id,
+                    INVALID_PARAMS,
+                    "cursor: the list is one page, with no cursor",
+                );
+            }
+            return answered(if method == "skills/list" {
+                json!({ "skills": super::resources::skills() })
+            } else {
+                json!({ "resources": super::resources::list(stateless) })
+            });
+        }
+        let Some(uri) = params["uri"].as_str() else {
+            return error(id, INVALID_PARAMS, &format!("{method} needs a `uri`"));
+        };
+        let (found, message) = if method == "skills/get" {
+            let skill = super::resources::skill(uri).map(|skill| json!({ "skill": skill }));
+            (skill, format!("No skill is served at {uri}"))
+        } else {
+            (
+                super::resources::read(uri),
+                format!("Resource not found: {uri}"),
+            )
+        };
+        if let Some(result) = found {
+            return answered(result);
+        }
+        let code = if stateless || method == "skills/get" {
+            INVALID_PARAMS
+        } else {
+            RESOURCE_NOT_FOUND
+        };
+        json!({ "jsonrpc": "2.0", "id": id, "error": {
+            "code": code, "message": message, "data": { "uri": uri },
+        } })
+    }
+
+    /// The response under `id` of the session folder's server (`docs_at`)
+    /// to `method` with `params`, as that server sent it, when it has a
+    /// result: none if there is none, it isn't ready or answers a task's
+    /// call, or it answered an error (one older than the method's
+    /// `-32601`) or nothing.
+    fn forwarded_resources(&mut self, id: &Value, method: &str, params: &Value) -> Option<Value> {
+        let workspace = self.docs_at.clone()?;
+        if self.answers_a_task(&workspace) {
+            return None;
+        }
+        let server = self.forwarded.get_mut(&workspace)?;
+        if !matches!(server.ready(false), Some(Ok(()))) {
+            return None;
+        }
+        // Its `_meta` too: a 2026-07-28 request stays one there.
+        let mut answered = server.request(method, params).ok()?;
+        answered.get("result")?;
+        answered["id"] = id.clone();
+        Some(answered)
+    }
+
     /// The notifications that the tools changed: the old protocol's, if a
     /// client said `initialize`, and one on each subscription that wants
     /// them.
@@ -607,7 +730,12 @@ impl<'a> Server<'a> {
         };
         let root = project_root(&folder);
         self.folder = Some(folder);
+        // The folder's server answers the skills and resources once it is
+        // ready, even if it fails to start now and a later call starts it
+        // again; until then, this server's own.
+        self.docs_at = None;
         if let Some(workspace) = self.forward_to(&root) {
+            self.docs_at = Some(workspace.clone());
             self.follow = Some(workspace);
             return self.polled();
         }
@@ -641,12 +769,14 @@ impl<'a> Server<'a> {
         };
         // A server answering a task's call would hold the loop on its list
         // until the call ends: it is asked after.
-        let busy = self.tasks.works().any(|work| {
-            matches!(work, Work::There(away) if away.workspace == workspace && away.id.is_some())
-        });
-        if busy {
+        if self.answers_a_task(&workspace) {
             return Vec::new();
         }
+        // The skills are the session folder's server's: not a fresh server
+        // of this one's workspace, followed after the engine moved, while
+        // the folder is in another.
+        let folder = project_root(self.folder());
+        let the_folders = self.workspace_of(&folder).as_ref() == Some(&workspace);
         let Some(server) = self.forwarded.get_mut(&workspace) else {
             self.follow = None;
             return Vec::new();
@@ -658,7 +788,12 @@ impl<'a> Server<'a> {
                 self.follow = None;
                 return Vec::new();
             }
-            Some(Ok(())) => self.follow = None,
+            Some(Ok(())) => {
+                self.follow = None;
+                if the_folders {
+                    self.docs_at = Some(workspace.clone());
+                }
+            }
         }
         let Ok(listed) = server.request("tools/list", &json!({})) else {
             return Vec::new();
@@ -688,6 +823,14 @@ impl<'a> Server<'a> {
             }
             None => Vec::new(),
         }
+    }
+
+    /// Whether the server of `workspace` answers a task's call now: a
+    /// request to it would wait until the call ends.
+    fn answers_a_task(&self, workspace: &Path) -> bool {
+        self.tasks.works().any(|work| {
+            matches!(work, Work::There(away) if away.workspace == workspace && away.id.is_some())
+        })
     }
 
     /// The response to `tasks/get` or `tasks/cancel` (`method`) with
@@ -862,6 +1005,8 @@ impl<'a> Server<'a> {
     /// Forgets the server of `workspace`, which stops it, and the session
     /// that ran there: the next call starts it again.
     fn lost(&mut self, workspace: &Path) {
+        // `docs_at` stays: until the next call starts that server again and
+        // it is ready, the server answers the skills itself.
         self.forwarded.remove(workspace);
         if self.session_at.as_deref() == Some(workspace) {
             self.session_at = None;
@@ -1504,13 +1649,17 @@ fn declares_tasks(params: &Value) -> bool {
 }
 
 /// `server/discover`'s result, before its `resultType` and `serverInfo`:
-/// the versions a request may name in `_meta`, the tools, the tasks
-/// extension, what the server is for, and that it keeps for the process's
-/// life.
+/// the versions a request may name in `_meta`, the tools, the resources,
+/// the tasks and skills extensions, what the server is for, and that it
+/// keeps for the process's life.
 fn discover() -> Value {
     json!({
         "supportedVersions": [STATELESS],
-        "capabilities": { "tools": { "listChanged": true }, "extensions": { EXTENSION: {} } },
+        "capabilities": {
+            "tools": { "listChanged": true },
+            "resources": {},
+            "extensions": { EXTENSION: {}, SKILLS_EXTENSION: {} },
+        },
         "instructions": INSTRUCTIONS,
         "ttlMs": KEEP_MS,
         "cacheScope": "public",
@@ -1594,7 +1743,8 @@ pub fn stale(answer: &Value, version: u32, command: &str) -> Option<String> {
     })
 }
 
-/// `initialize`'s result: the protocol version, the tools, the server.
+/// `initialize`'s result: the protocol version, the tools and the
+/// resources, the server.
 fn initialize(params: &Value) -> Value {
     let asked = params.get("protocolVersion").and_then(Value::as_str);
     let version = asked
@@ -1602,7 +1752,7 @@ fn initialize(params: &Value) -> Value {
         .unwrap_or(PROTOCOL_VERSIONS[0]);
     json!({
         "protocolVersion": version,
-        "capabilities": { "tools": { "listChanged": true } },
+        "capabilities": { "tools": { "listChanged": true }, "resources": {} },
         "serverInfo": server_info(),
         "instructions": INSTRUCTIONS,
     })

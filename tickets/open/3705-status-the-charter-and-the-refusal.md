@@ -100,9 +100,14 @@ None.
 **Out (do not do):**
 - Context packs: 3706. Refs on every contract answer: 3707.
 
-**Either order with 3434:** if 3434 is done, serve `shuyi://status` on
-its resource machinery with `listChanged`; if not, add the resource
-here, and 3434 keeps its own resources static.
+**From 3434 (done):** the server answers `resources/list` and
+`resources/read` on both protocols (`Server::resources` in
+`crates/cli/src/mcp/server.rs`, the entries and texts in
+`crates/cli/src/mcp/resources.rs`: `list` and `read`). Serve
+`shuyi://status` there, beside `shuyi://learn/<path>` and
+`shuyi://schema/<name>`. Its resources are static, so `initialize` and
+`server/discover` declare `resources: {}`; `listChanged` (and its
+notification) is this ticket's to add.
 
 **Estimated size:** about 1,200 lines (code 500, tests 500, docs 200).
 
