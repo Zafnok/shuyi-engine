@@ -209,9 +209,10 @@ rule ids, `standing-rules.md`, the ticket lint's id check and the
 two marker comments (CRLF read as LF, the file's line endings kept) are
 in `crates/xtask/src/tickets/release.rs` (`block_span`, `check_roadmap`,
 `rewrite`), and 3513 moves them to `crates/xtask/src/generated.rs`.
-**Either order with 3513** (the redundancy sweep of 2026-11-28): if 3513
-is done, use `generated.rs`; if not, write `generated.rs` as 3513's
-Scope says, moving 2099's functions into it, and 3513 uses it.
+**Either order with 3513 and 2844** (the redundancy sweep of
+2026-11-28): if 3513 or 2844 is done, use the `generated.rs` it wrote;
+if not, write `generated.rs` as 3513's Scope says, moving 2099's
+functions into it, and 3513 and 2844 use it.
 
 ## Implementation steps
 

@@ -167,10 +167,20 @@ fn block(list: &str) -> String {
 
 /// Where the block is in `text`: from its start marker to the end of its
 /// end marker, or `None` when a marker is missing.
-fn block_span(text: &str) -> Option<(usize, usize)> {
-    let start = text.find(START)?;
-    let end = text[start..].find(END)? + start + END.len();
-    Some((start, end))
+/// An error when a marker is missing, repeated or out of order: rewriting
+/// then would leave a stale list beside the new one.
+fn block_span(text: &str) -> Result<Option<(usize, usize)>, String> {
+    let found = (text.find(START), text.find(END));
+    let once = text.matches(START).count() <= 1 && text.matches(END).count() <= 1;
+    match found {
+        (None, None) => Ok(None),
+        (Some(start), Some(end)) if once && start < end => Ok(Some((start, end + END.len()))),
+        _ => Err(format!(
+            "{ROADMAP}: the markers of the list *Left before the release* are incomplete, \
+             repeated or out of order: keep one `{START}` and one `{END}` after it, then \
+             run `{COMMAND}`"
+        )),
+    }
 }
 
 /// An error when the roadmap's list isn't what [`left`] writes: the markers
@@ -179,7 +189,11 @@ fn block_span(text: &str) -> Option<(usize, usize)> {
 pub(super) fn check_roadmap(roadmap: &str, tickets: &[Ticket]) -> Option<String> {
     let list = left(tickets)?;
     let roadmap = roadmap.replace("\r\n", "\n");
-    let Some((start, end)) = block_span(&roadmap) else {
+    let span = match block_span(&roadmap) {
+        Ok(span) => span,
+        Err(e) => return Some(e),
+    };
+    let Some((start, end)) = span else {
         return Some(format!(
             "{ROADMAP}: the list *Left before the release* is missing (its markers \
              `{START}` and `{END}`): run `{COMMAND}`"
@@ -199,7 +213,7 @@ pub(super) fn check_roadmap(roadmap: &str, tickets: &[Ticket]) -> Option<String>
 pub(super) fn rewrite(roadmap: &str, tickets: &[Ticket]) -> Result<String, String> {
     let crlf = roadmap.contains("\r\n");
     let text = roadmap.replace("\r\n", "\n");
-    let new = match (left(tickets), block_span(&text)) {
+    let new = match (left(tickets), block_span(&text)?) {
         (Some(list), Some((start, end))) => {
             format!("{}{}{}", &text[..start], block(&list), &text[end..])
         }
@@ -212,11 +226,14 @@ pub(super) fn rewrite(roadmap: &str, tickets: &[Ticket]) -> Result<String, Strin
                     Some((here, line))
                 })
                 .find(|(_, line)| *line == HEADING)
-                .map(|(here, _)| here + HEADING.len() + 1)
+                .map(|(here, _)| here + HEADING.len())
                 .ok_or_else(|| {
                     format!("{ROADMAP}: no heading `{HEADING}` to put the list under")
                 })?;
-            format!("{}\n{}\n{}", &text[..at], block(&list), &text[at..])
+            // The heading may be the file's last line, with no newline.
+            let (head, rest) = text.split_at(at);
+            let rest = rest.strip_prefix('\n').unwrap_or(rest);
+            format!("{head}\n\n{}\n{rest}", block(&list))
         }
         (None, Some((start, end))) => {
             // The block, and the blank line after it.
@@ -436,7 +453,7 @@ mod tests {
         assert_eq!(check_roadmap(&once, &tickets), None);
         assert_eq!(rewrite(&once, &tickets).unwrap(), once);
         let outside = |text: &str| {
-            let (start, end) = block_span(text).unwrap();
+            let (start, end) = block_span(text).unwrap().unwrap();
             format!("{}{}", &text[..start], &text[end..])
         };
         assert_eq!(
@@ -493,5 +510,33 @@ mod tests {
                 .unwrap_err()
                 .contains("no heading")
         );
+    }
+
+    #[test]
+    fn rewrite_puts_the_list_under_a_heading_with_no_final_newline() {
+        let tickets = [open("2005", "MVP", &[])];
+        let text = "# Roadmap\n\n## Phase 2: the MVP, parity with the game";
+        let once = rewrite(text, &tickets).unwrap();
+        assert!(once.starts_with(&format!("{text}\n\n{START}\n")), "{once}");
+        assert!(once.ends_with(&format!("{END}\n")), "{once}");
+        assert_eq!(check_roadmap(&once, &tickets), None);
+    }
+
+    #[test]
+    fn incomplete_or_repeated_markers_fail_and_are_never_rewritten() {
+        let tickets = [open("2005", "MVP", &["2100"]), open("2100", "MVP", &[])];
+        let whole = rewrite(ROADMAP_TEXT, &tickets).unwrap();
+        let no_end = whole.replace(END, "");
+        let no_start = whole.replace(START, "");
+        let twice = format!("{whole}{}", block("stale\n"));
+        let reversed = format!("{END}\n{}", whole.replace(END, ""));
+        for broken in [no_end, no_start, twice, reversed] {
+            let error = check_roadmap(&broken, &tickets).unwrap();
+            assert!(
+                error.contains("incomplete, repeated or out of order"),
+                "{error}"
+            );
+            assert!(rewrite(&broken, &tickets).is_err(), "{broken}");
+        }
     }
 }
