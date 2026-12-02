@@ -136,8 +136,8 @@ ticket; this PR keeps the named paths, crates, skills, words and
       "book" gets nothing from that word.
 - [x] A word in both `lift_words` and a resource's `words` fails the
       lint, naming it.
-- [x] A planned crate (`shuyi-dialogue`) is listed as `planned
-      crates/dialogue/`.
+- [x] A planned crate (`shuyi-dialogue`, in a repository where it is no
+      skill) is listed as `planned crates/dialogue/`.
 - [x] A `touches:` entry matching nothing fails the lint, naming it.
 - [x] A glob in `tools/resources.ron` matching no tracked file fails.
 - [x] The output is the same, byte for byte, on two runs.
@@ -174,7 +174,7 @@ Deviations:
   planned crate. The criterion's example, `shuyi-dialogue`, is a skill
   here (`skills/shuyi-dialogue/`), so its test uses a repository where it
   isn't one; in this repository a ticket saying `shuyi-dialogue` gets the
-  skill.
+  skill. The criterion's text says so now.
 - The pinned snapshots are their own resource, `snapshot:pack`, which
   `registry:pack-version` implies; `area:template` implies
   `golden:template-plans` (`plans.golden` says a template change
@@ -183,6 +183,9 @@ Deviations:
 - `registry:contract-version`'s words are `contract version`,
   `contract op` and `mcp op`: the ten runs missed 2299, which adds an MCP
   op without naming `contract.rs`.
+- Co-change reads a one-segment area (`skills/`, `site/`) as holding the
+  areas under it: `skills/` brings `crates/cli/` at 0.78 over 83 commits,
+  the study's 0.76.
 - Co-change leaves out `tickets/` (every PR moves its own ticket) and
   keeps one reason per area, the strongest, ties broken by the area's
   name. A resource's `x/**` path is listed as the folder `x/`.
@@ -192,8 +195,10 @@ Deviations:
 - `parse_ticket` was at clippy's line limit: its `blocked_by` check moved
   into `read_blocked_by`, beside the new `read_touches`.
 
-Size: 1,519 counted lines, co-change (the split point) was finished and
-tested before the count passed 1,000, and a split keeps finished work.
+Size: 1,630 counted lines, co-change (the split point) was finished and
+tested before the count passed 1,000, and a split keeps finished work;
+the review's fixes (folders, plurals, bounds, unquoted file names) added
+the rest.
 
 The ten open tickets (`main` at d2fbf5b7):
 
@@ -236,7 +241,7 @@ paths:
   examples/hello-grid/: resource area:hello-grid
   examples/hello-grid/files/intro.dlg: named
   examples/hello-grid/files/stage.map: named
-  site/content/: co-change with skills/shuyi-balance-bots (0.77, 7 commits)
+  site/content/: co-change with skills (0.84, 90 commits)
   skills/: resource area:skills
   skills/shuyi-balance-bots/references/autobalance.md: named
   templates/shuyi-default/: co-change with skills/shuyi-balance-bots (0.55, 5 commits)
@@ -247,13 +252,13 @@ lift words: contract, pack
 
 footprint of 2151
 paths:
-  crates/cli/: co-change with skills/shuyi-stage-grid (0.77, 7 commits)
+  crates/cli/: co-change with skills (0.78, 83 commits)
   crates/core/: crate shuyi-core
   planned crates/core/src/movement.rs: named
   crates/core/src/path.rs: named
   crates/ui/: co-change with skills/shuyi-stage-grid (0.55, 5 commits)
   examples/hello-grid/: co-change with skills/shuyi-stage-grid (0.55, 5 commits)
-  site/content/: co-change with skills/shuyi-stage-grid (0.77, 7 commits)
+  site/content/: co-change with skills (0.84, 90 commits)
   skills/: resource area:skills
   skills/shuyi-stage-grid/SKILL.md: named
   templates/shuyi-default/: co-change with skills/shuyi-stage-grid (0.77, 7 commits)
@@ -285,7 +290,7 @@ paths:
   planned crates/assets/src/sequence.rs: named
   crates/assets/tests/golden/: resource golden:formats
   crates/assets/tests/golden/formats.ron: named
-  crates/cli/: co-change with crates/core (0.74, 20 commits)
+  crates/cli/: co-change with skills (0.78, 83 commits)
   crates/core/: crate shuyi-core
   crates/core/src/lib.rs: named
   planned crates/core/src/quest.rs: named
@@ -326,7 +331,6 @@ paths:
   docs/adr/: co-change with AGENTS.md (0.53, 7 commits)
   docs/formats.md: co-change with crates/assets (0.52, 55 commits)
   site/: resource area:site
-  site/content/: co-change with site/tutorial (0.80, 21 commits)
   site/tutorial-steps/: named
   site/tutorial-steps/locks/: named
   site/tutorial/: named
@@ -473,9 +477,9 @@ Judgement, ticket by ticket:
 - 3806 (FLAC/MP3 seek): right files; co-change adds `crates/xtask/` and
   `tools/sound-parity/` (the parity gates, right) and `crates/ui/`,
   `crates/cli/` (weak). No shared resource: right.
-- 2273 (write-back keeps comments): named files right; co-change through
-  the skill reference it names (`shuyi-balance-bots`) is noisy;
-  `contract`, `pack` as lift words fit a format change.
+- 2273 (write-back keeps comments): named files right; the skill pack
+  it names brings `crates/core/` and `crates/cli/` by co-change, weak
+  for this ticket; `contract`, `pack` as lift words fit a format change.
 - 2151 (tiles that end a move): `crates/core/` and the stage skill;
   the template and `hello-grid` by co-change are plausible.
 - 2287 (pixel edits): right files and `sprite`; `planned crates/tools/`

@@ -106,20 +106,26 @@ impl Resources {
                 errors.push(format!("{RESOURCES}: two resources are `{}`", resource.id));
             }
         }
-        let lift: BTreeSet<String> = self
-            .lift_words
-            .iter()
-            .map(|w| w.word.to_lowercase())
-            .collect();
+        // A word and its plural are one word, as [`says`] reads them.
+        let lift: BTreeSet<String> = self.lift_words.iter().map(|w| singular(&w.word)).collect();
         for word in &self.lift_words {
             if word.lift_permille <= 1000 || word.support == 0 {
                 errors.push(format!(
-                    "{RESOURCES}: lift word `{}` must lift (over 1000 permille) over at                      least one pair",
+                    "{RESOURCES}: lift word `{}` must lift (over 1000 permille) over at \
+                     least one pair",
                     word.word
                 ));
             }
         }
         for resource in &self.resources {
+            if let Kind::Ordinary(permille) = resource.kind
+                && permille > 1000
+            {
+                errors.push(format!(
+                    "{RESOURCES}: `{}` is `Ordinary({permille})`, more pairs than 1000",
+                    resource.id
+                ));
+            }
             for implied in &resource.implies {
                 if !ids.contains(implied.as_str()) {
                     errors.push(format!(
@@ -129,7 +135,7 @@ impl Resources {
                 }
             }
             for word in &resource.words {
-                if lift.contains(&word.to_lowercase()) {
+                if lift.contains(&singular(word)) {
                     errors.push(format!(
                         "{RESOURCES}: `{word}` is a word of `{}` and a lift word: a word is \
                          counted once, so keep it in one list",
@@ -279,7 +285,9 @@ pub fn predict(
         if let Some(resource) = resources.get(&id) {
             for glob in &resource.paths {
                 // `a/**` is the folder `a/`.
-                let path = glob.strip_suffix("**").filter(|f| f.ends_with('/'));
+                let path = glob
+                    .strip_suffix("**")
+                    .filter(|f| f.ends_with('/') && !f.contains('*'));
                 let path = path.map_or_else(|| glob.clone(), str::to_string);
                 found.path(path, false, format!("resource {id}"));
             }
@@ -359,8 +367,15 @@ fn gather_named(
         if resources.get(entry).is_some() {
             found.resource(entry, "touches".to_string());
         } else {
-            let planned = !entry.contains('*') && !repo.is_file(entry) && !repo.is_folder(entry);
-            found.path(entry.clone(), planned, "touches".to_string());
+            // A folder is `a/`, however the list spells it.
+            let folder = !entry.contains('*') && repo.is_folder(entry) && !repo.is_file(entry);
+            let path = if folder {
+                format!("{}/", entry.trim_end_matches('/'))
+            } else {
+                entry.clone()
+            };
+            let planned = !entry.contains('*') && !repo.is_file(entry) && !folder;
+            found.path(path, planned, "touches".to_string());
         }
     }
 }
@@ -393,6 +408,12 @@ fn text_of(body: &str, template: &str) -> String {
         }
     }
     out
+}
+
+/// `word` lower-cased, without the plural's `s` [`says`] adds.
+fn singular(word: &str) -> String {
+    let word = word.to_lowercase();
+    word.strip_suffix('s').unwrap_or(&word).to_string()
 }
 
 /// Whether lower-cased `text` says `word`, or its plural, as whole words.
@@ -555,13 +576,20 @@ fn area(path: &str) -> Option<String> {
 /// files), each with why: in at least [`CO_CHANGE_PERMILLE`] of that area's
 /// commits and at least [`CO_CHANGE_COMMITS`] of them.
 fn co_change(history: &[Vec<String>], areas: &BTreeSet<String>) -> BTreeMap<String, String> {
+    // A one-segment area (`skills`, from `skills/`) holds the areas under it.
+    let holds = |mine: &str, other: &str| {
+        other == mine || other.strip_prefix(mine).is_some_and(|r| r.starts_with('/'))
+    };
     let mut alone: HashMap<&str, usize> = HashMap::new();
     let mut together: HashMap<(&str, String), usize> = HashMap::new();
     for files in history {
         let touched: BTreeSet<String> = files.iter().filter_map(|f| area(f)).collect();
-        for mine in areas.iter().filter(|a| touched.contains(*a)) {
+        for mine in areas.iter().filter(|a| touched.iter().any(|t| holds(a, t))) {
             *alone.entry(mine).or_default() += 1;
-            for other in touched.iter().filter(|o| !areas.contains(*o)) {
+            for other in touched
+                .iter()
+                .filter(|o| !areas.iter().any(|a| holds(a, o)))
+            {
                 *together.entry((mine, other.clone())).or_default() += 1;
             }
         }
@@ -638,6 +666,15 @@ pub fn render(footprint: &Footprint) -> String {
     out
 }
 
+/// The tracked files, read unquoted (`-z`) whatever their names.
+fn tracked_files(root: &Path) -> Result<Vec<String>, String> {
+    Ok(super::git(root, &["ls-files", "-z"])?
+        .split('\0')
+        .filter(|f| !f.is_empty())
+        .map(str::to_string)
+        .collect())
+}
+
 /// Reads what [`predict`] needs from the repository at `root`: the
 /// resources, the tracked files, the crates, the template and, when
 /// `origin/main` (else `HEAD`) has a history, its last commits. A warning
@@ -646,10 +683,7 @@ pub fn read_repo(root: &Path) -> Result<(Resources, Repo, Vec<String>), String> 
     let resources = Resources::parse(
         &fs::read_to_string(root.join(RESOURCES)).map_err(|e| format!("{RESOURCES}: {e}"))?,
     )?;
-    let tracked: Vec<String> = super::git(root, &["ls-files"])?
-        .lines()
-        .map(str::to_string)
-        .collect();
+    let tracked = tracked_files(root)?;
     let mut crates = BTreeMap::new();
     for manifest in tracked.iter().filter(|t| matches("crates/*/Cargo.toml", t)) {
         let text =
@@ -724,7 +758,7 @@ pub fn run(root: &Path, id: &str, json: bool) -> Result<(String, Vec<String>), S
     let content = content.replace("\r\n", "\n");
     let (frontmatter, body) = super::extract_frontmatter(&content)
         .ok_or_else(|| format!("ticket {id} has no frontmatter"))?;
-    let touches = touches_of(frontmatter);
+    let touches = touches_of(frontmatter).map_err(|e| format!("ticket {id}: {e}"))?;
     let footprint = predict(id, &touches, body, &resources, &repo);
     let out = if json {
         serde_json::to_string_pretty(&footprint).map_err(|e| e.to_string())? + "\n"
@@ -734,14 +768,15 @@ pub fn run(root: &Path, id: &str, json: bool) -> Result<(String, Vec<String>), S
     Ok((out, warnings))
 }
 
-/// The `touches:` list of a ticket's frontmatter, empty without one.
-fn touches_of(frontmatter: &str) -> Vec<String> {
-    match serde_norway::from_str::<serde_norway::Value>(frontmatter) {
-        Ok(serde_norway::Value::Mapping(map)) => {
-            super::string_list(&map, "touches").unwrap_or_default()
-        }
-        _ => Vec::new(),
-    }
+/// The `touches:` list of a ticket's frontmatter, empty without one, or
+/// the ticket lint's error when it isn't a list of strings.
+fn touches_of(frontmatter: &str) -> Result<Vec<String>, String> {
+    let Ok(serde_norway::Value::Mapping(map)) = serde_norway::from_str(frontmatter) else {
+        return Ok(Vec::new());
+    };
+    let mut errors = Vec::new();
+    let touches = super::read_touches(&map, &mut errors);
+    errors.pop().map_or(Ok(touches), Err)
 }
 
 /// The lint of [`RESOURCES`] and of the tickets' `touches:` lists.
@@ -756,13 +791,14 @@ pub(super) fn lint(root: &Path, tickets: &[super::Ticket]) -> Vec<String> {
             Ok(resources) => Some(resources),
             Err(e) => return vec![e],
         },
-        Err(_) => None,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+        Err(e) => return vec![format!("{RESOURCES}: {e}")],
     };
     if resources.is_none() && lists.iter().all(|(_, list)| list.is_empty()) {
         return Vec::new();
     }
-    let tracked: Vec<String> = match super::git(root, &["ls-files"]) {
-        Ok(text) => text.lines().map(str::to_string).collect(),
+    let tracked = match tracked_files(root) {
+        Ok(tracked) => tracked,
         Err(e) => return vec![e],
     };
     let mut errors = resources.as_ref().map_or_default(|r| r.check(&tracked));
@@ -1093,6 +1129,22 @@ mod tests {
     }
 
     #[test]
+    fn a_one_segment_area_holds_the_areas_under_it() {
+        let history: Vec<Vec<String>> = ["skills/a/x.md", "skills/b/x.md", "skills/a/y.md"]
+            .iter()
+            .map(|f| vec![(*f).to_string(), "crates/cli/src/lib.rs".to_string()])
+            .collect();
+        let areas: BTreeSet<String> = ["skills".to_string()].into();
+        assert_eq!(
+            co_change(&history, &areas),
+            BTreeMap::from([(
+                "crates/cli".to_string(),
+                "co-change with skills (1.00, 3 commits)".to_string()
+            )])
+        );
+    }
+
+    #[test]
     fn co_change_breaks_ties_by_the_area_s_name() {
         let history: Vec<Vec<String>> = (0..3)
             .map(|_| ["a/x/1", "b/x/1", "c/x/1"].map(str::to_string).to_vec())
@@ -1127,6 +1179,63 @@ mod tests {
         assert!(errors[1].contains("`a` implies `z`"), "{errors:?}");
         assert!(errors[2].contains("`b`'s path `notes/gone/**` matches no tracked file"));
         assert_eq!(resources().check(&repo().tracked), Vec::<String>::new());
+    }
+
+    #[test]
+    fn the_lint_bounds_an_ordinary_rate_and_reads_a_plural_as_its_word() {
+        let text = RESOURCES_TEXT
+            .replace("Ordinary(500)", "Ordinary(1001)")
+            .replace(r#"words: ["contract version"]"#, r#"words: ["sprites"]"#);
+        let errors = Resources::parse(&text).unwrap().check(&repo().tracked);
+        assert_eq!(errors.len(), 2, "{errors:?}");
+        assert!(errors[0].contains("`sprites` is a word of"), "{errors:?}");
+        assert!(errors[1].contains("`b` is `Ordinary(1001)`"), "{errors:?}");
+        let thousand = RESOURCES_TEXT.replace("Ordinary(500)", "Ordinary(1000)");
+        assert_eq!(
+            Resources::parse(&thousand).unwrap().check(&repo().tracked),
+            Vec::<String>::new()
+        );
+    }
+
+    #[test]
+    fn a_folder_is_one_entry_however_it_is_spelled() {
+        let touches = ["crates/core".to_string()];
+        let body = "## Context
+
+In crates/core/ only.
+";
+        let footprint = predict("2001", &touches, body, &resources(), &repo());
+        assert_eq!(
+            path(&footprint, "crates/core/").unwrap().reasons,
+            ["named", "resource c", "touches"]
+        );
+        assert!(path(&footprint, "crates/core").is_none(), "{footprint:?}");
+    }
+
+    #[test]
+    fn a_malformed_touches_fails_the_command_as_it_fails_the_lint() {
+        assert_eq!(
+            touches_of(
+                "id: \"1\"
+"
+            ),
+            Ok(Vec::new())
+        );
+        assert_eq!(
+            touches_of(
+                "touches: [\"c\"]
+"
+            ),
+            Ok(vec!["c".to_string()])
+        );
+        assert!(
+            touches_of(
+                "touches: \"c\"
+"
+            )
+            .unwrap_err()
+            .contains("must be a list")
+        );
     }
 
     #[test]
