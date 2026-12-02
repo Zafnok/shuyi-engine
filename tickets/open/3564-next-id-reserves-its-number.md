@@ -95,16 +95,22 @@ None.
   taken in one call. A refused push after some succeeded prints the
   reserved ones, then the warning.
 - `next-id reserve ticket <id>` and `next-id reserve adr <n>`: reserve
-  one given number, or fail naming who holds it (on `main`, an open PR's
-  file, or a ref). It is how a PR open when this lands, or a number
-  chosen by hand, passes the lint below.
+  one given number for the current branch, or fail naming who holds it
+  (on `main`, another open PR's file, or a ref naming another branch).
+  The current branch's own PR, and this checkout's files, don't count
+  as holders: a PR open when this lands reserves the number it already
+  uses. It is also how a number chosen by hand passes the lint below.
 - Both kinds read the reserved refs (`git ls-remote origin
   'refs/shuyi/ids/*'`) as taken, `--dry-run` included.
 - **The guard:** `cargo xtask ticket-lint --base <rev>` (CI's `tickets`
   job passes `--base HEAD^1`) fails each file the PR adds under
   `tickets/open/`, `tickets/done/` or `docs/adr/` whose number is not on
-  the base and has no ref `refs/shuyi/ids/<kind>/<n>`. The error names
-  the file and the `next-id reserve` command that fixes it. A file
+  the base and has no ref `refs/shuyi/ids/<kind>/<n>` owned by the PR:
+  the ref's commit message (fetched with `git fetch origin <ref>`) must
+  name the PR's branch (`--pr-branch`). A ref naming another branch
+  fails the file, naming that branch: the number is another PR's. A
+  missing ref fails it with the `next-id reserve` command that fixes
+  it. So numbers are reserved from the branch that opens the PR. A file
   renamed within the PR (`git diff --find-renames`) is checked by its new
   number. Without `--base` (the local `gates --fast`), or when
   `ls-remote` fails, it warns instead.
@@ -181,13 +187,15 @@ check and `next-id reserve`, steps 5 and 6) into a new ticket.
       next reserving run of its kind.
 - [ ] `next-id --dry-run` with no reserved refs prints what `next-id`
       prints today (a test on a fixed tree).
-- [ ] `next-id reserve ticket <id>` reserves a free id, and refuses one
-      on `main`, in an open PR or already reserved, naming which.
+- [ ] `next-id reserve ticket <id>` reserves a free id, and one only the
+      current branch's own PR uses; it refuses one on `main`, in another
+      open PR or reserved for another branch, naming which.
 - [ ] `ticket-lint --base <rev>` fails a PR that adds a ticket and one
       that adds an ADR with an unreserved number, naming the `next-id
-      reserve` command, and passes both once the ref exists; a ticket
-      already on the base, moved from `open/` to `done/`, passes with no
-      ref.
+      reserve` command, and passes both once a ref naming the PR's branch
+      exists; a ref naming another branch fails the file, naming that
+      branch; a ticket already on the base, moved from `open/` to
+      `done/`, passes with no ref.
 - [ ] Without `--base`, or with `ls-remote` failing, the same files give
       warnings, not errors.
 - [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
@@ -201,7 +209,8 @@ check and `next-id reserve`, steps 5 and 6) into a new ticket.
   set with reserved numbers; `--count` past a block's end fails as a
   full block does today.
 - Unit (`tickets.rs`): the guard on fixed lists of added paths and
-  reserved refs: a new ticket, a new ADR, a move to `done/`, a rename.
+  reserved refs and the branches they name: a new ticket, a new ADR, a
+  move to `done/`, a rename, a ref of another branch.
 - Integration (`refs.rs`): a bare repository in a temporary folder as the
   remote, two clones; create, lose a race, retry, prune, delete. No
   network.
