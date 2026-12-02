@@ -446,7 +446,10 @@ fn run(
         if stalled {
             stats.stalls.fetch_add(1, Ordering::Relaxed);
         }
-        if verdict == Verdict::GiveUp {
+        // A device given up is the one the streams stalled on: a new default gets its
+        // own streams first, and its own count.
+        let moving = moved_looks >= MOVED_LOOKS;
+        if verdict == Verdict::GiveUp && !moving {
             let why =
                 format!("{GIVE_UP} streams in a row stopped calling back before they had played");
             *stats.rebuilt.lock().unwrap_or_else(PoisonError::into_inner) =
@@ -458,7 +461,7 @@ fn run(
         let erred = lost.swap(false, Ordering::AcqRel);
         let why = if given_up {
             None
-        } else if moved_looks >= MOVED_LOOKS {
+        } else if moving {
             Some("the default device moved".to_owned())
         } else if stalled {
             Some("no callback for half a second".to_owned())
@@ -477,7 +480,12 @@ fn run(
             drop(current.take());
             current = open_stream(&host, config, callback, &lost, stats, held).ok();
             stats.rebuilds.fetch_add(1, Ordering::Relaxed);
-            stall.rebuilt(stats.callbacks.load(Ordering::Relaxed), Instant::now());
+            let calls = stats.callbacks.load(Ordering::Relaxed);
+            if moving {
+                stall = Stall::new(calls, Instant::now());
+            } else {
+                stall.rebuilt(calls, Instant::now());
+            }
         }
         if current.is_none() && !held {
             quiet.run(callback);
