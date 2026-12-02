@@ -7,7 +7,7 @@ tier: 2
 model: sonnet-5 / gpt-6.1-terra
 effort: high
 status: todo
-blocked_by: ["3525", "2222"]
+blocked_by: ["2222"]
 nick_input: none
 completed:
 ---
@@ -70,7 +70,7 @@ default, so nothing in the game changes.
 
 ## Nick input
 
-None. (3525 is the decision. This ticket only waits for it.)
+None. Nick kept it at tier 2, after the first release (Nick, 2026-12-01, `docs/decisions.md`, *what 1.0 is for*): "the importers seem firmly tier 2".
 
 ## Scope
 

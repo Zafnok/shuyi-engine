@@ -207,7 +207,8 @@ time, in the words below. None is technical.
 - Building any of the tickets named here, or writing 2506's ADR.
 - Changing 2329 or 2330. If question 1 leads to the engine's own UI as
   the editor's, 2506's ADR writes what they need then.
-- Whether a game's whole rules can be a script (2146): 3525 asks it.
+- Whether a game's whole rules can be a script (2146): 3525 answered
+  it (2026-12-01: yes, after the first release).
   The graph doesn't wait for it.
 - Sending the tree to a screen reader (3035, 3058): parked with the
   platform work (ADR-0136).

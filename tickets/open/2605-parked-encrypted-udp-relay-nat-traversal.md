@@ -7,7 +7,7 @@ tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: xhigh
 status: todo
-blocked_by: ["1141", "1143", "3525"]
+blocked_by: ["1141", "1143"]
 nick_input: none
 completed:
 ---

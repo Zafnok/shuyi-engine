@@ -1,20 +1,22 @@
 ---
 id: "1120"
-title: "World layers in the frame: cameras that follow, parallax, and sort keys for y-sorting"
+title: "World layers in the frame: cameras that follow, parallax and viewports, over 3282's sort keys"
 type: feature
 milestone: "Engine: real time"
 tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: high
 status: todo
-blocked_by: ["1119", "2335", "2336"]
+blocked_by: ["1119", "2335", "2336", "3282"]
 nick_input: none
 completed:
 ---
 
-# 1120 — World layers: cameras, parallax, sort keys
+# 1120 — World layers: cameras, parallax, viewports
 
 > **Unparked** (Nick, 2026-11-28, `docs/decisions.md`, *parity with the other engines is tier 2*): real-time core moves to tier 2, the work that brings Shuyi to parity with the other engines. It starts when every id in `blocked_by` is done.
+
+> **Split** (Nick, 2026-12-01, `docs/decisions.md`, *what 1.0 is for*): draw order is in the first release as 3282 (sort keys on the frame's items). This ticket keeps cameras, scrolling, zoom, parallax, world pixels and viewports, at tier 2. 1.0 leaves no room for them: Nick chose to break the frame's API when they come, once the game's watcher reads breaks on released versions (2005's game ticket).
 
 ## Context
 
@@ -81,7 +83,8 @@ None. Our game's frames don't change.
   - a parallax factor per axis (two fractions, x and y): Tiled and LDtk
     give one per axis, and a side-view background often scrolls only
     sideways (2360 reads them);
-  - items placed in world pixels with `sort: (z, y, order)`: the frame's
+  - items placed in world pixels with 3282's `SortKey` (`z`, `y`, `order`), sorted by
+    3282's one sort function: the frame's
     `Sprite`, with 2335's angle, pivot and flips, and 2336's `Shape`,
     drawn by the same pixel rules as on the console. **Either order
     with 2337:** if 2337 is done, they carry its `blend` and draw

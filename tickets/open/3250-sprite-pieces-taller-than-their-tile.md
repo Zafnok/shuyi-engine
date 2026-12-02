@@ -75,8 +75,8 @@ Neighbouring tickets:
   with 2359:** if 2359 is done, `PieceLook::picture` may come from its
   clip at the scene's clock; if not, nothing to do (the game picks the
   frame).
-- engine#1120 (parked) gives the frame generic sort keys for y-sorting
-  in real time. It has no tile clip and no grid. Out.
+- engine#3282 gives the frame generic sort keys for y-sorting. It has
+  no tile clip and no grid. Out.
 
 ## Nick input
 
@@ -132,7 +132,7 @@ default.
 - picking the frame from a facing and a walking sheet's columns:
   the game's sheets are its own layout (frames as data are engine#2359);
 - HP bars, effect marks and their bounce, side colours: the game's;
-- y-sorting with sort keys in the frame (engine#1120);
+- y-sorting with sort keys in the frame (engine#3282);
 - glyph and one-bit skins: they don't draw pictures taller than a cell.
 
 **Estimated size:** about 700 lines (code 250, tests 350, docs 100).

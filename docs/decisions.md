@@ -3056,3 +3056,86 @@ and, of the website's new address:
 - **The licenses' copyright line stays in Nick's name.**
 - **The website moves to `shuyi.dev`,** Nick's own domain, not one of
   Ibasho Corp.'s.
+
+## 2026-12-01: what 1.0 is for
+
+Ticket 3525 asked Nick eleven questions from the blind-spot audit of
+2026-11-23, which found that the first release (2005) would be a kit for
+grid and turn games rather than a general 2D engine. Since the ticket was
+written, his answer of 2026-11-28 (*the tiers*) had already unparked
+every ticket it named to tier 2. So each question became: does it join
+the first release, or stay at tier 2, after it? The "1.0" below is the
+first release, whatever its version number (2005's version policy).
+
+### Cameras and draw order
+
+> "I think scrolling and zooming can be later, but Z-ordering should be
+> mvp"
+
+Asked whether 1.0 should still leave room for cameras, so that adding
+them later doesn't break games:
+
+> "if the lift is low the support can be shipped in mvp but I want to
+> stay hyperfocused on shipping *something* to crates.io soon. And I have
+> no problem bumping ver frequently (though we will need a manual
+> trigger from me on major feature addition / release time). So
+> basically I would rather not account for them just so we have
+> something to ship and we can break it later as long as we already have
+> the agentic notification of version bump breaks setup by then"
+
+### Numbers, animation and maps
+
+> "I want to consolidate all similar types we need before mvp so
+> probably should be 1.0"
+
+> "since Visions of Shuyi will need animated tiles and sprites I think
+> they should be 1.0 but the importers seem firmly tier 2"
+
+### The rest
+
+Nick took the recommendation on each of the others, picking these
+answers:
+
+- the real-time core: "After 1.0, say so (Recommended)";
+- 3237's effects on today's renderer: "Keep 3237, tier 2 (Recommended)";
+- pixel art or smooth 2D: "Smooth 2D too, after 1.0 (Recommended)";
+- positional sound: "After 1.0 (Recommended)";
+- a game's whole rules as a script: "After 1.0 (Recommended)";
+- two reference games: "Neither, after 1.0 (Recommended)".
+
+Tiled and LDtk (2274) was not asked on its own: his answer on
+animation ("the importers seem firmly tier 2") was recorded as its
+answer, and he was told so.
+
+**Rules:**
+
+- **1.0 ships soon, and breaks are fine after it.** Nothing joins the
+  first release only to spare a later break. A break comes in a new
+  version, and the version is raised and a release cut only when Nick
+  says so: nothing tags or publishes on its own (2005's release starts
+  from a tag he pushes).
+- **Draw order is in 1.0:** 3282, split out of 1120. Sprites and
+  overlays carry a sort key, and every painter draws each layer by it.
+  It is tier 1, and 2005 waits for it.
+- **Cameras, scrolling and zoom wait** (1120, tier 2), and 1.0 leaves no
+  room for them. When they come they may break the frame's API and its
+  snapshots, but only once the game's watcher of engine changes works
+  on released versions, so the game is told of the break (2005's game
+  ticket keeps it working). 3343 (culling to the camera) stays tier 2
+  with them.
+- **One number type is in 1.0:** 2139 (fixed-point numbers, vectors,
+  rects, angles, square roots), tier 1. The real-time work built on it
+  (1119, 1122, 2124, 2701) stays tier 2.
+- **Animation clips and animated tiles are in 1.0,** because the game
+  will need them: 2231 and 2359, tier 0. The sheet importers (1123),
+  Tiled and LDtk (2274, 1124) and particles (2103) stay tier 2.
+- **1.0 is for turn-based and grid games drawn as pixel art, and says
+  so.** 2843's README and the book say that real time (free movement,
+  collision, cameras) and smooth 2D come in later releases. Online
+  real-time play (2604, 2605) is not in 1.0.
+- **Tier 2, after 1.0, unchanged:** 3237 (effects on today's renderer),
+  3236 (smooth 2D's research, which reports to Nick before anything is
+  built), 2363 (positional sound), 2146 (a game's rules as a script),
+  2736 and 2738 (the match-3 and the brick-breaker).
+- **The tickets:** 2005 waits for 2139, 2231, 2359 and 3282, and no
+  ticket is blocked by this decision any more.

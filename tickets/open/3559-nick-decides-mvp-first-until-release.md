@@ -44,8 +44,8 @@ What the tickets show (counted 2026-11-28 on `origin/main`, `049b8cf6`):
   the next ticket*, says only "Prefer the order in `docs/ROADMAP.md`".
 - **What this doesn't ask.** What 1.0 is for (3525), the community
   files and the project's legal stance (3529), and platform and service
-  scope (3527) are asked there. Note for 3525: every "Before 1.0"
-  answer there adds to the MVP and moves 2005 later.
+  scope (3527) are asked there. 3525's answers (2026-12-01) added
+  2139, 2231, 2359 and 3282 to the MVP, which moves 2005 later.
 
 The same review gave four tickets: 2873 (contract.md's operations
 table as one-line rows), 3558 (a cap on table cells), 2921 (where

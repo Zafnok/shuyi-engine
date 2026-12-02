@@ -237,6 +237,10 @@ These tickets, in order:
 | 2161 (done) | The level solver dedupes on a key the game gives, and the template's check warns instead of failing when a search hits its limit |
 | 3560 | Every file a crate builds in counts as code, in CI's path filter and in the local gates, and each local gate runs its CI job's steps |
 | 2099 | The ticket lint fails an open MVP ticket the first release doesn't wait for, and the roadmap lists what is left before the release |
+| 3282 | Draw order in the frame: sprites and overlays carry a sort key (z, y, order), and every painter draws each layer by it |
+| 2139 | A game gets deterministic fixed-point numbers, vectors, rects, angles, square roots and an arena from shuyi-core |
+| 2231 | Animation clips for any game: AnimationClip, frame_at and a RON file of clips |
+| 2359 | Animated tiles and unit frames as data in the grid kit |
 | 2005 | The first release on crates.io, and the game on versions |
 
 ## Phase 3: after the MVP
@@ -267,6 +271,17 @@ He unparked 181 tickets to tier 2 (*Parked*, below, says what still
 waits), and the comparison wrote 79 more, listed in 2924's completion
 notes. Three join the MVP: the one-command install (3562, with `shuyi
 setup` split off as 3582), and the MCP session's cost (3467, 3471).
+
+**What 1.0 is for (Nick, 2026-12-01,** [`decisions.md`](decisions.md)**).**
+The first release is for turn-based and grid games drawn as pixel art,
+and says so (2843). Four tier-2 tickets join the MVP: draw order (3282,
+split out of 1120), the one number type (2139), and animation clips and
+animated tiles (2231, 2359). Cameras and scrolling (1120), real time
+(1119, 1122, 2124), the importers (1123, 1124, 2274), particles (2103),
+effects (3237), smooth 2D's research (3236), positional sound (2363),
+script-written rules (2146) and the match-3 and brick-breaker examples
+(2736, 2738) stay tier 2, after the release. Cameras will break the
+frame's API when they come.
 
 ### The north star: a studio for games in one pane
 
@@ -505,10 +520,10 @@ Each feature on bevy.org (read 2026-10-20), and where it lives:
 | Bevy's homepage | Here | State |
 | --------------- | ---- | ----- |
 | Data driven: an ECS, components as structs, systems as functions, queries, resources, change detection, a parallel scheduler | 2904 (researched: an ECS of our own, ADR-0189), 2107 (`shuyi-ecs`), 2108 (in a game, parallel with the same hashes, an example). Opt-in; the arena stays the default (ADR-0003 §4) | after MVP |
-| 2D renderer: sprite sheets, dynamic texture atlases, cameras, textures, materials | 1123 and 2231 (sprite sheets and clips), 2222 (atlases), 2335–2338 (rotation, shapes, tints and blends, nine-slice), 1120 (cameras), 2327 (materials and a game's shaders) | 2222 and 2335–2338 after MVP; the rest parked |
+| 2D renderer: sprite sheets, dynamic texture atlases, cameras, textures, materials | 1123 and 2231 (sprite sheets and clips), 2222 (atlases), 2335–2338 (rotation, shapes, tints and blends, nine-slice), 3282 (draw order), 1120 (cameras), 2327 (materials and a game's shaders) | 2231 and 3282 in the MVP (2026-12-01); 2222 and 2335–2338 after MVP; the rest tier 2 |
 | 3D renderer: lights, shadows, cameras, meshes, materials, glTF | 3101–3109 | parked |
 | Render graph | 3325 (`shuyi-gpu` over wgpu, not tied to one API; 3034's research done), 2331 (the graph) | parked |
-| Animation: skeletal rigs, blending, morph targets, glTF | 1123 and 2231 (clips), 2104 (state machines), 2105 (2D skeletons), 3102 (glTF), 3110 (3D blending and morph targets) | parked |
+| Animation: skeletal rigs, blending, morph targets, glTF | 1123 and 2231 (clips), 2104 (state machines), 2105 (2D skeletons), 3102 (glTF), 3110 (3D blending and morph targets) | 2231 in the MVP (2026-12-01); the rest tier 2 |
 | Cross platform: Windows, macOS, Linux, the web, iOS, Android | 3004 (desktop and the web), 3071 (Linux on Arm), 3015 (mobile) | partial: Windows, Linux, macOS and the web done (3004); 3071 after MVP; 3015 parked |
 | UI: layout in the style of flexbox, declared in code or a file | 2329 (layout), 2355 (focus between widgets), 2330 (`.ui.ron`), 2224, 3804 and 2334 (fonts and text off the cell grid) | after MVP |
 | Scenes: save and load worlds keeping ids, instances, live reload | 2221; 2169 for the arena | after MVP; 2169 parked |
@@ -547,7 +562,7 @@ Research 3236 gained a question on anti-aliasing in the smooth tier.
 | Board, card and turn tactics games, by mouse and touch | Made today: the grid kit, turn rules, the primary button and touch as a mouse | 2415 (other buttons, shift-click), 2416 (gestures), 2417 (shaped hits) | after MVP |
 | Grid arcade in real time (snake) | Made today on `TickSim` (2137, 2739) | 2776 | done; the maze chase open |
 | Cellular simulations (falling sand, Life) | Possible today: `TickSim` and painted pictures (2399) | none needed | possible |
-| Arcade physics-lite: brick breakers, shooters, bullet hell, pool | No fixed-point numbers or collision yet | 2139, 1122, 2124, 2738, 2158 (round and convex bodies) | parked: real time |
+| Arcade physics-lite: brick breakers, shooters, bullet hell, pool | No fixed-point numbers or collision yet | 2139, 1122, 2124, 2738, 2158 (round and convex bodies) | 2139 in the MVP (2026-12-01); the rest tier 2 |
 | Platformers, top-down adventures, twin-stick and action RPGs | No | 1119–1125, 1127, 2756–2764, 2157 (poses and parents) | parked: real time |
 | Fighting games | No | 2756, 2123, 2406, 1147, 2793 (moves, motion inputs) | parked |
 | Racing | No | 2795 (a top-down racer), on 1119, 1122, 2335, 2122, 2124, 2158 | parked |
@@ -1297,7 +1312,8 @@ in what order they go. What stays parked: the editor (2506–2508), phones
 (2407, 3015), the consoles and old handhelds (tier 3), the in-house
 platform's winit chain, store services, Steam networking, accounts and
 chat, the community and governance files, and Shuyi Studio's research
-(3718, tier 3). The 2026-10-20 rule that real time waits for Visions of
+(3718, tier 3). On 2026-12-01 four of the unparked ones joined the MVP:
+2139, 2231, 2359, and 3282 (1120's draw order, split out of it). The 2026-10-20 rule that real time waits for Visions of
 Shuyi's launch no longer holds for the unparked tickets.
 
 Nick, 2026-10-14: "document the parked (i.e. after MVP/parity) tickets

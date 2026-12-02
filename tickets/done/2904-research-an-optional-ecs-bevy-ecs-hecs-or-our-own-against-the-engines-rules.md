@@ -38,12 +38,11 @@ Unreal 5.8 (and Defold) adds a question for this ADR. Bevy, Godot and
 Defold each keep one world model. Unity's GameObjects beside its
 Entities, and Unreal's Actors beside Mass, are two models whose tools
 each had to cover. Here the default store, `Arena<T>`
-(`shuyi_core::arena`), is 2139's, which waits on Nick's decision ticket
-3525. 1119, the real-time stage that uses it, Nick parked until Visions
-of Shuyi launches (2026-10-20), then moved to tier 2 with 2139 on
-2026-11-28 (`docs/decisions.md`); neither is done.
+(`shuyi_core::arena`), is 2139's, which Nick put in the first release
+(2026-12-01, `docs/decisions.md`). 1119, the real-time stage that uses it,
+is tier 2, after the first release.
 `shuyi-ecs` (2107, 2108) and its scenes (2221) come after the MVP. So
-the opt-in store is likely built first.
+the default store is built first, and the opt-in ECS comes after it.
 
 Most tools already name no store:
 
