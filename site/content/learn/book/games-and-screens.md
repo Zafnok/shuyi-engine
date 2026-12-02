@@ -337,6 +337,12 @@ scene over it with `DialoguePlayer::with_story`, and takes back what the scene s
 `story_changes()`. In the preview, each true-or-false variable a scene's tests read has
 a switch, at its default first. The `shuyi-dialogue` skill has the whole format.
 
+The format's own checks are yours to add to. `parsed.walk(|at| …)` visits every step of
+a scene once, with its line, inside replies and `@if` blocks too, so a directive of your
+own can be checked at the line it is on. And if your font has only ASCII, say so in your
+limits, `.with_text_chars(TextChars::Ascii)`: a writer's curly quote is then an error at
+its column, with the straight one suggested.
+
 The engine has the program's screen, `DialoguePreview`. You hand it what only your game
 knows, with the trait `PreviewGame`: the rules your scenes are checked against, and the
 screen that plays one. Here is Moon Garden's dialogue screen:

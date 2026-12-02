@@ -97,6 +97,7 @@ const LIMITS: DialogueLimits = DialogueLimits {
     min_options: 2,
     max_options: 3,
     max_reaction_texts: 4,
+    text_chars: crate::dialogue::TextChars::Any,
 };
 
 /// A game's terrain tiles: three looks, tiles of 8 to 64 pixels.

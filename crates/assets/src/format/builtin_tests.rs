@@ -982,6 +982,20 @@ fn dlg_reads_a_files_scenes_as_the_parser_does() {
 }
 
 #[test]
+fn dlg_reads_with_the_character_policy_it_is_given() {
+    let curly = "@scene gate\n> It\u{2019}s late.\n@end\n";
+    assert!(alone(&Dlg::<Cue>::new(), "gate.dlg", curly.as_bytes()).is_ok());
+    let ascii = Dlg::<Cue>::new().with_text_chars(crate::dialogue::TextChars::Ascii);
+    let (_, errors) = crate::dialogue::parse_dlg_file_with::<Cue>(
+        "gate.dlg",
+        curly,
+        crate::dialogue::TextChars::Ascii,
+    );
+    assert_eq!(errors.len(), 1);
+    assert_eq!(alone(&ascii, "gate.dlg", curly.as_bytes()), Err(errors));
+}
+
+#[test]
 fn scenes_read_by_dlg_are_checked_as_scripts_from_sources_checks_them() {
     let ghost = "@scene gate\n@left ghost neutral\nghost: Boo.\n@end\n";
     let onward = "@scene road\n@left mentor neutral\nmentor: On we go.\n@end\n";
