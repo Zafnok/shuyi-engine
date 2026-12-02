@@ -233,12 +233,21 @@ guide (\u{e9}): Caf\u{e9}
 @end
 ";
     let errors = char_errors(src, TextChars::Ascii);
-    let lines: Vec<&str> = errors.iter().map(|e| &e[..8]).collect();
+    let at: Vec<&str> = errors
+        .iter()
+        .map(|e| e.split_once(": ").map_or("", |(at, _)| at))
+        .collect();
     assert_eq!(
-        lines,
+        at,
         [
-            "t.dlg:3:", "t.dlg:4:", "t.dlg:4:", "t.dlg:5:", "t.dlg:6:", "t.dlg:7:", "t.dlg:9:",
-            "t.dlg:10"
+            "t.dlg:3:13",
+            "t.dlg:4:15",
+            "t.dlg:4:8",
+            "t.dlg:5:6",
+            "t.dlg:6:6",
+            "t.dlg:7:11",
+            "t.dlg:9:15",
+            "t.dlg:10:8",
         ]
     );
     // A character with no ASCII spelling suggests none.

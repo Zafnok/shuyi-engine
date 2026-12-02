@@ -295,7 +295,7 @@ impl<D: Directive> Parser<'_, D> {
                 self.err(n, "narration has no text");
             } else {
                 self.check_chars(n, line, text);
-                let direction = self.direction(n, own);
+                let direction = self.direction(n, line, own);
                 self.push(
                     n,
                     Step::Narrate {
@@ -695,7 +695,7 @@ impl<D: Directive> Parser<'_, D> {
             "left" => self.place(n, Side::Left, args),
             "right" => self.place(n, Side::Right, args),
             "music" => self.music(n, args),
-            "delivery" => self.delivery_line(n, args),
+            "delivery" => self.delivery_line(n, line, args),
             "choice" => self.open_choice(n, args),
             "endchoice" => self.end_choice(n, args),
             "if" => self.open_if(n, args),
@@ -839,7 +839,7 @@ impl<D: Directive> Parser<'_, D> {
             return;
         }
         self.check_chars(n, line, text);
-        let direction = self.direction(n, own);
+        let direction = self.direction(n, line, own);
         self.push(
             n,
             Step::Say {
@@ -853,32 +853,39 @@ impl<D: Directive> Parser<'_, D> {
         self.continuable = self.open.is_some();
     }
 
-    /// The direction of the line on line `n`: `own`, the one written on it,
-    /// else the `@delivery` in force.
-    fn direction(&mut self, n: u32, own: Option<&str>) -> Option<String> {
+    /// The direction of `line`, line `n`: `own`, the one written on it (a
+    /// part of `line`), else the `@delivery` in force.
+    fn direction(&mut self, n: u32, line: &str, own: Option<&str>) -> Option<String> {
         match own {
-            Some(own) => self.checked_direction(n, own, "a line's ( ) has no direction in it"),
+            Some(own) => {
+                self.checked_direction(n, line, own, "a line's ( ) has no direction in it")
+            }
             None => self.delivery.clone(),
         }
     }
 
-    /// `direction`, trimmed, reporting `when_empty` if nothing is left and
-    /// every character the policy refuses ([`TextChars::problem`]).
-    fn checked_direction(&mut self, n: u32, direction: &str, when_empty: &str) -> Option<String> {
+    /// `direction` (a part of `line`, line `n`), trimmed, reporting
+    /// `when_empty` if nothing is left and every character the policy
+    /// refuses ([`TextChars::problem`]), with its column.
+    fn checked_direction(
+        &mut self,
+        n: u32,
+        line: &str,
+        direction: &str,
+        when_empty: &str,
+    ) -> Option<String> {
         let direction = direction.trim();
         if direction.is_empty() {
             self.err(n, when_empty);
             return None;
         }
-        let text_chars = self.text_chars;
-        for message in direction.chars().filter_map(|c| text_chars.problem(c)) {
-            self.err(n, message);
-        }
+        self.check_chars(n, line, direction);
         Some(direction.into())
     }
 
-    /// `@delivery` with `args`: a direction, or `clear`.
-    fn delivery_line(&mut self, n: u32, args: &str) {
+    /// `@delivery` with `args` (a part of `line`, line `n`): a direction,
+    /// or `clear`.
+    fn delivery_line(&mut self, n: u32, line: &str, args: &str) {
         if self.target().is_none() {
             self.no_target(n);
             return;
@@ -886,7 +893,7 @@ impl<D: Directive> Parser<'_, D> {
         self.delivery = if args == "clear" {
             None
         } else {
-            self.checked_direction(n, args, "@delivery needs a direction, or \"clear\"")
+            self.checked_direction(n, line, args, "@delivery needs a direction, or \"clear\"")
         };
     }
 
@@ -906,10 +913,12 @@ impl<D: Directive> Parser<'_, D> {
         }
     }
 
-    /// Reports every character of `text`, a suffix of `line`, that the
+    /// Reports every character of `text`, a part of `line`, that the
     /// policy refuses ([`TextChars::problem`]), with its column.
     fn check_chars(&mut self, n: u32, line: &str, text: &str) {
-        let before = line[..line.len() - text.len()].chars().count();
+        // Where `text` starts in `line`, in bytes: it is a slice of it.
+        let start = (text.as_ptr() as usize).wrapping_sub(line.as_ptr() as usize);
+        let before = line.get(..start).map_or(0, |b| b.chars().count());
         for (i, c) in text.chars().enumerate() {
             if let Some(message) = self.text_chars.problem(c) {
                 let column = u32::try_from(before + i + 1).unwrap_or(u32::MAX);

@@ -173,9 +173,8 @@ None.
   `scripts_from_files` parse with the rules' `limits().text_chars`; and
   `Dlg::new().with_text_chars(..)` for the format, a `const fn`.
   `Ascii` refuses each character outside `' '`..=`'~'` in speech,
-  narration, continuation lines, replies, captions and directions (a
-  direction's error has no column, as its control-character error
-  never had), with `ascii_spelling`'s suggestion: "'’' (U+2019) in
+  narration, continuation lines, replies, captions and directions, each
+  at its column, with `ascii_spelling`'s suggestion: "'’' (U+2019) in
   dialogue text isn't plain ASCII; write ' instead". A control
   character keeps today's message under both policies, so the game's
   `retain` on "control character U+" still works until it drops it.
@@ -202,8 +201,10 @@ its own `AsciiDlg` format, which it can now drop (game#1408).
 
 No break: `DialogueLimits` and the new types are `#[non_exhaustive]`;
 `Dlg`'s field was already private.
-Behaviour: none; with `TextChars::Any`, the default, every result is
-as before.
+Behaviour: shuyi-assets: a control character in a line's direction or
+a `@delivery` is now reported at its column, as one in text always was
+(the message is the same). With `TextChars::Any`, the default, nothing
+else changes.
 Book: the dialogue section of `site/content/learn/book/games-and-screens.md`
 names `walk` and `TextChars::Ascii`.
 Skills: `skills/shuyi-dialogue/SKILL.md`'s line on characters names the
