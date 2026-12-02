@@ -244,7 +244,8 @@ mod tests {
 
     #[test]
     fn a_done_ticket_without_one_passes_and_a_quoted_heading_is_not_one() {
-        assert!(check_done_progress("# X\n\n## Completion notes\n", 1).is_empty());
+        let plain = "# X\n\n## Completion notes\n";
+        assert_eq!(check_done_progress(plain, 1), Vec::<String>::new());
         let quoted = "## Completion notes\n\n```text\n## Progress\n```\n";
         assert_eq!(check_done_progress(quoted, 1), Vec::<String>::new());
     }
