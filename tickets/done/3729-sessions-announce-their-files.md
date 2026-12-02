@@ -159,7 +159,7 @@ None.
   `[shuyi-intent]`; 3729 answered `me too` naming its three spots and
   proposing to own them and land first, as the one further along; 3573
   answered `agreed`, placing its Progress line after §3's first bullet
-  and editing §0 and §5 only. The two PRs: TRIAL_PRS.
+  and editing §0 and §5 only. The two PRs: #791 (3729) and #792 (3573), each with its `Coordinated:` line.
   `ListAgents` listed 230 sessions on Nick's machine, most of them idle
   for hours, so "each local session working a ticket" took judgement:
   the skill says to skip one whose ticket is already done.
