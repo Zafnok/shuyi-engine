@@ -90,6 +90,12 @@ None.
   to date counts as lost (ADR-0187 §1). A lost race takes the next
   number and tries again, at most five times. `--dry-run` prints the
   number and reserves nothing.
+- **A won ref is checked again.** Pruning (below) deletes the ref of a
+  number once it is on `main`, so a run that read `main` before that
+  merge can create the ref anew. After creating it, the run fetches
+  `origin/main` again and lists the open PRs' files again; when the
+  number is now on either, it deletes its own ref (`delete`, leased on
+  its commit) and counts the try as lost.
 - `--count <n>` (1 to 9, default 1): `n` numbers, one per line, each
   reserved as above, in increasing order. A ticket's follow-ups are
   taken in one call. A refused push after some succeeded prints the
@@ -125,10 +131,13 @@ None.
 - A small `crates/cli/src/refs.rs` (`shuyi_cli::refs`, as
   `shuyi_cli::worktrees` is shared; `xtask` already depends on
   `shuyi-cli`): `reserved(root, prefix)`, `create(root, ref) ->
-  Result<Created, Lost>` (a commit of the empty tree with no parent,
-  its message naming the ref, the branch and a nonce: no file is
-  published; ADR-0187 §1) and `delete(root, ref, own)` (a lease on its
-  own commit), which 3572 and 3703 reuse.
+  Result<Created, NotCreated>` (a commit of the empty tree with no
+  parent, its message naming the ref, the branch and a nonce: no file is
+  published; ADR-0187 §1), where `NotCreated` is `Lost` (the ref exists:
+  retry) or `Refused(String)` (no rights, offline: the reason, which the
+  caller prints as `not reserved: <reason>` and never retries), and
+  `delete(root, ref, own)` (a lease on its own commit), which 3572 and
+  3703 reuse.
 - Docs: the `write-ticket` skill's step 2 and the `work-ticket` skill's
   ADR step say `next-id` reserves, and that a ticket's follow-ups take
   their numbers with one `--count` call; the `work-ticket` skill's
@@ -182,7 +191,10 @@ check and `next-id reserve`, steps 5 and 6) into a new ticket.
 - [ ] A lost race retries with the next number; a sixth loss fails with a
       message naming the refs.
 - [ ] A push refused for lack of rights prints the number and `not
-      reserved`, exit 0.
+      reserved: <reason>`, exit 0, with no retry (`NotCreated::Refused`).
+- [ ] A run that wins a ref for a number `main` took after the run read
+      it (its ref pruned meanwhile) deletes that ref and takes the next
+      number.
 - [ ] A reserved ref whose number is on `origin/main` is deleted by the
       next reserving run of its kind.
 - [ ] `next-id --dry-run` with no reserved refs prints what `next-id`
@@ -212,7 +224,9 @@ check and `next-id reserve`, steps 5 and 6) into a new ticket.
   reserved refs and the branches they name: a new ticket, a new ADR, a
   move to `done/`, a rename, a ref of another branch.
 - Integration (`refs.rs`): a bare repository in a temporary folder as the
-  remote, two clones; create, lose a race, retry, prune, delete. No
-  network.
+  remote, two clones; create, lose a race, retry, prune, delete, a
+  refused push (a remote that rejects the ref) as `Refused`, and a
+  number merged to the remote's `main` between the read and the create.
+  No network.
 
 ## Completion notes
