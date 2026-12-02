@@ -36,5 +36,10 @@ Budget(
     // `addr2line`, `gimli`, `object`, `memmap2`, `typed-arena`,
     // `stable_deref_trait`, `rustc-demangle`, and `ruzstd` and `twox-hash`
     // for the zstd-compressed debug sections `addr2line`'s loader reads.
-    dependencies: 159,
+    // 171: plus 12 for `font-atlas --px` and `text-font` (ticket 3804), in
+    // the game's tools only: `skrifa`, `read-fonts`, `font-types`,
+    // `ab_glyph_rasterizer`, `bytemuck_derive`, `foldhash` 0.2, `smallvec`
+    // 1, `synstructure`, `yoke`, `yoke-derive`, `zerofrom` and
+    // `zerofrom-derive`.
+    dependencies: 171,
 )

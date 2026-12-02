@@ -41,6 +41,9 @@ occured = "occured"
 # The numerator of macOS's `mach_timebase_info_data_t`, by its field's name, which
 # the sound gate's loopback device reads (ticket 3348).
 numer = "numer"
+# A TrueType font's `loca` table (where each glyph is in `glyf`), which the
+# fixture font of `font-atlas --px` and `text-font` writes (ticket 3804).
+loca = "loca"
 
 [files]
 extend-exclude = [
