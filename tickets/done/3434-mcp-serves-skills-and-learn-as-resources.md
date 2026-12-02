@@ -313,6 +313,9 @@ module `crates/cli/src/mcp/resources.rs`, answered through one
   `tools/layers.ron` lists `shuyi-cli`'s outside crates as `Any`, so it
   has no line to add. The CLI is no part of a shipped game, so rule 13
   (a toggle) doesn't apply.
+  A new game's tools lock its 7 crates (`sha2`, `digest`,
+  `block-buffer`, `crypto-common`, `hybrid-array`, `typenum`,
+  `cpufeatures`): `tools/compile-budget.ron` is 179, from 172.
 - `tools/mcp-check/check.py` (the real client, MCP Python SDK 2.3.0)
   lists the resources on 2025-11-25 and reads a skill's `SKILL.md`
   among them; on 2026-07-28 it lists the resources (a Learn page, no
