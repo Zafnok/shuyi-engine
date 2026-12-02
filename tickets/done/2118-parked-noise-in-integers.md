@@ -416,7 +416,7 @@ Deviations:
   Its CI line numbers had (the `no-std` job is at line 1185 now).
 - **What CI asked for:** `Status::Building` is the enum's last
   variant, so the others keep their discriminants (cargo-semver-checks
-  read a reorder as a break); a new game's crate budget rises to 160
+  read a reorder as a break); a new game's crate budget rises by one (to 172 after 3804's 171)
   (`tools/compile-budget.ron`), as the lock holds the optional
   `shuyi-procgen`; and `.cargo/mutants.toml` leaves out `|` to `^` in
   `lattice`, which gives the same index since `x`'s and `y`'s bits never
