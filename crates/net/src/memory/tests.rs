@@ -553,6 +553,40 @@ fn connect_links_a_cut_pair_again_and_an_endpoints_close_for_good() {
 }
 
 #[test]
+fn a_cuts_notice_comes_after_what_was_sent_before_it_due_the_same_step() {
+    let mut net = MemoryNetwork::new();
+    let mut x = net.endpoint();
+    let mut a = net.endpoint();
+    let b = net.endpoint();
+    net.connect(x.id(), a.id());
+    net.connect(x.id(), b.id());
+    net.step();
+    x.poll();
+    // `a`'s close reaches `x` two steps on; the cut of `x` and `b`, drawn
+    // at the end of the first, at the step after it: the same step.
+    net.set_faults(Faults::none().with_delay_min(2).with_delay_max(2));
+    a.disconnect(x.id());
+    net.set_faults(Faults::none().with_cut(1_000));
+    net.step();
+    net.set_faults(Faults::none());
+    assert_eq!(x.poll(), []);
+    net.step();
+    assert_eq!(
+        x.poll(),
+        [
+            NetEvent::Disconnected {
+                peer: a.id(),
+                reason: DisconnectReason::Closed,
+            },
+            NetEvent::Disconnected {
+                peer: b.id(),
+                reason: DisconnectReason::Error(CUT.to_string()),
+            },
+        ]
+    );
+}
+
+#[test]
 fn a_stall_on_a_pair_linked_again_holds_the_new_link_not_the_cuts_notice() {
     let (mut net, mut a, mut b) = linked();
     net.set_faults(Faults::none().with_cut(1_000));
