@@ -108,6 +108,8 @@ pub(super) struct Stall {
     since: Instant,
     /// When the stream was built.
     built: Instant,
+    /// Whether the stream called back [`PLAYED`] after it was built.
+    played: bool,
     /// How many streams in a row stalled before they had played.
     streak: u32,
 }
@@ -118,6 +120,7 @@ impl Stall {
             calls,
             since: now,
             built: now,
+            played: false,
             streak: 0,
         }
     }
@@ -133,10 +136,12 @@ impl Stall {
 
     /// What a stream whose callbacks number `calls` at `now` is: stalled when it has
     /// made none for [`STALLED`]. A held stream is meant to be quiet, so it never has.
-    /// A callback [`PLAYED`] after the stream was built ends the streak.
+    /// A callback [`PLAYED`] after the stream was built ends the streak, and the
+    /// stream's own stall later doesn't start another.
     pub(super) fn look(&mut self, calls: u32, held: bool, now: Instant) -> Verdict {
         if held || calls != self.calls {
             if !held && now.duration_since(self.built) >= PLAYED {
+                self.played = true;
                 self.streak = 0;
             }
             self.calls = calls;
@@ -148,6 +153,9 @@ impl Stall {
         }
         // Counted once: the next look is of the stream built for it.
         self.since = now;
+        if self.played {
+            return Verdict::Stalled;
+        }
         self.streak += 1;
         if self.streak >= GIVE_UP {
             Verdict::GiveUp
@@ -313,7 +321,8 @@ mod tests {
     }
 
     /// A stream that played a second before it stalled ends the streak: its stall is
-    /// its own, and the device gets [`GIVE_UP`] more streams.
+    /// its own, not one before it played, and the device gets [`GIVE_UP`] more
+    /// streams, each of which must fail.
     #[test]
     fn a_stream_that_played_ends_the_streak() {
         let start = Instant::now();
@@ -336,8 +345,10 @@ mod tests {
         assert_eq!(third, Verdict::Stalled, "it had played");
         let (fourth, ms) = until_stalled(&mut stall, start, calls, ms);
         assert_eq!(fourth, Verdict::Stalled);
-        let (fifth, _) = until_stalled(&mut stall, start, calls, ms);
-        assert_eq!(fifth, Verdict::GiveUp, "three in a row that never played");
+        let (fifth, ms) = until_stalled(&mut stall, start, calls, ms);
+        assert_eq!(fifth, Verdict::Stalled, "two that never played");
+        let (sixth, _) = until_stalled(&mut stall, start, calls, ms);
+        assert_eq!(sixth, Verdict::GiveUp, "three in a row that never played");
     }
 
     /// A stream that calls back only within its first second hasn't played: its

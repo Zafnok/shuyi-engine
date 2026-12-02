@@ -1030,7 +1030,7 @@ fn under_pulse_latency_a_backend_is_heard_or_says_why_not() {
     let budget = new_backend_budget();
     let report = |name: &str, rows: &[&str]| {
         let dir = empty_folder(name);
-        let text: String = rows.iter().map(|row| format!("{row}\n")).collect();
+        let text = rows.join("\n") + "\n";
         fs::write(dir.join("pulse-latency.jsonl"), text).unwrap_or_else(|e| panic!("{e}"));
         let cell = pulse_latency_cell("new", &dir, &budget).unwrap_or_else(|| panic!("values"));
         assert_eq!(cell["check"], "pulse-latency");

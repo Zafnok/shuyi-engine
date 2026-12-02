@@ -101,10 +101,11 @@ with no callback, forever. Now `Stall::look` also counts the streams in a row th
 stall before they have played, meaning no callback a second after being built. The
 third such stream gives the device up (`Verdict::GiveUp`): no more streams are built,
 the mix goes on unheard on the `Quiet` clock, and `Output::take_problem` gives
-`OutputError::Stalled` once. The in-house backend says it once at its next call
-(`the game runs silent: …`) and keeps it for the probe's `silent_because`. A stream that
-plays and later stalls ends the streak, so a hiccup is rebuilt as before. This works on
-every system, not only Linux.
+`OutputError::Stalled` once. The in-house backend asks at the close of each of the
+player's frames, says it once (`the game runs silent: …`) and keeps it for the probe's
+`silent_because`. A stream that played ends the streak, and its own stall later doesn't
+start one, so a hiccup is rebuilt as before and the device still gets three more streams.
+This works on every system, not only Linux.
 
 **The CI cell.** `capture.py` plays the in-house probe's `onset` under
 `PULSE_LATENCY_MSEC` at 20, 30, 60 and 100 on the null sink (`pulse-latency.jsonl`).
@@ -127,8 +128,15 @@ played, a failed play, or no file.
 - **No ADR.** This adds a measured rule to ADR-0142's output, with no new pattern,
   format or dependency. The rule and its numbers are in `rules.rs`'s rustdoc and the
   sound-parity README.
-- **The estimate was 400 lines**; `pr-size` counts 710, mostly the rule's tests and
-  the gate's.
+- **The estimate was 400 lines**; `pr-size` counts about 720, mostly the rule's tests
+  and the gate's.
+- **`Output::take_problem` joins the mutants' exclusions** for what only a system's
+  stream answers (`.cargo/mutants.toml`, quoted in `footprint.ron`): CI's runners open
+  no stream, so a test sees only the null output's `None`.
+- **From CodeRabbit's review:** a stream that played and then stalled started the
+  streak, so two failed replacements gave the device up, not three; and the report
+  waited for the game's next play, stop or load. Both fixed, the first with a test
+  that asks for three.
 
 Guard: `under_pulse_latency_a_block_is_at_most_half_of_it` fails if the block grows
 back past half the latency; `streams_that_never_play_give_the_device_up` and

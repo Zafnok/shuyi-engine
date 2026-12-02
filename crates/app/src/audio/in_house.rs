@@ -860,7 +860,7 @@ impl InHouse {
     }
 
     /// What is left to do at any call: the streams that ended, and what the worker
-    /// and the output have to say.
+    /// has to say.
     fn tidy(&mut self) {
         let Some(engine) = &mut self.engine else {
             return;
@@ -868,13 +868,8 @@ impl InHouse {
         engine.collect();
         engine.sweep();
         let problems = engine.feedings.take_problems();
-        // Given once by the output: the device it gave up (ticket 3350).
-        let silent = engine.output.as_ref().and_then(Output::take_problem);
         for problem in problems {
             self.say(&problem);
-        }
-        if let Some(problem) = silent {
-            self.silent(&problem);
         }
     }
 
@@ -1204,12 +1199,19 @@ impl Backend for InHouse {
 
     fn frame(&mut self, open: bool) {
         self.framing = open;
+        let mut silent = None;
         if let Some(engine) = &mut self.engine {
             if open {
                 engine.remote.hold();
             } else {
                 engine.remote.publish();
+                // Given once by the output, at the frame after: the device it gave
+                // up, said whatever the game asks of the player (ticket 3350).
+                silent = engine.output.as_ref().and_then(Output::take_problem);
             }
+        }
+        if let Some(problem) = silent {
+            self.silent(&problem);
         }
     }
 
