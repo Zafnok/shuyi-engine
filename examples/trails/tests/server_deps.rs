@@ -75,3 +75,18 @@ fn the_server_build_links_no_window_and_no_audio() {
         "the server build links {linked:?}: `cargo tree -p trails --no-default-features --features server -e normal -i <crate>` says through what"
     );
 }
+
+#[test]
+fn cargo_run_is_still_the_game_in_its_window() {
+    // Two binaries, and `required-features` doesn't choose between them:
+    // without `default-run`, `cargo run -p trails` can't pick one.
+    let manifest = include_str!("../Cargo.toml");
+    let bins = manifest.lines().filter(|l| l.trim() == "[[bin]]").count();
+    assert!(bins >= 2, "{bins} binaries");
+    assert!(
+        manifest
+            .lines()
+            .any(|l| l.trim() == r#"default-run = "trails""#),
+        "Cargo.toml has no `default-run = \"trails\"`"
+    );
+}

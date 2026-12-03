@@ -7,6 +7,9 @@ rust-version.workspace = true
 publish = false
 license.workspace = true
 repository.workspace = true
+# `cargo run -p trails` is the game in its window; the server is
+# `--bin trails-server`.
+default-run = "trails"
 
 [lints]
 workspace = true

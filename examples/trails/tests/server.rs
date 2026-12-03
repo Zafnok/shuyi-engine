@@ -132,10 +132,53 @@ struct Seen {
     seat: Option<usize>,
 }
 
+/// Hands the room's frame `bytes` to the client, and notes the step and
+/// the hash it carries, in round `round`, which a round's start moves.
+fn take(client: &mut RoomClient<Trails>, seen: &mut Seen, round: &mut u32, bytes: &[u8]) {
+    client
+        .on_frame(bytes)
+        .unwrap_or_else(|e| panic!("a frame of the room: {e:?}"));
+    match Frame::decode::<Trails>(bytes).unwrap_or_else(|e| panic!("a frame: {e:?}")) {
+        Frame::Step { step, hash, .. } => {
+            seen.steps += 1;
+            if let Some(hash) = hash {
+                seen.hashes.insert((*round, step), hash);
+            }
+        }
+        Frame::Joined { round_start, .. } | Frame::RoundStart(round_start) => {
+            *round = round_start.round;
+        }
+        Frame::Refused { why } => panic!("refused: {why:?}"),
+        Frame::Closing => panic!("the server closed"),
+        _ => {}
+    }
+}
+
+/// One step of the client's clock: it applies what waits, and the room's
+/// hash after the step its sim stands on, if one came, is compared with
+/// the sim's. A resync is counted.
+fn advance(client: &mut RoomClient<Trails>, seen: &mut Seen) -> Advance {
+    let advanced = client.advance();
+    match advanced {
+        Advance::Resync(_) | Advance::Desynced(_) => seen.resyncs += 1,
+        Advance::Closed => panic!("the server closed"),
+        _ => {}
+    }
+    if let Some(sim) = client.sim()
+        && let Some(hash) = seen.hashes.get(&(client.round(), sim.steps()))
+    {
+        let at = (client.round(), sim.steps());
+        assert_eq!(*hash, sim.hash(), "round and step {at:?}");
+        seen.checked += 1;
+    }
+    advanced
+}
+
 /// Greets the server, asks to play, and follows the room as the online
 /// client will: frames into a `RoomClient`, which advances once a step of
-/// the room's clock; the player rides as the game's bot would. Returns
-/// once `steps` step frames came.
+/// the room's clock; the player rides as the game's bot would. Once
+/// `steps` step frames came, it applies every step still waiting, so the
+/// client has checked each hash it was sent.
 async fn follow(ws: &mut Ws, steps: u32) -> Seen {
     let mut client = RoomClient::new(trails());
     let mut seen = Seen::default();
@@ -151,37 +194,11 @@ async fn follow(ws: &mut Ws, steps: u32) -> Seen {
         tokio::select! {
             read = ws.next() => {
                 let Some(Ok(Message::Binary(bytes))) = read else { continue };
-                client.on_frame(&bytes).unwrap_or_else(|e| panic!("a frame of the room: {e:?}"));
-                match Frame::decode::<Trails>(&bytes).unwrap_or_else(|e| panic!("a frame: {e:?}")) {
-                    Frame::Step { step, hash, .. } => {
-                        seen.steps += 1;
-                        if let Some(hash) = hash {
-                            seen.hashes.insert((round, step), hash);
-                        }
-                    }
-                    Frame::Joined { round_start, .. } | Frame::RoundStart(round_start) => {
-                        round = round_start.round;
-                    }
-                    Frame::Refused { why } => panic!("refused: {why:?}"),
-                    Frame::Closing => panic!("the server closed"),
-                    _ => {}
-                }
+                take(&mut client, &mut seen, &mut round, &bytes);
             }
             _ = tick.tick() => {
-                match client.advance() {
-                    Advance::Resync(bytes) | Advance::Desynced(bytes) => {
-                        seen.resyncs += 1;
-                        send(ws, bytes).await;
-                    }
-                    Advance::Closed => panic!("the server closed"),
-                    _ => {}
-                }
-                if let Some(sim) = client.sim() {
-                    // The room's hash after the step the client's sim is at.
-                    if let Some(hash) = seen.hashes.get(&(client.round(), sim.steps())) {
-                        assert_eq!(*hash, sim.hash(), "round {}, step {}", client.round(), sim.steps());
-                        seen.checked += 1;
-                    }
+                if let Advance::Resync(bytes) | Advance::Desynced(bytes) = advance(&mut client, &mut seen) {
+                    send(ws, bytes).await;
                 }
                 seen.seat = client.my_seat();
                 let ride = match (client.sim(), seen.seat) {
@@ -191,6 +208,19 @@ async fn follow(ws: &mut Ws, steps: u32) -> Seen {
                 if let Some(bytes) = client.input(&ride).or_else(|| client.alive()) {
                     send(ws, bytes).await;
                 }
+            }
+        }
+    }
+    // The steps still waiting: each applies, and the client checks its hash.
+    while client.steps_behind() > 0 {
+        assert!(Instant::now() < deadline, "{seen:?}");
+        if advance(&mut client, &mut seen) == Advance::Waiting {
+            // The buffer ran dry and one step waits: it flows again at two.
+            let read = timeout(PATIENCE, ws.next())
+                .await
+                .unwrap_or_else(|e| panic!("a frame in time: {e:?}"));
+            if let Some(Ok(Message::Binary(bytes))) = read {
+                take(&mut client, &mut seen, &mut round, &bytes);
             }
         }
     }
@@ -206,8 +236,9 @@ async fn a_player_follows_300_steps_and_every_hash_matches() {
     // The client's sim was the room's at every hash it checked: a
     // mismatch would have resynced...
     assert_eq!(seen.resyncs, 0, "{seen:?}");
-    // ... and the 300 steps carried one each 15, which the test checked
-    // against the client's sim itself whenever it stood on that step.
+    // ... and the 300 steps carried one each 15, every one applied before
+    // the end, which the test also checked against the client's sim itself
+    // whenever it stood on that step.
     assert!(seen.hashes.len() >= 19, "{seen:?}");
     assert!(seen.checked >= 10, "{seen:?}");
     drop(ws);

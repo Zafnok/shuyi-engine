@@ -258,6 +258,9 @@ in the same order.
   `/healthz` and `/stats`, then a SIGTERM.
 - The release is made `--latest=false`, so the engine's own release stays
   the repository's latest; it carries a `SHA256SUMS`.
+- `default-run = "trails"`: with a second binary, `cargo run -p trails`
+  could no longer pick one (`required-features` doesn't choose);
+  `tests/server_deps.rs` checks the line stays.
 - `shuyi-server`'s crate docs (*Not here*) now name trails' binary.
 - `tools/imports.ron` allows `shuyi::net::room` and `shuyi_server` in the
   example's online files: no prelude of every game holds online play.
