@@ -238,7 +238,7 @@ pub fn run(repo_root: &Path, pr: Option<Pr>, base: Option<&str>, game: &GameSour
         .extend(check_blocked_with_done_blockers(&tickets, &game_tickets));
 
     if let Some(pr) = pr {
-        match pr.kind() {
+        match pr::lint_kind(pr, &tickets, || changed_files(repo_root, base)) {
             Ok(kind) => {
                 if let PrKind::Work(id) = &kind
                     && let Some(done) = tickets

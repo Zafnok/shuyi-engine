@@ -207,7 +207,10 @@ ticket's scope rewritten) is titled `Ticket NNNN: <what>`, or `Tickets
 NNNN, MMMM and KKKK: <what>` (a range `NNNN-MMMM` too), on any branch,
 `t<NNNN>-<slug>` included. It changes only `tickets/`, `docs/ROADMAP.md`
 and `docs/decisions.md`, and each ticket it names stays in `open/`: the
-lint fails it otherwise (`tickets/README.md`, *Pull requests*). Never
+lint fails it otherwise (`tickets/README.md`, *Pull requests*). The
+pre-push hook has no title, so it reads a `t<NNNN>-` branch whose diff
+stays in those paths, with NNNN open, as ticket-only too (ticket 3753):
+no rename before the push. Never
 title it `[NNNN] …`: that is the ticket's work, which moves it to
 `done/`.
 

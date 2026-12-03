@@ -15,7 +15,10 @@
 //!
 //! A `t<NNNN>-<slug>` branch must name the title's ticket. Any other branch
 //! (a desktop worktree's `claude/<slug>-<hex>`) passes when the title names
-//! the ticket. Without a title (a local run) the branch is all there is.
+//! the ticket. Without a title (a local run, as the pre-push hook's) the
+//! branch is all there is: a `t<NNNN>-` branch is NNNN's work, unless NNNN
+//! is still open and the diff stays in the ticket-only paths, which makes it
+//! a ticket-only PR (`lint_kind`, ticket 3753).
 
 use super::{Folder, Ticket, is_four_digits, ticket_id_from_branch};
 
@@ -92,6 +95,38 @@ pub fn pr_kind(title: Option<&str>, branch: &str) -> Result<PrKind, String> {
              and a post for News `Post: …` (tickets/README.md, *Pull requests*)."
         )),
     }
+}
+
+/// The kind of `pr` as the ticket lint reads it, given every ticket and the
+/// files its diff changed (asked for only when needed). As `Pr::kind`, but a
+/// local run with no title on a `t<NNNN>-` branch (the pre-push hook's) is
+/// read by its diff too (ticket 3753): the branch alone can't tell ticket
+/// NNNN's work from a PR that only writes it. While NNNN is open and every
+/// changed file is in the ticket-only paths, it is a ticket-only PR;
+/// otherwise NNNN's work, which fails until NNNN is in `done/` (ADR-0194).
+pub(super) fn lint_kind(
+    pr: Pr<'_>,
+    tickets: &[Ticket],
+    changed: impl FnOnce() -> Result<Vec<String>, String>,
+) -> Result<PrKind, String> {
+    let kind = pr.kind()?;
+    let PrKind::Work(id) = &kind else {
+        return Ok(kind);
+    };
+    let open = tickets
+        .iter()
+        .any(|t| t.folder == Folder::Open && t.fields.id.as_deref() == Some(id));
+    if pr.title.is_some() || !open {
+        return Ok(kind);
+    }
+    let tickets_only = changed()?
+        .iter()
+        .all(|file| TICKET_ONLY_PATHS.iter().any(|path| file.starts_with(path)));
+    Ok(if tickets_only {
+        PrKind::TicketsOnly(vec![id.clone()])
+    } else {
+        kind
+    })
 }
 
 /// Whether `kind` names this repository's ticket `id`.
@@ -433,5 +468,67 @@ mod tests {
         ] {
             assert!(check_pr(&[], &kind, &changed).is_empty(), "{kind:?}");
         }
+    }
+
+    /// The pre-push hook's run (ticket 3753): no title, a `t<NNNN>-` branch.
+    fn local(branch: &str) -> Pr<'_> {
+        Pr {
+            branch,
+            title: None,
+        }
+    }
+
+    #[test]
+    fn a_local_ticket_branch_writing_only_its_open_ticket_is_ticket_only() {
+        let tickets = vec![ticket("3753", Folder::Open, "todo", &[])];
+        let changed = ids(&[
+            "tickets/open/3753-x.md",
+            "docs/ROADMAP.md",
+            "docs/decisions.md",
+        ]);
+        let kind = lint_kind(local("t3753-x"), &tickets, || Ok(changed.clone()));
+        assert_eq!(kind, Ok(PrKind::TicketsOnly(ids(&["3753"]))));
+        let left = check_pr(&tickets, &kind.unwrap(), &changed);
+        assert!(left.is_empty(), "{left:?}");
+    }
+
+    #[test]
+    fn a_local_ticket_branch_changing_code_is_still_its_tickets_work() {
+        let tickets = vec![ticket("3753", Folder::Open, "in-progress", &[])];
+        let changed = ids(&["tickets/open/3753-x.md", "crates/xtask/src/main.rs"]);
+        let kind = lint_kind(local("t3753-x"), &tickets, || Ok(changed.clone()));
+        assert_eq!(kind, Ok(work("3753")));
+        let errors = check_pr(&tickets, &kind.unwrap(), &changed);
+        assert_eq!(errors.len(), 1, "{errors:?}");
+        assert!(errors[0].contains("not in tickets/done/"), "{errors:?}");
+    }
+
+    #[test]
+    fn a_local_ticket_branch_of_a_done_ticket_is_its_work_unasked() {
+        let tickets = vec![ticket("3753", Folder::Done, "done", &[])];
+        let kind = lint_kind(local("t3753-x"), &tickets, || {
+            panic!("a done ticket's work needs no diff")
+        });
+        assert_eq!(kind, Ok(work("3753")));
+    }
+
+    #[test]
+    fn a_title_is_read_before_the_diff() {
+        let tickets = vec![ticket("3753", Folder::Open, "todo", &[])];
+        let unasked = || panic!("a titled PR's kind needs no diff");
+        let titled = Pr {
+            branch: "t3753-x",
+            title: Some("[3753] A thing"),
+        };
+        assert_eq!(lint_kind(titled, &tickets, unasked), Ok(work("3753")));
+        let other = local("claude/x-1a2b");
+        assert_eq!(lint_kind(other, &tickets, unasked), Ok(PrKind::None));
+    }
+
+    #[test]
+    fn a_diff_git_cant_read_is_the_lints_error() {
+        let tickets = vec![ticket("3753", Folder::Open, "todo", &[])];
+        let kind = lint_kind(local("t3753-x"), &tickets, || Err("no git".to_string()));
+        assert_eq!(kind, Err("no git".to_string()));
     }
 }
