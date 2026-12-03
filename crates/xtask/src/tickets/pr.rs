@@ -29,6 +29,18 @@ const TICKET_ONLY_PATHS: &[&str] = &["tickets/", "docs/ROADMAP.md", "docs/decisi
 /// the list of pictures someone else made (`AGENTS.md` rule 7).
 const POST_PATHS: &[&str] = &["site/content/news/", "THIRD_PARTY_ASSETS.md"];
 
+/// Whether `file` is one of `paths`: under a folder (a path ending in `/`),
+/// or exactly a file, so `docs/ROADMAP.md.bak` is not `docs/ROADMAP.md`.
+fn in_paths(file: &str, paths: &[&str]) -> bool {
+    paths.iter().any(|path| {
+        if path.ends_with('/') {
+            file.starts_with(path)
+        } else {
+            file == *path
+        }
+    })
+}
+
 /// A pull request as the checks read it: its head branch and, in CI, its
 /// title.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -121,7 +133,7 @@ pub(super) fn lint_kind(
     }
     let tickets_only = changed()?
         .iter()
-        .all(|file| TICKET_ONLY_PATHS.iter().any(|path| file.starts_with(path)));
+        .all(|file| in_paths(file, TICKET_ONLY_PATHS));
     Ok(if tickets_only {
         PrKind::TicketsOnly(vec![id.clone()])
     } else {
@@ -207,7 +219,7 @@ pub(super) fn check_pr(tickets: &[Ticket], kind: &PrKind, changed: &[String]) ->
         PrKind::TicketsOnly(ids) => {
             let mut errors: Vec<String> = changed
                 .iter()
-                .find(|file| !TICKET_ONLY_PATHS.iter().any(|path| file.starts_with(path)))
+                .find(|file| !in_paths(file, TICKET_ONLY_PATHS))
                 .map(|file| {
                     format!(
                         "a ticket-only PR changes only {}, but this one changes `{file}`. \
@@ -233,7 +245,7 @@ pub(super) fn check_pr(tickets: &[Ticket], kind: &PrKind, changed: &[String]) ->
         }
         PrKind::Post => changed
             .iter()
-            .find(|file| !POST_PATHS.iter().any(|path| file.starts_with(path)))
+            .find(|file| !in_paths(file, POST_PATHS))
             .map(|file| {
                 format!(
                     "a post's PR changes only {}, but this one changes `{file}`. Title a \
@@ -468,6 +480,23 @@ mod tests {
         ] {
             assert!(check_pr(&[], &kind, &changed).is_empty(), "{kind:?}");
         }
+    }
+
+    #[test]
+    fn a_file_named_like_an_allowed_one_is_not_it() {
+        for paths in [TICKET_ONLY_PATHS, POST_PATHS] {
+            for path in paths.iter().filter(|path| !path.ends_with('/')) {
+                assert!(in_paths(path, paths), "{path}");
+                for near in [format!("{path}.bak"), format!("{path}x")] {
+                    assert!(!in_paths(&near, paths), "{near}");
+                }
+            }
+        }
+        assert!(in_paths("tickets/open/3753-x.md", TICKET_ONLY_PATHS));
+        let tickets = vec![ticket("3753", Folder::Open, "todo", &[])];
+        let changed = ids(&["tickets/open/3753-x.md", "docs/ROADMAP.md.bak"]);
+        let kind = lint_kind(local("t3753-x"), &tickets, || Ok(changed.clone()));
+        assert_eq!(kind, Ok(work("3753")));
     }
 
     /// The pre-push hook's run (ticket 3753): no title, a `t<NNNN>-` branch.

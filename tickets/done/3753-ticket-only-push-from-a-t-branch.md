@@ -118,6 +118,12 @@ Deviation: step 1's `untitled_kind(id, tickets, changed)` became
 `lint_kind(pr, tickets, changed)`, which takes the whole decision (title,
 branch, folder, diff), so the tests cover the wiring as well as the rule.
 
+From review: the ticket-only and post paths that name a file
+(`docs/ROADMAP.md`, `docs/decisions.md`, `THIRD_PARTY_ASSETS.md`) were
+matched as prefixes, so `docs/ROADMAP.md.bak` passed too. `pr::in_paths`
+now matches a folder as a prefix and a file exactly, for every reader
+(`a_file_named_like_an_allowed_one_is_not_it`).
+
 Checked by hand with the built binary on this branch's first commit (the
 ticket alone, in `open/`): `cargo xtask ticket-lint --pr-branch
 t3753-ticket-only-t-branch` passed; with `crates/xtask/src/main.rs`
