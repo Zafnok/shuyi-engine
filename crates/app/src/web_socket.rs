@@ -2,7 +2,7 @@
 //! miniquad plugin in `crates/cli/web/net.js` (our own code, loaded by
 //! `crates/cli/web/index.html`). A page can't listen on a socket, only dial
 //! out. The live link's page dials out on it to `shuyi attach --serve`
-//! (ticket 2522); ticket 1142 adds binary messages for a game's online play.
+//! (ADR-0190). Text messages only, for now.
 //!
 //! The plugin keeps each socket's received messages in a queue, up to
 //! 64 MiB, and closes the socket past it. Nothing here waits: a frame reads
