@@ -406,6 +406,10 @@ None.
   - `Page::Hello` carries `game` too, so the bridge names the page's game
     in its lines and in the error a client gets when the page goes.
   - `link::VERSION` was 3 (2566), not 2 as the ticket said; it stays 3.
+  - A new game's tools build `shuyi-cli`, so `tungstenite` adds 10 crates
+    to its tree: `tools/compile-budget.ron`'s `dependencies` goes from 179
+    to 189, its comment naming them. The tutorial steps' locks gained the
+    same, at the root lock's versions.
     `tungstenite` was already in `Cargo.lock` (2617), so it is new to
     `shuyi-cli` only, with the version and features `shuyi-app` uses.
   - The bridge answers a client of another link version with a hello
