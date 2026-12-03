@@ -259,6 +259,8 @@ in the same order.
 - The release is made `--latest=false`, so the engine's own release stays
   the repository's latest; it carries a `SHA256SUMS`.
 - `shuyi-server`'s crate docs (*Not here*) now name trails' binary.
+- `tools/imports.ron` allows `shuyi::net::room` and `shuyi_server` in the
+  example's online files: no prelude of every game holds online play.
 
 **Size.** About 1,200 counted lines, against the 500 estimated: the tests
 took twice their share. It would have split cleanly at the CI job and the
