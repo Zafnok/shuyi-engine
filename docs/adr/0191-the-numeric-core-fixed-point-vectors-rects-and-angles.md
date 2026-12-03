@@ -61,7 +61,9 @@ most 2^63. `length` is `isqrt_u64` of it, exact for every vector and
 saturating only past 8,388,607 px. `distance` works the difference in
 `i64` (33 bits) and its square in `u128`. `normalize(len)` works the
 length to 1/2^32 of a raw unit, so its result is within 2 raw units of
-`len`. None of them is an `Fx`, because an `Fx` can't hold them.
+`len`. `dot`, `length_squared` and `distance_squared` aren't `Fx`,
+because an `Fx` can't hold them; `length` and `distance` are `Fx`, each
+the floor of the exact root, and `Fx::MAX` past it.
 
 ### 4. One angle and one sine table, in `shuyi_core::angle`
 

@@ -64,8 +64,14 @@ None (technical). Scheduling: parked, see above.
   a value at a free slot with the id's generation, or refuses an id
   taken. It keeps the free list as a fresh arena's would be after the
   same inserts.
-- **`Both<A, B>`**: two stores as one, the second's ids marked with
-  bit 63, so one scene (a prefab of doors and rocks) describes both.
+- **`Both<A, B>`**: two stores as one, so one scene (a prefab of doors
+  and rocks) describes both. The second store's mark can't be bit 63 of
+  the id: an `Id<T>` is a `u64` with its whole `u32` generation in the
+  high bits (2170, ADR-0189 §3), so a generation of `0x8000_0000` or more
+  sets it, and the first store's id would read as the second's. The
+  scene names each entry's store apart from its id (a store field
+  beside the id in the file, or ids kept per store), and `MapIds`
+  remaps within one store.
   A reference from one arena's thing to another's is a typed `Id<T>`
   (2170), and `MapIds` for it reads that arena's half of the `Remap`.
 - The module docs and the book's section on scenes (2221's, in chapter

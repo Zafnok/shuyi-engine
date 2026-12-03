@@ -271,7 +271,9 @@ Adding two is adding the whole numbers, so every machine gets the same answer.
 
 Products and quotients round down, toward the smaller number, and a result too big to
 hold stops at the largest one instead of jumping to the other end. A length or a
-distance is exact however far apart two things are. `Angle::atan2` gives the angle of a
+distance is worked in wider numbers, so it never overflows: it is the true length rounded
+down to a 256th of a pixel, and only past about 8 million pixels does it stop at the
+largest `Fx`. `Angle::atan2` gives the angle of a
 point, and `sin_fx` and `cos_fx` the way back. A screen draws an `Fx` at
 `floor_px()`, the pixel it is in. ADR-0191 has the details.
 
