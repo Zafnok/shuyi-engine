@@ -128,8 +128,21 @@ None.
     harness's messaging (3731's one-line push). 3731's `UserPromptSubmit`
     and `PostToolUse` hooks put the pending wakes in that session's
     context, so it needn't call `shuyi work` itself;
+  - **where a run's harness is recorded.** Neither 3572's claim (a ref
+    whose commit names `<owner>/<repo>:<branch>`) nor 3730's run (an item
+    id and a branch) says which harness a run's session is in, so this
+    ticket adds a journal event `seen { run, harness, address }`, written
+    by the first `shuyi work` call or pre-commit hook of a run, and again
+    when either changes. `harness` is read from the environment the
+    harness gives its tools (Claude Code's and Codex's variables, checked
+    on the day and listed in the ADR's matrix row), else `unknown`;
+    `address` is what the harness's messaging takes (the session's id,
+    or `codex queue`'s thread). Every way a run starts goes through one
+    of the two (an engine ticket's claim, a game item's `claims.ron`
+    entry, a conductor's worker), so every run gets one; a run with no
+    `seen`, or with `unknown`, gets no push;
   - **a session sends only what its harness reaches.** Each wake names
-    its waiter's harness (from 3572's claim or 3730's run); `wakes` lists
+    its waiter's harness (its run's `seen`); `wakes` lists
     to a session only the wakes its own harness, or a command line on
     the machine (below), can deliver. A Claude Code session never takes
     a Codex waiter's wake, and the other way round; such a wake stays
@@ -142,9 +155,19 @@ None.
     `SendMessage` answer, `codex queue`'s exit code). A second session's
     `--take` of a leased wake is refused. A lease that ends with no
     `woke` (the sender stopped between the two) returns the wake to
-    pending, so a crash at the wrong moment can send it twice, never
-    zero times: the pointer only says "read your inbox", and a second
-    copy changes nothing;
+    pending, so a crash at the wrong moment can send it twice. It is
+    never lost: it waits in the journal until a session of the clone
+    acts and takes it, or the waiter acts and reads its own line. The
+    pointer only says "read your inbox", and a second copy changes
+    nothing;
+  - **a waiter no push reaches** (its harness has no messaging that
+    wakes an idle session, like Codex's desktop app, or no session of
+    its harness is running, or its `seen` is `unknown`) reads its
+    `landed` line at its own next action, through 3730's piggyback and
+    3731's hooks. Until then `shuyi work status` and `wakes` list it
+    under `unreachable`, naming the run and the item that landed, so
+    the user or the conductor sees who is still waiting without being
+    told;
   - where a harness has a command line that sends into a session
     (Codex's `codex queue`, checked on the day), the
     `reference-transaction` hook sends it itself and records `woke`;
@@ -199,13 +222,22 @@ skills 150).
 - [ ] A merge of `main` that brings no done item writes nothing, and the
       hook takes under a second on it.
 - [ ] A `landed` event written by a fetch from a plain terminal, with run
-      B idle and run C active: C's next hook adds B's pending wake, C
+      B idle and run C active, both Claude Code local sessions (a
+      harness whose messaging wakes an idle session): C's next hook adds B's pending wake, C
       takes it, sends it and records `woke`, and B is woken with no
       message from the user; a second session's `--take` of it while
       leased is refused, and after a lease that ends with no `woke` the
       wake is pending again.
 - [ ] A Codex waiter's wake is never listed to a Claude Code session,
       and the other way round.
+- [ ] A waiter no push reaches (its run's `seen` is `unknown`, or its
+      harness has no wake) is listed under `unreachable` by `status`
+      and `wakes`, and reads its `landed` line at its own next
+      `shuyi work` call or hook.
+- [ ] A run's first `shuyi work` call writes its `seen` event, with the
+      harness read from the environment (each harness's variables
+      faked in the test), and writes none on later calls while nothing
+      changed.
 - [ ] A `waits` reply is closed by its `landed` event, and `inbox` no
       longer lists it open.
 - [ ] The trial's waiting session hears the merge with no message from
