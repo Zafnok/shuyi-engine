@@ -3535,13 +3535,15 @@ Later in the same session, Nick:
 
 **Rules:**
 
-- **A ticket that needs the user is asked in the first cohort and gets
-  a session of its own.** The question goes to the user as soon as the
-  ticket is ready, as 3732 asks it; the session, as soon as the cap
-  gives it a slot, prepares what the user will answer (the question
-  with its options, costs and recommendation; a setup's steps) while
-  the rest of the course runs, brings the question up to date, then
-  waits (3751).
+- **A ticket that needs the user is asked as soon as it is ready and
+  gets a session of its own.** Its question goes to the user as
+  written, as 3732 asks it, in the first cohort for a ticket with no
+  blocker, within 3732's limit of three questions at a time. The
+  session, as soon as the cap gives it a slot, prepares what the user
+  will answer (the question with its options, costs and
+  recommendation; a setup's steps) while the rest of the course runs,
+  brings the question up to date as a new version of it, then waits
+  (3751). An answer that comes first is final.
 - **Waiting blocks only what needs the answer.** The tickets whose
   `blocked_by` reaches the waiting one wait for it; every other ticket
   runs as though it weren't there. The answer is never assumed: no

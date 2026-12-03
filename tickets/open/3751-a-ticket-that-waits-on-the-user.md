@@ -94,16 +94,28 @@ technical.
   first); among ready items of one rank it goes first. Being prepared
   is that event, not being posted, so a prepared question that
   hands-off keeps unposted is never prepared again.
-- **Asked at once, prepared when a slot allows.** Preparing takes a
-  slot, and 3732's asking takes none, so preparation never delays the
-  ask: when a human item becomes ready and `plan` gives its
-  preparation no slot in that wave (the cap is full, or a lower rank
-  number takes it), the conductor posts the ticket's question as
-  written, as 3732 asks it, as revision 1 with `prepared: false`, under
-  3732's limit of three asked at a time. The item stays ready to
-  prepare; its session's question, when a slot comes, is the next
-  revision. An answer that comes first skips the preparation, and the
-  item is ready to work.
+- **Asked at once, prepared after.** Preparing takes a slot and time,
+  and 3732's asking takes neither, so preparation never delays the
+  ask: when a human item becomes ready, the conductor posts the
+  ticket's question as written, as 3732 asks it, as revision 1 with
+  `prepared: false`, whether or not `plan` also gives its preparation a
+  slot in that wave. The prepared question from its session, when it
+  comes, is the next revision of that question, never a new one.
+- **Three posted at a time** (3732's limit). A question as written
+  beyond the third posted is recorded with `posted: false` and the
+  reason `limit`, and is posted, in `plan`'s order, when a posted one
+  is answered. A prepared revision of an unposted question stays
+  unposted with it; one of a posted question replaces it in place, so
+  a revision never adds to the count.
+- **An answer ends the preparation.** An `answered` event is final for
+  its item: the item is ready to work, and nothing holds it with
+  `human` again. A preparation that is still running when it comes is
+  not stopped: its session reads the answer at its next step (the
+  `inbox` piggyback, 3730) and goes on as the item's worker, from the
+  answer. A `waiting` event for an answered item is refused by `wait`,
+  naming the `answered` event, so a late post never holds it again or
+  keeps its dependents blocked. An answer before the preparation
+  starts skips it.
 - **Held while it waits.** Once its question is posted, the item is
   held with 3732's code `human` and takes no slot, beyond the slot its
   preparation takes while it runs. Once answered, it is ready again,
@@ -133,9 +145,10 @@ technical.
 - **The question is data; its surfaces are adapters.** `shuyi work wait
   <item> --question <file> [--as-written] --ack R<n>` writes a `waiting
   { item, question: ref, revision, posted, prepared }` journal event:
-  `posted` true unless the mode is hands-off, `prepared` false with
-  `--as-written` (the conductor's post above) and true from the item's
-  own session, whose post after an as-written one is its next revision. `shuyi work questions [--json]`, and the
+  `posted` false with its reason when the mode is hands-off or three
+  are already posted (above), `prepared` false with `--as-written`
+  (the conductor's post) and true from the item's own session, whose
+  post is the next revision of the question as written. `shuyi work questions [--json]`, and the
   MCP resource `shuyi://questions`, list every waiting item: its
   question's latest revision, each revision's why, the items its answer
   frees with the critical path's share first ("frees 5, 6; 2 of the
@@ -241,6 +254,13 @@ ticket.
       `decision` item's question is posted as written in that wave, with
       `prepared: false`; its session's question later is revision 2; an
       answer before that skips the preparation.
+- [ ] With three questions posted, a fourth ready `decision` item's
+      question is recorded unposted with reason `limit`, and posted when
+      one of the three is answered; a prepared revision of a posted
+      question leaves the count at three.
+- [ ] An answer while the item's preparation runs: the preparation's
+      later `wait` is refused naming the answer, the item is never held
+      with `human` again, and its dependents become ready.
 - [ ] Hands-off: a prepared, unposted item is held with `hands-off` and
       never prepared again, and the loop ends with it listed; neither
       its session's pane nor a notification shows its question; turning
