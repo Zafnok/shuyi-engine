@@ -78,7 +78,7 @@ use macroquad's `rotation`, which samples screen pixels in floats and
 would not match `frame-png` or the Playdate. A sprite at angle 0 keeps
 today's drawing in every renderer.
 
-**From 2707 (open):** Parked: `shuyi_core::angle::Angle` (256 steps) is the facing of a unit in 2707's `UnitTable`. If 2707 starts first, 2139 writes `Angle`; this ticket then uses it.
+**From 2707 (open):** Parked: `shuyi_core::angle::Angle` (256 steps) is the facing of a unit in 2707's `UnitTable`. 2139 (done) wrote `Angle`, which both use.
 
 **From 2399 (done):** a painted picture (`Item::Painted`, ADR-0080) has
 no rotation or flip. Whether this ticket's rotation and `flip_y` reach
@@ -93,8 +93,8 @@ and follow the MVP.
 ## Scope
 
 **In:**
-- **`shuyi_core::angle`** (`crates/core/src/angle.rs`), a new module,
-  `no_std`, no floats:
+- **`shuyi_core::angle`** (`crates/core/src/angle.rs`), `no_std`, no
+  floats (2139 wrote it, as below):
   - `Angle(u8)`: 256 steps a turn. A larger angle turns further
     clockwise on the screen (y points down), as Godot's rotation does.
     `Angle::new(steps: u8)`, `steps()`, the constants `ZERO`,
@@ -111,21 +111,20 @@ and follow the MVP.
   - `Angle::rotate(self, x: i64, y: i64) -> (i64, i64)`:
     `(x·cos − y·sin, x·sin + y·cos)`, still scaled by `UNIT`. The
     caller divides and picks its rounding.
-  - Re-exported as `shuyi_core::Angle`. 2139's `Fx` sine and cosine,
-    `atan2` and `acos`, 2105's bones and 2103's particles use
+  - Re-exported as `shuyi_core::Angle`. `Fx` sine and cosine,
+    `atan2` and `acos` (2139), 2105's bones and 2103's particles use
     this type and this table, not a second one.
   - **From 2109 (done):** `shuyi_core::ease` has a private
     quarter-wave table in `crates/core/src/ease/tables.rs` of 257
     entries in 1/65536, with straight lines between them. 65 entries
     are too coarse for its bounds (a sine off by up to about five
-    units between entries; ADR-0080), so both tables stay, and this
-    ticket's Completion notes say so.
-  - **Either order with 2139 (parked):** if 2139 is done, it wrote this
-    module's `Angle` type and its table as this list says, with
-    `sin_fx`, `cos_fx`, `atan2` and `acos`. Keep them and their tests,
-    check them against this list, and add only what is missing. If not,
-    write the module here, and 2139 adds `Fx`'s sine and cosine,
-    `atan2` and `acos` on it.
+    units between entries; ADR-0080), so both tables stay; ADR-0191 §4
+    says so.
+  - **From 2139 (done):** it wrote this module's `Angle` type and its
+    table as this list says, with `sin_fx`, `cos_fx`, `atan2`, `acos`
+    and the table's tests (`crates/core/src/angle/tests.rs`,
+    ADR-0191 §4). Keep them, check them against this list, and add
+    only what is missing.
 - **The sprite** (`crates/ui/src/frame/glyph_buffer.rs`):
   - three fields on `Sprite`:
     - `angle: Angle`, `Angle::ZERO` by default;
@@ -262,7 +261,7 @@ and follow the MVP.
   its affine sprites, which this PR unblocks: nothing to do. If not,
   nothing to do (each maps rotated sprites itself);
 - `Fx`, `FxVec2`, `FxRect` and their trigonometry, and `atan2` and
-  `acos` (2139);
+  `acos` (2139, done);
 - strips (2703);
 - an example game that turns sprites: 2738's shmup (parked until after
   the launch) turns its foes if this ticket is done, and keeps one
@@ -277,14 +276,10 @@ and follow the MVP.
    `crates/app/src/render.rs` (`draw_sprite`, `recoloured`), and
    ADR-0010 §5.
 2. **Size.** This ticket is near the limit of about 600 changed lines
-   (fixtures and snapshots not counted). If it would pass it, write
-   `shuyi_core::angle` as a ticket of its own first (the
-   `write-ticket` skill, block 21xx), add it to this ticket's
-   `blocked_by`, work it as its own PR, and point 2109's and 2122's
-   "2335's `Angle`" at it. (2225, done, renders its sine with no table,
-   and names no `Angle`.)
+   (fixtures and snapshots not counted); `shuyi_core::angle` is already
+   written (2139), which leaves the sprite.
 3. Write the ADR.
-4. Write `shuyi_core::angle` and its tests.
+4. Check 2139's `shuyi_core::angle` and its tests against the scope.
 5. Add the fields, `bounds`, `dest_pixel`, `source_pixel` and the
    `add_sprite` change, with unit tests. Fix the tests that build a
    whole `Sprite` literal (`glyph_buffer/sprite_tests.rs`).

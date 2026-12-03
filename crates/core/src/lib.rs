@@ -62,10 +62,12 @@
 
 extern crate alloc;
 
+pub mod angle;
 #[cfg(feature = "bots")]
 pub mod bots;
 pub mod character;
 pub mod ease;
+pub mod fx;
 pub mod grid;
 pub mod hash;
 pub mod history;
@@ -84,6 +86,7 @@ pub mod timer;
 pub mod toy;
 pub mod turn;
 
+pub use angle::Angle;
 #[cfg(feature = "bots")]
 pub use bots::{
     BalanceSettings, Balanced, Bot, Determinize, Evaluate, Horizon, Knob, Order, Persona,
@@ -93,6 +96,7 @@ pub use bots::{
 };
 pub use character::CharacterId;
 pub use ease::{Ease, Easing, Family, Lerp, Tween};
+pub use fx::{Fixed, Fx, FxRect, FxVec2};
 pub use grid::{Dir, Grid, GridSizeError, Pos, TerrainId, TerrainNames, TileSet};
 pub use hash::{HashError, StateHash, state_hash};
 pub use history::{History, NoSuchPoint, Replayed};
@@ -116,7 +120,8 @@ pub use turn::TurnRules;
 /// shuyi_core::prelude::*;` (a game's own crate, which depends on `shuyi`,
 /// writes `shuyi::core::prelude`): the RNG, the turn and step traits, the
 /// step's input, record, move and [`tick`] module (for [`tick::replay`]),
-/// the timers, the grid's positions and paths, the ease and tween types, a
+/// the timers, the grid's positions and paths, fixed-point numbers,
+/// vectors, rectangles and angles ([`fx`], [`angle`]), the ease and tween types, a
 /// state's hash and a save's header, a story's variables, the bots that
 /// play a turn game and the pilots that play a tick game (with the `bots`
 /// feature) and the level solver that proves a level winnable
@@ -129,11 +134,11 @@ pub mod prelude {
     pub use crate::bots::tick::{LookaheadPilot, Pilot, RandomPilot};
     pub use crate::tick;
     pub use crate::{
-        ActionId, Bag, ContentHash, Countdown, Dir, Ease, Every, Family, Grid, History, Limits,
-        Made, Move, Pos, RandomSource, Reach, SaveFormat, SaveHeader, ScriptedRng, SearchKey,
-        SeatInput, SimRng, Solve, SolveError, Solver, StateHash, StoryDecls, StoryState, TerrainId,
-        TerrainNames, TickInput, TickRecord, TickSim, TurnRules, Tween, flow_field, reachable,
-        solve, solve_keyed, state_hash,
+        ActionId, Angle, Bag, ContentHash, Countdown, Dir, Ease, Every, Family, Fx, FxRect, FxVec2,
+        Grid, History, Limits, Made, Move, Pos, RandomSource, Reach, SaveFormat, SaveHeader,
+        ScriptedRng, SearchKey, SeatInput, SimRng, Solve, SolveError, Solver, StateHash,
+        StoryDecls, StoryState, TerrainId, TerrainNames, TickInput, TickRecord, TickSim, TurnRules,
+        Tween, flow_field, reachable, solve, solve_keyed, state_hash,
     };
     #[cfg(feature = "bots")]
     pub use crate::{

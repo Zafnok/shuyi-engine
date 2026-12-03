@@ -7,7 +7,7 @@ tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: high
 status: todo
-blocked_by: ["game#1131", "2116", "2137", "2139"]
+blocked_by: ["game#1131", "2116", "2137", "2139", "2170"]
 nick_input: none
 completed:
 ---
@@ -36,8 +36,9 @@ so the parked tickets that wait for 1119 still wait for it, and for
 **Split again on 2026-11-23** (the blind-spot audit): the numbers and
 the arena went to 2139 (in the first release), which gathers `Fx`, `FxVec2`,
 `FxRect`, `Angle`'s `Fx` sine and cosine, square roots, lengths,
-`Lerp` for `Fx` and `FxVec2`, and `Arena<T>` into one ticket. What is
-left here is using them: 2137's example sim on `FxVec2`, and the
+`Lerp` for `Fx` and `FxVec2`, and `Arena<T>` into one ticket. 2139
+wrote the numbers and split the arena off into 2170 (also in the first
+release). What is left here is using them: 2137's example sim on `FxVec2`, and the
 `shuyi-stage-field` skill.
 
 It needs the engine's code in this repository (the game's ticket 1131).
@@ -45,9 +46,9 @@ It needs the engine's code in this repository (the game's ticket 1131).
 **From 2904 (done):**
 [ADR-0189](../../docs/adr/0189-an-opt-in-ecs-of-our-own-beside-the-arena.md)
 amends ADR-0003 §4: the arena stays the default store of a tick stage,
-and `shuyi-ecs` (2107, 2108) is an opt-in module, after the MVP; 2139
-is in the first release (Nick, 2026-12-01). That changes nothing here: kits name no store
-(its §4), so nothing built before 2139 is rewritten for the arena, and
+and `shuyi-ecs` (2107, 2108) is an opt-in module, after the MVP; the
+arena (2170) is in the first release (Nick, 2026-12-01). That changes nothing here: kits name no store
+(its §4), so nothing built before 2170 is rewritten for the arena, and
 the example sim keeps its state in plain structs.
 
 ## Nick input
@@ -57,9 +58,9 @@ None (technical). Scheduling: see above.
 ## Scope
 
 **In:**
-- **From 2139 (a blocker):** `Fx`, `FxVec2`, `FxRect`, `Angle`'s `Fx`
-  sine and cosine, `Lerp` for both, and `Arena<T>` are 2139's. This
-  ticket uses them.
+- **From 2139 (done):** `Fx`, `FxVec2`, `FxRect`, `Angle`'s `Fx`
+  sine and cosine and `Lerp` for both are in `shuyi_core` (ADR-0191),
+  and `Arena<T>` is 2170's (a blocker). This ticket uses them.
 - **2137's example sim moves onto `Fx`:** the dot's position and
   velocity become `FxVec2`, with inertia (it slows down when let go
   rather than stopping). Its golden table
@@ -69,7 +70,7 @@ None (technical). Scheduling: see above.
 - **The skill pack. From 1134 (done):**
   `skills/shuyi-stage-field/SKILL.md` lists 1119 in its `waits_for`,
   and `check-skills` fails once this ticket is in `done/`: drop 1119
-  from that list, and teach `Fx` and `Arena` (from 2139) in the skill
+  from that list, and teach `Fx` (2139) and `Arena` (2170) in the skill
   (2137 taught fixed steps, `TickSim`, records, `replay` and
   `TickDriver`). If that empties the list, write the skill's worked
   example, `skills/shuyi-stage-field/example.ron`, which CI's `skills`
@@ -81,8 +82,8 @@ None (technical). Scheduling: see above.
   measures the arena's save cost).
 
 **Out (do not do):**
-- `Fx`, `FxVec2`, `FxRect`, angles, square roots, `Lerp` for `Fx`,
-  `Arena<T>` and their golden table `fx.ron` (2139);
+- `Fx`, `FxVec2`, `FxRect`, angles, square roots, `Lerp` for `Fx` and
+  their golden table `fx.ron` (2139, done); `Arena<T>` (2170);
 - `shuyi_core::tick`, `TickDriver` and its latch, the debug view's and
   debug commands' tick parts, and the ECS note: 2137;
 - collision (1122);

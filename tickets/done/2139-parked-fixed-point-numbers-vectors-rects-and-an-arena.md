@@ -1,18 +1,18 @@
 ---
 id: "2139"
-title: "A game gets deterministic fixed-point numbers, vectors, rects, angles, square roots and an arena from shuyi-core"
+title: "A game gets deterministic fixed-point numbers, vectors, rects, angles and square roots from shuyi-core"
 type: feature
 milestone: MVP
 tier: 1
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: todo
+status: done
 blocked_by: []
 nick_input: none
-completed:
+completed: 2026-12-03
 ---
 
-# 2139 — Fixed-point numbers, vectors, rects, angles, square roots and an arena in shuyi-core
+# 2139 — Fixed-point numbers, vectors, rects, angles and square roots in shuyi-core
 
 > **Before 1.0** (Nick, 2026-12-01, `docs/decisions.md`, *what 1.0 is for*): Nick: "I want to consolidate all similar types we need before mvp". The engine's one number type is fixed before games build on it; the real-time work on it (1119, 1122) stays tier 2. The first release (2005) waits for it. It starts when every id in `blocked_by` is done.
 
@@ -271,40 +271,40 @@ before the first release (2026-12-01).
 
 ## Acceptance criteria
 
-- [ ] An ADR records the numeric core, and ADR-0003's status line points
+- [x] An ADR records the numeric core, and ADR-0003's status line points
       to it.
-- [ ] `Fixed<F>`'s `Mul` and `Div` equal the floor of the exact result
+- [x] `Fixed<F>`'s `Mul` and `Div` equal the floor of the exact result
       wherever it fits `i32`, and saturate where it doesn't (property
       tests, 10,000 cases each, for `F` = 8 and 12).
-- [ ] `sqrt` is the floor of the exact root for every non-negative
+- [x] `sqrt` is the floor of the exact root for every non-negative
       input, for `Fixed<8>` and `Fixed<12>` (property test).
-- [ ] `FxVec2::length` of `(3000, 4000)` px is exactly 5,000 px, and of
+- [x] `FxVec2::length` of `(3000, 4000)` px is exactly 5,000 px, and of
       `(8_000_000, 0)` px is exactly 8,000,000 px: no overflow past
       2,896 px.
-- [ ] `length` is the floor of the exact length for every `FxVec2`,
+- [x] `length` is the floor of the exact length for every `FxVec2`,
       `(Fx::MIN, Fx::MIN)` included (property test against `u128`
       arithmetic, plus that case by hand).
-- [ ] `normalize(len)` of a non-zero vector has a length within 2 raw
+- [x] `normalize(len)` of a non-zero vector has a length within 2 raw
       units of `len` (property test); zero stays zero.
-- [ ] For each of the 256 angles, `Angle::atan2(sin_fx a · k, cos_fx a ·
+- [x] For each of the 256 angles, `Angle::atan2(sin_fx a · k, cos_fx a ·
       k)` returns `a` for `k` in 1, 100 and 10,000 px.
-- [ ] `atan2_turn16` is within its documented bound of the `f64`
+- [x] `atan2_turn16` is within its documented bound of the `f64`
       `atan2` over a circle of 65,536 points (an exhaustive test).
-- [ ] `acos(Fx::ONE)` is `ZERO`, `acos(-Fx::ONE)` is `HALF`, and
+- [x] `acos(Fx::ONE)` is `ZERO`, `acos(-Fx::ONE)` is `HALF`, and
       `acos(0)` is `QUARTER`.
-- [ ] `Lerp::mix` of `Fx` and `FxVec2` hits both ends exactly.
-- [ ] `FxRect::contains` keeps the left and top edges and drops the
+- [x] `Lerp::mix` of `Fx` and `FxVec2` hits both ends exactly.
+- [x] `FxRect::contains` keeps the left and top edges and drops the
       right and bottom ones; `intersection` of two rects that only touch
       is `None` (unit tests).
-- [ ] `Arena`'s ids are never reused while live, iteration is in id
+- [ ] ~~`Arena`'s ids are never reused while live, iteration is in id
       order, and a save and load gives the same next id (property
-      tests).
-- [ ] `fx.ron` matches in CI's `test` (x64, ARM64) and `determinism`
+      tests).~~ (not done: moved to 2170)
+- [x] `fx.ron` matches in CI's `test` (x64, ARM64) and `determinism`
       (wasm32) jobs.
-- [ ] `shuyi-core` builds for `thumbv7em-none-eabihf`, and
+- [x] `shuyi-core` builds for `thumbv7em-none-eabihf`, and
       `cargo xtask check-no-std` passes.
-- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
-- [ ] All gates in the `run-gates` skill pass.
+- [x] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -319,5 +319,68 @@ before the first release (2026-12-01).
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done,
-deviations, follow-up tickets created, notes for Nick.)*
+**What was done.**
+
+- `shuyi_core::fx` (`crates/core/src/fx.rs`, `fx/int.rs`, `fx/vec2.rs`,
+  `fx/rect.rs`, `fx/tests.rs`): `Fixed<F>` with its operators,
+  conversions, `sqrt`, serde as the raw `i32` and the `schema` derive;
+  `Fx = Fixed<8>` with `from_px` and `floor_px`; `fx::int`'s
+  `isqrt_u64`, `isqrt_u128` and `atan2_turn16` (CORDIC, 16 rounds, its
+  constants checked against `f64`, its bound measured at 0.82 of a
+  65,536th); `FxVec2` and `FxRect`; `Lerp` for `Fixed<F>` and `FxVec2`.
+- `shuyi_core::angle` (2335 wasn't done, so written as its scope lists,
+  with its table tests), plus `sin_fx`, `cos_fx`, `atan2` and `acos`.
+- `shuyi_procgen::noise::to_fx`, with a test.
+- The golden table `crates/core/tests/golden/fx.ron` (564 rows): each
+  operator over nine edge values pairwise, `sqrt` at 8 and 12 bits,
+  `convert`, `acos`, `length`, `normalize`, `angle`, `atan2_turn16`,
+  `mix`, and every angle's `sin_fx`, `cos_fx` and `from_angle`.
+- [ADR-0191](../../docs/adr/0191-the-numeric-core-fixed-point-vectors-rects-and-angles.md);
+  ADR-0003's and ADR-0011's `Status:` lines point to it.
+- `Fixed`, `Fx`, `FxVec2`, `FxRect` and `Angle` re-exported at the
+  root; the four types listed `plain` in `tools/exhaustive.ron`.
+- The book: a section *Positions and angles* in *Rules as commands*,
+  with a snippet test (`a_dragonfly_flies_in_fixed_point`).
+
+**Deviations.**
+
+- **The arena is split off** into 2170 (MVP, tier 1, in 2005's and
+  1119's `blocked_by`), as the ticket's **Split:** line says: the
+  numbers alone were 1,411 counted lines before it. Its golden rows go
+  to 2170 too. The open tickets that named 2139's arena (1119, 2107,
+  2169, 2221, 2705) now name 2170; 2169's `blocked_by` moves from 2139
+  to 2170. The title drops "and an arena".
+- **The ADR index isn't edited**: the `write-adr` skill and `cargo xtask
+  check-docs` leave `docs/adr/README.md` to the adr-index bot, which
+  rewrites the rows from the `Status:` lines. ADR-0011's `Status:` line
+  is amended too (§3's `Fixed<F>` is written here).
+- `floor`, `ceil` and `round` return a whole `Fixed`, as `f32`'s do
+  (`floor_px` gives the `i32`); `ceil` and `round` past the greatest
+  whole number give that number. `saturating_mul`, `saturating_div` and
+  `FxRect::is_empty` are added: the operators call the first two (clippy
+  refuses a shift inside a `Div` impl), and the rect's methods read the
+  third.
+- `normalize` works the length to 1/2^32 of a raw unit, not to a whole
+  raw unit: with the floored length, `(1, 1)` raw scaled to 256 came out
+  362 long, outside the 2-unit bound.
+- `FxRect::floor_px` floors the left and top edges and takes the width
+  and height from the floored right and bottom ones, so the snapped
+  rect's edges are where the rect's edges are.
+- `shuyi_core::ease` keeps its own 257-entry sine table (2109, ADR-0080);
+  ADR-0191 §4 says so, as 2335 asked.
+- `Angle` derives `schema` too, as `Fixed` does.
+- `Fixed`'s `min`, `max` and `clamp` are `Ord`'s, not inherent `const`
+  ones, and `atan2_turn16`, `Angle::atan2`, `Angle::acos`,
+  `FxVec2::angle`, `FxRect::intersection` and `FxRect::union` aren't
+  `const`: CI's mutants found the `<`/`<=` at equal values, which no test
+  can tell apart, so the code compares through `Ord`, `is_negative` and
+  a round trip through `i32` instead.
+- `Fx`, `FxVec2`, `FxRect` and `Angle` are in `shuyi_core::prelude` too
+  (ADR-0161): a rules crate names them, and `cargo xtask check-imports`
+  refuses the book's snippet naming them past the preludes.
+
+Follow-ups: 2170
+Coordinated: 3459 (each adds only its own ids to 2005's `blocked_by`; the second to land merges `main` and keeps both)
+Size: 1,787 counted lines, the arena split off at the split point; what is left is the numbers, their ADR, golden table and book section, which can't land apart from the numbers
+Game: nothing to adopt, the types are new and additive (`gh search code` in the game finds no `FxVec2`, no `struct Angle` and no glob import of `shuyi_core`)
+No break: every item is new.

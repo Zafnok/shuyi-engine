@@ -1,6 +1,6 @@
 # ADR-0011: 3D: a fixed-point space, a 3D view in the frame, four directions, and HD-2D as a skin
 
-- **Status:** Accepted; its tickets are parked
+- **Status:** Accepted; its tickets are parked. §3 amended by ADR-0191 (`Fixed<F>`, its square root and `atan2_turn16` are written; 3101 adds `Fx12`, `Angle16` and 3D)
 - **Date:** 2026-10-17
 - **Related tickets:** 3101–3109; they build on 1119 (tick simulation),
   1120 (world layers, perspective markers), 1121 (pointer and analog

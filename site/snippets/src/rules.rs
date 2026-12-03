@@ -424,6 +424,30 @@ mod tests {
     }
     // ANCHOR_END: tick-test
 
+    // ANCHOR: fixed-point
+    #[test]
+    fn a_dragonfly_flies_in_fixed_point() {
+        use shuyi::core::prelude::{Angle, Fx, FxRect, FxVec2};
+
+        // 1.5 px a step, a quarter turn clockwise: straight down the screen.
+        let speed = Fx::from_ratio(3, 2);
+        let mut at = FxVec2::from_px(10, 10);
+        let step = FxVec2::from_angle(Angle::QUARTER, speed);
+        for _ in 0..4 {
+            at += step;
+        }
+        assert_eq!(at, FxVec2::from_px(10, 16));
+        // The pixel it is drawn at, and whether it is over the pond.
+        assert_eq!(at.floor_px(), (10, 16));
+        let pond = FxRect::from_px(8, 14, 6, 4);
+        assert!(pond.contains(at));
+        // Lengths don't overflow, however far apart two things are.
+        let far = FxVec2::from_px(3000, 4000);
+        assert_eq!(far.length(), Fx::from_px(5000));
+        assert_eq!(far.angle(), Angle::new(38));
+    }
+    // ANCHOR_END: fixed-point
+
     #[test]
     fn the_bee_lands_every_tenth_step_held_and_hovers_otherwise() {
         use shuyi::core::prelude::SeatInput;

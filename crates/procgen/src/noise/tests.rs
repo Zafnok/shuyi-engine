@@ -339,3 +339,12 @@ proptest! {
         prop_assert!((next - here).abs() <= bound, "{here} to {next}, bound {bound}");
     }
 }
+
+#[test]
+fn a_sample_becomes_an_fx() {
+    assert_eq!(to_fx(ONE), Fx::ONE);
+    assert_eq!(to_fx(-ONE), -Fx::ONE);
+    assert_eq!(to_fx(ONE / 2), Fx::from_ratio(1, 2));
+    assert_eq!(to_fx(-1), Fx::from_raw(-1)); // floored
+    assert_eq!(to_fx(255), Fx::ZERO);
+}

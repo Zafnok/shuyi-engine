@@ -68,8 +68,7 @@ None.
       its description);
     - `None` when `from` or `to` is not walkable or they aren't
       connected.
-  - **Square roots. From 2139:** `Fx::sqrt` exists (2139 comes before
-    this through 1122 and 1119): use it.
+  - **Square roots. From 2139 (done):** `Fx::sqrt` exists: use it.
   - `Path { points: Vec<(Fx, Fx)> }` and `Path::follow(&mut self, pos,
     speed) -> (Fx, Fx)`: the motion for this step toward the next
     point, dropping a point when it is reached and slowing to stop

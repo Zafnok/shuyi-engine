@@ -39,8 +39,8 @@ None.
 
 **In:**
 - **`Fx` roots:** steering needs `FxVec2::length` and `normalize`.
-  **From 2139:** `Fx::sqrt`, `FxVec2::length`, `length_squared` and
-  `normalize` exist (2139 comes before this through 1119): use them.
+  **From 2139 (done):** `Fx::sqrt`, `FxVec2::length`, `length_squared`
+  and `normalize` exist: use them.
 - **Settings per kind**, a `steer` block in `*.unit.ron` with defaults:
   `separation_radius`, `separation_weight`, `flow_weight`,
   `arrival_radius`, `push_iterations` (the last one in `RtsSettings`).

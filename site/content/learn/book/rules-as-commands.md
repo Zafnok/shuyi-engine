@@ -254,6 +254,29 @@ The record holds what each step saw, after the driver handed out the presses, so
 replays the same whatever frame rate made it. A record from another build is refused,
 naming what differs: a new version of the rules may step the same inputs differently.
 
+## Positions and angles
+
+Rules have no floats: a float can round differently on another machine, and a replay
+would drift. A position, a speed or a size that isn't whole tiles is an `Fx`
+(`shuyi_core::Fx`), a number counting in steps of 1/256 of a pixel, and a point or a speed is an
+`FxVec2`. An area is an `FxRect`, and a direction an `Angle`, 256 steps a turn,
+clockwise on the screen:
+
+{{ snippet(file="src/rules.rs", anchor="fixed-point") }}
+
+{% newcomer(to="programming", topic="fixed point") %}
+An `Fx` is a whole number underneath: 1.5 px is stored as 384, which is 1.5 × 256.
+Adding two is adding the whole numbers, so every machine gets the same answer.
+{% end %}
+
+Products and quotients round down, toward the smaller number, and a result too big to
+hold stops at the largest one instead of jumping to the other end. A length or a
+distance is worked in wider numbers, so it never overflows: it is the true length rounded
+down to a 256th of a pixel, and only past about 8 million pixels does it stop at the
+largest `Fx`. `Angle::atan2` gives the angle of a
+point, and `sin_fx` and `cos_fx` the way back. A screen draws an `Fx` at
+`floor_px()`, the pixel it is in. ADR-0191 has the details.
+
 ## A rules crate of their own
 
 A game made with `--template grid` keeps its rules in a crate of their own,

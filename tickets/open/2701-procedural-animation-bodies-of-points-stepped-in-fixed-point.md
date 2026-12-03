@@ -38,7 +38,7 @@ None.
 ## Scope
 
 **In:**
-- **From 2139 (a blocker):** `Fx::sqrt`, `FxVec2::length`,
+- **From 2139 (done):** `Fx::sqrt`, `FxVec2::length`,
   `length_squared` and `normalize`, and `Angle::atan2` and
   `Angle::acos`, are 2139's.
 - **The crate** `crates/procanim` (`shuyi-procanim`), following

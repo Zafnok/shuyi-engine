@@ -118,7 +118,7 @@ None.
 - an editor for scenes: the editor research (2506, parked) decides
   whether one of its panels edits `*.scene.ron` files, and writes its
   ticket;
-- scenes for the arena of plain structs: 2169 (parked, blocked by 2139
+- scenes for the arena of plain structs: 2169 (parked, blocked by 2170
   and this ticket), which reads this same file through this same remap
   over a small `SceneStore` trait. Until then the arena keeps its serde
   dump (ADR-0189 §6);
