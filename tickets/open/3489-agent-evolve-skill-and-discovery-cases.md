@@ -49,7 +49,10 @@ Telemetry from users' agents is question P2.
      3432's stream rules if they exist.
   3. **Cluster** the misses by the concept missed, and count the runs each was seen in.
   4. **Walk the discovery path** for each cluster: run `cargo shuyi docs` with the agent's own
-     words, and record the rank of the page that answers it (or "not found").
+     words, and record the rank of the page that answers it (or "not found"). A cluster whose
+     runs recorded no words of the agent's (a summary log, as 3459's first) gets its query and
+     rank marked "unavailable" in the report (step 6 lists them), keeps its fallback cases until
+     a run supplies words, and is never given words inferred or made up.
   5. **Decide** the owner of each cluster:
      - an engine change (a ticket);
      - a docs change (an alias, a `how-do-i.toml` row, a skill line: a ticket or a direct
@@ -65,17 +68,20 @@ Telemetry from users' agents is question P2.
   - The skill adds a case for each cluster's words. `cargo xtask check-discovery` (in CI's
     tests, with `shuyi docs`) fails a case whose expected chunk isn't in the top 3, so a docs
     change that hides a concept again fails.
-  - Seeded with at least 10 cases from the runs that exist. If none exist, seed from 3459's
-    log. **Either order with 3459:** if 3459 is done, seed from its first log; if not, seed
-    from `site/data/how-do-i.toml`'s rows (marked `seen: "how-do-i"`), and the next report
-    replaces them with words from runs.
+  - Seeded with at least 10 cases. 3459's first log, `evals/smoke/91fefa9b.md`, says what the
+    agent looked for in the engine's source (its *Read the engine's source* table, 23 calls),
+    but not in the agent's own words, and the transcript isn't in the repository: cases from
+    it are fallback data, marked `seen: "smoke-91fefa9b-summary"`, as
+    `site/data/how-do-i.toml`'s rows (marked `seen: "how-do-i"`) are for the rest. A report
+    replaces a cluster's fallback cases with words from runs once that cluster has them (a
+    smoke log that quotes the agent's queries counts as one); a cluster still without words
+    keeps its fallback cases (step 4).
 - **Common mistakes:**
   - **Either order with 3487:** if 3487 is done, step 5's entries go into
     `docs/agent-mistakes.ron`; if not, the report lists them, and 3487 seeds from it.
 - The release checklist: `docs/releasing.md` gets one line saying that the skill runs before a
-  release, after the smoke test. **Either order with 3459:** if 3459 is done, put the line
-  beside its *Before a release* step; if not, nothing to do for the line now: 3459 writes the
-  section, and the next run of this skill adds it.
+  release, after the smoke test: beside *Before a release*'s step 3, the smoke test (3459,
+  done).
 - The docs map gets rows for `evals/evolve/` and `evals/discovery.ron`, and the skill is added
   to the skills table.
 

@@ -52,7 +52,6 @@ Nick's Chapter 1 playtest (game ticket 0804):
 | 2786 | A cookbook of about 25 small tested examples, one task each, and shuyi-audio and shuyi-save skills in the pack | ready |
 | 2843 | The README is a front door, and the site has how-to pages and search | ready |
 | 3282 | Draw order in the frame: sprites and overlays carry a sort key (z, y, order), and every painter draws each layer by it | ready |
-| 3459 | Before every release, a fresh agent makes the box pusher from llms.txt and the MCP server alone, and each miss it hits becomes a ticket | ready |
 | 3511 | The published minimum Rust trails the pinned toolchain, and CI's msrv job builds on it | ready |
 | 3512 | Security releases, advisories and yanks follow a written runbook | ready |
 | 3518 | A throwaway module built outside the workspace uses the extension API before it freezes, and an ADR decides how the extension traits are versioned | ready |

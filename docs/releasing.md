@@ -72,10 +72,22 @@ its tests pinned to it, and this repository's own CI passed on it.
      release commit's run is often `cancelled`: the error gives its
      `gh run rerun <id>` command. A commit with no push run was never
      on `main`, and a release is cut from one that was.
+3. **The release smoke test runs at the release commit** (Nick,
+   2026-11-28: "Yes, every release"). A fresh agent session, outside
+   this repository, makes the box pusher from the website's `llms.txt`
+   and the `shuyi` MCP server alone; its log and grade land in
+   [`evals/smoke/`](../evals/smoke/), and each miss becomes a ticket.
+   The steps are the
+   [`release-smoke-test`](../.claude/skills/release-smoke-test/SKILL.md)
+   skill. A miss it judges a *break* is an MVP ticket in the release's
+   `blocked_by`, and **the release waits until every break it filed is
+   done**; a *friction* miss doesn't hold it.
 
 Until 2005 writes the release workflow, these steps are run by hand:
-nothing enforces them. 2005's `release.yml` then runs the same command
-as its first step, before `cargo publish`, and stops on a failure.
+nothing enforces them. 2005's `release.yml` then runs step 2's command
+as its first step, before `cargo publish`, and stops on a failure. Step
+3 stays a session's work, not the workflow's: a release ticket's
+`blocked_by` holds its breaks.
 
 ## A publish that stopped part way
 
