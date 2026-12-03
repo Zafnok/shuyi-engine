@@ -1415,7 +1415,9 @@ jobs:
   # desktop; and the long runs' (`bench --long`, ticket 3509): flat passes
   # twice, a leak fails naming its tag, loops never stopped fail naming
   # the counts, and a process id in the state fails `--twice` at the first
-  # sample. Hello, Grid's long run is weekly (long-run.yml).
+  # sample. Hello, Grid's long run is weekly (long-run.yml). Then the Linux
+  # package's launcher (tools/export-check/launcher.sh), on the `export`
+  # job's package.
   bench:
     name: bench
     needs: [changes, export]
@@ -1491,6 +1493,23 @@ jobs:
           expect 1 "hums: the sounds alive grew from " --scenario hums --out dist/bench/hums
           expect 1 "pid: the second run differs from the first at frame 100" --twice --scenario pid --out dist/bench/pid-twice
           expect 0 "" --scenario pid --out dist/bench/pid
+      # The Linux package's launcher (ticket 3361, ADR-0193), hosted here as
+      # this job needs `export` on an Ubuntu runner (ADR-0188): in Debian's
+      # slim image without ALSA's library it names it and exits 127, in a
+      # dialog too; on the runner, with it, the packed release runs through
+      # it and reads its pack and music folder beside its program.
+      - name: The Linux package the export job made
+        if: ${{ !cancelled() }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: package-linux
+          path: ${{ runner.temp }}/package-linux
+      - name: Its launcher, with and without ALSA's library
+        if: ${{ !cancelled() }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb libgl1-mesa-dri libasound2t64 strace
+          bash tools/export-check/launcher.sh "$RUNNER_TEMP/package-linux"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
