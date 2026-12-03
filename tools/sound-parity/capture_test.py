@@ -382,6 +382,13 @@ class MacPlayer(unittest.TestCase):
             mac.play("scenario mute\n", Path("mute.pcm"), {})
         self.assertEqual(len(started), 2)
         self.assertIn("played a cycle again a period late (512 frames at frame 150528): recording it again", warned.getvalue())
+        mac, started = self.player([None, None], [(0.0, 0.0)] * 4, copies=[[(9000, 512)], []])
+        with contextlib.redirect_stderr(io.StringIO()):
+            mac.play("perf 0\n", Path("perf-a.pcm"), {})
+        self.assertEqual(len(started), 2, "a timing's copy isn't the backend's either")
+        mac, started = self.player([None], [(0.0, 0.0)] * 2, copies=[[(9000, 512)]])
+        mac.play("decoders 0\n", Path("decoders.pcm"))
+        self.assertEqual(len(started), 1, "a recording no one judges isn't looked at")
 
     def test_its_usage_is_every_threads_ticks_in_milliseconds_and_the_lifetime_peak(self):
         """`proc_pid_rusage`'s times are the machine's ticks: `mach_timebase_info` makes

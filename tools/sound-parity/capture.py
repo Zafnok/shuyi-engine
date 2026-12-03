@@ -621,8 +621,8 @@ def mac_usage(pid: int) -> tuple[float, float]:
 @dataclass
 class Mac(Metered):
     """On macOS: the recorder is the loopback device's input (`mac-record.m`), and
-    `cpu_ms` is milliseconds of every thread's time. A scenario's recording with a cycle
-    the system played a period late in it is recorded again (`replayed`)."""
+    `cpu_ms` is milliseconds of every thread's time. A scenario's or a timing's recording
+    with a cycle the system played a period late in it is recorded again (`replayed`)."""
 
     tool: Path = Path("mac-record")
 
@@ -631,7 +631,9 @@ class Mac(Metered):
 
     def play_once(self, order: str, record: Path, perf: dict[str, float] | None, refuse: bool = False) -> list[str]:
         lines = super().play_once(order, record, perf, refuse)
-        if refuse and (copies := replayed(record)):
+        # A timing's too: a copy is never the backend's sound, and a gap beside it isn't
+        # its own. A backend late in every recording still fails, in each of them.
+        if order.startswith(("scenario ", "perf ")) and (copies := replayed(record)):
             where = ", ".join(f"{frames} frames at frame {at}" for at, frames in copies[:5])
             raise LostFrames(f"the system played a cycle again a period late ({where})")
         return lines
@@ -827,6 +829,9 @@ def one_perf(player: Native | Metered | Browser, base: Path, side: str, pair: in
         whose = "" if dry is None else f"; the output's buffer ran dry {dry:.0f} times"
         whose += f"; {stalled}" if stalled else ""
         print(f"{record.name} (pair {pair}): {metrics['underruns']:.0f} gaps{whose}", file=sys.stderr, flush=True)
+    # One with a gap stays too, to find whose it is (ticket 3360).
+    if metrics["underruns"]:
+        shutil.copy(record, base / f"perf-{side}-{pair}-gap.pcm")
     row: dict[str, object] = {"side": side, "pair": pair, "metrics": metrics}
     if tracks is not None:
         row["streams"] = tracks

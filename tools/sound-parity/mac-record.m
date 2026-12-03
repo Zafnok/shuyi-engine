@@ -29,6 +29,8 @@
 
 // The ring between the device's I/O thread and the writer: about 3 seconds at 44,100 Hz.
 #define RING_FRAMES (1u << 17)
+// The frames of the recorder's I/O cycle it asks for: 93 ms at 44,100 Hz.
+#define RECORD_FRAMES 4096u
 // How many losses are kept to be said; more are counted, not placed.
 #define EVENTS 256u
 
@@ -305,6 +307,19 @@ static int record(const char *name) {
     signal(SIGTERM, stop);
     signal(SIGINT, stop);
     signal(SIGPIPE, SIG_IGN);
+    // A recorder's cycle as long as the device allows, up to RECORD_FRAMES: this
+    // process's alone, so the probe keeps its own. On a runner a cycle of the default
+    // 512 frames overloaded and lost frames in a quarter of the plays, in bursts past
+    // `capture.py`'s three tries (ticket 3360).
+    UInt32 cycle = RECORD_FRAMES;
+    AudioValueRange range = {0, 0};
+    UInt32 size = sizeof(range);
+    AudioObjectPropertyAddress ranged = address(kAudioDevicePropertyBufferFrameSizeRange, kAudioObjectPropertyScopeGlobal);
+    if (AudioObjectGetPropertyData(device, &ranged, 0, NULL, &size, &range) == noErr && range.mMaximum >= 1 && range.mMaximum < cycle) {
+        cycle = (UInt32)range.mMaximum;
+    }
+    AudioObjectPropertyAddress sized = address(kAudioDevicePropertyBufferFrameSize, kAudioObjectPropertyScopeGlobal);
+    check(AudioObjectSetPropertyData(device, &sized, 0, NULL, sizeof(cycle), &cycle), "the recording's cycle");
     AudioDeviceIOProcID proc = NULL;
     // No queue: the block runs on the device's own I/O thread.
     check(AudioDeviceCreateIOProcIDWithBlock(&proc, device, NULL,
