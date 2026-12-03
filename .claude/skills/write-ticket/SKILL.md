@@ -264,4 +264,12 @@ missing id means a session starts work it can't finish.
   holds what it waits for.
 - **Parked work.** A follow-up of a parked ticket is parked too: give it
   the `Parked:` title prefix and the note.
+- **Doubt the new ticket's edges:** `cargo xtask tickets doubt <NNNN>`
+  (ticket 3570) lists, warnings only, the backticked names it uses that
+  another open ticket's steps create with no edge or clause between
+  them, the names it creates that another ticket creates too, a blocker
+  of whose work it names nothing, and a word the book's glossary calls
+  otherwise. Settle each line that holds: a blocker, a clause, or the
+  glossary's word. Many don't hold (one name, two things): on `main`
+  the day it landed, 6 of its 21 lines did.
 - Run `cargo xtask ticket-lint`.

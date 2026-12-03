@@ -6,7 +6,7 @@ milestone: After MVP
 tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: todo
+status: in-progress
 blocked_by: ["3567"]
 nick_input: none
 completed:
@@ -93,5 +93,9 @@ None.
 
 - Unit (`doubt.rs`): each acceptance case on tickets written in the test,
   with the existence check given as a fixed set.
+
+## Progress
+
+- Steps 1–6 done: `doubt.rs`, `main.rs`, the skill line, the docs; run on `main` (21 doubts, 6 held). Next: follow-up ticket, notes, gates.
 
 ## Completion notes
