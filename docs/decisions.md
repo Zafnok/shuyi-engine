@@ -3438,6 +3438,12 @@ is rebased onto a newer `main` with its own changes unchanged
   dropped from each hunk header and each text file's `index` line
   dropped, since its blob ids change when `main` changes other lines
   of the file; a binary change keeps its full content in the hash.
+  Each hunk is tagged with its place in the base file without a line
+  number: how many earlier places in that file hold the same text
+  as the hunk's removed lines (for a pure insertion, the line above
+  it). Two patches making the same change at two places that read
+  alike then differ, and lines added or removed elsewhere don't move
+  the tag.
   With no context lines, a rebase that moves or changes
   only the lines around the change keeps the sign-off; whitespace
   counts, which `git patch-id` would ignore.

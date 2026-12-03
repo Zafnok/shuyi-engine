@@ -7,7 +7,7 @@ tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: high
 status: todo
-blocked_by: ["3708", "3710", "3711", "3712", "3713", "3714"]
+blocked_by: ["3708", "3710", "3711", "3712", "3713", "3714", "3741"]
 nick_input: none
 completed:
 ---
@@ -92,11 +92,11 @@ None. Nick's answers of 2026-11-28 (above, and `docs/decisions.md`,
   when the spend so far, plus what running items hold, plus the wave's
   estimate stays under the cap; otherwise it holds the wave's items
   with a typed reason.
-- **Either order with 3741:** if 3741 is done, the template's
-  `.claude/settings.json` carries its command guard hook too
-  (`cargo shuyi guard-command`), and the template's pre-push hook its
-  ancestry check (no forced update of any branch). If not, nothing to
-  do (3741 adds them).
+- **The floor's guards in every game** (3741, a blocker): the
+  template's `.claude/settings.json` carries 3741's command guard hook
+  (`shuyi-guard`, from the path, failing visibly when it is missing),
+  and the template's pre-push hook its ancestry check (no forced
+  update of any branch).
 
 **Out (do not do):**
 - A pane of Shuyi's own: 3718.

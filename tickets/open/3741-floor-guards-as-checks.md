@@ -48,9 +48,15 @@ None.
 ## Scope
 
 **In:**
-- **`cargo shuyi guard-command`**, a subcommand of the `shuyi` CLI
-  (`crates/cli`), so the engine and every game run it through the same
-  `cargo shuyi` alias. It reads a hook's tool-call input
+- **`shuyi-guard`**, a small binary crate of its own with no engine
+  dependency (`publish = false`, a `tools/layers.ron` line), so it
+  builds and runs when the rest of the engine or a game doesn't
+  compile. A game's `cargo shuyi` alias builds the game first, so the
+  guard is not reached through it: the engine's hook runs `cargo run
+  -q -p shuyi-guard`, and a game's runs `shuyi-guard` from the path,
+  installed once per machine from the engine's git at the game's
+  pinned revision (`cargo shuyi doctor` and `shuyi new` give the line).
+  It reads a hook's tool-call input
   (JSON on stdin) and splits a Bash or PowerShell command into its
   parts (`;`, `&&`, `||`, pipes, subshells). It parses each part's
   program, global options (`git -C`, `-c`) and subcommand, and refuses:
@@ -66,9 +72,10 @@ None.
   - `git reset --hard` and `git clean -f` outside a scratch folder.
 
   It **fails closed** on input it can't parse, and names the rule and
-  the allowed form in its message. When the hook can't run the
-  command at all (a game without the CLI), the hook fails visibly
-  with the install line `cargo shuyi doctor` gives, never silently.
+  the allowed form in its message. When the hook can't find
+  `shuyi-guard` at all, it fails visibly with the install line, never
+  silently. A test runs the guard in a game whose code doesn't
+  compile.
 - **The hook:** a `PreToolUse` entry on `Bash|PowerShell` in
   `.claude/settings.json`, beside `pr-size`, and Codex's equivalent
   where its hooks allow (3731's capability matrix).
@@ -97,13 +104,11 @@ None.
   ticket (completion notes, `Guard:`, `Follow-ups:`, no `## Progress`,
   unticked boxes' destinations). On failure it blocks the stop once,
   naming what is missing; the second stop goes through.
-- **Either order with 3719:** if 3719 is done, add the guard hook to the
-  template's `.claude/settings.json` (`cargo shuyi guard-command`) and
-  the ancestry check to the template's pre-push hook, so every game
-  gets both. If not, nothing to do (3719 adds them).
 
 **Out (do not do):**
 - A game template's own list of gates: 2033 keeps it.
+- The template's copy of the guard hook and the pre-push check: 3719,
+  which waits for this ticket.
 - Delivering session messages through hooks: 3731.
 - Denying edits outside a ticket's predicted footprint: footprints are
   predictions, and 3703's claims grow on first write.
