@@ -5,7 +5,7 @@ type: infra
 milestone: "Engine: in-house platform"
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: todo
+status: in-progress
 blocked_by: ["3348"]
 nick_input: none
 completed:
@@ -134,6 +134,14 @@ cells, so the platform lands `Blocked` naming it until it does).
 - Integration: both backends' recordings judged by the gate, the fault fixtures
   caught on macOS's recordings as on the others.
 - Unit: `capture_test.py` for what the `Mac` player measures and the loop it shares.
+
+## Progress
+
+- Step 1: branch `t3360-the-sound-gates-record-macos` from `main` (3348 merged as #742),
+  the stacked commit cherry-picked onto it (its parent was 3348's unsquashed branch),
+  and CI wired: `sound-parity-macos` records both backends on every run,
+  `sound-parity` downloads them and checks them ready, `budget.ron` holds macOS's rows
+  provisionally (Linux's) for the first recording. Next: read the PR's first run.
 
 ## Completion notes
 

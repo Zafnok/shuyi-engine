@@ -8,7 +8,7 @@
 // 3032), and six more from 100 (ticket 2068, below). Change one only with new runs
 // that justify it, written here, and raise `version`: never to pass.
 (
-    version: 10,
+    version: 11,
     correctness: (
         // quad-snd's native mix goes in blocks of 4,096 frames, 93 ms, so a command
         // can land a block from where the marker's block puts it: the same copy
@@ -194,6 +194,24 @@
             "peak_kib": (max_ratio: 1.05, max_spread: 0.05, slows: false),
             "latency_ms": (max_ratio: 1.14, max_spread: 0.53, slows: false),
         },
+        // Provisional (ticket 3360): Linux's, until 20 calibration runs give macOS its own.
+        "macos": {
+            "file_io_ms": (max_ratio: 1.12, max_spread: 0.17, slows: true),
+            "decode_wav_ms": (max_ratio: 1.05, max_spread: 0.12, slows: true),
+            "decode_ogg_ms": (max_ratio: 1.09, max_spread: 0.24, slows: true),
+            "cpu_ms": (max_ratio: 1.05, max_spread: 0.10, slows: true),
+            "peak_kib": (max_ratio: 1.12, max_spread: 0.22, slows: false),
+            "latency_ms": (max_ratio: 1.20, max_spread: 0.46, slows: false),
+        },
+        // Provisional (ticket 3360): Linux's, until 20 calibration runs give macOS its own.
+        "macos-in-house": {
+            "file_io_ms": (max_ratio: 1.12, max_spread: 0.17, slows: true),
+            "decode_wav_ms": (max_ratio: 1.05, max_spread: 0.12, slows: true),
+            "decode_ogg_ms": (max_ratio: 1.09, max_spread: 0.24, slows: true),
+            "cpu_ms": (max_ratio: 1.05, max_spread: 0.10, slows: true),
+            "peak_kib": (max_ratio: 1.12, max_spread: 0.22, slows: false),
+            "latency_ms": (max_ratio: 1.20, max_spread: 0.46, slows: false),
+        },
     },
     // The adapters against the old path (ticket 2210), from CI run 41366247884 and
     // the runs named in the ticket's notes. Natively it is the same libraries on the
@@ -229,6 +247,11 @@
             "wav": (ratio: Some((max_ratio: 1.05, max_spread: 0.06, slows: true)), max_share: 0.03),
             "ogg": (ratio: Some((max_ratio: 1.05, max_spread: 0.05, slows: true)), max_share: 0.03),
         },
+        // Provisional (ticket 3360): Linux's, until 20 calibration runs give macOS its own.
+        "macos": {
+            "wav": (ratio: Some((max_ratio: 1.05, max_spread: 0.05, slows: true)), max_share: 0.03),
+            "ogg": (ratio: Some((max_ratio: 1.05, max_spread: 0.05, slows: true)), max_share: 0.03),
+        },
     },
     // The mixer (ticket 3030). quad-snd has no offline mix to compare with, so this
     // is a share of the sound's own length: 32 voices, at other rates and looped,
@@ -242,6 +265,8 @@
         "linux-native": (max_share: 0.13, min_slowdown: 1.5),
         "browser-chromium": (max_share: 0.28, min_slowdown: 1.5),
         "windows": (max_share: 0.15, min_slowdown: 1.5),
+        // Provisional (ticket 3360): Linux's, until 20 calibration runs give macOS its own.
+        "macos": (max_share: 0.13, min_slowdown: 1.5),
     },
     // A stream holds a worker's ring of 4096 frames and a voice's 128, however long
     // it is: bounded by construction, measured the same over 1 and 10 seconds.
@@ -280,6 +305,12 @@
             "peak_kib": (max_ratio: 1.05, max_spread: 0.05, slows: false),
             "latency_ms": (max_ratio: 2.46, max_spread: 0.95, slows: false),
         },
+        // Provisional (ticket 3360): Linux's, until 20 calibration runs give macOS its own.
+        "macos-in-house": {
+            "cpu_ms": (max_ratio: 0.80, max_spread: 0.11, slows: false),
+            "peak_kib": (max_ratio: 0.73, max_spread: 0.05, slows: false),
+            "latency_ms": (max_ratio: 0.64, max_spread: 0.29, slows: false),
+        },
     },
     // How long a new backend may take to be heard again after the device it played on
     // went away, in milliseconds: the second the ticket gives a player whose headphones
@@ -308,6 +339,7 @@
         "windows-in-house": NewBackend,
         "linux-in-house": NewBackend,
         "browser-in-house": NewBackend,
-        "macos": Blocked("3360: the route works (3348: Shuyi Loopback gives a known signal back sample for sample), but nothing records the backends through it yet"),
+        "macos": Captured,
+        "macos-in-house": NewBackend,
     },
 )

@@ -13,18 +13,22 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
+import capture
 from capture import (
     PREFIX,
     RATE,
     DeviceRecorder,
     LoopbackRecorder,
     LostFrames,
+    Mac,
     Native,
     heard_ms,
+    mac_usage,
     pulse_latency_row,
     read_probe,
     stalls_said,
     whole,
+    write_backends,
 )
 import loopback_test
 from loopback_test import compare
@@ -270,6 +274,146 @@ class PulseLatency(unittest.TestCase):
         self.assertEqual(row["output"]["silent_because"], "the sound device stopped asking for sound: 3 streams")
         self.assertEqual(row["failed"]["text"], "exit 1")
         self.assertNotIn("output", pulse_latency_row(30, self.recording(10, 0), []), "nothing said is nothing kept")
+
+
+class MacPlayer(unittest.TestCase):
+    """What the `Mac` player reads of the probe from outside it (ticket 3360): its CPU
+    between its `playing` and `played` lines, and its peak memory at `played`."""
+
+    LINES = [
+        f'{PREFIX}{{"event":"ready"}}\n',
+        "something the system said\n",
+        f'{PREFIX}{{"event":"playing"}}\n',
+        f'{PREFIX}{{"event":"played"}}\n',
+    ]
+
+    def player(self, recordings: list[object], usages: list[tuple[float, float]]) -> tuple[Mac, list[None]]:
+        """A `Mac` whose recordings stop as `recordings` say, in turn, and whose probe's
+        usage reads `usages` in turn."""
+        started = []
+
+        class Recording:
+            def __init__(self, outcome: object) -> None:
+                self.outcome = outcome
+                self.start = 2.0
+
+            def flowing(self) -> None:
+                pass
+
+            def stop(self) -> None:
+                if isinstance(self.outcome, BaseException):
+                    raise self.outcome
+
+        class Probe:
+            def __init__(self, *_args: object, **_kwargs: object) -> None:
+                started.append(None)
+                self.stderr = iter(MacPlayer.LINES)
+                self.returncode = 0
+
+            def wait(self) -> int:
+                return 0
+
+            def kill(self) -> None:
+                pass
+
+        left = list(recordings)
+        used = list(usages)
+        self.enterContext(mock.patch("capture.subprocess.Popen", Probe))
+        self.enterContext(mock.patch("capture.time.sleep", lambda _: None))
+        self.enterContext(mock.patch.object(Mac, "recorder", lambda _self, _record: Recording(left.pop(0))))
+        self.enterContext(mock.patch.object(Mac, "usage", lambda _self, _process: used.pop(0)))
+        stage = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        return Mac(Path("probe"), stage, Path("mac-record")), started
+
+    def test_cpu_is_what_ran_between_playing_and_played_and_memory_its_peak(self):
+        mac, started = self.player([None], [(100.0, 9000.0), (340.5, 20480.0)])
+        perf: dict[str, float] = {}
+        lines = mac.play("perf 0\n", Path("perf-a.pcm"), perf)
+        self.assertEqual(len(started), 1)
+        self.assertEqual(lines, ['{"event":"ready"}', '{"event":"playing"}', '{"event":"played"}'])
+        self.assertEqual({k: v for k, v in perf.items() if k != "_cpu"}, {"cpu_ms": 240.5, "peak_kib": 20480.0, "_start": 2.0})
+
+    def test_a_recording_that_lost_frames_is_played_again_and_only_the_whole_one_counts(self):
+        mac, started = self.player([LostFrames("the device's I/O overloaded"), None], [(1.0, 1.0), (9.0, 7.0), (100.0, 5.0), (130.0, 6.0)])
+        perf: dict[str, float] = {}
+        with contextlib.redirect_stderr(io.StringIO()):
+            mac.play("perf 0\n", Path("perf-a.pcm"), perf)
+        self.assertEqual(len(started), 2)
+        self.assertEqual((perf["cpu_ms"], perf["peak_kib"]), (30.0, 6.0))
+
+    def test_its_usage_is_every_threads_ticks_in_milliseconds_and_the_lifetime_peak(self):
+        """`proc_pid_rusage`'s times are the machine's ticks: `mach_timebase_info` makes
+        them nanoseconds (125/3 on Apple silicon)."""
+
+        class System:
+            def proc_pid_rusage(self, pid, flavor, usage) -> int:
+                self.asked = (pid.value, flavor.value)
+                usage._obj.user_time = 24_000_000
+                usage._obj.system_time = 6_000_000
+                usage._obj.lifetime_max_phys_footprint = 8 * 1024 * 1024
+                return 0
+
+            def mach_timebase_info(self, timebase) -> int:
+                timebase._obj.numerator = 125
+                timebase._obj.denominator = 3
+                return 0
+
+        system = System()
+        with mock.patch("capture.ctypes.CDLL", lambda *_args, **_kwargs: system):
+            cpu_ms, peak_kib = mac_usage(4321)
+        self.assertEqual(system.asked, (4321, 4), "RUSAGE_INFO_V4 of that process")
+        self.assertAlmostEqual(cpu_ms, 1250.0)
+        self.assertEqual(peak_kib, 8192.0)
+
+
+class Backends(unittest.TestCase):
+    """The loop `native`, `windows` and `macos` share (ticket 3360): quad-snd's platform
+    with its decoders and mixer, then the in-house one with the two in turn."""
+
+    def run_loop(self, only: str | None = None, perf_only: bool = False, new: bool = True) -> list[tuple[str, ...]]:
+        done: list[tuple[str, ...]] = []
+        old_player, new_player = SimpleNamespace(name="old"), SimpleNamespace(name="new")
+        folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        probe = folder / "probe"
+        probe.write_bytes(b"1234")
+        for name in ("write_run", "write_meta", "write_perf", "write_decoders", "write_mixer", "write_old_new"):
+            def did(*args: object, name: str = name) -> None:
+                said = [a.name if isinstance(a, SimpleNamespace) else Path(a).name if isinstance(a, Path) else str(a) for a in args[:2]]
+                done.append((name, *said))
+            self.enterContext(mock.patch.object(capture, name, did))
+        args = SimpleNamespace(dir=folder, only=only, perf_only=perf_only, probe=probe, new_probe=probe, revision="abc", build_seconds=1.0)
+        (folder / "macos" / "run-0").mkdir(parents=True)
+        (folder / "macos" / "kept.txt").write_text("kept", encoding="utf-8")
+        write_backends(args, old_player, new_player if new else None, ("macos", "macos-in-house"))
+        self.kept = (folder / "macos" / "kept.txt").exists()
+        return done
+
+    def test_both_backends_each_record_twice_then_their_own_timings(self):
+        done = self.run_loop()
+        self.assertEqual(
+            done,
+            [
+                ("write_run", "old", "run-0"), ("write_meta", "run-0", "abc"),
+                ("write_run", "old", "run-1"), ("write_meta", "run-1", "abc"),
+                ("write_perf", "old", "macos"), ("write_decoders", "old", "macos"), ("write_mixer", "old", "macos"),
+                ("write_run", "new", "run-0"), ("write_meta", "run-0", "abc"),
+                ("write_run", "new", "run-1"), ("write_meta", "run-1", "abc"),
+                ("write_perf", "new", "macos-in-house"), ("write_old_new", "old", "new"),
+            ],
+        )
+        self.assertFalse(self.kept, "a platform recorded anew starts from an empty folder")
+
+    def test_only_one_platforms_timings_are_measured_again_and_its_recordings_kept(self):
+        done = self.run_loop(only="macos", perf_only=True)
+        self.assertEqual(done, [("write_perf", "old", "macos"), ("write_decoders", "old", "macos"), ("write_mixer", "old", "macos")])
+        self.assertTrue(self.kept)
+        done = self.run_loop(only="macos-in-house", perf_only=True)
+        self.assertEqual(done, [("write_perf", "new", "macos-in-house"), ("write_old_new", "old", "new")])
+
+    def test_without_a_new_probe_only_quad_snd_is_recorded(self):
+        done = self.run_loop(new=False)
+        self.assertNotIn("macos-in-house", [step[2] for step in done])
+        self.assertNotIn("write_old_new", [step[0] for step in done])
 
 
 if __name__ == "__main__":

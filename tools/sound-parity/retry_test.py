@@ -28,8 +28,8 @@ def run(matrix: dict) -> subprocess.CompletedProcess:
 
 
 class Again(unittest.TestCase):
-    def test_an_inconclusive_windows_cell_stands_and_nothing_is_measured_again(self):
-        for platform in ("windows", "windows-in-house"):
+    def test_an_inconclusive_windows_or_macos_cell_stands_and_nothing_is_measured_again(self):
+        for platform in ("windows", "windows-in-house", "macos", "macos-in-house"):
             matrix = {"cells": [cell("linux-native", "perf:cpu_ms", "passed"), cell(platform, "perf:peak_kib", "inconclusive")]}
             done = run(matrix)
             self.assertEqual(done.returncode, 1)
