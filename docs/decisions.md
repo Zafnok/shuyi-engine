@@ -3448,3 +3448,30 @@ is rebased onto a newer `main` with its own changes unchanged
   only the lines around the change keeps the sign-off; whitespace
   counts, which `git patch-id` would ignore.
   This changes 3732's rule, which bound it to the head commit.
+
+## 2026-12-03: a Linux game needs ALSA's library, and tells the player when it's missing
+
+Ticket 3351 asked whether a Linux game must start, without sound, on a
+system with no ALSA library (`libasound.so.2`): some minimal containers
+and servers lack it, every desktop Linux and SteamOS has it. 3032 had
+measured that neither sound backend starts there today: quad-snd's
+program and the in-house one both name the library in `DT_NEEDED`, so
+the system's loader refuses them before any of the game's code runs.
+Offered keeping the requirement (like Bevy and macroquad, recommended)
+or starting silent by loading ALSA at run time (like Godot and SDL;
+about 600 lines, after the parked 3079), Nick answered:
+
+> "require and notify player if they don't have"
+
+**Rules:**
+
+- **A Linux package needs `libasound.so.2` to start.** No run-time load
+  of ALSA is planned, and nothing waits for one: 3084 may make the
+  in-house sound the default, and 3079 removes quad-snd, with the
+  library still a requirement. `docs/targets/desktop.md` says so.
+- **A player without it is told so, in words.** Where the library is
+  missing, the player sees which library their system lacks and how to
+  install it, not the loader's error alone, and the game doesn't start.
+  The loader refuses before the game's code runs, so the notice comes
+  from the package around the program: ticket 3361 builds it, for every
+  system library the package needs, not ALSA's alone.

@@ -83,7 +83,11 @@ None.
     newest (CI's `sound-linux-floor` job). So keep `libasound.so.2` in the
     `linux` and `linux-arm64` lists, and audit a build with
     `in-house-sound` on x86-64 and Arm Linux as well as the default one.
-    Whether a Linux game must start without it is 3351's. Final
+    From 3351 (done): a Linux game keeps needing it (decision of
+    2026-12-03). **Either order with 3361:** if 3361 is done, its
+    launcher names each library's Debian/Ubuntu, Fedora and Arch
+    package: move those names into this list's table, so one table
+    holds them; if not, nothing to do (3361 reads them from here). Final
     old-backend removal is 3079, not a reason to remove a still-used
     system library.
   - **From 3010 (done):** the Playdate's exporter

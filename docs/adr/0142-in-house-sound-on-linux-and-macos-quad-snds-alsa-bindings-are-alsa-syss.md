@@ -1,6 +1,8 @@
 # ADR-0142: In-house sound on Linux and macOS: quad-snd's ALSA bindings are `alsa-sys`'s, one CPAL output for every system, and Linux's evidence on the same sink
 
-- **Status:** Accepted; amends ADR-0075; extends ADR-0066, ADR-0067 and ADR-0068
+- **Status:** Accepted; amends ADR-0075; extends ADR-0066, ADR-0067 and ADR-0068. 3351
+  settled its open question (decision of 2026-12-03): a Linux package keeps needing
+  `libasound.so.2`, and 3361 tells a player who lacks it
 - **Date:** 2026-11-23
 - **Related tickets:** 3032 (this), 3031, 3084, 3079, 3071, 3320, 3348, 3349, 3350, 3351
 - **Amends:** ADR-0075 (its held `alsa-sys`)

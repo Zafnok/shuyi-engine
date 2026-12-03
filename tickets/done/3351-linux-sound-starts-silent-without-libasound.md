@@ -1,17 +1,17 @@
 ---
 id: "3351"
-title: "A Linux build with the in-house sound starts silent where ALSA's library is missing, or the requirement is kept"
+title: "A Linux game keeps needing ALSA's library, decided and written where a game's maker reads it"
 type: feature
 milestone: "Engine: in-house platform"
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: todo
+status: done
 blocked_by: ["3032"]
 nick_input: decision
-completed:
+completed: 2026-12-03
 ---
 
-# 3351 — Linux starts silent without `libasound`, or keeps needing it
+# 3351 — A Linux game keeps needing `libasound`
 
 ## Context
 
@@ -87,12 +87,12 @@ docs 100).
 
 ## Acceptance criteria
 
-- [ ] Nick's answer is in `docs/decisions.md`.
-- [ ] Either the requirement is written where a game's maker reads it, or the
+- [x] Nick's answer is in `docs/decisions.md`.
+- [x] Either the requirement is written where a game's maker reads it, or the
       ticket for loading ALSA at run time exists, blocked by 3079, with the proof
       above (a build without quad-snd, named) in its acceptance criteria.
-- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
-- [ ] All gates in the `run-gates` skill pass.
+- [x] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -101,4 +101,28 @@ docs 100).
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket.)*
+Nick answered (2026-12-03): "require and notify player if they don't have".
+So the requirement stays, and no run-time load of ALSA is planned.
+
+- `docs/decisions.md`: the part *a Linux game needs ALSA's library, and
+  tells the player when it's missing*, with his words and the rules.
+- `docs/targets/desktop.md`: a new part, *What a Linux package needs to
+  start*: `libasound.so.2` in `DT_NEEDED`, what the loader does without
+  it, what to install in a container. ADR-0142's status line says the
+  question is settled.
+- The tickets that waited on the answer now say what holds: 3084 (the
+  switch takes nothing away), 3079 (no run-time load follows it), 3071
+  (keeps `libasound.so.2` in its lists, and an either-order clause with
+  3361), and the roadmap's sound line.
+
+**Deviation:** Nick's answer added a notice the ticket's two branches
+didn't have. The loader refuses the program before any of the game's
+code runs, so the notice can't come from the game: 3361 makes the Linux
+package's `<bin>` a launcher that asks the loader what is missing and
+tells the player (standard error and a dialog), for every system library
+the program needs, not ALSA's alone. It is a ticket of its own, not this
+one's work: about 700 lines, with an ADR and a CI proof in a container
+without the library.
+
+Follow-ups: 3361
+Book: the Linux line of *Targets and export* names ALSA's library beside glibc.
