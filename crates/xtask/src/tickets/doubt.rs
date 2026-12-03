@@ -597,8 +597,8 @@ fn has_phrase(text: &str, phrase: &str) -> bool {
     super::has_phrase(text, phrase)
 }
 
-/// Which of `names` a tracked `.rs` file has as a word: `git grep -w -o`,
-/// [`BATCH`] names a call.
+/// Which of `names` a tracked `.rs` file has as a word, this command's own
+/// files aside: `git grep -w -o`, [`BATCH`] names a call.
 fn existing(root: &Path, names: &BTreeSet<String>) -> Result<BTreeSet<String>, String> {
     let mut found = BTreeSet::new();
     let names: Vec<&String> = names.iter().collect();
@@ -610,7 +610,13 @@ fn existing(root: &Path, names: &BTreeSet<String>) -> Result<BTreeSet<String>, S
         for name in batch {
             command.arg("-e").arg(name);
         }
-        command.args(["--", "*.rs"]);
+        // This command's own examples name names no code has.
+        command.args([
+            "--",
+            "*.rs",
+            ":!crates/xtask/src/tickets/doubt.rs",
+            ":!crates/xtask/src/tickets/doubt/",
+        ]);
         let output = command
             .output()
             .map_err(|e| format!("git doesn't run: {e}"))?;

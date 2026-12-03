@@ -308,3 +308,13 @@ fn split_words_reads_snake_and_camel_case() {
     assert_eq!(split_words("AiPlayer"), "ai player");
     assert_eq!(split_words("HTTP"), "http");
 }
+
+#[test]
+fn this_command_s_own_examples_are_no_code_that_has_a_name() {
+    // `OnlyInDoubtTests` is in this file alone: were it read as code, every
+    // example here would exist, and no doubt would hold.
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let names: BTreeSet<String> = ["OnlyInDoubtTests", "BTreeSet"].map(str::to_string).into();
+    let found = existing(&root, &names).unwrap();
+    assert_eq!(found, ["BTreeSet".to_string()].into());
+}
