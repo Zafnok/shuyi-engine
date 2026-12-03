@@ -24,7 +24,7 @@ From the repository's root, in PowerShell:
 
 ```powershell
 Copy-Item Cargo.lock tools/outside-module/Cargo.lock
-$u = 'patch."https://github.com/ibasho-corp/shuyi-engine"'
+$u = "patch.'https://github.com/ibasho-corp/shuyi-engine'"
 cargo test --manifest-path tools/outside-module/Cargo.toml --target-dir target --config "$u.shuyi.path='crates/shuyi'" --config "$u.shuyi-cli.path='crates/cli'" --config "$u.shuyi-platform.path='crates/platform'"
 ```
 

@@ -202,7 +202,15 @@ crate" paragraph to the README's *The name* section.
      - an empty `src/lib.rs`;
      - a copy of the game's workspace `Cargo.lock` (found as
        `web::target_dir` finds the workspace), if it has one, so it
-       resolves as the game would.
+       resolves as the game would;
+     - the game's patches: its workspace manifest's `[patch]` tables,
+       their relative paths made absolute, and the `patch` and
+       `source` keys of the `.cargo/config.toml` files cargo reads for
+       the game's folder (from it up to the root, then
+       `$CARGO_HOME`), passed to the probe's `cargo metadata` as
+       `--config`. A game that points the module's
+       git engine at its own checkout resolves one engine, and the probe
+       must too (ADR-0192 §2).
   3. `cargo metadata --format-version 1` on the probe, run through the
      `CARGO` variable as `game.rs` does. It downloads and reads
      manifests. It compiles nothing, and runs no build script and no
