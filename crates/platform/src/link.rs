@@ -127,6 +127,10 @@ pub enum Page {
     /// The page's server closed the client ([`Handled::Close`]), after
     /// the line it sent before this, if any: the bridge closes the client.
     Close,
+    /// The page's server took the bridge's [`Request::Detached`]
+    /// ([`Handled::Detached`]): every message before this one was for the
+    /// client that went, and the next client may say hello.
+    Detached,
 }
 
 impl Page {
@@ -369,7 +373,6 @@ pub enum Handled {
     Answer(String),
     /// Its answer comes from [`Server::after_frame`]: a play's when its
     /// last frame has run, or any request's behind a play or a picture.
-    /// A [`Request::Detached`] has none.
     Later,
     /// The backend answers it after this frame is shown, with
     /// [`Server::screenshot`].
@@ -383,6 +386,9 @@ pub enum Handled {
     /// another link version (the line is the hello's answer, saying the
     /// build's).
     Close(Option<String>),
+    /// A [`Request::Detached`]: the server forgot its client, and answers
+    /// nothing. A web page tells the bridge so ([`Page::Detached`]).
+    Detached,
 }
 
 /// A play being played.
@@ -460,7 +466,7 @@ impl Server {
         }
         if matches!(serde_json::from_str::<Request>(line), Ok(Request::Detached)) {
             self.detach();
-            return Handled::Later;
+            return Handled::Detached;
         }
         if !self.hello {
             return self.hello(line);
@@ -511,7 +517,7 @@ impl Server {
         let answer = match request {
             Request::Hello { .. } => Answer::error("the link has said hello already"),
             // Taken by `handle` before it gets here.
-            Request::Detached => return Handled::Later,
+            Request::Detached => return Handled::Detached,
             Request::Status => Answer::Status(Status::of(app)).to_line(),
             Request::Frame => frame(app).to_line(),
             Request::Log { since } => Answer::Log(log(app.log(), since)).to_line(),
@@ -652,7 +658,11 @@ impl Server {
         {
             match self.request(&line, app) {
                 Handled::Answer(answer) => self.due.push(answer),
-                Handled::Later | Handled::Screenshot | Handled::Snapshot | Handled::Close(_) => {}
+                Handled::Later
+                | Handled::Screenshot
+                | Handled::Snapshot
+                | Handled::Close(_)
+                | Handled::Detached => {}
             }
         }
         core::mem::take(&mut self.due)

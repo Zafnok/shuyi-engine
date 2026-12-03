@@ -9,8 +9,10 @@
 //! messages, one JSON line a message, read before the frame and answered
 //! after it, as the native listener does. When its server closes the
 //! client, the page says so ([`Page::Close`]) and waits for the next
-//! client's hello. If the socket fails or closes, it logs why and doesn't
-//! dial again: reload the page.
+//! client's hello; when the bridge says its client went
+//! (`Request::Detached`), the page's server forgets it, and the page says
+//! it has ([`Page::Detached`]). If the socket fails or closes, it logs why
+//! and doesn't dial again: reload the page.
 //!
 //! Reading the hash ([`read_hash`]) is compiled on every target, so native
 //! tests cover it; the rest is the web's.
@@ -183,6 +185,7 @@ mod web {
                         self.send(&Page::Close.to_line());
                         self.server = Server::new(self.token.clone(), self.game.clone());
                     }
+                    Handled::Detached => self.send(&Page::Detached.to_line()),
                     _ => {}
                 }
             }

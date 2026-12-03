@@ -414,8 +414,19 @@ None.
     `shuyi-cli` only, with the version and features `shuyi-app` uses.
   - The bridge answers a client of another link version with a hello
     whose `game` is empty: it checks the hello before reaching the page.
-  - `Request::Detached` is answered `Handled::Later` with no answer; a
-    `Detached` before any hello changes nothing.
+  - `Request::Detached` is answered `Handled::Detached` (a new variant),
+    and the page acknowledges it with `Page::Detached` (beside the
+    ticket's `Hello` and `Close`); a `Detached` before any hello changes
+    nothing. CodeRabbit's review found the bridge's races without it: a
+    late answer or `Page::Close` for a client that went could reach the
+    next one, and the next one's hello could beat the `Detached`. The
+    bridge now queues `Detached` in the lock that frees the client's place,
+    drops the page's messages until the acknowledgement, and holds the next
+    hello until then; it also takes the page's client in the lock that lets
+    the page go, gives a stalled client a 10-second write timeout, bounds
+    the first bytes' wait, and caps connections saying who they are at 16
+    (two tests: `a_late_message_for_a_client_that_went_never_reaches_the_next`,
+    `connections_that_say_nothing_are_capped`).
   - The browser pane's network list doesn't show WebSocket connections
     at all, so "no socket without the hash" rests on the list showing no
     request to the bridge's port, the bridge printing nothing, and the

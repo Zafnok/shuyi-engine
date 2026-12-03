@@ -332,7 +332,7 @@ fn detached_makes_the_server_wait_for_a_new_hello() {
     assert_eq!(b.send(&Request::Status.to_line()), Handled::Later);
     let detached = Request::Detached.to_line();
     assert_eq!(detached, r#"{"op":"detached"}"#);
-    assert_eq!(b.send(&detached), Handled::Later);
+    assert_eq!(b.send(&detached), Handled::Detached);
     for _ in 0..40 {
         b.frame();
     }
@@ -350,7 +350,7 @@ fn detached_makes_the_server_wait_for_a_new_hello() {
     // Before any hello, it changes nothing.
     let app = App::running(toy::game());
     let mut s = Server::new(TOKEN.to_owned(), "Toy".to_owned());
-    assert_eq!(s.handle(&detached, &app), Handled::Later);
+    assert_eq!(s.handle(&detached, &app), Handled::Detached);
     assert!(matches!(
         s.handle(&hello(VERSION), &app),
         Handled::Answer(_)
@@ -373,6 +373,7 @@ fn a_pages_messages_are_tagged_by_page_and_answers_are_not_ones() {
     );
     assert_eq!(Page::from_line(&line), Some(hello));
     assert_eq!(Page::Close.to_line(), r#"{"page":"close"}"#);
+    assert_eq!(Page::Detached.to_line(), r#"{"page":"detached"}"#);
     assert_eq!(Page::from_line("{\"page\":\"close\"}\n"), Some(Page::Close));
     for other in [
         Answer::Busy.to_line(),

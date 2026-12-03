@@ -53,13 +53,18 @@
    runs the link's `Server` over the bridge's messages, read before the
    frame and answered after it, as the native listener does. The page's
    own messages to the bridge are `shuyi_platform::link::Page`, tagged by
-   `page` (`hello`, `close`); every other message it sends is an answer
-   line for the client. The bridge's own line to the page is
+   `page` (`hello`, `close`, `detached`); every other message it sends is
+   an answer line for the client. The bridge's own line to the page is
    `Request::Detached`: its client went, and the server waits for a new
-   hello. When the page's server closes a client (`Handled::Close`), the
-   page sends the line it was given, then `Page::Close`, and starts a new
-   server. A native build never sees either, so `link::VERSION` doesn't
-   change.
+   hello (`Handled::Detached`), which the page acknowledges with
+   `Page::Detached`. The bridge queues the `Detached` in the same lock
+   that frees the client's place, drops what the page sends until the
+   acknowledgement (it was for the client that went: a late answer, a late
+   `Page::Close`), and holds the next client's hello until then, since the
+   page's messages carry no client of their own. When the page's server
+   closes a client (`Handled::Close`), the page sends the line it was
+   given, then `Page::Close`, and starts a new server. A native build never
+   sees either, so `link::VERSION` doesn't change.
 3. **The bridge holds the security.** It binds loopback only. A page's
    handshake must carry an `Origin` of `http://127.0.0.1` or
    `http://localhost` at any port, or exactly the one `--origin` names,
@@ -69,7 +74,9 @@
    native listener's server checks it), before any line reaches the page.
    One page and one client at a time: a second of either hears `busy`; a
    client with no page attached is told to open the page and closed; the
-   client of a page that goes is closed with an error saying so.
+   client of a page that goes is closed with an error saying so; a
+   client that stops reading is let go after 10 seconds of a blocked
+   write, and at most 16 connections may be saying who they are at once.
 4. **The bridge is threads and blocking sockets**
    (`crates/cli/src/contract/attach/serve.rs`): a tool, not a frame. It
    is `tungstenite` 0.30 with no default features and `handshake` only,

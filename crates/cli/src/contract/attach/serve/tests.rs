@@ -3,7 +3,7 @@
 //! headless backend, as the toy's link host runs it (`crate::toy::link`),
 //! and `attach` talking to it through the bridge.
 
-use std::io::{BufRead, BufReader, Write};
+use std::io::{BufRead, BufReader, ErrorKind, Read, Write};
 use std::net::{SocketAddr, TcpStream};
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -139,6 +139,7 @@ fn run_page(mut ws: WebSocket<TcpStream>, stop: &AtomicBool) {
                         out.push(Page::Close.to_line());
                         server = new_server();
                     }
+                    Handled::Detached => out.push(Page::Detached.to_line()),
                     _ => {}
                 },
                 Ok(_) => {}
@@ -394,4 +395,92 @@ fn a_second_client_hears_busy_and_the_page_going_closes_the_first() {
     line.clear();
     assert_eq!(reader.read_line(&mut line).unwrap_or(0), 0, "{line}");
     wait_for(&bridge, "page went: Toy");
+}
+
+/// The next text message the page reads (at most 10 seconds).
+fn page_reads(page: &mut WebSocket<TcpStream>) -> String {
+    match page.read() {
+        Ok(Message::Text(text)) => text.to_string(),
+        other => panic!("the page read {other:?}"),
+    }
+}
+
+/// A client's hello line.
+fn hello_line() -> String {
+    let hello = Request::Hello {
+        token: TOKEN.to_owned(),
+        link: VERSION,
+    };
+    format!("{}\n", hello.to_line())
+}
+
+/// What the page sends after its client went, until it says it took that
+/// (`Page::Detached`), was for that client: a late answer and a late close
+/// never reach the next client, whose hello waits for the page.
+#[test]
+fn a_late_message_for_a_client_that_went_never_reaches_the_next() {
+    let bridge = bridge();
+    let mut page = dial(bridge.address(), PAGE_ORIGIN).unwrap();
+    page.get_ref()
+        .set_read_timeout(Some(Duration::from_secs(10)))
+        .unwrap();
+    page.send(page_hello(TOKEN)).unwrap();
+    wait_for(&bridge, "page attached: Toy");
+    let answer = Answer::Hello {
+        link: VERSION,
+        game: GAME.to_owned(),
+    }
+    .to_line();
+    // Client A says hello, is answered, and goes.
+    let mut a = TcpStream::connect(bridge.address()).unwrap();
+    a.write_all(hello_line().as_bytes()).unwrap();
+    assert_eq!(page_reads(&mut page), hello_line().trim_end());
+    page.send(Message::text(answer.clone())).unwrap();
+    let mut a_reader = BufReader::new(a.try_clone().unwrap());
+    let mut line = String::new();
+    a_reader.read_line(&mut line).unwrap();
+    assert_eq!(line.trim_end(), answer);
+    drop((a, a_reader));
+    assert_eq!(page_reads(&mut page), Request::Detached.to_line());
+    // Client B comes before the page has taken that.
+    let mut b = TcpStream::connect(bridge.address()).unwrap();
+    b.write_all(hello_line().as_bytes()).unwrap();
+    thread::sleep(Duration::from_millis(100));
+    let late = Answer::Error {
+        error: "late, for A".to_owned(),
+    };
+    page.send(Message::text(late.to_line())).unwrap();
+    page.send(Message::text(Page::Close.to_line())).unwrap();
+    page.send(Message::text(Page::Detached.to_line())).unwrap();
+    // Only now does B's hello reach the page, and B hears its own answer.
+    assert_eq!(page_reads(&mut page), hello_line().trim_end());
+    page.send(Message::text(answer.clone())).unwrap();
+    let mut b_reader = BufReader::new(b.try_clone().unwrap());
+    b.set_read_timeout(Some(Duration::from_secs(10))).unwrap();
+    let mut line = String::new();
+    b_reader.read_line(&mut line).unwrap();
+    assert_eq!(line.trim_end(), answer);
+}
+
+/// At most `MAX_PENDING` connections may be saying who they are: one past
+/// that is closed at once, without the token.
+#[test]
+fn connections_that_say_nothing_are_capped() {
+    let bridge = bridge();
+    let idle: Vec<TcpStream> = (0..MAX_PENDING)
+        .map(|_| TcpStream::connect(bridge.address()).unwrap())
+        .collect();
+    thread::sleep(Duration::from_millis(300));
+    let mut over = TcpStream::connect(bridge.address()).unwrap();
+    over.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+    match over.read(&mut [0; 1]) {
+        Ok(0) => {}
+        Err(e)
+            if matches!(
+                e.kind(),
+                ErrorKind::ConnectionReset | ErrorKind::ConnectionAborted
+            ) => {}
+        other => panic!("the connection past the cap stayed open: {other:?}"),
+    }
+    drop(idle);
 }
