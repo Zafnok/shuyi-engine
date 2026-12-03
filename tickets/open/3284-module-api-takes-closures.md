@@ -63,10 +63,16 @@ ibasho-corp/visions-of-shuyi 'debug_entry'` finds nothing, and
   with the context before `Game::new` takes it. `shuyi::enabled_modules`
   keeps its signature; the template and examples that pass
   `|| shuyi::enabled_modules()` take `|_| …`.
-- `tools/outside-module/probe-game` installs the probe through
-  `BasicGame::modules` with `|ctx| vec![Box::new(Probe::new(ctx.game.own.clone()))]`,
-  and its debug entry names the probe file's greeting through a captured
-  `String`.
+- The probe module's debug entry (`tools/outside-module/probe-module`)
+  names the probe file's greeting through a captured `String`.
+  `probe-game` keeps its hand-built `Game` (`Game::new` with a debug
+  hook): `BasicGame::game` has none until 3285, which moves it onto the
+  short path. The short-path install is tested in
+  `crates/platform/src/basic/tests.rs` instead.
+- **Either order with 3285:** if 3285 is done, `probe-game` installs the
+  probe through `BasicGame::modules` with
+  `|ctx| vec![Box::new(Probe::new(ctx.game.own.clone()))]`; if not,
+  nothing to do here (3285 moves it).
 - A `Breaking:` line and a `migration` block for `Modules`; a
   `Behaviour:` line, or none, for `debug_entry` as `cargo xtask api`
   reads it.
@@ -81,8 +87,8 @@ ibasho-corp/visions-of-shuyi 'debug_entry'` finds nothing, and
    scope says; `DebugMenuScreen::new` calls each maker.
 2. Change `Modules<A, T>` and `BasicGame::game`; update every caller
    (`grep -rn "\.modules(" crates examples templates site`).
-3. Move the probe game onto `BasicGame::modules`, and give its entry a
-   captured label.
+3. Give the probe module's entry a captured label (and, with 3285
+   done, move the probe game onto `BasicGame::modules`).
 4. Write the `Breaking:` line and the `migration` block.
 
 ## Acceptance criteria
@@ -92,7 +98,7 @@ ibasho-corp/visions-of-shuyi 'debug_entry'` finds nothing, and
       `crates/ui/src/module/tests.rs`).
 - [ ] A short-path game installs a module made from its own part
       through `BasicGame::modules` (a test in
-      `crates/platform/src/basic/tests.rs`, and the probe game).
+      `crates/platform/src/basic/tests.rs`).
 - [ ] The template and every example build unchanged but for the
       `|_|` of `modules`.
 - [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
@@ -103,8 +109,8 @@ ibasho-corp/visions-of-shuyi 'debug_entry'` finds nothing, and
 
 - Unit: the closure-made entry's label; `BasicGame::game` hands the
   modules its context.
-- Integration: the probe game's Harness test, installed through
-  `BasicGame::modules`.
+- Integration: the probe game's Harness test, its debug entry's label
+  the captured greeting.
 
 ## Completion notes
 

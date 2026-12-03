@@ -99,12 +99,29 @@ release (2028). No crate of extension traits is made.
 - **Before the first release** a module names the engine by its git
   URL, and its table names engine revisions.
 
-`shuyi add` of an outside module (2526) reads the module's `shuyi`
-requirement from `cargo metadata` and refuses, naming the module's
-README table, a module whose requirement the game's engine version
-doesn't meet, before it changes the game. A second copy of the engine
-in a game's graph is the failure this prevents: two `shuyi-ui`s make
-two `Module` traits, and the compiler's error names neither version.
+`shuyi add` of an outside module (2526) refuses, before it changes the
+game, a module whose engine would be a second copy beside the game's. A
+second copy is the failure: two `shuyi-ui`s make two `Module` traits,
+and the compiler's error names neither version. Cargo keeps packages of
+different sources apart even at one version, so `add` compares both,
+from `cargo metadata` of the game with the module added:
+
+- **the source:** the module's `shuyi` must resolve to the package the
+  game's `shuyi` resolves to: the same registry, or the same git URL at
+  the same revision. A module that names the engine by git while the
+  game takes it from crates.io (or the other way round), or by git at
+  another revision, is refused, naming both sources;
+- **the version:** a registry module's requirement must hold the game's
+  engine version, or it is refused naming the module's README table.
+
+`add` doesn't unify the sources for the game (a `[patch]` it writes
+would hide which engine the module was tested with). Before the first
+release every module names the engine by git, so a module is added only
+at the revision the game pins; its author moves the module's revision
+when the game's pin moves, and its README table says which revisions
+it was built with. A game's own `[patch]` that points both at one
+checkout, as `tools/outside-module`'s CI step does, is the game's
+choice, and `add` reads the result.
 
 ### 3. What keeps the cost of a break low
 

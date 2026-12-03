@@ -28,8 +28,14 @@ $u = 'patch."https://github.com/ibasho-corp/shuyi-engine"'
 cargo test --manifest-path tools/outside-module/Cargo.toml --target-dir target --config "$u.shuyi.path='crates/shuyi'" --config "$u.shuyi-cli.path='crates/cli'" --config "$u.shuyi-platform.path='crates/platform'"
 ```
 
-`cargo fmt --check` and `cargo clippy --all-targets -- -D warnings` take
-the same `--manifest-path` and `--config` arguments; CI runs all three.
+`cargo clippy --all-targets -- -D warnings` takes the same arguments.
+`cargo fmt` takes no `--config`, and needs no engine to format:
+
+```powershell
+cargo fmt --manifest-path tools/outside-module/Cargo.toml --all --check
+```
+
+CI runs all three.
 `--target-dir target` shares the workspace's build of the engine.
 
 ## What it found

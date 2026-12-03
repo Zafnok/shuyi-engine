@@ -333,9 +333,12 @@ crate" paragraph to the README's *The name* section.
   `shuyi add --path` in place of the dependency in its `Cargo.toml`.
   The engine versions an outside module supports are its `shuyi`
   dependency's version requirement, read from `cargo metadata`, not a
-  metadata field (ADR-0192 §2): `add` refuses a module whose
-  requirement the game's engine version doesn't meet, naming the
-  module's README table (*Engine versions*), before it changes the game.
+  metadata field (ADR-0192 §2). Before it changes the game, `add`
+  refuses a module whose `shuyi` resolves to another source than the
+  game's (crates.io against git, or git at another revision), naming
+  both, and a registry module whose requirement the game's engine
+  version doesn't meet, naming the module's README table (*Engine
+  versions*).
 - **The skill pack:** the skill that runs `shuyi add`,
   `skills/shuyi-new-game/SKILL.md` (1134, done), learns the outside
   sources. It must show the user the source, license and skill before

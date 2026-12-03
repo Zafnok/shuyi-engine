@@ -60,6 +60,10 @@ Not a break: a game without a `Debug` action sees nothing change.
 - `Debug` in `UiAction`'s set or the template's keymap: ADR-0036 keeps
   a game of the six moves free of it.
 - Closures for modules and entries: 3284.
+- **Either order with 3284:** if 3284 is done, the probe game installs
+  the probe through `BasicGame::modules` with
+  `|ctx| vec![Box::new(Probe::new(ctx.game.own.clone()))]` as it moves
+  onto `BasicGame::game`; if not, nothing to do here (3284 does it).
 
 ## Implementation steps
 
