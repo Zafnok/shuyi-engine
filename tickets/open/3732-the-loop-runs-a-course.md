@@ -131,9 +131,10 @@ in the decision; he may rename it, which changes only the words.
 - Writing new tickets for a goal that lacks them: the course lists what
   it found; 3737's plan step writes them.
 - A pane for the loop: 3721.
-- Preparing a `Decision` or `Setup` item's question in the first wave
-  instead of holding it before its work starts, the course's news and
-  wakes for a waiting item, and posting a question without blocking the
+- A session of its own for a `Decision` or `Setup` item, which
+  prepares its question against the code and the course before it is
+  asked; the course's news and wakes for a waiting item; and the
+  question as data for the studio's mod, posted without blocking the
   conductor's turn: 3751 (`docs/decisions.md`, 2026-12-03, *a ticket
   that waits on the user blocks only what needs its answer*).
 

@@ -1,6 +1,6 @@
 ---
 id: "3751"
-title: "A ticket that waits on the user starts with the first wave, prepares its question, hears the course while it waits, and holds only what needs its answer"
+title: "A ticket that waits on the user gets a session of its own that prepares its question, hears the course while it waits, and holds only what needs its answer; its question is data the studio's mod shows"
 type: feature
 milestone: "Engine: studio"
 tier: 2
@@ -31,20 +31,36 @@ What the open tickets already give, and what they lack:
   is unmet or a blocking question holds it, and sorts the ready ones by
   rank and critical-path length. In Nick's graph it already runs 4, 7
   and 8 while 2 waits, and holds 5 and 6.
-- 3732 reads `nick_input` as `Item::human` and holds a `Decision` or
-  `Setup` item *before its work starts*, asking the user when it
-  becomes ready. Nothing prepares the question while the user is away,
-  so the course's slowest edge, the user's answer, starts last among
-  its peers, and the user wakes to a question no one has researched.
+- 3732 reads `nick_input` as `Item::human`. Attended, it asks a ready
+  `Decision` or `Setup` item at once and holds it with code `human`
+  while the rest runs, so in Nick's graph 2 is asked in the first
+  cohort beside 1 and 3. What 3732 doesn't give it is a session of its
+  own: the conductor asks the ticket's question as written, with no
+  worker reading the code and the course first to check its options
+  and their costs, and no one holds the question afterwards to keep it
+  current.
 - 3730 addresses a run's messages by the resources it shares, so ticket
   1's landing reaches ticket 2 only if their footprints meet. Nothing
   tells a waiting item what landed on its course, and a question asked
   at midnight is stale by morning: its options' costs, and even which
   options exist, can change when 4 lands.
-- In Claude Code a question asked with a blocking tool
-  (`AskUserQuestion`) holds the turn that asked it until the user
-  answers (checked 2026-12-03; check it again on the day). Asked in the
-  conductor's chat, it stops the whole loop while the user sleeps.
+- Where a question shows, how it is held and how the user answers it
+  are surfaces, and the studio's surfaces are a mod of the harness
+  (Nick, 2026-11-28, *the north star*; 3721): in Claude's desktop app a
+  mod can add an inbox of waiting questions beside the chat, with
+  buttons that answer them, holding a question without holding any
+  session's turn. So this ticket builds the question as data, and the
+  mod shows it; 3721 designs that surface. The base harness, with no
+  mod, is the fallback, and there a question asked with a blocking tool
+  (`AskUserQuestion` in Claude Code) holds the turn that asked it until
+  the user answers (checked 2026-12-03); asked in the conductor's chat,
+  it would stop the whole loop.
+
+**Either order with 3721:** if 3721 is done, add the waiting questions
+(from `shuyi work questions --json`, below) to the question inbox of
+its Claude Code build ticket, or, if that ticket is done too, show them
+in the inbox it built; if not, nothing to do (3721 plans the inbox on
+`questions`).
 
 **Either order with 3712:** if 3712 is done, extend its `shuyi work
 answer` to take `--item <id>` for an engine ticket's waiting question,
@@ -76,8 +92,9 @@ technical.
   prepare*, and `plan` runs it like any ready item. Being prepared is
   that event, not being posted, so a prepared question that hands-off
   keeps unposted is never prepared again. Among ready items of one
-  rank it goes first: the user's answer is the slowest edge of a
-  course, so its clock starts first. Once its question is posted, it is
+  rank it goes first, so that with a cap smaller than the ready set its
+  question still reaches the user in the first cohort, as 3732's
+  asking at once does. Once its question is posted, it is
   held with 3732's code `human` and takes no slot. Once answered, it is
   ready again, and runs to landing like any item. A `SignOff` item
   keeps 3732's order (worked, then held before landing); while held it
@@ -102,24 +119,31 @@ technical.
   taking no slot, so the loop can end and report it. Turning the mode
   back to attended posts each such question (a `posted` event), which
   is when 3732 asks it.
-- **Posting, never blocking the loop.** `shuyi work wait <item>
-  --question <file> --ack R<n>` writes a `waiting { item, question: ref,
-  revision: 1, posted }` journal event, `posted` true unless the mode is
-  hands-off. Every waiting item, posted or not, is listed at the top of
-  `status` (3705) with the items its answer frees, the critical path's
-  share first ("frees 5, 6; 2 of the course's 3 remaining steps"), an
-  unposted one marked as held by hands-off. Only a posted question is
-  put to the user:
-  - in the waiting session's own pane, as the closing message of its
-    turn, never a blocking tool, so the session can be woken (below);
-  - through the harness's notification where it has one (checked on the
-    day; `harnesses.ron`, 3708, gains the row).
-  An unposted one reaches neither until its `posted` event.
-  The conductor uses a blocking question tool only when nothing runs
-  and nothing is ready. An answer given anywhere (the waiting session,
-  the conductor's chat, `shuyi work answer`) is one `answered { item,
-  revision, answer: ref }` event; the conductor's next step reads it
-  and plans what it frees.
+- **The question is data; its surfaces are adapters.** `shuyi work wait
+  <item> --question <file> --ack R<n>` writes a `waiting { item,
+  question: ref, revision: 1, posted }` journal event, `posted` true
+  unless the mode is hands-off. `shuyi work questions [--json]`, and the
+  MCP resource `shuyi://questions`, list every waiting item: its
+  question's latest revision, each revision's why, the items its answer
+  frees with the critical path's share first ("frees 5, 6; 2 of the
+  course's 3 remaining steps"), and whether it is posted or held by
+  hands-off. Every surface reads that answer and holds no question of
+  its own (ADR-0187 §6):
+  - the studio's mod in Claude's desktop app, the inbox 3721 designs,
+    where the user answers with its buttons;
+  - the top of `status` (3705), unposted ones marked;
+  - without the mod, the waiting session's own pane, as the closing
+    message of its turn, never a blocking tool, so the session can be
+    woken (below);
+  - the harness's notification where it has one (checked on the day;
+    `harnesses.ron`, 3708, gains the row).
+  An unposted question reaches only `questions` and `status` until its
+  `posted` event. The conductor never asks a waiting item's question
+  with a blocking tool while anything runs or is ready. An answer
+  given anywhere (the mod's inbox, the waiting session, the conductor's
+  chat, `shuyi work answer`) is one `answered { item, revision, answer:
+  ref }` event; the conductor's next step reads it and plans what it
+  frees.
 - **The waiting session is idle, not gone.** Where the harness keeps a
   session open between turns (Claude Code's local sessions), it stays
   open and idle, holding no slot of `cap` or `sessions` (3733); where
@@ -167,6 +191,8 @@ technical.
 - Delivering a run's messages through hooks: 3731.
 - A game's routing by level and provisional decisions: 3712.
 - The question pass and an item's question tree: 3735, 3736.
+- The mod's inbox itself, its look and its buttons: 3721 designs it and
+  writes its build ticket.
 
 **Estimated size:** about 1,200 lines (code 500, tests 450, skills, the
 ADR and docs 250).
@@ -185,7 +211,8 @@ ticket.
    version), and `answer` as the clauses above say.
 3. 3730's addressing: the course's landings, and `choice`/`agree` on a
    waiting item's footprint; the wake rule, pure, with unit tests.
-4. `status`'s waiting block, with what each answer frees.
+4. `questions` and its MCP resource; `status`'s waiting block, with
+   what each answer frees.
 5. The skills, `harnesses.ron`'s notification row, the ADR, the docs.
 6. The recorded run.
 
@@ -215,6 +242,8 @@ ticket.
       unread lines gets exactly one refresh turn.
 - [ ] An answer to revision 1 after a revision 2 that removed its
       option is asked again, naming revision 2.
+- [ ] `questions --json` is byte-identical for one journal read twice,
+      and lists a hands-off item as unposted.
 - [ ] In the recorded run the conductor's chat used no blocking
       question tool while anything was ready or running.
 - [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.

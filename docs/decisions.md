@@ -3522,17 +3522,23 @@ Source: Nick, in a Claude Code session on 2026-12-03, on the conductor
 
 The decision of 2026-12-02 (*the studio's layers serve the engine too,
 and sessions talk while they work*, its rules on the loop) already has
-the loop go on while one ticket waits. 3732 held a ticket that needs the
-user before its work started, asked when it became ready, and told the
-other sessions nothing of it.
+the loop go on while one ticket waits, and 3732 already asks a ticket
+that needs the user as soon as it is ready, in the first cohort. It
+gave that ticket no session of its own, though: the conductor asked
+its question as written, and no session told it what the others did.
+
+Later in the same session, Nick:
+
+> "Remember we'd be making the studio as a mod of Claude desktop so
+> even the inbox UI and UX and holding a question etc can all be
+> modified from the base understanding."
 
 **Rules:**
 
-- **A ticket that needs the user starts with the first wave.** Its own
-  session prepares what the user will answer (the question with its
-  options, costs and recommendation; a setup's steps) while the rest of
-  the course runs, then waits. The user's answer is the slowest edge of
-  a course, so its clock starts first (3751).
+- **A ticket that needs the user gets a session of its own, in the
+  first cohort.** The session prepares what the user will answer (the
+  question with its options, costs and recommendation; a setup's
+  steps) while the rest of the course runs, then waits (3751).
 - **Waiting blocks only what needs the answer.** The tickets whose
   `blocked_by` reaches the waiting one wait for it; every other ticket
   runs as though it weren't there. The answer is never assumed: no
@@ -3544,3 +3550,8 @@ other sessions nothing of it.
 - **Asking never stops the loop.** A question is posted where the user
   will see it, and the conductor goes on; it waits on the user only
   when nothing else is ready or running, as the rule of 2026-12-02 says.
+- **The studio's mod owns how a question is shown and held.** The
+  studio reaches Claude's desktop app as a mod (3721), so the inbox of
+  questions, how one is held and how it is answered are the mod's to
+  shape, not the base harness's. `shuyi work` keeps the question as
+  data; the base harness's own ways are only the fallback.
