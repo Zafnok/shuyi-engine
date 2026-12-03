@@ -5,7 +5,7 @@ type: feature
 milestone: "Engine: examples"
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: todo
+status: in-progress
 blocked_by: ["2788", "2616"]
 nick_input: none
 completed:
@@ -176,6 +176,10 @@ None.
   already uses, so no new crate enters the lock; name its license as
   2616 checked it).
 - The dependency-tree check.
+
+## Progress
+
+- Steps 1–3: features, `src/room.rs` (8 unit tests pass), the binary and `server.ron`; golden `tests/room.rs` passes. Next: the server test, the dependency-tree test.
 
 ## Completion notes
 

@@ -19,6 +19,14 @@ path = "src/main.rs"
 # WASI).
 required-features = ["window"]
 
+[[bin]]
+# The game's server (2789): its rooms over WebSocket, headless. It links
+# the rules and `shuyi-server`, never the window, the audio or
+# `shuyi-app` (`tests/server_deps.rs` checks).
+name = "trails-server"
+path = "src/bin/trails-server.rs"
+required-features = ["server"]
+
 [[example]]
 # The game's tool program: `cargo shuyi <command>` runs it (`shuyi.ron`'s
 # `game`). Not `tools`: Hello, Grid's has that name in this workspace, and
@@ -39,6 +47,14 @@ tools = ["dep:shuyi-cli", "shuyi/schema", "dep:schemars"]
 # in its window: `SHUYI_LINK=0 cargo run -p trails --features link`, in a
 # debug build. Off by default.
 link = ["window", "shuyi-app/link"]
+# `room`: the room's rules (`trails::room`), pure: trails as a
+# `RoomGame` of `shuyi-net` (the front door's `net`). Off by default.
+room = ["shuyi/net"]
+# `server`: the server binary, `trails-server`, over `shuyi-server`. It
+# never turns on `window`: `cargo run -p trails --no-default-features
+# --features server --bin trails-server`. Off by default (rule 13): no
+# client build links a socket of it.
+server = ["room", "dep:shuyi-server"]
 
 [dependencies]
 # The engine, by its front door: the short path (`shuyi::prelude`), the
@@ -56,6 +72,8 @@ serde.workspace = true
 ron = { workspace = true, features = ["std"] }
 # The shape of the scene's data, for the tools (`tools`).
 schemars = { workspace = true, optional = true }
+# The headless server backend, for the server binary (`server`).
+shuyi-server = { path = "../../crates/server", optional = true }
 
 [package.metadata.cargo-machete]
 # Named for their features (`link`, `sfx`), not their code.
@@ -63,9 +81,21 @@ ignored = ["shuyi-app", "shuyi-assets"]
 
 [dev-dependencies]
 # The Harness and the tools for the tests in tests/, without the window:
-# the golden test builds for WASI (ticket 2116).
-trails = { path = ".", default-features = false, features = ["tools"] }
+# the golden test builds for WASI (ticket 2116). The room's rules are pure,
+# so they build there too (`tests/room.rs`).
+trails = { path = ".", default-features = false, features = ["tools", "room"] }
 proptest.workspace = true
 insta.workspace = true
 # The golden table of `tests/golden.rs`.
 shuyi-assets = { path = "../../crates/assets", features = ["golden", "sfx"] }
+
+# The server's tests (`tests/server.rs`), off the web and WASI: a server
+# on 127.0.0.1 and a WebSocket client of the crates `shuyi-server` already
+# uses (tokio and tokio-tungstenite MIT, futures-util MIT OR Apache-2.0,
+# as 2616 checked them), so no crate enters the lock.
+[target.'cfg(not(target_family = "wasm"))'.dev-dependencies]
+trails = { path = ".", default-features = false, features = ["tools", "server"] }
+shuyi-server = { path = "../../crates/server" }
+tokio = { version = "1", default-features = false, features = ["rt", "net", "time", "macros"] }
+tokio-tungstenite = { version = "0.30", default-features = false, features = ["handshake"] }
+futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }

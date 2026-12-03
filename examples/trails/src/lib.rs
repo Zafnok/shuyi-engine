@@ -15,9 +15,15 @@
 //! Its files are in `files/`, embedded: the engine's (the text, the keys,
 //! the palette, the font, the sounds and the tile's picture) and its own
 //! part ([`Own`]): the arena and the game's numbers.
+//!
+//! Online, with the feature `room`, `room::Trails` is the same rules as a
+//! room of eight seats (ADR-0155), bots in the empty ones; with `server`,
+//! the binary `trails-server` serves its rooms over WebSocket.
 
 pub mod app_info;
 pub mod bots;
+#[cfg(feature = "room")]
+pub mod room;
 pub mod rules;
 pub mod screens;
 #[cfg(feature = "tools")]
