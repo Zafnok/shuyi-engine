@@ -49,8 +49,28 @@ const NOT_CRATES: &[&str] = &["shuyi-engine", "shuyi-default"];
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Resources {
-    pub resources: Vec<Resource>,
+    /// The resources, the file's `resources:` list.
+    #[serde(rename = "resources")]
+    pub entries: Vec<Resource>,
     pub lift_words: Vec<LiftWord>,
+    /// The score, in permille, at or above which two tickets are apart
+    /// (`tickets conflicts`, ticket 3568).
+    #[serde(default = "default_hold_at")]
+    pub hold_at_permille: u16,
+    /// The lift, in permille of the base rate, at or above which a word
+    /// both tickets say holds them apart.
+    #[serde(default = "default_hold_lift")]
+    pub hold_lift_permille: u32,
+}
+
+/// [`Resources::hold_at_permille`] when the file doesn't say.
+const fn default_hold_at() -> u16 {
+    500
+}
+
+/// [`Resources::hold_lift_permille`] when the file doesn't say.
+const fn default_hold_lift() -> u32 {
+    3000
 }
 
 /// A file or a set of files two tickets can't both change freely.
@@ -87,6 +107,9 @@ pub struct LiftWord {
     pub lift_permille: u32,
     /// The pairs it was measured over.
     pub support: u32,
+    /// The pairs' conflict rate, in permille: P(conflict) when both
+    /// tickets say it.
+    pub p_permille: u16,
 }
 
 impl Resources {
@@ -96,12 +119,27 @@ impl Resources {
     }
 
     /// The lint: ids unique, `implies` naming known ids, no word both a
-    /// resource's and a lift word, each lift word lifting, and each glob
-    /// matching a tracked file.
+    /// resource's and a lift word, each lift word lifting with a rate of
+    /// 1000 at most, the holds in their bounds, and each glob matching a
+    /// tracked file.
     pub fn check(&self, tracked: &[String]) -> Vec<String> {
         let mut errors = Vec::new();
+        if !(1..=1000).contains(&self.hold_at_permille) {
+            errors.push(format!(
+                "{RESOURCES}: `hold_at_permille` is {}: a score is 0 to 1000, so hold at 1 to \
+                 1000",
+                self.hold_at_permille
+            ));
+        }
+        if self.hold_lift_permille <= 1000 {
+            errors.push(format!(
+                "{RESOURCES}: `hold_lift_permille` is {}: a word at or under the base rate \
+                 (1000) lifts nothing, so hold above it",
+                self.hold_lift_permille
+            ));
+        }
         let mut ids = BTreeSet::new();
-        for resource in &self.resources {
+        for resource in &self.entries {
             if !ids.insert(resource.id.as_str()) {
                 errors.push(format!("{RESOURCES}: two resources are `{}`", resource.id));
             }
@@ -116,8 +154,14 @@ impl Resources {
                     word.word
                 ));
             }
+            if word.p_permille > 1000 {
+                errors.push(format!(
+                    "{RESOURCES}: lift word `{}` has `p_permille: {}`, more pairs than 1000",
+                    word.word, word.p_permille
+                ));
+            }
         }
-        for resource in &self.resources {
+        for resource in &self.entries {
             if let Kind::Ordinary(permille) = resource.kind
                 && permille > 1000
             {
@@ -156,8 +200,8 @@ impl Resources {
         errors
     }
 
-    fn get(&self, id: &str) -> Option<&Resource> {
-        self.resources.iter().find(|r| r.id == id)
+    pub fn get(&self, id: &str) -> Option<&Resource> {
+        self.entries.iter().find(|r| r.id == id)
     }
 }
 
@@ -186,7 +230,7 @@ impl Repo {
 }
 
 /// A ticket's predicted footprint.
-#[derive(Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub struct Footprint {
     pub ticket: String,
     pub paths: Vec<PathEntry>,
@@ -196,7 +240,7 @@ pub struct Footprint {
 }
 
 /// A file (`a/b.rs`), a folder (`a/b/`) or a glob, and why.
-#[derive(Debug, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct PathEntry {
     pub path: String,
     /// Not in the repository yet.
@@ -205,7 +249,7 @@ pub struct PathEntry {
 }
 
 /// A resource, its kind, and why.
-#[derive(Debug, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct ResourceEntry {
     pub id: String,
     pub kind: Kind,
@@ -253,7 +297,7 @@ pub fn predict(
 
     // 4: the resources, by path, then by word, then what they imply.
     let lower = text.to_lowercase();
-    for resource in &resources.resources {
+    for resource in &resources.entries {
         for path in found.paths.keys().cloned().collect::<Vec<_>>() {
             if resource
                 .paths
@@ -758,6 +802,19 @@ pub fn read_repo(root: &Path) -> Result<(Resources, Repo, Vec<String>), String> 
 /// done, as text or JSON, and the warnings.
 pub fn run(root: &Path, id: &str, json: bool) -> Result<(String, Vec<String>), String> {
     let (resources, repo, warnings) = read_repo(root)?;
+    let (touches, body) = read_ticket(root, id)?;
+    let footprint = predict(id, &touches, &body, &resources, &repo);
+    let out = if json {
+        serde_json::to_string_pretty(&footprint).map_err(|e| e.to_string())? + "\n"
+    } else {
+        render(&footprint)
+    };
+    Ok((out, warnings))
+}
+
+/// Ticket `id`'s `touches:` list and its text after the frontmatter, open
+/// or done.
+pub fn read_ticket(root: &Path, id: &str) -> Result<(Vec<String>, String), String> {
     let prefix = format!("{id}-");
     let mut found = None;
     for folder in ["open", "done"] {
@@ -780,13 +837,7 @@ pub fn run(root: &Path, id: &str, json: bool) -> Result<(String, Vec<String>), S
     let (frontmatter, body) = super::extract_frontmatter(&content)
         .ok_or_else(|| format!("ticket {id} has no frontmatter"))?;
     let touches = touches_of(frontmatter).map_err(|e| format!("ticket {id}: {e}"))?;
-    let footprint = predict(id, &touches, body, &resources, &repo);
-    let out = if json {
-        serde_json::to_string_pretty(&footprint).map_err(|e| e.to_string())? + "\n"
-    } else {
-        render(&footprint)
-    };
-    Ok((out, warnings))
+    Ok((touches, body.to_string()))
 }
 
 /// The `touches:` list of a ticket's frontmatter, empty without one, or
@@ -859,7 +910,7 @@ pub fn check_touches(
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use super::*;
 
     const RESOURCES_TEXT: &str = r#"(
@@ -875,7 +926,7 @@ mod tests {
             (id: "b", kind: Ordinary(500), paths: ["notes/b.md"], words: [], implies: ["a", "c"]),
             (id: "c", kind: Exclusive, paths: ["crates/core/**"], words: [], implies: []),
         ],
-        lift_words: [(word: "sprite", lift_permille: 4800, support: 13)],
+        lift_words: [(word: "sprite", lift_permille: 4800, support: 13, p_permille: 377)],
     )"#;
 
     fn resources() -> Resources {
@@ -1238,6 +1289,44 @@ mod tests {
     }
 
     #[test]
+    fn the_lint_bounds_the_holds_and_a_word_s_rate() {
+        let text = RESOURCES_TEXT.replace("p_permille: 377", "p_permille: 1001");
+        let text = text.replace(
+            "lift_words:",
+            "hold_at_permille: 0, hold_lift_permille: 1000, lift_words:",
+        );
+        let errors = Resources::parse(&text).unwrap().check(&repo().tracked);
+        assert_eq!(errors.len(), 3, "{errors:?}");
+        assert!(errors[0].contains("`hold_at_permille` is 0"), "{errors:?}");
+        assert!(
+            errors[1].contains("`hold_lift_permille` is 1000"),
+            "{errors:?}"
+        );
+        assert!(errors[2].contains("`p_permille: 1001`"), "{errors:?}");
+        let text = RESOURCES_TEXT.replace(
+            "lift_words:",
+            "hold_at_permille: 1000, hold_lift_permille: 1001, lift_words:",
+        );
+        assert_eq!(
+            Resources::parse(&text).unwrap().check(&repo().tracked),
+            Vec::<String>::new()
+        );
+        let text = RESOURCES_TEXT.replace("lift_words:", "hold_at_permille: 1001, lift_words:");
+        assert_eq!(
+            Resources::parse(&text)
+                .unwrap()
+                .check(&repo().tracked)
+                .len(),
+            1
+        );
+        // Without them, the defaults.
+        assert_eq!(
+            (resources().hold_at_permille, resources().hold_lift_permille),
+            (500, 3000)
+        );
+    }
+
+    #[test]
     fn a_folder_is_one_entry_however_it_is_spelled() {
         let touches = ["crates/core".to_string()];
         let body = "## Context\n\nIn crates/core/ only.\n";
@@ -1312,15 +1401,20 @@ mod tests {
         }
         assert_eq!(kind("index:adr"), Kind::Append);
         assert_eq!(kind("index:roadmap"), Kind::Append);
+        assert_eq!(kind("index:cargo-lock"), Kind::Append);
         assert_eq!(kind("golden:formats"), Kind::Ordinary(330));
         assert_eq!(kind("golden:template-plans"), Kind::Ordinary(500));
         assert_eq!(kind("registry:gates"), Kind::Ordinary(110));
+        assert_eq!(
+            (seeded.hold_at_permille, seeded.hold_lift_permille),
+            (500, 3000)
+        );
     }
 
     /// A git repository with two crates, a resources file, a template, a
-    /// ticket and three commits.
-    fn temp_repo() -> std::path::PathBuf {
-        let root = std::env::temp_dir().join(format!("xtask-footprint-{}", std::process::id()));
+    /// ticket and three commits, in a temporary folder named for `name`.
+    pub(in crate::tickets) fn temp_repo(name: &str) -> std::path::PathBuf {
+        let root = std::env::temp_dir().join(format!("xtask-{name}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&root);
         let write = |path: &str, text: &str| {
             let file = root.join(path);
@@ -1380,7 +1474,7 @@ mod tests {
 
     #[test]
     fn the_command_reads_a_repository_and_says_the_same_twice() {
-        let root = temp_repo();
+        let root = temp_repo("footprint");
         let (first, _) = run(&root, "2001", false).unwrap();
         let (second, _) = run(&root, "2001", false).unwrap();
         assert_eq!(first, second);

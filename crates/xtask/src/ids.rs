@@ -230,10 +230,12 @@ pub fn same_owner(a: &str, b: &str) -> bool {
     }
 }
 
-/// An open PR as `next-id` reads it.
+/// An open PR as `next-id` and `tickets conflicts` read it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OpenPr {
     pub number: u64,
+    /// Its title, which names its ticket (`[NNNN] …`).
+    pub title: String,
     /// Its head: `<owner>/<repo>:<branch>`.
     pub head: String,
     pub paths: Vec<String>,
@@ -894,7 +896,7 @@ pub fn gh_open_prs(root: &Path) -> Result<Vec<OpenPr>, String> {
             "--limit",
             "1000",
             "--json",
-            "number,files,changedFiles,headRefName,headRepository,headRepositoryOwner",
+            "number,title,files,changedFiles,headRefName,headRepository,headRepositoryOwner",
         ])
         .current_dir(root)
         .output()
@@ -908,8 +910,8 @@ pub fn gh_open_prs(root: &Path) -> Result<Vec<OpenPr>, String> {
     open_prs(&String::from_utf8_lossy(&output.stdout))
 }
 
-/// The PRs in `gh pr list --json number,files,changedFiles,headRefName,
-/// headRepository,headRepositoryOwner`'s answer.
+/// The PRs in `gh pr list --json number,title,files,changedFiles,
+/// headRefName,headRepository,headRepositoryOwner`'s answer.
 fn open_prs(json: &str) -> Result<Vec<OpenPr>, String> {
     let prs: serde_json::Value =
         serde_json::from_str(json).map_err(|e| format!("`gh pr list` answered no JSON ({e})"))?;
@@ -938,6 +940,7 @@ fn open_prs(json: &str) -> Result<Vec<OpenPr>, String> {
                 .get("number")
                 .and_then(serde_json::Value::as_u64)
                 .unwrap_or(0),
+            title: text(pr, &["title"]),
             head: format!(
                 "{}/{}:{}",
                 text(pr, &["headRepositoryOwner", "login"]),
@@ -1139,13 +1142,17 @@ mod tests {
     #[test]
     fn open_prs_are_read_with_their_heads() {
         let prs = open_prs(
-            r#"[{"number":7,"headRefName":"t3552-x","headRepository":{"name":"shuyi-engine"},
+            r#"[{"number":7,"title":"[3552] X","headRefName":"t3552-x","headRepository":{"name":"shuyi-engine"},
                  "headRepositoryOwner":{"login":"fork"},"files":[{"path":"docs/adr/0090-b.md"}]},
                 {"number":8,"files":[]}]"#,
         )
         .unwrap();
         assert_eq!(prs[0].number, 7);
         assert_eq!(prs[0].head, "fork/shuyi-engine:t3552-x");
+        assert_eq!(
+            (prs[0].title.as_str(), prs[1].title.as_str()),
+            ("[3552] X", "")
+        );
         assert_eq!(prs[0].paths, vec!["docs/adr/0090-b.md".to_string()]);
         assert_eq!(prs[1].paths, Vec::<String>::new());
         assert_eq!((prs[0].unlisted, prs[1].unlisted), (0, 0));

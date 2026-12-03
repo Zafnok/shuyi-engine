@@ -58,6 +58,13 @@ so discipline here is the whole quality system.
 
   Prefer the order in `docs/ROADMAP.md`. Tell the user which one you
   picked and why, in one sentence.
+- **Check it may run beside the open PRs** before starting: `cargo xtask
+  tickets conflicts <picked> --open` (ticket 3568). When it says `apart`
+  against a PR, pick another ready ticket and tell the user why in one
+  sentence, from its reason (`apart from #812: both write
+  registry:contract-version`). A ticket the user named is still worked:
+  tell the user what it said, in one sentence. A warning that `gh`
+  failed leaves the PRs out: say so.
 - **Never start a `Parked:` ticket** unless Nick has unparked it. If the
   user asks for one, say it's parked and why (its **Parked** note). Ask
   whether Nick wants it unparked.

@@ -17,7 +17,14 @@ completed:
 ## Context
 
 3514 lists the ready tickets in order. 3568 says whether two tickets
-may run together. Nick starts several sessions at once and today chooses
+may run together.
+
+**From 3568 (done):** `tickets::conflicts::pair` gives the verdict on
+two footprints, `pr_footprint` an open PR's footprint from
+`ids::gh_open_prs` (which carries each PR's title), and `pr_ticket` the
+ticket a PR's title names. Its `report` already compares every named
+ticket with every open PR and marks a ticket's own open PR apart
+(`already open as #N`). Nick starts several sessions at once and today chooses
 them by hand; by the study's count of what open tickets mention, about a
 third of the next ten ready tickets would race on `contract::VERSION` or
 `versions.json`. This ticket picks a wave: the first N ready tickets in
@@ -34,7 +41,10 @@ None.
 **In:**
 - `--parallel N` on `tickets ready`: greedy in 3514's order; a ticket
   joins when 3568's `pair` is together with every picked ticket and
-  every open PR's diff.
+  every open PR's diff. A ticket an open PR's title names (3568's
+  `pr_ticket`) is held, `already open as #N`, whatever `pair` says: a
+  ticket with an open PR stays `status: todo`, so the ready list still
+  has it.
 - Under the wave, `held:` lines: `3561 held: apart from 3542 (both write
   registry:pack-version)`.
 - `--json`.
@@ -60,6 +70,8 @@ None.
       resource, `--parallel 2` picks the first and third and holds the
       second with the reason.
 - [ ] A ticket apart from an open PR is held, naming the PR number.
+- [ ] A ticket an open PR names is held, `already open as #N`, even when
+      the PR's diff shares nothing with its footprint.
 - [ ] Two ready tickets that both say "sprite" are never in one wave; the
       second is held with the word as its reason.
 - [ ] `--parallel 1` picks the first ready ticket that is together with
