@@ -108,6 +108,9 @@ that is neither. `cargo xtask tickets footprint NNNN` always includes it
 in the ticket's predicted footprint, beside the paths, crates, skills and
 words its text names and the areas that changed with them (ticket 3567).
 The footprint is computed on demand and never written into the ticket.
+`cargo xtask tickets conflicts NNNN MMMM [--open]` compares footprints,
+two tickets or a ticket and each open PR's diff, and says which may run
+together and why (ticket 3568; the `work-ticket` skill's §1 runs it).
 
 ## Tiers
 

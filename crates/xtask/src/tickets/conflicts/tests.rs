@@ -134,6 +134,10 @@ fn shared_rust_files_score_by_the_floored_product() {
     let three = verdict(&format!("In {files}."), &format!("In {files}."));
     assert_eq!((three.together, three.score_permille), (false, 726));
     assert_eq!(score([350, 350, 350]), 726);
+    // In ascending `p` whatever the order given (ADR-0187 §2): 900, 810,
+    // 697; descending `p` would give 861, 774, 696.
+    assert_eq!(score([139, 100, 100]), 303);
+    assert_eq!(score([100, 139, 100]), 303);
     assert_eq!(score([]), 0);
     assert_eq!(score([1000, 10]), 1000);
 }
@@ -167,8 +171,8 @@ fn a_folder_counts_once_and_not_over_a_file_both_name() {
         "All of crates/x/.",
         "In crates/x/src/a.rs and crates/x/src/b.rs.",
     );
-    assert_eq!(v.reasons, ["both write under crates/x/ (100)"]);
-    assert_eq!(v.score_permille, 100);
+    assert_eq!(v.reasons, ["both write under crates/x/ (50)"]);
+    assert_eq!(v.score_permille, 50);
     let v = verdict(
         "All of crates/x/, and crates/x/src/a.rs.",
         "In crates/x/src/a.rs and crates/x/src/b.rs.",
@@ -292,4 +296,45 @@ fn the_command_reads_a_repository_and_warns_when_gh_fails() {
             .contains("no ticket 2003")
     );
     let _ = fs::remove_dir_all(&root);
+}
+
+#[test]
+fn a_file_both_name_scores_by_its_resource_even_unlisted() {
+    // Co-change adds a path after the resources are found: the file still
+    // counts as its resource.
+    let only = |id: &str, paths: &[&str]| Footprint {
+        ticket: id.to_string(),
+        paths: paths
+            .iter()
+            .map(|p| PathEntry {
+                path: (*p).to_string(),
+                planned: false,
+                reasons: vec!["co-change".to_string()],
+            })
+            .collect(),
+        ..Footprint::default()
+    };
+    let both = ["docs/ROADMAP.md", "Cargo.lock"];
+    let v = pair(&only("2001", &both), &only("2002", &both), &resources());
+    assert_eq!(
+        v,
+        Verdict {
+            together: true,
+            score_permille: 0,
+            reasons: vec![
+                "both write index:cargo-lock (append, 0)".to_string(),
+                "both write index:roadmap (append, 0)".to_string(),
+            ],
+        }
+    );
+    let contract = ["crates/cli/schemas/versions.json"];
+    let v = pair(
+        &only("2001", &contract),
+        &only("2002", &contract),
+        &resources(),
+    );
+    assert_eq!(
+        v.reasons,
+        ["both write registry:contract-version (exclusive)"]
+    );
 }

@@ -25,6 +25,17 @@ were not kept. Nothing measures it again, so nobody will know whether
 on rest on 11 to 100 pairs each. Shuyi's rule is that tests
 are the review; a scheduler's tests are a backtest on real history.
 
+**From 3568 (done):** `pair` (`crates/xtask/src/tickets/conflicts.rs`)
+scores with priors nothing measured: a file both name by its kind
+(`RS` 350, `MARKDOWN` 300, `CI` 100, `OTHER_FILE` 200) and a folder
+both write in (`FOLDER` 50), constants there. In `tools/resources.ron`,
+each lift word has a `p_permille` (its lift times the study's base
+rate, about 78.6 permille), `hold_at_permille` is 500 and
+`hold_lift_permille` 3000, and `index:cargo-lock` is `Append` from the
+recount's "almost never conflicted". The weights this ticket writes
+replace those priors where they have support; the matrix on ten ready
+tickets (3568's notes) held 17 of 45 pairs apart.
+
 **Either order with 3730:** if 3730 is done, the learner also counts
 each `overlap` reply between two runs the planner let run together as a
 conflict of the resources that reply names (its `resources` field),

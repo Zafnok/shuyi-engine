@@ -42,7 +42,7 @@ Nick's Chapter 1 playtest (game ticket 0804):
 ## Phase 2: the MVP, parity with the game
 
 <!-- Left before the release: written by cargo xtask roadmap from tickets/; do not edit. -->
-*20 tickets are left before the first release (2005).*
+*19 tickets are left before the first release (2005).*
 
 | Ticket | What | Ready |
 | --- | --- | --- |
@@ -60,7 +60,6 @@ Nick's Chapter 1 playtest (game ticket 0804):
 | 3556 | Before the first release, every growable type is under ADR-0039: the exhaustive list's `open` types are moved or argued, and the constructor check reads `Result<Self>`, `Option<Self>` and private-field types | ready |
 | 3560 | Every file a crate builds in counts as code, in CI's path filter and in the local gates, and each local gate runs its CI job's steps | ready |
 | 3563 | Every open ticket has a tier: the ticket lint requires `tier: 0` to `3`, each open ticket gets one, and the roadmap counts the ready tickets by tier | ready |
-| 3568 | cargo xtask tickets conflicts says which tickets may run together, against each other and against open PRs, and why | ready |
 | 3583 | The no-std gate's host tests run without std | ready |
 | 3591 | shuyi setup --yes runs a game's scripts/setup-linux.sh only when it is the engine's own, else the distribution's package manager | ready |
 | 3723 | With answer: "new", the MCP session answers a changed scene as an RFC 6902 patch of its data | ready |

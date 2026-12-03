@@ -118,6 +118,17 @@
             implies: [],
         ),
         (
+            // The lock file: each dependency change adds its entries, and
+            // two concurrent PRs almost never conflicted in it (the
+            // recount of 2026-12-01, docs/research/2923-studio-architecture.md
+            // §3.1).
+            id: "index:cargo-lock",
+            kind: Append,
+            paths: ["Cargo.lock"],
+            words: [],
+            implies: [],
+        ),
+        (
             // The skill pack: a change moves crates/cli in 0.76 of commits.
             // Its conflict rate isn't measured yet.
             id: "area:skills",

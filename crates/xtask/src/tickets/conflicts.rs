@@ -8,21 +8,22 @@
 //!    [`Resources::hold_lift_permille`];
 //! 3. else a score, `1000 − Π(1000 − p)` over what both write, **apart** at
 //!    or above [`Resources::hold_at_permille`]. Each `p`:
-//!    - a resource both write: its `Ordinary` rate, or 0 when `Append`. Its
-//!      files then count once, as the resource;
+//!    - a resource both write (both list it, or a file both name is one
+//!      of its): its `Ordinary` rate, or 0 when `Append`. Its files then
+//!      count once, as the resource;
 //!    - a file both name: by its kind, [`RS`], [`MARKDOWN`], [`CI`] or
 //!      [`OTHER_FILE`];
 //!    - a folder or a glob one names and the other writes in, and no file
 //!      both name is under: [`FOLDER`], once for the outermost;
 //!    - a lift word both say, under the hold: its `p_permille`.
 //!
-//!    The terms multiply in ascending order of `1000 − p`, floored to whole
-//!    permille after each step.
+//!    The terms fold from 1000 in ascending `p`, `acc × (1000 − p) / 1000`
+//!    floored to whole permille after each step (ADR-0187 §2).
 //!
 //! [`pair`] reads nothing and keeps no float, so the planner (3701) takes it
 //! as it is. An open PR's footprint is its diff ([`pr_footprint`]).
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 use std::path::Path;
 
@@ -44,8 +45,9 @@ pub const CI: u16 = 100;
 /// learned weights replace it.
 pub const OTHER_FILE: u16 = 200;
 /// Of a folder or a glob both write in, without naming one file both
-/// write. Not measured either.
-pub const FOLDER: u16 = 100;
+/// write. Not measured either: low, as most of these are areas co-change
+/// adds, and two tickets in one crate mostly change different files.
+pub const FOLDER: u16 = 50;
 
 /// Whether two tickets may run together, their score, and why.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -62,20 +64,38 @@ pub fn pair(a: &Footprint, b: &Footprint, resources: &Resources) -> Verdict {
     let mut holds = Vec::new();
     let mut terms: Vec<(u16, String)> = Vec::new();
 
-    // Resources both write.
+    // Files both name.
+    let mine: BTreeSet<&str> = a.paths.iter().map(|e| e.path.as_str()).collect();
+    let files: Vec<&str> = b
+        .paths
+        .iter()
+        .map(|e| e.path.as_str())
+        .filter(|p| is_file(p) && mine.contains(p))
+        .collect();
+
+    // Resources both write: both list it, or a file both name is one of
+    // its (a path co-change added after the resources were found).
     let theirs: BTreeSet<&str> = b.resources.iter().map(|r| r.id.as_str()).collect();
-    let mut shared_globs: Vec<&str> = Vec::new();
-    for resource in a
+    let mut shared: BTreeMap<&str, Kind> = a
         .resources
         .iter()
         .filter(|r| theirs.contains(r.id.as_str()))
-    {
-        match resource.kind {
-            Kind::Exclusive => holds.push(format!("both write {} (exclusive)", resource.id)),
-            Kind::Append => terms.push((0, format!("both write {} (append, 0)", resource.id))),
-            Kind::Ordinary(p) => terms.push((p, format!("both write {} ({p})", resource.id))),
+        .map(|r| (r.id.as_str(), r.kind))
+        .collect();
+    for resource in &resources.entries {
+        let globs = &resource.paths;
+        if files.iter().any(|f| globs.iter().any(|g| matches(g, f))) {
+            shared.insert(resource.id.as_str(), resource.kind);
         }
-        if let Some(known) = resources.get(&resource.id) {
+    }
+    let mut shared_globs: Vec<&str> = Vec::new();
+    for (id, kind) in shared {
+        match kind {
+            Kind::Exclusive => holds.push(format!("both write {id} (exclusive)")),
+            Kind::Append => terms.push((0, format!("both write {id} (append, 0)"))),
+            Kind::Ordinary(p) => terms.push((p, format!("both write {id} ({p})"))),
+        }
+        if let Some(known) = resources.get(id) {
             shared_globs.extend(known.paths.iter().map(String::as_str));
         }
     }
@@ -104,14 +124,6 @@ pub fn pair(a: &Footprint, b: &Footprint, resources: &Resources) -> Verdict {
     }
 
     let covered = |entry: &str| shared_globs.iter().any(|glob| inside(entry, glob));
-    // Files both name.
-    let mine: BTreeSet<&str> = a.paths.iter().map(|e| e.path.as_str()).collect();
-    let files: Vec<&str> = b
-        .paths
-        .iter()
-        .map(|e| e.path.as_str())
-        .filter(|p| is_file(p) && mine.contains(p))
-        .collect();
     for file in files.iter().filter(|f| !covered(f)) {
         let p = file_permille(file);
         terms.push((p, format!("both write {file} ({p})")));
@@ -150,14 +162,15 @@ pub fn pair(a: &Footprint, b: &Footprint, resources: &Resources) -> Verdict {
     }
 }
 
-/// `1000 − Π(1000 − p)`, the terms `1000 − p` multiplied in ascending
-/// order, floored to whole permille after each step.
+/// `1000 − Π(1000 − p)`: from `acc = 1000`, each `p` in ascending order,
+/// `acc = acc × (1000 − p) / 1000` floored after each step (ADR-0187 §2).
 pub fn score(ps: impl IntoIterator<Item = u16>) -> u16 {
     let mut terms: Vec<u32> = ps
         .into_iter()
         .map(|p| 1000 - u32::from(p.min(1000)))
         .collect();
-    terms.sort_unstable();
+    // Ascending `p` is descending `1000 − p`.
+    terms.sort_unstable_by(|x, y| y.cmp(x));
     let product = terms.into_iter().fold(1000, |acc, t| acc * t / 1000);
     // The product never exceeds 1000.
     u16::try_from(1000 - product).unwrap_or(1000)
@@ -166,7 +179,7 @@ pub fn score(ps: impl IntoIterator<Item = u16>) -> u16 {
 /// A lift in permille as times the base rate: 4800 is `4.8`, 2850 `2.85`.
 fn lift_times(permille: u32) -> String {
     let hundredths = permille % 1000 / 10;
-    if hundredths % 10 == 0 {
+    if hundredths.is_multiple_of(10) {
         format!("{}.{}", permille / 1000, hundredths / 10)
     } else {
         format!("{}.{hundredths:02}", permille / 1000)
@@ -175,12 +188,13 @@ fn lift_times(permille: u32) -> String {
 
 /// P(conflict) of two tickets writing `file`, by its kind.
 fn file_permille(file: &str) -> u16 {
-    let name = file.rsplit('/').next().unwrap_or(file);
-    if name == "ci.yml" {
+    let path = Path::new(file);
+    let extension = |e: &str| path.extension().is_some_and(|x| x.eq_ignore_ascii_case(e));
+    if path.file_name().is_some_and(|n| n == "ci.yml") {
         CI
-    } else if name.ends_with(".rs") {
+    } else if extension("rs") {
         RS
-    } else if name.ends_with(".md") {
+    } else if extension("md") {
         MARKDOWN
     } else {
         OTHER_FILE
@@ -248,7 +262,7 @@ pub fn pr_footprint(pr: &OpenPr, resources: &Resources) -> Footprint {
     Footprint {
         ticket: format!("#{}", pr.number),
         resources: resources
-            .resources
+            .entries
             .iter()
             .filter_map(|r| {
                 let mut hits: Vec<String> = paths

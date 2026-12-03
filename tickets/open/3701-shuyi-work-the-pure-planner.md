@@ -40,6 +40,14 @@ text below says otherwise they win:
   user's agent count.
 - **No token budget to ask about:** the runs use Nick's subscription.
 
+**From 3568 (done):** the score is `tickets::conflicts::pair(a, b,
+resources) -> Verdict { together, score_permille, reasons }` in
+`crates/xtask/src/tickets/conflicts.rs`, over two
+`footprint::Footprint`s, with its file-kind priors as constants there
+and its holds in `tools/resources.ron`; `pr_footprint` makes an open
+PR's footprint from its diff. It folds in ascending `p`, as ADR-0187 §2
+says.
+
 3568 and 3569 put the conflict score and the wave pick in `xtask`,
 for the engine's tickets only, as pure functions; this crate takes them
 over unchanged and adds the rest. A game needs the same logic, and the

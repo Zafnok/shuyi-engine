@@ -49,7 +49,9 @@ const NOT_CRATES: &[&str] = &["shuyi-engine", "shuyi-default"];
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Resources {
-    pub resources: Vec<Resource>,
+    /// The resources, the file's `resources:` list.
+    #[serde(rename = "resources")]
+    pub entries: Vec<Resource>,
     pub lift_words: Vec<LiftWord>,
     /// The score, in permille, at or above which two tickets are apart
     /// (`tickets conflicts`, ticket 3568).
@@ -137,7 +139,7 @@ impl Resources {
             ));
         }
         let mut ids = BTreeSet::new();
-        for resource in &self.resources {
+        for resource in &self.entries {
             if !ids.insert(resource.id.as_str()) {
                 errors.push(format!("{RESOURCES}: two resources are `{}`", resource.id));
             }
@@ -159,7 +161,7 @@ impl Resources {
                 ));
             }
         }
-        for resource in &self.resources {
+        for resource in &self.entries {
             if let Kind::Ordinary(permille) = resource.kind
                 && permille > 1000
             {
@@ -199,7 +201,7 @@ impl Resources {
     }
 
     pub fn get(&self, id: &str) -> Option<&Resource> {
-        self.resources.iter().find(|r| r.id == id)
+        self.entries.iter().find(|r| r.id == id)
     }
 }
 
@@ -295,7 +297,7 @@ pub fn predict(
 
     // 4: the resources, by path, then by word, then what they imply.
     let lower = text.to_lowercase();
-    for resource in &resources.resources {
+    for resource in &resources.entries {
         for path in found.paths.keys().cloned().collect::<Vec<_>>() {
             if resource
                 .paths
@@ -1399,6 +1401,7 @@ pub(super) mod tests {
         }
         assert_eq!(kind("index:adr"), Kind::Append);
         assert_eq!(kind("index:roadmap"), Kind::Append);
+        assert_eq!(kind("index:cargo-lock"), Kind::Append);
         assert_eq!(kind("golden:formats"), Kind::Ordinary(330));
         assert_eq!(kind("golden:template-plans"), Kind::Ordinary(500));
         assert_eq!(kind("registry:gates"), Kind::Ordinary(110));

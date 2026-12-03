@@ -98,7 +98,7 @@ whole-read note if this ticket has already changed `work-ticket` §1).
 
 - **Either order with 3563** (Every open ticket has a tier; written 2026-11-28): 3563 builds beside this ticket and its scope says what it takes from here. If 3563 is done, build on what it added where the two touch the same code, and don't make a second copy of it; if not, nothing to do (3563 does its part when it lands).
 
-- **Either order with 3568** (cargo xtask tickets conflicts says which tickets may run together, against each other and against open PRs, and why; written 2026-11-28): 3568 builds beside this ticket and its scope says what it takes from here. If 3568 is done, build on what it added where the two touch the same code, and don't make a second copy of it; if not, nothing to do (3568 does its part when it lands).
+- **From 3568 (done):** `cargo xtask tickets conflicts` is in `crates/xtask/src/tickets/conflicts.rs` (`pair`, `report`), beside `footprint.rs`, and `ids::gh_open_prs` gives each open PR's title too. Where this ticket touches the same code (`main.rs`'s `tickets_command`, the `work-ticket` skill's §1, which now runs `tickets conflicts <picked> --open`), build on what it added, and don't make a second copy of it.
 
 **Out (do not do):**
 - 2099's block *Left before the release* and its two release errors:

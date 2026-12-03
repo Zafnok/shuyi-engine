@@ -17,7 +17,14 @@ completed:
 ## Context
 
 3514 lists the ready tickets in order. 3568 says whether two tickets
-may run together. Nick starts several sessions at once and today chooses
+may run together.
+
+**From 3568 (done):** `tickets::conflicts::pair` gives the verdict on
+two footprints, `pr_footprint` an open PR's footprint from
+`ids::gh_open_prs` (which carries each PR's title), and `pr_ticket` the
+ticket a PR's title names. Its `report` already compares every named
+ticket with every open PR and marks a ticket's own open PR apart
+(`already open as #N`). Nick starts several sessions at once and today chooses
 them by hand; by the study's count of what open tickets mention, about a
 third of the next ten ready tickets would race on `contract::VERSION` or
 `versions.json`. This ticket picks a wave: the first N ready tickets in
