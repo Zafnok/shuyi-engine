@@ -1768,6 +1768,12 @@ jobs:
           cargo xtask docs-rules --base HEAD^1 --pr-branch "$HEAD_REF" --pr-title "$title"
       - name: Check Markdown links
         run: cargo xtask check-links
+      # The sound replacement's footprint covers every file that names it
+      # (ticket 3597): a second's read, so every PR runs it, as a mention in
+      # any file breaks giving up, which `sound-give-up` runs only on a
+      # sound PR or a push (#803 named it in a doc and turned main red).
+      - name: Check the sound replacement's footprint
+        run: cargo xtask sound-parity give-up
       # The lines a game's author owns (ticket 2512): the table in the run's
       # summary, and a failure when a new `blank` game's code is over
       # tools/line-budget.ron's cap, or 10 or more under it.
