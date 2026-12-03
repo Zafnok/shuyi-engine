@@ -5,8 +5,9 @@ name: trails-server release
 # x86_64 and aarch64, as CI's `trails-server` job does, and publishes a
 # Release of that tag with both and their SHA256SUMS at once: `gh release
 # create` keeps it a draft until every file is up, so a Release seen is a
-# whole one. A tag's Release is never replaced: one that exists already
-# fails the run, and a new build takes a new tag. The free host's
+# whole one. A tag's published Release is never replaced: a run that finds
+# one fails, and a new build takes a new tag; a draft an interrupted run
+# left is deleted and published again. The free host's
 # setup (2618) downloads them from there, or from CI's artifacts. It never
 # deploys: no key to the host is a secret here.
 #
@@ -99,9 +100,15 @@ jobs:
         working-directory: files
         run: |
           set -euo pipefail
-          if gh release view "$TAG" > /dev/null 2>&1; then
-            echo "::error::$TAG has a Release already: a new build takes a new tag"
-            exit 1
+          # A draft is what an interrupted run left: never seen, so it goes,
+          # and the run publishes the tag's Release again. A published one
+          # stays as it is.
+          if draft=$(gh release view "$TAG" --json isDraft --jq .isDraft 2> /dev/null); then
+            if [ "$draft" != true ]; then
+              echo "::error::$TAG has a Release already: a new build takes a new tag"
+              exit 1
+            fi
+            gh release delete "$TAG" --yes
           fi
           gh release create "$TAG" --verify-tag --latest=false --title "$TAG" \
             --notes "The trails example's server for Linux, x86_64 and aarch64, built at $SHA (trails-server-release.yml)." \

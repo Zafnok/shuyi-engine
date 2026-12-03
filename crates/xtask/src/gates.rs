@@ -523,6 +523,9 @@ pub const GATES: &[Gate] = &[
     ),
     gate("determinism", "determinism", CODE)
         .ci_only("the tests on wasm32 under wasmtime; natively, `test` runs the golden tables"),
+    gate("trails server", "trails-server", Filter::Output("trails_server")).ci_only(
+        "release builds of `trails-server` for Linux on x86_64 and aarch64 runners; `cargo test -p trails` runs its tests here",
+    ),
     gate("export", "export", CODE)
         .ci_only("exports on each OS's runner and the Steam runtime"),
     gate("eval", "eval", CODE).ci_only(
