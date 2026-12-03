@@ -309,6 +309,27 @@ class LostFrames(Exception):
     evidence of what played."""
 
 
+def output_xruns(lines: list[str]) -> int:
+    """How many times the in-house output said the system ran its device's I/O late (its
+    `output` line's `xruns`; on macOS a Core Audio overload of the probe's own cycle,
+    which leaves a block of zeros and a block out of place in what was played). quad-snd
+    says nothing of the kind, and says its underruns on stdout instead."""
+    for line in lines:
+        with contextlib.suppress(ValueError):
+            event = json.loads(line)
+            if event.get("event") == "output":
+                return int(event.get("xruns") or 0)
+    return 0
+
+
+def refuse_xruns(lines: list[str]) -> None:
+    """A scenario the in-house output said its device ran late in is no evidence of the
+    sound, as one quad-snd underran in isn't (ticket 2048): it is recorded again
+    (ticket 3360). A timing counts its own gaps instead."""
+    if xruns := output_xruns(lines):
+        raise LostFrames(f"the in-house output's device ran late {xruns} times")
+
+
 # The most recordings of one play that may lose frames before the step fails.
 TRIES = 3
 
@@ -418,6 +439,8 @@ class Native:
         underruns = [line for line in process.stdout.splitlines() if line.startswith(UNDERRUN)]
         if refuse and underruns:
             raise LostFrames(f"quad-snd underran {len(underruns)} times ({'; '.join(underruns)})")
+        if refuse:
+            refuse_xruns([line[len(PREFIX):] for line in process.stderr.splitlines() if line.startswith(PREFIX)])
         sys.stdout.write(process.stdout)
         # What the system's libraries said, ALSA's among them: the log's, not evidence.
         for line in process.stderr.splitlines():
@@ -469,9 +492,11 @@ class Metered:
         raise NotImplementedError
 
     def play(self, order: str, record: Path, perf: dict[str, float] | None = None) -> list[str]:
-        return whole(lambda: self.play_once(order, record, perf))
+        # Every recording the loopback lost frames from is made again, and a scenario the
+        # output ran late in too, as natively.
+        return whole(lambda: self.play_once(order, record, perf, refuse=order.startswith("scenario ")))
 
-    def play_once(self, order: str, record: Path, perf: dict[str, float] | None) -> list[str]:
+    def play_once(self, order: str, record: Path, perf: dict[str, float] | None, refuse: bool = False) -> list[str]:
         # Nothing of a refused recording's run is kept.
         if perf is not None:
             perf.clear()
@@ -498,6 +523,8 @@ class Metered:
         timer.cancel()
         time.sleep(0.3)
         recorder.stop()
+        if refuse:
+            refuse_xruns(lines)
         if process.returncode != 0:
             lines.append(json.dumps({"event": "failed", "text": f"exit {process.returncode}: {tail}"}))
         if perf is not None:

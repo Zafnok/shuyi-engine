@@ -115,6 +115,18 @@ class NativeUnderrun(unittest.TestCase):
         self.assertEqual(len(ran), 3)
         self.assertIn("in each of 3 recordings", str(failed.exception))
 
+    def test_a_scenario_the_in_house_output_ran_late_in_is_recorded_again(self):
+        native, ran = self.player("", "")
+        late = f'{PREFIX}{{"event":"output","xruns":2}}\n'
+        stderrs = [late, f'{PREFIX}{{"event":"output","xruns":0}}\n']
+        def run(*_args: object, **_kwargs: object) -> SimpleNamespace:
+            ran.append(None)
+            return SimpleNamespace(returncode=0, stdout="", stderr=stderrs.pop(0))
+        with mock.patch("capture.subprocess.run", run), contextlib.redirect_stderr(io.StringIO()) as said:
+            native.play("scenario ogg_48k\n", Path("ogg_48k.pcm"), {})
+        self.assertEqual(len(ran), 2)
+        self.assertIn("device ran late 2 times: recording it again", said.getvalue())
+
     def test_a_timing_counts_its_own_gaps_and_isnt_played_again(self):
         native, ran = self.player(self.UNDERRAN)
         with contextlib.redirect_stdout(io.StringIO()) as echoed:
@@ -289,10 +301,11 @@ class MacPlayer(unittest.TestCase):
         f'{PREFIX}{{"event":"played"}}\n',
     ]
 
-    def player(self, recordings: list[object], usages: list[tuple[float, float]]) -> tuple[Mac, list[None]]:
-        """A `Mac` whose recordings stop as `recordings` say, in turn, and whose probe's
-        usage reads `usages` in turn."""
+    def player(self, recordings: list[object], usages: list[tuple[float, float]], said: list[list[str]] | None = None) -> tuple[Mac, list[None]]:
+        """A `Mac` whose recordings stop as `recordings` say, in turn, whose probe's
+        usage reads `usages` in turn, and whose probe says `said`'s lines in turn."""
         started = []
+        saying = list(said or [])
 
         class Recording:
             def __init__(self, outcome: object) -> None:
@@ -309,7 +322,7 @@ class MacPlayer(unittest.TestCase):
         class Probe:
             def __init__(self, *_args: object, **_kwargs: object) -> None:
                 started.append(None)
-                self.stderr = iter(MacPlayer.LINES)
+                self.stderr = iter(saying.pop(0) if saying else MacPlayer.LINES)
                 self.returncode = 0
 
             def wait(self) -> int:
@@ -342,6 +355,19 @@ class MacPlayer(unittest.TestCase):
             mac.play("perf 0\n", Path("perf-a.pcm"), perf)
         self.assertEqual(len(started), 2)
         self.assertEqual((perf["cpu_ms"], perf["peak_kib"]), (30.0, 6.0))
+
+    def test_a_scenario_the_output_ran_late_in_is_recorded_again_and_a_timing_isnt(self):
+        late = [*self.LINES, f'{PREFIX}{{"event":"output","xruns":1,"dry_callbacks":0}}\n']
+        on_time = [*self.LINES, f'{PREFIX}{{"event":"output","xruns":0,"dry_callbacks":0}}\n']
+        mac, started = self.player([None, None], [(0.0, 0.0)] * 4, [late, on_time])
+        with contextlib.redirect_stderr(io.StringIO()) as warned:
+            lines = mac.play("scenario ogg_48k\n", Path("ogg_48k.pcm"), {})
+        self.assertEqual(len(started), 2)
+        self.assertIn('"xruns":0', lines[-1])
+        self.assertIn("the in-house output's device ran late 1 times: recording it again", warned.getvalue())
+        mac, started = self.player([None], [(0.0, 0.0)] * 2, [late])
+        mac.play("perf 0\n", Path("perf-a.pcm"), {})
+        self.assertEqual(len(started), 1, "a timing counts its own gaps")
 
     def test_its_usage_is_every_threads_ticks_in_milliseconds_and_the_lifetime_peak(self):
         """`proc_pid_rusage`'s times are the machine's ticks: `mach_timebase_info` makes
