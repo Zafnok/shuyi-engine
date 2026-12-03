@@ -3475,3 +3475,72 @@ about 600 lines, after the parked 3079), Nick answered:
   The loader refuses before the game's code runs, so the notice comes
   from the package around the program: ticket 3361 builds it, for every
   system library the package needs, not ALSA's alone.
+
+## 2026-12-03: a ticket that waits on the user blocks only what needs its answer
+
+Source: Nick, in a Claude Code session on 2026-12-03, on the conductor
+(3708) and the loop that runs a course (3732):
+
+> "another thing I envision is setting it on long horizon DAGs, and not
+> blocking on decisions to pick up new work
+>
+> so here is what I mean
+>
+> say some feature "ABCD" requires tickets 1, 2, 3, 4, 5, 6, 7, and 8
+>
+> ticket 1 - no blocker
+> ticket 2 - need my direction
+> ticket 3 - no blocker
+> ticket 4 - blocked by ticket 1, and 3
+> ticket 5 - blocked by ticket 2 and 4
+> ticket 6 - blocked by ticket 5
+> ticket 7 - blocked by ticket 4
+> ticket 8 - blocked by ticket 7
+>
+> so what this looks like is, I would say, "do feature ABCD" and then I
+> go to sleep
+>
+> then it would fan out and pick up first unblocked / only needs my input
+> tickets into separate sub-sessions
+>
+> ticket 1 - completes no problem, alerting ticket 2 and 3 sessions along
+> the way
+> ticket 2 - waits on my input
+> ticket 3 - completes no problem, alerting ticket 1 and 2 along the way
+>
+> now, of the first cohort, ticket 2 is still waiting since im asleep
+>
+> ticket 4 can now start, since it has no ticket 2 blocker
+> once ticket 5 gets 4 unblocked, it cant start since 2 isnt done
+>
+> but ticket 7 and then ticket 8 can start
+>
+> we shouldnt block everything on ticket 2
+>
+> but ticket 2 should get the updates from other sessions while still
+> blocking the critical path on the user input"
+
+The decision of 2026-12-02 (*the studio's layers serve the engine too,
+and sessions talk while they work*, its rules on the loop) already has
+the loop go on while one ticket waits. 3732 held a ticket that needs the
+user before its work started, asked when it became ready, and told the
+other sessions nothing of it.
+
+**Rules:**
+
+- **A ticket that needs the user starts with the first wave.** Its own
+  session prepares what the user will answer (the question with its
+  options, costs and recommendation; a setup's steps) while the rest of
+  the course runs, then waits. The user's answer is the slowest edge of
+  a course, so its clock starts first (3751).
+- **Waiting blocks only what needs the answer.** The tickets whose
+  `blocked_by` reaches the waiting one wait for it; every other ticket
+  runs as though it weren't there. The answer is never assumed: no
+  ticket that needs it starts on the recommendation.
+- **A waiting ticket hears the course.** The other sessions' landings
+  and choices reach it while it waits, and its question is brought up
+  to date when what landed changes it, so the user answers what is true
+  when they read it, not what was true when it was asked.
+- **Asking never stops the loop.** A question is posted where the user
+  will see it, and the conductor goes on; it waits on the user only
+  when nothing else is ready or running, as the rule of 2026-12-02 says.
