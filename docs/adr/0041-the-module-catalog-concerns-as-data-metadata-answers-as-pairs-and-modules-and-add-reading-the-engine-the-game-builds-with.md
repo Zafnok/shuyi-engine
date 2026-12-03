@@ -1,6 +1,6 @@
 # ADR-0041: The module catalog: concerns as data, metadata answers as pairs, and `modules` and `add` reading the engine the game builds with
 
-- **Status:** Accepted; extends ADR-0009 §2, §4 and §6 and ADR-0040 §5
+- **Status:** Accepted; §2 extended by ADR-0192 (a module's engine versions are its `shuyi` requirement, not a metadata field); extends ADR-0009 §2, §4 and §6 and ADR-0040 §5
 - **Date:** 2026-10-23
 - **Related tickets:** 2003 (this), 2501 (the composer), 2502 (the wizard),
   2526 (outside crates), 1134 (the skill pack), 3017 (`needs`)

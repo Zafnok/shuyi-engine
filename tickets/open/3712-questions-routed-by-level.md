@@ -50,6 +50,10 @@ anyone else. This generalises it.
 game's item that has an open `AskBlocking` question or a floor class;
 if not, nothing to do (3732 reads them).
 
+**Either order with 3751:** if 3751 is done, extend its `shuyi work
+answer` to a game's question files; if not, nothing to do (3751 adds
+`answer --item` for a waiting item, and this ticket extends it).
+
 ## Nick input
 
 None. Nick chose the four levels and the floor on 2026-11-28

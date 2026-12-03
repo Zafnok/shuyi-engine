@@ -905,6 +905,76 @@ pub(crate) mod device {
 "##,
             with: "",
         ),
+        // Ticket 3597: the footprint's own check on every PR, in CI and the
+        // local gates, which has nothing left to check.
+        Replace(
+            file: ".github/workflows/ci.yml",
+            find: r##"      # The sound replacement's footprint covers every file that names it
+      # (ticket 3597): a second's read, so every PR runs it, as a mention in
+      # any file breaks giving up, which `sound-give-up` runs only on a
+      # sound PR or a push (#803 named it in a doc and turned main red).
+      - name: Check the sound replacement's footprint
+        run: cargo xtask sound-parity give-up
+"##,
+            with: "",
+        ),
+        Replace(
+            file: "crates/xtask/src/gates.rs",
+            find: r##"    // Every file naming the sound replacement is in its footprint (ticket
+    // 3597): a mention in a doc breaks giving up, whatever the PR touches.
+    gate("sound footprint", "tickets", Filter::Always)
+        .fast(Fast::Yes)
+        .hint("add a `Replace` for the file to tools/sound-parity/footprint.ron (ADR-0068)")
+        .steps(&["cargo xtask sound-parity give-up"]),
+"##,
+            with: "",
+        ),
+        Replace(
+            file: "crates/xtask/src/gates.rs",
+            find: "                \"lint copy\",
+                \"sound footprint\"
+            ]
+        );
+        assert_eq!(
+            running(&[\"crates/core/Cargo.toml\"], true),
+            [
+                \"fmt\",
+                \"typos\",
+                \"ticket-lint\",
+                \"imports\",
+                \"lint copy\",
+                \"sound footprint\"
+            ]
+        );
+        assert_eq!(
+            running(&[\"docs/x.md\"], true),
+            [\"typos\", \"ticket-lint\", \"sound footprint\"]
+        );
+",
+            with: "                \"lint copy\"
+            ]
+        );
+        assert_eq!(
+            running(&[\"crates/core/Cargo.toml\"], true),
+            [\"fmt\", \"typos\", \"ticket-lint\", \"imports\", \"lint copy\"]
+        );
+        assert_eq!(running(&[\"docs/x.md\"], true), [\"typos\", \"ticket-lint\"]);
+",
+        ),
+        // Ticket 3351: what a Linux package needs to start, with quad-snd alone.
+        Replace(
+            file: "docs/targets/desktop.md",
+            find: "glibc's own libraries and `libgcc_s.so.1` (CI's `sound-parity` job checks\nALSA's; 3071 audits the whole list), so",
+            with: "glibc's own libraries and `libgcc_s.so.1` (3071 audits the whole list), so",
+        ),
+        Replace(
+            file: "docs/targets/desktop.md",
+            find: r##"That holds
+with either sound backend, quad-snd or the in-house one: both link ALSA,
+and neither loads it at run time ([ADR-0142](../adr/0142-in-house-sound-on-linux-and-macos-quad-snds-alsa-bindings-are-alsa-syss.md)).
+"##,
+            with: "The sound\nbackend, quad-snd, links ALSA and doesn't load it at run time.\n",
+        ),
         // Ticket 3261: the sound output crate's own lints, which lint-copy allows.
         Replace(
             file: "crates/xtask/src/lint_copy.rs",
