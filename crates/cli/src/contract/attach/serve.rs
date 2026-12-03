@@ -549,14 +549,18 @@ fn pump(ws: &mut WebSocket<TcpStream>, lines: &Receiver<String>, shared: &Shared
             .and_then(|end| end.detaching)
             .is_some_and(|since| since.elapsed() >= HELLO)
     };
-    while !shared.stop.load(Ordering::Relaxed) {
+    'pump: while !shared.stop.load(Ordering::Relaxed) {
         if stuck() {
             shared.say("page let go: it never said it took its client's going");
             break;
         }
         while let Ok(line) = lines.try_recv() {
-            if stuck() || ws.send(Message::text(line)).is_err() {
-                break;
+            if stuck() {
+                shared.say("page let go: it never said it took its client's going");
+                break 'pump;
+            }
+            if ws.send(Message::text(line)).is_err() {
+                return;
             }
         }
         match ws.read() {
@@ -581,8 +585,9 @@ fn from_page(text: &str, shared: &Shared, page: u64) {
         let Some(end) = state.page.as_mut().filter(|end| end.id == page) else {
             return;
         };
-        if end.detaching.is_some() {
-            if message == Some(Page::Detached) {
+        if let Some(since) = end.detaching {
+            // Too late: the pump lets the page go at its next turn.
+            if message == Some(Page::Detached) && since.elapsed() < HELLO {
                 end.detaching = None;
             }
             return;
