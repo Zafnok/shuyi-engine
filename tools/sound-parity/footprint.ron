@@ -975,25 +975,21 @@ and neither loads it at run time ([ADR-0142](../adr/0142-in-house-sound-on-linux
         assert_eq!(running(&[\"docs/x.md\"], true), [\"typos\", \"ticket-lint\"]);
 ",
         ),
-        // Ticket 3351: what a Linux package needs to start, with quad-snd alone.
-        Replace(
-            file: "docs/targets/desktop.md",
-            find: "glibc's own libraries and `libgcc_s.so.1` (CI's `sound-parity` job checks\nALSA's; 3071 audits the whole list), so",
-            with: "glibc's own libraries and `libgcc_s.so.1` (3071 audits the whole list), so",
-        ),
-        Replace(
-            file: "docs/targets/desktop.md",
-            find: r##"That holds
-with either sound backend, quad-snd or the in-house one: both link ALSA,
-and neither loads it at run time ([ADR-0142](../adr/0142-in-house-sound-on-linux-and-macos-quad-snds-alsa-bindings-are-alsa-syss.md)).
-"##,
-            with: "The sound\nbackend, quad-snd, links ALSA and doesn't load it at run time.\n",
-        ),
         // Ticket 3261: the sound output crate's own lints, which lint-copy allows.
         Replace(
             file: "crates/xtask/src/lint_copy.rs",
             find: r##"    ("shuyi-sound-out", "clippy", "undocumented_unsafe_blocks"),
     ("shuyi-sound-out", "rust", "unsafe_code"),
+"##,
+            with: "",
+        ),
+        // Ticket 2789: the trails server's dependency-tree test denies the
+        // sound output crate too.
+        Replace(
+            file: "examples/trails/tests/server_deps.rs",
+            find: r##"    // The in-house sound's output: giving up the sound replacement takes
+    // this line out (`tools/sound-parity/footprint.ron`).
+    "shuyi-sound-out",
 "##,
             with: "",
         ),

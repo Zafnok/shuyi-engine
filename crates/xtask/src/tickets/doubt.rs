@@ -498,8 +498,13 @@ fn crate_uses(root: &Path) -> Result<BTreeMap<String, BTreeSet<String>>, String>
     let mut folders = BTreeMap::new();
     let mut depends = BTreeMap::new();
     for manifest in listed.lines().filter(|m| m.matches('/').count() == 2) {
-        let text =
-            fs::read_to_string(root.join(manifest)).map_err(|e| format!("{manifest}: {e}"))?;
+        // A crate git tracks but the working tree deleted (as CI's
+        // `sound-give-up` job deletes `crates/sound-out`) is no crate.
+        let text = match fs::read_to_string(root.join(manifest)) {
+            Ok(text) => text,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,
+            Err(e) => return Err(format!("{manifest}: {e}")),
+        };
         let table: toml::Table = toml::from_str(&text).map_err(|e| format!("{manifest}: {e}"))?;
         let folder = manifest.trim_end_matches("/Cargo.toml").to_string();
         if let Some(name) = table

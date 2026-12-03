@@ -542,3 +542,25 @@ fn creating_one_qualifier_s_name_leaves_a_use_of_another_s_doubted() {
     let found = of(&[projection, user], &[]);
     assert!(found.iter().all(|d| !d.contains("uses")), "{found:?}");
 }
+
+/// CI's `sound-give-up` job deletes a crate's files and leaves git's index:
+/// a manifest git lists but the working tree lacks is no crate.
+#[test]
+fn a_crate_deleted_from_the_working_tree_is_no_crate() {
+    let root = std::env::temp_dir().join(format!("xtask-crate-uses-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&root);
+    for name in ["kept", "gone"] {
+        fs::create_dir_all(root.join("crates").join(name)).unwrap();
+        let manifest = format!("[package]\nname = \"{name}\"\n\n[dependencies]\n");
+        fs::write(root.join("crates").join(name).join("Cargo.toml"), manifest).unwrap();
+    }
+    let git = |args: &[&str]| crate::tickets::git(&root, args).unwrap();
+    git(&["init", "-q"]);
+    git(&["add", "."]);
+    fs::remove_dir_all(root.join("crates/gone")).unwrap();
+    let uses = crate_uses(&root);
+    let _ = fs::remove_dir_all(&root);
+    let uses = uses.unwrap();
+    assert!(uses.contains_key("crates/kept"), "{uses:?}");
+    assert!(!uses.contains_key("crates/gone"), "{uses:?}");
+}

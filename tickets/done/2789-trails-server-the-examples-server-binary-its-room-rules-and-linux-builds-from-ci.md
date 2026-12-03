@@ -5,10 +5,10 @@ type: feature
 milestone: "Engine: examples"
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: todo
+status: done
 blocked_by: ["2788", "2616"]
 nick_input: none
-completed:
+completed: 2026-12-03
 ---
 
 # 2789 — trails-server: the room rules, the binary and its Linux builds
@@ -146,24 +146,24 @@ None.
 
 ## Acceptance criteria
 
-- [ ] A `Room<Trails>` (2614) of eight bots plays 10 rounds with a
+- [x] A `Room<Trails>` (2614) of eight bots plays 10 rounds with a
       golden hash in `tests/golden/room.ron`, and the rounds it plays
       are the ones `Round` plays from the same seeds.
-- [ ] An integration test starts `shuyi_server::run` on `127.0.0.1:0`
+- [x] An integration test starts `shuyi_server::run` on `127.0.0.1:0`
       with `Trails`, connects a WebSocket test client that sends
       `Hello` and `Play`, follows 300 steps through `RoomClient` (2621), and
       every hash the server sends matches the client's sim; it runs on
       Linux and on Windows GNU.
-- [ ] A client whose `Made` differs is refused with `OtherBuild`.
-- [ ] `cargo tree` of the server build lists no window, audio or
+- [x] A client whose `Made` differs is refused with `OtherBuild`.
+- [x] `cargo tree` of the server build lists no window, audio or
       `shuyi-app` crate.
-- [ ] CI builds and uploads both Linux artifacts on a pull request that
+- [x] CI builds and uploads both Linux artifacts on a pull request that
       touches `examples/trails`.
-- [ ] `cargo run -p trails` (the window) builds and plays as before.
-- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
-- [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
-- [ ] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).
-- [ ] All gates in the `run-gates` skill pass.
+- [x] `cargo run -p trails` (the window) builds and plays as before.
+- [x] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [x] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
+- [x] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -179,5 +179,113 @@ None.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done,
-deviations, follow-up tickets created, notes for Nick.)*
+**What was done.** Trails runs online from its own server binary.
+
+- `examples/trails/Cargo.toml`: features `room = ["shuyi/net"]` and
+  `server = ["room", "dep:shuyi-server"]`, both off by default (`default`
+  stays `["window"]`); a `[[bin]] trails-server` with `required-features =
+  ["server"]`.
+- `src/room.rs`: `Trails` (the arena and the tuning) and `impl RoomGame for
+  Trails`: `Sim = Round`, `SEATS = 8`, `STEPS_PER_SECOND = 15`,
+  `MAX_ROUND_STEPS = 2700`, `PAUSE_STEPS = 45`, `new_round` is
+  `Round::new`, `round_winner` maps `Round::winner` onto `RoundEnd`,
+  `seat_alive` is `Round::riding`, `bot_input` is `bots::bot_input`,
+  `made()` is `trails::made()`. `Trails::load()` builds it from the
+  embedded files. Seven unit tests.
+- `src/bin/trails-server.rs`: `--config <path>` (or `--config=<path>`)
+  reads `ServerConfig`'s RON, none is the dev default
+  (`ServerConfig::new()`: `127.0.0.1:7777`, plain WebSocket, the default
+  caps); `--version` prints `trails-server <Made>`; `--help`. Its
+  command line has two unit tests.
+- `examples/trails/server.ron`: the dev default, every field commented;
+  `tests/server.rs` checks it reads as `ServerConfig::new()`.
+- Tests: `tests/room.rs` (golden `tests/golden/room.ron`, eight bots, ten
+  rounds), `tests/server.rs` (a client follows 300 steps through
+  `RoomClient`, every hash matching; another build refused with
+  `OtherBuild`; `--version`), `tests/server_deps.rs` (`cargo tree`).
+- CI: `ci.yml`'s job `trails-server`, a matrix of
+  `x86_64-unknown-linux-gnu` on `ubuntu-24.04` and
+  `aarch64-unknown-linux-gnu` on `ubuntu-24.04-arm`; it builds, strips,
+  writes the size to the step summary, runs the binary, and uploads
+  `trails-server-x86_64` and `trails-server-aarch64`; `changes.yml`'s
+  output `trails_server` gates it; it joins `ci-result`, and has its row in
+  `tools/ci-jobs.ron`. `.github/workflows/trails-server-release.yml`: a tag
+  `trails-server-v*` builds the same two and attaches them, with
+  `SHA256SUMS`, to that tag's release (`contents: write` in that job
+  only, `persist-credentials: false`, no cache). zizmor and actionlint
+  find nothing.
+- `README.md`: a section *Run a server*, and the layout's new rows.
+- The test client is `tokio-tungstenite` 0.30 (MIT, as 2616 checked it),
+  with `tokio` (MIT) and `futures-util` (MIT OR Apache-2.0), dev-dependencies
+  off the web and WASI: no crate entered the lock.
+
+A room of bots from seed 1 plays the very rounds `Offline` plays from seed
+1: the same winners after the same moves as `tests/golden/trails.ron`,
+since both draw each round's seed and the bots' choices from one `SimRng`
+in the same order.
+
+**Deviations.**
+
+- The ticket was 8 days old; checked against `main`: `RoomGame`'s shape,
+  `ServerConfig::from_ron`, `RoomClient` and 2788's `Round::seed` are as
+  it says. 2640 (TLS, the cost guard) is still open, so `--config` reads
+  no TLS paths yet; they come with 2640's `ServerConfig`.
+- `Trails::new` also refuses, at load, an arena of other than eight seats
+  and a tuning whose `moves_per_second`, `max_round_steps` or
+  `pause_steps` differs from the room's consts, naming each (`drift`), so
+  a server never starts on drifted numbers; the unit test the ticket asks
+  for checks the same function.
+- The integration test starts the server as `Server::bind` then
+  `Server::run` (`run`'s two halves) to learn the port of `127.0.0.1:0`
+  and stop it without a signal. Besides the hashes `RoomClient` checks
+  itself (no resync in 300 steps), the test compares the client's sim
+  with each hash the room sent whenever the sim stands on that step. The
+  player rides as the bot would, so its inputs go through the room.
+- The golden check of "the rounds `Room` plays are the ones `Round`
+  plays" runs a second room beside the first over a test game that keeps
+  each step's inputs (`Logged`), and replays each round with `Round::new`
+  from the room's seed: equal at every round's end.
+- `tests/room.rs` is pure, so CI's `determinism` job runs it on wasm32
+  too (`--test room` beside `--test golden`); it passed under wasmtime
+  locally.
+- `changes.yml`'s `trails_server` also counts the other engine crates the
+  binary links (`shuyi`, `shuyi-assets`, `shuyi-embed`,
+  `shuyi-embed-macros`, `shuyi-platform`, `shuyi-ui`), the root
+  `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`, `ci.yml` and
+  `changes.yml`, not only `crates/{net,server,core}` and
+  `examples/trails`: a change to any of them can break the build.
+- The CI job also runs what it built: `--version`, then the dev server's
+  `/healthz` and `/stats`, then a SIGTERM.
+- The release is made `--latest=false`, so the engine's own release stays
+  the repository's latest; it carries a `SHA256SUMS`. It is published with
+  its files in one `gh release create` (a draft until they are up), never
+  replaced once published (a tag that has one fails the run; a draft this
+  workflow left, written by `github-actions[bot]` and marked in its notes,
+  is deleted by its id and published
+  again; anyone else's draft fails the run), one run a tag at a time, and
+  only while the tag still names the commit it built.
+- `crates/xtask/src/gates.rs` lists the job as a CI-only gate, `trails
+  server`, reading `changes.yml`'s `trails_server`.
+- `default-run = "trails"`: with a second binary, `cargo run -p trails`
+  could no longer pick one (`required-features` doesn't choose);
+  `tests/server_deps.rs` checks the line stays.
+- `shuyi-server`'s crate docs (*Not here*) now name trails' binary.
+- `tools/imports.ron` allows `shuyi::net::room` and `shuyi_server` in the
+  example's online files: no prelude of every game holds online play.
+- `tests/server_deps.rs` names `shuyi-sound-out`, a crate of the sound
+  replacement, so `tools/sound-parity/footprint.ron` gains the edit that
+  takes that line out when the replacement is given up (ADR-0068).
+
+**Size.** About 1,200 counted lines, against the 500 estimated: the tests
+took twice their share. It would have split cleanly at the CI job and the
+release workflow (about 200 lines).
+
+Book: none, 2854 writes the book's chapter on online play, a game's server binary included.
+
+Skills: none, 2855 teaches online tick games and a game's server feature in the skill pack.
+
+Breaking: none. `trails` isn't published; `shuyi-server` changed only a doc comment.
+
+Coordinated: no peers working this ticket's files; 3518 (outside modules) also edits `ci.yml`, in other hunks: either lands first.
+
+Follow-ups: none
