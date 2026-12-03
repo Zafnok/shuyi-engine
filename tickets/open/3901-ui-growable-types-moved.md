@@ -64,13 +64,13 @@ in between moved it already.
   Some(ScreenHook { name, open }), .. }`: moving either changes its probe
   (`probe-game/src/lib.rs`); run its command
   (`tools/outside-module/README.md`).
-- 3286 (#811, ticket only) plans `TileView::light` and says `TileView`
-  stays exhaustive. **Either order with 3286:** if 3286 is done, its new
-  field is on `TileView` already: move `TileView` with it, and the game's
-  literal (`crates/ui/src/map_view/glyph/tests.rs`) and destructure
-  (`crates/ui/src/map_view/sprite.rs`) are this ticket's `find`s; if not,
-  move `TileView` here (a view a skin reads, ADR-0039 kind 3), and 3286
-  adds its field to a `#[non_exhaustive]` type.
+- 3286 (#811, ticket only) adds `TileView::light`. **Either order with
+  3286:** if 3286 is done, `TileView` has already moved under ADR-0039
+  (leave it out); if not, move it here (a view a skin reads, ADR-0039
+  kind 3), and 3286 adds `light` as an additive field. The game's literal
+  (`crates/ui/src/map_view/glyph/tests.rs`) and destructure
+  (`crates/ui/src/map_view/sprite.rs`) are the `find`s of whichever moves
+  it.
 
 ## Nick input
 
