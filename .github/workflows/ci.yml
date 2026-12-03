@@ -726,14 +726,15 @@ jobs:
   # to its speed. tools/sound-parity/README.md says what each cell means. No
   # replacement work starts without it passing, and no cell may be skipped:
   # missing, stale or silent evidence fails.
-  # sound-parity.yml holds its two jobs: the Linux and web recordings with the
-  # judge of every cell, and the Windows recordings (ticket 3031) before it.
-  # calibrate.yml runs the same jobs N times (ticket 2064).
+  # sound-parity.yml holds its jobs: the Linux and web recordings with the
+  # judge of every cell, and the Windows (ticket 3031) and macOS (ticket 3360)
+  # recordings before it. calibrate.yml runs the same jobs N times (ticket 2064).
   sound-parity:
     name: sound-parity
     needs: changes
     if: needs.changes.outputs.sound == 'true'
-    # `actions: read` finds `sound-parity-windows`' id for a failed Windows cell.
+    # `actions: read` finds the id of the job that recorded a failed Windows or
+    # macOS cell.
     permissions:
       contents: read
       actions: read

@@ -4,10 +4,11 @@
     retry.py MATRIX
 
 After a gate whose only unmet cells are `inconclusive`, it prints each
-inconclusive platform this job records, one per line. Windows' timings are
-measured again in their own job, `sound-parity-windows`, before they get here: a
-mandatory inconclusive cell of a platform this job can't record stands as the
-verdict, so it prints that cell and exits 1, and nothing is moved aside.
+inconclusive platform this job records, one per line. Windows' and macOS's
+timings are measured again in their own jobs, `sound-parity-windows` and
+`sound-parity-macos`, before they get here: a mandatory inconclusive cell of a
+platform this job can't record stands as the verdict, so it prints that cell and
+exits 1, and nothing is moved aside.
 """
 
 from __future__ import annotations

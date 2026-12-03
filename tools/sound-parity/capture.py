@@ -8,6 +8,7 @@ and nothing is heard elsewhere, it records the sink's monitor while the probe
 
     capture.py native --dir D --probe BIN --revision SHA [--new-probe BIN [--take-device]]
     capture.py windows --dir D --probe BIN --revision SHA [--set-endpoint]
+    capture.py macos --dir D --probe BIN --recorder BIN --revision SHA [--set-device] [--new-probe BIN [--take-device]]
     capture.py browser --dir D --page DIR --revision SHA
     (either with --perf-only: the timings again, the recordings kept)
     capture.py encode --dir D       (by hand, on Linux) the Ogg fixtures
@@ -15,8 +16,8 @@ and nothing is heard elsewhere, it records the sink's monitor while the probe
 Natively ALSA's default device is routed to the sink, as a player's system
 would. On Windows there is no such sink to make: it records the default render
 endpoint through `wasapi.py`, on a runner a virtual one (`install-endpoint.ps1`). On
-macOS `DeviceRecorder` records the input of a device that gives back what its output
-plays, through `mac-record.m`: on a runner Shuyi Loopback, our own (`loopback/`). In
+macOS it records the input of a device that gives back what its output plays,
+through `mac-record.m`: on a runner Shuyi Loopback, our own (`loopback/`). In
 the browser, the page that `shuyi web` writes runs in Chromium with
 Playwright's mute flag taken away and a real click to unlock it. Each writes
 `D/<platform>/run-N/<scenario>.pcm` and `.jsonl`, `meta.json`, and the paired
@@ -101,6 +102,24 @@ UNDERRUN = "Underrun occured"
 # The device macOS plays to and records from (ticket 3348): our own loopback, whose
 # input is what its output played, at the sink's rate alone (`install-loopback.sh`).
 MAC_DEVICE = "Shuyi Loopback"
+# The loopback's zero-time-stamp period, in frames (`loopback.c`'s `PERIOD`): the span
+# of the ring the system mixes each client's output into. A client late for its cycle
+# has that cycle played from a period before (ticket 3360): in CI run 47036426504
+# quad-snd's `mute` sounded 512 frames of its tone again after its stop, an exact
+# copy, and in 3348's scratch run the in-house output's late cycle did the same.
+MAC_PERIOD = 16384
+# The fewest frames of a copy that count: no corpus sound loops in a length that
+# divides `MAC_PERIOD`, so its sound never repeats exactly at that distance.
+REPLAY_FRAMES = 64
+# The device's I/O cycle on the runner, in frames: both backends' callbacks ask for it
+# (the in-house output's `ahead_ms` of 11.6). A cycle the system wrote nothing for
+# reads as that many exact zeros; up to `DROPPED_CYCLES` of them in a row amid sound
+# are a dropout, not the backend's silence: over the 1,444 recordings of calibration
+# run 47066589433 every such run was 2 or 3 cycles, and none was the sound's own.
+MAC_CYCLE = 512
+DROPPED_CYCLES = 16
+# Past this far from zero a sample is sound, as `sound_facts` finds an onset.
+LOUD = 64
 
 
 # How the sink's monitor is read.
@@ -255,7 +274,8 @@ class DeviceRecorder(Recorder):
     """The same on macOS: the loopback device's input (`mac-record record`), which
     `mac-record` writes as `parec` does. Its first line on stderr says the device's
     rate, and each later one a loss: a jump in the input's time, the device's I/O
-    overloaded, or its ring full."""
+    overloaded, its ring full, or the machine stopped, when what was due to be played
+    wasn't (ticket 3360)."""
 
     def __init__(self, tool: Path, path: Path) -> None:
         self.path = path
@@ -288,6 +308,8 @@ class DeviceRecorder(Recorder):
                 event = json.loads(line)
                 if event.get("event") == "lost":
                     what = "the device's I/O overloaded" if event.get("overload") else f"{event.get('frames')} frames"
+                    if event.get("stopped_ms"):
+                        what = f"the machine stopped {event['stopped_ms']} ms"
                     self.losses.append(f"{what} at frame {event.get('at')}")
                     continue
             print(f"mac-record: {line}", file=sys.stderr, flush=True)
@@ -308,8 +330,104 @@ class LostFrames(Exception):
     evidence of what played."""
 
 
+def replayed(pcm: Path, period: int = MAC_PERIOD) -> list[tuple[int, int]]:
+    """Where a recording sounds again exactly what it sounded `period` frames before, as
+    (first frame, frames), each found whole: a cycle the system played from its ring a
+    period late. It looks at blocks of `REPLAY_FRAMES`, so a copy of twice that is
+    always found, and one shorter than a block never is. Silence repeats anywhere and
+    isn't counted."""
+    samples = array.array("h")
+    samples.frombytes(pcm.read_bytes()[: pcm.stat().st_size // 4 * 4])
+    frames = len(samples) // 2
+
+    def same(frame: int) -> bool:
+        return samples[2 * frame : 2 * frame + 2] == samples[2 * (frame - period) : 2 * (frame - period) + 2]
+
+    found = []
+    at = period
+    while at + REPLAY_FRAMES <= frames:
+        block = samples[2 * at : 2 * (at + REPLAY_FRAMES)]
+        if any(block) and block == samples[2 * (at - period) : 2 * (at - period + REPLAY_FRAMES)]:
+            start = at
+            while start > max(period, found[-1][0] + found[-1][1] if found else 0) and same(start - 1):
+                start -= 1
+            end = at + REPLAY_FRAMES
+            while end < frames and same(end):
+                end += 1
+            found.append((start, end - start))
+            at = end
+        else:
+            at += REPLAY_FRAMES
+    return found
+
+
+def dropped(pcm: Path, cycle: int = MAC_CYCLE) -> list[tuple[int, int]]:
+    """Where a recording has whole cycles of exact zeros amid sound, as (first frame,
+    frames): sound within `REPLAY_FRAMES` frames before and after, and up to
+    `DROPPED_CYCLES` cycles. A backend's silence is longer, and its stops don't fall on
+    the device's cycles."""
+    samples = array.array("h")
+    samples.frombytes(pcm.read_bytes()[: pcm.stat().st_size // 4 * 4])
+    frames = len(samples) // 2
+    edge = REPLAY_FRAMES
+
+    def loud(first: int, last: int) -> bool:
+        return max((abs(v) for v in samples[2 * first : 2 * last]), default=0) > LOUD
+
+    found = []
+    at = 0
+    while at < frames:
+        if samples[2 * at] or samples[2 * at + 1]:
+            at += 1
+            continue
+        start = at
+        while at < frames and not samples[2 * at] and not samples[2 * at + 1]:
+            at += 1
+        length = at - start
+        whole_cycles = length % cycle == 0 and cycle <= length <= DROPPED_CYCLES * cycle
+        if whole_cycles and start >= edge and at + edge <= frames and loud(start - edge, start) and loud(at, at + edge):
+            found.append((start, length))
+    return found
+
+
+def output_dry(lines: list[str]) -> bool:
+    """Whether the in-house output said its buffer ran dry (its `output` line's
+    `dry_callbacks`): then zeros in what it played are its own."""
+    for line in lines:
+        with contextlib.suppress(ValueError):
+            event = json.loads(line)
+            if event.get("event") == "output":
+                return bool(event.get("dry_callbacks"))
+    return False
+
+
+def output_xruns(lines: list[str]) -> int:
+    """How many times the in-house output said the system ran its device's I/O late (its
+    `output` line's `xruns`; on macOS a Core Audio overload of the probe's own cycle,
+    which leaves a block of zeros and a block out of place in what was played). quad-snd
+    says nothing of the kind, and says its underruns on stdout instead."""
+    for line in lines:
+        with contextlib.suppress(ValueError):
+            event = json.loads(line)
+            if event.get("event") == "output":
+                return int(event.get("xruns") or 0)
+    return 0
+
+
+def refuse_xruns(lines: list[str]) -> None:
+    """A scenario the in-house output said its device ran late in is no evidence of the
+    sound, as one quad-snd underran in isn't (ticket 2048): it is recorded again
+    (ticket 3360). A timing counts its own gaps instead."""
+    if xruns := output_xruns(lines):
+        raise LostFrames(f"the in-house output's device ran late {xruns} times")
+
+
 # The most recordings of one play that may lose frames before the step fails.
 TRIES = 3
+# The same on macOS's runner, whose virtual machine stops now and then and whose I/O
+# overloads with it, in bursts: three plays in a row lost frames in CI run 47042748318
+# (ticket 3360).
+MAC_TRIES = 6
 
 
 def whole(play: Callable[[], T], tries: int = TRIES) -> T:
@@ -417,6 +535,8 @@ class Native:
         underruns = [line for line in process.stdout.splitlines() if line.startswith(UNDERRUN)]
         if refuse and underruns:
             raise LostFrames(f"quad-snd underran {len(underruns)} times ({'; '.join(underruns)})")
+        if refuse:
+            refuse_xruns([line[len(PREFIX):] for line in process.stderr.splitlines() if line.startswith(PREFIX)])
         sys.stdout.write(process.stdout)
         # What the system's libraries said, ALSA's among them: the log's, not evidence.
         for line in process.stderr.splitlines():
@@ -451,29 +571,39 @@ def process_peak_kib(handle: int) -> float:
 
 
 @dataclass
-class Windows:
-    """Plays with the native probe on Windows: the recorder is the loopback, and the
-    process's CPU and memory are read from here, as the browser's are, since the
-    probe has no way to read them on this system. `cpu_ms` counts millions of cycles:
-    only its ratios are held, and a runner's clock isn't a fixed number."""
+class Metered:
+    """Plays with the native probe where the probe reads neither its CPU nor its
+    memory (Windows, macOS): they are read from here at its `playing` and `played`
+    lines, as the browser's are. Each system says how it records and how it reads a
+    process's use."""
 
     probe: Path
     stage: Path
+    # The most recordings of one play that may lose frames.
+    tries: int = field(default=TRIES, init=False)
+
+    def recorder(self, record: Path) -> Recorder | LoopbackRecorder:
+        raise NotImplementedError
+
+    def usage(self, process: subprocess.Popen) -> tuple[float, float]:
+        """What the process has run for, in this system's measure, and its peak memory in KiB."""
+        raise NotImplementedError
 
     def play(self, order: str, record: Path, perf: dict[str, float] | None = None) -> list[str]:
-        return whole(lambda: self.play_once(order, record, perf))
+        # Every recording the loopback lost frames from is made again, and a scenario the
+        # output ran late in too, as natively.
+        return whole(lambda: self.play_once(order, record, perf, refuse=order.startswith("scenario ")), self.tries)
 
-    def play_once(self, order: str, record: Path, perf: dict[str, float] | None) -> list[str]:
+    def play_once(self, order: str, record: Path, perf: dict[str, float] | None, refuse: bool = False) -> list[str]:
         # Nothing of a refused recording's run is kept.
         if perf is not None:
             perf.clear()
         (self.stage / "probe.txt").write_text(order, encoding="utf-8", newline="\n")
-        recorder = LoopbackRecorder(record)
+        recorder = self.recorder(record)
         recorder.flowing()
         process = subprocess.Popen([str(self.probe)], cwd=self.stage, stderr=subprocess.PIPE, text=True)
         timer = threading.Timer(TIMEOUT, process.kill)
         timer.start()
-        handle = int(process._handle)
         lines = []
         tail = ""
         for raw in process.stderr:
@@ -482,19 +612,100 @@ class Windows:
                 continue
             lines.append(raw[len(PREFIX):].rstrip())
             if perf is not None and '"playing"' in raw:
-                perf["_cycles"] = process_cycles(handle)
+                perf["_cpu"] = self.usage(process)[0]
             if perf is not None and '"played"' in raw:
-                perf["cpu_ms"] = (process_cycles(handle) - perf["_cycles"]) / 1e6
-                perf["peak_kib"] = process_peak_kib(handle)
+                cpu, peak = self.usage(process)
+                perf["cpu_ms"] = cpu - perf["_cpu"]
+                perf["peak_kib"] = peak
         process.wait()
         timer.cancel()
         time.sleep(0.3)
         recorder.stop()
+        if refuse:
+            refuse_xruns(lines)
         if process.returncode != 0:
             lines.append(json.dumps({"event": "failed", "text": f"exit {process.returncode}: {tail}"}))
         if perf is not None:
             perf["_start"] = recorder.start
         return lines
+
+
+class Windows(Metered):
+    """On Windows: the recorder is the loopback, and `cpu_ms` counts millions of
+    cycles: only its ratios are held, and a runner's clock isn't a fixed number."""
+
+    def recorder(self, record: Path) -> LoopbackRecorder:
+        return LoopbackRecorder(record)
+
+    def usage(self, process: subprocess.Popen) -> tuple[float, float]:
+        handle = int(process._handle)
+        return process_cycles(handle) / 1e6, process_peak_kib(handle)
+
+
+# `struct rusage_info_v4`'s numbers after its UUID (`<sys/resource.h>`), in order.
+RUSAGE_V4 = (
+    "user_time system_time pkg_idle_wkups interrupt_wkups pageins wired_size resident_size phys_footprint "
+    "proc_start_abstime proc_exit_abstime child_user_time child_system_time child_pkg_idle_wkups "
+    "child_interrupt_wkups child_pageins child_elapsed_abstime diskio_bytesread diskio_byteswritten "
+    "cpu_time_qos_default cpu_time_qos_maintenance cpu_time_qos_background cpu_time_qos_utility "
+    "cpu_time_qos_legacy cpu_time_qos_user_initiated cpu_time_qos_user_interactive billed_system_time "
+    "serviced_system_time logical_writes lifetime_max_phys_footprint instructions cycles billed_energy "
+    "serviced_energy interval_max_phys_footprint runnable_time"
+).split()
+
+
+def mac_usage(pid: int) -> tuple[float, float]:
+    """A macOS process's CPU time over all its threads, in milliseconds, and its peak
+    footprint in KiB: `proc_pid_rusage` (`<libproc.h>`). Its times are the machine's
+    ticks, which `mach_timebase_info` makes nanoseconds: not the same thing on Apple
+    silicon."""
+
+    class Usage(ctypes.Structure):
+        _fields_ = [("uuid", ctypes.c_uint8 * 16)] + [(name, ctypes.c_uint64) for name in RUSAGE_V4]
+
+    class Timebase(ctypes.Structure):
+        _fields_ = [("numerator", ctypes.c_uint32), ("denominator", ctypes.c_uint32)]
+
+    system = ctypes.CDLL("/usr/lib/libSystem.B.dylib", use_errno=True)
+    usage = Usage()
+    if system.proc_pid_rusage(ctypes.c_int(pid), ctypes.c_int(4), ctypes.byref(usage)) != 0:
+        raise OSError(ctypes.get_errno(), f"proc_pid_rusage of {pid}")
+    timebase = Timebase()
+    system.mach_timebase_info(ctypes.byref(timebase))
+    ticks = usage.user_time + usage.system_time
+    return ticks * timebase.numerator / timebase.denominator / 1e6, usage.lifetime_max_phys_footprint / 1024
+
+
+@dataclass
+class Mac(Metered):
+    """On macOS: the recorder is the loopback device's input (`mac-record.m`), and
+    `cpu_ms` is milliseconds of every thread's time. A scenario's or a timing's recording
+    with a cycle the system played a period late in it is recorded again (`replayed`),
+    and so is one with whole cycles it played nothing in (`dropped`)."""
+
+    tool: Path = Path("mac-record")
+    tries: int = field(default=MAC_TRIES, init=False)
+
+    def recorder(self, record: Path) -> DeviceRecorder:
+        return DeviceRecorder(self.tool, record)
+
+    def play_once(self, order: str, record: Path, perf: dict[str, float] | None, refuse: bool = False) -> list[str]:
+        lines = super().play_once(order, record, perf, refuse)
+        # A timing's too: a copy is never the backend's sound, and a gap beside it isn't
+        # its own. A backend late in every recording still fails, in each of them.
+        if order.startswith(("scenario ", "perf ")) and (copies := replayed(record)):
+            where = ", ".join(f"{frames} frames at frame {at}" for at, frames in copies[:5])
+            raise LostFrames(f"the system played a cycle again a period late ({where})")
+        # Whole cycles of nothing amid sound that the output didn't say it left empty:
+        # the system's, as the in-house output showed in calibration run 47066589433,
+        # and quad-snd can say neither.
+        if order.startswith(("scenario ", "perf ")) and not output_dry(lines) and (gaps := dropped(record)):
+            where = ", ".join(f"{frames} frames at frame {at}" for at, frames in gaps[:5])
+            raise LostFrames(f"the system played nothing for whole cycles ({where})")
+        return lines
+
+    def usage(self, process: subprocess.Popen) -> tuple[float, float]:
+        return mac_usage(process.pid)
 
 
 def chrome_processes() -> list[int]:
@@ -622,7 +833,7 @@ class Browser:
         return lines
 
 
-def write_run(player: Native | Windows | Browser, run: Path, backend: str) -> None:
+def write_run(player: Native | Metered | Browser, run: Path, backend: str) -> None:
     """Every scenario once, after one thrown away: a cold process isn't what is measured."""
     run.mkdir(parents=True, exist_ok=True)
     player.play("scenario onset\n", run / "warmup.pcm")
@@ -667,7 +878,7 @@ def sound_facts(pcm: Path, start: float, step_wall: float | None) -> dict[str, f
     return facts
 
 
-def one_perf(player: Native | Windows | Browser, base: Path, side: str, pair: int, burn: int) -> dict[str, object]:
+def one_perf(player: Native | Metered | Browser, base: Path, side: str, pair: int, burn: int) -> dict[str, object]:
     perf: dict[str, float] = {}
     # The last of each side stays, to look at.
     record = base / f"perf-{side}.pcm"
@@ -684,6 +895,9 @@ def one_perf(player: Native | Windows | Browser, base: Path, side: str, pair: in
         whose = "" if dry is None else f"; the output's buffer ran dry {dry:.0f} times"
         whose += f"; {stalled}" if stalled else ""
         print(f"{record.name} (pair {pair}): {metrics['underruns']:.0f} gaps{whose}", file=sys.stderr, flush=True)
+    # One with a gap stays too, to find whose it is (ticket 3360).
+    if metrics["underruns"]:
+        shutil.copy(record, base / f"perf-{side}-{pair}-gap.pcm")
     row: dict[str, object] = {"side": side, "pair": pair, "metrics": metrics}
     if tracks is not None:
         row["streams"] = tracks
@@ -725,7 +939,7 @@ def stalls_said(tracks: list[dict[str, object]] | None) -> str:
     return "the feeder fell behind: " + ", ".join(stalled) if stalled else ""
 
 
-def write_perf(player: Native | Windows | Browser, base: Path) -> None:
+def write_perf(player: Native | Metered | Browser, base: Path) -> None:
     """Warm up, then pairs in turn, a, b, b, a: drift falls on neither, and neither
     side lines up with every other run. The slowed runs come after, so they can't."""
     for _ in range(WARMUP):
@@ -740,7 +954,7 @@ def write_perf(player: Native | Windows | Browser, base: Path) -> None:
             out.flush()
 
 
-def write_old_new(old: Native | Windows | Browser, new: Native | Windows | Browser, base: Path) -> None:
+def write_old_new(old: Native | Metered | Browser, new: Native | Metered | Browser, base: Path) -> None:
     """The old backend against the new, the same workload in turn, a, b, b, a."""
     for _ in range(WARMUP):
         one_perf(new, base, "warmup", -1, 0)
@@ -752,7 +966,7 @@ def write_old_new(old: Native | Windows | Browser, new: Native | Windows | Brows
                 out.flush()
 
 
-def write_decoders(player: Native | Windows | Browser, base: Path) -> None:
+def write_decoders(player: Native | Metered | Browser, base: Path) -> None:
     """The old path's whole decodes against `shuyi-sound`'s, a process per pair, each
     swapping which side goes first. The recording says nothing here."""
     record = base / "decoders.pcm"
@@ -770,7 +984,7 @@ def write_decoders(player: Native | Windows | Browser, base: Path) -> None:
     record.unlink()
 
 
-def write_mixer(player: Native | Windows | Browser, base: Path) -> None:
+def write_mixer(player: Native | Metered | Browser, base: Path) -> None:
     """The mixer's offline render, a process per pair: nothing old to compare with,
     so the gate reads its share of the sound's length. The recording says nothing."""
     record = base / "mixer.pcm"
@@ -788,6 +1002,35 @@ def write_mixer(player: Native | Windows | Browser, base: Path) -> None:
     record.unlink()
 
 
+def recorded(args: argparse.Namespace, platform: str) -> Path:
+    """A platform's folder: emptied first, unless only its timings are measured again."""
+    base = args.dir / platform
+    if not args.perf_only:
+        shutil.rmtree(base, ignore_errors=True)
+    base.mkdir(parents=True, exist_ok=True)
+    return base
+
+
+def write_backends(args: argparse.Namespace, old: Native | Metered, new: Native | Metered | None, platforms: tuple[str, str]) -> None:
+    """quad-snd's recordings, timings, decodes and mixes on one system, then with
+    `--new-probe` the in-house backend's recordings and timings and the two in turn
+    (tickets 3031, 3032), as `--only` and `--perf-only` say."""
+    for player, platform, backend, probe in ((old, platforms[0], "quad-snd", args.probe), (new, platforms[1], "in-house", args.new_probe)):
+        if player is None or args.only not in (None, platform):
+            continue
+        base = recorded(args, platform)
+        for number in range(0 if args.perf_only else RUNS):
+            run = base / f"run-{number}"
+            write_run(player, run, backend)
+            write_meta(run, args.revision, backend, {"probe_bytes": probe.stat().st_size, "build_seconds": args.build_seconds})
+        write_perf(player, base)
+        if player is old:
+            write_decoders(old, base)
+            write_mixer(old, base)
+        else:
+            write_old_new(old, new, base)
+
+
 def native(args: argparse.Namespace) -> int:
     """quad-snd on the null sink, and with `--new-probe` the in-house backend beside it
     (ticket 3032): the same scenarios, its own timings, and the two in turn."""
@@ -795,29 +1038,7 @@ def native(args: argparse.Namespace) -> int:
     with sink() as target:
         old = Native(args.probe.resolve(), args.dir.resolve(), target)
         new = Native(args.new_probe.resolve(), args.dir.resolve(), target, IN_HOUSE_WITHOUT, IN_HOUSE_WITH) if args.new_probe else None
-        if args.only in (None, "linux-native"):
-            base = args.dir / "linux-native"
-            if not args.perf_only:
-                shutil.rmtree(base, ignore_errors=True)
-            base.mkdir(parents=True, exist_ok=True)
-            for number in range(0 if args.perf_only else RUNS):
-                run = base / f"run-{number}"
-                write_run(old, run, "quad-snd")
-                write_meta(run, args.revision, "quad-snd", {"probe_bytes": args.probe.stat().st_size, "build_seconds": args.build_seconds})
-            write_perf(old, base)
-            write_decoders(old, base)
-            write_mixer(old, base)
-        if new is not None and args.only in (None, "linux-in-house"):
-            base = args.dir / "linux-in-house"
-            if not args.perf_only:
-                shutil.rmtree(base, ignore_errors=True)
-            base.mkdir(parents=True, exist_ok=True)
-            for number in range(0 if args.perf_only else RUNS):
-                run = base / f"run-{number}"
-                write_run(new, run, "in-house")
-                write_meta(run, args.revision, "in-house", {"probe_bytes": args.new_probe.stat().st_size, "build_seconds": args.build_seconds})
-            write_perf(new, base)
-            write_old_new(old, new, base)
+        write_backends(args, old, new, ("linux-native", "linux-in-house"))
         if new is not None and args.only is None and not args.perf_only:
             write_pulse_latency(new, target, args.dir / "linux-in-house")
         if new is not None and args.only is None and args.take_device:
@@ -937,34 +1158,8 @@ def write_native_device_loss(player: Native, target: Sink, base: Path) -> None:
         left = [line.split("\t")[0] for line in pactl("list", "short", "sink-inputs").splitlines() if line.strip()]
         if any(index in left for index in inputs):
             raise RuntimeError(f"the server didn't end the probe's stream: {said.strip()[-300:]}")
-        # The gap: the first run of GAP silent frames after the loss (what the sink
-        # held of the ended stream plays out first); then the first sound. Read as
-        # it arrives, frame by frame from the loss.
-        heard = None
-        frame = 0
-        run = 0
-        gap = False
-        while heard is None and time.monotonic() < lost + 8:
-            time.sleep(0.01)
-            new = chunks[taken:]
-            taken += len(new)
-            pending += b"".join(new)
-            whole = len(pending) // 4 * 4
-            samples = array.array("h")
-            samples.frombytes(bytes(pending[:whole]))
-            del pending[:whole]
-            for i in range(0, len(samples), 2):
-                loud = samples[i] != 0 or samples[i + 1] != 0
-                if not gap:
-                    run = 0 if loud else run + 1
-                    gap = run >= GAP
-                elif loud:
-                    heard = frame / RATE
-                    report["wall_ms"] = (time.monotonic() - lost) * 1000
-                    break
-                frame += 1
+        heard_after(chunks, taken, pending, lost, report)
         report["still_running"] = process.poll() is None
-        report["heard_ms"] = None if heard is None else heard * 1000
     except (OSError, RuntimeError) as error:
         report["error"] = str(error)
     finally:
@@ -985,6 +1180,39 @@ def write_native_device_loss(player: Native, target: Sink, base: Path) -> None:
             with contextlib.suppress(RuntimeError):
                 pactl("unload-module", cli_module)
     (base / "device-loss.json").write_text(json.dumps(report) + "\n", encoding="utf-8", newline="\n")
+
+
+def heard_after(chunks: list[bytes], taken: int, pending: bytearray, moment: float, report: dict[str, object]) -> None:
+    """When a recording that ran before `moment` (the monotonic clock's) is heard again
+    after it, into `report`: the first run of `GAP` silent frames after it (what the
+    device held of the stream before plays out first), then the first sound. Read as
+    it arrives, frame by frame from `moment`: `chunks` from `taken` on, `pending` the
+    bytes of them already past it. `heard_ms` is on the recording's clock, `wall_ms`
+    the wall clock's when it was seen; never heard in 8 seconds is `None`."""
+    heard = None
+    frame = 0
+    run = 0
+    gap = False
+    while heard is None and time.monotonic() < moment + 8:
+        time.sleep(0.01)
+        new = chunks[taken:]
+        taken += len(new)
+        pending += b"".join(new)
+        whole = len(pending) // 4 * 4
+        samples = array.array("h")
+        samples.frombytes(bytes(pending[:whole]))
+        del pending[:whole]
+        for i in range(0, len(samples), 2):
+            loud = samples[i] != 0 or samples[i + 1] != 0
+            if not gap:
+                run = 0 if loud else run + 1
+                gap = run >= GAP
+            elif loud:
+                heard = frame / RATE
+                report["wall_ms"] = (time.monotonic() - moment) * 1000
+                break
+            frame += 1
+    report["heard_ms"] = None if heard is None else heard * 1000
 
 
 def write_device_loss(player: Windows, base: Path) -> None:
@@ -1037,6 +1265,115 @@ def write_device_loss(player: Windows, base: Path) -> None:
     (base / "device-loss.json").write_text(json.dumps(report) + "\n", encoding="utf-8", newline="\n")
 
 
+def write_mac_device_loss(player: Mac, base: Path) -> None:
+    """`write_device_loss` on macOS (ticket 3360). Shuyi Loopback can't be taken away
+    without starting the sound server again, which ends the recorder's stream too, and
+    the runner's other devices give nothing back. So the default output moves instead,
+    as it does when headphones come out: the in-house probe starts on another device,
+    and the default moves to the loopback while it plays. The backend must see the
+    default move and build its stream again there (`output.rebuilds`), and the time is
+    from the move to the sound, on a recording of the loopback that ran before it
+    (`clock: "recording"`, `lead_ms`), as on Linux. A recording the recorder lost
+    frames from would count a time too short, so it is made again, as every macOS
+    recording is, and if each loses frames the report says so with no time. Whatever
+    goes wrong is in the report, which the gate fails: evidence missing is never a
+    pass."""
+    for attempt in range(1, player.tries + 1):
+        report = mac_device_loss(player)
+        if "lost" not in report:
+            break
+        if attempt < player.tries:
+            print(f"::warning::the device-loss recording lost frames ({report['lost']}): recording it again", file=sys.stderr, flush=True)
+    else:
+        report["error"] = f"the recorder lost frames in each of {player.tries} recordings"
+        report["heard_ms"] = None
+    (base / "device-loss.json").write_text(json.dumps(report) + "\n", encoding="utf-8", newline="\n")
+
+
+def recorder_losses(said: str) -> list[str]:
+    """What `mac-record` said it lost, from its stderr: a jump, an overload or a stop."""
+    lost = []
+    for line in said.splitlines():
+        with contextlib.suppress(ValueError):
+            event = json.loads(line)
+            if event.get("event") == "lost":
+                lost.append(f"{event.get('frames')} frames, stopped {event.get('stopped_ms', 0)} ms, at frame {event.get('at')}")
+    return lost
+
+
+def mac_device_loss(player: Mac) -> dict[str, object]:
+    """One device-loss play of `write_mac_device_loss`, and its report: with `lost`
+    when the recorder said it lost frames, or didn't end as told."""
+    tool = str(player.tool)
+
+    def use(name: str) -> None:
+        ran = subprocess.run([tool, "use", name], capture_output=True, text=True, check=False)
+        if ran.returncode != 0:
+            raise RuntimeError(f"mac-record use {name}: {ran.stderr.strip()[-300:]}")
+
+    (player.stage / "probe.txt").write_text("scenario device_loss\n", encoding="utf-8", newline="\n")
+    report: dict[str, object] = {"clock": "recording"}
+    chunks: list[bytes] = []
+    recording = process = None
+    try:
+        listed = subprocess.run([tool, "devices"], capture_output=True, text=True, check=True).stdout
+        devices = [json.loads(line) for line in listed.splitlines() if line.strip()]
+        other = next((d["name"] for d in devices if d["name"] != MAC_DEVICE and d["outputs"] > 0), None)
+        if other is None:
+            raise RuntimeError(f"no output device but {MAC_DEVICE}: {listed.strip()[-300:]}")
+        report["from"] = other
+        use(other)
+        recording = subprocess.Popen([tool, "record", MAC_DEVICE], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        out = recording.stdout
+        assert out is not None
+
+        def read() -> None:
+            while block := os.read(out.fileno(), 4096):
+                chunks.append(block)
+
+        threading.Thread(target=read, daemon=True).start()
+        process = subprocess.Popen([str(player.probe)], cwd=player.stage, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+        time.sleep(2.5)
+        use(MAC_DEVICE)
+        moved = time.monotonic()
+        # The frames recorded by the move, taken at once, as on Linux.
+        taken = len(chunks)
+        before = b"".join(chunks[:taken])
+        at = len(before) // 4
+        report["lead_ms"] = at / RATE * 1000
+        heard_after(chunks, taken, bytearray(before[at * 4 :]), moved, report)
+        report["still_running"] = process.poll() is None
+    except (OSError, RuntimeError, ValueError, KeyError, subprocess.CalledProcessError) as error:
+        report["error"] = str(error)
+    finally:
+        if recording is not None:
+            recording.terminate()
+            ended = recording.wait(10)
+            assert recording.stderr is not None
+            lost = recorder_losses(recording.stderr.read().decode(errors="replace"))
+            if ended != 0:
+                lost.append(f"the recorder stopped with exit {ended}")
+            if lost:
+                report["lost"] = "; ".join(lost[:5])
+        if process is not None:
+            try:
+                _, said = process.communicate(timeout=TIMEOUT)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                _, said = process.communicate()
+            for line in said.splitlines():
+                if line.startswith(PREFIX) and '"output"' in line:
+                    report["output"] = json.loads(line[len(PREFIX):])
+        # The loopback stays the default, whatever happened, for what plays next: a
+        # report that can't put it back counts no time.
+        try:
+            use(MAC_DEVICE)
+        except (RuntimeError, OSError) as error:
+            report["error"] = f"the loopback isn't the default again: {error}"
+            report["heard_ms"] = None
+    return report
+
+
 def windows(args: argparse.Namespace) -> int:
     """The same as `native`, on Windows' default render endpoint. It may set that
     endpoint's format (`--set-endpoint`, on a runner's virtual device), and otherwise
@@ -1052,33 +1389,28 @@ def windows(args: argparse.Namespace) -> int:
     try:
         old = Windows(args.probe.resolve(), args.dir.resolve())
         new = Windows(args.new_probe.resolve(), args.dir.resolve()) if args.new_probe else None
-        if args.only in (None, "windows"):
-            base = args.dir / "windows"
-            if not args.perf_only:
-                shutil.rmtree(base, ignore_errors=True)
-            base.mkdir(parents=True, exist_ok=True)
-            for number in range(0 if args.perf_only else RUNS):
-                run = base / f"run-{number}"
-                write_run(old, run, "quad-snd")
-                write_meta(run, args.revision, "quad-snd", {"probe_bytes": args.probe.stat().st_size, "build_seconds": args.build_seconds})
-            write_perf(old, base)
-            write_decoders(old, base)
-            write_mixer(old, base)
-        if new is not None and args.only in (None, "windows-in-house"):
-            base = args.dir / "windows-in-house"
-            if not args.perf_only:
-                shutil.rmtree(base, ignore_errors=True)
-            base.mkdir(parents=True, exist_ok=True)
-            for number in range(0 if args.perf_only else RUNS):
-                run = base / f"run-{number}"
-                write_run(new, run, "in-house")
-                write_meta(run, args.revision, "in-house", {"probe_bytes": args.new_probe.stat().st_size, "build_seconds": args.build_seconds})
-            write_perf(new, base)
-            write_old_new(old, new, base)
+        write_backends(args, old, new, ("windows", "windows-in-house"))
     finally:
         keeper.close()
     if new is not None and args.only is None and args.take_device:
         write_device_loss(new, args.dir / "windows-in-house")
+    return 0
+
+
+def macos(args: argparse.Namespace) -> int:
+    """The same as `windows`, on macOS: played to the loopback device and recorded from
+    its input (`mac-record.m`, ticket 3348). On a runner it makes that device the default
+    output (`--set-device`); otherwise the recorder refuses a device at another rate,
+    and nothing else on a person's machine is touched."""
+    shutil.copy(TOOL / "scenarios.ron", args.dir / "scenarios.ron")
+    tool = args.recorder.resolve()
+    if args.set_device:
+        subprocess.run([str(tool), "use", MAC_DEVICE], check=True)
+    old = Mac(args.probe.resolve(), args.dir.resolve(), tool)
+    new = Mac(args.new_probe.resolve(), args.dir.resolve(), tool) if args.new_probe else None
+    write_backends(args, old, new, ("macos", "macos-in-house"))
+    if new is not None and args.only is None and args.take_device:
+        write_mac_device_loss(new, args.dir / "macos-in-house")
     return 0
 
 
@@ -1091,13 +1423,6 @@ def browser(args: argparse.Namespace) -> int:
         shutil.copy(TOOL / "scenarios.ron", stage / "scenarios.ron")
         return stage
 
-    def recorded(name: str) -> Path:
-        base = args.dir / name
-        if not args.perf_only:
-            shutil.rmtree(base, ignore_errors=True)
-        base.mkdir(parents=True, exist_ok=True)
-        return base
-
     stage = staged(args.page, "page")
     wasm = next(stage.glob("*.wasm"))
     with sink() as target:
@@ -1106,7 +1431,7 @@ def browser(args: argparse.Namespace) -> int:
         new = None
         try:
             if args.only in (None, "browser-chromium"):
-                base = recorded("browser-chromium")
+                base = recorded(args, "browser-chromium")
                 for number in range(0 if args.perf_only else RUNS):
                     run = base / f"run-{number}"
                     write_run(old, run, "quad-snd-web")
@@ -1118,7 +1443,7 @@ def browser(args: argparse.Namespace) -> int:
                 new = Browser(staged(args.new_page, "page-new"), target)
                 new.open(old)
                 new_wasm = next(new.stage.glob("*.wasm"))
-                base = recorded("browser-in-house")
+                base = recorded(args, "browser-in-house")
                 for number in range(0 if args.perf_only else RUNS):
                     run = base / f"run-{number}"
                     write_run(new, run, "in-house-web")
@@ -1158,7 +1483,7 @@ def encode(args: argparse.Namespace) -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("mode", choices=["native", "windows", "browser", "encode"])
+    parser.add_argument("mode", choices=["native", "windows", "macos", "browser", "encode"])
     parser.add_argument("--dir", type=Path, default=Path("target/sound-parity"))
     parser.add_argument("--probe", type=Path, help="the native probe")
     parser.add_argument("--page", type=Path, help="the web page's folder, with the probe's wasm")
@@ -1166,12 +1491,14 @@ def main() -> int:
     parser.add_argument("--build-seconds", type=float, default=0.0)
     parser.add_argument("--perf-only", action="store_true", help="only the timings, again")
     parser.add_argument("--set-endpoint", action="store_true", help="on a runner: set the virtual endpoint's format first")
-    parser.add_argument("--new-probe", type=Path, help="native, windows: the probe of the in-house backend, recorded too")
+    parser.add_argument("--set-device", action="store_true", help="macos, on a runner: make the loopback device the default output first")
+    parser.add_argument("--recorder", type=Path, help="macos: mac-record.m, built")
+    parser.add_argument("--new-probe", type=Path, help="native, windows, macos: the probe of the in-house backend, recorded too")
     parser.add_argument("--new-page", type=Path, help="browser: the page of the in-house backend, recorded too")
-    parser.add_argument("--take-device", action="store_true", help="native, windows, on a runner: take the sink or the render endpoint away and give it back while the new backend plays")
+    parser.add_argument("--take-device", action="store_true", help="native, windows, macos, on a runner: take the new backend's device away while it plays (macOS: move the default output to the loopback)")
     parser.add_argument("--only", help="the one platform of this mode to record, when it is measured again")
     args = parser.parse_args()
-    return {"native": native, "windows": windows, "browser": browser, "encode": encode}[args.mode](args)
+    return {"native": native, "windows": windows, "macos": macos, "browser": browser, "encode": encode}[args.mode](args)
 
 
 if __name__ == "__main__":

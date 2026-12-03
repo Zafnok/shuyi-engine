@@ -11,15 +11,20 @@
 // A recording is 16-bit stereo at the device's own rate on stdout, as `parec` writes.
 // Its first line on stderr says the device, its rate and its channels; after that a
 // line says each time frames were lost (`"event":"lost"`): a jump in the input's sample
-// time, the device's I/O overloaded, or the ring to the writer full. It decides
-// nothing, as `capture.py` doesn't.
+// time, the device's I/O overloaded, the ring to the writer full, or the machine
+// stopped (`stopped_ms`), when what was due to be played wasn't. It decides nothing,
+// as `capture.py` doesn't.
 //
 //   xcrun clang -fobjc-arc -O2 -framework CoreAudio -framework Foundation -o mac-record mac-record.m
 
 #import <CoreAudio/CoreAudio.h>
 #import <Foundation/Foundation.h>
 #include <errno.h>
+#include <mach/mach.h>
+#include <mach/mach_time.h>
+#include <mach/thread_policy.h>
 #include <math.h>
+#include <pthread.h>
 #include <signal.h>
 #include <stdatomic.h>
 #include <stdio.h>
@@ -36,18 +41,30 @@ static int16_t ring[RING_FRAMES * 2];
 // Frames the I/O thread has put in the ring, and the writer has taken out.
 static _Atomic uint64_t put;
 static _Atomic uint64_t taken;
-// Each loss: the frame it was at, how many went (none known for an overload), and
+// Each loss: the frame it was at, how many went (none known for an overload or a
+// stop), whether the device's I/O overloaded, how long the machine stopped, and
 // whether it is written yet: the I/O thread and the overload's listener both add them.
 static struct {
     uint64_t at;
     uint64_t frames;
     int overload;
+    uint64_t stopped_ms;
     _Atomic int ready;
 } events[EVENTS];
 static _Atomic uint32_t event_count;
 static volatile sig_atomic_t stopping;
 // The I/O thread's next sample time.
 static Float64 next_sample = -1;
+// The watchdog's nap, and how much later than that it may wake, in milliseconds,
+// before the machine is said to have stopped (ticket 3360). On a runner the virtual
+// machine stops now and then for 16 to 280 ms: what was due to be played then is
+// never written, so the input reads it as exact zeros with no jump in its time, and
+// a timing measured across it is that much longer. A gap of two cycles of 512 frames
+// (23 ms) got past a threshold of 15 ms, so it is under one cycle's 11.6 ms. The
+// watchdog is a thread of Core Audio's kind, a time constraint, so only a stop of the
+// machine keeps it late.
+#define NAP_MS 5u
+#define STOPPED_MS 8u
 
 static AudioObjectPropertyAddress address(AudioObjectPropertySelector selector, AudioObjectPropertyScope scope) {
     AudioObjectPropertyAddress a = {selector, scope, kAudioObjectPropertyElementMain};
@@ -182,14 +199,41 @@ static int use(const char *name) {
     return 1;
 }
 
-static void lose(uint64_t at, uint64_t frames, int overload) {
+static void lose(uint64_t at, uint64_t frames, int overload, uint64_t stopped_ms) {
     uint32_t n = atomic_fetch_add_explicit(&event_count, 1, memory_order_acq_rel);
     if (n < EVENTS) {
         events[n].at = at;
         events[n].frames = frames;
         events[n].overload = overload;
+        events[n].stopped_ms = stopped_ms;
         atomic_store_explicit(&events[n].ready, 1, memory_order_release);
     }
+}
+
+// The watchdog: wakes every NAP_MS and says each wake STOPPED_MS or more late as a
+// stop of the machine, until the recording stops.
+static void *watch(void *unused) {
+    mach_timebase_info_data_t timebase;
+    mach_timebase_info(&timebase);
+    uint64_t ms = 1000000ull * timebase.denom / timebase.numer;
+    thread_time_constraint_policy_data_t policy = {
+        .period = (uint32_t)(NAP_MS * ms),
+        .computation = (uint32_t)(ms / 2),
+        .constraint = (uint32_t)(NAP_MS * ms),
+        .preemptible = 1,
+    };
+    check(thread_policy_set(pthread_mach_thread_np(pthread_self()), THREAD_TIME_CONSTRAINT_POLICY, (thread_policy_t)&policy,
+              THREAD_TIME_CONSTRAINT_POLICY_COUNT),
+        "the watchdog's time constraint");
+    while (!stopping) {
+        uint64_t before = mach_absolute_time();
+        usleep(NAP_MS * 1000u);
+        uint64_t took = (mach_absolute_time() - before) / ms;
+        if (took >= NAP_MS + STOPPED_MS) {
+            lose(atomic_load_explicit(&put, memory_order_acquire), 0, 0, took - NAP_MS);
+        }
+    }
+    return NULL;
 }
 
 static int16_t sample(float value) {
@@ -225,13 +269,13 @@ static void take(const AudioBufferList *input, const AudioTimeStamp *when) {
     uint64_t at = atomic_load_explicit(&put, memory_order_relaxed);
     if ((when->mFlags & kAudioTimeStampSampleTimeValid) != 0) {
         if (next_sample >= 0 && when->mSampleTime > next_sample + 0.5) {
-            lose(at, (uint64_t)(when->mSampleTime - next_sample + 0.5), 0);
+            lose(at, (uint64_t)(when->mSampleTime - next_sample + 0.5), 0, 0);
         }
         next_sample = when->mSampleTime + frames;
     }
     for (UInt32 f = 0; f < frames; f++) {
         if (at - atomic_load_explicit(&taken, memory_order_acquire) >= RING_FRAMES) {
-            lose(at, frames - f, 0);
+            lose(at, frames - f, 0, 0);
             break;
         }
         uint64_t slot = at % RING_FRAMES;
@@ -285,6 +329,7 @@ static int drain(uint32_t *said) {
                 @"at" : @(events[n].at),
                 @"frames" : @(events[n].frames),
                 @"overload" : @(events[n].overload != 0),
+                @"stopped_ms" : @(events[n].stopped_ms),
             });
         } else if (n == EVENTS) {
             say(stderr, @{@"event" : @"lost", @"at" : @(end), @"frames" : @0, @"more" : @(count - EVENTS)});
@@ -317,14 +362,21 @@ static int record(const char *name) {
     AudioObjectPropertyAddress overload = address(kAudioDeviceProcessorOverload, kAudioObjectPropertyScopeGlobal);
     dispatch_queue_t queue = dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0);
     AudioObjectPropertyListenerBlock listener = ^(UInt32 count, const AudioObjectPropertyAddress *addresses) {
-        lose(atomic_load_explicit(&put, memory_order_acquire), 0, 1);
+        lose(atomic_load_explicit(&put, memory_order_acquire), 0, 1, 0);
     };
     check(AudioObjectAddPropertyListenerBlock(device, &overload, queue, listener), "the overload's listener");
     check(AudioDeviceStart(device, proc), "the recording's start");
+    pthread_t watchdog;
+    if (pthread_create(&watchdog, NULL, watch, NULL) != 0) {
+        fprintf(stderr, "mac-record: the watchdog didn't start\n");
+        return 1;
+    }
     uint32_t said = 0;
     while (!stopping && drain(&said) == 0) {
         usleep(5000);
     }
+    stopping = 1;
+    pthread_join(watchdog, NULL);
     AudioDeviceStop(device, proc);
     AudioObjectRemovePropertyListenerBlock(device, &overload, queue, listener);
     drain(&said);

@@ -73,6 +73,10 @@ so the sink got a hole, not the sound. quad-snd prints `Underrun occured` (its
 spelling) on its stdout when it does, and `capture.py` plays that scenario again, up
 to three times, and fails the step if each underruns (ticket 2048), as on Windows
 below. A timing isn't played again: the gaps it records are its `underruns` count.
+The in-house output says the same in its `output` line's `xruns`, each time the
+system said its device's I/O ran late, and a scenario it says one in is played again
+too, on every system (ticket 3360). A timing with a gap keeps its recording beside
+the last of its side, as `perf-<side>-<pair>-gap.pcm`, to find whose the gap is.
 
 ```bash
 cargo xtask sound-parity gate --dir target/sound-parity --revision "$(git rev-parse HEAD)"
@@ -98,11 +102,12 @@ folder>`. The gate writes `target/sound-parity/matrix.json` and exits non-zero
 unless every mandatory cell passed. On a machine with one platform's capture
 it fails on the others': only CI, with all of them, can pass.
 
-The Windows half is CI's `sound-parity-windows` job, whose recordings go to this one
-to be judged. Both live in `.github/workflows/sound-parity.yml`, which `ci.yml`
-calls, so GitHub names them `sound-parity / sound-parity` and `sound-parity /
-sound-parity-windows`; `calibrate.yml` runs the pair N times on one commit (the
-`run-gates` skill). On a person's machine it refuses to record unless the default endpoint
+The Windows half is CI's `sound-parity-windows` job, and the macOS half its
+`sound-parity-macos` (below), whose recordings go to this one to be judged. All three
+live in `.github/workflows/sound-parity.yml`, which `ci.yml` calls, so GitHub names
+them `sound-parity / sound-parity`, `sound-parity / sound-parity-windows` and
+`sound-parity / sound-parity-macos`; `calibrate.yml` runs them N times on one commit
+(the `run-gates` skill). On a person's machine it refuses to record unless the default endpoint
 already runs at 44,100 Hz, and it would play the test signals out loud: nothing makes
 that needed. A recording the loopback lost frames from is never judged, so `capture.py` plays that scenario or timing
 again, up to three times, and fails the step if each loses frames (ticket 2047).
@@ -131,7 +136,8 @@ It is delayed, not skipped, so it is late against the music clock for the rest o
 its play, and every frame of a scenario after it differs. A track's **margin**
 (`lowest`) is the fewest frames its ring still held each time the worker came round,
 after the first fill: how close the mix came to catching it up, the measured worst
-wait that sizes the ring (`FEED_FRAMES`, 4,096 frames). A timing's metrics take the
+wait that sizes the ring (`FEED_FRAMES`, 4,096 frames: Linux's worker kept at least
+3,328 of them, and macOS's, raised, 3,072). A timing's metrics take the
 sum of the stalls as `stalled_frames` and the fewest of the margins as
 `lowest_margin`, and keep the tracks beside them, as `streams`.
 
@@ -142,13 +148,14 @@ many times), the feeder's (which track stalled, and by how many frames), or, whe
 neither count rose, neither's: the loopback, or what the mix was given. A failed
 scenario's message names the tracks that stalled in that run.
 
-**Re-running a failed Windows cell.** The gate judges what `sound-parity-windows`
-recorded, and GitHub's "Re-run failed jobs" re-runs `sound-parity` alone, with the
-passed `sound-parity-windows` and its artifact carried over: the same recording
-fails again on every attempt. To record anew, re-run `sound-parity-windows` (its
-"Re-run job", or `gh run rerun --job <its id>`), which runs `sound-parity` after it.
-A failed Windows cell's log in `sound-parity` says so, with the job's id. A Windows cell that `tools/flaky.ron` lists is
-re-run this way once by itself (ticket 2064).
+**Re-running a failed Windows or macOS cell.** The gate judges what
+`sound-parity-windows` and `sound-parity-macos` recorded, and GitHub's "Re-run failed
+jobs" re-runs `sound-parity` alone, with the passed recording job and its artifact
+carried over: the same recording fails again on every attempt. To record anew, re-run
+the job that recorded it (its "Re-run job", or `gh run rerun --job <its id>`), which
+runs `sound-parity` after it. A failed cell's log in `sound-parity` says so, with the
+job's id. A Windows or macOS cell that `tools/flaky.ron` lists is re-run this way once
+by itself (ticket 2064).
 
 To see only the timings of a recording:
 
@@ -270,9 +277,9 @@ interquartile range. Over the budget's `max_spread` it is `inconclusive`,
 which fails like anything else not passed; over `max_ratio` it is `failed`.
 CI's job measures an `inconclusive` platform again, up to twice, keeping every
 attempt's samples as `perf-attempt-N.jsonl`: a noisy machine says nothing either
-way. The Windows job does this for `windows` and `windows-in-house` before it
-uploads them, so the gate never measures those again: an `inconclusive` cell of
-theirs stands there, and their samples stay (`retry.py`). A `failed` cell is never measured again, and a slowdown shows in the median
+way. The Windows and macOS jobs do this for their platforms before they upload
+them, so the gate never measures those again: an `inconclusive` cell of theirs stands
+there, and their samples stay (`retry.py`). A `failed` cell is never measured again, and a slowdown shows in the median
 however often it is. The injected slowdown doubles each phase, and `slowdown:<metric>`
 must read it above `max_ratio` and as at least 1.5: a measure that loses more of a
 doubling than that is too coarse to judge its limit (ticket 2068). In the browser a
@@ -282,7 +289,7 @@ calibration runs that justify it, written in `budget.ron`, never to pass.
 
 ## A new backend
 
-`windows-in-house`, `linux-in-house` and `browser-in-house` are `NewBackend`s in `budget.ron`. Their
+`windows-in-house`, `linux-in-house`, `browser-in-house` and `macos-in-house` are `NewBackend`s in `budget.ron`. Their
 recordings are held to the same expected signals, and their own timings to the same
 kind of limits, every cell mandatory. `old-new.jsonl` holds the same workload on the
 old backend and the new in turn, and each `old-new:<metric>` is judged by the median of
@@ -318,8 +325,52 @@ input as `parec` writes a monitor, says its rate first, and says each loss: a ju
 the input's time, an overload of the device's I/O, or its ring full, which
 `capture.py`'s `DeviceRecorder` refuses as on Windows. `loopback_test.py` has
 `afplay`, the system's own player, play two seconds of noise that differs by channel
-through it, and fails unless every frame comes back exactly. 3360 records the backends
-through it.
+through it, and fails unless every frame comes back exactly.
+
+Then it records both backends through it as `macos` and `macos-in-house` (ticket 3360),
+the probe's CPU and peak memory read from outside it, as on Windows: `proc_pid_rusage`
+(`RUSAGE_INFO_V4`) gives every thread's time in the machine's ticks, which
+`mach_timebase_info` makes milliseconds, and the footprint's lifetime peak.
+
+```bash
+cargo xtask sound-parity corpus --out target/sound-parity
+python3 tools/sound-parity/capture.py macos --set-device --dir target/sound-parity --recorder ./mac-record   --probe target/sound-parity/probe-old --new-probe target/sound-parity/probe-new   --revision "$(git rev-parse HEAD)" --take-device
+```
+
+`--set-device` makes the loopback the default output first (`mac-record use`); without
+it the recorder refuses a device at another rate. The loopback can't be taken away for
+`--take-device` without starting the sound server again, which would end the
+recorder's stream too, so the default output moves instead, as it does when headphones
+come out: the in-house probe starts on the runner's other output device, the default
+moves to the loopback while it plays, and the time is from the move to the sound, on a
+recording of the loopback begun before (`clock: "recording"`, `lead_ms`), with the
+backend's stream built again (`output.rebuilds`).
+
+Three things are particular to the runner (ticket 3360). Its machine is virtual and
+stops now and then, for 16 to 280 ms: what was due to be played then is never
+written, so the input reads exact zeros with no jump in its time, and a timing
+measured across it is that much longer. So `mac-record` runs a watchdog, a thread
+with a time constraint as Core Audio's are, which wakes every 5 ms and says each wake
+8 ms or more late as a loss (`stopped_ms`), and the device's I/O overloads with such
+a stop, in bursts: `capture.py` plays a macOS recording again up to six times, not
+three. (A recorder cycle of 4,096 frames overloaded less, but lost frames it never
+said.) Its timings are wide, and two are too coarse there to hold: a play's file reads
+took 3 to 27 ms, and the injected slowdown read as little as 1.33 on them and 1.47 on
+quad-snd's WAV decode, under what the budget's rule would set. So `budget.ron` holds
+no file reads on macOS, and no WAV decode of quad-snd's: the same code Linux and
+Windows hold.
+A client late for its own cycle has that cycle played from
+the ring the system mixes clients into, a zero-time-stamp period (16,384 frames)
+before: an exact copy of what sounded then, which no corpus sound makes, since none
+loops in a length that divides the period. `capture.py` finds such a copy in a
+scenario's or a timing's recording (`replayed`) and plays it again, as one that lost
+frames. Whole cycles of 512 frames the system wrote nothing for, amid sound, are played
+again the same way (`dropped`), unless the in-house output said its buffer ran dry, when
+they are its own: both backends had them, the in-house one with its buffer never dry,
+and quad-snd's AudioQueue can say neither. And the `sound-feed` worker, at the default class, went unscheduled past its
+ring's 93 ms in most timed plays while the output's thread never did, so on macOS
+`raise_worker` gives it a Mach time-constraint policy of its own, at least 2 ms of
+computation in each 10 ms (the runner's kernel grants 5), which needs no rights a player lacks.
 
 ## The matrix
 
@@ -335,7 +386,7 @@ another corpus fails: it is never a skip.
 | Chromium, the real loader | Actual output on the same sink, with a real click | This gate |
 | Windows | Actual output on a virtual render endpoint through WASAPI loopback, on the pinned image | This gate (3031) |
 | Each of those, on the new backend | The same scenarios, as `windows-in-house`, `linux-in-house` and `browser-in-house`, with `old-new` cells against quad-snd on that platform | This gate (3031, 3032) |
-| macOS | The route only: **blocks that port** until it records. CI builds and tests the in-house backend and checks its floor (`sound-macos`), and `sound-parity-macos` installs Shuyi Loopback and proves a known signal comes back through it sample for sample (below); nothing records the backends there yet | 3360 |
+| macOS | Actual output on Shuyi Loopback, a device of our own whose input is what its output played, as `macos` and `macos-in-house`; CI also builds and tests the in-house backend on both architectures and checks its floor (`sound-macos`) | This gate (3348, 3360) |
 | Playdate | Its SDK regressions, unchanged | Not part of this harness |
 | GBA | Not required | Its future ticket |
 
@@ -359,6 +410,7 @@ of it mandatory.
 | 3031 Windows, web | 3030, and Windows `port-ready` | A selectable backend beside quad-snd; old against new; `future_pause`, `future_rate`, `stream_gapless` and `voices_full` |
 | 3032 Linux, macOS | 3031 | `linux-in-house`, its `device-loss` and the sniper floor; macOS built, tested and its floor checked, not recorded |
 | 3350 `PULSE_LATENCY_MSEC` | 3032 | `linux-in-house`'s `pulse-latency`: heard under the variable, or said why not |
+| 3348, 3360 macOS | 3032 | Shuyi Loopback; `macos` and `macos-in-house`, with `device-loss` timed on a move of the default output |
 | 2397 regions | 3031 | `future_region` on the in-house backends, from the file's tags; `mixer:region-from-the-file` |
 | 3084 new default | 3032, 2397, 2234, 2378 | The complete matrix on both backends, then one line flipped |
 | 3079 removal | 3084, and the game having run on it | A fresh, complete matrix, the removal, and its revert rehearsed |
