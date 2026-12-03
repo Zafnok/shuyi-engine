@@ -88,15 +88,26 @@ technical.
 **In:**
 - **Two phases of a human item**, in `shuyi-work` (pure, golden
   tables). A `Decision` or `Setup` item (3732's `Human`) whose hard
-  edges are met and which has no `waiting` event (below) is *ready to
-  prepare*, and `plan` runs it like any ready item. Being prepared is
-  that event, not being posted, so a prepared question that hands-off
-  keeps unposted is never prepared again. Among ready items of one
-  rank it goes first, so that with a cap smaller than the ready set its
-  question still reaches the user in the first cohort, as 3732's
-  asking at once does. Once its question is posted, it is
-  held with 3732's code `human` and takes no slot. Once answered, it is
-  ready again, and runs to landing like any item. A `SignOff` item
+  edges are met, that has no `waiting` event with `prepared: true`
+  (below) and no answer is *ready to prepare*, and `plan` runs it like
+  any ready item, under the cap and in ADR-0187 §2's order (rank
+  first); among ready items of one rank it goes first. Being prepared
+  is that event, not being posted, so a prepared question that
+  hands-off keeps unposted is never prepared again.
+- **Asked at once, prepared when a slot allows.** Preparing takes a
+  slot, and 3732's asking takes none, so preparation never delays the
+  ask: when a human item becomes ready and `plan` gives its
+  preparation no slot in that wave (the cap is full, or a lower rank
+  number takes it), the conductor posts the ticket's question as
+  written, as 3732 asks it, as revision 1 with `prepared: false`, under
+  3732's limit of three asked at a time. The item stays ready to
+  prepare; its session's question, when a slot comes, is the next
+  revision. An answer that comes first skips the preparation, and the
+  item is ready to work.
+- **Held while it waits.** Once its question is posted, the item is
+  held with 3732's code `human` and takes no slot, beyond the slot its
+  preparation takes while it runs. Once answered, it is ready again,
+  and runs to landing like any item. A `SignOff` item
   keeps 3732's order (worked, then held before landing); while held it
   is a waiting item for everything below.
 - **Only what needs the answer waits.** An item whose hard edges reach
@@ -120,9 +131,11 @@ technical.
   back to attended posts each such question (a `posted` event), which
   is when 3732 asks it.
 - **The question is data; its surfaces are adapters.** `shuyi work wait
-  <item> --question <file> --ack R<n>` writes a `waiting { item,
-  question: ref, revision: 1, posted }` journal event, `posted` true
-  unless the mode is hands-off. `shuyi work questions [--json]`, and the
+  <item> --question <file> [--as-written] --ack R<n>` writes a `waiting
+  { item, question: ref, revision, posted, prepared }` journal event:
+  `posted` true unless the mode is hands-off, `prepared` false with
+  `--as-written` (the conductor's post above) and true from the item's
+  own session, whose post after an as-written one is its next revision. `shuyi work questions [--json]`, and the
   MCP resource `shuyi://questions`, list every waiting item: its
   question's latest revision, each revision's why, the items its answer
   frees with the critical path's share first ("frees 5, 6; 2 of the
@@ -224,6 +237,10 @@ ticket.
       `answered` event.
 - [ ] A `decision` item ready to prepare runs before a non-human item
       of the same rank.
+- [ ] With a cap of 1 and a ready item of a lower rank number, a ready
+      `decision` item's question is posted as written in that wave, with
+      `prepared: false`; its session's question later is revision 2; an
+      answer before that skips the preparation.
 - [ ] Hands-off: a prepared, unposted item is held with `hands-off` and
       never prepared again, and the loop ends with it listed; neither
       its session's pane nor a notification shows its question; turning
