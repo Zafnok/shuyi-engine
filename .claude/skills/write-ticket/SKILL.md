@@ -269,7 +269,10 @@ missing id means a session starts work it can't finish.
   another open ticket's steps create with no edge or clause between
   them, the names it creates that another ticket creates too, a blocker
   of whose work it names nothing, and a word the book's glossary calls
-  otherwise. Settle each line that holds: a blocker, a clause, or the
-  glossary's word. Many don't hold (one name, two things): on `main`
-  the day it landed, 6 of its 21 lines did.
+  otherwise. It reads a name as two things when two tickets put it
+  under two qualifiers (`crash::add_session`), or in crates that can't
+  see each other (ticket 3596). Settle each line that holds: a blocker,
+  a clause, or the glossary's word. Many still don't (a name mentioned,
+  two bare names for two things): on `main`, 6 of its 21 lines held the
+  day it landed, and 6 of 17 after 3596.
 - Run `cargo xtask ticket-lint`.
