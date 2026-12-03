@@ -799,6 +799,30 @@ mod tests {
         );
     }
 
+    /// `attach --serve` is the bridge's: no `--json`, its own flags, and a
+    /// port already taken is a setup to fix.
+    #[test]
+    fn attach_serve_refuses_json_and_wrong_flags_and_says_when_its_port_is_taken() {
+        let dir = std::env::temp_dir();
+        for wrong in [&["--serve", "--json"][..], &["--serve", "--port", "nope"]] {
+            assert_eq!(
+                without_project("attach", &args(wrong), &dir, "shuyi"),
+                Some(2)
+            );
+        }
+        let taken = std::net::TcpListener::bind((std::net::Ipv4Addr::LOCALHOST, 0)).unwrap();
+        let port = taken.local_addr().unwrap().port().to_string();
+        assert_eq!(
+            without_project(
+                "attach",
+                &args(&["--serve", "--port", &port]),
+                &dir,
+                "shuyi"
+            ),
+            Some(3)
+        );
+    }
+
     #[test]
     fn the_ops_without_a_project_are_new_doctor_sfx_explain_docs_changes_attach_and_schema() {
         let dir = std::env::temp_dir().join(format!("shuyi-cli-free-{}", std::process::id()));

@@ -163,24 +163,31 @@ pub fn random_token() -> Result<String, String> {
 /// that comes or goes, until it is stopped. Returns an exit code only if
 /// it can't start: 3, a setup to fix.
 pub fn main(input: &ServeInput) -> u8 {
+    serve(input, |line| println!("{line}"), || false)
+}
+
+/// [`main`]'s work: the bridge's lines handed to `print`, the hash first,
+/// until `stop` says so (checked about every 100 ms). 0 once stopped; 3,
+/// having said why, if it can't start.
+fn serve(input: &ServeInput, mut print: impl FnMut(&str), stop: impl Fn() -> bool) -> u8 {
     let bridge = random_token().and_then(|token| {
         Bridge::start(input, token)
             .map_err(|e| format!("can't listen on 127.0.0.1:{}: {e}", input.port))
     });
-    match bridge {
-        Ok(bridge) => {
-            println!("{}", bridge.hash());
-            loop {
-                if let Some(line) = bridge.next_line(Duration::from_secs(60)) {
-                    println!("{line}");
-                }
-            }
-        }
+    let bridge = match bridge {
+        Ok(bridge) => bridge,
         Err(e) => {
             eprintln!("attach --serve: {e}");
-            3
+            return 3;
+        }
+    };
+    print(&bridge.hash());
+    while !stop() {
+        if let Some(line) = bridge.next_line(Duration::from_millis(100)) {
+            print(&line);
         }
     }
+    0
 }
 
 /// The page attached: its id, and the lines for it.

@@ -484,3 +484,83 @@ fn connections_that_say_nothing_are_capped() {
     }
     drop(idle);
 }
+
+/// `serve` prints the hash first, then the bridge's lines, until it is told
+/// to stop; a port already taken is a setup to fix.
+#[test]
+fn serve_prints_the_hash_then_each_line_until_stopped() {
+    let printed = Arc::new(std::sync::Mutex::new(Vec::<String>::new()));
+    let done = Arc::new(AtomicBool::new(false));
+    let (into, told) = (Arc::clone(&printed), Arc::clone(&done));
+    let thread = thread::spawn(move || {
+        serve(
+            &ServeInput::default(),
+            |line| into.lock().unwrap().push(line.to_owned()),
+            || told.load(Ordering::Relaxed),
+        )
+    });
+    let seen = |needle: &str| {
+        for _ in 0..1_000 {
+            if let Some(line) = printed.lock().unwrap().iter().find(|l| l.contains(needle)) {
+                return line.clone();
+            }
+            thread::sleep(Duration::from_millis(10));
+        }
+        panic!("never printed `{needle}`");
+    };
+    let hash = seen("#link=");
+    assert!(printed.lock().unwrap()[0].starts_with("#link=127.0.0.1:"));
+    let address: SocketAddr = hash["#link=".len()..hash.find('&').unwrap()]
+        .parse()
+        .unwrap();
+    let token = &hash[hash.find("&token=").unwrap() + "&token=".len()..];
+    let mut page = dial(address, PAGE_ORIGIN).unwrap();
+    page.send(page_hello(token)).unwrap();
+    seen("page attached: Toy");
+    done.store(true, Ordering::Relaxed);
+    assert_eq!(thread.join().unwrap(), 0);
+
+    let in_use = std::net::TcpListener::bind((std::net::Ipv4Addr::LOCALHOST, 0)).unwrap();
+    let port = in_use.local_addr().unwrap().port();
+    let input = ServeInput {
+        port,
+        ..ServeInput::default()
+    };
+    assert_eq!(serve(&input, |_| {}, || true), 3);
+}
+
+#[test]
+fn a_page_of_another_link_version_or_with_no_hello_is_refused() {
+    let bridge = bridge();
+    let mut page = dial(bridge.address(), PAGE_ORIGIN).unwrap();
+    let hello = Page::Hello {
+        token: TOKEN.to_owned(),
+        link: VERSION + 1,
+        game: GAME.to_owned(),
+    };
+    page.send(Message::text(hello.to_line())).unwrap();
+    wait_for(&bridge, "refused a page of link version");
+    let mut page = dial(bridge.address(), PAGE_ORIGIN).unwrap();
+    page.send(Message::binary(vec![1, 2, 3])).unwrap();
+    wait_for(&bridge, "refused a page that said no hello");
+}
+
+#[test]
+fn a_client_of_another_link_version_hears_the_bridges() {
+    let bridge = bridge();
+    let mut client = TcpStream::connect(bridge.address()).unwrap();
+    let hello = Request::Hello {
+        token: TOKEN.to_owned(),
+        link: VERSION + 1,
+    };
+    client
+        .write_all(format!("{}\n", hello.to_line()).as_bytes())
+        .unwrap();
+    let mut line = String::new();
+    BufReader::new(client).read_line(&mut line).unwrap();
+    assert!(
+        matches!(Answer::from_line(&line), Ok(Answer::Hello { link, .. }) if link == VERSION),
+        "{line}"
+    );
+    wait_for(&bridge, "refused a client of another link version");
+}
