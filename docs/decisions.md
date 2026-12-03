@@ -3379,3 +3379,72 @@ it now recommended, Nick chose:
   files, a README that points here), owned by `Zafnok`, published by
   Nick with a short-lived `publish-new` token for `shuyi-*`. 2616's PR
   merges after it.
+
+## 2026-12-03: which of others' agent habits the studio's loop takes
+
+Ticket 2925 read Matt Pocock's skills, Lauren Tan's pstack and her own
+repositories, gstack and Everything Claude Code at their sources, and
+mapped each idea to a layer of the studio
+([`research/2925-skills-as-glue.md`](research/2925-skills-as-glue.md)).
+Nick had asked, in the ticket's session:
+
+> "I wasn't particularly specific but I think if we do Matt Pocock
+> grill-me on a loop and Lauren Tan formal verification they might be
+> good
+>
+> but otherwise I wanna study all avenues of theirs (and i.e. gstack, or
+> everything claude code) for what concepts we can borrow w/o outright
+> plagiarizing."
+
+Shown the report's ten build tickets (A to J) and the edits to open
+tickets, he picked A, B, C, D, E, H, I, J and the edits, and on the
+worker tickets wrote:
+
+> "since this isn't web based I think anything around API specifically
+> is unnecessary
+>
+> and we already have coderabbit and I think self checks are token
+> wasters"
+
+Asked whether his sign-off should still count when a PR he signed off
+is rebased onto a newer `main` with its own changes unchanged
+(recommended: ask him again), he chose:
+
+> "Keep it if patch unchanged"
+
+**Rules:**
+
+- **Built:** the question pass, as skill steps (3735) and as data in
+  `shuyi-work` (3736); a goal with no tickets becomes tickets (3737);
+  invariants over a game's real rules (3738); the studio's protocols
+  checked over every order of events, with an ADR (3739); a guard is
+  seen failing (3740); the floor's guards as checks (3741); the loop
+  learns in its idle time (3742); shipped skill text is linted (3743).
+- **Not built:** the worker's routine by ticket kind (the report's F),
+  and the worker and conductor self-checks (G): a fresh-eyes review
+  before each push, testing the belief after two failed fixes, stuck
+  detection. CodeRabbit already reviews each PR, and the self-checks
+  cost tokens on every ticket. Nothing that adds a reviewer or a design
+  round because a diff touches the public API is built either.
+- **The studio's words avoid the sources' own.** Its interview is the
+  *question pass*; no command, skill or file is named after another
+  collection's skill.
+- **A sign-off survives a rebase that leaves the patch unchanged.**
+  `land` (3704) accepts the user's sign-off when the item's patch is
+  the same as the one signed off; any change to the patch makes it
+  stale. The patch's identity is
+  the SHA-256 of `git diff --no-color --no-ext-diff -U0` from its
+  merge base to its head (`--binary` too), with the line numbers
+  dropped from each hunk header and each text file's `index` line
+  dropped, since its blob ids change when `main` changes other lines
+  of the file; a binary change keeps its full content in the hash.
+  Each hunk is tagged with its place in the base file without a line
+  number: how many earlier places in that file hold the same text
+  as the hunk's removed lines (for a pure insertion, the line above
+  it). Two patches making the same change at two places that read
+  alike then differ, and lines added or removed elsewhere don't move
+  the tag.
+  With no context lines, a rebase that moves or changes
+  only the lines around the change keeps the sign-off; whitespace
+  counts, which `git patch-id` would ignore.
+  This changes 3732's rule, which bound it to the head commit.

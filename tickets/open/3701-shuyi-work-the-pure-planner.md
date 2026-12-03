@@ -142,5 +142,13 @@ score and the whys.
 - Property: `plan` never runs two items sharing an exclusive resource,
   never exceeds the cap, and is invariant under input order.
 - Snapshot: the golden table, on x64 and wasm32.
+- Exhaustive (from 2925, `docs/research/2925-skills-as-glue.md` §5): every labelled graph of
+  up to four items, each with at most one exclusive and one ordinary
+  resource, every valid running set (within the cap, no two items on
+  one exclusive resource), caps 1 to 3. No item runs with an
+  unmet hard edge; never more than the cap; never two running items
+  on one exclusive resource; every open item appears once across run,
+  speculative and held, each held item with one `why`; `check` reports
+  every cycle. The `Permille` fold over every pair in 0..=1000.
 
 ## Completion notes

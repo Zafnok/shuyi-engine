@@ -90,6 +90,13 @@ None.
 - Cargo's jobs per worker: with `sessions` above one, each worker's
   cargo gets `--jobs` of the cores divided among the running sessions,
   so ten builds don't each claim every core.
+- **From 2925** (`docs/research/2925-skills-as-glue.md`, rows 39 and 41): one table,
+  `tools/roles.ron`, maps each role (planner, worker, validator,
+  retro) to a member of the ticket's model pair and an effort, the
+  validator taking the other family when both are available, and
+  otherwise the available member or an override the user chose. How
+  deep sub-agents nest is the
+  harness's own limit, never set in a skill.
 
 **Out (do not do):**
 - The loop and the course: 3732.

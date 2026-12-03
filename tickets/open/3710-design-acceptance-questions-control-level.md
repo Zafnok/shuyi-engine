@@ -80,6 +80,11 @@ north star*): `engineer`, `designer`, `director` and `one-shot`.
   if 3437 is done, ask it by elicitation with the other questions; if
   not, ask it in `--questions --json`, and 3437 asks it with the rest.
 - `shuyi check` validates all five.
+- **Either order with 3738:** if 3738 is done, add an
+  `Invariant(name, bound)` check that calls its `check_invariant` on a
+  predicate the game's rules crate exports (`pub fn
+  invariant_<name>(state: &State) -> bool`). If not, nothing to do
+  (3738 adds it).
 
 **Out (do not do):**
 - Routing and asking: 3712. The done veto: 3714.

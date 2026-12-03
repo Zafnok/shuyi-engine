@@ -105,6 +105,17 @@ agent count is a hard cap; the conductor takes it as `Params::cap`
 - One run on the engine with a cap of 3 over at least six tickets,
   recorded in the completion notes: tickets landed, conflicts, renumbers,
   compactions and their refusals.
+- **From 2925** (`docs/research/2925-skills-as-glue.md`, rows 28, 34 and 38):
+  - a worker's prompt starts with the typed skill command
+    (`/work-ticket NNNN`): in gstack's evals an unattended agent whose
+    prompt only mentioned a skill loaded it in 0 of 60 sessions;
+  - the worker report compares the actual footprint with the
+    predicted one (`cargo xtask tickets footprint`, 3567): it gives
+    the count of paths outside it and the first few, and the whole
+    list as a ref to a file (3707's `out/<sha256>`), so a long list
+    never passes the report's 4,096 bytes;
+  - the report opens with what failed or was skipped, what is
+    unverified, and what changed outside the ticket's Scope.
 
 **Out (do not do):**
 - Launching workers itself: the harness does.

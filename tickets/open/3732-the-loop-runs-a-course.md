@@ -82,7 +82,23 @@ in the decision; he may rename it, which changes only the words.
   starts; a `SignOff` is worked like any item and held after, before
   it lands, since the user signs off on its result. `shuyi work land`
   (3704) itself refuses a `SignOff` item unless the journal holds the
-  user's sign-off for its current head commit; a later commit makes it
+  user's sign-off for its current patch (`docs/decisions.md`,
+  2026-12-03). The patch's identity is the SHA-256 of `git diff --no-color --no-ext-diff -U0` from its
+  merge base to its head (`--binary` too), with the line numbers
+  dropped from each hunk header and each text file's `index` line
+  dropped, since its blob ids change when `main` changes other lines
+  of the file; a binary change keeps its full content in the hash.
+  Each hunk is tagged with its place in the base file without a line
+  number: how many earlier places in that file hold the same text
+  as the hunk's removed lines (for a pure insertion, the line above
+  it). Two patches making the same change at two places that read
+  alike then differ, and lines added or removed elsewhere don't move
+  the tag.
+  With no context lines, a rebase that moves or changes
+  only the lines around the change keeps the sign-off; whitespace
+  counts, which `git patch-id` would ignore.
+  A rebase that leaves the patch unchanged keeps the sign-off; any
+  change to the patch makes it
   stale, so a resumed run or a direct call can't land an unseen result. Attended (the
   default): the loop asks each one as it becomes ready, in `ask-nick`'s shape for a decision (at most three
   at a time), the exact steps for a setup, the thing to look at for a
@@ -106,11 +122,14 @@ in the decision; he may rename it, which changes only the words.
   (hands-off beside the levels).
 - The `conduct` skill and the `shuyi-conduct` pack skill: setting a
   course, the modes, the stop hook; `sync-agent-skills.ps1 -Check`.
+- **From 2925** (`docs/research/2925-skills-as-glue.md`, row 14): a `Setup` item is handed
+  to the user as a checklist run in order, each step with what it
+  produces and how to confirm it. The conductor never runs it.
 
 **Out (do not do):**
 - How many agents a worker uses, and the cap from the machine: 3733.
 - Writing new tickets for a goal that lacks them: the course lists what
-  it found; the user or the plan step writes them.
+  it found; 3737's plan step writes them.
 - A pane for the loop: 3721.
 
 **Estimated size:** about 1,300 lines (code 550, tests 450, skills and
@@ -138,8 +157,9 @@ into a new ticket.
 - [ ] A parked ticket in a course is held with code `parked`: asked when
       attended; held and listed, not asked, when hands-off.
 - [ ] `course` without a fresh `--ack` is refused.
-- [ ] `land` refuses a `sign-off` item whose sign-off names an earlier
-      head commit.
+- [ ] `land` refuses a `sign-off` item whose patch changed since its
+      sign-off, and lands one rebased onto a newer `main` with its
+      patch unchanged.
 - [ ] A `sign-off` ticket is worked, then held before landing with code
       `human`.
 - [ ] Attended: a `decision` ticket is asked once and held with code

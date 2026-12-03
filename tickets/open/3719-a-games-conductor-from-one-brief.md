@@ -7,7 +7,7 @@ tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: high
 status: todo
-blocked_by: ["3708", "3710", "3711", "3712", "3713", "3714"]
+blocked_by: ["3708", "3710", "3711", "3712", "3713", "3714", "3741"]
 nick_input: none
 completed:
 ---
@@ -88,6 +88,21 @@ None. Nick's answers of 2026-11-28 (above, and `docs/decisions.md`,
   (ADR-0187 §6, 3704,
   the floor); `AGENTS.md` of the template gets the session ritual for
   Codex.
+- **From 2925** (`docs/research/2925-skills-as-glue.md`, row 37): `plan` admits a wave only
+  when the spend so far, plus what running items hold, plus the wave's
+  estimate stays under the cap; otherwise it holds the wave's items
+  with a typed reason.
+- **The floor's guards in every game** (3741, a blocker), per harness
+  as 3741 lists them: the template's `.claude/settings.json` carries
+  3741's command guard hook for Claude Code, and Codex's and Cursor's
+  files carry theirs where 3731's matrix shows a pre-tool hook; the
+  template's `AGENTS.md` names any harness the command guard doesn't
+  cover, where `git reset --hard` and `git clean -f` are not refused.
+  Each hook runs `shuyi-guard` from the path, and blocks the call when
+  the guard is missing or fails, with the harness's blocking exit code
+  and the install line, never only an error the harness may ignore.
+  The template's pre-push hook carries the ancestry check (no forced
+  update of any branch).
 
 **Out (do not do):**
 - A pane of Shuyi's own: 3718.

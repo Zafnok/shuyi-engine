@@ -91,6 +91,9 @@ None.
   run and resource; `--hook` prints the harness's JSON shape.
 - Hooks add no rule: each one's refusal is the CLI's (ADR-0187 §6).
   With hooks switched off, 3730's guard holds, later.
+- **From 2925** (`docs/research/2925-skills-as-glue.md`, row 63): every hook fails closed on
+  input it can't read or that passes its size cap: a hook that refuses
+  refuses, and one that only adds context adds nothing.
 
 **Out (do not do):**
 - The events and the commit refusal: 3730.

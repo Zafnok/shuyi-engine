@@ -89,6 +89,13 @@ None.
 - A `mechanical` flag and a `regenerate` command per `Ordinary` golden
   resource.
 - Journal events for each step.
+- **Either order with 3739:** if 3739 is done, write the land lock's
+  model in its harness and list its invariants in *Tests required*:
+  one lander between rebase and push, the lock released only by its
+  holder, a crashed lander's lock recoverable, a stacked item never
+  before its base. If not, nothing to do (3739 writes it). Either way,
+  state the stale-lock rule: when a crashed holder's lock may be taken,
+  and by whom (ticket 2925's report, §5, found it unstated).
 
 **Out (do not do):**
 - GitHub's merge queue (a repository setting: Nick's call, not this

@@ -73,6 +73,33 @@ None.
   no evidence becomes one PR comment naming it; a defect found becomes a
   fix ticket (`write-ticket`). A person runs it on any PR; a conductor
   runs it on an item before landing it.
+- **From 2925** (`docs/research/2925-skills-as-glue.md`, rows 51 and 53–56;
+  `docs/decisions.md`, 2026-12-03), the validator's habits:
+  - a defect counts only when the validator ran something that
+    shows it (a failing test, a reproduction, a contradicting
+    output); its report splits into blocking, with that run and a
+    brief a retry worker can act on, and backlog;
+  - it flags a test that reaches into internals, mocks the
+    repository's own modules, or computes its expected value the
+    way the code does;
+  - a box with a performance number is checked against fixed
+    questions answered from real runs: what limits it, repeated
+    runs with the median and range, and whether the measured work
+    ran;
+  - at a milestone, a validator of the ticket's other model family
+    follows the release notes on the exact build and finishes one
+    real task with them;
+  - a feature list per example game (`hello-grid` first), each
+    feature saying how to reach, drive and prove it through the MCP,
+    which the milestone validator walks.
+- **Either order with 3738:** if 3738 is done, `done` runs an item's
+  `Invariant` lines and refuses on a break, naming the line as a
+  replay, and the milestone validator runs them again with
+  `SHUYI_SEARCH_SCALE=10`. If not, nothing to do (3738 adds it).
+- **Either order with 3740:** if 3740 is done, `validate-ticket` runs
+  `cargo xtask tickets bites` on each box whose evidence is a test,
+  and comments that the evidence doesn't bite on one that passes at
+  the base. If not, nothing to do (3740 adds it).
 
 **Out (do not do):**
 - Judging fun by a model.
@@ -102,6 +129,9 @@ ticket.
 - [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
 - [ ] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).
 - [ ] All gates in the `run-gates` skill pass.
+- [ ] A validator report on a fixture PR with a planted defect puts
+      it under blocking with the run that shows it, and a
+      tautological test under backlog.
 
 ## Tests required
 
