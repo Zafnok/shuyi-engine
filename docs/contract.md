@@ -1089,6 +1089,7 @@ Flags:
   ([Perf traces](#perf-traces)).
 - `--for S`: follows for S seconds (10).
 - `--perf-snapshot`: a heap snapshot with the records.
+- `--serve`: runs the bridge a web build's page dials instead (below).
 
 Answers: its frames, phase, screens, top screen, whether it is
 suspended, focused or quit, its frame as text, its log lines, each with
