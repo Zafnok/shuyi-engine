@@ -507,7 +507,7 @@ mod tests {
 
     /// The constructors of `lines` that [`check`] judges, with `private`
     /// as `tools/exhaustive.ron`'s `private` paths.
-    fn judged<'a>(lines: &[&str], private: &[&str]) -> Vec<(String, Option<&'static str>)> {
+    fn judged(lines: &[&str], private: &[&str]) -> Vec<(String, Option<&'static str>)> {
         let private: BTreeSet<String> = private.iter().map(|p| (*p).to_string()).collect();
         constructors(&listing(lines))
             .into_iter()

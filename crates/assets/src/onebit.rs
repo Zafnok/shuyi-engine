@@ -522,6 +522,7 @@ pub enum Rule {
 
 /// What [`check`] found wrong with a pattern map.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Problem {
     /// An error or a warning.
     pub severity: Severity,

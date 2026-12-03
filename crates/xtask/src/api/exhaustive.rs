@@ -103,15 +103,13 @@ impl Kinds {
 /// ones (ticket 3556). A file that doesn't parse gives none, and [`check`]
 /// reports it.
 pub fn private(file: &str) -> BTreeSet<String> {
-    ron::from_str::<Listed>(file)
-        .map(|listed| {
-            listed
-                .crates
-                .into_values()
-                .flat_map(|kinds| kinds.private)
-                .collect()
-        })
-        .unwrap_or_default()
+    ron::from_str::<Listed>(file).map_or_default(|listed| {
+        listed
+            .crates
+            .into_values()
+            .flat_map(|kinds| kinds.private)
+            .collect()
+    })
 }
 
 /// What the check found wrong.

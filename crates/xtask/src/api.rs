@@ -618,10 +618,7 @@ pub fn run(root: &Path, options: &Options, runner: &dyn Runner) -> Outcome {
     errors.extend(contract.error);
     errors.extend(crates.iter().filter_map(outside_error));
     let listed = fs::read_to_string(root.join(exhaustive::FILE)).ok();
-    let private = listed
-        .as_deref()
-        .map(exhaustive::private)
-        .unwrap_or_default();
+    let private = listed.as_deref().map_or_default(exhaustive::private);
     let allowed = fs::read_to_string(root.join(constructors::FILE)).ok();
     let problems = constructors::check(allowed.as_deref(), &private, &crates);
     errors.extend(constructors::error(&problems));

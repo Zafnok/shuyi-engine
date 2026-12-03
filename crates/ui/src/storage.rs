@@ -48,6 +48,7 @@ pub trait Storage: fmt::Debug {
 
 /// Why a [`Storage`] operation failed.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[non_exhaustive]
 pub enum StorageError {
     /// The key doesn't match `^[a-z0-9_-]{1,64}$`.
     InvalidKey(String),

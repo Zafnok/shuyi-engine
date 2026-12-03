@@ -665,6 +665,7 @@ pub struct PerfOutput {
 /// What `stop` stopped.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
+#[non_exhaustive]
 pub struct StopOutput {
     /// The frames the game had run.
     pub frames: u32,

@@ -345,6 +345,7 @@ pub enum Content {
 
 /// Why a pack was refused.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[non_exhaustive]
 pub enum PackError {
     /// It doesn't start with [`MAGIC`].
     #[error("not a Shuyi pack: a .shuyipak file starts with \"SHUYIPAK\"")]

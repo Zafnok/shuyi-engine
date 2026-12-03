@@ -2985,7 +2985,7 @@ answered:
   in itself. Release blockers and other tracks run side by side.
 - **`shuyi-net` may publish in 0.1** if it is minimally viable: its
   rooms bound what a peer can make them send (2623), and its public
-  types follow ADR-0039 (3556). 2005 doesn't wait for 2623: if it isn't
+  types follow ADR-0039 (3556, then 3904 for its last two). 2005 doesn't wait for 2623: if it isn't
   done by the release, `shuyi-net` stays unpublished for that release.
 - **The backlog may grow.** A retro or an audit files every ticket and
   amendment it needs, combining small related ones. No cap.
