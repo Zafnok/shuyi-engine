@@ -188,6 +188,14 @@ fn a_name_has_an_underscore_or_a_capital_and_is_no_path() {
         Some("Hold".to_string())
     );
     assert_eq!(created_in("x.rs"), None);
+    assert_eq!(
+        created_in("field_name: bool"),
+        Some("field_name".to_string())
+    );
+    assert_eq!(
+        created_in("Type::field_name: u8"),
+        Some("field_name".to_string())
+    );
 }
 
 #[test]
@@ -296,4 +304,7 @@ fn split_words_reads_snake_and_camel_case() {
     assert_eq!(split_words("release_all"), "release all");
     assert_eq!(split_words("ErrorCode"), "error code");
     assert_eq!(split_words("Dir8Grid"), "dir8 grid");
+    assert_eq!(split_words("AIPlayer"), "ai player");
+    assert_eq!(split_words("AiPlayer"), "ai player");
+    assert_eq!(split_words("HTTP"), "http");
 }

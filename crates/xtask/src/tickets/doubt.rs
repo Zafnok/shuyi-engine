@@ -519,7 +519,12 @@ fn created_in(span: &str) -> Option<String> {
         .split(['(', '<', '{', ' ', '=', ',', '!', '['])
         .next()
         .unwrap_or_default();
-    let last = head.rsplit("::").next().unwrap_or_default();
+    // A field's `name: Type` ends at its one colon; a path's `::` doesn't.
+    let head = head
+        .split("::")
+        .map(|segment| segment.split(':').next().unwrap_or_default())
+        .collect::<Vec<_>>();
+    let last = head.last().copied().unwrap_or_default();
     is_name(last).then(|| last.to_string())
 }
 
@@ -555,20 +560,24 @@ fn is_name(word: &str) -> bool {
 }
 
 /// A name's words, lower-cased: `release_all` is "release all", `ErrorCode`
-/// "error code".
+/// "error code", `AIPlayer` "ai player".
 fn split_words(name: &str) -> String {
+    let chars: Vec<char> = name.chars().collect();
     let mut out = String::new();
-    let mut previous_lower = false;
-    for c in name.chars() {
+    for (i, &c) in chars.iter().enumerate() {
         if c == '_' {
             out.push(' ');
-            previous_lower = false;
             continue;
         }
-        if c.is_ascii_uppercase() && previous_lower {
+        let previous = i.checked_sub(1).map(|p| chars[p]);
+        let next = chars.get(i + 1);
+        let after_lower = previous.is_some_and(|p| p.is_ascii_lowercase() || p.is_ascii_digit());
+        // The last capital of an acronym starts the next word: `AIPlayer`.
+        let ends_acronym = previous.is_some_and(|p| p.is_ascii_uppercase())
+            && next.is_some_and(char::is_ascii_lowercase);
+        if c.is_ascii_uppercase() && (after_lower || ends_acronym) {
             out.push(' ');
         }
-        previous_lower = c.is_ascii_lowercase() || c.is_ascii_digit();
         out.push(c.to_ascii_lowercase());
     }
     out
