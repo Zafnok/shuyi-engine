@@ -1,0 +1,107 @@
+---
+id: "3753"
+title: "A ticket-only commit on a `t<NNNN>-` branch passes the pre-push hook: a local run with no title reads it as ticket-only while its ticket is open and its diff stays in the tickets' paths"
+type: bug
+milestone: After MVP
+model: sonnet-5 / gpt-6.1-terra
+effort: medium
+status: in-progress
+blocked_by: []
+nick_input: none
+completed:
+---
+
+# 3753 — A ticket-only commit on a `t<NNNN>-` branch passes the pre-push hook
+
+## Context
+
+`tickets/README.md` (*Pull requests*) and the `write-ticket` skill (*A
+ticket-only PR*) say a PR that only writes or edits tickets, titled
+`Ticket NNNN: …`, may be on any branch, `t<NNNN>-<slug>` included. CI
+agrees: it passes `--pr-title`, and `pr::pr_kind` reads the title first.
+
+The pre-push hook doesn't. It runs `cargo xtask gates --fast`, whose
+`ticket-lint` gate runs `cargo xtask ticket-lint {pr-branch}`: on a
+`t<NNNN>-` branch that is `--pr-branch t<NNNN>-…` and no title
+(`gates::pr_branch_words`). With no title, `pr_kind` reads a `t<NNNN>-`
+branch as ticket NNNN's work, and `check_pr` fails while NNNN is in
+`open/`: "the PR is for ticket `NNNN`, which is not in tickets/done/". So
+such a branch can't be pushed without skipping the hook, which `AGENTS.md`
+forbids.
+
+Seen on 2026-12-03 writing ticket 3752 (PR #813): the branch was
+`t3752-landed-reaches-waiters`, and the push was refused until the branch
+was renamed `tickets-3752-…`. The rename cost more than the branch:
+`cargo xtask next-id` ties a reservation to its branch
+(`refs/shuyi/ids/ticket/NNNN` names `<owner>/<repo>:<branch>`), so it had
+to be deleted by hand (`git push origin :refs/shuyi/ids/ticket/NNNN`) and
+reserved again.
+
+The gap dates from 2051 (#323), which wrote both the docs' "any branch"
+and the local fallback that reads the branch alone. No ticket fixed it
+before; this is its first fix.
+
+## Nick input
+
+None.
+
+## Scope
+
+**In:**
+- A local run with no title (`Pr { title: None, .. }`) on a `t<NNNN>-`
+  branch reads as ticket-only (`PrKind::TicketsOnly([NNNN])`) when NNNN
+  is in `tickets/open/` and every file the diff changes is in the
+  ticket-only paths (`tickets/`, `docs/ROADMAP.md`, `docs/decisions.md`).
+  Otherwise it stays NNNN's work, which fails until NNNN is in `done/`, as
+  before.
+- The class: every local reading of a `t<NNNN>-` branch with no title
+  that reaches `check_pr`, which is `tickets::run` alone (`api`,
+  `pr-size` and `docs-rules` don't fail on an open ticket's work; the
+  hook runs none of them).
+- The docs say a local run reads such a branch so.
+
+**Out (do not do):**
+- `next-id reserve` moving a reservation from this clone's renamed
+  branch: once a ticket-only commit pushes from a `t<NNNN>-` branch,
+  nothing asks for the rename. No ticket: the branch-tied reservation
+  is ticket 3564's design and works as meant.
+- Asking `gh pr view` for the title: the hook's first push has no PR
+  yet, and the gates run offline.
+- Changing how CI reads a PR: CI always passes the title.
+
+## Implementation steps
+
+1. `crates/xtask/src/tickets/pr.rs`: add `untitled_kind(id, tickets,
+   changed) -> PrKind`, the kind of a branch's ticket NNNN with no title:
+   `TicketsOnly([id])` when NNNN is open and each changed file starts
+   with one of `TICKET_ONLY_PATHS`, else `Work(id)`.
+2. `crates/xtask/src/tickets.rs` (`run`): when the PR has no title and
+   `pr.kind()` gives `Work(id)` with `id` open, read the changed files
+   and take `untitled_kind`'s answer before `check_pr`.
+3. Make the module comment in `pr.rs`, `tickets/README.md` (*Pull
+   requests*) and the `write-ticket` skill (*A ticket-only PR*) say how a
+   local run reads a `t<NNNN>-` branch. Run
+   `pwsh -File scripts/sync-agent-skills.ps1 -Check` after the skill.
+
+## Acceptance criteria
+
+- [ ] A ticket-only commit on a `t<NNNN>-` branch, NNNN open, passes
+      `cargo xtask gates --fast` (this PR's own push is the case).
+- [ ] With no title, a `t<NNNN>-` branch whose diff changes code, or whose
+      ticket is in `done/`, is still read as NNNN's work, and fails while
+      NNNN isn't in `done/`.
+- [ ] A test in `pr.rs`'s tests covers the local, no-title case both ways.
+- [ ] `tickets/README.md`, the `write-ticket` skill and `pr.rs`'s module
+      comment agree.
+- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
+- [ ] All gates in the `run-gates` skill pass.
+
+## Tests required
+
+- Unit (`pr.rs`): `untitled_kind` gives `TicketsOnly` for an open ticket
+  and a diff in `tickets/`, `docs/ROADMAP.md` and `docs/decisions.md`;
+  `Work` for a diff that changes code, and for a done ticket; and
+  `check_pr` on the `Work` it gives still fails for the open ticket.
+
+## Completion notes
