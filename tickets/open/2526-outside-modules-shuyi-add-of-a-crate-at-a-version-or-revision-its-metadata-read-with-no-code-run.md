@@ -327,12 +327,15 @@ crate" paragraph to the README's *The name* section.
   - 2809, which waits for this ticket, adds the line `shuyi add
     <crate>@<version>` and a link to `docs/writing-a-module.md` to its
     Assets page's Modules group.
-- **Either order with 3518:** if 3518 is done, test `shuyi add --path`
-  on its outside module (`tools/outside-module/probe-module`), and have
-  the metadata read state the engine versions an outside module
-  supports as 3518's ADR says; if not, nothing to do (3518 adds its
-  module to its game with an edited `Cargo.toml`, and uses this
-  ticket's metadata read once this is done).
+- **From 3518 (done):** test `shuyi add --path` on its outside module
+  (`tools/outside-module/probe-module`), and move CI's step in the
+  `modules` job (*The outside module*) to add it to `probe-game` with
+  `shuyi add --path` in place of the dependency in its `Cargo.toml`.
+  The engine versions an outside module supports are its `shuyi`
+  dependency's version requirement, read from `cargo metadata`, not a
+  metadata field (ADR-0192 §2): `add` refuses a module whose
+  requirement the game's engine version doesn't meet, naming the
+  module's README table (*Engine versions*), before it changes the game.
 - **The skill pack:** the skill that runs `shuyi add`,
   `skills/shuyi-new-game/SKILL.md` (1134, done), learns the outside
   sources. It must show the user the source, license and skill before

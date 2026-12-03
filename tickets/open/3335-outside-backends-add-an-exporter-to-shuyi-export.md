@@ -173,8 +173,9 @@ None.
   plans the Switch.
 - Contract operations, importers, bake steps and settings rows from
   modules, and a backend conformance harness: 3519.
-- The extension traits' semver policy before 2005 freezes them: 3518.
-  This ticket versions its own protocol, and that is all.
+- The extension traits' semver policy: ADR-0192 (3518, done) keeps
+  `Exporter` on the engine's one version. This ticket versions its own
+  protocol, and that is all.
 - Installing an exporter with `shuyi add`. 2526 adds module crates, not
   programs. An outside exporter is a program the developer puts on
   `PATH`, as with a cargo subcommand.

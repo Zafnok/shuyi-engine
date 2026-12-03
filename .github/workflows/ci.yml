@@ -1542,6 +1542,28 @@ jobs:
             echo "::endgroup::"
           done
           cargo test -p shuyi --all-features --locked
+      # A module and a game written as an outside author writes them, in a
+      # workspace of their own that names the engine by its git URL
+      # (ticket 3518, tools/outside-module/README.md): built, tested,
+      # formatted and linted against this checkout, with the versions the
+      # root's Cargo.lock holds. `cargo fmt --all` and the workspace's
+      # clippy don't reach it. No manifest or code there names a path into
+      # the checkout: the `--config` patches do.
+      - name: The outside module
+        run: |
+          if grep -rn --include='*.toml' --include='*.rs' 'crates/' tools/outside-module; then
+            echo "::error::tools/outside-module names a path into crates/; name the engine by its git URL"
+            exit 1
+          fi
+          cp Cargo.lock tools/outside-module/Cargo.lock
+          u='patch."https://github.com/ibasho-corp/shuyi-engine"'
+          args=(--manifest-path tools/outside-module/Cargo.toml --target-dir target
+            --config "$u.shuyi.path=\"crates/shuyi\""
+            --config "$u.shuyi-cli.path=\"crates/cli\""
+            --config "$u.shuyi-platform.path=\"crates/platform\"")
+          cargo fmt --manifest-path tools/outside-module/Cargo.toml --all --check
+          cargo clippy "${args[@]}" --all-targets -- -D warnings
+          cargo test "${args[@]}"
 
   # The public API of the engine's crates (ticket 2010, ADR-0038): what
   # merging adds to each crate's listing (cargo-public-api) and its breaks

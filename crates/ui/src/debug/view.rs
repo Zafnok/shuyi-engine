@@ -219,6 +219,11 @@ impl<G: GameData> Screen<G> for DebugViewScreen {
     fn draw(&self, ctx: &Ctx<G>, buf: &mut GlyphBuffer) {
         glyph::paint_view(ctx, &self.view(ctx), buf);
     }
+
+    /// Found by its type, so a test reads its menu (ticket 3518).
+    fn as_any(&self) -> Option<&dyn core::any::Any> {
+        Some(self)
+    }
 }
 
 #[cfg(test)]

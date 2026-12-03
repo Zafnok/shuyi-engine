@@ -196,10 +196,13 @@ None.
   section goes in its `docs/writing-a-module.md`, and its outside-module
   probe lists a crate's module tools and option rows; if not, write the
   section in `docs/modules.md` (2526 moves it when it writes its page).
-- **Either order with 3518:** if 3518 is done, its throwaway outside
-  module also adds one module tool and one option row, and its findings
-  file lists any friction with them; if not, nothing to do here (3518's
-  module uses whatever extension points exist when it runs).
+- **From 3518 (done):** the outside module
+  (`tools/outside-module/probe-module`, built by CI's `modules` job) also
+  adds one module tool (`ModuleTool`, through `GameTools::module_tools`)
+  and one option row (`Install::option_row`), `probe-game`'s test checks
+  both, and this ticket's completion notes list any friction with them,
+  each fixed or filed as 3518 filed its own (a break is MVP and in
+  2005's `blocked_by`).
 
 **Out (do not do):**
 - Exporters from outside the engine (`shuyi export <id>` for a private
