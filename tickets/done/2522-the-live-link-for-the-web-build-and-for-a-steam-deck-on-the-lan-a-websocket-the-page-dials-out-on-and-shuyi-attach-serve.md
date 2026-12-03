@@ -1,17 +1,17 @@
 ---
 id: "2522"
-title: "The live link for the web build and for a Steam Deck on the LAN: a WebSocket the page dials out on through a plugin of our own, shuyi attach --serve, and a LAN setting"
+title: "The live link for the web build: a WebSocket the page dials out on through a plugin of our own, and shuyi attach --serve"
 type: feature
 milestone: After MVP
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: in-progress
+status: done
 blocked_by: ["2521"]
 nick_input: none
-completed:
+completed: 2026-12-02
 ---
 
-# 2522 — The live link for the web build and for a Steam Deck on the LAN
+# 2522 — The live link for the web build
 
 ## Context
 
@@ -318,35 +318,35 @@ None.
 
 ## Acceptance criteria
 
-- [ ] In the browser pane, Hello, Grid's link build, opened with the
+- [x] In the browser pane, Hello, Grid's link build, opened with the
       hash `shuyi attach --serve` printed, answers `shuyi attach
       127.0.0.1:<port> --token <token> --act Confirm --screenshot
       shot.png` with the screen after the title, and the file is the
       canvas's picture. Both are in the PR.
-- [ ] A native build with `SHUYI_LINK_LAN` is attached from a second
+- [ ] ~~A native build with `SHUYI_LINK_LAN` is attached from a second
       machine or a Deck on the same network, noted in the PR. With no
       second machine, it is attached from the same machine through its
-      LAN address, and the PR says so.
-- [ ] `SHUYI_LINK` and `SHUYI_LINK_LAN` together listen on neither (a
-      test).
-- [ ] The bridge refuses a page from another origin, a page whose hello
+      LAN address, and the PR says so.~~ (not done: moved to 3734)
+- [ ] ~~`SHUYI_LINK` and `SHUYI_LINK_LAN` together listen on neither (a
+      test).~~ (not done: moved to 3734)
+- [x] The bridge refuses a page from another origin, a page whose hello
       has the wrong token, a client whose hello has the wrong token, a
       second page, a second client, and a client while no page is
       attached (tests).
-- [ ] Through the bridge, `shuyi attach` gets the same answers as over
+- [x] Through the bridge, `shuyi attach` gets the same answers as over
       a direct link to the same game (a test).
-- [ ] `net.js` and `web_socket.rs` list the same functions and the same
+- [x] `net.js` and `web_socket.rs` list the same functions and the same
       version, and `index.html` loads `net.js` between the bundle and
       `load(...)` (`shuyi-cli` tests).
-- [ ] Without the hash, or with a bad one, a link build's page opens no
+- [x] Without the hash, or with a bad one, a link build's page opens no
       socket: the hash reader's tests, and the browser pane's network
       list in the PR.
-- [ ] `shuyi-app` with `link` passes clippy for
+- [x] `shuyi-app` with `link` passes clippy for
       `wasm32-unknown-unknown` in CI's `wasm` job.
-- [ ] The ADR is in `docs/adr/` with its row in the index, and 2521's
+- [x] The ADR is in `docs/adr/` with its row in the index, and 2521's
       ADR's `Status:` line names it.
-- [ ] `cargo deny check` passes with `tungstenite`.
-- [ ] All gates in the `run-gates` skill pass.
+- [x] `cargo deny check` passes with `tungstenite`.
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -369,4 +369,79 @@ None.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket.)*
+- **Done:** the page's plugin `crates/cli/web/net.js` (`shuyi_net`,
+  version 1) and its Rust side `crates/app/src/web_socket.rs`; the page's
+  end of the link, `crates/app/src/page_link.rs` (the hash reader,
+  compiled in native tests too, and on wasm32 the loop over the socket);
+  `shuyi_platform::link::Page` and `Request::Detached`; the bridge
+  `shuyi attach --serve` (`crates/cli/src/contract/attach/serve.rs`);
+  ADR-0190, which extends ADR-0047; Hello, Grid's `web` part with `link`;
+  `capture,link` in CI's wasm32 clippy step and the `run-gates` skill's.
+- **Manual run** (on `main` at `e0d72d04`, the branch at `5f0c161b`; no
+  merge was needed): `cargo shuyi web --link` in `examples/hello-grid`,
+  `dist/web` served on `127.0.0.1:8123`, `shuyi attach --serve`, and the
+  page opened in the browser pane with the hash it printed. The pane was
+  hidden (the session had no window), so frames were driven with
+  `wasm_exports.frame()` on a timer. The console said `shuyi link:
+  dialling ws://127.0.0.1:63336/`, then `open to …`; the bridge said
+  `page attached: Hello, Grid`. `shuyi attach 127.0.0.1:63336 --token …
+  --act Confirm --screenshot shot.png` answered `top screen: talk (title
+  > stage > talk)`, its frame as text, and the canvas's picture (1792 ×
+  1344); the bridge said `client attached`, `client went`. Without the
+  hash the page loaded every shell file and opened no socket (its network
+  list in the PR, and the bridge printed nothing); with
+  `#link=127.0.0.1&token=…` it logged `the page's address has
+  `link=127.0.0.1`, which is no host:port, so it opens no link`.
+- **Deviations:**
+  - **Size.** Past 600 lines, as the ticket's *Size* says, the LAN
+    setting and the Deck's steps went to 3734, and so did `check.py`'s
+    `link` mode (2019's either-order item): still over, as the second
+    step says. The criteria on the LAN are moved there. 2528 isn't done,
+    so its either-order item had nothing to do here; its clause now
+    names the bridge's API.
+  - The page's end is `crates/app/src/page_link.rs`, not inside
+    `crates/app/src/link.rs`: that file is the native listener, compiled
+    only off wasm32 (its gate is held by a test). Both implement a new
+    `LinkEnd` trait in `lib.rs`, so the loop drives either the same way.
+  - `Page::Hello` carries `game` too, so the bridge names the page's game
+    in its lines and in the error a client gets when the page goes.
+  - `link::VERSION` was 3 (2566), not 2 as the ticket said; it stays 3.
+    `tungstenite` was already in `Cargo.lock` (2617), so it is new to
+    `shuyi-cli` only, with the version and features `shuyi-app` uses.
+  - The bridge answers a client of another link version with a hello
+    whose `game` is empty: it checks the hello before reaching the page.
+  - `Request::Detached` is answered `Handled::Later` with no answer; a
+    `Detached` before any hello changes nothing.
+  - The browser pane's network list doesn't show WebSocket connections
+    at all, so "no socket without the hash" rests on the list showing no
+    request to the bridge's port, the bridge printing nothing, and the
+    hash reader's tests.
+  - The index row of ADR-0190 is the adr-index bot's, after the merge
+    (ticket 3565); this PR doesn't edit the table.
+
+Size: 2,204 counted lines, the page's plugin and loop and the bridge
+  can't land apart (neither is usable or testable end to end without the
+  other), and every part is finished and tested; the ticket's own split
+  (the LAN, the Deck's steps, `check.py link`) went to 3734.
+
+Follow-ups: 3734
+
+No break: `Request` and `Page` are `#[non_exhaustive]`; no public
+item changed.
+
+Behaviour: shuyi-cli: every web build's folder, and `shuyi export
+  web`'s package, holds `net.js`, which `index.html` loads and
+  `NOTICES.txt` lists: the game's `scripts/check-release-package.sh`
+  names each shell script, so it adds `net.js` at its next pin bump.
+
+Behaviour: shuyi-app: a web build with the `link` feature and debug
+  tools reads its page's hash at start, and with `#link=<host:port>&token=<t>`
+  dials `ws://<host:port>/`; with a bad one it logs a warning.
+
+Behaviour: shuyi-platform: the link's server takes `{"op":"detached"}`
+  at any time: it forgets the client and waits for a new hello.
+
+Book: none, the live link is the tools' surface (`docs/contract.md`'s
+  *A web build*), not a game's API.
+
+Skills: none, no schema, template, format or problem code changed.
