@@ -103,17 +103,22 @@ None.
   `UnitPainter` to read (`paint_under`, `paint_over`). `MapScene::mark`
   adds one as `tint` adds a range, its tiles filtered to the view.
   `to_text` lists them after the ranges.
-- **`TileView`'s new field.** 3901 moves `TileView` under ADR-0039 as
-  kind 3 (a view a skin reads): `#[non_exhaustive]` with a constructor.
+- **`TileView`'s new field.** `TileView` is `open` in
+  `tools/exhaustive.ron`: a type that may grow, which moves under
+  ADR-0039 in the PR that grows it, with a `Breaking:` line (the file's
+  own rule). 3901 moves it too, as kind 3 (a view a skin reads):
+  `#[non_exhaustive]` with a constructor.
   **Either order with 3901:** if 3901 is done, `TileView` is
   `#[non_exhaustive]` already: add `light` as an additive field, set
   through its constructor or a `with_light` builder (ADR-0151), with no
-  `Breaking:` line for it. If not, add `light` to the exhaustive type
-  and write a `Breaking:` line in the completion notes (ADR-0038 §6);
-  3901 then moves `TileView` with its new field. Either way the game's
-  finds are its struct literal in `crates/ui/src/map_view/glyph/tests.rs`
-  and its field-by-field destructure in `crates/ui/src/map_view/sprite.rs`'s
-  every-field test, which the game's PR that moves the pin updates.
+  `Breaking:` line for it. If not, this ticket moves `TileView` under
+  ADR-0039 itself, as 3901 would (`#[non_exhaustive]`, a constructor,
+  out of the `open` list), with its new field and a `Breaking:` line in
+  the completion notes (ADR-0038 §6); 3901 then leaves `TileView` out.
+  Either way the game's finds are its struct literal in
+  `crates/ui/src/map_view/glyph/tests.rs` and its field-by-field
+  destructure in `crates/ui/src/map_view/sprite.rs`'s every-field test,
+  which the game's PR that moves the pin updates.
 - The game's PR that moves the pin follows this one (game#1458).
 
 **Out (do not do):**
@@ -140,8 +145,9 @@ None.
    tile's tints, shade its two cells by its light, if it has one.
 4. `MapScene::marks` and `MapScene::mark`; no skin paints them; the
    module docs say what they are for.
-5. `TileView` in `tools/exhaustive.ron` or `tools/constructors.ron` as
-   3901 left it (above); the book's grid chapter and
+5. `TileView` out of `tools/exhaustive.ron`'s `open` list and in
+   `tools/constructors.ron`, by 3901 or by this ticket (above); the
+   book's grid chapter and
    the `shuyi-stage-grid` skill (the grid kit's table) say what a tile's
    light and the marks are.
 
