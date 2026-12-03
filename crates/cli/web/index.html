@@ -83,6 +83,9 @@
      streamed in the order the bake laid them, the game started once their
      index has arrived; our own plugin, after sapp_jsutils.js. -->
 <script src="pack-file.js"></script>
+<!-- WebSockets (2522): our own plugin over the browser's WebSocket, which a
+     debug build's live link dials out on when the page's hash asks. -->
+<script src="net.js"></script>
 <script>
   // Note: `mq_js_bundle.js` already declares a top-level `canvas` (and runs
   // in strict mode), so re-declaring it here — even as a plain `var` — would

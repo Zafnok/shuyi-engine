@@ -357,7 +357,8 @@
                 "shuyi_cli::project::WasmOptRule", "shuyi_cli::refs::NotCreated", "shuyi_cli::template::Pick", "shuyi_cli::template::When",
             ],
             private: [
-                "shuyi_cli::BasicTools", "shuyi_cli::basic::BasicTools", "shuyi_cli::contract::clip::Pick",
+                "shuyi_cli::BasicTools", "shuyi_cli::basic::BasicTools", "shuyi_cli::contract::attach::serve::Bridge",
+                "shuyi_cli::contract::clip::Pick",
                 "shuyi_cli::contract::docs::index::Index",
                 "shuyi_cli::contract::import::Importers", "shuyi_cli::contract::session::Headless",
                 "shuyi_cli::font_atlas::AtlasChars", "shuyi_cli::frame_png::Painter",

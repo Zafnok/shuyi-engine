@@ -42,6 +42,12 @@ pub(crate) const CLI_ONLY: &[(Option<Op>, &str, &str)] = &[
         "a terminal's repository step, which MCP refuses",
     ),
     (
+        Some(Op::Attach),
+        "--serve",
+        "the web page's bridge, which runs until it is stopped and answers \
+         no operation (ADR-0190): MCP attaches through one with `link`",
+    ),
+    (
         Some(Op::New),
         "--owner",
         "a terminal's repository step, which MCP refuses",
@@ -142,7 +148,8 @@ pub(crate) const RENAMED: &[(Op, &str, &str)] = &[
 ];
 
 /// A flag the CLI reads before the op's parser, which never sees it.
-pub(crate) const BEFORE_THE_PARSER: &[(Op, &str)] = &[(Op::Run, "--watch")];
+pub(crate) const BEFORE_THE_PARSER: &[(Op, &str)] =
+    &[(Op::Run, "--watch"), (Op::Attach, "--serve")];
 
 /// The field of `op`'s input that `flag` sets: [`RENAMED`]'s, or the flag's
 /// name with `-` read as `_` (`--any-stamp`, `any_stamp`).

@@ -2525,6 +2525,7 @@ dependencies = [
  "shuyi-ui",
  "skrifa",
  "toml_edit",
+ "tungstenite",
  "write-fonts",
 ]
 

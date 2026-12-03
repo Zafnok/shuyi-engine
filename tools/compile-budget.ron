@@ -48,5 +48,10 @@ Budget(
     // serves (MCP's skills extension, ticket 3434), in the game's tools
     // only: `sha2`, `digest`, `block-buffer`, `crypto-common`,
     // `hybrid-array`, `typenum` and `cpufeatures`.
-    dependencies: 179,
+    // 189: plus 10 for `shuyi attach --serve`, the bridge a web build's live
+    // link dials (ticket 2522, ADR-0190), in the game's tools only: the
+    // WebSocket server `tungstenite` (sync, its handshake alone, no TLS),
+    // with `bytes`, `http`, `httparse`, `data-encoding`, `sha1`,
+    // `const-oid`, `rand`, `rand_core` and `chacha20`.
+    dependencies: 189,
 )

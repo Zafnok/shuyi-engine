@@ -379,7 +379,7 @@ Playwright, so it isn't one of these gates. Its wasm32 clippy step is in
 the `wasm` job:
 
 ```bash
-cargo clippy --target wasm32-unknown-unknown -p shuyi-app --features capture --lib --examples --locked -- -D warnings
+cargo clippy --target wasm32-unknown-unknown -p shuyi-app --features capture,link --lib --examples --locked -- -D warnings
 ```
 
 Running `check.py` by hand: `crates/cli/web/README.md`, *Checked in CI*.

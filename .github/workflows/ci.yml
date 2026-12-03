@@ -234,9 +234,9 @@ jobs:
             echo "::endgroup::"
           done
       # The code compiled for the web alone: the capture mode's and the
-      # render card's (ticket 2019).
+      # render card's (ticket 2019), and the live link's page (2522).
       - name: Clippy on the web's code
-        run: cargo clippy --target wasm32-unknown-unknown -p shuyi-app --features capture --lib --examples --locked -- -D warnings
+        run: cargo clippy --target wasm32-unknown-unknown -p shuyi-app --features capture,link --lib --examples --locked -- -D warnings
       # The script runtime (ticket 2101) builds for the web; its example's
       # web build (2102) is what shows the loader runs it.
       - name: The script runtime for the web

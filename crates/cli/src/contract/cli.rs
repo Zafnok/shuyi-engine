@@ -163,6 +163,16 @@ pub fn without_project(name: &str, args: &[String], cwd: &Path, command: &str) -
             Ok(input) => print(json, &changes::changes(&input, cwd), changes::text),
             Err(e) => wrong(json, Op::Changes, &e, &changes::usage(command)),
         },
+        "attach" if args.iter().any(|a| a == "--serve") => match attach::serve::parse_args(&args) {
+            Ok(_) if json => wrong(
+                json,
+                Op::Attach,
+                "--json: --serve prints lines until it is stopped, not JSON",
+                &attach::serve::usage(command),
+            ),
+            Ok(input) => attach::serve::main(&input),
+            Err(e) => wrong(json, Op::Attach, &e, &attach::serve::usage(command)),
+        },
         "attach" => match attach::parse_args(&args) {
             Ok(input) => print(json, &attach::attach(&input, cwd), attach::text),
             Err(e) => wrong(json, Op::Attach, &e, &attach::usage(command)),
@@ -786,6 +796,30 @@ mod tests {
         assert_eq!(
             setup_failed("run", &[], codes::TOOLCHAIN, "cannot run cargo"),
             3
+        );
+    }
+
+    /// `attach --serve` is the bridge's: no `--json`, its own flags, and a
+    /// port already taken is a setup to fix.
+    #[test]
+    fn attach_serve_refuses_json_and_wrong_flags_and_says_when_its_port_is_taken() {
+        let dir = std::env::temp_dir();
+        for wrong in [&["--serve", "--json"][..], &["--serve", "--port", "nope"]] {
+            assert_eq!(
+                without_project("attach", &args(wrong), &dir, "shuyi"),
+                Some(2)
+            );
+        }
+        let taken = std::net::TcpListener::bind((std::net::Ipv4Addr::LOCALHOST, 0)).unwrap();
+        let port = taken.local_addr().unwrap().port().to_string();
+        assert_eq!(
+            without_project(
+                "attach",
+                &args(&["--serve", "--port", &port]),
+                &dir,
+                "shuyi"
+            ),
+            Some(3)
         );
     }
 

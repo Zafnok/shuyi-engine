@@ -107,9 +107,9 @@ What is planned:
   `rel="license"` link to it. 3049 (done) put the game's identity in the
   desktop packages only; 3354 (After MVP) puts its icons and title in
   the page.
-- 3043, 2522 and 2519 (After MVP) add `lifecycle.js`, `net.js` and
-  `download.js` (since 3309, done, `player-files.js`) to `SHELL`;
-  2349 (done) added `languages.js`.
+- 3043 and 2519 (After MVP) add `lifecycle.js` and `download.js`
+  (since 3309, done, `player-files.js`) to `SHELL`; 2349 (done) added
+  `languages.js`, and 2522 (done) `net.js`.
 - 3046 (After MVP) leaves "the web page showing an error over a stopped
   canvas" to this ticket.
 - 3330 (parked, from 3034's research) moves the web build to
@@ -323,8 +323,9 @@ None.
   `player-files.js`, loaded after `sapp_jsutils.js`.
 - **From 2349 (done):** `languages.js` is in `SHELL` and loads
   between the bundle and `load(...)`; keep it there.
-- **Either order with 3043, 2522 and 2377:** they add
-  `lifecycle.js`, `net.js` and
+- **From 2522 (done):** `net.js` is in `SHELL` and loads between the
+  bundle and `load(...)`; keep it there.
+- **Either order with 3043 and 2377:** they add `lifecycle.js` and
   `motion.js` to `SHELL` and load them between the bundle and
   `load(...)`. `load("%WASM%")` stays in the page, so their tests hold
   either way; whichever lands later sets `SHELL`'s length.

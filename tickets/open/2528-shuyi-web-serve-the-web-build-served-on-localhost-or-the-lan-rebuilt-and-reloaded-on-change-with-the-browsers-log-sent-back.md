@@ -276,13 +276,14 @@ None.
     may ask, or need a rule (Windows asks the first time);
   - it is never the default.
 - **Either order:**
-  - **with 2522:** if it is done, a build with its `link` feature on
-    (`--link`) also starts 2522's bridge in this process, and the URL
-    printed and opened carries its hash
-    (`#link=127.0.0.1:<port>&token=<token>`). With `--lan`, the bridge
+  - **From 2522 (done):** a build with its `link` feature on
+    (`--link`) also starts 2522's bridge in this process
+    (`shuyi_cli::contract::attach::serve::Bridge::start`, with a token
+    from `serve::random_token()`; its lines from `next_line`), and the URL
+    printed and opened carries its hash (`Bridge::hash`,
+    `#link=127.0.0.1:<port>&token=<token>`). With `--lan`, the bridge
     stays on loopback, and a printed note says a page opened from
-    another machine has no link. If not, 2522 adds this (its text says
-    so);
+    another machine has no link;
   - **with 3052:** if it is done, `dev.js` also watches `<html>`'s
     `data-shuyi` with a `MutationObserver` and sends each state, which
     prints as `{"event":"state","build":2,"state":"running"}` (with

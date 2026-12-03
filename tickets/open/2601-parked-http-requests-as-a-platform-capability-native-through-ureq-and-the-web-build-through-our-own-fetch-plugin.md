@@ -386,11 +386,10 @@ the same note and milestone, and `blocked_by` this ticket and follow-up
   is done, and each of 2522's `web_socket.rs` and 2519's
   `sessions/web.rs` that is done by then. Whichever of these tickets
   lands last makes that comment and `lib.rs`'s docs name them all.
-- **Either order with 2522:** if 2522 is done, `http.js` follows
-  `net.js`'s queue and its limit on queued bytes; if not, it follows
-  the queue and the limit that 2522's `net.js` bullet describes, and
-  nothing is asked of 2522. 2522 writes `net.js` (64 MiB of queued
-  messages at most); 1142 only adds binary messages to it.
+- **From 2522 (done):** `http.js` follows `crates/cli/web/net.js`'s
+  queue and its limit on queued bytes (`MAX_QUEUED`, 64 MiB a socket,
+  past which it closes the socket); 1142 only adds binary messages to
+  it.
 - **From 3039 (done):** `http.js` joins `SHELL_NOTICES`
   (`crates/cli/src/web.rs`), the table of the web shell's files, as the
   engine's own, as `gamepad.js` is (its test fails until it does).

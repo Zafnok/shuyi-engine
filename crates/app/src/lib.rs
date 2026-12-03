@@ -87,8 +87,16 @@
 //! run it with `SHUYI_LINK=0` (a free port; or a port of your choosing),
 //! and its log says `shuyi link: listening on 127.0.0.1:<port>, token
 //! <token>`. `SHUYI_LINK_TOKEN` sets the token instead of a random one. A
-//! release build, or one without the feature, never listens; on the web
-//! the feature does nothing yet.
+//! release build, or one without the feature, never listens.
+//!
+//! On the web a page can't listen, so a debug build with the feature
+//! dials out instead, to the bridge `shuyi attach --serve` runs (ADR-0190),
+//! through `crates/cli/web/net.js`: build it with `cargo shuyi web --link`,
+//! serve `dist/web` on `127.0.0.1`, start `shuyi attach --serve`, and open
+//! the page with the hash it prints after the page's address
+//! (`#link=127.0.0.1:<port>&token=<token>`); then `shuyi attach
+//! 127.0.0.1:<port> --token <token>` reaches the game in the browser.
+//! Without that hash the page opens no link.
 //!
 //! With the `capture` feature, a desktop build runs a plan instead of the
 //! player's input when `SHUYI_CAPTURE` names one, compares the window with
@@ -164,7 +172,7 @@
 //!
 //! On the web the game's binary must link with `--allow-undefined`: the
 //! JS plugins' functions (`crates/cli/web/gamepad.js`'s, `player-files.js`'s,
-//! `page-files.js`'s, `pack-file.js`'s, `storage.js`'s) are
+//! `page-files.js`'s, `pack-file.js`'s, `storage.js`'s, `net.js`'s) are
 //! imports the page provides, not link errors. A link argument only
 //! reaches the binary from its own build script
 //! (`crates/cli/web/README.md` shows how).
@@ -200,16 +208,18 @@ mod pacing;
 mod pack_file;
 pub mod pads;
 pub mod page;
+#[cfg(all(feature = "link", any(test, target_arch = "wasm32")))]
+mod page_link;
+// The web's end of the link starts as the native listener does.
+#[cfg(all(feature = "link", target_arch = "wasm32"))]
+use page_link as link;
 mod painted;
 #[cfg(not(target_arch = "wasm32"))]
 mod perf_file;
 mod pictures;
 mod player_files;
 mod pointer;
-#[cfg(any(
-    all(feature = "link", not(target_arch = "wasm32")),
-    feature = "capture"
-))]
+#[cfg(any(feature = "link", feature = "capture"))]
 mod readback;
 mod recipient;
 pub mod render;
@@ -217,6 +227,8 @@ mod sessions;
 pub mod storage;
 #[cfg(not(target_arch = "wasm32"))]
 mod watch;
+#[cfg(all(feature = "link", target_arch = "wasm32"))]
+mod web_socket;
 mod window;
 
 use core::fmt::Debug;
@@ -636,7 +648,7 @@ async fn run<G: GameData>(
     app.set_log_filter(log_filter);
     let kept = sessions::Kept::start(&mut app, &storage_at, recorded_manifest);
     let mut pacer = Pacer::new(config.window.vsync);
-    #[cfg(all(feature = "link", not(target_arch = "wasm32")))]
+    #[cfg(feature = "link")]
     let mut link = link::start(config.window.title);
     #[cfg(not(target_arch = "wasm32"))]
     let mut perf_file = perf_file::start();
@@ -657,16 +669,18 @@ async fn run<G: GameData>(
         }
         // The pacer's reading: one clock for the frame (it never goes back).
         let now = Millis::from_secs_f64(start);
-        #[cfg(all(feature = "link", not(target_arch = "wasm32")))]
-        if let Some(link) = &mut link {
-            link.before_frame(&app, platform.link_input());
+        #[cfg(feature = "link")]
+        if let Some(end) = &mut link
+            && !end.before_frame(&app, platform.link_input())
+        {
+            link = None;
         }
         let outcome = frame_or_crash(&mut app, &mut platform, now, panic_at, records_play);
         platform.after_frame(now);
         if app.take_session_save() {
             kept.save(&app);
         }
-        #[cfg(all(feature = "link", not(target_arch = "wasm32")))]
+        #[cfg(feature = "link")]
         if let Some(link) = &mut link {
             answer_link(link, &app, &mut platform);
         }
@@ -777,11 +791,44 @@ fn pace<G: GameData>(pacer: &mut Pacer, platform: &Macroquad, app: &mut App<G>) 
     app.set_pacing(pacer.pacing());
 }
 
+/// The build's end of the live link, which the loop drives around each
+/// frame: the native listener (`link::Listener`) or the web page's socket
+/// (`page_link::PageLink`).
+#[cfg(feature = "link")]
+pub(crate) trait LinkEnd {
+    /// Before `app`'s frame: reads the client's lines and answers what can
+    /// be answered now, and puts the link's input for the frame in
+    /// `input`. Whether the link goes on: a page whose socket closed is
+    /// let go.
+    fn before_frame<G: GameData>(
+        &mut self,
+        app: &App<G>,
+        input: &mut Vec<shuyi_ui::RawInputEvent>,
+    ) -> bool;
+    /// After `app`'s frame: sends the answers now due.
+    fn after_frame<G: GameData>(&mut self, app: &App<G>);
+    /// Whether the client waits for a picture of this frame.
+    fn wants_screenshot(&self) -> bool;
+    /// Answers the picture: `png`, `width` × `height` pixels.
+    fn screenshot(&mut self, png: &[u8], width: u32, height: u32);
+    /// Answers a picture that couldn't be taken with `error`.
+    fn no_screenshot(&mut self, error: String);
+    /// Whether the client waits for a heap snapshot after this frame.
+    fn wants_snapshot(&self) -> bool;
+    /// Answers the frames' records asked for with `snapshot`, taken after
+    /// `app`'s frame.
+    fn snapshot<G: GameData>(
+        &mut self,
+        app: &App<G>,
+        snapshot: Option<shuyi_ui::perf::HeapSnapshot>,
+    );
+}
+
 /// Sends the link's answers due after `app`'s frame, and the window's
 /// picture if its client asked: read now, drawn and not yet shown; or a
 /// heap snapshot with the frames' records, taken now.
-#[cfg(all(feature = "link", not(target_arch = "wasm32")))]
-fn answer_link<G: GameData>(link: &mut link::Listener, app: &App<G>, platform: &mut Macroquad) {
+#[cfg(feature = "link")]
+fn answer_link<G: GameData>(link: &mut impl LinkEnd, app: &App<G>, platform: &mut Macroquad) {
     link.after_frame(app);
     if link.wants_screenshot() {
         match readback::window_png() {
