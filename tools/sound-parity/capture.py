@@ -1273,8 +1273,37 @@ def write_mac_device_loss(player: Mac, base: Path) -> None:
     and the default moves to the loopback while it plays. The backend must see the
     default move and build its stream again there (`output.rebuilds`), and the time is
     from the move to the sound, on a recording of the loopback that ran before it
-    (`clock: "recording"`, `lead_ms`), as on Linux. Whatever goes wrong is in the
-    report, which the gate fails: evidence missing is never a pass."""
+    (`clock: "recording"`, `lead_ms`), as on Linux. A recording the recorder lost
+    frames from would count a time too short, so it is made again, as every macOS
+    recording is, and if each loses frames the report says so with no time. Whatever
+    goes wrong is in the report, which the gate fails: evidence missing is never a
+    pass."""
+    for attempt in range(1, player.tries + 1):
+        report = mac_device_loss(player)
+        if "lost" not in report:
+            break
+        if attempt < player.tries:
+            print(f"::warning::the device-loss recording lost frames ({report['lost']}): recording it again", file=sys.stderr, flush=True)
+    else:
+        report["error"] = f"the recorder lost frames in each of {player.tries} recordings"
+        report["heard_ms"] = None
+    (base / "device-loss.json").write_text(json.dumps(report) + "\n", encoding="utf-8", newline="\n")
+
+
+def recorder_losses(said: str) -> list[str]:
+    """What `mac-record` said it lost, from its stderr: a jump, an overload or a stop."""
+    lost = []
+    for line in said.splitlines():
+        with contextlib.suppress(ValueError):
+            event = json.loads(line)
+            if event.get("event") == "lost":
+                lost.append(f"{event.get('frames')} frames, stopped {event.get('stopped_ms', 0)} ms, at frame {event.get('at')}")
+    return lost
+
+
+def mac_device_loss(player: Mac) -> dict[str, object]:
+    """One device-loss play of `write_mac_device_loss`, and its report: with `lost`
+    when the recorder said it lost frames, or didn't end as told."""
     tool = str(player.tool)
 
     def use(name: str) -> None:
@@ -1294,7 +1323,7 @@ def write_mac_device_loss(player: Mac, base: Path) -> None:
             raise RuntimeError(f"no output device but {MAC_DEVICE}: {listed.strip()[-300:]}")
         report["from"] = other
         use(other)
-        recording = subprocess.Popen([tool, "record", MAC_DEVICE], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        recording = subprocess.Popen([tool, "record", MAC_DEVICE], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         out = recording.stdout
         assert out is not None
 
@@ -1319,7 +1348,13 @@ def write_mac_device_loss(player: Mac, base: Path) -> None:
     finally:
         if recording is not None:
             recording.terminate()
-            recording.wait(10)
+            ended = recording.wait(10)
+            assert recording.stderr is not None
+            lost = recorder_losses(recording.stderr.read().decode(errors="replace"))
+            if ended != 0:
+                lost.append(f"the recorder stopped with exit {ended}")
+            if lost:
+                report["lost"] = "; ".join(lost[:5])
         if process is not None:
             try:
                 _, said = process.communicate(timeout=TIMEOUT)
@@ -1332,7 +1367,7 @@ def write_mac_device_loss(player: Mac, base: Path) -> None:
         # The loopback stays the default, whatever happened, for what plays next.
         with contextlib.suppress(RuntimeError, OSError):
             use(MAC_DEVICE)
-    (base / "device-loss.json").write_text(json.dumps(report) + "\n", encoding="utf-8", newline="\n")
+    return report
 
 
 def windows(args: argparse.Namespace) -> int:

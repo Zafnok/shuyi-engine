@@ -6,6 +6,7 @@ from __future__ import annotations
 import array
 import contextlib
 import io
+import json
 import tempfile
 import threading
 import unittest
@@ -29,6 +30,8 @@ from capture import (
     mac_usage,
     pulse_latency_row,
     read_probe,
+    recorder_losses,
+    write_mac_device_loss,
     replayed,
     dropped,
     stalls_said,
@@ -583,6 +586,41 @@ class Dropped(unittest.TestCase):
         long = self.sound(20000)
         long[2 * 1000 : 2 * (1000 + 17 * 512)] = [0] * (2 * 17 * 512)
         self.assertEqual(dropped(self.pcm(long), 512), [], "past 16 cycles it is a backend's silence")
+
+
+class MacDeviceLoss(unittest.TestCase):
+    """A macOS device-loss recording the recorder lost frames from is made again, and
+    never counts a time (ticket 3360)."""
+
+    def test_the_recorders_losses_are_read_from_what_it_said(self):
+        said = '{"event":"recording","rate":44100}\n{"event":"lost","at":9000,"frames":0,"overload":false,"stopped_ms":21}\nnoise\n'
+        self.assertEqual(recorder_losses(said), ["0 frames, stopped 21 ms, at frame 9000"])
+        self.assertEqual(recorder_losses('{"event":"recording"}\n'), [])
+
+    def run_loss(self, reports: list[dict]) -> tuple[dict, int]:
+        left = list(reports)
+        played = []
+
+        def once(_player: object) -> dict:
+            played.append(None)
+            return dict(left.pop(0))
+
+        folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        player = SimpleNamespace(tries=3)
+        with mock.patch("capture.mac_device_loss", once), contextlib.redirect_stderr(io.StringIO()):
+            write_mac_device_loss(player, folder)
+        return json.loads((folder / "device-loss.json").read_text(encoding="utf-8")), len(played)
+
+    def test_a_lossy_recording_is_made_again_and_the_whole_one_is_written(self):
+        report, played = self.run_loss([{"heard_ms": 120.0, "lost": "0 frames, stopped 21 ms"}, {"heard_ms": 380.0}])
+        self.assertEqual(played, 2)
+        self.assertEqual(report, {"heard_ms": 380.0})
+
+    def test_each_lossy_is_an_error_with_no_time(self):
+        report, played = self.run_loss([{"heard_ms": 120.0, "lost": "x"}] * 3)
+        self.assertEqual(played, 3)
+        self.assertIsNone(report["heard_ms"])
+        self.assertIn("lost frames in each of 3 recordings", report["error"])
 
 
 if __name__ == "__main__":

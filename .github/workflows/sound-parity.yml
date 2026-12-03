@@ -268,6 +268,8 @@ jobs:
             for attempt in 1 2; do
               out=$(cargo xtask sound-parity perf "$platform" --dir "$dir" 2>&1) && break
               echo "$out"
+              # A failed cell stands: measuring again would put a new verdict in its place.
+              echo "$out" | grep -q ': failed:' && break
               echo "$out" | grep -q inconclusive || break
               echo "::notice::$platform's timings were inconclusive: measuring again"
               mv "$dir/$platform/perf.jsonl" "$dir/$platform/perf-attempt-$attempt.jsonl"
@@ -342,6 +344,8 @@ jobs:
             for attempt in 1 2; do
               out=$(cargo xtask sound-parity perf "$platform" --dir "$dir" 2>&1) && break
               echo "$out"
+              # A failed cell stands: measuring again would put a new verdict in its place.
+              echo "$out" | grep -q ': failed:' && break
               echo "$out" | grep -q inconclusive || break
               echo "::notice::$platform's timings were inconclusive: measuring again"
               mv "$dir/$platform/perf.jsonl" "$dir/$platform/perf-attempt-$attempt.jsonl"
