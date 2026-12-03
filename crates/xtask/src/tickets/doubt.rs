@@ -397,14 +397,24 @@ fn name_doubts(
             if uses.is_empty() || user.creates.iter().any(|m| fits(m, user)) {
                 continue;
             }
-            let mut makers: Vec<&str> = made_by
-                .iter()
-                .filter(|(c, made)| c.id != u && fits(made, c) && !elsewhere(user, c, made))
-                .map(|(c, _)| c.id.as_str())
-                .collect();
+            // Each use on its own: an edge to one qualifier's creator says
+            // nothing of another's.
+            let mut makers: Vec<&str> = Vec::new();
+            for used in &uses {
+                let mine: Vec<&str> = made_by
+                    .iter()
+                    .filter(|(c, made)| {
+                        c.id != u && used.fits(made, c) && !elsewhere(user, c, made)
+                    })
+                    .map(|(c, _)| c.id.as_str())
+                    .collect();
+                if !mine.iter().any(|c| settled(by_id, u, c)) {
+                    makers.extend(mine);
+                }
+            }
             makers.sort_unstable();
             makers.dedup();
-            if makers.is_empty() || makers.iter().any(|c| settled(by_id, u, c)) {
+            if makers.is_empty() {
                 continue;
             }
             let (verb, who) = match makers.as_slice() {

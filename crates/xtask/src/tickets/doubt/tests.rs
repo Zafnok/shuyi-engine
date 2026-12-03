@@ -506,3 +506,19 @@ fn crate_of_reads_the_crate_folder_of_a_path() {
     assert_eq!(crate_of("docs/README.md"), None);
     assert_eq!(crate_of("crates"), None);
 }
+
+#[test]
+fn an_edge_to_one_qualifier_s_creator_leaves_another_s_doubted() {
+    let grid = open("2121", &[], "", "1. Add `GridKind::Hex`.");
+    let projection = open("1120", &[], "", "1. Add `Projection::Hex`.");
+    let user = open(
+        "2737",
+        &["2121"],
+        "",
+        "1. Match on `GridKind::Hex` and `Projection::Hex`.",
+    );
+    assert_eq!(
+        of(&[grid, projection, user], &[]),
+        ["2737 uses `Hex`, which 1120 creates; no edge"]
+    );
+}
