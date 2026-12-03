@@ -259,7 +259,7 @@ impl<G: GameData> Screen<G> for DebugMenuScreen<G> {
         glyph::paint(ctx, &self.view(ctx), buf);
     }
 
-    /// Found by its type, so a test reads its menu (ticket 3518).
+    /// Found by its type, so a test reads what it shows (`Harness::screen`).
     fn as_any(&self) -> Option<&dyn core::any::Any> {
         Some(self)
     }
@@ -321,7 +321,7 @@ impl<G: GameData> Screen<G> for GlyphSamplerScreen {
         buf.blit(&self.sampler, 0, 0);
     }
 
-    /// Found by its type, so a test reads its menu (ticket 3518).
+    /// Found by its type, so a test reads what it shows (`Harness::screen`).
     fn as_any(&self) -> Option<&dyn core::any::Any> {
         Some(self)
     }
