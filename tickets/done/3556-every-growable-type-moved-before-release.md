@@ -364,6 +364,7 @@ Coordinated: 2522 (#797 adds `Bridge` to shuyi-cli's `private` list; the second 
 Coordinated: 2616 (#796, merged first, adds a `shuyi-server` section; this PR keeps it at its merge of `main`)
 Coordinated: 3286 (#811: `TileView` moves in 3901, which carries an **Either order with 3286** clause; 3286 writes the other side)
 Coordinated: 3518 (#804: `GameHooks` and `ScreenHook` move in 3901, whose Context names the outside module's probe)
+Coordinated: 3752 (#813: a `fix wait` run of 3755 counts as a waiter of the fix's item; whichever of #813 and this PR lands second writes the **Either order** clause on both sides)
 
 Breaking: shuyi-sound: `PcmFormat::new`: the channels are a `Channels`, not a count.
 
