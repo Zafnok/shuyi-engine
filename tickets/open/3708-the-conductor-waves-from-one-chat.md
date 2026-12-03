@@ -110,8 +110,10 @@ agent count is a hard cap; the conductor takes it as `Params::cap`
     (`/work-ticket NNNN`): in gstack's evals an unattended agent whose
     prompt only mentioned a skill loaded it in 0 of 60 sessions;
   - the worker report compares the actual footprint with the
-    predicted one (`cargo xtask tickets footprint`, 3567) and lists
-    the paths outside it;
+    predicted one (`cargo xtask tickets footprint`, 3567): it gives
+    the count of paths outside it and the first few, and the whole
+    list as a ref to a file (3707's `out/<sha256>`), so a long list
+    never passes the report's 4,096 bytes;
   - the report opens with what failed or was skipped, what is
     unverified, and what changed outside the ticket's Scope.
 

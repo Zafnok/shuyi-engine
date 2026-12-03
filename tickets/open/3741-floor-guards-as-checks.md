@@ -48,12 +48,15 @@ None.
 ## Scope
 
 **In:**
-- **`cargo xtask guard-command`**: it reads a hook's tool-call input
+- **`cargo shuyi guard-command`**, a subcommand of the `shuyi` CLI
+  (`crates/cli`), so the engine and every game run it through the same
+  `cargo shuyi` alias. It reads a hook's tool-call input
   (JSON on stdin) and splits a Bash or PowerShell command into its
   parts (`;`, `&&`, `||`, pipes, subshells). It parses each part's
   program, global options (`git -C`, `-c`) and subcommand, and refuses:
-  - a forced push (`--force`, `-f`, `+refspec`; `--force-with-lease`
-    too, unless the branch has no PR);
+  - a forced push (`--force`, `-f`, `+refspec`, `--force-with-lease`)
+    to any branch on a remote, whether or not it has a PR: the
+    post-commit hook's merge mending means a push never needs force;
   - `git branch -m` or `-M` on a branch that has an open PR (`gh`, with
     a cached answer);
   - a bare `git stash pop` or `git stash drop` (`apply <sha>` is
@@ -63,12 +66,16 @@ None.
   - `git reset --hard` and `git clean -f` outside a scratch folder.
 
   It **fails closed** on input it can't parse, and names the rule and
-  the allowed form in its message.
+  the allowed form in its message. When the hook can't run the
+  command at all (a game without the CLI), the hook fails visibly
+  with the install line `cargo shuyi doctor` gives, never silently.
 - **The hook:** a `PreToolUse` entry on `Bash|PowerShell` in
   `.claude/settings.json`, beside `pr-size`, and Codex's equivalent
   where its hooks allow (3731's capability matrix).
-- **A git-side fallback** in `scripts/git-hooks/pre-push`, so a harness
-  without the hook still can't push a forced update to `main`.
+- **A git-side fallback** in `scripts/git-hooks/pre-push`: it refuses
+  any update whose remote commit is not an ancestor of the pushed one,
+  on every branch, so a harness without the hook still can't force a
+  push.
 - **`run-gates` no longer suggests `--no-verify`.** A work-in-progress
   push on a `t<NNNN>-` branch whose ticket is still open gets its own
   path: an environment variable the pre-push hook reads, which skips
@@ -89,7 +96,8 @@ None.
   unticked boxes' destinations). On failure it blocks the stop once,
   naming what is missing; the second stop goes through.
 - **Either order with 3719:** if 3719 is done, add the guard hook to the
-  template's `.claude/settings.json` so every game gets it. If not,
+  template's `.claude/settings.json` (`cargo shuyi guard-command`) so
+  every game gets it. If not,
   nothing to do (3719 adds it).
 
 **Out (do not do):**

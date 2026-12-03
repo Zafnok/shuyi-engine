@@ -45,9 +45,11 @@ None.
 - **The planner holds an item whose tree is not closed**, with the typed
   reason `unready`, beside 3701's other `why` codes.
 - **Journal events** (3703): `asked`, `answered` and `checked`. A
-  `checked` event carries a digest of the ticket and of the decisions
+  `checked` event carries a digest of the ticket, of the decisions
   and ADRs that govern its paths (3516's `Governs` lines where they
-  exist). The pass is not run again until one of them changes.
+  exist), and of every question file the pass loaded (a game's
+  `design/questions/Q-NNNN.ron`). The pass is not run again until one
+  of them changes.
 - **Loading the tree:**
   - an engine ticket's `## Open questions` section (3735's format);
   - a game's `design/questions/Q-NNNN.ron` (3710), which gains `needs:`,
@@ -55,7 +57,10 @@ None.
     reaches).
 - **The conductor runs the pass, unasked** (the `conduct` skill, 3708,
   and the `shuyi-conduct` pack skill):
-  - when a ticket enters a wave and has no `checked` event at its digest;
+  - before `plan` picks a wave, on each candidate whose edges are met
+    and which has no `checked` event at its digest, for every kind of
+    question, so an item is never held `unready` by a pass that never
+    ran;
   - when a course is set (3732): a cheap sweep over every course ticket
     looks only for product questions, so they reach the user while
     other work runs;

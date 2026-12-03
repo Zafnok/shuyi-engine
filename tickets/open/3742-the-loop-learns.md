@@ -7,7 +7,7 @@ tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: high
 status: todo
-blocked_by: ["3708", "3732"]
+blocked_by: ["3708", "3732", "3733"]
 nick_input: none
 completed:
 ---
@@ -69,8 +69,9 @@ None. He picks which proposed tickets get written, as in every retro.
   proposes the strongest guard that fits: a check, a lint, a test, or a
   line in `AGENTS.md` or a skill. A correction held in one harness's
   memory is proposed for the shared files.
-- **Idle-slot items** (3732's hands-off, or a wave with free slots and
-  nothing ready), at most one per idle window:
+- **Idle-slot items**, at most one per idle window, only where off-course
+  work is allowed: no course is set, or the course runs with `--fill`
+  (3732), and a slot is free with nothing ready:
   - a hot-spot sweep: the most-changed files of the last month (git
     history), each judged by whether deleting its module would remove
     complexity or just move it, filed as one proposed ticket of ranked

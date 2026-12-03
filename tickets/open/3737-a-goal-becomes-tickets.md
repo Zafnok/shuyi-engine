@@ -53,9 +53,11 @@ ticket's own flow, not a decision here.
   1. **The question pass over the goal** (3735's order). Facts are
      looked up; technical choices are the agent's; product questions go
      to the user through `ask-nick`. A question only research can settle
-     becomes a `type: research` item that runs in parallel (3733's
-     agents) while the pass goes on with the questions that don't
-     depend on it.
+     goes to the plan step's own read-only sub-agents (3733's count),
+     which write notes into the plan and change nothing else, while
+     the pass goes on with the questions that don't depend on it. No
+     item, research included, enters the course before the batch is
+     signed off.
   2. **A search before writing anything.** For each piece, it searches
      done and open tickets, ADRs, decisions.md and the code, and names
      where it looked. A piece Nick has already refused (a "no" in

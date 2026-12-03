@@ -3430,7 +3430,12 @@ is rebased onto a newer `main` with its own changes unchanged
   *question pass*; no command, skill or file is named after another
   collection's skill.
 - **A sign-off survives a rebase that leaves the patch unchanged.**
-  `land` (3704) accepts the user's sign-off when the item's patch,
-  compared by `git patch-id --stable` against its merge base, is the
-  same as the one signed off; any change to the patch makes it stale.
+  `land` (3704) accepts the user's sign-off when the item's patch is
+  the same as the one signed off; any change to the patch makes it
+  stale. The patch's identity is
+  the SHA-256 of `git diff --no-color --no-ext-diff -U0` from its
+  merge base to its head, with the line numbers dropped from each
+  hunk header. With no context lines, a rebase that moves or changes
+  only the lines around the change keeps the sign-off; whitespace
+  counts, which `git patch-id` would ignore.
   This changes 3732's rule, which bound it to the head commit.

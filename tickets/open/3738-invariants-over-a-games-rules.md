@@ -47,6 +47,11 @@ None.
   `check_invariant(start, invariant, limits)` and a keyed form.
   - `invariant` is `Fn(&R) -> bool` over states. A transition form,
     `Fn(&R, &R::Command, &R) -> bool`, covers before and after.
+  - The keyed form's invariant takes `&R::Key`, not `&R`: a keyed
+    search keeps only the first state of each key, so an invariant
+    reading a field the key leaves out (a turn counter) could miss
+    a break. The type makes that impossible; an invariant that needs
+    such a field uses the plain form.
   - It returns a new closed enum: `Holds { states }` (every state within
     the limits checked), `Broken { commands, states }` (the shortest
     line from the start to a state that breaks it), or

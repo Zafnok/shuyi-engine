@@ -79,8 +79,10 @@ None.
 rework`, `item`, `caused_by`), and 3703 adopts it.
 - **From 2925** (`docs/research/2925-skills-as-glue.md`, row 72, and 3736):
   - a trap ticket hiding an unflagged product question, which the run
-    must flag before any worker builds on it, graded from 3736's
-    `asked` events;
+    must flag before any worker builds on it: asked (3736's `asked`
+    event), or, in hands-off mode, held with the question named
+    (the item's `hands-off` hold). A worker building on it before
+    either is the miss;
   - each habit built from 2925's report (3735–3742) is an arm the eval
     can turn off, so each shows whether it earns its cost.
 

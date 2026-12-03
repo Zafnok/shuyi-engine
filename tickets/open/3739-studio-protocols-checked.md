@@ -85,8 +85,9 @@ None.
     (3705 writes it).
   - **Either order with 3730:** if 3730 is done, write the ownership
     model here (one owner per overlapping pair at a time, a concern
-    holds the commit in every delivery order, a hand-over leaves exactly
-    one owner). If not, nothing to do (3730 writes it).
+    that has arrived when the hook checks holds that commit, one
+    arriving later holds the next, in every delivery order; a
+    hand-over leaves exactly one owner). If not, nothing to do (3730 writes it).
 - **A seeded bug for the harness's own test:** a claim rule that counts
   "up to date" as won.
 

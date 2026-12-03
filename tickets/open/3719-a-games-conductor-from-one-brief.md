@@ -93,7 +93,8 @@ None. Nick's answers of 2026-11-28 (above, and `docs/decisions.md`,
   estimate stays under the cap; otherwise it holds the wave's items
   with a typed reason.
 - **Either order with 3741:** if 3741 is done, the template's
-  `.claude/settings.json` carries its command guard hook too. If not,
+  `.claude/settings.json` carries its command guard hook too
+  (`cargo shuyi guard-command`). If not,
   nothing to do (3741 adds it).
 
 **Out (do not do):**

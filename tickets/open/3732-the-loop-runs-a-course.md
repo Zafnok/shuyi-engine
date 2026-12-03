@@ -82,10 +82,14 @@ in the decision; he may rename it, which changes only the words.
   starts; a `SignOff` is worked like any item and held after, before
   it lands, since the user signs off on its result. `shuyi work land`
   (3704) itself refuses a `SignOff` item unless the journal holds the
-  user's sign-off for its current patch: its diff against the merge
-  base, compared by `git patch-id --stable` (`docs/decisions.md`,
-  2026-12-03). A rebase that leaves the patch unchanged keeps the
-  sign-off; any change to the patch makes it
+  user's sign-off for its current patch (`docs/decisions.md`,
+  2026-12-03). The patch's identity is the SHA-256 of `git diff --no-color --no-ext-diff -U0` from its
+  merge base to its head, with the line numbers dropped from each
+  hunk header. With no context lines, a rebase that moves or changes
+  only the lines around the change keeps the sign-off; whitespace
+  counts, which `git patch-id` would ignore.
+  A rebase that leaves the patch unchanged keeps the sign-off; any
+  change to the patch makes it
   stale, so a resumed run or a direct call can't land an unseen result. Attended (the
   default): the loop asks each one as it becomes ready, in `ask-nick`'s shape for a decision (at most three
   at a time), the exact steps for a setup, the thing to look at for a
