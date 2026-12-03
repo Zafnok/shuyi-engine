@@ -126,8 +126,10 @@ None.
 2. The sprite skin's ground (`sprite/ground.rs`): the paint of each
    picture per tile, from the tile's light, else the map's; a picture
    crossing tiles of different lights drawn once per light, clipped.
-   Keep the common case (every tile the map's light) one sprite per
-   picture, as today.
+   Keep the common case (every tile the map's light) drawing exactly
+   the sprites it draws today: a corner picture over a skipped tile is
+   already several clipped parts (`paint_corners`, `parts`), and stays
+   so.
 3. The glyph skin (`glyph/style.rs`, `draw_tiles_shown`): after a
    tile's tints, shade its two cells by its light, if it has one.
 4. `MapScene::marks` and `MapScene::mark`; no skin paints them; the
@@ -143,7 +145,8 @@ None.
       tile without one is drawn as today (the snapshots don't change).
 - [ ] A picture crossing a lit and an unlit tile is drawn in each
       tile's light, clipped, and with every tile the map's light the
-      number of sprites is unchanged.
+      frame's sprites are the same as today's (their count and their
+      clips, a corner picture's parts included).
 - [ ] A scene's marks are kept and filtered to the view, and no kit
       skin paints them (a test paints a scene with marks and without:
       the same frame).
