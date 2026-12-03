@@ -184,8 +184,9 @@ music and voice folders, the files beside it and the crash report's
 `/proc/self/maps` lookup find it as before. The export reads the program's
 loader from its `PT_INTERP` header (a small ELF64 reader, no new
 dependency) and writes it, the game's name and the program's file name
-into the launcher as quoted words. The launcher runs `<loader> --list`
-(which runs nothing of the game) and takes each `=> not found` line: none,
+into the launcher as quoted words. The launcher runs `<loader> <bin>.bin`
+in glibc's trace mode (`LD_TRACE_LOADED_OBJECTS=1`, which runs nothing of
+the game) and takes each `=> not found` line: none,
 it `exec`s the program; else it names each library and, for
 `libasound.so.2` and `libudev.so.1`, the Debian/Ubuntu (both ALSA names),
 Fedora and Arch package, on standard error and in `zenity`, `kdialog` or
@@ -229,6 +230,11 @@ Deviations:
   two lines naming `sound-parity` and `in-house-sound`, which 3351 (#803)
   added uncovered (its CI run on `main` was cancelled): CI's
   `sound-give-up` failed this PR on them.
+- Trace mode, not the ticket's `ld.so --list`: on a real missing library
+  `--list` stops with the loader's own error (exit 127, glibc 2.39 in WSL
+  and 2.36, CodeRabbit's finding on #808) and lists nothing, so the
+  launcher would have started the program. A test now runs the real
+  loader on a copy of `/bin/true` whose `libc.so.6` is renamed.
 - 3071's clause on the package names (**Either order with 3361**) now
   says what holds, and its `linux-arm64` step says the launcher needs
   nothing of its own there.

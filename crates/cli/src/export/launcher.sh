@@ -51,9 +51,11 @@ if [ -n "$loader" ]; then
     tell "$game can't start: this system lacks $loader, the loader of the GNU C library (glibc), which it needs."
     exit 127
   fi
-  # Each line `<name> => not found` of the loader's list is a library it
-  # can't find; the list runs nothing of the program.
-  missing=$("$loader" --list "$program" 2> /dev/null | while read -r name arrow rest; do
+  # Each line `<name> => not found` of the loader's trace is a library it
+  # can't find; the trace runs nothing of the program. Trace mode, as glibc's
+  # `ldd` asks for it: `--list` stops at the first library missing instead.
+  missing=$(LD_TRACE_LOADED_OBJECTS=1 LD_WARN= LD_BIND_NOW= LD_VERBOSE= \
+    "$loader" "$program" 2> /dev/null | while read -r name arrow rest; do
     if [ "$arrow $rest" = "=> not found" ]; then
       printf '%s\n' "$name"
     fi

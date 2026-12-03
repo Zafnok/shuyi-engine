@@ -2,7 +2,8 @@
 //! package's root is a POSIX `sh` script (`launcher.sh`), and the program is
 //! `<bin>.bin` beside it ([`program_name`]). The script asks the loader the
 //! program names (its `PT_INTERP`, [`interpreter`]) which needed libraries
-//! it can't find, without running the program: none, it `exec`s the
+//! it can't find, in its trace mode (`LD_TRACE_LOADED_OBJECTS=1`), without
+//! running the program: none, it `exec`s the
 //! program; else it names each, and the package that brings it, on
 //! standard error and in a dialog, and exits 127.
 

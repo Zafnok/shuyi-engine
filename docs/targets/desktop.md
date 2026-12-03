@@ -100,8 +100,9 @@ Its `<bin>` is a launcher, a POSIX `sh` script the export writes, and the
 program is `<bin>.bin` beside it, in the same folder, so the pack, the
 music and voice folders and the files shipped beside it are found as
 before. The desktop entry's `Exec`, Steam's launch option and `./<bin>`
-start the launcher. It asks the loader the program names (`ld.so
---list`), which runs nothing of the game, which libraries it can't find:
+start the launcher. It asks the loader the program names, in its trace
+mode (`LD_TRACE_LOADED_OBJECTS=1`, as `ldd` does), which runs nothing of
+the game, which libraries it can't find:
 
 - none: it starts the program in its place, with the player's arguments;
   the exit code, signals and output are the program's;

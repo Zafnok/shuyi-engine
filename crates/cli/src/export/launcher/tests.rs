@@ -99,14 +99,21 @@ mod run {
         fs::set_permissions(path, fs::Permissions::from_mode(0o755)).unwrap();
     }
 
+    /// The environment the launcher runs the loader in, for its trace.
+    const TRACE: &str = "LD_TRACE_LOADED_OBJECTS=1 LD_WARN= LD_BIND_NOW= LD_VERBOSE= \\\n    ";
+
     /// The game in `dir`: its launcher `game`, the program `game.bin` and
-    /// the loader `ld.so`, whose `--list` prints `listed`; `zenity` in
-    /// `dir/bin`.
+    /// the loader `ld.so`, which prints `listed` as a trace; `zenity` in
+    /// `dir/bin`. The stub loader is a script, and the trace's environment
+    /// would reach its `sh`, whose own loader would list `sh`'s libraries
+    /// instead of running it: this launcher runs the stub without it, and
+    /// `the_real_loader_names_a_real_missing_library` runs the real loader
+    /// with it.
     fn game(dir: &Path, listed: &str, loader: Option<&Path>) -> PathBuf {
         let ld = dir.join("ld.so");
         script(
             &ld,
-            &format!("[ \"$1\" = --list ] || exit 9\nprintf '%s\\n' '{listed}'"),
+            &format!("[ -f \"$1\" ] || exit 9\nprintf '%s\\n' '{listed}'"),
         );
         let ran = dir.join("ran.txt");
         script(
@@ -120,8 +127,10 @@ mod run {
         );
         let launcher = dir.join("game");
         let loader = loader.unwrap_or(&ld).to_string_lossy().into_owned();
+        let text = text("Lune Café", "game.bin", Some(&loader));
+        assert_eq!(text.matches(TRACE).count(), 1, "{text}");
         script(&launcher, "");
-        fs::write(&launcher, text("Lune Café", "game.bin", Some(&loader))).unwrap();
+        fs::write(&launcher, text.replace(TRACE, "")).unwrap();
         launcher
     }
 
@@ -223,6 +232,56 @@ mod run {
             "{said}"
         );
         assert!(!dir.join("ran.txt").exists());
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// The system's own loader, read from a real program's header, in its
+    /// trace: on a copy of `/bin/true` whose `libc.so.6` is renamed
+    /// `libq.so.6` the launcher names it, and a copy of `/bin/sh`, which
+    /// needs nothing missing, it starts with the player's arguments and
+    /// exit code. glibc's `--list` would stop at the missing one with its
+    /// own error.
+    #[test]
+    #[cfg(all(target_os = "linux", target_env = "gnu"))]
+    fn the_real_loader_names_a_real_missing_library() {
+        let dir = folder("real");
+        let real = fs::read("/bin/true").unwrap();
+        let loader = super::super::interpreter(&real).expect("/bin/true names its loader");
+        let (from, to) = (b"libc.so.6\0", b"libq.so.6\0");
+        let mut broken = real.clone();
+        let mut renamed = 0;
+        for at in 0..broken.len() - from.len() {
+            if &broken[at..at + from.len()] == from {
+                broken[at..at + to.len()].copy_from_slice(to);
+                renamed += 1;
+            }
+        }
+        assert!(renamed > 0, "/bin/true names no libc.so.6");
+        let shell = fs::read("/bin/sh").unwrap();
+        for (name, bytes) in [("broken.bin", &broken), ("whole.bin", &shell)] {
+            fs::write(dir.join(name), bytes).unwrap();
+            fs::set_permissions(dir.join(name), fs::Permissions::from_mode(0o755)).unwrap();
+        }
+        for (launcher, program) in [("broken", "broken.bin"), ("whole", "whole.bin")] {
+            let path = dir.join(launcher);
+            fs::write(&path, text("Lune Café", program, Some(&loader))).unwrap();
+            fs::set_permissions(&path, fs::Permissions::from_mode(0o755)).unwrap();
+        }
+        let output = start(&dir.join("broken"), &dir, false, &[]);
+        assert_eq!(output.status.code(), Some(127), "{output:?}");
+        let said = String::from_utf8(output.stderr).unwrap();
+        assert!(said.contains("lacks a library it needs."), "{said}");
+        assert!(said.ends_with("\nlibq.so.6\n"), "{said}");
+        let said_back = r#"printf '%s|' "$0" "$@"; exit 7"#;
+        let output = start(
+            &dir.join("whole"),
+            &dir,
+            false,
+            &["-c", said_back, "a", "b c"],
+        );
+        assert_eq!(output.status.code(), Some(7), "{output:?}");
+        assert_eq!(String::from_utf8_lossy(&output.stdout), "a|b c|");
+        assert!(output.stderr.is_empty(), "{output:?}");
         fs::remove_dir_all(&dir).unwrap();
     }
 

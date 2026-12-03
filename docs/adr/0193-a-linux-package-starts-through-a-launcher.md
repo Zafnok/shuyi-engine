@@ -46,9 +46,12 @@ program's code in `/proc/self/maps` by `current_exe()`'s path.
    launcher with the game's name and the program's file name
    (`crates/cli/src/export/launcher.rs`, the text
    `crates/cli/src/export/launcher.sh`). At run time the launcher runs
-   `<loader> --list <bin>.bin`, glibc's listing of what the program
-   loads, which maps the libraries and stops before any of the
-   program's code, and takes each line `<name> => not found`.
+   `<loader> <bin>.bin` in glibc's trace mode
+   (`LD_TRACE_LOADED_OBJECTS=1`, for that command alone, as `ldd` asks
+   for it), which maps the libraries, lists them and stops before any of
+   the program's code, and takes each line `<name> => not found`. Not
+   `<loader> --list`: it stops at the first library missing with the
+   loader's own error (exit 127), and lists none.
    - None missing: it `exec`s the program with the player's arguments,
      so the exit code, signals and standard streams are the program's.
    - One or more missing: it doesn't start the program, writes on
