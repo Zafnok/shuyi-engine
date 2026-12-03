@@ -14,7 +14,13 @@ do. The decisions behind it are
 | macroquad: Windows, Linux, macOS, the web, the Steam Deck; keys, pads, the mouse and touches | `shuyi-app` | here, `crates/app` |
 | headless: tests, tools, benchmarks | `shuyi_platform::headless` | here, `crates/platform` |
 | Playdate | `shuyi-playdate` | here, `crates/playdate` ([`targets/playdate.md`](targets/playdate.md)) |
+| a server: a game's rooms over WebSocket, with no window | `shuyi-server` | here, `crates/server` ([`README.md`](../crates/server/README.md)) |
 | a closed console | its own crate | **a private repository**, never here |
+
+The server is a backend of its own kind (ADR-0155 §5): it runs no `App`
+and implements no `Platform`. Its sockets and its clock drive
+`shuyi-net`'s director, a step at the game's rate, and the rules below
+about frames, input, storage and sound don't apply to it.
 
 ## The rules
 

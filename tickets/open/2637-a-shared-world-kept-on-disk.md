@@ -48,7 +48,7 @@ None.
 
 **In:** in `crates/server`, under the `world` feature.
 
-- **Files** in `state_dir` (2616's setting):
+- **Files** in `state_dir` (2640's setting):
   - `world-<step>.snap`: a version byte, the engine version, the game's
     `Made`, then the world, the kept players, the accounts and the chat
     lists, in 2631's byte form, and a checksum (a 64-bit hash of the

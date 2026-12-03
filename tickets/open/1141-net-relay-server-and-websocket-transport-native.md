@@ -32,7 +32,7 @@ That work builds what this ticket needed underneath it, so this ticket
 stays parked and builds on it:
 
 - `shuyi-server` (2616): a tokio listener with WebSocket, optional TLS
-  (rustls on ring), limits on connections, addresses and messages,
+  (rustls on ring, 2640), limits on connections, addresses and messages,
   `/healthz` and `/stats`. The relay is a second room kind in that
   crate, not a new binary.
 - The native client (2617): `shuyi_app::net::WsClient`, adapted to

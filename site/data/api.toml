@@ -32,6 +32,10 @@ name = "shuyi_playdate"
 text = "the Playdate backend, for a game built by shuyi export playdate"
 
 [[crate]]
+name = "shuyi_server"
+text = "the headless server backend: a game's rooms over WebSocket on one port, with /healthz, /stats and limits, for a game's server program"
+
+[[crate]]
 name = "shuyi_cli"
 text = "the tools: the tool contract, the MCP server, and BasicTools and GameTools for a game's tool program"
 

@@ -1,14 +1,14 @@
 ---
 id: "2616"
-title: "shuyi-server: a headless library that runs a director's rooms over WebSocket, with TLS, limits, health and a cost guard"
+title: "shuyi-server: a headless library that runs a director's rooms over WebSocket, with limits, health and a clean stop"
 type: feature
 milestone: "Engine: networking"
 model: opus-5.5 / gpt-6.1-sol
 effort: xhigh
-status: todo
+status: done
 blocked_by: ["2615", "2623", "2639"]
 nick_input: setup
-completed:
+completed: 2026-12-02
 ---
 
 # 2616 — shuyi-server: rooms over WebSocket, headless
@@ -112,9 +112,9 @@ binary (2789's `trails-server`); the library parses no command line.
     the allow list). `deny.toml`'s `[bans] deny` lists `aws-lc-rs`,
     `aws-lc-sys`, `webpki-roots` and `webpki-root-certs`, so a later
     dependency can't bring them back.
-    **From 2617 (done):** the four entries are there already, and
-    `[graph]` turns on the `net` features of `shuyi-app` and `shuyi`:
-    keep them, and add `shuyi-server`'s TLS feature there if it has one.
+    **From 2617 (done):** the four entries are there already; keep
+    them. The gate runs `cargo deny --all-features check` (2617), so a
+    feature needs nothing in `[graph]`.
   - Plain without it: for local development, the tests, and running
     behind a Cloudflare Tunnel (2618's fallback).
   - The certificate and key are read with `rustls-pki-types`' PEM
@@ -239,15 +239,15 @@ with the `write-ticket` skill, blocked by this one, and add it to the
 
 ## Acceptance criteria
 
-- [ ] Two test clients (`tokio-tungstenite` as a dev-dependency)
+- [x] Two test clients (`tokio-tungstenite` as a dev-dependency)
       against a server of `room::testing::Dots` on `127.0.0.1:0` are
       seated in the same room and see equal hashes at every check over
       300 steps.
-- [ ] Closing one client's socket makes its seat a bot at the next step
+- [x] Closing one client's socket makes its seat a bot at the next step
       (read from the other client's `Roster`).
-- [ ] The 5th connection from one address is refused; the 201st
+- [x] The 5th connection from one address is refused; the 201st
       connection overall is refused.
-- [ ] With `behind_proxy` set to trust `127.0.0.1` and
+- [x] With `behind_proxy` set to trust `127.0.0.1` and
       `X-Forwarded-For`: five connections from `127.0.0.1` whose
       header's right-most address is `203.0.113.7` and whose left-most
       addresses all differ (forged) count as one address, and the 5th is
@@ -255,31 +255,31 @@ with the `write-ticket` skill, blocked by this one, and add it to the
       With `behind_proxy` off, or from a peer not in `from`, a forged
       `X-Forwarded-For` or `CF-Connecting-IP` changes nothing: the
       socket's address counts.
-- [ ] A message over `max_msg_bytes` and a peer over the message budget
+- [x] A message over `max_msg_bytes` and a peer over the message budget
       are cut, and the others play on.
-- [ ] A client that stops reading is cut once its queue is full, and its
+- [x] A client that stops reading is cut once its queue is full, and its
       seat becomes a bot.
-- [ ] `/healthz` is `200 ok`; `/stats` parses and holds the fields the
+- [x] `/healthz` is `200 ok`; `/stats` parses and holds the fields the
       docs list; an unknown path is `404`.
-- [ ] A TLS handshake works with an `rcgen` self-signed certificate
+- [ ] ~~A TLS handshake works with an `rcgen` self-signed certificate
       (`rcgen` as a dev-dependency, MIT/Apache-2.0, on ring), and on
       Unix a SIGHUP after rewriting the files serves the new
-      certificate to the next connection.
-- [ ] With the egress budget set below what was sent, `Play` gets
-      `Busy` and `/healthz` is `503 budget`.
-- [ ] The state file survives a restart, and a new month (an injected
-      time) resets it.
-- [ ] SIGTERM sends `Closing` to every client and exits 0 (Unix).
-- [ ] On Linux, resident memory stays under 256 MB with 200 idle
+      certificate to the next connection.~~ (not done: moved to 2640)
+- [ ] ~~With the egress budget set below what was sent, `Play` gets
+      `Busy` and `/healthz` is `503 budget`.~~ (not done: moved to 2640)
+- [ ] ~~The state file survives a restart, and a new month (an injected
+      time) resets it.~~ (not done: moved to 2640)
+- [x] SIGTERM sends `Closing` to every client and exits 0 (Unix).
+- [x] On Linux, resident memory stays under 256 MB with 200 idle
       connections and 10 warm rooms (read from `/proc/self/status`).
-- [ ] `cargo tree -p shuyi-server -i aws-lc-rs` and `-i webpki-roots`
+- [x] `cargo tree -p shuyi-server -i aws-lc-rs` and `-i webpki-roots`
       find nothing; `cargo deny check` passes with the new `[bans]`.
-- [ ] `cargo xtask check-layers` and `check-modules` pass.
-- [ ] It builds and its tests pass on Linux and Windows GNU; the signal
+- [x] `cargo xtask check-layers` and `check-modules` pass.
+- [x] It builds and its tests pass on Linux and Windows GNU; the signal
       tests run on Unix only.
-- [ ] The completion notes have a `Book:` line naming 2854 and 2856 and
+- [x] The completion notes have a `Book:` line naming 2854 and 2856 and
       a `Skills:` line naming 2855.
-- [ ] All gates in the `run-gates` skill pass.
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -293,3 +293,139 @@ with the `write-ticket` skill, blocked by this one, and add it to the
 - Memory: the 200-connection test on Linux only.
 
 ## Completion notes
+
+- **`crates/server` (`shuyi-server`)**, a backend with no feature:
+  `run(config, game)`, which is `Server::bind(config, game)?.run()`;
+  `Server` (`bind`, `local_addr`, `handle`, `run`) and `Handle`
+  (`shutdown`); `ServerConfig` (`new`, `from_ron`, `with_*` and getters
+  for `listen`, `max_conns`, `per_ip`, `max_msg_bytes`, `queue_max`,
+  `director`, `behind_proxy`), `Proxy` (`new`, `with_from`,
+  `from_addrs`, `header`), `ProxyHeader` (`CfConnectingIp`,
+  `XForwardedFor`) and `ServerError` (`Config`, `Bind`, `Runtime`). The
+  config structs are `#[non_exhaustive]` with setters (ADR-0039);
+  `Server` and `Handle` are listed `private` in `tools/exhaustive.ron`.
+- **One port:** each socket's head is read with `httparse` (4 KiB, 5
+  seconds) and routed: `GET /play` with an upgrade (version 13, a key of
+  16 bytes in base64, as RFC 6455 asks) answers `101` itself
+  and wraps the stream with `WebSocketStream::from_partially_read` (the
+  bytes read past the head are kept), `max_message_size` and
+  `max_frame_size` at `max_msg_bytes`, a 4 KiB read buffer; `/healthz`
+  is `200 ok` or `503 shutting-down`; `/stats` is the JSON the crate's
+  docs list as the contract; anything else `404`.
+- **The loop:** `current_thread` tokio; the director lives in the
+  runtime's main future (so a game's `RoomGame` needn't be `Send`), and
+  each connection is a task joined to it by a bounded queue of
+  `queue_max` frames and one close out (the close always has its place)
+  and one shared channel in. `hub::Links` is the
+  connection tasks as a `shuyi_net::Transport`. An interval at
+  `G::STEPS_PER_SECOND`, `MissedTickBehavior::Skip`; each wake runs the
+  steps due since the start, at most 3, and counts the rest in
+  `skipped_steps`. A full queue cuts its player (`Disconnected {
+  TimedOut }`, counted in `queue_cuts`), through a kill signal that ends
+  its task even mid-write; a link the director closes is cut too when
+  its close isn't written within 5 seconds, so a player that stopped
+  reading never keeps its socket. A ping every 5 seconds, a link silent
+  15 seconds let go. A close from either end is answered, and the
+  server waits up to 2 seconds for the client's before it drops the
+  socket, so the frames before it aren't lost to a reset.
+- **The limits:** `max_conns` and `per_ip` are counted per open socket
+  (`limits::Admission`), checked at the accept; a proxy's own sockets
+  are counted after their head, by the address its header names
+  (`http::counted`). A text message, or one past `max_msg_bytes`, closes
+  the link; the director's own budget cuts a flood.
+- **The stop:** SIGTERM or SIGINT (Unix), Ctrl-C (Windows) or
+  `Handle::shutdown` sends `Closing` then a close to every player, those
+  linked while it waits too, waits up to 2 seconds for them, and `run`
+  returns `Ok`. The signal handlers are registered before the first
+  socket is taken.
+- **The log:** `run` installs a stdout logger of this crate's lines at
+  `info`, unless the binary set one: the start (port, game, engine),
+  the stop, and a count line a minute (connections, rooms, humans,
+  bytes sent).
+- **Registered:** `tools/layers.ron` (`engine: ["shuyi-core",
+  "shuyi-net"]`, `outside: Any`, no devices, no floats), the catalog's
+  *Platform backends* row, `crates/server/README.md` (rule 13 there),
+  `docs/README.md`'s map row, `docs/platform-backends.md`'s table,
+  `API_CRATES` (17 crates, and the sound give-up chain's quote of that
+  count in `tools/sound-parity/footprint.ron`), and
+  `crates/net/README.md` no longer calls the server planned.
+- **Tests:** 30 unit (the config's RON, the router and the head, every
+  case of the counted address, the caps and IPv6's /64, the step clock
+  and the minute's count line, `Links`' cuts, closes, grace and stop,
+  `/healthz` while stopping, the logger's filter), 22 integration on
+  `127.0.0.1:0`, the memory test on Linux only (`tests/it/`: one per
+  criterion, the statuses of a socket turned away, a text message, a head
+  in pieces, a port in use, the stop by `Handle`, a test that no log line
+  names an address or a message, and one that reads the stdout logger's
+  lines from a child process), and `tests/signals.rs` (SIGTERM, Unix).
+  All pass on Windows GNU, and clippy passes for Linux too; the memory
+  test (Linux) and the SIGTERM test (Unix) ran first in CI: WSL's VM
+  didn't start on Nick's machine that day. Mutation testing's misses on
+  the first push each got a test, but the director's seed, which no test
+  can tell from another (`.cargo/mutants.toml`).
+- **Deviations:**
+  - **The split:** past the ticket's 1,000 lines, steps 5 and 6 (TLS
+    with its reload, the cost guard with its state file and
+    `Director::set_open`) went, unwritten, to **2640**, blocked by this
+    one and added to the `blocked_by` of 2618, 2634 and 2638. 1141, 2619,
+    2636, 2637 and 2789 now name 2640 for those pieces. `/stats`'s egress
+    fields and `cert_loaded_at`, and `/healthz`'s `503 budget`, are
+    2640's.
+  - **`Server` and `Handle`** beside `run`: a test needs the port that
+    `127.0.0.1:0` picked and a stop without a signal to the whole
+    process; a game's binary still calls `run`.
+  - **tokio's `signal` feature on every target**, not Unix only:
+    `ctrl_c` needs it on Windows too.
+  - **An address is counted canonical, and IPv6 by its /64:** an IPv4
+    address written as IPv6 is that IPv4 address, and one home or phone
+    holds a whole /64, so per-address IPv6 alone would let one client in
+    without limit. Documented on `ServerConfig::per_ip`.
+  - **A socket over a cap is answered `503` (all sockets) or `429` (its
+    address) before its head is read, and closed at once:** reading a
+    head first would let refused sockets hold tasks for 5 seconds each.
+    A socket mid-head counts against both caps, so slow heads can't
+    exhaust them past `max_conns`.
+  - **`/healthz` and `/stats` count against the caps as players do:**
+    a server full of players answers no probe. Play alone rarely
+    fills 200 sockets (10 rooms hold 160 players and watchers), so
+    2641 keeps a spare for requests.
+  - **`/stats` holds two more fields,** `queue_cuts` and `bytes_sent`;
+    `/play` without an upgrade answers `400`, and any method but `GET`
+    `404`.
+  - **No log line names an address, the server's own neither:** the
+    start line names the port only, and the logger writes only this
+    crate's lines (another crate's could hold an address).
+  - **The slow reader's test plays `Loud`,** a test game of `Dots`'
+    rules at 100 steps a second whose bots hold 255 actions (about 3 KB
+    a step): `Dots`' 50-byte steps would take about an hour to fill the
+    kernel's buffers.
+  - **The 201st socket's test is ignored on macOS,** where it would hold
+    402 sockets past the default 256 open files; CI runs it on Linux and
+    Windows.
+  - **Fixed against the code first:** the ticket said `deny.toml`'s
+    `[graph]` turns on the `net` features; 2617 moved to `cargo deny
+    --all-features check` instead, so nothing was added there (the crate
+    has no feature anyway). `cargo deny --all-features check` passes
+    (advisories, bans, licenses, sources), and the lock gains tokio,
+    tokio-macros, mio, socket2, signal-hook-registry, futures-sink and
+    tokio-tungstenite (MIT, or MIT OR Apache-2.0).
+- **Nick input:** `shuyi-server` was still free on crates.io's index on
+  2026-12-02. Asked at the PR, Nick chose to hold it now (decision of
+  2026-12-02, `docs/decisions.md`): an empty 0.0.0 placeholder he
+  published that day, which crates.io's index lists; CI's
+  `check-publish --index` passes on it.
+- Nothing in the game must change: `gh search code --repo
+  ibasho-corp/visions-of-shuyi` for `shuyi_server` and `shuyi-server`
+  finds nothing (the game pins 81ff016feb4c).
+
+Size: 3,907 counted lines, finished and tested past the split point: the ticket's estimate of 1,300 lines was for the whole crate with TLS and the cost guard, which went to 2640 unwritten; what stays (the crate, its routes, limits, loop and stop, with their tests) is the kept half the Split names.
+
+No break: a new crate.
+
+Coordinated: no peers (two busy sessions were told the files; neither named an overlap).
+
+Book: none, 2854 writes the book's chapter on online play, the server program and `shuyi_server::run` included, and 2856 the page on hosting a server.
+
+Skills: none, 2855 teaches online tick games in the skill pack, the server's answer in `shuyi modules` included.
+
+Follow-ups: 2640, 2641

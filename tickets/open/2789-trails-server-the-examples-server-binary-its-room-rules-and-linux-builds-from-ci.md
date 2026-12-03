@@ -85,8 +85,8 @@ None.
 - **`src/bin/trails-server.rs`**, `[[bin]] required-features =
   ["server"]`:
   - `--config <path>` reads the server's settings as RON, in the type
-    2616 gives (address, TLS paths, the director's caps, the limits, the
-    egress budget); with no `--config`, the dev default: `127.0.0.1:7777`,
+    2616 gives (address, the director's caps, the limits; 2640 adds the
+    TLS paths and the egress budget); with no `--config`, the dev default: `127.0.0.1:7777`,
     plain WebSocket, 2616's default caps;
   - it builds `Trails` from the embedded `files/` and calls
     `shuyi_server::run(config, Trails)`;

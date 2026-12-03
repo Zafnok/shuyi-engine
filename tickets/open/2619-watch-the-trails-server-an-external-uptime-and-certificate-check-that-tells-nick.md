@@ -30,7 +30,9 @@ and an issue assigned to Nick reaches him by GitHub's email.
 
 The server answers `/healthz` and `/stats` on its one port (2616).
 `/stats` gives the rooms, the humans, and the bytes sent this month
-against the egress budget. Use the field names 2616 documents.
+against the egress budget. Use the field names 2616 documents in
+`crates/server/src/lib.rs`, and those 2640 adds (the egress and the
+certificate's load).
 
 ## Nick input
 

@@ -6,7 +6,7 @@ milestone: "Engine: networking"
 model: sonnet-5 / gpt-6.1-terra
 effort: high
 status: todo
-blocked_by: ["2616"]
+blocked_by: ["2616", "2640"]
 nick_input: none
 completed:
 ---
@@ -78,8 +78,8 @@ default: rule 13).
   clause above. So the game can show a reason, which a browser can't read
   from a failed upgrade. `/healthz` and `/stats` are not checked (2619's
   watch reaches them from anywhere).
-- **Reloading:** the table is read at start and on SIGHUP (2616's
-  reload). A table that doesn't parse keeps the old one and logs one
+- **Reloading:** the table is read at start and on SIGHUP (2640's
+  reload of the certificate). A table that doesn't parse keeps the old one and logs one
   line. A start with no readable table refuses to start when `countries`
   is set: a server that would admit everyone by mistake never runs.
 - **Nothing kept:** the country is looked up and dropped. `/stats` gains
@@ -108,8 +108,8 @@ default: rule 13).
 
 ## Implementation steps
 
-1. Read `crates/server` (2616) whole: the request head, `per_ip`, the
-   config, SIGHUP, and 2615's `Refusal`.
+1. Read `crates/server` (2616, 2640) whole: the request head, `per_ip`,
+   the config, SIGHUP, and 2615's `Refusal`.
 2. Check DB-IP Lite's licence and CSV form on the day; write both, dated,
    in the completion notes.
 3. `CountryGate`: parsing, keeping the allowed ranges, the search.

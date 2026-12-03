@@ -126,5 +126,6 @@ Backends are crates of their own (ADR-0008): a game's binary runs on one.
 | ------- | ------ | ------ | ------- |
 | `shuyi-app` | desktop, the web and the Steam Deck, over macroquad (default) | ready | — |
 | `shuyi-playdate` | the Playdate | ready | 3010 |
+| `shuyi-server` | a game's rooms on a server, headless (tokio) | ready | 2616 |
 | `shuyi-gba` | the Game Boy Advance | parked | 3021 |
 | `shuyi-nds` | the Nintendo DS | parked | 3024 |

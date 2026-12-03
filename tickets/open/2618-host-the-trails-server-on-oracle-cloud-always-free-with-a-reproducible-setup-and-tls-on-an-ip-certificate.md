@@ -6,7 +6,7 @@ milestone: "Engine: networking"
 model: opus-5.5 / gpt-6.1-sol
 effort: high
 status: todo
-blocked_by: ["2789"]
+blocked_by: ["2789", "2640"]
 nick_input: setup
 completed:
 ---
@@ -18,7 +18,7 @@ completed:
 Nick decided on 2026-11-25 ([decisions](../../docs/decisions.md)) that
 the next example, trails (2788), goes online. It runs on hosting that is
 always free and holds about 10 rooms at once. 2616 builds the headless
-server library `shuyi-server`, and 2789 builds the `trails-server`
+server library `shuyi-server` (2640 adds its TLS and its cost guard), and 2789 builds the `trails-server`
 binary on it. CI builds that binary for Linux x86_64 and aarch64 as the
 artifacts `trails-server-<arch>`. ADR-0155 (2613) gives the sync model:
 the server sends only inputs, and a full catch-up only on join or
@@ -175,7 +175,7 @@ worked.
   - A deploy hook in `/etc/letsencrypt/renewal-hooks/deploy/`. It
     installs copies of `fullchain.pem` and `privkey.pem` into
     `/etc/trails-server/tls/` (owner root, group `trails`, mode 0640),
-    then runs `systemctl reload trails-server`. 2616 reloads the
+    then runs `systemctl reload trails-server`. 2640 reloads the
     certificate on SIGHUP.
     - Copies, not `LoadCredential=`. systemd copies a credential only
       when the service starts, so it may not refresh one on reload.
@@ -192,10 +192,11 @@ worked.
     `CapabilityBoundingSet`, so it binds 443 without root.
   - `NoNewPrivileges=yes`, `ProtectSystem=strict`, `ProtectHome=yes`,
     `PrivateTmp=yes`.
-  - `StateDirectory=trails-server` for 2616's monthly egress counter.
+  - `StateDirectory=trails-server` for 2640's monthly egress counter.
   - `ExecReload=/bin/kill -HUP $MAINPID`.
 - **`deploy/trails/trails-server.ron`**: the production config, in
-  2616's config format with its field names. It is named apart from the
+  2616's config format with its field names (2640's `tls`, `state_dir`
+  and `monthly_egress_budget` among them). It is named apart from the
   client's `server.ron` below.
   - `rooms_max` 10 and `rooms_warm` 1.
   - The connection cap, the cap per address and the messages per second
@@ -274,8 +275,8 @@ worked.
 - (h) **The protocol sends inputs only** (ADR-0155), with a full
   catch-up only on join and resync. Sending the whole grid every step
   would be about 6.6 TB a month.
-- (i) **The raw IP is exposed.** The server's own limits (2616) on
-  connections, messages and egress are the defence.
+- (i) **The raw IP is exposed.** The server's own limits (2616, and
+  2640's on egress) on connections, messages and egress are the defence.
 
 **Out (do not do):**
 - Deploying from CI: no SSH key goes into GitHub secrets. A later ticket

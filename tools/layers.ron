@@ -184,6 +184,17 @@
             devices: false,
             floats: false,
         ),
+        "shuyi-server": (
+            // The headless server backend (ADR-0155 §5): tokio, sockets and
+            // the clock around `shuyi-net`'s director and rooms, never the
+            // rules and never a window, so no edge to `shuyi-app`,
+            // `shuyi-ui` or macroquad. Its steps are counted in whole
+            // nanoseconds, no float.
+            engine: ["shuyi-core", "shuyi-net"],
+            outside: Any,
+            devices: false,
+            floats: false,
+        ),
         "shuyi-procgen": (
             // Maps made from a seed (ADR-0185), a module: noise in integers,
             // pure, over the core's `Pos`, `Grid` and `mix_at`.

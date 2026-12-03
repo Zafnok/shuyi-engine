@@ -42,6 +42,10 @@ exclude_re = [
     # `shuyi_procgen::noise::lattice` joins `x`'s bits above `y`'s, which
     # never overlap, so `|` and `^` give the same index.
     'replace \| with \^ in lattice',
+    # `shuyi-server`'s `director_seed` reads the clock for the director's
+    # seed: any number is a valid seed, and no test can tell which it drew.
+    'replace director_seed -> u64',
+    ' in director_seed$',
     # `shuyi_embed::Table::write` reads Cargo's `CARGO_MANIFEST_DIR` and
     # `OUT_DIR` and prints to Cargo, which only a build script has: what it
     # does is `write_and_report`, tested, and `crates/embed/fixture`'s build

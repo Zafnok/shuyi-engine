@@ -3360,3 +3360,22 @@ The engine's follow-up tickets are Claude's, not part of the answer:
 3808 and 3809 fix what the measuring found, and 3810 (the bake shrinks
 pictures with the same pixels) is Claude's recommendation from the same
 question, which Nick may veto.
+
+## 2026-12-02: shuyi-server's name is held
+
+Ticket 2616 makes the crate `shuyi-server` real (PR #796), and CI's
+`check-publish --index` fails an engine crate whose name isn't on
+crates.io. Claude checked crates.io's sparse index on 2026-12-02:
+`shuyi-server` was still free. Asked whether to hold it now, under the
+decision of 2026-11-26 (*shuyi-server's with its crate*), with holding
+it now recommended, Nick chose:
+
+> "Hold it now (Recommended)"
+
+**Rules:**
+
+- **`shuyi-server` is held** as an empty 0.0.0 placeholder like
+  `shuyi-net` and `shuyi-procgen` (a library with no code, both license
+  files, a README that points here), owned by `Zafnok`, published by
+  Nick with a short-lived `publish-new` token for `shuyi-*`. 2616's PR
+  merges after it.
