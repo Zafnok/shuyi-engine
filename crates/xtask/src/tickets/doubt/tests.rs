@@ -522,3 +522,23 @@ fn an_edge_to_one_qualifier_s_creator_leaves_another_s_doubted() {
         ["2737 uses `Hex`, which 1120 creates; no edge"]
     );
 }
+
+#[test]
+fn creating_one_qualifier_s_name_leaves_a_use_of_another_s_doubted() {
+    let projection = open("1120", &[], "", "1. Add `Projection::Hex`.");
+    let user = open(
+        "2737",
+        &[],
+        "",
+        "1. Add `GridKind::Hex`. Draw it with `Projection::Hex`.",
+    );
+    assert_eq!(
+        of(&[projection, user], &[]),
+        ["2737 uses `Hex`, which 1120 creates; no edge"]
+    );
+    // Its own creation of the one name it uses is no doubt.
+    let projection = open("1120", &[], "", "1. Add `Projection::Hex`.");
+    let user = open("2737", &[], "", "1. Add `Projection::Hex` too.");
+    let found = of(&[projection, user], &[]);
+    assert!(found.iter().all(|d| !d.contains("uses")), "{found:?}");
+}

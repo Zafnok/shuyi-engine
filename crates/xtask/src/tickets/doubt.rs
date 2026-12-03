@@ -393,14 +393,13 @@ fn name_doubts(
         for user in tickets {
             let u = user.id.as_str();
             let uses: Vec<&Named> = user.names.iter().filter(|n| n.name == **name).collect();
-            let fits = |made: &Named, maker: &Open| uses.iter().any(|n| n.fits(made, maker));
-            if uses.is_empty() || user.creates.iter().any(|m| fits(m, user)) {
-                continue;
-            }
-            // Each use on its own: an edge to one qualifier's creator says
-            // nothing of another's.
+            // Each use on its own: its own creation of one qualifier, or an
+            // edge to one qualifier's creator, says nothing of another's.
             let mut makers: Vec<&str> = Vec::new();
             for used in &uses {
+                if user.creates.iter().any(|m| used.fits(m, user)) {
+                    continue;
+                }
                 let mine: Vec<&str> = made_by
                     .iter()
                     .filter(|(c, made)| {
