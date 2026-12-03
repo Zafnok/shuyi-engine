@@ -59,8 +59,9 @@ that is a new ticket.)
   ADR, the `write-adr` skill). **It stays in the package's root:** the
   engine finds what ships beside the program from the program's own
   folder (`std::env::current_exe()`'s parent): its pack
-  (`crates/app/src/pack_file.rs`, `program_dirs`), its sound and music
-  folders (`crates/app/src/audio.rs`, `platform_folder`), its voices
+  (`crates/app/src/pack_file.rs`, `program_dirs`), its music folder
+  (`crates/app/src/audio.rs`, `platform_folder`; sound effects are
+  embedded in the program and read no folder), its voices
   (`crates/app/src/audio/voice.rs`) and the files copied beside it. A
   layout that moves the program into a subfolder moves those too, or
   teaches the engine to find them, and the ADR says which. The script asks the system's loader which needed
@@ -89,6 +90,11 @@ that is a new ticket.)
   [Targets and export](../../site/content/learn/book/targets-and-export.md)
   says it in one line.
 - `tools/export-check/linux.txt` and `check.sh` follow the new layout.
+- **The disclosure lists both files.** `Desktop::shipped`
+  (`crates/cli/src/export/desktop.rs`) names `<bin>` as the Linux
+  program today; it names the launcher (written by the export) and the
+  renamed program as two entries, so a game with a `disclosure` part
+  still exports and its `exposure-report.json` lists both.
 
 **Out (do not do):**
 - Loading ALSA at run time, or starting silent without it: Nick decided
@@ -145,9 +151,11 @@ in `pack` and `desktop_entry`; tests and CI 300; docs and ADR 150).
       added to `DT_NEEDED` later is covered without editing the
       launcher.
 - [ ] The desktop entry and Steam's launch start the launcher.
-- [ ] A packed release (`--release`, with its pack and a sound folder
+- [ ] A packed release (`--release`, with its pack and a music folder
       beside the program) started through the launcher loads its pack
-      and its sounds; CI runs one.
+      and plays a music track from that folder; CI runs one.
+- [ ] A game with a `disclosure` part exports the Linux package, and
+      `exposure-report.json` lists the launcher and the renamed program.
 - [ ] An ADR records the layout.
 - [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
 - [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
@@ -162,7 +170,8 @@ in `pack` and `desktop_entry`; tests and CI 300; docs and ADR 150).
   or a test run under `sh` on Linux).
 - Integration (CI): the exported package in a container without
   `libasound.so.2` says so and exits non-zero; with it, a packed release
-  starts through the launcher and loads its pack.
+  starts through the launcher, loads its pack and plays a track from its
+  music folder.
 
 ## Completion notes
 
