@@ -44,6 +44,7 @@
         "templates": (seconds: 299),
         "test": (seconds: 990),
         "tickets": (seconds: 105),
+        "trails-server": (seconds: 300),
         "tutorial": (seconds: 175),
         "tutorial-tries": (seconds: 486),
         "wasm": (seconds: 428),

@@ -40,6 +40,11 @@ separate and shares nothing it needs. The repository's memory note on
 CPU on Windows: process CPU time misreads a capped program, so on
 Windows use `QueryProcessCycleTime`.
 
+**From 2789 (done):** the server is `trails-server` (`cargo build
+--release -p trails --no-default-features --features server --bin
+trails-server`); `trails::room::Trails` (feature `room`) is its game, for a
+test that drives rooms in process.
+
 ## Nick input
 
 None.

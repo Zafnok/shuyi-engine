@@ -86,6 +86,16 @@ hours, about 6 days):
 
 The Nick-only steps below can be done while 2789 is still in progress.
 
+**From 2789 (done):** CI's `trails-server` job uploads two artifacts,
+`trails-server-x86_64` and `trails-server-aarch64`, each holding one
+stripped file named `trails-server` (built on `ubuntu-24.04` and
+`ubuntu-24.04-arm`, so glibc 2.39 or later). A pushed tag
+`trails-server-v*` attaches the same builds to a release of that tag as
+`trails-server-x86_64` and `trails-server-aarch64`, with `SHA256SUMS`
+(`.github/workflows/trails-server-release.yml`). `--config <file>` reads
+`ServerConfig`'s RON (`examples/trails/server.ron` is the dev default,
+field by field); `--version` prints the `Made`; SIGTERM stops it cleanly.
+
 ## Nick input
 
 **Setup.** Nick does every account step. An agent never creates the

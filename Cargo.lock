@@ -3066,6 +3066,7 @@ dependencies = [
 name = "trails"
 version = "0.1.0"
 dependencies = [
+ "futures-util",
  "insta",
  "proptest",
  "ron",
@@ -3075,6 +3076,9 @@ dependencies = [
  "shuyi-app",
  "shuyi-assets",
  "shuyi-cli",
+ "shuyi-server",
+ "tokio",
+ "tokio-tungstenite",
  "trails",
 ]
 
