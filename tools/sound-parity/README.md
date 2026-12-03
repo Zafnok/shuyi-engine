@@ -369,8 +369,8 @@ again the same way (`dropped`), unless the in-house output said its buffer ran d
 they are its own: both backends had them, the in-house one with its buffer never dry,
 and quad-snd's AudioQueue can say neither. And the `sound-feed` worker, at the default class, went unscheduled past its
 ring's 93 ms in most timed plays while the output's thread never did, so on macOS
-`raise_worker` gives it a Mach time-constraint policy of its own, 2 ms of computation
-in each 10 ms, which needs no rights a player lacks.
+`raise_worker` gives it a Mach time-constraint policy of its own, at least 2 ms of
+computation in each 10 ms (the runner's kernel grants 5), which needs no rights a player lacks.
 
 ## The matrix
 

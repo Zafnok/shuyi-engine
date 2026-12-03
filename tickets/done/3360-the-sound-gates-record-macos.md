@@ -156,7 +156,8 @@ What the recordings needed, each found in a run's artifacts:
   class, went unscheduled past its ring's 93 ms in most timed plays, both tracks at
   once, while the output's thread (Core Audio's, a time constraint) never was late
   (run 47036426504). `shuyi_sound_out::raise_worker` now gives it a Mach
-  time-constraint policy on macOS, 2 ms in each 10 ms, preemptible, with the
+  time-constraint policy on macOS, at least 2 ms in each 10 ms (the runner's kernel
+  grants 5), preemptible, with the
   user-interactive class as the fallback: no rights a player lacks. Since then no
   frame stalled in any run, and no ring held fewer than 3,072 of its 4,096 frames, so
   the ring stays 4,096: sized to that margin, as Linux's 3,328 sized it there.

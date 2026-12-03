@@ -368,8 +368,9 @@ pub(crate) mod raised {
     }
 
     /// Raises the calling thread, a worker that keeps a stream ahead of the mix, to a
-    /// time-constraint policy: 2 ms of computation in each 10 ms, preemptible, so the
-    /// output's own thread, whose deadline is its device's buffer, still goes first.
+    /// time-constraint policy: at least 2 ms of computation in each 10 ms (the kernel
+    /// may grant more), preemptible, so the output's own thread, whose deadline is its
+    /// device's buffer, still goes first.
     /// Where that is refused, the user-interactive class, a game's main thread's. It
     /// lasts as long as the thread. Whether either was granted.
     pub(crate) fn worker() -> bool {
@@ -442,8 +443,10 @@ pub(crate) mod raised {
             // SAFETY: as in `worker`.
             assert_eq!(unsafe { mach_timebase_info(&raw mut timebase) }, 0);
             assert_eq!(after.period, ticks(PERIOD_NS, &timebase));
-            assert_eq!(after.computation, ticks(COMPUTATION_NS, &timebase));
-            assert!(after.computation < after.constraint);
+            // The kernel may grant more than was asked: 5 ms of 10 on a hosted runner.
+            assert!(after.computation >= ticks(COMPUTATION_NS, &timebase));
+            assert!(after.computation <= after.constraint);
+            assert_eq!(after.constraint, ticks(PERIOD_NS, &timebase));
             assert_eq!(after.preemptible, 1, "the output's thread can go first");
         }
     }
