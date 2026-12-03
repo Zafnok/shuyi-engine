@@ -73,8 +73,11 @@ None.
 
   It **fails closed** on input it can't parse, and names the rule and
   the allowed form in its message. When the hook can't find
-  `shuyi-guard` at all, it fails visibly with the install line, never
-  silently. A test runs the guard in a game whose code doesn't
+  `shuyi-guard` at all, it blocks the tool call (the harness's blocking
+  exit code, 2 in Claude Code, not a plain failure such as 127, which
+  the harness reports and then runs the call anyway) and prints the
+  install line. A test feeds the hook with the binary missing and checks
+  the call is blocked. A test runs the guard in a game whose code doesn't
   compile.
 - **The hook:** a `PreToolUse` entry on `Bash|PowerShell` in
   `.claude/settings.json`, beside `pr-size`, and Codex's equivalent

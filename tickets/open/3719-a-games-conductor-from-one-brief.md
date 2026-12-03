@@ -94,7 +94,9 @@ None. Nick's answers of 2026-11-28 (above, and `docs/decisions.md`,
   with a typed reason.
 - **The floor's guards in every game** (3741, a blocker): the
   template's `.claude/settings.json` carries 3741's command guard hook
-  (`shuyi-guard`, from the path, failing visibly when it is missing),
+  (`shuyi-guard`, from the path; when it is missing the hook blocks the
+  call, with the hook's blocking exit code and the install line, never
+  only an error the harness may ignore),
   and the template's pre-push hook its ancestry check (no forced
   update of any branch).
 
