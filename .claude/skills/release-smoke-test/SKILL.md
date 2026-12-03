@@ -59,8 +59,13 @@ each place they didn't work as written: that is the test's first log
 section, *Setup*.
 
 - **After a release:** the install line from `llms.txt`
-  (`irm https://shuyi.dev/install.ps1 | iex`, or `install.sh`), then
-  `shuyi setup --yes` and `shuyi doctor`.
+  (`irm https://shuyi.dev/install.ps1 | iex`, or `install.sh`). Take
+  the program's path from the installer's last line (`installed shuyi
+  <version> in <dir>`) and use that path, never the first `shuyi` on
+  `PATH`: an older copy earlier on `PATH` would make the run test the
+  wrong release. Stop if `Get-Command shuyi -All` (`which -a shuyi`)
+  lists another one first, or if `<path> --version` isn't the release's.
+  Then `<path> setup --yes` and `<path> doctor`.
 - **Before the first release:** Quick start's *Build the tools from
   source*, at the release commit, into a folder of the run so the
   machine's own `shuyi` is untouched:
@@ -102,11 +107,13 @@ Shuyi Engine's docs for agents: https://shuyi.dev/llms.txt
 ```
 
 Claude Code (PowerShell; `$prompt` holds the two lines). `$shuyi` is the
-program §2 installed: before a release `"$run\cli\bin\shuyi.exe"`, after
-one where the install script put it:
+program §2 installed and checked: before a release
+`"$run\cli\bin\shuyi.exe"`, after one the path the installer reported
+(`<dir>\shuyi.exe`), never `Get-Command`'s first match:
 
 ```powershell
-$shuyi = if (Test-Path "$run\cli\bin\shuyi.exe") { "$run\cli\bin\shuyi.exe" } else { (Get-Command shuyi).Source }
+$shuyi = "$run\cli\bin\shuyi.exe"   # after a release: "<dir>\shuyi.exe"
+& $shuyi --version                  # must name the release's version or commit
 @{ mcpServers = @{ shuyi = @{ command = $shuyi; args = @('mcp') } } } |
     ConvertTo-Json -Depth 5 | Set-Content "$run\mcp.json"
 Push-Location "$run\box-pusher"

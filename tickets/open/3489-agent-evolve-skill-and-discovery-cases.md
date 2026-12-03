@@ -49,7 +49,10 @@ Telemetry from users' agents is question P2.
      3432's stream rules if they exist.
   3. **Cluster** the misses by the concept missed, and count the runs each was seen in.
   4. **Walk the discovery path** for each cluster: run `cargo shuyi docs` with the agent's own
-     words, and record the rank of the page that answers it (or "not found").
+     words, and record the rank of the page that answers it (or "not found"). A cluster whose
+     runs recorded no words of the agent's (a summary log, as 3459's first) gets its query and
+     rank marked "unavailable" in the report (step 6 lists them), keeps its fallback cases until
+     a run supplies words, and is never given words inferred or made up.
   5. **Decide** the owner of each cluster:
      - an engine change (a ticket);
      - a docs change (an alias, a `how-do-i.toml` row, a skill line: a ticket or a direct
