@@ -1,6 +1,6 @@
 ---
 id: "2171"
-title: "No dead ends: shuyi-core's search proves that from every state a level can reach, the goal can still be reached, or returns the shortest line into a dead end"
+title: "No dead ends: shuyi-core's search proves that from every state a level can reach, the goal can still be reached, or returns the shortest line into a proven dead end"
 type: feature
 milestone: After MVP
 tier: 2
@@ -76,10 +76,14 @@ None.
   - It returns a new closed enum, `Liveness<C>`:
     - `Live { states }`: every reachable state was made, and none is a
       dead end;
-    - `DeadEnd { commands, states, dead }`: the shortest line from the
-      start into a dead end (the first in breadth-first,
-      `legal_commands` order, so it is the same every run), and `dead`,
-      how many dead-end states were proven;
+    - `DeadEnd { commands, states, dead, cut }`: the shortest line from
+      the start into a **proven** dead end (the first in breadth-first,
+      `legal_commands` order, so it is the same every run); `dead`, how
+      many dead-end states were proven; and `cut`, how many states the
+      limits cut. When `cut` is 0 the line is the shortest into any dead
+      end. When it is more, a shorter line may lead into a state that
+      reaches only cut states: that state is unproven either way, so it
+      is never reported, and the docs say so;
     - `LimitReached { states }`: no dead end proven, but a limit cut
       the search. It is never a pass.
   - Errors are `SolveError`, as for `solve`: `Hash`, and `Refused` with
@@ -150,8 +154,12 @@ None.
       reported as a dead end. A state with no outcome and no listed
       command is one.
 - [ ] With a depth limit that cuts the search, a dead end whose every
-      descendant was made is still reported (`DeadEnd`). With no such
-      dead end, the answer is `LimitReached`, never `Live`.
+      descendant was made is still reported (`DeadEnd`, `cut` above 0).
+      With no such dead end, the answer is `LimitReached`, never `Live`.
+- [ ] On a fixture where one branch at depth 1 reaches only cut states
+      and a proven dead end lies at depth 2, the answer is `DeadEnd`
+      with the depth-2 line and `cut` above 0: the depth-1 state, which
+      may be a dead end too, is not reported.
 - [ ] The keyed form gives the same answer as the plain one on a
       fixture whose key leaves out its turn.
 - [ ] Each new test is seen failing first: the completion notes name
@@ -169,7 +177,8 @@ None.
 - Property: on random small grids with boxes and walls,
   `check_no_dead_ends` agrees with a brute-force oracle that runs
   `solve` from every reachable state. `DeadEnd`'s line replays to a
-  state from which `solve` returns `Exhausted`, and no shorter line
-  reaches a dead end.
+  state from which `solve` returns `Exhausted`. With no limit cutting
+  the search (`cut` is 0), no shorter line reaches a dead end; with a
+  cut, no shorter line reaches a proven one.
 
 ## Completion notes
