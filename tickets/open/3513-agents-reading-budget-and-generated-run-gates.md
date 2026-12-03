@@ -143,6 +143,11 @@ cap).
     2026-11-28). Arcane's 194 KB `rendering.d.ts` shows how this grows.
   - **Either order with 3487:** if 3487 is done, the cap counts its rendered *Common
     mistakes* section; if not, nothing to do (3487 adds its own cap and names this row).
+- **From 2925** (`docs/research/2925-skills-as-glue.md`, rows 40 and 45), as the guidance
+  for trimming a capped file: cut a line that changes nothing a model
+  does, prefer a sharp test of done to a list of steps, and keep one
+  source per meaning. gstack caps its always-read text by model tier,
+  evidence that a cap per file is the right shape.
 
 **Out (do not do):**
 - The command that lists ready tickets, and the `work-ticket` skill's

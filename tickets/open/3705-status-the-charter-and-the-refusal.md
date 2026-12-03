@@ -96,6 +96,16 @@ None.
   worker's compaction expires nothing of this one's), or 25
   state-changing calls used it. The pre-commit hook's
   `claim --staged` (3703) takes none.
+- **Either order with 3739:** if 3739 is done, check read ids
+  exhaustively with its harness over every journal of up to six
+  events for two workers: refused when issued to another worker,
+  before a later compaction of the same worker, before a charter
+  change, or as the 26th state-changing call; accepted otherwise. If
+  not, nothing to do (3739 writes it).
+- **From 2925** (`docs/research/2925-skills-as-glue.md`, row 38): each running, held and
+  waiting row carries its age as the number of journal events since
+  its own last one (no clock in the body), so a stall shows as a
+  number.
 
 **Out (do not do):**
 - Context packs: 3706. Refs on every contract answer: 3707.
@@ -135,6 +145,8 @@ new ticket.
 - [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
 - [ ] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).
 - [ ] All gates in the `run-gates` skill pass.
+- [ ] A held item's row shows its age in journal events, and the
+      age grows as other events are written.
 
 ## Tests required
 

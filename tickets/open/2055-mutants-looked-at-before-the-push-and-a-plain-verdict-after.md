@@ -82,6 +82,10 @@ workflow a game calls: put the verdict step in it so the game's call
 gets it too. If not, write it in `mutants.yml` as planned, and 3547
 keeps it in the called workflow.
 
+**Either order with 3740:** if 3740 is done, put the diff mutants'
+verdict beside its `bites` summary, so a test no mutant reaches is
+named next to it. If not, nothing to do (3740 links them).
+
 ## Implementation steps
 
 1. Confirm that `cargo mutants --list --in-diff FILE` runs no tests and

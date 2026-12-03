@@ -47,6 +47,10 @@ None.
 - Warnings only, never an error: it is a doubt. Not part of a gate.
 - The `write-ticket` skill's *Check the dependency chain* says to run it
   for the new ticket.
+- **From 2925** (`docs/research/2925-skills-as-glue.md`, row 75), a fourth kind: **a second
+  word for one thing.** A ticket that introduces a name for something
+  the book's glossary already names, reported with the glossary's
+  word.
 
 **Out (do not do):**
 - Editing any ticket it doubts: a session that agrees writes the edge in

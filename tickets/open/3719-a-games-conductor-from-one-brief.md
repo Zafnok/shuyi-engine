@@ -88,6 +88,13 @@ None. Nick's answers of 2026-11-28 (above, and `docs/decisions.md`,
   (ADR-0187 §6, 3704,
   the floor); `AGENTS.md` of the template gets the session ritual for
   Codex.
+- **From 2925** (`docs/research/2925-skills-as-glue.md`, row 37): `plan` admits a wave only
+  when the spend so far, plus what running items hold, plus the wave's
+  estimate stays under the cap; otherwise it holds the wave's items
+  with a typed reason.
+- **Either order with 3741:** if 3741 is done, the template's
+  `.claude/settings.json` carries its command guard hook too. If not,
+  nothing to do (3741 adds it).
 
 **Out (do not do):**
 - A pane of Shuyi's own: 3718.

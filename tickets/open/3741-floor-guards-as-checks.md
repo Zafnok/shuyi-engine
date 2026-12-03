@@ -1,0 +1,140 @@
+---
+id: "3741"
+title: "The floor's guards as checks: a hook refuses destructive git and shell commands in every session, a PR can't loosen the engine's own gates without its ticket saying so, and a worker can't end its turn on an archived ticket the lint fails"
+type: infra
+milestone: "Engine: studio"
+tier: 2
+model: opus-5.5 / gpt-6.1-sol
+effort: high
+status: todo
+blocked_by: []
+nick_input: none
+completed:
+---
+
+# 3741 — The floor's guards, as checks
+
+## Context
+
+Several rules that protect the repository live only in prose today:
+
+- **Never force-push a shared branch.** Several memories and skills say
+  so.
+- **Never rename the branch of an open PR**: it closes the PR
+  (`work-ticket` §2).
+- **Never pop the shared stash bare**: it is shared between worktrees
+  and sessions.
+- **Never skip the hooks or unset `core.hooksPath`** (`AGENTS.md`'s
+  *Environment*).
+- **Never weaken a gate to pass it** (`AGENTS.md` rule 6).
+
+Rule 14 says a sentence is not a guard. ADR-0187 §6 puts the rules that
+must hold in git hooks and the CLI, where no harness can switch them
+off; a vendor hook only refuses earlier.
+
+Ticket 2925's report (`docs/research/2925-skills-as-glue.md`, rows
+59–61) found these guards as hooks in Matt Pocock's git guardrails,
+gstack's destructive guard, contract stop hook and gate-config checks,
+and Everything Claude Code's guards (all MIT). Their faults are worth
+avoiding: substring matching (a commit message that mentions "push
+--force" is refused, and `git -C x push -f` slips through), and Bash
+only. Nick chose it on 2026-12-03 (`docs/decisions.md`, *which of
+others' agent habits the studio's loop takes*).
+
+## Nick input
+
+None.
+
+## Scope
+
+**In:**
+- **`cargo xtask guard-command`**: it reads a hook's tool-call input
+  (JSON on stdin) and splits a Bash or PowerShell command into its
+  parts (`;`, `&&`, `||`, pipes, subshells). It parses each part's
+  program, global options (`git -C`, `-c`) and subcommand, and refuses:
+  - a forced push (`--force`, `-f`, `+refspec`; `--force-with-lease`
+    too, unless the branch has no PR);
+  - `git branch -m` or `-M` on a branch that has an open PR (`gh`, with
+    a cached answer);
+  - a bare `git stash pop` or `git stash drop` (`apply <sha>` is
+    allowed);
+  - `--no-verify` on a commit or push;
+  - `git config` that unsets or changes `core.hooksPath`;
+  - `git reset --hard` and `git clean -f` outside a scratch folder.
+
+  It **fails closed** on input it can't parse, and names the rule and
+  the allowed form in its message.
+- **The hook:** a `PreToolUse` entry on `Bash|PowerShell` in
+  `.claude/settings.json`, beside `pr-size`, and Codex's equivalent
+  where its hooks allow (3731's capability matrix).
+- **A git-side fallback** in `scripts/git-hooks/pre-push`, so a harness
+  without the hook still can't push a forced update to `main`.
+- **`run-gates` no longer suggests `--no-verify`.** A work-in-progress
+  push on a `t<NNNN>-` branch whose ticket is still open gets its own
+  path: an environment variable the pre-push hook reads, which skips
+  only the ticket's not-yet-done check and still runs every other gate.
+- **A PR can't loosen the engine's own gates.** A check in `cargo xtask
+  gates --fast` and in CI fails a PR that changes the engine's gate
+  configuration, unless the PR's ticket names the change in its Scope:
+  - `crates/xtask/src/gates.rs` thresholds;
+  - `clippy.toml` and `deny.toml`;
+  - `.github/zizmor.yml`;
+  - `tools/sonar-triage/policy.jsonc`;
+  - the lint levels in `Cargo.toml`.
+
+  A change that only tightens passes.
+- **A worker's stop.** A `Stop` hook runs on a session whose branch's
+  ticket is in `tickets/done/`. It runs the ticket lint on that one
+  ticket (completion notes, `Guard:`, `Follow-ups:`, no `## Progress`,
+  unticked boxes' destinations). On failure it blocks the stop once,
+  naming what is missing; the second stop goes through.
+- **Either order with 3719:** if 3719 is done, add the guard hook to the
+  template's `.claude/settings.json` so every game gets it. If not,
+  nothing to do (3719 adds it).
+
+**Out (do not do):**
+- A game template's own list of gates: 2033 keeps it.
+- Delivering session messages through hooks: 3731.
+- Denying edits outside a ticket's predicted footprint: footprints are
+  predictions, and 3703's claims grow on first write.
+
+**Estimated size:** about 850 lines (code 400, tests 350, skills and
+docs 100).
+
+## Implementation steps
+
+1. The command splitter and parser for Bash and PowerShell; the rules;
+   failing closed.
+2. Tests: for each rule, a refused form, an allowed form, and a commit
+   message that mentions it, fed as hook JSON.
+3. The hook entries; the pre-push fallback; the work-in-progress path,
+   and `run-gates`' text.
+4. The gate-configuration check.
+5. The worker's `Stop` hook.
+6. `sync-agent-skills.ps1 -Check`.
+
+## Acceptance criteria
+
+- [ ] `git -C sub push -f`, `git push origin +main` and `git push
+      --force` are refused. `git commit -m "never push --force"` and
+      `git stash apply 1a2b3c` pass.
+- [ ] `git stash pop` and `git commit --no-verify` are refused, in Bash
+      and in PowerShell.
+- [ ] Input that doesn't parse is refused, not passed.
+- [ ] A work-in-progress push on an open ticket's branch works without
+      `--no-verify`, and still runs the other gates.
+- [ ] A PR raising a threshold in `gates.rs` fails the check unless its
+      ticket names the change; a PR lowering it passes.
+- [ ] The `Stop` hook blocks once on a done ticket with no `Follow-ups:`
+      line, and lets the second stop through.
+- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
+- [ ] All gates in the `run-gates` skill pass.
+
+## Tests required
+
+- Unit: the splitter and each rule, as above.
+- Integration: the hook fed sample JSON payloads; the gate check over a
+  fixture diff.
+
+## Completion notes

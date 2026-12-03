@@ -84,6 +84,16 @@ None.
 **Either order with 3716:** if 3716 is done, the `rework` event takes
 the shape its grader's fixture defines; if not, 3716's grader reads
 this schema's `rework` event.
+- **Either order with 3739:** if 3739 is done, write the
+  resource-claim and journal models in its harness (two writers, a
+  crash at any step) and list their invariants in *Tests required*:
+  event ids unique and rising, no half-written line read, every
+  acknowledged event in the file. If not, nothing to do (3739 writes
+  them).
+- **From 2925** (`docs/research/2925-skills-as-glue.md`, row 67): each journal event carries
+  the head commit it was written at, and when a worker's claim goes
+  stale its open start is closed by an `outcome-unknown` event, so
+  the history never ends on an open start.
 
 **Out (do not do):**
 - Pausing a run on a conflict: the conductor (3708) reads the event.
@@ -116,6 +126,8 @@ this schema's `rework` event.
 - [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
 - [ ] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).
 - [ ] All gates in the `run-gates` skill pass.
+- [ ] A worker whose claim goes stale gets an `outcome-unknown`
+      event closing its open start.
 
 ## Tests required
 

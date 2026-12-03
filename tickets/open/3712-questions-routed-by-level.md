@@ -90,6 +90,10 @@ None. Nick chose the four levels and the floor on 2026-11-28
   `direction:` and applies from the next question. Questions already
   queued are re-routed, never dropped.
 - The engine's `ask-nick` skill reads its profile from the same table.
+- **From 2925** (`docs/research/2925-skills-as-glue.md`, row 15): at `designer`, a `feel`
+  question about a played build asks for moments, not opinions: what
+  happened and when, the best and the worst moment, where the player
+  got stuck, and whether a choice mattered.
 
 **Out (do not do):**
 - Clips in questions: 3713. Taste: 3715.

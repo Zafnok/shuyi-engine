@@ -53,6 +53,13 @@ None.
   listed as stale and not counted, with a warning.
 - The `work-ticket` skill: claim in §2 before the branch's first push;
   release is not needed (done or stale claims are ignored).
+- **Either order with 3739:** if 3739 is done, write the claim model
+  in its harness (two or three workers; claim, a push won, lost, up to
+  date or network down, release, crash, restart) and list its
+  invariants in *Tests required*: at most one worker holds a claim, up
+  to date counts as lost, a release never deletes another's ref. If
+  not, nothing to do (3739 writes it). Either way, keep the claim's
+  decision a pure function a model can call.
 
 **Out (do not do):**
 - Claims on files during a run: 3703.

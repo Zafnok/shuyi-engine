@@ -165,6 +165,11 @@ None.
   at the start, read the inbox at each step, answer an overlap or a
   concern before the next commit, record each `agree` in the PR body's
   `Coordinated:` line.
+- **Either order with 3739:** if 3739 is done, write the ownership
+  model in its harness and list its invariants in *Tests required*:
+  one owner per overlapping pair at a time, a concern holds the commit
+  in every delivery order, a hand-over leaves exactly one owner. If
+  not, nothing to do (3739 writes it).
 
 **Out (do not do):**
 - Delivery through a harness's hooks or messaging: 3731.
