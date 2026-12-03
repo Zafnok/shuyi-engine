@@ -20,6 +20,8 @@ completed:
 
 > **From the game's sweep (game#1397, 2026-11-27):** a game now loops frames by time twice (Visions of Shuyi's `content/src/tileset/frames.rs` and `trees.rs`, about 35 lines of "frame at t ms" with a cycle and a phase). That is this ticket's `frame_at`. The game's tickets name 2359, which is blocked by this one.
 
+> **From game#1333 (2026-12-03), the asker** (Nick: "Yes, unpark it"): the game's third flipbook, `trpg_content::flipbook`: a sheet's frame size, frame time and anchor, one row per take or direction, played once or looping, and `frame_at(row, t_ms)`, for the hits' bursts on the combat stage (ByteWright's *Pixel VFX & SFX Mega Pack*, each sheet's numbers copied from the pack's `.json` beside it). game#1334 reuses it for the map's touches. It is this ticket's clip with a row picked by take, `Once` or `Loop`; its RON form is the game's `assets/data/bursts.ron`, `frames: (...)`.
+
 Found by the 2026-10-20 comparison with Bevy 0.20, Godot 4.7, Unity 6
 and Unreal 5.8, and the 2D engines GameMaker, Defold and Construct 3.
 Each plays frame-by-frame sprite animation as a built-in:
