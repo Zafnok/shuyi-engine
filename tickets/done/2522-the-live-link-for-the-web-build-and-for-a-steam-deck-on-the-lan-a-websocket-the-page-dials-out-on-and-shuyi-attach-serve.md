@@ -426,7 +426,14 @@ None.
     the page go, gives a stalled client a 10-second write timeout, bounds
     the first bytes' wait, and caps connections saying who they are at 16
     (two tests: `a_late_message_for_a_client_that_went_never_reaches_the_next`,
-    `connections_that_say_nothing_are_capped`).
+    `connections_that_say_nothing_are_capped`). Its second review: a
+    client's line is sent only while it holds the place, in the lock that
+    frees it; a client sending the bridge's own `detached` is let go
+    (`a_client_that_sends_the_bridges_detached_is_let_go`); admission has
+    a total deadline, the refused client's drain too, the page's socket a
+    write timeout, and a page that never acknowledges is let go. Left as
+    it is: the queue of an attached client's lines to the page is
+    unbounded, as only the one client holding the token fills it.
   - The browser pane's network list doesn't show WebSocket connections
     at all, so "no socket without the hash" rests on the list showing no
     request to the bridge's port, the bridge printing nothing, and the

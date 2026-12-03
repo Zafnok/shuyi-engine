@@ -76,7 +76,10 @@
    client with no page attached is told to open the page and closed; the
    client of a page that goes is closed with an error saying so; a
    client that stops reading is let go after 10 seconds of a blocked
-   write, and at most 16 connections may be saying who they are at once.
+   write, and at most 16 connections may be saying who they are at once,
+   each closed if it hasn't within 10 seconds. A client that sends the
+   bridge's own `detached` line is let go, and a page that hasn't
+   acknowledged its client's going within 10 seconds is let go too.
 4. **The bridge is threads and blocking sockets**
    (`crates/cli/src/contract/attach/serve.rs`): a tool, not a frame. It
    is `tungstenite` 0.30 with no default features and `handshake` only,

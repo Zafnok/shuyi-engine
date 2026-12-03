@@ -27,7 +27,7 @@
 
 use std::io::{BufRead, BufReader, ErrorKind, Read, Write};
 use std::net::{Ipv4Addr, Shutdown, SocketAddr, TcpListener, TcpStream};
-use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::thread::{self, JoinHandle};
@@ -194,10 +194,11 @@ fn serve(input: &ServeInput, mut print: impl FnMut(&str), stop: impl Fn() -> boo
 struct PageEnd {
     id: u64,
     to_page: Sender<String>,
-    /// The bridge told the page its client went, and the page hasn't said
-    /// it took that yet ([`Page::Detached`]): what it sends meanwhile was
-    /// for the client that went, and the next client waits.
-    detaching: bool,
+    /// Since when the bridge has waited for the page to say it took its
+    /// client's going ([`Page::Detached`]): what it sends meanwhile was for
+    /// the client that went, and the next client waits. A page that hasn't
+    /// said so within [`HELLO`] is let go.
+    detaching: Option<Instant>,
 }
 
 /// The client attached: its id, and its socket.
@@ -222,16 +223,24 @@ struct Shared {
     lines: Mutex<Sender<String>>,
     stop: AtomicBool,
     next_id: AtomicU64,
-    /// The connections still saying who they are.
-    pending: AtomicUsize,
+    /// The connections still saying who they are: each one's key, a copy
+    /// of its socket, and when it must have said so. The accepting loop
+    /// closes one past its time, however slowly it trickles bytes.
+    admitting: Mutex<Vec<(u64, TcpStream, Instant)>>,
 }
 
-/// One of [`Shared::pending`], given back when dropped.
-struct Pending<'a>(&'a AtomicUsize);
+/// A connection's place in [`Shared::admitting`], given back when dropped:
+/// once it has said who it is, or has gone.
+struct Pending<'a> {
+    shared: &'a Shared,
+    key: u64,
+}
 
 impl Drop for Pending<'_> {
     fn drop(&mut self) {
-        self.0.fetch_sub(1, Ordering::Relaxed);
+        self.shared
+            .admitting()
+            .retain(|(key, _, _)| *key != self.key);
     }
 }
 
@@ -244,6 +253,12 @@ impl Shared {
     fn say(&self, line: impl Into<String>) {
         let lines = self.lines.lock().unwrap_or_else(PoisonError::into_inner);
         let _ = lines.send(line.into());
+    }
+
+    fn admitting(&self) -> std::sync::MutexGuard<'_, Vec<(u64, TcpStream, Instant)>> {
+        self.admitting
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
     }
 
     fn id(&self) -> u64 {
@@ -266,7 +281,8 @@ impl Shared {
                 && client.is_some()
                 && let Some(page) = &mut state.page
             {
-                page.detaching = page.to_page.send(Request::Detached.to_line()).is_ok();
+                let sent = page.to_page.send(Request::Detached.to_line()).is_ok();
+                page.detaching = sent.then(Instant::now);
             }
             client
         };
@@ -311,7 +327,7 @@ impl Bridge {
             lines: Mutex::new(tx),
             stop: AtomicBool::new(false),
             next_id: AtomicU64::new(1),
-            pending: AtomicUsize::new(0),
+            admitting: Mutex::new(Vec::new()),
         });
         let accepting = Arc::clone(&shared);
         let thread = thread::spawn(move || accept(&socket, &accepting));
@@ -350,25 +366,45 @@ impl Drop for Bridge {
 }
 
 /// Takes connections until the bridge stops, each in a thread of its own,
-/// at most [`MAX_PENDING`] of them saying who they are at once.
+/// at most [`MAX_PENDING`] of them saying who they are at once, each closed
+/// if it hasn't within [`HELLO`].
 fn accept(socket: &TcpListener, shared: &Arc<Shared>) {
     while !shared.stop.load(Ordering::Relaxed) {
+        let now = Instant::now();
+        for (_, stream, deadline) in shared.admitting().iter() {
+            if now >= *deadline {
+                let _ = stream.shutdown(Shutdown::Both);
+            }
+        }
         match socket.accept() {
-            Ok((stream, _)) if shared.pending.load(Ordering::Relaxed) >= MAX_PENDING => {
-                drop(stream);
-            }
-            Ok((stream, _)) => {
-                shared.pending.fetch_add(1, Ordering::Relaxed);
-                let shared = Arc::clone(shared);
-                thread::spawn(move || {
-                    let pending = Pending(&shared.pending);
-                    connection(stream, &shared, pending);
-                });
-            }
-            Err(e) if e.kind() == ErrorKind::WouldBlock => thread::sleep(IDLE),
+            Ok((stream, _)) => admit(stream, shared),
             Err(_) => thread::sleep(IDLE),
         }
     }
+}
+
+/// Starts `stream`'s thread, if fewer than [`MAX_PENDING`] are saying who
+/// they are; else closes it.
+fn admit(stream: TcpStream, shared: &Arc<Shared>) {
+    let key = shared.id();
+    {
+        let mut admitting = shared.admitting();
+        let Ok(copy) = stream.try_clone() else {
+            return;
+        };
+        if admitting.len() >= MAX_PENDING {
+            return;
+        }
+        admitting.push((key, copy, Instant::now() + HELLO));
+    }
+    let shared = Arc::clone(shared);
+    thread::spawn(move || {
+        let pending = Pending {
+            shared: &shared,
+            key,
+        };
+        connection(stream, &shared, pending);
+    });
 }
 
 /// A connection: the page if it starts as an HTTP `GET`, else a client.
@@ -465,7 +501,7 @@ fn page(stream: TcpStream, shared: &Shared, pending: Pending<'_>) {
         state.page = Some(PageEnd {
             id,
             to_page,
-            detaching: false,
+            detaching: None,
         });
     }
     drop(pending);
@@ -497,10 +533,22 @@ fn page(stream: TcpStream, shared: &Shared, pending: Pending<'_>) {
 /// Passes the client's lines to the page and the page's messages to the
 /// client, until the page goes or the bridge stops.
 fn pump(ws: &mut WebSocket<TcpStream>, lines: &Receiver<String>, shared: &Shared, page: u64) {
-    if ws.get_ref().set_read_timeout(Some(POLL)).is_err() {
+    if ws.get_ref().set_read_timeout(Some(POLL)).is_err()
+        || ws.get_ref().set_write_timeout(Some(WRITE)).is_err()
+    {
         return;
     }
     while !shared.stop.load(Ordering::Relaxed) {
+        let stuck = shared
+            .state()
+            .page
+            .as_ref()
+            .and_then(|end| end.detaching)
+            .is_some_and(|since| since.elapsed() >= HELLO);
+        if stuck {
+            shared.say("page let go: it never said it took its client's going");
+            break;
+        }
         while let Ok(line) = lines.try_recv() {
             if ws.send(Message::text(line)).is_err() {
                 return;
@@ -528,8 +576,10 @@ fn from_page(text: &str, shared: &Shared, page: u64) {
         let Some(end) = state.page.as_mut().filter(|end| end.id == page) else {
             return;
         };
-        if end.detaching {
-            end.detaching = message != Some(Page::Detached);
+        if end.detaching.is_some() {
+            if message == Some(Page::Detached) {
+                end.detaching = None;
+            }
             return;
         }
         state
@@ -620,10 +670,20 @@ fn client(stream: TcpStream, shared: &Shared, pending: Pending<'_>) {
     shared.say("client attached");
     let _ = reader.get_ref().set_read_timeout(None);
     loop {
-        if to_page
-            .send(line.trim_end_matches(['\n', '\r']).to_owned())
-            .is_err()
-        {
+        let text = line.trim_end_matches(['\n', '\r']);
+        if matches!(serde_json::from_str::<Request>(text), Ok(Request::Detached)) {
+            shared.say("client let go: it sent the bridge's own `detached`");
+            break;
+        }
+        // Sent only while this client holds the place, in the lock that
+        // frees it: a line read before it was let go never reaches the page
+        // after the `Detached` that follows it.
+        let sent = {
+            let state = shared.state();
+            state.client.as_ref().is_some_and(|client| client.id == id)
+                && to_page.send(text.to_owned()).is_ok()
+        };
+        if !sent {
             break;
         }
         line.clear();
@@ -655,7 +715,7 @@ fn register(shared: &Shared, id: u64, stream: TcpStream) -> Result<Sender<String
                         ),
                     });
                 }
-                (Some(page), None) if !page.detaching => {
+                (Some(page), None) if page.detaching.is_none() => {
                     let to_page = page.to_page.clone();
                     state.client = Some(ClientEnd {
                         id,
@@ -683,16 +743,17 @@ fn read_line(reader: &mut BufReader<TcpStream>, line: &mut String) -> Option<()>
 }
 
 /// Tells a client `answer` and closes the bridge's side, reading what it
-/// sends until it hangs up, so closing never resets the connection before
-/// it reads the answer.
+/// sends until it hangs up (at most [`REFUSED`]), so closing never resets
+/// the connection before it reads the answer.
 fn refuse(stream: &TcpStream, answer: &Answer) {
     let mut writer = stream;
     let _ = writer.write_all(format!("{}\n", answer.to_line()).as_bytes());
     let _ = stream.shutdown(Shutdown::Write);
     let _ = stream.set_read_timeout(Some(REFUSED));
+    let deadline = Instant::now() + REFUSED;
     let mut sink = [0; 4096];
     let mut reader = stream;
-    while matches!(reader.read(&mut sink), Ok(n) if n > 0) {}
+    while Instant::now() < deadline && matches!(reader.read(&mut sink), Ok(n) if n > 0) {}
 }
 
 #[cfg(test)]

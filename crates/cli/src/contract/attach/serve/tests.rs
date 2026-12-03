@@ -564,3 +564,37 @@ fn a_client_of_another_link_version_hears_the_bridges() {
     );
     wait_for(&bridge, "refused a client of another link version");
 }
+
+/// `detached` is the bridge's own line: a client that sends it is let go,
+/// and the page hears only the bridge's, once.
+#[test]
+fn a_client_that_sends_the_bridges_detached_is_let_go() {
+    let bridge = bridge();
+    let mut page = dial(bridge.address(), PAGE_ORIGIN).unwrap();
+    page.get_ref()
+        .set_read_timeout(Some(Duration::from_secs(10)))
+        .unwrap();
+    page.send(page_hello(TOKEN)).unwrap();
+    wait_for(&bridge, "page attached: Toy");
+    let mut a = TcpStream::connect(bridge.address()).unwrap();
+    a.write_all(hello_line().as_bytes()).unwrap();
+    assert_eq!(page_reads(&mut page), hello_line().trim_end());
+    a.write_all(format!("{}\n", Request::Detached.to_line()).as_bytes())
+        .unwrap();
+    wait_for(
+        &bridge,
+        "client let go: it sent the bridge's own `detached`",
+    );
+    // The bridge's own, then nothing more from the client.
+    assert_eq!(page_reads(&mut page), Request::Detached.to_line());
+    page.get_ref()
+        .set_read_timeout(Some(Duration::from_millis(200)))
+        .unwrap();
+    assert!(page.read().is_err(), "the page heard more");
+    a.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+    match a.read(&mut [0; 1]) {
+        Ok(0) => {}
+        Err(e) if !matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut) => {}
+        other => panic!("the client stayed attached: {other:?}"),
+    }
+}
