@@ -123,8 +123,8 @@ impl Angle {
     /// halves up (a 256th past the last step is 0). `(0, 0)` is
     /// [`ZERO`](Self::ZERO).
     #[must_use]
-    pub const fn atan2(y: Fx, x: Fx) -> Angle {
-        Self::from_turn16(atan2_turn16(y.raw() as i64, x.raw() as i64))
+    pub fn atan2(y: Fx, x: Fx) -> Angle {
+        Self::from_turn16(atan2_turn16(y.raw().into(), x.raw().into()))
     }
 
     /// The angle whose cosine is `c`, from [`ZERO`](Self::ZERO) to
@@ -132,8 +132,8 @@ impl Angle {
     /// it rounds as [`atan2`](Self::atan2) does. `c` is clamped to
     /// `-1..=1` first.
     #[must_use]
-    pub const fn acos(c: Fx) -> Angle {
-        let c = c.clamp(Fx::from_int(-1), Fx::ONE).raw() as i64;
+    pub fn acos(c: Fx) -> Angle {
+        let c = i64::from(c.clamp(Fx::from_int(-1), Fx::ONE).raw());
         // 1 − c² in 1/2^16, and its root shifted to 1/2^24 with `c`.
         let rest = ((1_i64 << 16) - c * c).cast_unsigned();
         let sine = crate::fx::int::isqrt_u64(rest << 32).cast_signed();

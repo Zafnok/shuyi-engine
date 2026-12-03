@@ -49,43 +49,41 @@ const QUARTER_TURN32: i64 = 1 << 30;
 /// between each two steps.
 #[must_use]
 #[allow(clippy::cast_possible_truncation, clippy::cast_possible_wrap)]
-pub const fn atan2_turn16(y: i64, x: i64) -> u16 {
+pub fn atan2_turn16(y: i64, x: i64) -> u16 {
     if x == 0 && y == 0 {
         return 0;
     }
     let (ax, ay) = (x.unsigned_abs(), y.unsigned_abs());
     // Into the first eighth: the larger is the x of the turned point.
-    let swapped = ay > ax;
-    let (big, small) = if swapped { (ay, ax) } else { (ax, ay) };
+    let (big, small) = (ax.max(ay), ax.min(ay));
+    let swapped = big != ax;
     // `big` into 2^40..2^41, so the rounds keep 40 bits and never overflow.
     let top = big.ilog2();
-    let (mut cx, mut cy) = if top > 40 {
-        ((big >> (top - 40)) as i64, (small >> (top - 40)) as i64)
-    } else {
-        ((big << (40 - top)) as i64, (small << (40 - top)) as i64)
+    let (mut cx, mut cy) = match top.checked_sub(40) {
+        Some(down) => ((big >> down) as i64, (small >> down) as i64),
+        None => ((big << (40 - top)) as i64, (small << (40 - top)) as i64),
     };
     let mut z = 0_i64;
-    let mut i = 0;
-    while i < 16 {
+    for (i, atan) in ATAN_TURN32.iter().enumerate() {
         let (dx, dy) = (cy >> i, cx >> i);
-        if cy > 0 {
+        if cy.is_positive() {
             cx += dx;
             cy -= dy;
-            z += ATAN_TURN32[i];
+            z += atan;
         } else {
             cx -= dx;
             cy += dy;
-            z -= ATAN_TURN32[i];
+            z -= atan;
         }
-        i += 1;
     }
     // Back out of the eighth, in 1/2^32 of a turn.
     let mut turn = if swapped { QUARTER_TURN32 - z } else { z };
-    if x < 0 {
+    if x.is_negative() {
         turn = 2 * QUARTER_TURN32 - turn;
     }
-    if y < 0 {
-        turn = 4 * QUARTER_TURN32 - turn;
+    if y.is_negative() {
+        // A whole turn less it: the whole turn goes in the wrap below.
+        turn = -turn;
     }
     // To the nearest 65,536th, halves up: the low 16 bits, which wrap a
     // whole turn to 0.

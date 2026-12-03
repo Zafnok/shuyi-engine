@@ -160,6 +160,12 @@ fn the_edges_saturate() {
     assert_eq!(Fx::MIN * Fx::from_int(2), Fx::MIN);
     assert_eq!(Fx::MIN / Fx::from_int(-1), Fx::MAX);
     assert_eq!(Fx::MAX.checked_mul(Fx::from_int(2)), None);
+    // Exactly at the ends still fits.
+    assert_eq!(Fx::MAX.checked_mul(Fx::ONE), Some(Fx::MAX));
+    assert_eq!(Fx::MIN.checked_mul(Fx::ONE), Some(Fx::MIN));
+    assert_eq!(Fx::MAX.checked_div(Fx::ONE), Some(Fx::MAX));
+    assert_eq!(Fx::MIN.checked_div(Fx::ONE), Some(Fx::MIN));
+    assert_eq!(Fx::MIN.checked_div(-Fx::ONE), None);
     assert_eq!(Fx::ONE.checked_div(Fx::ZERO), None);
     assert_eq!(Fx::MAX.wrapping_add(Fx::from_raw(1)), Fx::MIN);
     assert_eq!(Fx::from_int(i32::MAX), Fx::MAX);
@@ -260,6 +266,9 @@ fn hand_worked_vectors() {
         FxVec2::from_px(0, -1)
     );
     assert_eq!(FxVec2::ZERO.normalize(Fx::ONE), FxVec2::ZERO);
+    // −1 scaled to `MIN` is 2^31 raw: past `MAX`.
+    let left = FxVec2::new(Fx::from_raw(-1), Fx::ZERO);
+    assert_eq!(left.normalize(Fx::MIN), FxVec2::new(Fx::MAX, Fx::ZERO));
     assert_eq!(
         FxVec2::new(Fx::from_raw(1), Fx::from_raw(1))
             .normalize(Fx::from_raw(256))
@@ -341,6 +350,10 @@ fn rects_that_only_touch_share_nothing() {
     assert_eq!(a.intersection(FxRect::from_px(10, 0, 5, 5)), None);
     assert_eq!(a.intersection(FxRect::from_px(0, 10, 5, 5)), None);
     assert!(!a.overlaps(FxRect::from_px(10, 10, 1, 1)));
+    // Touching from the left and from above.
+    assert_eq!(a.intersection(FxRect::from_px(-5, 0, 5, 5)), None);
+    assert_eq!(a.intersection(FxRect::from_px(0, -5, 5, 5)), None);
+    assert!(a.overlaps(FxRect::new(Fx::from_raw(-255), Fx::ZERO, Fx::ONE, Fx::ONE)));
     let b = FxRect::from_px(5, -5, 10, 10);
     assert_eq!(a.intersection(b), Some(FxRect::from_px(5, 0, 5, 5)));
     assert_eq!(a.union(b), FxRect::from_px(0, -5, 15, 15));

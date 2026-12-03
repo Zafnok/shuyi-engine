@@ -94,7 +94,7 @@ impl FxRect {
     /// The area the two share, or `None` if they don't
     /// ([`overlaps`](Self::overlaps)).
     #[must_use]
-    pub const fn intersection(self, other: Self) -> Option<Self> {
+    pub fn intersection(self, other: Self) -> Option<Self> {
         if !self.overlaps(other) {
             return None;
         }
@@ -114,7 +114,7 @@ impl FxRect {
     /// The least rectangle holding both. An empty one counts for nothing:
     /// the union with it is the other, and of two empty ones `self`.
     #[must_use]
-    pub const fn union(self, other: Self) -> Self {
+    pub fn union(self, other: Self) -> Self {
         if other.is_empty() {
             return self;
         }

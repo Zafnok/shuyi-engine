@@ -48,7 +48,7 @@ pub use vec2::FxVec2;
 
 /// A fixed-point number: an `i32` counting 1/2^`F`, for `F` from 0 to 30
 /// ([module docs](self) for its rounding and saturation). It serializes as
-/// its raw `i32`.
+/// its raw `i32`. Its `min`, `max` and `clamp` are `Ord`'s.
 #[derive(
     Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize,
 )]
@@ -62,21 +62,28 @@ pub struct Fixed<const F: u32>(i32);
 pub type Fx = Fixed<8>;
 
 /// `v` clamped into `i32`.
-#[allow(clippy::cast_possible_truncation)]
 const fn saturate(v: i64) -> i32 {
-    if v > i32::MAX as i64 {
-        i32::MAX
-    } else if v < i32::MIN as i64 {
+    saturate_wide(v as i128)
+}
+
+/// `v` clamped into `i32`: itself if it survives the trip through `i32`,
+/// else the end on its side.
+#[allow(clippy::cast_possible_truncation)]
+pub(crate) const fn saturate_wide(v: i128) -> i32 {
+    let low = v as i32;
+    if low as i128 == v {
+        low
+    } else if v.is_negative() {
         i32::MIN
     } else {
-        v as i32
+        i32::MAX
     }
 }
 
 /// `n / d` rounded toward negative infinity. Panics if `d` is 0.
 pub(crate) const fn floor_div(n: i64, d: i64) -> i64 {
     let q = n / d;
-    if n % d != 0 && ((n < 0) != (d < 0)) {
+    if n % d != 0 && (n.is_negative() != d.is_negative()) {
         q - 1
     } else {
         q
@@ -138,41 +145,16 @@ impl<const F: u32> Fixed<F> {
         Self::whole_at_most((self.0 as i64 + ((1 << F) >> 1)) >> F)
     }
 
-    /// The whole number `n`, or the greatest that fits.
+    /// The whole number `n`, or the greatest that fits: past it,
+    /// [`MAX`](Self::MAX) floored.
     const fn whole_at_most(n: i64) -> Self {
-        let most = (i32::MAX >> F) as i64;
-        Fixed(saturate((if n > most { most } else { n }) << F))
+        Fixed(saturate(n << F)).floor()
     }
 
     /// Its absolute value; [`MAX`](Self::MAX) for [`MIN`](Self::MIN).
     #[must_use]
     pub const fn abs(self) -> Self {
         Fixed(self.0.saturating_abs())
-    }
-
-    /// The lesser of the two.
-    #[must_use]
-    pub const fn min(self, other: Self) -> Self {
-        if other.0 < self.0 { other } else { self }
-    }
-
-    /// The greater of the two.
-    #[must_use]
-    pub const fn max(self, other: Self) -> Self {
-        if other.0 > self.0 { other } else { self }
-    }
-
-    /// It kept within `lo..=hi`: `lo` below it, `hi` above it (`hi` when
-    /// `lo` is above `hi`).
-    #[must_use]
-    pub const fn clamp(self, lo: Self, hi: Self) -> Self {
-        if self.0 > hi.0 {
-            hi
-        } else if self.0 < lo.0 {
-            lo
-        } else {
-            self
-        }
     }
 
     /// The same value with `G` fraction bits: rounded toward negative
@@ -231,13 +213,14 @@ impl<const F: u32> Fixed<F> {
         }
     }
 
-    /// `raw` if it fits.
+    /// `raw` if it survives the trip through `i32`.
     #[allow(clippy::cast_possible_truncation)]
     const fn checked(raw: i64) -> Option<Self> {
-        if raw > i32::MAX as i64 || raw < i32::MIN as i64 {
-            None
+        let low = raw as i32;
+        if low as i64 == raw {
+            Some(Fixed(low))
         } else {
-            Some(Fixed(raw as i32))
+            None
         }
     }
 

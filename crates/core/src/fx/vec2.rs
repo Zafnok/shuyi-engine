@@ -4,7 +4,7 @@ use core::ops::{Add, AddAssign, Mul, Neg, Sub, SubAssign};
 
 use serde::{Deserialize, Serialize};
 
-use super::{Fixed, Fx, int, saturate};
+use super::{Fixed, Fx, int, saturate, saturate_wide};
 use crate::angle::Angle;
 use crate::ease::Lerp;
 
@@ -81,7 +81,7 @@ impl FxVec2 {
     /// [`Fx::MAX`] past it (only past 8,388,607 px).
     #[must_use]
     pub const fn length(self) -> Fx {
-        Fixed(saturate_u(int::isqrt_u64(self.length_squared()) as u128))
+        Fixed(saturate_wide(int::isqrt_u64(self.length_squared()) as i128))
     }
 
     /// The distance squared to `other`, in raw units squared. The
@@ -98,7 +98,9 @@ impl FxVec2 {
     /// [`Fx::MAX`] past it.
     #[must_use]
     pub const fn distance(self, other: Self) -> Fx {
-        Fixed(saturate_u(int::isqrt_u128(self.distance_squared(other))))
+        Fixed(saturate_wide(
+            int::isqrt_u128(self.distance_squared(other)).cast_signed(),
+        ))
     }
 
     /// It scaled to the length `len`, pointing the same way (the other way
@@ -120,7 +122,7 @@ impl FxVec2 {
     /// The angle it points at, from the origin ([`Angle::atan2`]); zero is
     /// [`Angle::ZERO`].
     #[must_use]
-    pub const fn angle(self) -> Angle {
+    pub fn angle(self) -> Angle {
         Angle::atan2(self.y, self.x)
     }
 
@@ -132,33 +134,11 @@ impl FxVec2 {
     }
 }
 
-/// `v` clamped into `i32`.
-#[allow(clippy::cast_possible_truncation, clippy::cast_possible_wrap)]
-const fn saturate_u(v: u128) -> i32 {
-    if v > i32::MAX as u128 {
-        i32::MAX
-    } else {
-        v as i32
-    }
-}
-
-/// `v` clamped into `i64`.
-#[allow(clippy::cast_possible_truncation)]
-const fn clamp_i64(v: i128) -> i64 {
-    if v > i64::MAX as i128 {
-        i64::MAX
-    } else if v < i64::MIN as i128 {
-        i64::MIN
-    } else {
-        v as i64
-    }
-}
-
 /// `part · len / wide`, `wide` a length in 1/2^32 of a raw unit, rounded
 /// toward negative infinity (`div_euclid` by a positive divisor).
 const fn scaled(part: Fx, len: Fx, wide: i128) -> Fx {
     let n = ((part.raw() as i128) * (len.raw() as i128)) << 32;
-    Fixed(saturate(clamp_i64(n.div_euclid(wide))))
+    Fixed(saturate_wide(n.div_euclid(wide)))
 }
 
 /// `len · trig / 65,536`, rounded toward negative infinity.
