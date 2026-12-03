@@ -4,6 +4,7 @@
 //! - `cargo xtask roadmap`
 //! - `cargo xtask tickets footprint <NNNN> [--json]`
 //! - `cargo xtask tickets conflicts <NNNN> <MMMM>... [--open] [--json]`
+//! - `cargo xtask tickets doubt [<NNNN>...] [--json]`
 //! - `cargo xtask check-links`
 //! - `cargo xtask check-docs`
 //! - `cargo xtask adr-index (--write | --check | --untouched <base-ref>)`
@@ -153,6 +154,15 @@ usage:
       PR too, a PR's footprint its diff (`gh pr list`; a warning when gh
       fails). Text prints the tickets' matrix (* apart), then each pair's
       reasons (ticket 3568).
+  cargo xtask tickets doubt [<NNNN>...] [--json]
+      Doubt the open tickets' blocked_by, warnings only (ticket 3570): a
+      ticket naming a `name` another one's steps create (after new, add,
+      adds, write or writes, and in no tracked .rs file) with no path to it
+      through blocked_by and no *Either order with* clause; two tickets
+      creating one name; a blocker none of whose created names, predicted
+      paths or resources the blocked ticket names or touches; a word
+      tools/vocabulary.ron lists as a second word for one of the book's
+      glossary. With ids, only the doubts naming one of them.
   cargo xtask check-links
       Check that every relative link in the Markdown files resolves, and
       every docs/ path a Rust comment under crates/ or examples/ names; not
@@ -792,8 +802,9 @@ fn ticket_lint(root: &Path, args: &[String]) -> ExitCode {
     report("ticket-lint", &found.errors, &found.warnings)
 }
 
-/// `tickets footprint <NNNN> [--json]` (ticket 3567) and `tickets conflicts
-/// <NNNN> <MMMM>… [--open] [--json]` (ticket 3568).
+/// `tickets footprint <NNNN> [--json]` (ticket 3567), `tickets conflicts
+/// <NNNN> <MMMM>… [--open] [--json]` (ticket 3568) and `tickets doubt
+/// [<NNNN>…] [--json]` (ticket 3570).
 fn tickets_command(root: &Path, args: &[String]) -> ExitCode {
     let usage = || {
         eprintln!("{USAGE}");
@@ -821,6 +832,9 @@ fn tickets_command(root: &Path, args: &[String]) -> ExitCode {
                 "tickets conflicts",
                 tickets::conflicts::run(root, &ids, open, json, &open_prs),
             )
+        }
+        "doubt" if !open && ids.iter().all(four_digits) => {
+            ("tickets doubt", tickets::doubt::run(root, &ids, json))
         }
         _ => return usage(),
     };

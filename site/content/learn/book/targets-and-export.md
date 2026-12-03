@@ -202,7 +202,9 @@ game for the target and writes into `dist/export/<target>/`:
 
 - `windows`: a zip of the `.exe`;
 - `linux`: a `tar.gz` that runs on any Linux with glibc 2.31 or newer and ALSA's library
-  (`libasound.so.2`, on every desktop Linux and SteamOS; a bare container or server may lack it);
+  (`libasound.so.2`, on every desktop Linux and SteamOS; a bare container or server may lack it).
+  Players start `<bin>`, a launcher that runs the program `<bin>.bin` beside it, or, where a library
+  it needs is missing, names the library and the package to install, in a dialog too;
 - `macos`: a folder with one `.app` for Apple silicon and Intel Macs, signed ad hoc;
 - `web`: the web build's folder and a zip of it, `index.html` at its root, as itch.io takes it. A
   file in it that the build didn't make is refused by its path.

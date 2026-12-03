@@ -48,6 +48,13 @@ if the blocker was right, nothing is lost; if it changes, the item is
 rebased. The edge stays hard and is marked doubted (`Item::doubted`);
 the planner never deletes it (ADR-0187 §2).
 
+**From 3570 (done):** `cargo xtask tickets doubt [NNNN] [--json]`,
+`crates/xtask/src/tickets/doubt.rs`. A doubted edge is a `Doubt` of
+kind `BlockerMayBeFalse` (JSON `blocker-may-be-false`), `tickets`
+`[blocked, blocker]`, its `evidence` the line to keep. On `main` the day
+it landed it doubted one edge, 3325 on 3079, and that one was wrong: the
+order is ADR-0136's.
+
 ## Nick input
 
 None.

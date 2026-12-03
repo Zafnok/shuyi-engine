@@ -46,6 +46,11 @@ have the history (3571's backtest) and Nick's parallel sessions. After
 `tickets ready --parallel`, `tickets conflicts` and `tickets doubt` call
 `shuyi-work`, with their output unchanged.
 
+**From 3570 (done):** `tickets doubt` is `crates/xtask/src/tickets/doubt.rs`:
+`doubts` reads nothing (the open tickets as `Open`, the names the code
+has, the vocabulary), and `run` reads the repository, `git grep` and
+[`tools/vocabulary.ron`](../../tools/vocabulary.ron).
+
 ## Nick input
 
 None.

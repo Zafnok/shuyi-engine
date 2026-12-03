@@ -50,6 +50,7 @@ use serde_norway::Value;
 
 pub mod conflicts;
 mod criteria;
+pub mod doubt;
 pub mod footprint;
 mod guard;
 mod pr;

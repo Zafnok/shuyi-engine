@@ -58,6 +58,12 @@ message hooks as a rail already built, and says whether the plugin
 carries them; if not, it plans them among the rails, and 3731 builds
 them in the shape its ADR chose.
 
+**Either order with 3751:** if 3751 is done, the question inbox reads
+its `shuyi work questions --json` (each waiting item's latest revision,
+the revisions' whys, what its answer frees, hands-off's unposted ones);
+if not, plan the inbox on that answer as 3751 names it, and 3751 adds
+the waiting questions to the build ticket.
+
 ## Nick input
 
 **Sign-off:** Nick reads the report's recommended plugin shape for Claude

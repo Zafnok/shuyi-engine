@@ -111,6 +111,16 @@ The footprint is computed on demand and never written into the ticket.
 `cargo xtask tickets conflicts NNNN MMMM [--open]` compares footprints,
 two tickets or a ticket and each open PR's diff, and says which may run
 together and why (ticket 3568; the `work-ticket` skill's §1 runs it).
+`cargo xtask tickets doubt [NNNN] [--json]` doubts the open tickets'
+`blocked_by`, warnings only: a ticket naming a backticked name another
+one's steps create, with no edge or clause between them; two tickets
+creating one name; a blocker the blocked ticket names nothing of; and a
+second word for a word of the book's glossary, from
+[`tools/vocabulary.ron`](../tools/vocabulary.ron) (ticket 3570; the
+`write-ticket` skill's *Check the dependency chain* runs it). One name
+under two qualifiers (`GizmoRole::Alert` and `State::Alert`), or
+in two crates neither of which can use the other's, is two things and
+no doubt (ticket 3596).
 
 ## Tiers
 

@@ -519,11 +519,45 @@ fn what_ships_beside_is_the_games_own_in_the_exposure_report() {
 }
 
 #[test]
-fn the_linux_package_is_a_tar_gz_with_the_program_runnable_and_no_players_note() {
+fn the_linux_package_is_a_tar_gz_with_the_launcher_and_the_program_runnable_and_no_players_note() {
     let cx = cx("linux", "linux");
     let program = program_file(&cx, "hello-grid");
+    let loader = "/lib64/ld-linux-x86-64.so.2";
+    fs::write(&program, launcher::tests::elf(&[1, 3], loader)).unwrap();
+    // A build's program as the umask left it: the launcher takes its mode.
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt as _;
+        fs::set_permissions(&program, fs::Permissions::from_mode(0o750)).unwrap();
+    }
     let report = desktop::pack(&cx, System::Linux, "x86_64-unknown-linux-gnu", &program).unwrap();
     assert_eq!(report.package, "hello-grid-0.1.0-linux.tar.gz");
+    // The report's program is the one beside the launcher.
+    assert_eq!(
+        report.sizes[1].file,
+        "hello-grid-0.1.0-linux/hello-grid.bin"
+    );
+    let folder = cx.out.join(&report.folder);
+    assert_eq!(
+        fs::read(folder.join("hello-grid.bin")).unwrap(),
+        fs::read(&program).unwrap()
+    );
+    assert_eq!(
+        fs::read_to_string(folder.join("hello-grid")).unwrap(),
+        launcher::text("hello-grid", "hello-grid.bin", Some(loader))
+    );
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt as _;
+        let mode = |file: &str| {
+            fs::metadata(folder.join(file))
+                .unwrap()
+                .permissions()
+                .mode()
+        };
+        assert_eq!(mode("hello-grid") & 0o777, 0o750);
+        assert_eq!(mode("hello-grid.bin") & 0o777, 0o750);
+    }
     let mut tar = Vec::new();
     flate2::read::GzDecoder::new(fs::File::open(cx.out.join(&report.package)).unwrap())
         .read_to_end(&mut tar)
@@ -549,8 +583,30 @@ fn the_linux_package_is_a_tar_gz_with_the_program_runnable_and_no_players_note()
         [
             "0000644 hello-grid-0.1.0-linux/NOTICES.txt",
             "0000755 hello-grid-0.1.0-linux/hello-grid",
+            "0000755 hello-grid-0.1.0-linux/hello-grid.bin",
         ]
     );
+    fs::remove_dir_all(&cx.out).unwrap();
+}
+
+#[test]
+fn the_linux_launcher_names_the_game_and_the_exposure_report_lists_both_files() {
+    let mut cx = cx("linux-shipped", "linux");
+    cx.app = Some(crate::project::AppPart::new(
+        "Hello, Grid",
+        "io.github.zafnok.shuyi-engine.hello-grid",
+    ));
+    let program = program_file(&cx, "hello-grid");
+    let report = desktop::pack(&cx, System::Linux, "x86_64-unknown-linux-gnu", &program).unwrap();
+    let text = fs::read_to_string(cx.out.join(&report.folder).join("hello-grid")).unwrap();
+    // A stand-in that isn't ELF names no loader: started unchecked.
+    assert_eq!(text, launcher::text("Hello, Grid", "hello-grid.bin", None));
+    let shipped = find("linux").unwrap().shipped(&cx, &report);
+    let (kind, from) = &shipped.sources["hello-grid"];
+    assert_eq!(*kind, disclosure::FileKind::Written);
+    assert_eq!(from, "the launcher, written by the export");
+    let (kind, _) = &shipped.sources["hello-grid.bin"];
+    assert_eq!(*kind, disclosure::FileKind::Program);
     fs::remove_dir_all(&cx.out).unwrap();
 }
 

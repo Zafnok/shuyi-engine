@@ -26,6 +26,11 @@ can compute both and hold the item until the tree is closed. Nick chose
 this on 2026-12-03 (`docs/decisions.md`, *which of others' agent habits
 the studio's loop takes*).
 
+**Either order with 3751:** if 3751 is done, an item held `unready` by
+an asked `Product` node is a waiting item as 3751 says, and its
+`answered` event gains this ticket's question nodes; if not, nothing to
+do (3751 does both).
+
 ## Nick input
 
 None.

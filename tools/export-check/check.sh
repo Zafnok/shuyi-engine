@@ -12,6 +12,8 @@
 #   section, and its `.debug` file beside the package has them at the
 #   same `.text` address;
 # - linux: the same sections, and no `GLIBC_` version above the floor;
+#   the program is `<bin>.bin`, and `<bin>` beside it the launcher, a `sh`
+#   script naming it, both executable in the `tar.gz` (ADR-0193);
 # - macos: the `.app` passes `codesign --verify --strict`, is signed
 #   ad hoc, and its program has an arm64 and an x86_64 slice.
 #
@@ -157,6 +159,22 @@ PY
     if [ "$(printf '%s\n%s\n' "$newest" "$floor" | sort -V | tail -n 1)" != "$floor" ]; then
       echo "check: GLIBC_$newest is above the floor"; exit 1
     fi
+    # The launcher players start (ADR-0193): `sh`, naming the program
+    # beside it and its loader, both runnable from the archive.
+    bin=$(basename "$program" .bin)
+    launcher="$out/$folder/$bin"
+    [ "$(head -n 1 "$launcher")" = '#!/bin/sh' ] || { echo "check: $bin is not a sh script"; exit 1; }
+    sh -n "$launcher" || { echo "check: $bin doesn't parse as sh"; exit 1; }
+    grep -qxF "program='$bin.bin'" "$launcher" || { echo "check: $bin doesn't name $bin.bin"; exit 1; }
+    interp=$(readelf -l "$program" | sed -n 's/.*\[Requesting program interpreter: \(.*\)\]/\1/p')
+    [ -n "$interp" ] || { echo "check: $program names no loader"; exit 1; }
+    grep -qxF "loader='$interp'" "$launcher" || { echo "check: $bin doesn't name the loader $interp"; exit 1; }
+    for file in "$bin" "$bin.bin"; do
+      tar tvzf "$out/$package" "$folder/$file" | grep -q '^-rwxr-xr-x ' || {
+        echo "check: $file isn't executable in $package"; exit 1
+      }
+    done
+    echo "check: $bin is the launcher of $bin.bin, loaded by $interp"
     ;;
   macos)
     app=$(cd "$out/$folder" && ls -d ./*.app)
