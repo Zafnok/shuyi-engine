@@ -1364,9 +1364,13 @@ def mac_device_loss(player: Mac) -> dict[str, object]:
             for line in said.splitlines():
                 if line.startswith(PREFIX) and '"output"' in line:
                     report["output"] = json.loads(line[len(PREFIX):])
-        # The loopback stays the default, whatever happened, for what plays next.
-        with contextlib.suppress(RuntimeError, OSError):
+        # The loopback stays the default, whatever happened, for what plays next: a
+        # report that can't put it back counts no time.
+        try:
             use(MAC_DEVICE)
+        except (RuntimeError, OSError) as error:
+            report["error"] = f"the loopback isn't the default again: {error}"
+            report["heard_ms"] = None
     return report
 
 
