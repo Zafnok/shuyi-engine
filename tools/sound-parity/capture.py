@@ -8,7 +8,7 @@ and nothing is heard elsewhere, it records the sink's monitor while the probe
 
     capture.py native --dir D --probe BIN --revision SHA [--new-probe BIN [--take-device]]
     capture.py windows --dir D --probe BIN --revision SHA [--set-endpoint]
-    capture.py macos --dir D --probe BIN --recorder BIN --revision SHA [--set-device]
+    capture.py macos --dir D --probe BIN --recorder BIN --revision SHA [--set-device] [--new-probe BIN [--take-device]]
     capture.py browser --dir D --page DIR --revision SHA
     (either with --perf-only: the timings again, the recordings kept)
     capture.py encode --dir D       (by hand, on Linux) the Ogg fixtures
@@ -1012,34 +1012,8 @@ def write_native_device_loss(player: Native, target: Sink, base: Path) -> None:
         left = [line.split("\t")[0] for line in pactl("list", "short", "sink-inputs").splitlines() if line.strip()]
         if any(index in left for index in inputs):
             raise RuntimeError(f"the server didn't end the probe's stream: {said.strip()[-300:]}")
-        # The gap: the first run of GAP silent frames after the loss (what the sink
-        # held of the ended stream plays out first); then the first sound. Read as
-        # it arrives, frame by frame from the loss.
-        heard = None
-        frame = 0
-        run = 0
-        gap = False
-        while heard is None and time.monotonic() < lost + 8:
-            time.sleep(0.01)
-            new = chunks[taken:]
-            taken += len(new)
-            pending += b"".join(new)
-            whole = len(pending) // 4 * 4
-            samples = array.array("h")
-            samples.frombytes(bytes(pending[:whole]))
-            del pending[:whole]
-            for i in range(0, len(samples), 2):
-                loud = samples[i] != 0 or samples[i + 1] != 0
-                if not gap:
-                    run = 0 if loud else run + 1
-                    gap = run >= GAP
-                elif loud:
-                    heard = frame / RATE
-                    report["wall_ms"] = (time.monotonic() - lost) * 1000
-                    break
-                frame += 1
+        heard_after(chunks, taken, pending, lost, report)
         report["still_running"] = process.poll() is None
-        report["heard_ms"] = None if heard is None else heard * 1000
     except (OSError, RuntimeError) as error:
         report["error"] = str(error)
     finally:
@@ -1060,6 +1034,39 @@ def write_native_device_loss(player: Native, target: Sink, base: Path) -> None:
             with contextlib.suppress(RuntimeError):
                 pactl("unload-module", cli_module)
     (base / "device-loss.json").write_text(json.dumps(report) + "\n", encoding="utf-8", newline="\n")
+
+
+def heard_after(chunks: list[bytes], taken: int, pending: bytearray, moment: float, report: dict[str, object]) -> None:
+    """When a recording that ran before `moment` (the monotonic clock's) is heard again
+    after it, into `report`: the first run of `GAP` silent frames after it (what the
+    device held of the stream before plays out first), then the first sound. Read as
+    it arrives, frame by frame from `moment`: `chunks` from `taken` on, `pending` the
+    bytes of them already past it. `heard_ms` is on the recording's clock, `wall_ms`
+    the wall clock's when it was seen; never heard in 8 seconds is `None`."""
+    heard = None
+    frame = 0
+    run = 0
+    gap = False
+    while heard is None and time.monotonic() < moment + 8:
+        time.sleep(0.01)
+        new = chunks[taken:]
+        taken += len(new)
+        pending += b"".join(new)
+        whole = len(pending) // 4 * 4
+        samples = array.array("h")
+        samples.frombytes(bytes(pending[:whole]))
+        del pending[:whole]
+        for i in range(0, len(samples), 2):
+            loud = samples[i] != 0 or samples[i + 1] != 0
+            if not gap:
+                run = 0 if loud else run + 1
+                gap = run >= GAP
+            elif loud:
+                heard = frame / RATE
+                report["wall_ms"] = (time.monotonic() - moment) * 1000
+                break
+            frame += 1
+    report["heard_ms"] = None if heard is None else heard * 1000
 
 
 def write_device_loss(player: Windows, base: Path) -> None:
@@ -1112,6 +1119,76 @@ def write_device_loss(player: Windows, base: Path) -> None:
     (base / "device-loss.json").write_text(json.dumps(report) + "\n", encoding="utf-8", newline="\n")
 
 
+def write_mac_device_loss(player: Mac, base: Path) -> None:
+    """`write_device_loss` on macOS (ticket 3360). Shuyi Loopback can't be taken away
+    without starting the sound server again, which ends the recorder's stream too, and
+    the runner's other devices give nothing back. So the default output moves instead,
+    as it does when headphones come out: the in-house probe starts on another device,
+    and the default moves to the loopback while it plays. The backend must see the
+    default move and build its stream again there (`output.rebuilds`), and the time is
+    from the move to the sound, on a recording of the loopback that ran before it
+    (`clock: "recording"`, `lead_ms`), as on Linux. Whatever goes wrong is in the
+    report, which the gate fails: evidence missing is never a pass."""
+    tool = str(player.tool)
+
+    def use(name: str) -> None:
+        ran = subprocess.run([tool, "use", name], capture_output=True, text=True, check=False)
+        if ran.returncode != 0:
+            raise RuntimeError(f"mac-record use {name}: {ran.stderr.strip()[-300:]}")
+
+    (player.stage / "probe.txt").write_text("scenario device_loss\n", encoding="utf-8", newline="\n")
+    report: dict[str, object] = {"clock": "recording"}
+    chunks: list[bytes] = []
+    recording = process = None
+    try:
+        listed = subprocess.run([tool, "devices"], capture_output=True, text=True, check=True).stdout
+        devices = [json.loads(line) for line in listed.splitlines() if line.strip()]
+        other = next((d["name"] for d in devices if d["name"] != MAC_DEVICE and d["outputs"] > 0), None)
+        if other is None:
+            raise RuntimeError(f"no output device but {MAC_DEVICE}: {listed.strip()[-300:]}")
+        report["from"] = other
+        use(other)
+        recording = subprocess.Popen([tool, "record", MAC_DEVICE], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        out = recording.stdout
+        assert out is not None
+
+        def read() -> None:
+            while block := os.read(out.fileno(), 4096):
+                chunks.append(block)
+
+        threading.Thread(target=read, daemon=True).start()
+        process = subprocess.Popen([str(player.probe)], cwd=player.stage, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+        time.sleep(2.5)
+        use(MAC_DEVICE)
+        moved = time.monotonic()
+        # The frames recorded by the move, taken at once, as on Linux.
+        taken = len(chunks)
+        before = b"".join(chunks[:taken])
+        at = len(before) // 4
+        report["lead_ms"] = at / RATE * 1000
+        heard_after(chunks, taken, bytearray(before[at * 4 :]), moved, report)
+        report["still_running"] = process.poll() is None
+    except (OSError, RuntimeError, ValueError, KeyError, subprocess.CalledProcessError) as error:
+        report["error"] = str(error)
+    finally:
+        if recording is not None:
+            recording.terminate()
+            recording.wait(10)
+        if process is not None:
+            try:
+                _, said = process.communicate(timeout=TIMEOUT)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                _, said = process.communicate()
+            for line in said.splitlines():
+                if line.startswith(PREFIX) and '"output"' in line:
+                    report["output"] = json.loads(line[len(PREFIX):])
+        # The loopback stays the default, whatever happened, for what plays next.
+        with contextlib.suppress(RuntimeError, OSError):
+            use(MAC_DEVICE)
+    (base / "device-loss.json").write_text(json.dumps(report) + "\n", encoding="utf-8", newline="\n")
+
+
 def windows(args: argparse.Namespace) -> int:
     """The same as `native`, on Windows' default render endpoint. It may set that
     endpoint's format (`--set-endpoint`, on a runner's virtual device), and otherwise
@@ -1147,6 +1224,8 @@ def macos(args: argparse.Namespace) -> int:
     old = Mac(args.probe.resolve(), args.dir.resolve(), tool)
     new = Mac(args.new_probe.resolve(), args.dir.resolve(), tool) if args.new_probe else None
     write_backends(args, old, new, ("macos", "macos-in-house"))
+    if new is not None and args.only is None and args.take_device:
+        write_mac_device_loss(new, args.dir / "macos-in-house")
     return 0
 
 
@@ -1231,7 +1310,7 @@ def main() -> int:
     parser.add_argument("--recorder", type=Path, help="macos: mac-record.m, built")
     parser.add_argument("--new-probe", type=Path, help="native, windows, macos: the probe of the in-house backend, recorded too")
     parser.add_argument("--new-page", type=Path, help="browser: the page of the in-house backend, recorded too")
-    parser.add_argument("--take-device", action="store_true", help="native, windows, on a runner: take the sink or the render endpoint away and give it back while the new backend plays")
+    parser.add_argument("--take-device", action="store_true", help="native, windows, macos, on a runner: take the new backend's device away while it plays (macOS: move the default output to the loopback)")
     parser.add_argument("--only", help="the one platform of this mode to record, when it is measured again")
     args = parser.parse_args()
     return {"native": native, "windows": windows, "macos": macos, "browser": browser, "encode": encode}[args.mode](args)

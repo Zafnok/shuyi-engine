@@ -334,7 +334,7 @@ jobs:
         run: |
           python3 tools/sound-parity/capture.py macos --set-device --dir target/sound-parity \
             --recorder target/sound-parity/mac-record --probe target/sound-parity/probe-old \
-            --new-probe target/sound-parity/probe-new --revision "$REVISION"
+            --new-probe target/sound-parity/probe-new --revision "$REVISION" --take-device
       - name: Measure noisy timings again
         run: |
           dir=target/sound-parity

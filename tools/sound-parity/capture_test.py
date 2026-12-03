@@ -22,6 +22,8 @@ from capture import (
     LostFrames,
     Mac,
     Native,
+    GAP,
+    heard_after,
     heard_ms,
     mac_usage,
     pulse_latency_row,
@@ -414,6 +416,36 @@ class Backends(unittest.TestCase):
         done = self.run_loop(new=False)
         self.assertNotIn("macos-in-house", [step[2] for step in done])
         self.assertNotIn("write_old_new", [step[0] for step in done])
+
+
+class HeardAfter(unittest.TestCase):
+    """When sound comes back after a device's loss or move, on a recording that ran
+    before it (tickets 3032, 3360): after a gap, the first sound."""
+
+    def frames(self, *runs: tuple[int, int]) -> bytes:
+        return array.array("h", [v for frames, level in runs for _ in range(frames) for v in (level, level)]).tobytes()
+
+    def heard(self, chunks: list[bytes], pending: bytes = b"") -> dict[str, object]:
+        clock = iter(range(1000))
+        report: dict[str, object] = {}
+        with mock.patch("capture.time.sleep", lambda _: None), mock.patch("capture.time.monotonic", lambda: next(clock) / 100):
+            heard_after(chunks, 0, bytearray(pending), 0.0, report)
+        return report
+
+    def test_the_first_sound_after_a_gap_is_when_it_was_heard(self):
+        # What the device held plays out first, then the gap, then the sound.
+        report = self.heard([self.frames((100, 900), (GAP, 0)), self.frames((RATE // 10 - GAP, 0), (50, 700))], pending=bytes([5, 0]))
+        self.assertAlmostEqual(report["heard_ms"], (100 + RATE // 10) / RATE * 1000)
+        self.assertIsNotNone(report["wall_ms"])
+
+    def test_a_moment_too_short_to_be_a_gap_isnt_one(self):
+        report = self.heard([self.frames((GAP - 1, 0), (10, 900), (GAP, 0), (5, 900))])
+        self.assertAlmostEqual(report["heard_ms"], (GAP - 1 + 10 + GAP) / RATE * 1000)
+
+    def test_never_heard_again_is_none(self):
+        report = self.heard([self.frames((RATE, 0))])
+        self.assertIsNone(report["heard_ms"])
+        self.assertNotIn("wall_ms", report)
 
 
 if __name__ == "__main__":
