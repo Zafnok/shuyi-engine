@@ -101,8 +101,10 @@ base to count its lines over, with the task's `template` and `name`
 crates.io yet:
 
 ```powershell
-& $shuyi new "$run\box-pusher" --template blank --name "Box Pusher" --engine-rev <commit> --no-input --no-github
-& $shuyi new "$run\base" --template blank --name "Box Pusher" --engine-rev <commit> --no-input --no-github
+foreach ($dir in 'box-pusher', 'base') {
+    & $shuyi new "$run\$dir" --template blank --name "Box Pusher" --engine-rev <commit> --no-input --no-github
+    if ($LASTEXITCODE -ne 0 -or -not (Test-Path "$run\$dir\shuyi.ron")) { throw "shuyi new $dir failed: a Setup miss" }
+}
 ```
 
 `--no-input` takes every other question's default (the worked examples
@@ -131,7 +133,7 @@ program §2 installed and checked):
 $env:PATH = "$(Split-Path $shuyi);$env:PATH"
 @{ mcpServers = @{ shuyi = @{ command = $shuyi; args = @('mcp') } } } |
     ConvertTo-Json -Depth 5 | Set-Content "$run\mcp.json"
-Push-Location "$run\box-pusher"
+Push-Location "$run\box-pusher" -ErrorAction Stop
 $start = Get-Date
 claude -p $prompt --strict-mcp-config --mcp-config "$run\mcp.json" `
     --setting-sources project --model <model> `
