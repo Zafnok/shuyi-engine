@@ -259,9 +259,10 @@ in the same order.
 - The release is made `--latest=false`, so the engine's own release stays
   the repository's latest; it carries a `SHA256SUMS`. It is published with
   its files in one `gh release create` (a draft until they are up), never
-  replaced once published (a tag that has one fails the run; a draft an
-  interrupted run left is deleted and published again), one run a tag at
-  a time.
+  replaced once published (a tag that has one fails the run; a draft this
+  workflow left, marked in its notes, is deleted by its id and published
+  again; anyone else's draft fails the run), one run a tag at a time, and
+  only while the tag still names the commit it built.
 - `crates/xtask/src/gates.rs` lists the job as a CI-only gate, `trails
   server`, reading `changes.yml`'s `trails_server`.
 - `default-run = "trails"`: with a second binary, `cargo run -p trails`

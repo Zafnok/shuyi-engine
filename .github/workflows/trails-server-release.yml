@@ -100,16 +100,25 @@ jobs:
         working-directory: files
         run: |
           set -euo pipefail
-          # A draft is what an interrupted run left: never seen, so it goes,
-          # and the run publishes the tag's Release again. A published one
-          # stays as it is.
-          if draft=$(gh release view "$TAG" --json isDraft --jq .isDraft 2> /dev/null); then
-            if [ "$draft" != true ]; then
+          # The notes this workflow writes, which also mark its drafts.
+          mark="(trails-server-release.yml)"
+          notes="The trails example's server for Linux, x86_64 and aarch64, built at $SHA $mark."
+          # A draft of this workflow's is what an interrupted run left: never
+          # seen, so that one (by its id) goes, and the run publishes again.
+          # A published Release, or a draft someone else wrote, stays as it is.
+          if found=$(gh release view "$TAG" --json isDraft,body,databaseId \
+              --jq '[.isDraft, (.body | contains("'"$mark"'")), .databaseId] | @tsv' 2> /dev/null); then
+            read -r draft ours id <<< "$found"
+            if [ "$draft" != true ] || [ "$ours" != true ]; then
               echo "::error::$TAG has a Release already: a new build takes a new tag"
               exit 1
             fi
-            gh release delete "$TAG" --yes
+            gh api -X DELETE "repos/$GH_REPO/releases/$id"
           fi
-          gh release create "$TAG" --verify-tag --latest=false --title "$TAG" \
-            --notes "The trails example's server for Linux, x86_64 and aarch64, built at $SHA (trails-server-release.yml)." \
-            ./*
+          # The tag still names the commit these were built from.
+          tagged=$(gh api "repos/$GH_REPO/commits/$TAG" --jq .sha)
+          if [ "$tagged" != "$SHA" ]; then
+            echo "::error::$TAG names $tagged now, but these were built from $SHA: tag again"
+            exit 1
+          fi
+          gh release create "$TAG" --verify-tag --latest=false --title "$TAG" --notes "$notes" ./*
