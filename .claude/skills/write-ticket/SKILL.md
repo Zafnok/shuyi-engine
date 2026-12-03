@@ -207,7 +207,10 @@ ticket's scope rewritten) is titled `Ticket NNNN: <what>`, or `Tickets
 NNNN, MMMM and KKKK: <what>` (a range `NNNN-MMMM` too), on any branch,
 `t<NNNN>-<slug>` included. It changes only `tickets/`, `docs/ROADMAP.md`
 and `docs/decisions.md`, and each ticket it names stays in `open/`: the
-lint fails it otherwise (`tickets/README.md`, *Pull requests*). Never
+lint fails it otherwise (`tickets/README.md`, *Pull requests*). The
+pre-push hook has no title, so it reads a `t<NNNN>-` branch whose diff
+stays in those paths, with NNNN open, as ticket-only too (ticket 3753):
+no rename before the push. Never
 title it `[NNNN] …`: that is the ticket's work, which moves it to
 `done/`.
 
@@ -269,7 +272,10 @@ missing id means a session starts work it can't finish.
   another open ticket's steps create with no edge or clause between
   them, the names it creates that another ticket creates too, a blocker
   of whose work it names nothing, and a word the book's glossary calls
-  otherwise. Settle each line that holds: a blocker, a clause, or the
-  glossary's word. Many don't hold (one name, two things): on `main`
-  the day it landed, 6 of its 21 lines did.
+  otherwise. It reads a name as two things when two tickets put it
+  under two qualifiers (`crash::add_session`), or in crates that can't
+  see each other (ticket 3596). Settle each line that holds: a blocker,
+  a clause, or the glossary's word. Many still don't (a name mentioned,
+  two bare names for two things): on `main`, 6 of its 21 lines held the
+  day it landed, and 6 of 17 after 3596.
 - Run `cargo xtask ticket-lint`.

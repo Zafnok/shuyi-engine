@@ -1394,8 +1394,8 @@ jobs:
         run: cargo test --target wasm32-wasip1 --locked --no-fail-fast -p hello-grid --no-default-features --test golden -- --nocapture
       - name: Snake's golden table on wasm32
         run: cargo test --target wasm32-wasip1 --locked --no-fail-fast -p snake --no-default-features --test golden -- --nocapture
-      - name: Trails' golden table on wasm32
-        run: cargo test --target wasm32-wasip1 --locked --no-fail-fast -p trails --no-default-features --test golden -- --nocapture
+      - name: Trails' golden tables on wasm32
+        run: cargo test --target wasm32-wasip1 --locked --no-fail-fast -p trails --no-default-features --test golden --test room -- --nocapture
       # Outside the workspace (its own lock); 2705's last commit removes
       # this step with the crate. It builds shuyi-core and shuyi-assets by
       # path, so it runs without `--locked`: a PR that changes their
@@ -1403,6 +1403,69 @@ jobs:
       # versions.
       - name: The ECS research harness on wasm32 (ticket 2904; 2705 deletes it)
         run: cargo test --target wasm32-wasip1 --no-fail-fast --manifest-path research/ecs/Cargo.toml --features hecs,bevy,own -- --nocapture
+
+  # The trails server's Linux binaries (ticket 2789): `trails-server`, the
+  # example's rooms over WebSocket, built in release for the free host's two
+  # kinds of machine (2618: an Arm A1, else an x86_64 E2.1.Micro), each on a
+  # runner of its own architecture. Stripped, its size in the step summary,
+  # smoke-run (`--version`, then `/healthz` on the dev default), and
+  # uploaded as `trails-server-x86_64` and `trails-server-aarch64`, which
+  # the host's setup fetches by artifact id. It never deploys: no key to
+  # the host is a secret here (2618). A tag `trails-server-v*` attaches the
+  # same builds to a release (`trails-server-release.yml`).
+  trails-server:
+    name: trails-server (${{ matrix.arch }})
+    needs: changes
+    if: needs.changes.outputs.trails_server == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: x86_64, target: x86_64-unknown-linux-gnu, os: ubuntu-24.04 }
+          - { arch: aarch64, target: aarch64-unknown-linux-gnu, os: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.os }}
+    env:
+      TARGET: ${{ matrix.target }}
+      ARCH: ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup show
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: trails-server-${{ matrix.target }}
+      - name: Build trails-server
+        run: cargo build --release --locked -p trails --no-default-features --features server --bin trails-server --target "$TARGET"
+      - name: Strip it, and say its size
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          cp "target/$TARGET/release/trails-server" "dist/trails-server"
+          strip dist/trails-server
+          file dist/trails-server
+          bytes=$(stat -c %s dist/trails-server)
+          echo "trails-server ($ARCH, $TARGET), stripped: $bytes bytes ($((bytes / 1024)) KiB)" >> "$GITHUB_STEP_SUMMARY"
+      - name: It runs
+        run: |
+          set -euo pipefail
+          dist/trails-server --version
+          dist/trails-server &
+          server=$!
+          for _ in $(seq 50); do
+            if curl -fsS http://127.0.0.1:7777/healthz; then break; fi
+            sleep 0.2
+          done
+          echo
+          curl -fsS http://127.0.0.1:7777/stats
+          echo
+          kill -TERM "$server"
+          wait "$server"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: trails-server-${{ matrix.arch }}
+          path: dist/trails-server
+          if-no-files-found: error
 
   # The performance budgets (ticket 3008, ADR-0008 §6, ADR-0081): `shuyi
   # bench` plays Hello, Grid's scenarios under Valgrind's Callgrind and
@@ -1415,7 +1478,9 @@ jobs:
   # desktop; and the long runs' (`bench --long`, ticket 3509): flat passes
   # twice, a leak fails naming its tag, loops never stopped fail naming
   # the counts, and a process id in the state fails `--twice` at the first
-  # sample. Hello, Grid's long run is weekly (long-run.yml).
+  # sample. Hello, Grid's long run is weekly (long-run.yml). Then the Linux
+  # package's launcher (tools/export-check/launcher.sh), on the `export`
+  # job's package.
   bench:
     name: bench
     needs: [changes, export]
@@ -1491,6 +1556,23 @@ jobs:
           expect 1 "hums: the sounds alive grew from " --scenario hums --out dist/bench/hums
           expect 1 "pid: the second run differs from the first at frame 100" --twice --scenario pid --out dist/bench/pid-twice
           expect 0 "" --scenario pid --out dist/bench/pid
+      # The Linux package's launcher (ticket 3361, ADR-0193), hosted here as
+      # this job needs `export` on an Ubuntu runner (ADR-0188): in Debian's
+      # slim image without ALSA's library it names it and exits 127, in a
+      # dialog too; on the runner, with it, the packed release runs through
+      # it and reads its pack and music folder beside its program.
+      - name: The Linux package the export job made
+        if: ${{ !cancelled() }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: package-linux
+          path: ${{ runner.temp }}/package-linux
+      - name: Its launcher, with and without ALSA's library
+        if: ${{ !cancelled() }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb libgl1-mesa-dri libasound2t64 strace
+          bash tools/export-check/launcher.sh "$RUNNER_TEMP/package-linux"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
@@ -1542,6 +1624,28 @@ jobs:
             echo "::endgroup::"
           done
           cargo test -p shuyi --all-features --locked
+      # A module and a game written as an outside author writes them, in a
+      # workspace of their own that names the engine by its git URL
+      # (ticket 3518, tools/outside-module/README.md): built, tested,
+      # formatted and linted against this checkout, with the versions the
+      # root's Cargo.lock holds. `cargo fmt --all` and the workspace's
+      # clippy don't reach it. No manifest or code there names a path into
+      # the checkout: the `--config` patches do.
+      - name: The outside module
+        run: |
+          if grep -rn --include='*.toml' --include='*.rs' 'crates/' tools/outside-module; then
+            echo "::error::tools/outside-module names a path into crates/; name the engine by its git URL"
+            exit 1
+          fi
+          cp Cargo.lock tools/outside-module/Cargo.lock
+          u='patch."https://github.com/ibasho-corp/shuyi-engine"'
+          args=(--manifest-path tools/outside-module/Cargo.toml --target-dir target
+            --config "$u.shuyi.path=\"crates/shuyi\""
+            --config "$u.shuyi-cli.path=\"crates/cli\""
+            --config "$u.shuyi-platform.path=\"crates/platform\"")
+          cargo fmt --manifest-path tools/outside-module/Cargo.toml --all --check
+          cargo clippy "${args[@]}" --all-targets -- -D warnings
+          cargo test "${args[@]}"
 
   # The public API of the engine's crates (ticket 2010, ADR-0038): what
   # merging adds to each crate's listing (cargo-public-api) and its breaks
@@ -1746,6 +1850,12 @@ jobs:
           cargo xtask docs-rules --base HEAD^1 --pr-branch "$HEAD_REF" --pr-title "$title"
       - name: Check Markdown links
         run: cargo xtask check-links
+      # The sound replacement's footprint covers every file that names it
+      # (ticket 3597): a second's read, so every PR runs it, as a mention in
+      # any file breaks giving up, which `sound-give-up` runs only on a
+      # sound PR or a push (#803 named it in a doc and turned main red).
+      - name: Check the sound replacement's footprint
+        run: cargo xtask sound-parity give-up
       # The lines a game's author owns (ticket 2512): the table in the run's
       # summary, and a failure when a new `blank` game's code is over
       # tools/line-budget.ron's cap, or 10 or more under it.
@@ -1900,7 +2010,7 @@ jobs:
   ci-result:
     name: ci-result
     if: always()
-    needs: [changes, lint, clippy, test, checks, wasm, export, render, web-render, sound-parity, sound-give-up, templates, perspectives, tutorial, tutorial-tries, exercises, playtest, mcp-client, skills, eval, compile-times, no-std, determinism, bench, modules, api, api-label, coverage, tickets, site]
+    needs: [changes, lint, clippy, test, checks, wasm, export, render, web-render, sound-parity, sound-give-up, templates, perspectives, tutorial, tutorial-tries, exercises, playtest, mcp-client, skills, eval, compile-times, no-std, determinism, trails-server, bench, modules, api, api-label, coverage, tickets, site]
     runs-on: ubuntu-latest
     # `actions: read` reads the attempt before a re-run (ticket 2064).
     permissions:

@@ -1,5 +1,5 @@
-//! The acceptance cases of ticket 3570, on tickets written here, with the
-//! existence check given as a fixed set.
+//! The acceptance cases of tickets 3570 and 3596, on tickets written here,
+//! with the existence check given as a fixed set.
 
 use std::fs;
 
@@ -25,6 +25,29 @@ fn open(id: &str, blocked_by: &[&str], scope: &str, steps: &str) -> Open {
         .collect();
     let blocked_by = blocked_by.iter().map(ToString::to_string).collect();
     Open::read(id, blocked_by, clauses, &body, "", Footprint::default())
+}
+
+/// A name as its span wrote it: `qualifier::name`, or the name alone.
+fn shown(named: &Named) -> String {
+    match &named.qualifier {
+        Some(q) => format!("{q}::{}", named.name),
+        None => named.name.clone(),
+    }
+}
+
+/// A footprint with one path for each of `paths`.
+fn printed(paths: &[&str]) -> Footprint {
+    Footprint {
+        paths: paths
+            .iter()
+            .map(|path| PathEntry {
+                path: (*path).to_string(),
+                planned: false,
+                reasons: vec!["named".to_string()],
+            })
+            .collect(),
+        ..Footprint::default()
+    }
 }
 
 fn of(tickets: &[Open], existing: &[&str]) -> Vec<String> {
@@ -157,15 +180,25 @@ fn a_verb_creates_the_names_after_it_up_to_another_word_or_the_sentence_s_end() 
                 **New** `ThetaFive<T>`, then a `Iota` struct. `crates/x/src/kappa_six.rs`: \
                 `LambdaSeven`.";
     read_item(item, &mut creates, &mut names);
-    let made: Vec<&str> = creates.iter().map(String::as_str).collect();
+    let made: Vec<String> = creates.iter().map(shown).collect();
     assert_eq!(
         made,
-        ["Beta", "EtaFour", "ThetaFive", "alpha_one", "delta_two"]
+        [
+            "Beta",
+            "EtaFour",
+            "ThetaFive",
+            "alpha_one",
+            "Gamma::delta_two"
+        ]
     );
+    let listed: Vec<String> = names.iter().map(shown).collect();
     for name in ["Epsilon", "zeta_three", "Iota", "Gamma", "LambdaSeven"] {
-        assert!(names.contains(name), "{name}: {names:?}");
+        assert!(listed.iter().any(|n| n == name), "{name}: {listed:?}");
     }
-    assert!(!names.contains("kappa_six"), "{names:?}");
+    assert!(
+        !listed.iter().any(|n| n.contains("kappa_six")),
+        "{listed:?}"
+    );
 }
 
 #[test]
@@ -176,25 +209,18 @@ fn a_name_has_an_underscore_or_a_capital_and_is_no_path() {
     for word in ["predict", "NNNN", "JSON", "ab", "8_bit", "foo-bar", "__"] {
         assert!(!is_name(word), "{word}");
     }
+    let names = |span: &str| names_in(span).iter().map(shown).collect::<Vec<_>>();
+    assert_eq!(names("tickets::footprint::Repo<T>"), ["footprint::Repo"]);
+    assert_eq!(names("crates/x/src/foo_bar.rs"), Vec::<String>::new());
+    assert_eq!(names("site_data.rs"), Vec::<String>::new());
+    let created = |span: &str| created_in(span).as_ref().map(shown);
+    assert_eq!(created("Kind::new"), None);
+    assert_eq!(created("struct Hold { a: u8 }"), Some("Hold".to_string()));
+    assert_eq!(created("x.rs"), None);
+    assert_eq!(created("field_name: bool"), Some("field_name".to_string()));
     assert_eq!(
-        names_in("tickets::footprint::Repo<T>"),
-        ["Repo".to_string()]
-    );
-    assert_eq!(names_in("crates/x/src/foo_bar.rs"), Vec::<String>::new());
-    assert_eq!(names_in("site_data.rs"), Vec::<String>::new());
-    assert_eq!(created_in("Kind::new"), None);
-    assert_eq!(
-        created_in("struct Hold { a: u8 }"),
-        Some("Hold".to_string())
-    );
-    assert_eq!(created_in("x.rs"), None);
-    assert_eq!(
-        created_in("field_name: bool"),
-        Some("field_name".to_string())
-    );
-    assert_eq!(
-        created_in("Type::field_name: u8"),
-        Some("field_name".to_string())
+        created("Type::field_name: u8"),
+        Some("Type::field_name".to_string())
     );
 }
 
@@ -210,7 +236,7 @@ fn what_a_ticket_names_leaves_out_its_context_and_its_out_list() {
         "",
         Footprint::default(),
     );
-    let named: Vec<&str> = ticket.names.iter().map(String::as_str).collect();
+    let named: Vec<String> = ticket.names.iter().map(shown).collect();
     assert_eq!(named, ["InScope", "in_steps"]);
     assert!(ticket.text.contains("in_context"));
     assert!(!ticket.text.contains("out_name"));
@@ -317,4 +343,224 @@ fn this_command_s_own_examples_are_no_code_that_has_a_name() {
     let names: BTreeSet<String> = ["OnlyInDoubtTests", "BTreeSet"].map(str::to_string).into();
     let found = existing(&root, &names).unwrap();
     assert_eq!(found, ["BTreeSet".to_string()].into());
+}
+
+#[test]
+fn a_name_keeps_the_path_segment_its_span_puts_before_it() {
+    let names = |span: &str| names_in(span).iter().map(shown).collect::<Vec<_>>();
+    assert_eq!(names("crash::add_session(id)"), ["crash::add_session"]);
+    assert_eq!(names("GizmoRole::Alert"), ["GizmoRole", "GizmoRole::Alert"]);
+    assert_eq!(names("Hex(turns)"), ["Hex"]);
+    assert_eq!(names("Alert(target)"), ["Alert"]);
+    // A start of a path is no place, and only `::` qualifies.
+    assert_eq!(names("crate::Curve"), ["Curve"]);
+    assert_eq!(names("Self::Patrol"), ["Self", "Patrol"]);
+    assert_eq!(names("Grid<Hex>"), ["Grid", "Hex"]);
+    assert_eq!(
+        created_in("pub fn crash::add_session(id: u8)")
+            .as_ref()
+            .map(shown),
+        Some("crash::add_session".to_string())
+    );
+    assert_eq!(
+        created_in("Projection::Hex").as_ref().map(shown),
+        Some("Projection::Hex".to_string())
+    );
+}
+
+#[test]
+fn two_qualifiers_that_differ_are_two_things_and_a_bare_use_is_either() {
+    // 2121's grid against 1120's projection: no doubt either way.
+    let grid = open("2121", &[], "", "1. Add `GridKind::Hex`.");
+    let projection = open("1120", &[], "", "1. Draw with `Projection::Hex`.");
+    assert_eq!(of(&[grid, projection], &[]), Vec::<String>::new());
+    // The same qualifier is the same thing.
+    let grid = open("2121", &[], "", "1. Add `GridKind::Hex`.");
+    let user = open("1120", &[], "", "1. Match on `GridKind::Hex`.");
+    assert_eq!(
+        of(&[grid, user], &[]),
+        ["1120 uses `Hex`, which 2121 creates; no edge"]
+    );
+    // A bare use may be either.
+    let grid = open("2121", &[], "", "1. Add `GridKind::Hex`.");
+    let user = open("2737", &[], "", "1. Move with `Hex(turns)`.");
+    assert_eq!(
+        of(&[grid, user], &[]),
+        ["2737 uses `Hex`, which 2121 creates; no edge"]
+    );
+    // A bare creator that never names the use's qualifier puts its name
+    // elsewhere; one that names it may put it there.
+    let grid = open("2121", &[], "", "1. Add `Hex`, with `Hex::ring`.");
+    let user = open("1120", &[], "", "1. Draw with `Projection::Hex`.");
+    assert_eq!(of(&[grid, user], &[]), Vec::<String>::new());
+    let grid = open("2121", &[], "", "1. Add `Hex`. Read `Projection` too.");
+    let user = open("1120", &[], "", "1. Draw with `Projection::Hex`.");
+    assert_eq!(
+        of(&[grid, user], &[]),
+        ["1120 uses `Hex`, which 2121 creates; no edge"]
+    );
+}
+
+#[test]
+fn two_tickets_creating_one_name_under_two_qualifiers_plan_two_things() {
+    let accounts = open("2633", &[], "", "1. Add `accounts::add_session`.");
+    let crash = open("3060", &[], "", "1. Add `crash::add_session`.");
+    assert_eq!(of(&[accounts, crash], &[]), Vec::<String>::new());
+    // A bare second creation is the first's only if its ticket names that
+    // qualifier, either way round.
+    let accounts = open("2633", &[], "", "1. Add `accounts::add_session`.");
+    let bare = open("3060", &[], "", "1. Add `add_session`.");
+    assert_eq!(of(&[accounts, bare], &[]), Vec::<String>::new());
+    let accounts = open("2633", &[], "", "1. Add `accounts::add_session`.");
+    let bare = open("3060", &[], "", "1. Add `add_session` to `accounts`.");
+    assert_eq!(
+        of(&[bare, accounts], &[]),
+        ["2633 and 3060 both create `add_session`"]
+    );
+}
+
+#[test]
+fn a_use_sharing_no_crate_with_its_creator_and_naming_neither_is_another_thing() {
+    let with = |id: &str, steps: &str, context: &str, paths: &[&str]| {
+        let mut ticket = open(id, &[], "", steps);
+        ticket.text.push_str(context);
+        ticket.footprint = printed(paths);
+        ticket.sees = sees(&ticket.footprint, &BTreeMap::new());
+        ticket
+    };
+    let meter = || {
+        with(
+            "2330",
+            "1. Add `widget::Meter`.",
+            "",
+            &["crates/ui/src/meter.rs"],
+        )
+    };
+    let testimony =
+        |context: &str, paths: &[&str]| with("2730", "1. Fill the `Meter`.", context, paths);
+    assert_eq!(
+        of(&[meter(), testimony("", &["crates/script/"])], &[]),
+        Vec::<String>::new()
+    );
+    let doubt = ["2730 uses `Meter`, which 2330 creates; no edge"];
+    // One crate shared, the creator's id named, or its qualifier named: a
+    // doubt.
+    let shared = testimony("", &["crates/script/", "crates/ui/src/lib.rs"]);
+    assert_eq!(of(&[meter(), shared], &[]), doubt);
+    let by_id = testimony("2330's meter.", &["crates/script/"]);
+    assert_eq!(of(&[meter(), by_id], &[]), doubt);
+    let by_qualifier = testimony("A `widget` of the kit.", &["crates/script/"]);
+    assert_eq!(of(&[meter(), by_qualifier], &[]), doubt);
+    // A footprint with no crate says nothing of where.
+    let nowhere = testimony("", &["docs/guides/x.md"]);
+    assert_eq!(of(&[meter(), nowhere], &[]), doubt);
+}
+
+#[test]
+fn a_use_in_a_crate_that_depends_on_the_creator_s_can_be_the_created_thing() {
+    // 2299's `crates/assets` shades from 2117's `Dir8` in `crates/core`.
+    let mut grid = open("2117", &[], "", "1. Add `Dir8`.");
+    grid.footprint = printed(&["crates/core/src/grid.rs"]);
+    let mut shade = open("2299", &[], "", "1. Shade `from: Dir8`.");
+    shade.footprint = printed(&["crates/assets/src/sprite.rs"]);
+    let uses = BTreeMap::from([(
+        "crates/assets".to_string(),
+        BTreeSet::from(["crates/core".to_string()]),
+    )]);
+    shade.sees = sees(&shade.footprint, &uses);
+    assert_eq!(
+        shade.sees,
+        BTreeSet::from(["crates/assets".to_string(), "crates/core".to_string()])
+    );
+    assert_eq!(
+        of(&[grid, shade], &[]),
+        ["2299 uses `Dir8`, which 2117 creates; no edge"]
+    );
+    // The other way, core can't name a name of assets.
+    let mut sprite = open("2299", &[], "", "1. Add `Shade`.");
+    sprite.footprint = printed(&["crates/assets/"]);
+    let mut core = open("2117", &[], "", "1. Read `Shade`.");
+    core.footprint = printed(&["crates/core/"]);
+    core.sees = sees(&core.footprint, &uses);
+    assert_eq!(of(&[sprite, core], &[]), Vec::<String>::new());
+}
+
+#[test]
+fn the_workspace_s_crates_depend_on_the_core() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let uses = crate_uses(&root).unwrap();
+    assert!(uses["crates/assets"].contains("crates/core"), "{uses:?}");
+    assert!(!uses["crates/core"].contains("crates/assets"), "{uses:?}");
+    assert!(uses.contains_key("examples/hello-grid"), "{uses:?}");
+}
+
+#[test]
+fn crate_of_reads_the_crate_folder_of_a_path() {
+    assert_eq!(crate_of("crates/audio/src/mix.rs"), Some("crates/audio"));
+    assert_eq!(crate_of("crates/ui/"), Some("crates/ui"));
+    assert_eq!(
+        crate_of("examples/hello-grid/src/main.rs"),
+        Some("examples/hello-grid")
+    );
+    assert_eq!(crate_of("crates/*/Cargo.toml"), None);
+    assert_eq!(crate_of("docs/README.md"), None);
+    assert_eq!(crate_of("crates"), None);
+}
+
+#[test]
+fn an_edge_to_one_qualifier_s_creator_leaves_another_s_doubted() {
+    let grid = open("2121", &[], "", "1. Add `GridKind::Hex`.");
+    let projection = open("1120", &[], "", "1. Add `Projection::Hex`.");
+    let user = open(
+        "2737",
+        &["2121"],
+        "",
+        "1. Match on `GridKind::Hex` and `Projection::Hex`.",
+    );
+    assert_eq!(
+        of(&[grid, projection, user], &[]),
+        ["2737 uses `Hex`, which 1120 creates; no edge"]
+    );
+}
+
+#[test]
+fn creating_one_qualifier_s_name_leaves_a_use_of_another_s_doubted() {
+    let projection = open("1120", &[], "", "1. Add `Projection::Hex`.");
+    let user = open(
+        "2737",
+        &[],
+        "",
+        "1. Add `GridKind::Hex`. Draw it with `Projection::Hex`.",
+    );
+    assert_eq!(
+        of(&[projection, user], &[]),
+        ["2737 uses `Hex`, which 1120 creates; no edge"]
+    );
+    // Its own creation of the one name it uses is no doubt.
+    let projection = open("1120", &[], "", "1. Add `Projection::Hex`.");
+    let user = open("2737", &[], "", "1. Add `Projection::Hex` too.");
+    let found = of(&[projection, user], &[]);
+    assert!(found.iter().all(|d| !d.contains("uses")), "{found:?}");
+}
+
+/// CI's `sound-give-up` job deletes a crate's files and leaves git's index:
+/// a manifest git lists but the working tree lacks is no crate.
+#[test]
+fn a_crate_deleted_from_the_working_tree_is_no_crate() {
+    let root = std::env::temp_dir().join(format!("xtask-crate-uses-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&root);
+    for name in ["kept", "gone"] {
+        fs::create_dir_all(root.join("crates").join(name)).unwrap();
+        let manifest = format!("[package]\nname = \"{name}\"\n\n[dependencies]\n");
+        fs::write(root.join("crates").join(name).join("Cargo.toml"), manifest).unwrap();
+    }
+    let git = |args: &[&str]| crate::tickets::git(&root, args).unwrap();
+    git(&["init", "-q"]);
+    git(&["add", "."]);
+    fs::remove_dir_all(root.join("crates/gone")).unwrap();
+    let uses = crate_uses(&root);
+    let _ = fs::remove_dir_all(&root);
+    let uses = uses.unwrap();
+    assert!(uses.contains_key("crates/kept"), "{uses:?}");
+    assert!(!uses.contains_key("crates/gone"), "{uses:?}");
 }

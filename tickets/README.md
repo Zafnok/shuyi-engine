@@ -117,7 +117,10 @@ one's steps create, with no edge or clause between them; two tickets
 creating one name; a blocker the blocked ticket names nothing of; and a
 second word for a word of the book's glossary, from
 [`tools/vocabulary.ron`](../tools/vocabulary.ron) (ticket 3570; the
-`write-ticket` skill's *Check the dependency chain* runs it).
+`write-ticket` skill's *Check the dependency chain* runs it). One name
+under two qualifiers (`GizmoRole::Alert` and `State::Alert`), or
+in two crates neither of which can use the other's, is two things and
+no doubt (ticket 3596).
 
 ## Tiers
 
@@ -222,7 +225,11 @@ such a ticket keeps the title it had on the base.
 The branch may be anything: a desktop worktree's `claude/<slug>-<hex>`
 passes when the title names the ticket. A `t<NNNN>-<slug>` branch must
 name the title's ticket. A PR whose title names no ticket on a branch
-that names none fails, but for the kinds in the last row.
+that names none fails, but for the kinds in the last row. A local run
+has no title (the pre-push hook's `cargo xtask gates --fast`), so it
+reads a `t<NNNN>-` branch by its diff too: while NNNN is in `open/` and
+the diff changes only the ticket-only paths, it is a ticket-only PR;
+otherwise NNNN's work (ticket 3753).
 
 CI's `tickets` job also measures every PR with `cargo xtask pr-size`
 (ticket 2053): the lines added plus removed of code, tests, docs and

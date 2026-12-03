@@ -6,7 +6,7 @@ milestone: MVP
 model: opus-5.5 / gpt-6.1-sol
 effort: high
 status: todo
-blocked_by: ["2002", "2919", "1129", "1133", "1134", "2801", "2804", "2010", "2011", "2012", "2013", "2509", "2513", "2808", "2812", "2041", "3085", "2577", "2250", "2251", "2823", "2824", "2825", "2826", "2827", "3069", "2814", "2820", "2828", "2817", "2822", "2777", "2576", "2544", "2391", "2388", "2389", "2082", "2083", "2084", "2085", "2086", "2087", "2088", "2089", "2412", "2906", "2347", "2348", "3218", "2405", "2409", "2133", "2136", "2239", "3041", "3044", "2262", "2090", "2095", "2096", "3503", "3537", "3539", "2098", "3406", "3407", "3504", "3510", "3511", "3512", "3442", "3518", "3520", "2020", "2035", "2847", "2842", "2872", "2843", "2786", "3459", "3551", "3467", "3471", "3562", "3582", "3591", "2099", "2161", "3529", "3560", "3556", "2139", "2170", "2231", "2359", "3282", "3563", "3567", "3568", "3583", "3723"]
+blocked_by: ["2002", "2919", "1129", "1133", "1134", "2801", "2804", "2010", "2011", "2012", "2013", "2509", "2513", "2808", "2812", "2041", "3085", "2577", "2250", "2251", "2823", "2824", "2825", "2826", "2827", "3069", "2814", "2820", "2828", "2817", "2822", "2777", "2576", "2544", "2391", "2388", "2389", "2082", "2083", "2084", "2085", "2086", "2087", "2088", "2089", "2412", "2906", "2347", "2348", "3218", "2405", "2409", "2133", "2136", "2239", "3041", "3044", "2262", "2090", "2095", "2096", "3503", "3537", "3539", "2098", "3406", "3407", "3504", "3510", "3511", "3512", "3442", "3518", "3520", "2020", "2035", "2847", "2842", "2872", "2843", "2786", "3459", "3551", "3467", "3471", "3562", "3582", "3591", "2099", "2161", "3529", "3560", "3556", "2139", "2170", "2231", "2359", "3282", "3563", "3567", "3568", "3583", "3723", "3284"]
 nick_input: sign-off
 completed:
 ---
@@ -220,12 +220,11 @@ The sign-off also:
     (`rust-version` equals the pin's `X.Y`, enforced by `cargo xtask
     check-toolchain`, 2012) and says 3511 decouples them, and nothing
     else is needed here (3511 amends this section when it lands).
-  - **Either order with 3518:** if 3518 is done, the version-policy ADR
-    cites 3518's ADR on how the extension traits are versioned and
-    follows its choice (a separately versioned crate of extension
-    traits, or one version with each outside module stating the engine
-    versions it supports); if not, nothing to do (3518's ADR amends this
-    one).
+  - **From 3518 (done):** the version-policy ADR cites ADR-0192 on how
+    the extension traits are versioned and follows it: one version for
+    every crate, the extension traits included, and each outside module
+    states the engine versions it supports in its `shuyi` dependency's
+    version requirement and a table in its README.
 - **The policy covers the engine's text formats too.** These are every
   format `Formats::standard()` registers, plus keymaps, language packs,
   cinematics, `.map`, `.dlg`, target profiles and `shuyi.ron`. They are

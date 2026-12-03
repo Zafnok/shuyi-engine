@@ -324,6 +324,12 @@ pub const GATES: &[Gate] = &[
     gate("lint copy", "checks", CODE)
         .fast(Fast::Yes)
         .steps(&["cargo xtask lint-copy"]),
+    // Every file naming the sound replacement is in its footprint (ticket
+    // 3597): a mention in a doc breaks giving up, whatever the PR touches.
+    gate("sound footprint", "tickets", Filter::Always)
+        .fast(Fast::Yes)
+        .hint("add a `Replace` for the file to tools/sound-parity/footprint.ron (ADR-0068)")
+        .steps(&["cargo xtask sound-parity give-up"]),
     gate("tickets' checks", "tickets", Filter::Always).steps(&[
         "cargo xtask check-links",
         "cargo xtask changelog >null",
@@ -523,6 +529,9 @@ pub const GATES: &[Gate] = &[
     ),
     gate("determinism", "determinism", CODE)
         .ci_only("the tests on wasm32 under wasmtime; natively, `test` runs the golden tables"),
+    gate("trails server", "trails-server", Filter::Output("trails_server")).ci_only(
+        "release builds of `trails-server` for Linux on x86_64 and aarch64 runners; `cargo test -p trails` runs its tests here",
+    ),
     gate("export", "export", CODE)
         .ci_only("exports on each OS's runner and the Steam runtime"),
     gate("eval", "eval", CODE).ci_only(
@@ -1641,14 +1650,25 @@ mod tests {
                 "ticket-lint",
                 "engine lint",
                 "imports",
-                "lint copy"
+                "lint copy",
+                "sound footprint"
             ]
         );
         assert_eq!(
             running(&["crates/core/Cargo.toml"], true),
-            ["fmt", "typos", "ticket-lint", "imports", "lint copy"]
+            [
+                "fmt",
+                "typos",
+                "ticket-lint",
+                "imports",
+                "lint copy",
+                "sound footprint"
+            ]
         );
-        assert_eq!(running(&["docs/x.md"], true), ["typos", "ticket-lint"]);
+        assert_eq!(
+            running(&["docs/x.md"], true),
+            ["typos", "ticket-lint", "sound footprint"]
+        );
     }
 
     /// The fast set (the pre-push hook's) checks the imports of the code a

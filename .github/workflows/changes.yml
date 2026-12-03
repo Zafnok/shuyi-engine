@@ -53,6 +53,13 @@ name: Changes
 # (`fuzz/**`), `Cargo.lock`, `deny.toml`, or the fuzz workflow, this one,
 # or `ci.yml`, which calls the fuzz workflow (ticket 3593). Always 'true' on
 # other events.
+#
+# `trails_server` is narrower (ticket 2789, the `trails-server` job): a pull
+# request that changes what the trails server's binary builds from (the
+# engine crates it links, `crates/{core,net,server,shuyi,assets,embed,
+# embed-macros,platform,ui}`, and `examples/trails`), what builds it (the
+# root `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`), or the job,
+# this file or `ci.yml`. Always 'true' on other events.
 
 on:
   workflow_call:
@@ -69,6 +76,9 @@ on:
       assets:
         description: "'true' unless the event is a pull request that changes nothing the fuzz targets build or check"
         value: ${{ jobs.detect.outputs.assets }}
+      trails_server:
+        description: "'true' unless the event is a pull request that changes nothing the trails server's binary builds from"
+        value: ${{ jobs.detect.outputs.trails_server }}
 
 permissions:
   contents: read
@@ -82,6 +92,7 @@ jobs:
       crates: ${{ steps.classify.outputs.crates }}
       sound: ${{ steps.classify.outputs.sound }}
       assets: ${{ steps.classify.outputs.assets }}
+      trails_server: ${{ steps.classify.outputs.trails_server }}
     steps:
       # On pull_request, HEAD is the PR merge commit; HEAD^1 is the base tip.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -107,12 +118,14 @@ jobs:
             echo "crates=true" >> "$GITHUB_OUTPUT"
             echo "sound=true" >> "$GITHUB_OUTPUT"
             echo "assets=true" >> "$GITHUB_OUTPUT"
+            echo "trails_server=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           code=false
           crates=false
           sound=false
           assets=false
+          trails_server=false
           while IFS= read -r path; do
             [ -z "$path" ] && continue
             case "$path" in
@@ -120,6 +133,9 @@ jobs:
             esac
             case "$path" in
               crates/assets/*|crates/core/*|crates/script/*|fuzz/*|Cargo.lock|deny.toml|.github/workflows/fuzz.yml|.github/workflows/changes.yml|.github/workflows/ci.yml) assets=true ;;
+            esac
+            case "$path" in
+              crates/core/*|crates/net/*|crates/server/*|crates/shuyi/*|crates/assets/*|crates/embed/*|crates/embed-macros/*|crates/platform/*|crates/ui/*|examples/trails/*|Cargo.toml|Cargo.lock|rust-toolchain.toml|.github/workflows/ci.yml|.github/workflows/changes.yml) trails_server=true ;;
             esac
             case "$path" in
               crates/app/src/audio*|crates/app/src/backend.rs|crates/app/src/lib.rs|crates/app/examples/sound_probe.rs|crates/app/Cargo.toml|crates/platform/src/audio*|crates/assets/src/audio*|crates/ui/src/audio*|crates/cli/web/*|crates/xtask/src/sound_parity*|crates/sound/*|crates/sound-out/*|tools/sound-parity/*|tools/web-check/*|.github/workflows/ci.yml|.github/workflows/changes.yml|Cargo.toml|Cargo.lock|rust-toolchain.toml|scripts/setup-linux.sh) sound=true ;;
@@ -135,10 +151,12 @@ jobs:
             code=true
             crates=true
             assets=true
+            trails_server=true
           fi
           echo "code=$code crates=$crates sound=$sound"
-          echo "assets=$assets"
+          echo "assets=$assets trails_server=$trails_server"
           echo "code=$code" >> "$GITHUB_OUTPUT"
           echo "crates=$crates" >> "$GITHUB_OUTPUT"
           echo "sound=$sound" >> "$GITHUB_OUTPUT"
           echo "assets=$assets" >> "$GITHUB_OUTPUT"
+          echo "trails_server=$trails_server" >> "$GITHUB_OUTPUT"

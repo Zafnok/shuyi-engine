@@ -202,9 +202,18 @@ crate" paragraph to the README's *The name* section.
      - an empty `src/lib.rs`;
      - a copy of the game's workspace `Cargo.lock` (found as
        `web::target_dir` finds the workspace), if it has one, so it
-       resolves as the game would.
-  3. `cargo metadata --format-version 1` on the probe, run through the
-     `CARGO` variable as `game.rs` does. It downloads and reads
+       resolves as the game would;
+     - the game's workspace manifest's `[patch]` tables, their
+       relative paths made absolute. A game that points the module's
+       git engine at its own checkout resolves one engine, and the
+       probe must too (ADR-0192 §2).
+  3. `cargo metadata --format-version 1 --manifest-path <probe>/Cargo.toml`,
+     run through the `CARGO` variable as `game.rs` does, **from the
+     game's folder**: cargo finds its configuration from the working
+     directory, so the probe gets every `.cargo/config.toml` and
+     `.cargo/config` the game's build reads, with cargo's own
+     precedence (its patches, source replacements and the registries
+     they name), and nothing is copied. It downloads and reads
      manifests. It compiles nothing, and runs no build script and no
      procedural macro.
   4. From its answer:
@@ -327,12 +336,18 @@ crate" paragraph to the README's *The name* section.
   - 2809, which waits for this ticket, adds the line `shuyi add
     <crate>@<version>` and a link to `docs/writing-a-module.md` to its
     Assets page's Modules group.
-- **Either order with 3518:** if 3518 is done, test `shuyi add --path`
-  on its outside module (`tools/outside-module/probe-module`), and have
-  the metadata read state the engine versions an outside module
-  supports as 3518's ADR says; if not, nothing to do (3518 adds its
-  module to its game with an edited `Cargo.toml`, and uses this
-  ticket's metadata read once this is done).
+- **From 3518 (done):** test `shuyi add --path` on its outside module
+  (`tools/outside-module/probe-module`), and move CI's step in the
+  `modules` job (*The outside module*) to add it to `probe-game` with
+  `shuyi add --path` in place of the dependency in its `Cargo.toml`.
+  The engine versions an outside module supports are its `shuyi`
+  dependency's version requirement, read from `cargo metadata`, not a
+  metadata field (ADR-0192 §2). Before it changes the game, `add`
+  refuses a module whose `shuyi` resolves to another source than the
+  game's (crates.io against git, or git at another revision), naming
+  both, and a registry module whose requirement the game's engine
+  version doesn't meet, naming the module's README table (*Engine
+  versions*).
 - **The skill pack:** the skill that runs `shuyi add`,
   `skills/shuyi-new-game/SKILL.md` (1134, done), learns the outside
   sources. It must show the user the source, license and skill before

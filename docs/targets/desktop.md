@@ -13,7 +13,7 @@ tools are that system's. On another one, `export` says where it builds.
 | Target | Package | Built with | Runs on |
 | ------ | ------- | ---------- | ------- |
 | `windows` | `<game>-<version>-windows.zip`: the `.exe` (its icon and version inside), `NOTICES.txt`, `HOW-TO-OPEN.txt` | `x86_64-pc-windows-gnu`, linked by MSYS2's mingw-w64 GCC | 64-bit Windows 10 and 11 (Rust's support for this target); Windows on Arm runs it through Windows 11's Prism emulation, untested |
-| `linux` | `<game>-<version>-linux.tar.gz`: the program, `NOTICES.txt` and, with an `app` part, `share/` (its desktop entry and icons) | `x86_64-unknown-linux-gnu`, in the Steam Linux Runtime 3.0 ("sniper") SDK | 64-bit x86 Linux with glibc 2.31 or newer (Debian 11, Ubuntu 20.04, SteamOS 3 and later), with ALSA, libudev, X11 and OpenGL |
+| `linux` | `<game>-<version>-linux.tar.gz`: `<bin>`, the launcher players start, the program `<bin>.bin` beside it, `NOTICES.txt` and, with an `app` part, `share/` (its desktop entry and icons) | `x86_64-unknown-linux-gnu`, in the Steam Linux Runtime 3.0 ("sniper") SDK | 64-bit x86 Linux with glibc 2.31 or newer (Debian 11, Ubuntu 20.04, SteamOS 3 and later), with ALSA, libudev, X11 and OpenGL |
 | `macos` | `<game>-<version>-macos/`: the `.app` (named after the game), `NOTICES.txt`, `HOW-TO-OPEN.txt` | `aarch64-apple-darwin` and `x86_64-apple-darwin`, joined by `lipo` into one program | Apple silicon and Intel Macs |
 
 ## What each package holds
@@ -95,12 +95,41 @@ with either sound backend, quad-snd or the in-house one: both link ALSA,
 and neither loads it at run time ([ADR-0142](../adr/0142-in-house-sound-on-linux-and-macos-quad-snds-alsa-bindings-are-alsa-syss.md)).
 It stays so: a Linux game doesn't start silent without ALSA's library
 ([decision of 2026-12-03](../decisions.md#2026-12-03-a-linux-game-needs-alsas-library-and-tells-the-player-when-its-missing)).
-Where one is missing, the loader's own error is all a player sees today
-(`error while loading shared libraries: libasound.so.2`); ticket 3361
-makes the package tell them which library is missing and how to install
-it. To run a Linux game in a container, install the library
-(`libasound2t64` on Debian 13 and Ubuntu 24.04 and later, `libasound2`
-before them, `alsa-lib` on Fedora and Arch).
+So the package says it first ([ADR-0193](../adr/0193-a-linux-package-starts-through-a-launcher.md)).
+Its `<bin>` is a launcher, a POSIX `sh` script the export writes, and the
+program is `<bin>.bin` beside it, in the same folder, so the pack, the
+music and voice folders and the files shipped beside it are found as
+before. The desktop entry's `Exec`, Steam's launch option and `./<bin>`
+start the launcher. It asks the loader the program names, in its trace
+mode (`LD_TRACE_LOADED_OBJECTS=1`, as `ldd` does), which runs nothing of
+the game, which libraries it can't find:
+
+- none: it starts the program in its place, with the player's arguments;
+  the exit code, signals and output are the program's;
+- one or more: it doesn't start it, and says, on standard error and, with
+  a desktop, in a dialog (`zenity`, else `kdialog`, else `xmessage`),
+  the game's name, each missing library and the package that brings it.
+  It exits 127, as the loader does. For ALSA's:
+
+  ```text
+  Hello, Grid can't start: this system lacks a library it needs. Install it with the system's package manager, then start the game again.
+
+  libasound.so.2, in the package:
+    Debian 13, Ubuntu 24.04 and later: libasound2t64
+    Debian 12, Ubuntu 23.10 and earlier: libasound2
+    Fedora: alsa-lib
+    Arch: alsa-lib
+  ```
+
+  `libudev.so.1` names `libudev1` and `systemd-libs`; another library is
+  named alone. A system without glibc's loader is told that instead.
+
+The libraries come from the program each time, so one added to its
+`DT_NEEDED` later is named without a change to the launcher. The words
+are the engine's: a game doesn't change them. To run a Linux game in a
+container, install the library as above. CI runs the package's launcher
+in Debian's slim image, which lacks ALSA's library, and on a runner with
+it (`tools/export-check/launcher.sh`).
 
 CI exports a fixture game, Lune Café (`tools/export-check/lune-cafe`,
 with an icon and a name outside ASCII), on each desktop leg and reads its
