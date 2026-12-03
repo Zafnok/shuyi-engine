@@ -225,6 +225,10 @@ Deviations:
   music track, so CI traces that the packed release found its music
   folder beside the program through the launcher, not that it played a
   track.
+- `tools/sound-parity/footprint.ron` covers `docs/targets/desktop.md`'s
+  two lines naming `sound-parity` and `in-house-sound`, which 3351 (#803)
+  added uncovered (its CI run on `main` was cancelled): CI's
+  `sound-give-up` failed this PR on them.
 - 3071's clause on the package names (**Either order with 3361**) now
   says what holds, and its `linux-arm64` step says the launcher needs
   nothing of its own there.

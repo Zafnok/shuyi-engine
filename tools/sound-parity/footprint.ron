@@ -547,6 +547,20 @@ pub(crate) mod device {
             find: "`load_sound_file`, for a device that\n  loads a sound from its own path, `hold_output`, for a device whose whole output\n  can stop while the system suspends the game, and `warn`, which says the player's\n  problems in the backend's log.\n",
             with: "`load_sound_file`, for a device that\n  loads a sound from its own path, and `warn`, which says the player's problems\n  in the backend's log.\n",
         ),
+        // Ticket 3351: what a Linux package needs to start, with either backend.
+        Replace(
+            file: "docs/targets/desktop.md",
+            find: " (CI's `sound-parity` job checks\nALSA's; 3071 audits the whole list)",
+            with: " (3071 audits the\nwhole list)",
+        ),
+        Replace(
+            file: "docs/targets/desktop.md",
+            find: r##"That holds
+with either sound backend, quad-snd or the in-house one: both link ALSA,
+and neither loads it at run time ([ADR-0142](../adr/0142-in-house-sound-on-linux-and-macos-quad-snds-alsa-bindings-are-alsa-syss.md)).
+"##,
+            with: "Its sound\nlinks ALSA, and doesn't load it at run time.\n",
+        ),
         // Ticket 2275: what streams a FLAC or MP3 track on the in-house backend.
         Replace(
             file: "docs/formats.md",
