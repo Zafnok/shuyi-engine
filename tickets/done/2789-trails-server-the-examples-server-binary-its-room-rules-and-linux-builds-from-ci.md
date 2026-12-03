@@ -260,7 +260,8 @@ in the same order.
   the repository's latest; it carries a `SHA256SUMS`. It is published with
   its files in one `gh release create` (a draft until they are up), never
   replaced once published (a tag that has one fails the run; a draft this
-  workflow left, marked in its notes, is deleted by its id and published
+  workflow left, written by `github-actions[bot]` and marked in its notes,
+  is deleted by its id and published
   again; anyone else's draft fails the run), one run a tag at a time, and
   only while the tag still names the commit it built.
 - `crates/xtask/src/gates.rs` lists the job as a CI-only gate, `trails

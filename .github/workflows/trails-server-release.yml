@@ -105,9 +105,11 @@ jobs:
           notes="The trails example's server for Linux, x86_64 and aarch64, built at $SHA $mark."
           # A draft of this workflow's is what an interrupted run left: never
           # seen, so that one (by its id) goes, and the run publishes again.
-          # A published Release, or a draft someone else wrote, stays as it is.
-          if found=$(gh release view "$TAG" --json isDraft,body,databaseId \
-              --jq '[.isDraft, (.body | contains("'"$mark"'")), .databaseId] | @tsv' 2> /dev/null); then
+          # Ours is written by a workflow's token (no person can author as
+          # `github-actions[bot]`) and carries the mark. A published Release,
+          # or a draft a person wrote, stays as it is.
+          if found=$(gh release view "$TAG" --json isDraft,body,author,databaseId \
+              --jq '[.isDraft, (.author.login == "github-actions[bot]" and (.body | contains("'"$mark"'"))), .databaseId] | @tsv' 2> /dev/null); then
             read -r draft ours id <<< "$found"
             if [ "$draft" != true ] || [ "$ours" != true ]; then
               echo "::error::$TAG has a Release already: a new build takes a new tag"
