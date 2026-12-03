@@ -63,7 +63,9 @@
    `Page::Close`), and holds the next client's hello until then, since the
    page's messages carry no client of their own. When the page's server
    closes a client (`Handled::Close`), the page sends the line it was
-   given, then `Page::Close`, and starts a new server. A native build never
+   given, then `Page::Close`, and starts a new server; the bridge lets the
+   client go and sends `Detached` there too, so what the client sent
+   before can't close the next one. A native build never
    sees either, so `link::VERSION` doesn't change.
 3. **The bridge holds the security.** It binds loopback only. A page's
    handshake must carry an `Origin` of `http://127.0.0.1` or

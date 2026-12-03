@@ -431,7 +431,10 @@ None.
     frees it; a client sending the bridge's own `detached` is let go
     (`a_client_that_sends_the_bridges_detached_is_let_go`); admission has
     a total deadline, the refused client's drain too, the page's socket a
-    write timeout, and a page that never acknowledges is let go. Left as
+    write timeout, and a page that never acknowledges is let go. Its
+    third: a client the page closes gets the same `Detached` barrier
+    (`after_the_page_closes_a_client_a_stale_close_never_reaches_the_next`),
+    and the bridge's printed lines wait in a bounded queue. Left as
     it is: the queue of an attached client's lines to the page is
     unbounded, as only the one client holding the token fills it.
   - The browser pane's network list doesn't show WebSocket connections

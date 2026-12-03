@@ -28,7 +28,7 @@
 use std::io::{BufRead, BufReader, ErrorKind, Read, Write};
 use std::net::{Ipv4Addr, Shutdown, SocketAddr, TcpListener, TcpStream};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::mpsc::{self, Receiver, Sender};
+use std::sync::mpsc::{self, Receiver, Sender, SyncSender};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
@@ -60,6 +60,10 @@ const WRITE: Duration = Duration::from_secs(10);
 /// a new one is closed at once, so connections without the token can't
 /// pile up threads.
 const MAX_PENDING: usize = 16;
+
+/// The most of the bridge's own lines waiting to be printed: past it, a
+/// line is dropped, so refused connections can't pile them up.
+const MAX_SAID: usize = 1024;
 
 /// What `attach --serve` was asked.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -220,7 +224,7 @@ struct Shared {
     origin: Option<String>,
     hash: String,
     state: Mutex<State>,
-    lines: Mutex<Sender<String>>,
+    lines: SyncSender<String>,
     stop: AtomicBool,
     next_id: AtomicU64,
     /// The connections still saying who they are: each one's key, a copy
@@ -251,8 +255,7 @@ impl Shared {
 
     /// Prints `line` (the bridge's output).
     fn say(&self, line: impl Into<String>) {
-        let lines = self.lines.lock().unwrap_or_else(PoisonError::into_inner);
-        let _ = lines.send(line.into());
+        let _ = self.lines.try_send(line.into());
     }
 
     fn admitting(&self) -> std::sync::MutexGuard<'_, Vec<(u64, TcpStream, Instant)>> {
@@ -318,13 +321,13 @@ impl Bridge {
         let socket = TcpListener::bind((Ipv4Addr::LOCALHOST, input.port))?;
         socket.set_nonblocking(true)?;
         let address = socket.local_addr()?;
-        let (tx, lines) = mpsc::channel();
+        let (tx, lines) = mpsc::sync_channel(MAX_SAID);
         let shared = Arc::new(Shared {
             hash: format!("#link={address}&token={token}"),
             token,
             origin: input.origin.clone(),
             state: Mutex::new(State::default()),
-            lines: Mutex::new(tx),
+            lines: tx,
             stop: AtomicBool::new(false),
             next_id: AtomicU64::new(1),
             admitting: Mutex::new(Vec::new()),
@@ -538,20 +541,22 @@ fn pump(ws: &mut WebSocket<TcpStream>, lines: &Receiver<String>, shared: &Shared
     {
         return;
     }
-    while !shared.stop.load(Ordering::Relaxed) {
-        let stuck = shared
+    let stuck = || {
+        shared
             .state()
             .page
             .as_ref()
             .and_then(|end| end.detaching)
-            .is_some_and(|since| since.elapsed() >= HELLO);
-        if stuck {
+            .is_some_and(|since| since.elapsed() >= HELLO)
+    };
+    while !shared.stop.load(Ordering::Relaxed) {
+        if stuck() {
             shared.say("page let go: it never said it took its client's going");
             break;
         }
         while let Ok(line) = lines.try_recv() {
-            if ws.send(Message::text(line)).is_err() {
-                return;
+            if stuck() || ws.send(Message::text(line)).is_err() {
+                break;
             }
         }
         match ws.read() {
@@ -592,7 +597,10 @@ fn from_page(text: &str, shared: &Shared, page: u64) {
     };
     match message {
         Some(Page::Close) => {
-            if shared.drop_client(Some(id), None, false) {
+            // Lines the client sent before this may still reach the page's
+            // new server and close again: the next client waits for the
+            // page to take a `Detached` after them.
+            if shared.drop_client(Some(id), None, true) {
                 shared.say("client closed by the page");
             }
         }

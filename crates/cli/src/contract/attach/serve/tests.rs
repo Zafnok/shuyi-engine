@@ -598,3 +598,42 @@ fn a_client_that_sends_the_bridges_detached_is_let_go() {
         other => panic!("the client stayed attached: {other:?}"),
     }
 }
+
+/// When the page closes a client, the next one waits for it to take a
+/// `Detached` too: a second close the page sends for the first client's
+/// later lines never closes the next.
+#[test]
+fn after_the_page_closes_a_client_a_stale_close_never_reaches_the_next() {
+    let bridge = bridge();
+    let mut page = dial(bridge.address(), PAGE_ORIGIN).unwrap();
+    page.get_ref()
+        .set_read_timeout(Some(Duration::from_secs(10)))
+        .unwrap();
+    page.send(page_hello(TOKEN)).unwrap();
+    wait_for(&bridge, "page attached: Toy");
+    let mut a = TcpStream::connect(bridge.address()).unwrap();
+    a.write_all(hello_line().as_bytes()).unwrap();
+    assert_eq!(page_reads(&mut page), hello_line().trim_end());
+    page.send(Message::text(Page::Close.to_line())).unwrap();
+    wait_for(&bridge, "client closed by the page");
+    assert_eq!(page_reads(&mut page), Request::Detached.to_line());
+    let mut b = TcpStream::connect(bridge.address()).unwrap();
+    b.write_all(hello_line().as_bytes()).unwrap();
+    thread::sleep(Duration::from_millis(100));
+    page.send(Message::text(Page::Close.to_line())).unwrap();
+    page.send(Message::text(Page::Detached.to_line())).unwrap();
+    assert_eq!(page_reads(&mut page), hello_line().trim_end());
+    let answer = Answer::Hello {
+        link: VERSION,
+        game: GAME.to_owned(),
+    }
+    .to_line();
+    page.send(Message::text(answer.clone())).unwrap();
+    b.set_read_timeout(Some(Duration::from_secs(10))).unwrap();
+    let mut line = String::new();
+    BufReader::new(b.try_clone().unwrap())
+        .read_line(&mut line)
+        .unwrap();
+    assert_eq!(line.trim_end(), answer);
+    drop(a);
+}
