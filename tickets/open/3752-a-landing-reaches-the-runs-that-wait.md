@@ -136,7 +136,12 @@ None.
     finds a harness in its environment, and again only when a call finds
     a different harness or address there. A call with no harness in its
     environment (a plain terminal, a git hook run outside any session)
-    writes nothing and keeps the run's last `seen`. `harness` is read from the environment the
+    writes nothing and keeps the run's last `seen`. A call writes `seen`
+    only for the run it acts for: the run whose claim holds its
+    worktree's branch (3730's rule, *a run speaks only for itself*);
+    `--as` naming another run writes none, and `wait-for` and `reply
+    --kind waits` with `--as` naming another worktree's run are refused,
+    naming that worktree, as 3730 refuses `ack` and `agree`. `harness` is read from the environment the
     harness gives its tools (Claude Code's and Codex's variables, checked
     on the day and listed in the ADR's matrix row), else `unknown`;
     `address` is what the harness's messaging takes (the session's id,
@@ -242,7 +247,9 @@ skills 150).
       faked in the test), and writes none on later calls while nothing
       changed. A later call from a plain terminal (no harness variables)
       leaves the run's `seen` as it was; a call from another harness or
-      session address writes a new one.
+      session address writes a new one. A call in run C's worktree never
+      writes run B's `seen`, and `wait-for --as B` there is refused,
+      naming B's worktree.
 - [ ] A `waits` reply is closed by its `landed` event, and `inbox` no
       longer lists it open.
 - [ ] The trial's waiting session hears the merge with no message from
