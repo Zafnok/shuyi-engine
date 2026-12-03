@@ -1,6 +1,6 @@
 # ADR-0092: The ticket a PR is for is read from its title, and a PR that names none fails
 
-- **Status:** Accepted; amends ADR-0038 §5
+- **Status:** Accepted; amends ADR-0038 §5. §2 amended by ADR-0194 (a local run with no title reads a `t<NNNN>-` branch whose diff only writes its open ticket as ticket-only)
 - **Date:** 2026-11-08
 - **Related tickets:** 2051 (this), game#0143 (the game's twin), 2052
   (number collisions between open PRs)
