@@ -1414,17 +1414,19 @@ fn base_rev(repo_root: &Path, base: Option<&str>) -> Result<String, String> {
 
 /// The files the head changed from `base` (or from where it left
 /// `origin/main`, else `main`), the working tree's included. A rename is
-/// both its paths (`--no-renames`), and a path keeps its spaces: a ticket-only
-/// PR's paths are checked against each (ticket 3753).
+/// both its paths (`--no-renames`), and a path is read as it is, unquoted
+/// and with its spaces (`-z`): a ticket-only PR's paths are checked against
+/// each (ticket 3753).
 fn changed_files(repo_root: &Path, base: Option<&str>) -> Result<Vec<String>, String> {
     let base = base_rev(repo_root, base)?;
-    Ok(
-        git(repo_root, &["diff", "--name-only", "--no-renames", &base])?
-            .lines()
-            .filter(|line| !line.is_empty())
-            .map(str::to_string)
-            .collect(),
-    )
+    Ok(git(
+        repo_root,
+        &["diff", "--name-only", "--no-renames", "-z", &base],
+    )?
+    .split('\0')
+    .filter(|path| !path.is_empty())
+    .map(str::to_string)
+    .collect())
 }
 
 /// The title the PR's done ticket had on the base, in `tickets/open/`, or
@@ -3047,7 +3049,8 @@ ticket 2001 adds y
     }
 
     /// A rename is both its paths, so code moved into `tickets/` is not a
-    /// ticket-only change, and a name keeps its spaces (ticket 3753).
+    /// ticket-only change, and a name keeps its spaces and isn't quoted for a
+    /// letter outside ASCII (ticket 3753).
     #[test]
     fn changed_files_names_both_sides_of_a_rename() {
         let root = std::env::temp_dir().join(format!("xtask-changed-files-{}", std::process::id()));
@@ -3059,29 +3062,27 @@ ticket 2001 adds y
             git(&root, &all).unwrap()
         };
         run(&["init", "-q", "--initial-branch=main"]);
-        fs::write(
-            root.join("crates/a.rs"),
-            "fn main() {}
-"
-            .repeat(20),
-        )
-        .unwrap();
+        fs::write(root.join("crates/a.rs"), "fn main() {}\n".repeat(20)).unwrap();
         run(&["add", "."]);
         run(&["commit", "-q", "-m", "base"]);
         let base = run(&["rev-parse", "HEAD"]).trim().to_string();
         fs::create_dir_all(root.join("tickets")).unwrap();
         run(&["mv", "crates/a.rs", "tickets/a.md"]);
-        fs::write(
-            root.join(" spaced.md"),
-            "x
-",
-        )
-        .unwrap();
+        fs::write(root.join(" spaced.md"), "x\n").unwrap();
+        fs::write(root.join("tickets/notes-\u{e9}.md"), "x\n").unwrap();
         run(&["add", "."]);
         run(&["commit", "-q", "-m", "move"]);
         let mut changed = changed_files(&root, Some(&base)).unwrap();
         changed.sort();
         let _ = fs::remove_dir_all(&root);
-        assert_eq!(changed, [" spaced.md", "crates/a.rs", "tickets/a.md"]);
+        assert_eq!(
+            changed,
+            [
+                " spaced.md",
+                "crates/a.rs",
+                "tickets/a.md",
+                "tickets/notes-\u{e9}.md"
+            ]
+        );
     }
 }
