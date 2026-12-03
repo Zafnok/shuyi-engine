@@ -1,0 +1,592 @@
+//! `attach --serve`: the bridge between a web build's page and `shuyi
+//! attach` (ADR-0190). A page can't listen, so the web build's link dials
+//! out over a WebSocket to this bridge, which listens on loopback and
+//! passes the link's JSON lines between the page and one client, so
+//! `shuyi attach` and MCP's `link` reach a web build exactly as a native
+//! one.
+//!
+//! It answers no contract operation: it prints lines until it is stopped,
+//! the first of them the hash to open the page with,
+//! `#link=127.0.0.1:<port>&token=<token>`, then one when a page or a
+//! client comes or goes. Threads and blocking sockets: it is a tool, not a
+//! frame.
+//!
+//! - A connection whose first line is an HTTP `GET` is the page:
+//!   `tungstenite` serves it as a WebSocket. Its `Origin` must be
+//!   `http://127.0.0.1` or `http://localhost` at any port, or the one
+//!   `--origin` names (403 otherwise); its first message must be a
+//!   [`Page::Hello`] with the token and this `shuyi`'s link version.
+//! - Any other connection is a client speaking the link's lines. The
+//!   bridge checks its hello itself, then passes its lines, hello first, to
+//!   the page, one a message, and the page's answers back. When the client
+//!   goes, the page hears [`Request::Detached`]; on [`Page::Close`] the
+//!   bridge closes the client.
+//! - One page and one client at a time: a second of either hears `busy`.
+//!   A client with no page attached is told to open the page and closed;
+//!   when the page goes, the client is closed with an error saying so.
+
+use std::io::{BufRead, BufReader, ErrorKind, Read, Write};
+use std::net::{Ipv4Addr, Shutdown, SocketAddr, TcpListener, TcpStream};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::mpsc::{self, Receiver, Sender};
+use std::sync::{Arc, Mutex, PoisonError};
+use std::thread::{self, JoinHandle};
+use std::time::Duration;
+
+use shuyi_platform::link::{Answer, MAX_LINE, MAX_UNSENT, Page, Request, VERSION};
+use tungstenite::handshake::server::{ErrorResponse, Request as Http, Response};
+use tungstenite::protocol::WebSocketConfig;
+use tungstenite::{Message, WebSocket};
+
+/// How long a new connection may take to say who it is: its first bytes,
+/// a page's handshake and hello, a client's hello.
+const HELLO: Duration = Duration::from_secs(10);
+
+/// How long the page's thread waits for a message before it sends what
+/// the client sent.
+const POLL: Duration = Duration::from_millis(5);
+
+/// How long the accepting loop sleeps when no one connects.
+const IDLE: Duration = Duration::from_millis(5);
+
+/// How long a refused client is read, waiting for it to hang up.
+const REFUSED: Duration = Duration::from_secs(5);
+
+/// What `attach --serve` was asked.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct ServeInput {
+    /// The port on 127.0.0.1: 0, the default, takes a free one.
+    pub port: u16,
+    /// One more origin a page may come from, beside 127.0.0.1's and
+    /// localhost's.
+    pub origin: Option<String>,
+}
+
+/// The usage of `attach --serve`.
+pub fn usage(command: &str) -> String {
+    format!(
+        "usage: {command} attach --serve [--port P] [--origin <url>]\n\n\
+         a bridge to a web build's live link: a page can't listen, so it dials out to this,\n\
+         on 127.0.0.1. Its first line is the hash to open the page with\n\
+         (`#link=127.0.0.1:<port>&token=<token>`), on a debug web build with the `link` feature\n\
+         (`cargo shuyi web --link`); then `{command} attach 127.0.0.1:<port> --token <token> …`\n\
+         reaches the game as it reaches a native build. It prints a line when the page or a\n\
+         client comes or goes, until it is stopped.\n\n  \
+         --port P        the port on 127.0.0.1 (0, the default, takes a free one)\n  \
+         --origin <url>  one more origin the page may be served from, beside\n                  \
+         http://127.0.0.1 and http://localhost at any port\n"
+    )
+}
+
+/// Reads `attach --serve`'s arguments (`--serve` among them, not `--json`).
+pub fn parse_args(args: &[String]) -> Result<ServeInput, String> {
+    let mut input = ServeInput::default();
+    let mut iter = args.iter();
+    while let Some(arg) = iter.next() {
+        let mut value = || {
+            iter.next()
+                .ok_or_else(|| format!("{arg} needs a value"))
+                .cloned()
+        };
+        match arg.as_str() {
+            "--serve" => {}
+            "--port" => {
+                let text = value()?;
+                input.port = text
+                    .parse()
+                    .map_err(|_| format!("--port: 0 to 65535, not {text}"))?;
+            }
+            "--origin" => {
+                let origin = value()?;
+                if !origin.starts_with("http://") && !origin.starts_with("https://") {
+                    return Err(format!(
+                        "--origin: an http:// or https:// origin, not {origin}"
+                    ));
+                }
+                input.origin = Some(origin.trim_end_matches('/').to_owned());
+            }
+            other => return Err(format!("{other}: not an option of --serve")),
+        }
+    }
+    Ok(input)
+}
+
+/// Whether a page whose `Origin` header is `origin` may attach: one served
+/// from `http://127.0.0.1` or `http://localhost`, at any port, or from
+/// `extra` (`--origin`). A request with no `Origin` is no browser's page.
+pub fn origin_allowed(origin: Option<&str>, extra: Option<&str>) -> bool {
+    let Some(origin) = origin else {
+        return false;
+    };
+    if extra.is_some_and(|extra| extra.trim_end_matches('/') == origin) {
+        return true;
+    }
+    let Some(rest) = origin.strip_prefix("http://") else {
+        return false;
+    };
+    let (host, port) = match rest.split_once(':') {
+        Some((host, port)) => (host, Some(port)),
+        None => (rest, None),
+    };
+    matches!(host, "127.0.0.1" | "localhost") && port.is_none_or(|port| port.parse::<u16>().is_ok())
+}
+
+/// `bytes` as lowercase hex.
+fn hex(bytes: &[u8]) -> String {
+    use std::fmt::Write as _;
+    bytes.iter().fold(String::new(), |mut out, b| {
+        // Writing to a `String` can't fail.
+        let _ = write!(out, "{b:02x}");
+        out
+    })
+}
+
+/// A token as a build's listener makes one: 128 bits from the system, as
+/// hex.
+pub fn random_token() -> Result<String, String> {
+    let mut bytes = [0; 16];
+    getrandom::fill(&mut bytes).map_err(|e| format!("the system gave no random bytes: {e}"))?;
+    Ok(hex(&bytes))
+}
+
+/// `attach --serve`: prints the hash, then a line for each page or client
+/// that comes or goes, until it is stopped. Returns an exit code only if
+/// it can't start: 3, a setup to fix.
+pub fn main(input: &ServeInput) -> u8 {
+    let bridge = random_token().and_then(|token| {
+        Bridge::start(input, token)
+            .map_err(|e| format!("can't listen on 127.0.0.1:{}: {e}", input.port))
+    });
+    match bridge {
+        Ok(bridge) => {
+            println!("{}", bridge.hash());
+            loop {
+                if let Some(line) = bridge.next_line(Duration::from_secs(60)) {
+                    println!("{line}");
+                }
+            }
+        }
+        Err(e) => {
+            eprintln!("attach --serve: {e}");
+            3
+        }
+    }
+}
+
+/// The page attached: its id, and the lines for it.
+struct PageEnd {
+    id: u64,
+    to_page: Sender<String>,
+}
+
+/// The client attached: its id, and its socket.
+struct ClientEnd {
+    id: u64,
+    stream: Arc<TcpStream>,
+}
+
+/// Who is attached.
+#[derive(Default)]
+struct State {
+    page: Option<PageEnd>,
+    client: Option<ClientEnd>,
+}
+
+/// What every connection's thread shares.
+struct Shared {
+    token: String,
+    origin: Option<String>,
+    hash: String,
+    state: Mutex<State>,
+    lines: Mutex<Sender<String>>,
+    stop: AtomicBool,
+    next_id: AtomicU64,
+}
+
+impl Shared {
+    fn state(&self) -> std::sync::MutexGuard<'_, State> {
+        self.state.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Prints `line` (the bridge's output).
+    fn say(&self, line: impl Into<String>) {
+        let lines = self.lines.lock().unwrap_or_else(PoisonError::into_inner);
+        let _ = lines.send(line.into());
+    }
+
+    fn id(&self) -> u64 {
+        self.next_id.fetch_add(1, Ordering::Relaxed)
+    }
+
+    /// Lets the client go, if it is still `id` (any, for `None`): the
+    /// page's line `last` sent to it first, if given.
+    fn drop_client(&self, id: Option<u64>, last: Option<&str>) -> bool {
+        let client = {
+            let mut state = self.state();
+            match &state.client {
+                Some(client) if id.is_none_or(|id| id == client.id) => state.client.take(),
+                _ => None,
+            }
+        };
+        let Some(client) = client else {
+            return false;
+        };
+        if let Some(last) = last {
+            let _ = (&*client.stream).write_all(format!("{last}\n").as_bytes());
+        }
+        let _ = client.stream.shutdown(Shutdown::Both);
+        true
+    }
+}
+
+/// The bridge, listening on 127.0.0.1 in a thread of its own until it is
+/// dropped.
+pub struct Bridge {
+    address: SocketAddr,
+    shared: Arc<Shared>,
+    lines: Receiver<String>,
+    thread: Option<JoinHandle<()>>,
+}
+
+impl Bridge {
+    /// Listens on `127.0.0.1:<input.port>` for a page and clients with
+    /// `token`.
+    pub fn start(input: &ServeInput, token: String) -> std::io::Result<Self> {
+        let socket = TcpListener::bind((Ipv4Addr::LOCALHOST, input.port))?;
+        socket.set_nonblocking(true)?;
+        let address = socket.local_addr()?;
+        let (tx, lines) = mpsc::channel();
+        let shared = Arc::new(Shared {
+            hash: format!("#link={address}&token={token}"),
+            token,
+            origin: input.origin.clone(),
+            state: Mutex::new(State::default()),
+            lines: Mutex::new(tx),
+            stop: AtomicBool::new(false),
+            next_id: AtomicU64::new(1),
+        });
+        let accepting = Arc::clone(&shared);
+        let thread = thread::spawn(move || accept(&socket, &accepting));
+        Ok(Self {
+            address,
+            shared,
+            lines,
+            thread: Some(thread),
+        })
+    }
+
+    /// Where it listens.
+    pub fn address(&self) -> SocketAddr {
+        self.address
+    }
+
+    /// The hash to open the page with: `#link=127.0.0.1:<port>&token=<token>`.
+    pub fn hash(&self) -> String {
+        self.shared.hash.clone()
+    }
+
+    /// The next line it prints, waiting at most `wait`.
+    pub fn next_line(&self, wait: Duration) -> Option<String> {
+        self.lines.recv_timeout(wait).ok()
+    }
+}
+
+impl Drop for Bridge {
+    fn drop(&mut self) {
+        self.shared.stop.store(true, Ordering::Relaxed);
+        self.shared.drop_client(None, None);
+        if let Some(thread) = self.thread.take() {
+            let _ = thread.join();
+        }
+    }
+}
+
+/// Takes connections until the bridge stops, each in a thread of its own.
+fn accept(socket: &TcpListener, shared: &Arc<Shared>) {
+    while !shared.stop.load(Ordering::Relaxed) {
+        match socket.accept() {
+            Ok((stream, _)) => {
+                let shared = Arc::clone(shared);
+                thread::spawn(move || connection(stream, &shared));
+            }
+            Err(e) if e.kind() == ErrorKind::WouldBlock => thread::sleep(IDLE),
+            Err(_) => thread::sleep(IDLE),
+        }
+    }
+}
+
+/// A connection: the page if it starts as an HTTP `GET`, else a client.
+fn connection(stream: TcpStream, shared: &Shared) {
+    if stream.set_nonblocking(false).is_err() || stream.set_read_timeout(Some(HELLO)).is_err() {
+        return;
+    }
+    let _ = stream.set_nodelay(true);
+    let mut first = [0; 4];
+    let mut seen = 0;
+    while seen < first.len() {
+        match stream.peek(&mut first) {
+            Ok(0) | Err(_) => return,
+            Ok(n) if n == seen => thread::sleep(IDLE),
+            Ok(n) => seen = n,
+        }
+    }
+    if &first == b"GET " {
+        page(stream, shared);
+    } else {
+        client(stream, shared);
+    }
+}
+
+/// The page: its handshake, its hello, then its messages both ways until
+/// it goes.
+fn page(stream: TcpStream, shared: &Shared) {
+    let mut origin = None;
+    // The callback's type is tungstenite's, its error a whole HTTP response.
+    #[allow(clippy::result_large_err)]
+    let check = |request: &Http, response: Response| -> Result<Response, ErrorResponse> {
+        origin = request
+            .headers()
+            .get("Origin")
+            .and_then(|value| value.to_str().ok())
+            .map(str::to_owned);
+        if origin_allowed(origin.as_deref(), shared.origin.as_deref()) {
+            return Ok(response);
+        }
+        let mut refused = ErrorResponse::new(Some("this page's origin may not attach".to_owned()));
+        *refused.status_mut() = tungstenite::http::StatusCode::FORBIDDEN;
+        Err(refused)
+    };
+    let config = WebSocketConfig::default()
+        .max_message_size(Some(MAX_UNSENT))
+        .max_frame_size(Some(MAX_UNSENT));
+    let Ok(mut ws) = tungstenite::accept_hdr_with_config(stream, check, Some(config)) else {
+        if !origin_allowed(origin.as_deref(), shared.origin.as_deref()) {
+            let from = origin.as_deref().unwrap_or("no origin");
+            shared.say(format!(
+                "refused a page from {from}: not 127.0.0.1, localhost or --origin"
+            ));
+        }
+        return;
+    };
+    let Ok(Message::Text(text)) = ws.read() else {
+        shared.say("refused a page that said no hello");
+        return;
+    };
+    let game = match Page::from_line(&text) {
+        Some(Page::Hello { token, link, game }) if token == shared.token && link == VERSION => game,
+        Some(Page::Hello { token, link, .. }) if token == shared.token => {
+            shared.say(format!(
+                "refused a page of link version {link}: this shuyi speaks {VERSION}; build the game with this shuyi's engine"
+            ));
+            let _ = ws.close(None);
+            return;
+        }
+        _ => {
+            shared.say("refused a page whose hello had the wrong token");
+            let _ = ws.close(None);
+            return;
+        }
+    };
+    let (to_page, lines) = mpsc::channel();
+    let id = shared.id();
+    {
+        let mut state = shared.state();
+        if state.page.is_some() {
+            drop(state);
+            let _ = ws.send(Message::text(Answer::Busy.to_line()));
+            let _ = ws.close(None);
+            shared.say(format!(
+                "refused a second page ({game}): a page is attached"
+            ));
+            return;
+        }
+        state.page = Some(PageEnd { id, to_page });
+    }
+    shared.say(format!("page attached: {game}"));
+    pump(&mut ws, &lines, shared);
+    let gone = {
+        let mut state = shared.state();
+        if state.page.as_ref().is_some_and(|page| page.id == id) {
+            state.page = None;
+        }
+        state.client.as_ref().map(|client| client.id)
+    };
+    let error = Answer::Error {
+        error: format!(
+            "the web page ({game}) closed its link: open it again with the hash `attach --serve` printed"
+        ),
+    };
+    if shared.drop_client(gone, Some(&error.to_line())) {
+        shared.say("client closed: the page went");
+    }
+    shared.say(format!("page went: {game}"));
+}
+
+/// Passes the client's lines to the page and the page's messages to the
+/// client, until the page goes or the bridge stops.
+fn pump(ws: &mut WebSocket<TcpStream>, lines: &Receiver<String>, shared: &Shared) {
+    if ws.get_ref().set_read_timeout(Some(POLL)).is_err() {
+        return;
+    }
+    while !shared.stop.load(Ordering::Relaxed) {
+        while let Ok(line) = lines.try_recv() {
+            if ws.send(Message::text(line)).is_err() {
+                return;
+            }
+        }
+        match ws.read() {
+            Ok(Message::Text(text)) => from_page(&text, shared),
+            Ok(_) => {}
+            Err(tungstenite::Error::Io(e))
+                if matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut) => {}
+            Err(_) => return,
+        }
+    }
+    let _ = ws.close(None);
+}
+
+/// A message from the page: its own [`Page::Close`], or an answer line for
+/// the client.
+fn from_page(text: &str, shared: &Shared) {
+    match Page::from_line(text) {
+        Some(Page::Close) => {
+            if shared.drop_client(None, None) {
+                shared.say("client closed by the page");
+            }
+        }
+        Some(_) => {}
+        None => {
+            let stream = shared
+                .state()
+                .client
+                .as_ref()
+                .map(|client| Arc::clone(&client.stream));
+            if let Some(stream) = stream {
+                let _ = (&*stream).write_all(format!("{text}\n").as_bytes());
+            }
+        }
+    }
+}
+
+/// Why a client's first line is no hello the bridge takes, and the line
+/// to send it before closing it, if any.
+fn hello_of(line: &str, token: &str) -> Result<(), Option<String>> {
+    match serde_json::from_str::<Request>(line) {
+        Ok(Request::Hello { token: given, link }) if given == token => {
+            if link == VERSION {
+                Ok(())
+            } else {
+                let answer = Answer::Hello {
+                    link: VERSION,
+                    game: String::new(),
+                };
+                Err(Some(answer.to_line()))
+            }
+        }
+        _ => Err(None),
+    }
+}
+
+/// A client: its hello, then its lines to the page until it goes.
+fn client(stream: TcpStream, shared: &Shared) {
+    let Ok(read) = stream.try_clone() else {
+        return;
+    };
+    let mut reader = BufReader::new(read);
+    let mut line = String::new();
+    if read_line(&mut reader, &mut line).is_none() {
+        return;
+    }
+    if let Err(last) = hello_of(line.trim_end_matches(['\n', '\r']), &shared.token) {
+        let why = if last.is_some() {
+            "of another link version"
+        } else {
+            "whose hello had the wrong token"
+        };
+        shared.say(format!("refused a client {why}"));
+        if let Some(last) = last {
+            let _ = (&stream).write_all(format!("{last}\n").as_bytes());
+        }
+        let _ = stream.shutdown(Shutdown::Both);
+        return;
+    }
+    let id = shared.id();
+    let registered = {
+        let mut state = shared.state();
+        match (&state.page, &state.client) {
+            (_, Some(_)) => Err(Answer::Busy),
+            (None, None) => Err(Answer::Error {
+                error: format!(
+                    "no web page is attached to this bridge: open the web build with {}",
+                    shared.hash
+                ),
+            }),
+            (Some(page), None) => {
+                let to_page = page.to_page.clone();
+                state.client = Some(ClientEnd {
+                    id,
+                    stream: Arc::new(stream),
+                });
+                Ok(to_page)
+            }
+        }
+    };
+    let to_page = match registered {
+        Ok(to_page) => to_page,
+        Err(answer) => {
+            shared.say(if answer == Answer::Busy {
+                "refused a second client: a client is attached"
+            } else {
+                "refused a client: no page is attached"
+            });
+            refuse(reader.get_ref(), &answer);
+            return;
+        }
+    };
+    shared.say("client attached");
+    let _ = reader.get_ref().set_read_timeout(None);
+    loop {
+        if to_page
+            .send(line.trim_end_matches(['\n', '\r']).to_owned())
+            .is_err()
+        {
+            break;
+        }
+        line.clear();
+        if read_line(&mut reader, &mut line).is_none() {
+            break;
+        }
+    }
+    if shared.drop_client(Some(id), None) {
+        let _ = to_page.send(Request::Detached.to_line());
+        shared.say("client went");
+    }
+}
+
+/// Reads one line into `line`, at most a byte past [`MAX_LINE`] (the page's
+/// server closes the client on a longer one); `None` once the client has
+/// gone.
+fn read_line(reader: &mut BufReader<TcpStream>, line: &mut String) -> Option<()> {
+    let most = u64::try_from(MAX_LINE).unwrap_or(u64::MAX) + 1;
+    match reader.by_ref().take(most).read_line(line) {
+        Ok(0) | Err(_) => None,
+        Ok(_) => Some(()),
+    }
+}
+
+/// Tells a client `answer` and closes the bridge's side, reading what it
+/// sends until it hangs up, so closing never resets the connection before
+/// it reads the answer.
+fn refuse(stream: &TcpStream, answer: &Answer) {
+    let mut writer = stream;
+    let _ = writer.write_all(format!("{}\n", answer.to_line()).as_bytes());
+    let _ = stream.shutdown(Shutdown::Write);
+    let _ = stream.set_read_timeout(Some(REFUSED));
+    let mut sink = [0; 4096];
+    let mut reader = stream;
+    while matches!(reader.read(&mut sink), Ok(n) if n > 0) {}
+}
+
+#[cfg(test)]
+mod tests;

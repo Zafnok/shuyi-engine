@@ -137,11 +137,12 @@ None. Running it on a real Deck is 3013.
   - how to test on a Deck without Steam publishing (the SteamOS Devkit
     Client, or a non-Steam game in desktop mode), what Deck Verified
     asks, what the engine covers, and what is the game's (0903);
-  - attaching from a computer over the LAN with `shuyi attach` (2522).
-    **Either order with 2522:** if 2522 is done, add the Deck's launch
-    options (`SHUYI_LINK_LAN=<port> SHUYI_LINK_TOKEN=<token> %command%`)
-    and link the steps in `docs/contract.md`'s "Attaching to a running
-    build". If not, 2522 adds that section here;
+  - attaching from a computer over the LAN with `shuyi attach` (3734,
+    split from 2522). **Either order with 3734:** if 3734 is done, add
+    the Deck's launch options (`SHUYI_LINK_LAN=<port>
+    SHUYI_LINK_TOKEN=<token> %command%`) and link the steps in
+    `docs/contract.md`'s "Attaching to a running build". If not, 3734
+    adds that section here;
   - where the game's data folder is on the Deck, which holds its
     saves and settings: the folder `shuyi_app::storage::data_dir` gives
     inside the Steam Linux Runtime (check whether it sets

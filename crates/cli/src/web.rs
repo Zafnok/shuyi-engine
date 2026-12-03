@@ -39,7 +39,7 @@ use crate::project::Web;
 /// The shell's files: name and contents. `index.html` has `%TITLE%`,
 /// `%WASM%` and `%PACK%` in it, for the game's title, its binary and the
 /// pack beside it (empty for a build that embeds its files).
-const SHELL: [(&str, &str); 10] = [
+const SHELL: [(&str, &str); 11] = [
     ("index.html", include_str!("../web/index.html")),
     ("mq_js_bundle.js", include_str!("../web/mq_js_bundle.js")),
     ("sapp_jsutils.js", include_str!("../web/sapp_jsutils.js")),
@@ -50,6 +50,7 @@ const SHELL: [(&str, &str); 10] = [
     ("player-files.js", include_str!("../web/player-files.js")),
     ("page-files.js", include_str!("../web/page-files.js")),
     ("pack-file.js", include_str!("../web/pack-file.js")),
+    ("net.js", include_str!("../web/net.js")),
 ];
 
 /// Where a file of [`SHELL`] comes from, for `NOTICES.txt`.
@@ -62,7 +63,7 @@ enum Origin {
 }
 
 /// Each file of [`SHELL`], by name, and where it comes from.
-const SHELL_NOTICES: [(&str, Origin); 10] = [
+const SHELL_NOTICES: [(&str, Origin); 11] = [
     ("index.html", Origin::Engine),
     ("mq_js_bundle.js", Origin::Vendored),
     ("sapp_jsutils.js", Origin::Vendored),
@@ -73,6 +74,7 @@ const SHELL_NOTICES: [(&str, Origin); 10] = [
     ("player-files.js", Origin::Engine),
     ("page-files.js", Origin::Engine),
     ("pack-file.js", Origin::Engine),
+    ("net.js", Origin::Engine),
 ];
 
 /// The row of [`notices::FILES`] of the shell's file `name`.
@@ -811,6 +813,9 @@ mod tests {
     /// The Rust side of `web/pack-file.js`: the pack beside the page.
     const PACK_FILE: &str = include_str!("../../app/src/pack_file.rs");
 
+    /// The Rust side of `web/net.js`: the page's `WebSocket`s.
+    const WEB_SOCKET: &str = include_str!("../../app/src/web_socket.rs");
+
     struct FakeWasmOpt<F>(F);
 
     impl<F: Fn(&Path, &Path) -> Result<bool, String>> WasmOpt for FakeWasmOpt<F> {
@@ -1065,6 +1070,7 @@ mod tests {
             ("player-files.js", ""),
             ("page-files.js", ""),
             ("pack-file.js", ""),
+            ("net.js", ""),
         ] {
             assert_eq!(
                 fs::read_to_string(dist.join(name)).unwrap(),
@@ -1824,6 +1830,66 @@ mod tests {
         let gamepad = at(r#"<script src="gamepad.js">"#);
         let load = at(r#"load("%WASM%")"#);
         assert!(bundle < gamepad && gamepad < load);
+    }
+
+    #[test]
+    fn net_js_provides_exactly_the_functions_the_app_imports() {
+        // A function missing on either side only shows up in the browser,
+        // as a warning and a page whose link never opens. The Rust side
+        // declares those that take a pointer `unsafe fn`, the rest `safe fn`.
+        let js = shell("net.js");
+        let provided: Vec<String> = identifiers_starting(js, "importObject.env.shuyi_net_")
+            .iter()
+            .map(|name| name.replace("importObject.env.", ""))
+            .collect();
+        let mut imported: Vec<String> = ["safe fn shuyi_net_", "unsafe fn shuyi_net_"]
+            .iter()
+            .flat_map(|prefix| identifiers_starting(WEB_SOCKET, prefix))
+            .map(|name| name.replace("unsafe fn ", "").replace("safe fn ", ""))
+            .collect();
+        imported.sort();
+        assert_eq!(
+            imported,
+            [
+                "shuyi_net_close",
+                "shuyi_net_hash",
+                "shuyi_net_hash_len",
+                "shuyi_net_next_len",
+                "shuyi_net_open",
+                "shuyi_net_send",
+                "shuyi_net_state",
+                "shuyi_net_take",
+            ]
+        );
+        assert_eq!(provided, imported);
+        // Strings cross at a pointer and a length, never as JS objects.
+        assert!(!js.contains("js_object"), "net.js passes no JS objects");
+        assert!(js.contains("var MAX_QUEUED = 64 * 1024 * 1024;"));
+    }
+
+    #[test]
+    fn net_js_version_matches_the_app() {
+        let js = shell("net.js");
+        assert_eq!(
+            number_after(js, "var VERSION = "),
+            number_after(WEB_SOCKET, "const PLUGIN_VERSION: u32 = ")
+        );
+        assert!(js.contains("version: VERSION"));
+        assert!(js.contains(r#"name: "shuyi_net""#));
+        assert!(WEB_SOCKET.contains("fn shuyi_net_crate_version() -> u32"));
+    }
+
+    #[test]
+    fn index_html_loads_net_js_between_the_bundle_and_the_game() {
+        let html = shell("index.html");
+        let at = |needle: &str| {
+            html.find(needle)
+                .unwrap_or_else(|| panic!("index.html has `{needle}`"))
+        };
+        let bundle = at(r#"<script src="mq_js_bundle.js">"#);
+        let net = at(r#"<script src="net.js">"#);
+        let load = at(r#"load("%WASM%")"#);
+        assert!(bundle < net && net < load);
     }
 
     #[test]

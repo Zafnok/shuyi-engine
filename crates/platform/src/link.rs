@@ -100,6 +100,47 @@ pub enum Request {
         #[serde(default)]
         snapshot: bool,
     },
+    /// The bridge's own, never a client's (`shuyi attach --serve`, for a
+    /// web page): its client went, so the server forgets it and waits for
+    /// a new hello, as a native listener does when its client closes.
+    Detached,
+}
+
+/// A web page's own message to the bridge it dials out to (`shuyi attach
+/// --serve`), tagged by `page`. Every other message the page sends is an
+/// [`Answer`] line for the bridge's client. A native build never sends
+/// one.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "page", rename_all = "snake_case", deny_unknown_fields)]
+#[non_exhaustive]
+pub enum Page {
+    /// The page's first message: the token in its address's hash, its
+    /// link's version, and its game, the window's title.
+    Hello {
+        /// The token the bridge printed.
+        token: String,
+        /// The page's [`VERSION`].
+        link: u32,
+        /// The game: the window's title.
+        game: String,
+    },
+    /// The page's server closed the client ([`Handled::Close`]), after
+    /// the line it sent before this, if any: the bridge closes the client.
+    Close,
+}
+
+impl Page {
+    /// The message as one line, with no line break.
+    pub fn to_line(&self) -> String {
+        // Strings and a number: serializing can't fail.
+        serde_json::to_string(self).unwrap_or_default()
+    }
+
+    /// The page's own message `line` holds, if it is one, rather than an
+    /// answer for the client.
+    pub fn from_line(line: &str) -> Option<Self> {
+        serde_json::from_str(line.trim_end()).ok()
+    }
 }
 
 /// [`Request::Perf`]'s `max` when it doesn't say.
@@ -328,6 +369,7 @@ pub enum Handled {
     Answer(String),
     /// Its answer comes from [`Server::after_frame`]: a play's when its
     /// last frame has run, or any request's behind a play or a picture.
+    /// A [`Request::Detached`] has none.
     Later,
     /// The backend answers it after this frame is shown, with
     /// [`Server::screenshot`].
@@ -416,6 +458,10 @@ impl Server {
         if line.len() > MAX_LINE {
             return Handled::Close(None);
         }
+        if matches!(serde_json::from_str::<Request>(line), Ok(Request::Detached)) {
+            self.detach();
+            return Handled::Later;
+        }
         if !self.hello {
             return self.hello(line);
         }
@@ -424,6 +470,16 @@ impl Server {
             return Handled::Later;
         }
         self.request(line, app)
+    }
+
+    /// Forgets the client: its play, the requests waiting and the answers
+    /// due are dropped, and the next line must be a hello again
+    /// ([`Request::Detached`]).
+    fn detach(&mut self) {
+        self.hello = false;
+        self.busy = Busy::Idle;
+        self.waiting.clear();
+        self.due.clear();
     }
 
     /// The first line: a hello with the token and this link's version.
@@ -454,6 +510,8 @@ impl Server {
         };
         let answer = match request {
             Request::Hello { .. } => Answer::error("the link has said hello already"),
+            // Taken by `handle` before it gets here.
+            Request::Detached => return Handled::Later,
             Request::Status => Answer::Status(Status::of(app)).to_line(),
             Request::Frame => frame(app).to_line(),
             Request::Log { since } => Answer::Log(log(app.log(), since)).to_line(),

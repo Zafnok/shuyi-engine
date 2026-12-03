@@ -103,8 +103,13 @@ sha2 = { version = "0.11", default-features = false }
 # (miniz_oxide, in Rust), and the zip's CRC-32.
 flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
 crc32fast = { version = "1", default-features = false, features = ["std"] }
-# `reveal commit`: each commitment's salt, from the system's random source.
+# `reveal commit`: each commitment's salt, from the system's random source;
+# `attach --serve`'s token.
 getrandom = { version = "0.4", default-features = false }
+# `attach --serve` (ticket 2522, ADR-0190): the web page's WebSocket, served
+# on loopback, sync, its handshake only and no TLS. The version and features
+# `shuyi-app`'s `net` already brings.
+tungstenite = { version = "0.30", default-features = false, features = ["handshake"] }
 # `export playdate`: a game's OGG and WAV files read at build time, to bake
 # them to ADPCM. Readers, on the developer's machine (`tools/layers.ron`).
 lewton = "0.9"

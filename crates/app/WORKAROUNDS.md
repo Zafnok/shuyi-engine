@@ -71,6 +71,7 @@ until it does).
 | `crates/cli/web/player-files.js` | `crates/app/src/player_files/web.rs` | yes |
 | `crates/cli/web/page-files.js` | `crates/app/src/page.rs` | yes |
 | `crates/cli/web/pack-file.js` | `crates/app/src/pack_file.rs` | yes |
+| `crates/cli/web/net.js` | `crates/app/src/web_socket.rs` | no |
 
 No new code passes `sapp_jsutils` objects: pass strings and bytes at a
 pointer and a length, as `storage/web.rs` does. Rule 6 fails a `.rs`

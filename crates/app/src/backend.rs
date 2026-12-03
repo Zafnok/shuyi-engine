@@ -116,7 +116,7 @@ pub(crate) struct Macroquad {
     /// does ([`hold_input`](Self::hold_input)).
     held: Held,
     /// The live link's input for the next frame, after the devices'.
-    #[cfg(all(feature = "link", not(target_arch = "wasm32")))]
+    #[cfg(feature = "link")]
     link_input: Vec<RawInputEvent>,
     /// What looks at the disk layers, in a build with debug tools.
     #[cfg(not(target_arch = "wasm32"))]
@@ -169,7 +169,7 @@ impl Macroquad {
             started: false,
             frame_cap: (FrameCap::DEFAULT, 0),
             held: Held::default(),
-            #[cfg(all(feature = "link", not(target_arch = "wasm32")))]
+            #[cfg(feature = "link")]
             link_input: Vec::new(),
             #[cfg(not(target_arch = "wasm32"))]
             poller: Poller::new(shuyi_ui::DEBUG_TOOLS),
@@ -180,7 +180,7 @@ impl Macroquad {
 
     /// Where the live link puts its input for the next frame: `poll_input`
     /// adds it after the keyboard's and the pads'.
-    #[cfg(all(feature = "link", not(target_arch = "wasm32")))]
+    #[cfg(feature = "link")]
     pub(crate) fn link_input(&mut self) -> &mut Vec<RawInputEvent> {
         &mut self.link_input
     }
@@ -621,7 +621,7 @@ impl Platform for Macroquad {
         }
         let (reader, drawn) = &mut self.pointer;
         out.extend(reader.events(*drawn, &pointer::read()));
-        #[cfg(all(feature = "link", not(target_arch = "wasm32")))]
+        #[cfg(feature = "link")]
         out.append(&mut self.link_input);
     }
 

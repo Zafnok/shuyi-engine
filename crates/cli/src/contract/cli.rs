@@ -163,6 +163,16 @@ pub fn without_project(name: &str, args: &[String], cwd: &Path, command: &str) -
             Ok(input) => print(json, &changes::changes(&input, cwd), changes::text),
             Err(e) => wrong(json, Op::Changes, &e, &changes::usage(command)),
         },
+        "attach" if args.iter().any(|a| a == "--serve") => match attach::serve::parse_args(&args) {
+            Ok(_) if json => wrong(
+                json,
+                Op::Attach,
+                "--json: --serve prints lines until it is stopped, not JSON",
+                &attach::serve::usage(command),
+            ),
+            Ok(input) => attach::serve::main(&input),
+            Err(e) => wrong(json, Op::Attach, &e, &attach::serve::usage(command)),
+        },
         "attach" => match attach::parse_args(&args) {
             Ok(input) => print(json, &attach::attach(&input, cwd), attach::text),
             Err(e) => wrong(json, Op::Attach, &e, &attach::usage(command)),

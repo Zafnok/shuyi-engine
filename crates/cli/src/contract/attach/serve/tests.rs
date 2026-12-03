@@ -1,0 +1,397 @@
+//! The bridge in a test thread, with a `tungstenite` client playing the
+//! page: its hello, then the link's server over the toy game on the
+//! headless backend, as the toy's link host runs it (`crate::toy::link`),
+//! and `attach` talking to it through the bridge.
+
+use std::io::{BufRead, BufReader, Write};
+use std::net::{SocketAddr, TcpStream};
+use std::path::PathBuf;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::thread::{self, JoinHandle};
+use std::time::Duration;
+
+use shuyi_platform::App;
+use shuyi_platform::headless::HeadlessPlatform;
+use shuyi_platform::link::{Handled, Server};
+use shuyi_ui::perf::PerfClock;
+use shuyi_ui::toy;
+use tungstenite::client::IntoClientRequest;
+use tungstenite::handshake::HandshakeError;
+
+use super::*;
+use crate::contract::attach::{AttachInput, attach};
+use crate::contract::codes;
+use crate::frame_png::Step;
+use crate::toy::link::{GAME, LinkHost, TOKEN};
+
+const PAGE_ORIGIN: &str = "http://127.0.0.1:8000";
+
+fn args(items: &[&str]) -> Vec<String> {
+    items.iter().map(|s| (*s).to_owned()).collect()
+}
+
+fn scratch(name: &str) -> PathBuf {
+    let dir = std::env::temp_dir().join(format!("shuyi-serve-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    dir
+}
+
+fn bridge() -> Bridge {
+    Bridge::start(&ServeInput::default(), TOKEN.to_owned()).unwrap()
+}
+
+/// Waits for the bridge to print a line holding `needle`, skipping others.
+fn wait_for(bridge: &Bridge, needle: &str) {
+    while let Some(line) = bridge.next_line(Duration::from_secs(10)) {
+        if line.contains(needle) {
+            return;
+        }
+    }
+    panic!("the bridge never printed `{needle}`");
+}
+
+fn input(address: SocketAddr, steps: Vec<Step>) -> AttachInput {
+    AttachInput {
+        address: address.to_string(),
+        token: TOKEN.to_owned(),
+        steps,
+        ..AttachInput::default()
+    }
+}
+
+/// A WebSocket to `address`, as a page served from `origin` opens one.
+fn dial(address: SocketAddr, origin: &str) -> Result<WebSocket<TcpStream>, tungstenite::Error> {
+    let mut request = format!("ws://{address}/").into_client_request()?;
+    request
+        .headers_mut()
+        .insert("Origin", origin.parse().unwrap());
+    let stream = TcpStream::connect(address)?;
+    match tungstenite::client(request, stream) {
+        Ok((ws, _)) => Ok(ws),
+        Err(HandshakeError::Failure(e)) => Err(e),
+        Err(HandshakeError::Interrupted(_)) => panic!("a blocking handshake was interrupted"),
+    }
+}
+
+fn page_hello(token: &str) -> Message {
+    let hello = Page::Hello {
+        token: token.to_owned(),
+        link: VERSION,
+        game: GAME.to_owned(),
+    };
+    Message::text(hello.to_line())
+}
+
+/// A page attached to a bridge: the toy game behind the link's server, in
+/// a thread, until it is dropped.
+struct PageHost {
+    stop: Arc<AtomicBool>,
+    thread: Option<JoinHandle<()>>,
+}
+
+impl PageHost {
+    /// The page, dialled from 127.0.0.1's origin, its hello said.
+    fn attach(bridge: &Bridge) -> Self {
+        let mut ws = dial(bridge.address(), PAGE_ORIGIN).unwrap();
+        ws.send(page_hello(TOKEN)).unwrap();
+        let stop = Arc::new(AtomicBool::new(false));
+        let stopping = Arc::clone(&stop);
+        let thread = thread::spawn(move || run_page(ws, &stopping));
+        wait_for(bridge, "page attached: Toy");
+        Self {
+            stop,
+            thread: Some(thread),
+        }
+    }
+}
+
+impl Drop for PageHost {
+    fn drop(&mut self) {
+        self.stop.store(true, Ordering::Relaxed);
+        if let Some(thread) = self.thread.take() {
+            let _ = thread.join();
+        }
+    }
+}
+
+/// The page's loop: each message read is a line for the server, its
+/// answers sent one a message, and a frame about every millisecond.
+fn run_page(mut ws: WebSocket<TcpStream>, stop: &AtomicBool) {
+    let mut app = App::running(toy::game());
+    let mut platform = HeadlessPlatform::new()
+        .with_clock(PerfClock::fake())
+        .with_fake_memory();
+    let new_server = || Server::new(TOKEN.to_owned(), GAME.to_owned());
+    let mut server = new_server();
+    ws.get_ref()
+        .set_read_timeout(Some(Duration::from_millis(1)))
+        .unwrap();
+    let mut out = Vec::new();
+    while !stop.load(Ordering::Relaxed) {
+        loop {
+            match ws.read() {
+                Ok(Message::Text(text)) => match server.handle(&text, &app) {
+                    Handled::Answer(answer) => out.push(answer),
+                    Handled::Close(last) => {
+                        out.extend(last);
+                        out.push(Page::Close.to_line());
+                        server = new_server();
+                    }
+                    _ => {}
+                },
+                Ok(_) => {}
+                Err(tungstenite::Error::Io(_)) => break,
+                Err(_) => return,
+            }
+        }
+        let mut input = Vec::new();
+        server.input(&app, &mut input);
+        platform.push_input(&input);
+        let _ = app.frame_after(&mut platform, 1.0 / 60.0);
+        out.extend(server.after_frame(&app));
+        if server.wants_screenshot() {
+            out.push(server.screenshot(b"\x89PNG", 2, 1));
+        }
+        if server.wants_snapshot() {
+            let snapshot = app.heap_snapshot(&mut platform);
+            out.push(server.snapshot(&app, snapshot));
+        }
+        for line in out.drain(..) {
+            if ws.send(Message::text(line)).is_err() {
+                return;
+            }
+        }
+        thread::sleep(Duration::from_millis(1));
+    }
+    let _ = ws.close(None);
+}
+
+/// A client attached by hand: its hello said and answered.
+fn raw_client(address: SocketAddr) -> (TcpStream, BufReader<TcpStream>) {
+    let mut stream = TcpStream::connect(address).unwrap();
+    let hello = Request::Hello {
+        token: TOKEN.to_owned(),
+        link: VERSION,
+    };
+    stream
+        .write_all(format!("{}\n", hello.to_line()).as_bytes())
+        .unwrap();
+    let mut reader = BufReader::new(stream.try_clone().unwrap());
+    let mut line = String::new();
+    reader.read_line(&mut line).unwrap();
+    assert!(
+        matches!(Answer::from_line(&line), Ok(Answer::Hello { .. })),
+        "{line}"
+    );
+    (stream, reader)
+}
+
+#[test]
+fn its_arguments_are_a_port_and_an_origin() {
+    assert_eq!(parse_args(&args(&["--serve"])), Ok(ServeInput::default()));
+    let parsed = parse_args(&args(&[
+        "--serve",
+        "--port",
+        "7878",
+        "--origin",
+        "http://192.168.1.5:8000/",
+    ]))
+    .unwrap();
+    assert_eq!(parsed.port, 7878);
+    assert_eq!(parsed.origin.as_deref(), Some("http://192.168.1.5:8000"));
+    for wrong in [
+        &["--serve", "--port", "70000"][..],
+        &["--serve", "--port"],
+        &["--serve", "--origin", "192.168.1.5"],
+        &["--serve", "127.0.0.1:1"],
+        &["--serve", "--token", TOKEN],
+    ] {
+        assert!(parse_args(&args(wrong)).is_err(), "{wrong:?}");
+    }
+    assert!(usage("shuyi").contains("attach --serve [--port P] [--origin <url>]"));
+}
+
+#[test]
+fn a_page_must_come_from_loopback_or_the_origin_named() {
+    for origin in [
+        "http://127.0.0.1",
+        "http://127.0.0.1:8000",
+        "http://localhost",
+        "http://localhost:5173",
+    ] {
+        assert!(origin_allowed(Some(origin), None), "{origin}");
+    }
+    for origin in [
+        "https://127.0.0.1:8000",
+        "http://127.0.0.1.evil.example",
+        "http://localhost.evil.example:80",
+        "http://evil.example",
+        "http://127.0.0.1:port",
+        "http://192.168.1.5:8000",
+        "null",
+        "",
+    ] {
+        assert!(!origin_allowed(Some(origin), None), "{origin}");
+    }
+    assert!(!origin_allowed(None, None));
+    let named = Some("http://192.168.1.5:8000");
+    assert!(origin_allowed(Some("http://192.168.1.5:8000"), named));
+    assert!(origin_allowed(
+        Some("http://192.168.1.5:8000"),
+        Some("http://192.168.1.5:8000/")
+    ));
+    assert!(!origin_allowed(Some("http://192.168.1.5:8001"), named));
+    assert!(!origin_allowed(None, named));
+}
+
+#[test]
+fn the_hash_names_the_loopback_port_and_a_random_token() {
+    let a = random_token().unwrap();
+    let b = random_token().unwrap();
+    assert_eq!(a.len(), 32);
+    assert!(a.chars().all(|c| c.is_ascii_hexdigit()));
+    assert_ne!(a, b);
+    let bridge = bridge();
+    assert!(bridge.address().ip().is_loopback());
+    assert_eq!(
+        bridge.hash(),
+        format!("#link=127.0.0.1:{}&token={TOKEN}", bridge.address().port())
+    );
+}
+
+/// `attach` through the bridge and the page gets what it gets over a
+/// direct link to the same game; and once its client has gone, the page
+/// takes the next one's hello.
+#[test]
+fn through_the_bridge_attach_gets_what_a_direct_link_gets() {
+    let bridge = bridge();
+    let _page = PageHost::attach(&bridge);
+    let direct = LinkHost::start();
+    let asked = |address: SocketAddr| {
+        let mut asked = input(address, vec![Step::Keys("f".into())]);
+        asked.frames = 2;
+        asked.screenshot = Some("shot.png".to_owned());
+        asked
+    };
+    let (dir_bridged, dir_direct) = (scratch("bridged"), scratch("direct"));
+    let bridged = attach(&asked(bridge.address()), &dir_bridged);
+    let direct_address: SocketAddr = direct.address().parse().unwrap();
+    let straight = attach(&asked(direct_address), &dir_direct);
+    assert!(bridged.ok, "{bridged:?}");
+    let (b, s) = (bridged.result.unwrap(), straight.result.unwrap());
+    assert_eq!(
+        (b.link, b.game.as_str(), b.phase.as_str()),
+        (s.link, s.game.as_str(), s.phase.as_str())
+    );
+    assert_eq!((&b.screens, &b.top_screen), (&s.screens, &s.top_screen));
+    assert_eq!(b.screens, ["home", "menu"]);
+    assert_eq!(b.frame, s.frame);
+    assert_eq!(b.screenshot, s.screenshot);
+    assert_eq!(
+        std::fs::read(dir_bridged.join("shot.png")).unwrap(),
+        std::fs::read(dir_direct.join("shot.png")).unwrap()
+    );
+    assert_eq!(bridged.limits, straight.limits);
+    wait_for(&bridge, "client went");
+    // The next client: the page's server waited for its hello.
+    let again = attach(&input(bridge.address(), Vec::new()), &dir_bridged);
+    assert!(again.ok, "{again:?}");
+    assert_eq!(again.result.unwrap().screens, ["home", "menu"]);
+}
+
+#[test]
+fn a_page_from_another_origin_is_refused_with_403() {
+    let bridge = bridge();
+    let Err(tungstenite::Error::Http(response)) = dial(bridge.address(), "http://evil.example")
+    else {
+        panic!("the page was let in");
+    };
+    assert_eq!(response.status(), 403);
+    wait_for(&bridge, "refused a page from http://evil.example");
+}
+
+#[test]
+fn a_page_whose_hello_has_the_wrong_token_is_closed() {
+    let bridge = bridge();
+    let mut ws = dial(bridge.address(), PAGE_ORIGIN).unwrap();
+    ws.send(page_hello("fedcba9876543210fedcba9876543210"))
+        .unwrap();
+    wait_for(&bridge, "refused a page whose hello had the wrong token");
+    assert!(!matches!(ws.read(), Ok(Message::Text(_))));
+    // No page is attached, so a client hears so.
+    let answer = attach(&input(bridge.address(), Vec::new()), &scratch("no-page"));
+    assert!(
+        answer
+            .error
+            .as_deref()
+            .unwrap_or_default()
+            .contains("no web page"),
+        "{answer:?}"
+    );
+}
+
+#[test]
+fn a_client_while_no_page_is_attached_is_told_to_open_it() {
+    let bridge = bridge();
+    let answer = attach(&input(bridge.address(), Vec::new()), &scratch("none"));
+    assert_eq!(answer.code.as_deref(), Some(codes::LINK_LOST.0));
+    let error = answer.error.unwrap();
+    assert!(
+        error.contains("no web page is attached") && error.contains(&bridge.hash()),
+        "{error}"
+    );
+    wait_for(&bridge, "refused a client: no page is attached");
+}
+
+#[test]
+fn a_client_whose_hello_has_the_wrong_token_is_closed() {
+    let bridge = bridge();
+    let _page = PageHost::attach(&bridge);
+    let mut wrong = input(bridge.address(), Vec::new());
+    wrong.token = "fedcba9876543210fedcba9876543210".to_owned();
+    let answer = attach(&wrong, &scratch("token"));
+    assert_eq!(
+        answer.code.as_deref(),
+        Some(codes::LINK_TOKEN.0),
+        "{answer:?}"
+    );
+    wait_for(&bridge, "refused a client whose hello had the wrong token");
+}
+
+#[test]
+fn a_second_page_hears_busy() {
+    let bridge = bridge();
+    let _page = PageHost::attach(&bridge);
+    let mut second = dial(bridge.address(), PAGE_ORIGIN).unwrap();
+    second.send(page_hello(TOKEN)).unwrap();
+    let Ok(Message::Text(text)) = second.read() else {
+        panic!("no answer");
+    };
+    assert_eq!(Answer::from_line(&text), Ok(Answer::Busy));
+    wait_for(&bridge, "refused a second page");
+}
+
+#[test]
+fn a_second_client_hears_busy_and_the_page_going_closes_the_first() {
+    let bridge = bridge();
+    let page = PageHost::attach(&bridge);
+    let (_first, mut reader) = raw_client(bridge.address());
+    wait_for(&bridge, "client attached");
+    let answer = attach(&input(bridge.address(), Vec::new()), &scratch("busy"));
+    assert_eq!(answer.code.as_deref(), Some(codes::LINK_LOST.0));
+    assert!(answer.error.unwrap().contains("another client"));
+    wait_for(&bridge, "refused a second client");
+    // The page goes: the first client hears why, and is closed.
+    drop(page);
+    let mut line = String::new();
+    reader.read_line(&mut line).unwrap();
+    let Ok(Answer::Error { error }) = Answer::from_line(&line) else {
+        panic!("{line}");
+    };
+    assert!(error.contains("closed its link"), "{error}");
+    line.clear();
+    assert_eq!(reader.read_line(&mut line).unwrap_or(0), 0, "{line}");
+    wait_for(&bridge, "page went: Toy");
+}

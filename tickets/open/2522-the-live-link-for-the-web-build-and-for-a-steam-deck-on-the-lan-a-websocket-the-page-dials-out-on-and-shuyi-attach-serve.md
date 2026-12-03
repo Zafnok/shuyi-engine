@@ -5,7 +5,7 @@ type: feature
 milestone: After MVP
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: todo
+status: in-progress
 blocked_by: ["2521"]
 nick_input: none
 completed:
@@ -93,7 +93,7 @@ None.
     our own JS plugin, and carries 2521's JSON lines unchanged, one line
     a message;
   - the bridge binds loopback only, checks the page's `Origin` and both
-    ends' token, and uses `tungstenite` (a new dependency, below);
+    ends' token, and uses `tungstenite` (new to `shuyi-cli`; in `Cargo.lock` since 2617);
   - the LAN is plain TCP on every IPv4 interface, opt-in, with the
     token as the only guard, debug builds only, for a home or office
     network. No TLS. A firewall on the machine running the build may
@@ -184,7 +184,8 @@ None.
       The server then waits for a new hello, as the native listener
       does when its client closes.
 
-    A native build never sees either, so `link::VERSION` stays 2.
+    A native build never sees either, so `link::VERSION` stays as it
+    is (3 since 2566).
   - **The screenshot** reads the canvas as 2521's native screenshot
     reads the window (`get_screen_data()`, rows flipped, PNG). **From
     2019 (done):** it works in WebGL: the capture mode reads the canvas

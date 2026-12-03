@@ -1096,6 +1096,19 @@ its `seq`, and `log_next`, the next `--log-since`.
 
 Refuses: nothing.
 
+```text
+shuyi attach --serve [--port P] [--origin <url>]
+```
+
+The bridge a web build's page dials out to
+([below](#a-web-build)): it listens on `127.0.0.1:P` (0, the default,
+takes a free port), prints the hash to open the page with first, then a
+line when the page or a client comes or goes, until it is stopped. It
+answers no operation and has no `--json`.
+
+- `--origin <url>`: one more origin the page may be served from, beside
+  `http://127.0.0.1` and `http://localhost` at any port.
+
 ### `schema`
 
 ```text
@@ -1425,6 +1438,37 @@ way to test a change.
 
 `attach` with no build listening answers `SH1005` (exit code 3), and a
 build of another engine `SH1006`.
+
+### A web build
+
+A page can't listen, so a web build's link dials out to a bridge,
+`shuyi attach --serve`, which `attach` then reaches as it reaches a
+native build
+([ADR-0190](adr/0190-the-live-link-for-the-web-page-and-the-lan.md)):
+
+1. Build the game for the web with its `link` feature, debug:
+   `cargo shuyi web --link` (its `shuyi.ron`'s `web` part lists `link`
+   among its `features`), and serve `dist/web` on `127.0.0.1` or
+   `localhost`.
+2. Start the bridge: `shuyi attach --serve`. Its first line is the hash,
+   `#link=127.0.0.1:<port>&token=<token>`.
+3. Open the page with the hash after its address
+   (`http://127.0.0.1:8000/#link=127.0.0.1:<port>&token=<token>`). The
+   bridge prints `page attached: <game>`, and the browser's console
+   `shuyi link: open to ws://127.0.0.1:<port>/`.
+4. `shuyi attach 127.0.0.1:<port> --token <token> …`, or MCP's `start`
+   with `link`, as for a native build. `--screenshot` writes the canvas's
+   picture.
+
+The bridge listens on `127.0.0.1` only. It takes a page from
+`http://127.0.0.1` or `http://localhost` at any port, or from the one
+origin `--origin` names, with the token; one page and one client at a
+time, a second of either told the link is busy (`SH3006`). A client
+with no page attached is told to open the page (`SH3006`), and the
+client of a page that closes is closed. Without the hash, or with a bad
+one, the page opens no link; if its link fails or closes it logs why in
+the console and doesn't dial again: reload the page. A release web
+build, or `shuyi export web`, has no link.
 
 MCP's session attaches to a running build too, and keeps the link
 between calls: `start` with `link` ([The MCP server](#the-mcp-server)).

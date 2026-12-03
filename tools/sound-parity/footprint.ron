@@ -610,8 +610,8 @@ pub(crate) mod device {
         ),
         Replace(
             file: "crates/cli/src/web.rs",
-            find: "const SHELL: [(&str, &str); 10] = [",
-            with: "const SHELL: [(&str, &str); 9] = [",
+            find: "const SHELL: [(&str, &str); 11] = [",
+            with: "const SHELL: [(&str, &str); 10] = [",
         ),
         Replace(
             file: "crates/cli/src/web.rs",
@@ -620,8 +620,8 @@ pub(crate) mod device {
         ),
         Replace(
             file: "crates/cli/src/web.rs",
-            find: "const SHELL_NOTICES: [(&str, Origin); 10] = [",
-            with: "const SHELL_NOTICES: [(&str, Origin); 9] = [",
+            find: "const SHELL_NOTICES: [(&str, Origin); 11] = [",
+            with: "const SHELL_NOTICES: [(&str, Origin); 10] = [",
         ),
         Replace(
             file: "crates/cli/src/web.rs",
@@ -654,8 +654,8 @@ pub(crate) mod device {
         ),
         Replace(
             file: "crates/cli/src/export/tests.rs",
-            find: "const WEB_FILES: [&str; 13] = [",
-            with: "const WEB_FILES: [&str; 12] = [",
+            find: "const WEB_FILES: [&str; 14] = [",
+            with: "const WEB_FILES: [&str; 13] = [",
         ),
         Replace(
             file: "crates/cli/src/export/tests.rs",

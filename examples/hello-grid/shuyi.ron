@@ -126,7 +126,7 @@
         bin: "hello-grid",
         title: "Hello, Grid",
         dist: "dist/web",
-        features: ["capture"],
+        features: ["capture", "link"],
     ),
 
     // The game's own license texts: each goes whole into the

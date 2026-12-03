@@ -24,14 +24,23 @@ can't run in our web build. The pattern that works is the one the
 controller already uses: `crates/cli/web/gamepad.js`, a small miniquad
 plugin. The plugin API is described at https://macroquad.rs/articles/wasm/.
 
-- **2522** (the live link for the web build) writes
-  `crates/cli/web/net.js`, a plugin named `shuyi_net`, and a safe
-  `WebSocket` in `crates/app/src/web_socket.rs`: open, state, send,
-  poll and close, text messages, the page's `location.hash`, and a cap
-  of 64 MiB on queued bytes. This ticket adds binary messages, close and
-  error events, and the page's query string to that plugin and that
-  type. It writes no second plugin. 2522 is in `blocked_by`, so its
-  clause for this ticket landing first never applies.
+- **From 2522 (done):** `crates/cli/web/net.js`, the plugin
+  `shuyi_net` (`VERSION` 1, in every web build's shell), and
+  `crates/app/src/web_socket.rs` (wasm32, compiled with `shuyi-app`'s
+  `link` feature only: widen its `#[cfg]` in `lib.rs` to `link` or
+  `net`). Its `pub(crate)` `WebSocket` has `open(url) -> Option<Self>`,
+  `state() -> State` (`Connecting`, `Open`, `Closed`), `send(&str) ->
+  bool`, `recv() -> Option<String>` and `close()`, and closes on drop;
+  `page_hash()` reads `location.hash`. The JS queues received text
+  messages per socket up to `MAX_QUEUED` (64 MiB) and closes the socket
+  past it; an error or a close is only `readyState`, with no reason kept.
+  The `extern` functions that take a pointer are `unsafe fn`, each called
+  by one safe function. `shuyi-cli`'s tests
+  `net_js_provides_exactly_the_functions_the_app_imports` (it lists the
+  functions by name: add the new ones there) and
+  `net_js_version_matches_the_app` hold the two files together. This
+  ticket adds binary messages, close and error events, and the page's
+  query string to that plugin and that type, and writes no second plugin.
 - **2617** writes the native client: `shuyi_app::net::WsClient` (behind
   `shuyi-app`'s `net` feature, with its own `WsEvent`s and no
   `shuyi-net` dependency, since a default crate may not depend on a
