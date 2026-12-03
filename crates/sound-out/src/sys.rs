@@ -298,7 +298,7 @@ pub(crate) mod raised {
     }
 }
 
-/// A worker raised on macOS (ticket 3360). On a hosted runner a worker of the default
+/// A worker raised on macOS. On a hosted runner a worker of the default
 /// class went unscheduled for 93 ms and more in most timed plays, past its ring of
 /// 4,096 frames, while the output's thread, which Core Audio runs with a Mach
 /// time-constraint policy, was never late. A game's main thread runs at the
