@@ -78,6 +78,11 @@ push, the one-line pointer through the harness's messaging; if not,
 the `conduct` skill sends that pointer itself, and 3731 moves it into
 its push.
 
+**Either order with 3752:** if 3752 is done, the course's landing
+line is its `landed` event (written for a PR merged on GitHub too, not
+only by 3704's `land`); if not, nothing to do (3752 makes this ticket
+read `landed`).
+
 ## Nick input
 
 None. Nick set the behaviour on 2026-12-03; how it is built is

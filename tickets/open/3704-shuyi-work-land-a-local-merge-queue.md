@@ -48,6 +48,11 @@ core's determinism makes the fixes mechanical when the only conflict is
 a pinned value. Golden replays are the semantic-conflict check: two items
 that pass alone but move a replay together have interacted.
 
+**Either order with 3752:** if 3752 is done, `land` writes its
+`landed { item, pr, commit, title }` event when it merges, and no event
+of its own for the same fact; if not, nothing to do (3752 adds that
+event to `land`).
+
 ## Nick input
 
 None.

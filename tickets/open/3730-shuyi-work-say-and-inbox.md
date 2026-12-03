@@ -176,6 +176,8 @@ None.
 
 **Out (do not do):**
 - Delivery through a harness's hooks or messaging: 3731.
+- A `waits` reply, and the `landed` event that reaches the runs that
+  wait, however an item lands (on GitHub too): 3752.
 - Addressing by course (a course's landings to every live run on it,
   and to a run that waits on the user): 3751.
 - Running the non-owner stacked on the owner's branch: 3720.
