@@ -63,7 +63,8 @@ darkness). Each could set this ticket's per-tile light when it lands.
 What the code has today (checked at `origin/main`, 2026-12-03):
 
 - `TileView { terrain, flashes, becomes }`, exhaustive and listed in
-  `tools/exhaustive.ron` (`crates/ui/src/grid/scene.rs`);
+  `tools/exhaustive.ron` (`crates/ui/src/grid/scene.rs`), until 3901
+  moves it under ADR-0039 (below);
 - `MapLook::light`, one light name for the whole map, read by the
   sprite skin's ground (`crates/ui/src/grid/sprite/ground.rs`,
   `looks.lights.get(&scene.look.light)` → `Paint::Shaded`); the glyph
@@ -102,12 +103,17 @@ None.
   `UnitPainter` to read (`paint_under`, `paint_over`). `MapScene::mark`
   adds one as `tint` adds a range, its tiles filtered to the view.
   `to_text` lists them after the ranges.
-- **Breaking:** `TileView` gains a field. It stays exhaustive (a plain
-  view: a game builds one in tests), so the game's two struct literals
-  (`crates/ui/src/map_view/glyph/tests.rs`, and the destructuring in
-  `crates/ui/src/map_view/sprite.rs`'s every-field test) add it in
-  the game's PR that moves the pin. A `Breaking:` line in the
-  completion notes (ADR-0038 §6).
+- **`TileView`'s new field.** 3901 moves `TileView` under ADR-0039 as
+  kind 3 (a view a skin reads): `#[non_exhaustive]` with a constructor.
+  **Either order with 3901:** if 3901 is done, `TileView` is
+  `#[non_exhaustive]` already: add `light` as an additive field, set
+  through its constructor or a `with_light` builder (ADR-0151), with no
+  `Breaking:` line for it. If not, add `light` to the exhaustive type
+  and write a `Breaking:` line in the completion notes (ADR-0038 §6);
+  3901 then moves `TileView` with its new field. Either way the game's
+  finds are its struct literal in `crates/ui/src/map_view/glyph/tests.rs`
+  and its field-by-field destructure in `crates/ui/src/map_view/sprite.rs`'s
+  every-field test, which the game's PR that moves the pin updates.
 - The game's PR that moves the pin follows this one (game#1458).
 
 **Out (do not do):**
@@ -134,7 +140,8 @@ None.
    tile's tints, shade its two cells by its light, if it has one.
 4. `MapScene::marks` and `MapScene::mark`; no skin paints them; the
    module docs say what they are for.
-5. `tools/exhaustive.ron` keeps `TileView`; the book's grid chapter and
+5. `TileView` in `tools/exhaustive.ron` or `tools/constructors.ron` as
+   3901 left it (above); the book's grid chapter and
    the `shuyi-stage-grid` skill (the grid kit's table) say what a tile's
    light and the marks are.
 
