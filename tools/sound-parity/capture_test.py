@@ -30,6 +30,7 @@ from capture import (
     pulse_latency_row,
     read_probe,
     replayed,
+    dropped,
     stalls_said,
     whole,
     write_backends,
@@ -310,7 +311,12 @@ class MacPlayer(unittest.TestCase):
     ]
 
     def player(
-        self, recordings: list[object], usages: list[tuple[float, float]], said: list[list[str]] | None = None, copies: list[list[tuple[int, int]]] | None = None
+        self,
+        recordings: list[object],
+        usages: list[tuple[float, float]],
+        said: list[list[str]] | None = None,
+        copies: list[list[tuple[int, int]]] | None = None,
+        empty: list[list[tuple[int, int]]] | None = None,
     ) -> tuple[Mac, list[None]]:
         """A `Mac` whose recordings stop as `recordings` say, in turn, whose probe's
         usage reads `usages` in turn, whose probe says `said`'s lines in turn, and whose
@@ -319,6 +325,8 @@ class MacPlayer(unittest.TestCase):
         saying = list(said or [])
         copied = list(copies or [])
         self.enterContext(mock.patch("capture.replayed", lambda _pcm: copied.pop(0) if copied else []))
+        emptied = list(empty or [])
+        self.enterContext(mock.patch("capture.dropped", lambda _pcm: emptied.pop(0) if emptied else []))
 
         class Recording:
             def __init__(self, outcome: object) -> None:
@@ -395,6 +403,17 @@ class MacPlayer(unittest.TestCase):
         mac, started = self.player([None], [(0.0, 0.0)] * 2, copies=[[(9000, 512)]])
         mac.play("decoders 0\n", Path("decoders.pcm"))
         self.assertEqual(len(started), 1, "a recording no one judges isn't looked at")
+
+    def test_whole_cycles_of_nothing_are_recorded_again_unless_the_output_said_it_ran_dry(self):
+        mac, started = self.player([None, None], [(0.0, 0.0)] * 4, empty=[[(182272, 1536)], []])
+        with contextlib.redirect_stderr(io.StringIO()) as warned:
+            mac.play("scenario crossfade\n", Path("crossfade.pcm"), {})
+        self.assertEqual(len(started), 2)
+        self.assertIn("played nothing for whole cycles (1536 frames at frame 182272): recording it again", warned.getvalue())
+        dry = [*self.LINES, f'{PREFIX}{{"event":"output","xruns":0,"dry_callbacks":3}}\n']
+        mac, started = self.player([None], [(0.0, 0.0)] * 2, [dry], empty=[[(9000, 1024)]])
+        mac.play("perf 0\n", Path("perf-a.pcm"), {})
+        self.assertEqual(len(started), 1, "a gap the output says it left is its own, and counted")
 
     def test_its_usage_is_every_threads_ticks_in_milliseconds_and_the_lifetime_peak(self):
         """`proc_pid_rusage`'s times are the machine's ticks: `mach_timebase_info` makes
@@ -532,6 +551,38 @@ class Replayed(unittest.TestCase):
         short = self.noise(2 * 3 * period)
         short[2 * (period + 200) : 2 * (period + 200 + 40)] = short[2 * 200 : 2 * 240]
         self.assertEqual(replayed(self.pcm(short), period), [])
+
+
+class Dropped(unittest.TestCase):
+    """Whole cycles the system played nothing in, amid sound, are found (ticket 3360)."""
+
+    def pcm(self, samples: list[int]) -> Path:
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        path = Path(folder.name) / "play.pcm"
+        path.write_bytes(array.array("h", samples).tobytes())
+        return path
+
+    @staticmethod
+    def sound(frames: int) -> list[int]:
+        random = Random(512)
+        return [random.choice((-1, 1)) * random.randint(200, 9000) for _ in range(2 * frames)]
+
+    def test_two_cycles_of_zeros_amid_sound_are_found(self):
+        played = self.sound(4000)
+        played[2 * 1000 : 2 * 2024] = [0] * 2048
+        self.assertEqual(dropped(self.pcm(played), 512), [(1000, 1024)])
+
+    def test_silence_that_isnt_whole_cycles_or_amid_sound_isnt(self):
+        played = self.sound(9000)
+        played[2 * 1000 : 2 * 1700] = [0] * 1400
+        played[2 * 6000 :] = [0] * 6000
+        self.assertEqual(dropped(self.pcm(played), 512), [], "700 frames, and the end's silence")
+        quiet = [0] * 2048 + self.sound(2000)
+        self.assertEqual(dropped(self.pcm(quiet), 512), [], "a lead of silence isn't amid sound")
+        long = self.sound(20000)
+        long[2 * 1000 : 2 * (1000 + 17 * 512)] = [0] * (2 * 17 * 512)
+        self.assertEqual(dropped(self.pcm(long), 512), [], "past 16 cycles it is a backend's silence")
 
 
 if __name__ == "__main__":

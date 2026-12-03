@@ -52,13 +52,7 @@ const PERF_DECODES: usize = 8;
 /// reason: on the web a read ends at the frame after its bytes came, so two reads
 /// took two, three or four frames (26, 40 or 53 ms), and a pair's ratio was 0.67, 1
 /// or 1.5 (ticket 2068). Over this many, one frame is a few percent of the measure.
-#[cfg(not(target_os = "macos"))]
 const PERF_READS: usize = 16;
-/// On macOS's runner 16 reads took 3 to 27 ms from one play to the next, as its
-/// virtual machine's memory is shared, and the injected slowdown's doubling read as
-/// little as 1.29 (ticket 3360): four times as many average that out.
-#[cfg(target_os = "macos")]
-const PERF_READS: usize = 64;
 /// How long the perf workload waits for the music's load, in seconds, as a
 /// scenario's `settle` does.
 const PERF_SETTLE: f64 = 1.5;

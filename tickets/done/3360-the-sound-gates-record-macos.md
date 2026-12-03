@@ -5,10 +5,10 @@ type: infra
 milestone: "Engine: in-house platform"
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: in-progress
+status: done
 blocked_by: ["3348"]
 nick_input: none
-completed:
+completed: 2026-12-03
 ---
 
 # 3360 — The sound gates record macOS
@@ -120,14 +120,14 @@ cells, so the platform lands `Blocked` naming it until it does).
 
 ## Acceptance criteria
 
-- [ ] quad-snd's and the in-house backend's real output on macOS are recorded in CI and
+- [x] quad-snd's and the in-house backend's real output on macOS are recorded in CI and
       every `macos` and `macos-in-house` cell is mandatory and passes.
-- [ ] `cargo xtask sound-parity port-ready macos` and `port-ready macos-in-house` pass,
+- [x] `cargo xtask sound-parity port-ready macos` and `port-ready macos-in-house` pass,
       and CI's step that expected `macos` to fail is gone.
-- [ ] Each new limit in `budget.ron` names the calibration runs it came from.
-- [ ] No stalled frame on `macos-in-house` in the calibration runs, and the `sound-feed`
+- [x] Each new limit in `budget.ron` names the calibration runs it came from.
+- [x] No stalled frame on `macos-in-house` in the calibration runs, and the `sound-feed`
       thread's ring is sized to its measured margin there.
-- [ ] All gates in the `run-gates` skill pass.
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -135,25 +135,95 @@ cells, so the platform lands `Blocked` naming it until it does).
   caught on macOS's recordings as on the others.
 - Unit: `capture_test.py` for what the `Mac` player measures and the loop it shares.
 
-## Progress
-
-- Step 1: branch `t3360-the-sound-gates-record-macos` from `main` (3348 merged as #742),
-  the stacked commit cherry-picked onto it (its parent was 3348's unsquashed branch),
-  and CI wired: `sound-parity-macos` records both backends on every run,
-  `sound-parity` downloads them and checks them ready, `budget.ron` holds macOS's rows
-  provisionally (Linux's) for the first recording. The ticket lint refuses a push of a
-  `t3360-` branch whose ticket isn't done, so the work is on `scratch/3360-record-macos`
-  (calibrate.yml dispatched there); `t3360-…` is moved to its tip for the PR.
-- Step 2: recordings fixed: the `sound-feed` worker raised on macOS (Mach time
-  constraint; no stall since, margin ≥ 3,072 of 4,096), xruns and late-replayed cycles
-  refused, `mac-record`'s watchdog says the machine's stops, 6 tries on macOS, 64
-  timed reads on macOS. A 4,096-frame recorder cycle lost frames unsaid: reverted.
-  20-run calibration: run 47066589433 (`6c552d0d`). Open: quad-snd's timings gap
-  (1,024–1,536 zeros) in 2 of the first 4 jobs, its AudioQueue run dry. Next: its
-  rate over the 20, then `budget.ron`'s rows from them.
-- Step 3: `--take-device` done: default output moved to the loopback, heard again in
-  383–406 ms, `rebuilds` 1.
-
 ## Completion notes
 
-*(Filled in by the session that completes the ticket.)*
+CI records both backends on macOS on every sound run and calibration: the
+`sound-parity-macos` job installs Shuyi Loopback, proves it, builds both probes,
+records them with `capture.py macos` (`macos`, quad-snd, `Captured`; `macos-in-house`,
+`NewBackend`), measures noisy timings again, and uploads them; `sound-parity` needs it,
+judges them with the rest and checks all eight platforms `port-ready`. The step that
+expected `macos` to fail is gone, and `tools/flaky.ron` names the macOS job as the
+recorder of the `macos` platforms' cells. `budget.ron` (version 11) holds macOS's rows
+from the 20 runs of calibration run 47066589433 (commit `6c552d0d`), each named beside
+it. Over those 20 every macOS recording finished, every scenario, repeat, fault and
+`device-loss` cell passed but one `crossfade` of quad-snd's (a dropout, below, now
+recorded again), and every timing attempt (59 of quad-snd's, 60 of the in-house
+backend's) passes the new limits but three quad-snd ones with a dropout.
+
+What the recordings needed, each found in a run's artifacts:
+
+- **The feeder's fix (3320's handoff).** The `sound-feed` worker, at the default
+  class, went unscheduled past its ring's 93 ms in most timed plays, both tracks at
+  once, while the output's thread (Core Audio's, a time constraint) never was late
+  (run 47036426504). `shuyi_sound_out::raise_worker` now gives it a Mach
+  time-constraint policy on macOS, 2 ms in each 10 ms, preemptible, with the
+  user-interactive class as the fallback: no rights a player lacks. Since then no
+  frame stalled in any run, and no ring held fewer than 3,072 of its 4,096 frames, so
+  the ring stays 4,096: sized to that margin, as Linux's 3,328 sized it there.
+- **`ogg_48k` wasn't the feeder.** It plays no stream: its failed recording in 3348's
+  scratch run had `"xruns":1`, Core Audio overloading the probe's own cycle. A
+  scenario the in-house output says ran late in is recorded again, on every system,
+  as one quad-snd underran in is (2048).
+- **The runner's machine stops** for 16 to 280 ms now and then. What was due to be
+  played then is never written: the input reads zeros with no jump in its time, and
+  any timing across it is that much longer. `mac-record` got a watchdog, a
+  time-constrained thread that says each wake 8 ms or more late as a loss
+  (`stopped_ms`), and the device's I/O overloads with those stops in bursts (three
+  plays in a row in run 47042748318), so a macOS play is recorded up to six times, not
+  three. A recorder cycle of 4,096 frames overloaded less but lost frames unsaid
+  (`onset` 70 to 117 ms short in run 47048824905): reverted.
+- **A client late for its cycle** has it played from the system's ring a
+  zero-time-stamp period (16,384 frames) before: `mute`'s tone sounded 512 frames
+  again after its stop. `capture.py` finds such an exact copy (`replayed`) in a macOS
+  scenario or timing and records it again. No corpus sound loops in a length dividing
+  the period.
+- **Dropouts**: whole cycles of 512 frames of exact zeros amid sound (1,024 or 1,536
+  frames), in both backends, the in-house one with its buffer never dry. Over the
+  calibration's 1,444 recordings only those matched; `capture.py` records such a play
+  again (`dropped`) unless the in-house output said its buffer ran dry, when the gap is
+  its own and counted.
+- A timing with a gap keeps its recording (`perf-<side>-<pair>-gap.pcm`), which is how
+  these were told apart.
+
+Deviations:
+
+- 3348 was squash-merged (#742), so its stack's one commit was cherry-picked onto a
+  branch from `main` instead of `main` merged into the stack; the conflict with 3350's
+  `write_pulse_latency` kept both.
+- The ticket lint refuses a push of a `t3360-` branch whose ticket isn't done, so the
+  work was pushed to `scratch/3360-record-macos`, where `calibrate.yml` was dispatched
+  (runs 47036426504, 47042748318, 47048824905, 47055870250 and 47066589433).
+- `sound-parity-macos` runs in calibrations too (`ports` no longer skips it): the
+  judge needs its recordings. Its timeout is 90 minutes; it takes about 45.
+- `mac-record.m` (3348's recorder) changed: the watchdog. The **Out** names the
+  loopback and its install, which didn't.
+- `--take-device` is done the other way round from the ticket's suggestion: the VM's
+  device gives nothing back, so the in-house probe starts on it and the default output
+  moves to the loopback, recorded since before (`clock: "recording"`, `lead_ms`,
+  `output.rebuilds`): heard again 337 to 511 ms after the move in the 20 runs, the
+  stream built again once each time, against the 1,000 ms limit. The same path a
+  player's backend takes when headphones come out and the default moves.
+- macOS holds no file reads and no WAV decode of quad-snd's: on the runner the
+  injected slowdown read as little as 1.33 and 1.47 there, under what the rule would
+  set, so a limit would fail its own slowdown cell. They are the same `std::fs` and
+  decoder Linux and Windows hold. 64 timed reads instead of 16 didn't steady them
+  (the calibration's), and 16 are timed again. No ticket: the platform adds nothing
+  to that code.
+
+Size: 1,354 counted lines, under the 1,500 that needs a reason. It would split at
+`--take-device` (`write_mac_device_loss`, `heard_after`), the ticket's own split point,
+finished and tested in the calibration, so it stays.
+
+Follow-ups: none
+
+Behaviour: shuyi-sound-out: `raise_worker` raises the calling thread on macOS (a Mach
+time-constraint policy, or the user-interactive class) and says `true`, where it said
+`false`.
+Behaviour: shuyi-app: on macOS the in-house backend's `sound-feed` thread runs with that
+time constraint. Searched the game for `raise_worker` (no hit) and `in-house-sound`
+(tickets 1241 and 1348 only, which plan to use it).
+
+Book: none, no public API changed: `raise_worker`'s signature is the same.
+
+Coordinated: no message sent before the first edit; the one peer that wrote (3459,
+skills, `evals/smoke`, `docs/releasing.md`, `docs/README.md`) touches no file of this one.

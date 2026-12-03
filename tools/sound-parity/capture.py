@@ -111,6 +111,15 @@ MAC_PERIOD = 16384
 # The fewest frames of a copy that count: no corpus sound loops in a length that
 # divides `MAC_PERIOD`, so its sound never repeats exactly at that distance.
 REPLAY_FRAMES = 64
+# The device's I/O cycle on the runner, in frames: both backends' callbacks ask for it
+# (the in-house output's `ahead_ms` of 11.6). A cycle the system wrote nothing for
+# reads as that many exact zeros; up to `DROPPED_CYCLES` of them in a row amid sound
+# are a dropout, not the backend's silence: over the 1,444 recordings of calibration
+# run 47066589433 every such run was 2 or 3 cycles, and none was the sound's own.
+MAC_CYCLE = 512
+DROPPED_CYCLES = 16
+# Past this far from zero a sample is sound, as `sound_facts` finds an onset.
+LOUD = 64
 
 
 # How the sink's monitor is read.
@@ -350,6 +359,46 @@ def replayed(pcm: Path, period: int = MAC_PERIOD) -> list[tuple[int, int]]:
         else:
             at += REPLAY_FRAMES
     return found
+
+
+def dropped(pcm: Path, cycle: int = MAC_CYCLE) -> list[tuple[int, int]]:
+    """Where a recording has whole cycles of exact zeros amid sound, as (first frame,
+    frames): sound within `REPLAY_FRAMES` frames before and after, and up to
+    `DROPPED_CYCLES` cycles. A backend's silence is longer, and its stops don't fall on
+    the device's cycles."""
+    samples = array.array("h")
+    samples.frombytes(pcm.read_bytes()[: pcm.stat().st_size // 4 * 4])
+    frames = len(samples) // 2
+    edge = REPLAY_FRAMES
+
+    def loud(first: int, last: int) -> bool:
+        return max((abs(v) for v in samples[2 * first : 2 * last]), default=0) > LOUD
+
+    found = []
+    at = 0
+    while at < frames:
+        if samples[2 * at] or samples[2 * at + 1]:
+            at += 1
+            continue
+        start = at
+        while at < frames and not samples[2 * at] and not samples[2 * at + 1]:
+            at += 1
+        length = at - start
+        whole_cycles = length % cycle == 0 and cycle <= length <= DROPPED_CYCLES * cycle
+        if whole_cycles and start >= edge and at + edge <= frames and loud(start - edge, start) and loud(at, at + edge):
+            found.append((start, length))
+    return found
+
+
+def output_dry(lines: list[str]) -> bool:
+    """Whether the in-house output said its buffer ran dry (its `output` line's
+    `dry_callbacks`): then zeros in what it played are its own."""
+    for line in lines:
+        with contextlib.suppress(ValueError):
+            event = json.loads(line)
+            if event.get("event") == "output":
+                return bool(event.get("dry_callbacks"))
+    return False
 
 
 def output_xruns(lines: list[str]) -> int:
@@ -631,7 +680,8 @@ def mac_usage(pid: int) -> tuple[float, float]:
 class Mac(Metered):
     """On macOS: the recorder is the loopback device's input (`mac-record.m`), and
     `cpu_ms` is milliseconds of every thread's time. A scenario's or a timing's recording
-    with a cycle the system played a period late in it is recorded again (`replayed`)."""
+    with a cycle the system played a period late in it is recorded again (`replayed`),
+    and so is one with whole cycles it played nothing in (`dropped`)."""
 
     tool: Path = Path("mac-record")
     tries: int = field(default=MAC_TRIES, init=False)
@@ -646,6 +696,12 @@ class Mac(Metered):
         if order.startswith(("scenario ", "perf ")) and (copies := replayed(record)):
             where = ", ".join(f"{frames} frames at frame {at}" for at, frames in copies[:5])
             raise LostFrames(f"the system played a cycle again a period late ({where})")
+        # Whole cycles of nothing amid sound that the output didn't say it left empty:
+        # the system's, as the in-house output showed in calibration run 47066589433,
+        # and quad-snd can say neither.
+        if order.startswith(("scenario ", "perf ")) and not output_dry(lines) and (gaps := dropped(record)):
+            where = ", ".join(f"{frames} frames at frame {at}" for at, frames in gaps[:5])
+            raise LostFrames(f"the system played nothing for whole cycles ({where})")
         return lines
 
     def usage(self, process: subprocess.Popen) -> tuple[float, float]:

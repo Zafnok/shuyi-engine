@@ -5,8 +5,9 @@
 // from 58 runs and one of `old_new` from 20 (ticket 2042, written at each), and
 // Windows' and the decoders' from 69 and 20 (ticket 2044), and four more natively and
 // in the browser from 59 (ticket 2046), and Linux's new backend's from 20 (ticket
-// 3032), and six more from 100 (ticket 2068, below). Change one only with new runs
-// that justify it, written here, and raise `version`: never to pass.
+// 3032), and six more from 100 (ticket 2068, below), and macOS's from 20 (ticket 3360).
+// Change one only with new runs that justify it, written here, and raise `version`:
+// never to pass.
 (
     version: 11,
     correctness: (
@@ -194,23 +195,37 @@
             "peak_kib": (max_ratio: 1.05, max_spread: 0.05, slows: false),
             "latency_ms": (max_ratio: 1.14, max_spread: 0.53, slows: false),
         },
-        // Provisional (ticket 3360): Linux's, until 20 calibration runs give macOS its own.
+        // macOS (ticket 3360), by the rule above over the 20 runs of calibration run
+        // 47066589433 (commit 6c552d0d), every attempt of each: 59 of quad-snd's, 60 of
+        // the in-house backend's. Its runner is a virtual machine shared with others, so
+        // its spreads are wide, and two measures are too coarse there to hold a limit:
+        // the injected slowdown read as little as 1.33 on file reads and 1.47 on
+        // quad-snd's WAV decode, against the 1.53 and 1.74 the rule would set. They are
+        // the same `std::fs` and the same decoder that Linux and Windows hold, so macOS
+        // holds no file reads, and no WAV decode of quad-snd's; the in-house backend's,
+        // whose slowdown read at least 1.75, it holds. (These runs timed 64 reads on
+        // macOS; it times 16 now, as elsewhere, which spread as widely.)
+        // Medians: CPU 0.880 to 1.087, Ogg 0.903 to 1.145, memory 0.874 to 1.163,
+        // latency 0.916 to 1.126; ranges at most 0.469, 0.351, 0.444 and 0.201. The
+        // injected slowdown's least was 29.8 (CPU) and 1.74 (Ogg).
         "macos": {
-            "file_io_ms": (max_ratio: 1.12, max_spread: 0.17, slows: true),
-            "decode_wav_ms": (max_ratio: 1.05, max_spread: 0.12, slows: true),
-            "decode_ogg_ms": (max_ratio: 1.09, max_spread: 0.24, slows: true),
-            "cpu_ms": (max_ratio: 1.05, max_spread: 0.10, slows: true),
-            "peak_kib": (max_ratio: 1.12, max_spread: 0.22, slows: false),
-            "latency_ms": (max_ratio: 1.20, max_spread: 0.46, slows: false),
+            "decode_ogg_ms": (max_ratio: 1.29, max_spread: 0.70, slows: true),
+            "cpu_ms": (max_ratio: 1.24, max_spread: 0.94, slows: true),
+            "peak_kib": (max_ratio: 1.33, max_spread: 0.89, slows: false),
+            "latency_ms": (max_ratio: 1.25, max_spread: 0.40, slows: false),
         },
-        // Provisional (ticket 3360): Linux's, until 20 calibration runs give macOS its own.
+        // Medians: WAV 0.878 to 1.127, Ogg 0.916 to 1.100, CPU 0.878 to 1.163, memory
+        // 0.894 to 1.129, latency 0.663 to 1.733 (samples near 12 ms, a cycle of 512
+        // frames apart, as on Windows); ranges at most 0.652, 0.377, 0.336, 0.358 and
+        // 1.378. The injected slowdown's least was 1.75 (WAV), 1.70 (Ogg) and 15.7 (CPU).
+        // No stream stalled in any of them, and no ring held fewer than 3,072 of its
+        // 4,096 frames.
         "macos-in-house": {
-            "file_io_ms": (max_ratio: 1.12, max_spread: 0.17, slows: true),
-            "decode_wav_ms": (max_ratio: 1.05, max_spread: 0.12, slows: true),
-            "decode_ogg_ms": (max_ratio: 1.09, max_spread: 0.24, slows: true),
-            "cpu_ms": (max_ratio: 1.05, max_spread: 0.10, slows: true),
-            "peak_kib": (max_ratio: 1.12, max_spread: 0.22, slows: false),
-            "latency_ms": (max_ratio: 1.20, max_spread: 0.46, slows: false),
+            "decode_wav_ms": (max_ratio: 1.25, max_spread: 1.30, slows: true),
+            "decode_ogg_ms": (max_ratio: 1.20, max_spread: 0.75, slows: true),
+            "cpu_ms": (max_ratio: 1.33, max_spread: 0.67, slows: true),
+            "peak_kib": (max_ratio: 1.26, max_spread: 0.72, slows: false),
+            "latency_ms": (max_ratio: 2.47, max_spread: 2.76, slows: false),
         },
     },
     // The adapters against the old path (ticket 2210), from CI run 41366247884 and
@@ -247,10 +262,13 @@
             "wav": (ratio: Some((max_ratio: 1.05, max_spread: 0.06, slows: true)), max_share: 0.03),
             "ogg": (ratio: Some((max_ratio: 1.05, max_spread: 0.05, slows: true)), max_share: 0.03),
         },
-        // Provisional (ticket 3360): Linux's, until 20 calibration runs give macOS its own.
+        // macOS (ticket 3360), over the 20 runs of calibration run 47066589433: new
+        // against old 0.384 to 0.504 on WAV and 0.806 to 0.856 on Ogg, ranges at most
+        // 0.129 and 0.091, twice which is the spread; shares at most 0.0004 and 0.0029.
+        // The injected slowdown's least was 1.92 and 1.86.
         "macos": {
-            "wav": (ratio: Some((max_ratio: 1.05, max_spread: 0.05, slows: true)), max_share: 0.03),
-            "ogg": (ratio: Some((max_ratio: 1.05, max_spread: 0.05, slows: true)), max_share: 0.03),
+            "wav": (ratio: Some((max_ratio: 1.05, max_spread: 0.26, slows: true)), max_share: 0.03),
+            "ogg": (ratio: Some((max_ratio: 1.05, max_spread: 0.18, slows: true)), max_share: 0.03),
         },
     },
     // The mixer (ticket 3030). quad-snd has no offline mix to compare with, so this
@@ -265,8 +283,9 @@
         "linux-native": (max_share: 0.13, min_slowdown: 1.5),
         "browser-chromium": (max_share: 0.28, min_slowdown: 1.5),
         "windows": (max_share: 0.15, min_slowdown: 1.5),
-        // Provisional (ticket 3360): Linux's, until 20 calibration runs give macOS its own.
-        "macos": (max_share: 0.13, min_slowdown: 1.5),
+        // macOS (ticket 3360): at most 0.0143 over the 20 runs of calibration run
+        // 47066589433; the doubling read at least 1.97.
+        "macos": (max_share: 0.14, min_slowdown: 1.5),
     },
     // A stream holds a worker's ring of 4096 frames and a voice's 128, however long
     // it is: bounded by construction, measured the same over 1 and 10 seconds.
@@ -305,11 +324,14 @@
             "peak_kib": (max_ratio: 1.05, max_spread: 0.05, slows: false),
             "latency_ms": (max_ratio: 2.46, max_spread: 0.95, slows: false),
         },
-        // Provisional (ticket 3360): Linux's, until 20 calibration runs give macOS its own.
+        // On macOS (ticket 3360), over the 20 runs of calibration run 47066589433: CPU
+        // 1.289 to 1.970 of quad-snd's (spread at most 0.439), memory 0.374 to 0.517
+        // (0.159), latency 0.070 to 0.141 (0.068): 12 to 21 ms against quad-snd's 150 to
+        // 174, whose AudioQueue holds two buffers of 4,096 frames.
         "macos-in-house": {
-            "cpu_ms": (max_ratio: 0.80, max_spread: 0.11, slows: false),
-            "peak_kib": (max_ratio: 0.73, max_spread: 0.05, slows: false),
-            "latency_ms": (max_ratio: 0.64, max_spread: 0.29, slows: false),
+            "cpu_ms": (max_ratio: 2.46, max_spread: 0.88, slows: false),
+            "peak_kib": (max_ratio: 0.65, max_spread: 0.32, slows: false),
+            "latency_ms": (max_ratio: 0.18, max_spread: 0.14, slows: false),
         },
     },
     // How long a new backend may take to be heard again after the device it played on
@@ -322,6 +344,8 @@
     device_loss_ms: {
         "windows-in-house": 1000,
         "linux-in-house": 1000,
+        // Heard again 337 to 511 ms after the move over the 20 runs of calibration run
+        // 47066589433, the stream built again once each time (ticket 3360).
         "macos-in-house": 1000,
     },
     // The values of `PULSE_LATENCY_MSEC` under which a new backend that plays through

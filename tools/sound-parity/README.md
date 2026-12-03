@@ -354,13 +354,20 @@ with a time constraint as Core Audio's are, which wakes every 5 ms and says each
 8 ms or more late as a loss (`stopped_ms`), and the device's I/O overloads with such
 a stop, in bursts: `capture.py` plays a macOS recording again up to six times, not
 three. (A recorder cycle of 4,096 frames overloaded less, but lost frames it never
-said.) The probe times 64 reads there, not 16, as one play's reads took 3 to 27 ms.
+said.) Its timings are wide, and two are too coarse there to hold: a play's file reads
+took 3 to 27 ms, and the injected slowdown read as little as 1.33 on them and 1.47 on
+quad-snd's WAV decode, under what the budget's rule would set. So `budget.ron` holds
+no file reads on macOS, and no WAV decode of quad-snd's: the same code Linux and
+Windows hold.
 A client late for its own cycle has that cycle played from
 the ring the system mixes clients into, a zero-time-stamp period (16,384 frames)
 before: an exact copy of what sounded then, which no corpus sound makes, since none
 loops in a length that divides the period. `capture.py` finds such a copy in a
 scenario's or a timing's recording (`replayed`) and plays it again, as one that lost
-frames. And the `sound-feed` worker, at the default class, went unscheduled past its
+frames. Whole cycles of 512 frames the system wrote nothing for, amid sound, are played
+again the same way (`dropped`), unless the in-house output said its buffer ran dry, when
+they are its own: both backends had them, the in-house one with its buffer never dry,
+and quad-snd's AudioQueue can say neither. And the `sound-feed` worker, at the default class, went unscheduled past its
 ring's 93 ms in most timed plays while the output's thread never did, so on macOS
 `raise_worker` gives it a Mach time-constraint policy of its own, 2 ms of computation
 in each 10 ms, which needs no rights a player lacks.
