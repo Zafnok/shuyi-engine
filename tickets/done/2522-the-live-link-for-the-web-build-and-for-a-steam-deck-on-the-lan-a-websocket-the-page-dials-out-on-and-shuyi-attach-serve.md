@@ -453,6 +453,8 @@ Size: 2,549 counted lines, the page's plugin and loop and the bridge
 
 Follow-ups: 3734
 
+Coordinated: 3556 (it rewrites tools/exhaustive.ron; whichever of the two merges second keeps `shuyi_cli::contract::attach::serve::Bridge` under shuyi-cli's `private`)
+
 No break: `Request` and `Page` are `#[non_exhaustive]`; no public
 item changed.
 
