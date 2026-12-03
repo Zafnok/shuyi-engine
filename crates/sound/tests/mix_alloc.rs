@@ -13,8 +13,7 @@ const RING: usize = 4096;
 const BLOCK: usize = 512;
 
 fn format(channels: Channels) -> PcmFormat {
-    PcmFormat::new(44_100, u32::from(channels.count()), &Limits::default())
-        .unwrap_or_else(|e| panic!("{e}"))
+    PcmFormat::new(44_100, channels, &Limits::default()).unwrap_or_else(|e| panic!("{e}"))
 }
 
 /// `frames` frames of stereo that aren't silence.

@@ -311,17 +311,3 @@ fn a_pans_frame_is_its_origin_and_zoom_and_paints_its_picture_behind_holes() {
     let found = buf.items();
     assert!(found.is_empty(), "{found:?}");
 }
-
-#[test]
-#[expect(deprecated)]
-fn a_pans_centre_is_its_center() {
-    let pan = Pan {
-        from: (100.0, 40.0),
-        to: (200.0, 20.0),
-        zoom: 2,
-    };
-    for progress in [0.0, 0.25, 0.5, 1.0, f32::NAN] {
-        assert_eq!(pan.centre(progress), pan.center(progress));
-    }
-    assert!(near(pan.centre(0.5), (150.0, 30.0)));
-}

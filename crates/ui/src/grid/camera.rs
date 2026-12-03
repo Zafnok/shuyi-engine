@@ -28,12 +28,6 @@ impl Camera {
         Self { origin }
     }
 
-    /// The old name of [`centered_on`](Self::centered_on) (ADR-0170).
-    #[deprecated(note = "renamed `centered_on` (ADR-0170: identifiers are spelled the US way)")]
-    pub fn centred_on(target: Pos, map_w: u16, map_h: u16, view: (i32, i32)) -> Self {
-        Self::centered_on(target, map_w, map_h, view)
-    }
-
     /// Scrolls as little as possible so `target` is at least `margin` tiles
     /// from each edge of a viewport of `view` tiles (across, down), without
     /// showing past the map's edges. On an axis where the map is smaller
@@ -92,21 +86,6 @@ mod tests {
         let mut c = from;
         c.follow(target, w, h, VIEW, Camera::MARGIN);
         c.origin
-    }
-
-    #[test]
-    #[expect(deprecated)]
-    fn centred_on_is_centered_on() {
-        for (target, w, h) in [(Pos::new(0, 0), 14, 8), (Pos::new(63, 39), 64, 40)] {
-            assert_eq!(
-                Camera::centred_on(target, w, h, VIEW),
-                Camera::centered_on(target, w, h, VIEW)
-            );
-        }
-        assert_eq!(
-            Camera::centred_on(Pos::new(63, 39), 64, 40, VIEW),
-            cam(29, 10)
-        );
     }
 
     #[test]

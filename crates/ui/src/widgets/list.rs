@@ -27,14 +27,6 @@ pub enum Scroll {
     Centered,
 }
 
-impl Scroll {
-    /// The old name of [`Centered`](Self::Centered) (ADR-0170): a
-    /// constant, so a `match` on it still compiles.
-    #[deprecated(note = "renamed `Centered` (ADR-0170: identifiers are spelled the US way)")]
-    #[expect(non_upper_case_globals, reason = "the old variant's name")]
-    pub const Centred: Self = Self::Centered;
-}
-
 /// A focus over `len` rows and the window of rows shown around it.
 ///
 /// The window's place lives in the cursor, so it doesn't jump from frame
@@ -407,21 +399,6 @@ mod tests {
         assert_eq!(c.focus(), 2, "else the one before");
         assert!(!c.settle(|i| on[i]), "already on one");
         assert!(!c.settle(|_| false), "nowhere to go");
-    }
-
-    #[test]
-    #[expect(deprecated)]
-    fn centred_scroll_is_centered_and_matches_as_one() {
-        assert_eq!(Scroll::Centred, Scroll::Centered);
-        let named = |scroll: Scroll| match scroll {
-            Scroll::Centred => "middle",
-            Scroll::KeepInView => "edge",
-        };
-        assert_eq!(named(Scroll::Centered), "middle");
-        assert_eq!(named(Scroll::KeepInView), "edge");
-        let mut old = ListCursor::new(20).scrolling(Scroll::Centred).at(10);
-        let mut new = ListCursor::new(20).scrolling(Scroll::Centered).at(10);
-        assert_eq!(old.window(5), new.window(5));
     }
 
     #[test]

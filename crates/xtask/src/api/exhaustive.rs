@@ -54,11 +54,7 @@ pub fn types(listing: &[String]) -> Vec<Type> {
 /// (`<`), its tuple fields (`(`) or the end of the line.
 fn read_type(line: &str) -> Option<Type> {
     let header = type_header(line).filter(super::constructors::Header::is_type)?;
-    let end = header
-        .rest
-        .find(|c: char| matches!(c, '<' | '(' | ';' | '{') || c.is_whitespace())
-        .unwrap_or(header.rest.len());
-    let path = &header.rest[..end];
+    let path = header.path();
     (!path.is_empty()).then(|| Type {
         path: path.to_string(),
         growing: header.growing,
@@ -100,6 +96,22 @@ impl Kinds {
         .into_iter()
         .flat_map(|(name, paths)| paths.iter().map(move |path| (name, path.as_str())))
     }
+}
+
+/// The `private` paths of every crate in `file`, the text of [`FILE`]:
+/// the types the constructor check judges beside the `#[non_exhaustive]`
+/// ones (ticket 3556). A file that doesn't parse gives none, and [`check`]
+/// reports it.
+pub fn private(file: &str) -> BTreeSet<String> {
+    ron::from_str::<Listed>(file)
+        .map(|listed| {
+            listed
+                .crates
+                .into_values()
+                .flat_map(|kinds| kinds.private)
+                .collect()
+        })
+        .unwrap_or_default()
 }
 
 /// What the check found wrong.
@@ -490,6 +502,23 @@ mod tests {
             ),
             "{error}"
         );
+    }
+
+    #[test]
+    fn the_private_paths_of_every_crate_are_read() {
+        let file = r#"(crates: {
+            "shuyi-core": (plain: ["shuyi_core::grid::Pos"], private: ["shuyi_core::Grid", "shuyi_core::grid::Grid"]),
+            "shuyi-ui": (private: ["shuyi_ui::audio::Samples"]),
+        })"#;
+        assert_eq!(
+            private(file).into_iter().collect::<Vec<_>>(),
+            [
+                "shuyi_core::Grid",
+                "shuyi_core::grid::Grid",
+                "shuyi_ui::audio::Samples"
+            ]
+        );
+        assert!(private("(crates: {\"a\": (wide: [])})").is_empty());
     }
 
     #[test]

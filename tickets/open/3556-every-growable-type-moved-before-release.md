@@ -5,7 +5,7 @@ type: infra
 milestone: MVP
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: todo
+status: in-progress
 blocked_by: []
 nick_input: none
 completed:
@@ -279,6 +279,46 @@ this ticket.
   its constructor (so the mutants of each constructor die).
 - Integration: the existing `crates/ui/tests/it/growing_types.rs` gains
   a case for a moved enum a game matches.
+
+## Progress
+
+- Coordination (2026-12-03): asked the 32 running local sessions. No
+  session grows an `open` type. Each of these shares a file or a literal:
+  - #800 (2139): adds `plain` lines (`Fixed`, `FxVec2`, `FxRect`,
+    `Angle`, at each path) to `tools/exhaustive.ron`. The second to land
+    keeps both.
+  - #797 (2522): adds `shuyi_cli::contract::attach::serve::Bridge` to
+    shuyi-cli's `private` list. The second to land keeps it.
+  - #796 (2616): a new `shuyi-server` section, `private: [Handle,
+    Server]`. It builds `NetEvent`'s variants, `DisconnectReason`,
+    `PeerId(n)` and `ContentHash(n)` by literal, and names `DotsSim`.
+  - #804 (3518): `tools/outside-module/` builds `GameHooks { .. }` and
+    `ScreenHook { .. }`, and matches `shuyi::ui::text::Label`
+    exhaustively. If those move, run its command
+    (`tools/outside-module/README.md`).
+  - #811 (3286, ticket only): plans `TileView::light`, and says TileView
+    stays exhaustive. It waits to hear what this ticket does with
+    TileView (session "Dark floors sight and unseen enemies").
+  - Game literals (the `find`s of the migration): `Band { min, max }` and
+    `Tried { .. }` (`shuyi_core::bots::playtest`), `Factor { num, den }`
+    (`shuyi_ui` console), `ImageRect { x, y, w, h }`, `Picture { image,
+    rect }`, `Borders { .. }` (nine_slice), `MenuItemView { .. }`.
+  - Planned, on no branch yet: 2171's `Liveness` and 3738's result enum,
+    both `closed` like `Solve`.
+- Coordination went to game-repo chats and merged sessions too: Nick
+  said that is wrong by default; 3754 (written here) is the guard.
+- Step 1 done: the check reads `Result<Self, _>`, `Option<Self>`, the
+  own-path forms and `private` types, and two neighbouring `bool`s (the
+  optional part: none in the listings). Step 2 done: 20 findings, four
+  fixed (`PcmFormat::new` takes `Channels`; `Capture::new(count)` with
+  `every`; `HurryClock::new()` with `with_delay` and `with_factor`;
+  `Noise::new(kind, period)` with `with_octaves` and
+  `with_gain_percent`), the rest allowed with why. 3442's and 2226's
+  aliases deleted. ADR-0195 amends 0039 and 0170 (a new ADR, per
+  `write-adr`). `main` is red on `giving_up_covers_all_the_chain_added`
+  (duplicate `desktop.md` edits from #808 and #809), not this branch's.
+  Next: `tools/exhaustive.ron`'s header, then step 4; at 1,202 counted
+  lines the PR ends after step 4 and splits the crates.
 
 ## Completion notes
 

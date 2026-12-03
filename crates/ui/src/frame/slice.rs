@@ -17,9 +17,6 @@ use crate::prelude::*;
 use shuyi_assets::image::ImageRect;
 
 pub use shuyi_assets::nine_slice::{Borders, CenterFill, EdgeFill, NineSlice, half_step_zoom};
-// The old name, deprecated one release (ADR-0170).
-#[expect(deprecated)]
-pub use shuyi_assets::nine_slice::CentreFill;
 
 use crate::frame::glyph_buffer::{GlyphBuffer, Layer, PxRect, Rect, Sprite};
 

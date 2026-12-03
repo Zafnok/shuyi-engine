@@ -54,6 +54,12 @@ messaging only as the push 3731 describes.
 reader's unread count and its open threads, each a ref; if not, nothing
 to do (3705 shows them).
 
+**Either order with 3754:** if 3754 is done, the addressing below
+leaves out the runs `peers::eligible` leaves out (another repository not
+listed in `shuyi.peers.repository`, an item done on `main`), and reads
+that setting for the repositories it may reach; if not, nothing to do
+(3754 adds it to this addressing).
+
 **Either order with 3708:** if 3708 is done, add rows to the `conduct`
 skill's journal-event table: an `overlap` with no `agree` pauses the
 later run, as a conflict does; an `agree` adds its `Discovered` edge;

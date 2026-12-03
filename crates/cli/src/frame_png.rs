@@ -71,7 +71,8 @@ pub fn then_frames(script: &Script, n: u32) -> Script {
 }
 
 /// Frames over time: `count` frames, `every` frames apart, the first right
-/// after the script. Build it with [`Capture::new`] (ADR-0039).
+/// after the script. Build it with [`Capture::new`] and
+/// [`every`](Capture::every) (ADR-0039): `Capture::new(8)?.every(3)?`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct Capture {
@@ -82,21 +83,31 @@ pub struct Capture {
 }
 
 impl Capture {
-    /// `count` frames `every` frames apart.
+    /// `count` frames, one a frame: [`every`](Self::every) spaces them.
+    /// The count and the spacing are both numbers, so each has its own
+    /// call, and no call can swap them (ADR-0151).
     ///
     /// # Errors
-    /// `every` of 0 or over [`MAX_FRAMES`], `count` of 0 or over
-    /// [`MAX_CAPTURES`], or a last capture more than [`MAX_FRAMES`] frames
-    /// after the first; the error names the cap.
-    pub fn new(every: u32, count: u32) -> Result<Self, String> {
+    /// `count` of 0 or over [`MAX_CAPTURES`]; the error names the cap.
+    pub fn new(count: u32) -> Result<Self, String> {
+        if !(1..=MAX_CAPTURES).contains(&count) {
+            return Err(format!("count: 1 to {MAX_CAPTURES}, not {count}"));
+        }
+        Ok(Self { every: 1, count })
+    }
+
+    /// These frames `every` frames apart.
+    ///
+    /// # Errors
+    /// `every` of 0 or over [`MAX_FRAMES`], or a last capture more than
+    /// [`MAX_FRAMES`] frames after the first; the error names the cap.
+    pub fn every(self, every: u32) -> Result<Self, String> {
+        let count = self.count;
         if every == 0 {
             return Err("every: at least one frame (1/60 s)".to_owned());
         }
         if every > MAX_FRAMES {
             return Err(format!("every: at most {MAX_FRAMES} frames, not {every}"));
-        }
-        if !(1..=MAX_CAPTURES).contains(&count) {
-            return Err(format!("count: 1 to {MAX_CAPTURES}, not {count}"));
         }
         let span = u64::from(every) * u64::from(count - 1);
         if span > u64::from(MAX_FRAMES) {
@@ -367,7 +378,9 @@ impl CaptureFlags {
             return Ok(None);
         };
         let every = self.every.ok_or("--count needs --every")?;
-        let capture = Capture::new(every, count).map_err(|e| format!("--{e}"))?;
+        let capture = Capture::new(count)
+            .and_then(|capture| capture.every(every))
+            .map_err(|e| format!("--{e}"))?;
         let output = match self.outputs.as_slice() {
             [] | ["--sheet"] => Output::Sheet {
                 columns: self.columns,
