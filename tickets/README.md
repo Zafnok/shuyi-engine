@@ -117,7 +117,10 @@ one's steps create, with no edge or clause between them; two tickets
 creating one name; a blocker the blocked ticket names nothing of; and a
 second word for a word of the book's glossary, from
 [`tools/vocabulary.ron`](../tools/vocabulary.ron) (ticket 3570; the
-`write-ticket` skill's *Check the dependency chain* runs it).
+`write-ticket` skill's *Check the dependency chain* runs it). One name
+under two qualifiers (`GizmoRole::Alert` and `State::Alert`), or
+in two crates neither of which can use the other's, is two things and
+no doubt (ticket 3596).
 
 ## Tiers
 
