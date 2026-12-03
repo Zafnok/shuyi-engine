@@ -211,7 +211,7 @@ Deviations:
   (the calibration's), and 16 are timed again. No ticket: the platform adds nothing
   to that code.
 
-Size: 1,354 counted lines, under the 1,500 that needs a reason. It would split at
+Size: 1,434 counted lines, under the 1,500 that needs a reason. It would split at
 `--take-device` (`write_mac_device_loss`, `heard_after`), the ticket's own split point,
 finished and tested in the calibration, so it stays.
 
