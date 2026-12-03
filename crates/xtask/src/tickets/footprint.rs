@@ -429,7 +429,7 @@ fn gather_named(
 
 /// The body after `## Context`, without the template's lines and the
 /// **Out** list.
-fn text_of(body: &str, template: &str) -> String {
+pub(super) fn text_of(body: &str, template: &str) -> String {
     let boilerplate: BTreeSet<&str> = template
         .lines()
         .map(str::trim)
