@@ -375,6 +375,10 @@ def refuse_xruns(lines: list[str]) -> None:
 
 # The most recordings of one play that may lose frames before the step fails.
 TRIES = 3
+# The same on macOS's runner, whose virtual machine stops now and then and whose I/O
+# overloads with it, in bursts: three plays in a row lost frames in CI run 47042748318
+# (ticket 3360).
+MAC_TRIES = 6
 
 
 def whole(play: Callable[[], T], tries: int = TRIES) -> T:
@@ -526,6 +530,8 @@ class Metered:
 
     probe: Path
     stage: Path
+    # The most recordings of one play that may lose frames.
+    tries: int = field(default=TRIES, init=False)
 
     def recorder(self, record: Path) -> Recorder | LoopbackRecorder:
         raise NotImplementedError
@@ -537,7 +543,7 @@ class Metered:
     def play(self, order: str, record: Path, perf: dict[str, float] | None = None) -> list[str]:
         # Every recording the loopback lost frames from is made again, and a scenario the
         # output ran late in too, as natively.
-        return whole(lambda: self.play_once(order, record, perf, refuse=order.startswith("scenario ")))
+        return whole(lambda: self.play_once(order, record, perf, refuse=order.startswith("scenario ")), self.tries)
 
     def play_once(self, order: str, record: Path, perf: dict[str, float] | None, refuse: bool = False) -> list[str]:
         # Nothing of a refused recording's run is kept.
@@ -628,6 +634,7 @@ class Mac(Metered):
     with a cycle the system played a period late in it is recorded again (`replayed`)."""
 
     tool: Path = Path("mac-record")
+    tries: int = field(default=MAC_TRIES, init=False)
 
     def recorder(self, record: Path) -> DeviceRecorder:
         return DeviceRecorder(self.tool, record)

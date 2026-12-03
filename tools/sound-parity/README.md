@@ -347,10 +347,15 @@ recording of the loopback begun before (`clock: "recording"`, `lead_ms`), with t
 backend's stream built again (`output.rebuilds`).
 
 Three things are particular to the runner (ticket 3360). Its machine is virtual and
-stops now and then for longer than an I/O cycle. `mac-record` asks for a cycle of
-4,096 frames for its own I/O, which leaves the probe's at its own: at the default
-512 frames the recorder overloaded and lost frames in a quarter of the plays, in
-bursts past three tries. A client late for its own cycle has that cycle played from
+stops now and then, for 16 to 280 ms: what was due to be played then is never
+written, so the input reads exact zeros with no jump in its time, and a timing
+measured across it is that much longer. So `mac-record` runs a watchdog, a thread
+with a time constraint as Core Audio's are, which wakes every 5 ms and says each wake
+8 ms or more late as a loss (`stopped_ms`), and the device's I/O overloads with such
+a stop, in bursts: `capture.py` plays a macOS recording again up to six times, not
+three. (A recorder cycle of 4,096 frames overloaded less, but lost frames it never
+said.) The probe times 64 reads there, not 16, as one play's reads took 3 to 27 ms.
+A client late for its own cycle has that cycle played from
 the ring the system mixes clients into, a zero-time-stamp period (16,384 frames)
 before: an exact copy of what sounded then, which no corpus sound makes, since none
 loops in a length that divides the period. `capture.py` finds such a copy in a

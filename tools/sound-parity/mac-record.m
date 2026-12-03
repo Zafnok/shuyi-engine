@@ -34,8 +34,6 @@
 
 // The ring between the device's I/O thread and the writer: about 3 seconds at 44,100 Hz.
 #define RING_FRAMES (1u << 17)
-// The frames of the recorder's I/O cycle it asks for: 93 ms at 44,100 Hz.
-#define RECORD_FRAMES 4096u
 // How many losses are kept to be said; more are counted, not placed.
 #define EVENTS 256u
 
@@ -59,12 +57,14 @@ static volatile sig_atomic_t stopping;
 static Float64 next_sample = -1;
 // The watchdog's nap, and how much later than that it may wake, in milliseconds,
 // before the machine is said to have stopped (ticket 3360). On a runner the virtual
-// machine stops now and then for 20 to 300 ms: what was due to be played then is
+// machine stops now and then for 16 to 280 ms: what was due to be played then is
 // never written, so the input reads it as exact zeros with no jump in its time, and
-// a timing measured across it is that much longer. The watchdog is a thread of
-// Core Audio's kind, a time constraint, so only a stop of the machine keeps it late.
+// a timing measured across it is that much longer. A gap of two cycles of 512 frames
+// (23 ms) got past a threshold of 15 ms, so it is under one cycle's 11.6 ms. The
+// watchdog is a thread of Core Audio's kind, a time constraint, so only a stop of the
+// machine keeps it late.
 #define NAP_MS 5u
-#define STOPPED_MS 15u
+#define STOPPED_MS 8u
 
 static AudioObjectPropertyAddress address(AudioObjectPropertySelector selector, AudioObjectPropertyScope scope) {
     AudioObjectPropertyAddress a = {selector, scope, kAudioObjectPropertyElementMain};
@@ -350,19 +350,6 @@ static int record(const char *name) {
     signal(SIGTERM, stop);
     signal(SIGINT, stop);
     signal(SIGPIPE, SIG_IGN);
-    // A recorder's cycle as long as the device allows, up to RECORD_FRAMES: this
-    // process's alone, so the probe keeps its own. On a runner a cycle of the default
-    // 512 frames overloaded and lost frames in a quarter of the plays, in bursts past
-    // `capture.py`'s three tries (ticket 3360).
-    UInt32 cycle = RECORD_FRAMES;
-    AudioValueRange range = {0, 0};
-    UInt32 size = sizeof(range);
-    AudioObjectPropertyAddress ranged = address(kAudioDevicePropertyBufferFrameSizeRange, kAudioObjectPropertyScopeGlobal);
-    if (AudioObjectGetPropertyData(device, &ranged, 0, NULL, &size, &range) == noErr && range.mMaximum >= 1 && range.mMaximum < cycle) {
-        cycle = (UInt32)range.mMaximum;
-    }
-    AudioObjectPropertyAddress sized = address(kAudioDevicePropertyBufferFrameSize, kAudioObjectPropertyScopeGlobal);
-    check(AudioObjectSetPropertyData(device, &sized, 0, NULL, sizeof(cycle), &cycle), "the recording's cycle");
     AudioDeviceIOProcID proc = NULL;
     // No queue: the block runs on the device's own I/O thread.
     check(AudioDeviceCreateIOProcIDWithBlock(&proc, device, NULL,
