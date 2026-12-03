@@ -14,6 +14,7 @@
 //! `--version` prints the build's stamp (`Made`), which every client must
 //! match.
 
+use std::io::Write as _;
 use std::process::ExitCode;
 
 use shuyi::net::room::RoomGame;
@@ -78,16 +79,22 @@ fn serve(path: Option<&str>) -> Result<(), String> {
     shuyi_server::run(config, trails).map_err(|e| e.to_string())
 }
 
+/// Writes `line` on stdout.
+fn say(line: &str) {
+    // A closed stdout leaves nothing to tell.
+    let _ = writeln!(std::io::stdout().lock(), "{line}");
+}
+
 fn main() -> ExitCode {
     let done = command(std::env::args().skip(1)).and_then(|command| match command {
         Command::Version => {
             // The stamp alone: `Made`'s own words, from the game's files.
             let made = Trails::load().map(|t| t.made())?;
-            println!("trails-server {made}");
+            say(&format!("trails-server {made}"));
             Ok(())
         }
         Command::Help => {
-            println!("{USAGE}");
+            say(USAGE);
             Ok(())
         }
         Command::Serve(path) => serve(path.as_deref()),

@@ -37,7 +37,10 @@ impl Trails {
         let seats = arena.seats();
         if seats != Self::SEATS {
             // check-text: not player text, an error in the game's files for its author
-            wrong.push(format!("the arena has {seats} seats, the room {}", Self::SEATS));
+            wrong.push(format!(
+                "the arena has {seats} seats, the room {}",
+                Self::SEATS
+            ));
         }
         wrong.extend(drift(&tuning));
         if wrong.is_empty() {

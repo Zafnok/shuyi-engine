@@ -119,7 +119,7 @@ fn golden_a_room_of_eight_bots_plays_ten_rounds() {
         golden.check(format!("round {round:02}"), line);
     }
     // A room of bots only sends nothing.
-    assert!(out.frames.is_empty());
+    assert_eq!(out.frames, Vec::new());
     golden.check("wins", format!("{:?}", room.wins()));
     golden.check("steps", ticks);
     golden.assert();

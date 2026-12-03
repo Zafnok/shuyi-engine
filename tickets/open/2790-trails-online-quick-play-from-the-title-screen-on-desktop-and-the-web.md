@@ -31,6 +31,14 @@ What it builds on:
   copy or share.
   **`trails-server`** (2789): `impl RoomGame for Trails` behind the
   `room` feature, and the server binary.
+  **From 2789 (done):** `trails::room::Trails` (feature `room`, pure,
+  `shuyi/net`) is the room's game: `Trails::load()` builds it from the
+  embedded files, so `RoomClient::new(Trails::load()?)` follows a room;
+  its `made()` is `trails::made()`, which the `Hello` sends. The dev
+  server is `cargo run -p trails --no-default-features --features server
+  --bin trails-server`, on `ws://127.0.0.1:7777/play`. A room of bots
+  from seed 1 plays the same rounds `Offline` plays from seed 1
+  (`tests/golden/room.ron` against `tests/golden/trails.ron`).
 - **`RoomClient`** (2621): follows a room from its `Step` frames, keeps
   a jitter buffer of one to two steps, steps its own copy of the
   deterministic `Round` with exactly the server's inputs, checks the

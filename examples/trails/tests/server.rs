@@ -10,7 +10,7 @@ use std::thread::JoinHandle;
 use std::time::Duration;
 
 use futures_util::{SinkExt, StreamExt};
-use shuyi::core::prelude::{ContentHash, Made, SimRng, TickSim};
+use shuyi::core::prelude::{ContentHash, Made, SeatInput, SimRng, TickSim};
 use shuyi::net::room::wire::{ClientMsg, Frame, Refusal};
 use shuyi::net::room::{Advance, RoomClient, RoomGame};
 use shuyi_server::{Handle, Server, ServerConfig, ServerError};
@@ -186,7 +186,7 @@ async fn follow(ws: &mut Ws, steps: u32) -> Seen {
                 seen.seat = client.my_seat();
                 let ride = match (client.sim(), seen.seat) {
                     (Some(sim), Some(seat)) => Trails::bot_input(sim, seat, &mut rng),
-                    _ => Default::default(),
+                    _ => SeatInput::default(),
                 };
                 if let Some(bytes) = client.input(&ride).or_else(|| client.alive()) {
                     send(ws, bytes).await;

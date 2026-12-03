@@ -75,8 +75,9 @@
 //!
 //! # Not here
 //!
-//! The game's binary and its rules (2789), its deployment (2618), TLS and
-//! the monthly cost guard (2640), a relay (1141) and a referee (1146).
+//! A game's binary and its rules (trails' is `trails-server`, in
+//! `examples/trails`), its deployment (2618), TLS and the monthly cost
+//! guard (2640), a relay (1141) and a referee (1146).
 //!
 //! [`Director`]: shuyi_net::director::Director
 #![cfg_attr(docsrs, feature(doc_cfg))]

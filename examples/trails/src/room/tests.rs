@@ -19,10 +19,13 @@ fn the_rooms_timings_are_the_tunings() {
     assert_eq!(Trails::SEATS, room.arena().seats());
 }
 
+/// A change of one of the tuning's numbers.
+type Change = fn(&mut Tuning);
+
 #[test]
 fn a_drifted_timing_is_named() {
     let files = *trails().tuning();
-    let cases: [(&str, fn(&mut Tuning)); 3] = [
+    let cases: [(&str, Change); 3] = [
         ("moves_per_second", |t| t.moves_per_second = 20),
         ("max_round_steps", |t| t.max_round_steps += 1),
         ("pause_steps", |t| t.pause_steps -= 1),

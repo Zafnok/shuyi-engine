@@ -24,7 +24,7 @@ cargo shuyi web --release            # from this folder: the page in dist/web/
 cargo test -p trails                 # the tests
 ```
 
-Its own code is 1,042 lines without its tests and data (`cargo xtask
+Its own code is 1,212 lines without its tests and data (`cargo xtask
 template-lines examples/trails`).
 
 ## Two speeds, one set of rules
@@ -32,8 +32,8 @@ template-lines examples/trails`).
 The rules (`src/rules.rs`) come in two `TickSim`s:
 
 - `Round` is one round, in which **each step moves every living rider one
-  cell**. Online, a room on a server will step it 15 times a second, and
-  each client follow it (tickets 2789 and 2790).
+  cell**. Online, a room on a server steps it 15 times a second (*Run a
+  server*, below), and each client follows it (ticket 2790).
 - `Offline` plays rounds on one machine, stepped 60 times a second by the
   engine's `TickDriver`, which records each step's input (seat 0's, the
   player's) in a `TickRecord`. It latches the player's last turn between
@@ -49,6 +49,33 @@ ties for the most, a tied turn picked by the RNG, and now and then (one
 move in a thousand of `bot_mistake_per_mille`) any safe one. Offline, the
 RNG is `Offline`'s own, so a record of the player's steps alone replays the
 whole game exactly (`cargo shuyi replay`, through `replay::ticks`).
+
+## Run a server
+
+Online, trails is a room of eight seats (`src/room.rs`, the feature
+`room`): `Trails` is the same rules as a `RoomGame` of `shuyi-net`
+(ADR-0155), its rounds `Round`s stepped 15 times a second, the bots
+riding every seat no player holds, players dropping in and out. Its server
+is a binary of its own, `trails-server` (the feature `server`), which
+links the rules and `shuyi-server` and never the window, the audio or
+`shuyi-app` (`tests/server_deps.rs` checks):
+
+```
+cargo run -p trails --no-default-features --features server --bin trails-server
+```
+
+It listens on `127.0.0.1:7777`, plain WebSocket: players on `/play`, and
+`/healthz` and `/stats` (JSON counts) on the same port. A quick-play
+director seats each player in a room with a free seat, opening rooms up to
+its cap, and Ctrl-C stops it cleanly. `--config <file>` reads other
+settings ([`server.ron`](server.ron) writes the dev default field by
+field), and `--version` prints the build's stamp, which a client must
+match: a client of another build is refused. The client that plays it
+from the title screen is ticket 2790's, and the host it runs on 2618's.
+
+CI builds it for Linux on x86_64 and aarch64 (the `trails-server` job, its
+artifacts `trails-server-x86_64` and `trails-server-aarch64`), and a tag
+`trails-server-v*` attaches both to a GitHub release.
 
 ## Its look
 
@@ -71,10 +98,14 @@ The arena is 384 × 216 pixels under the 16-pixel line of wins, inside the
 | `src/lib.rs` | The game on the short path: its files, its own part (the arena and the numbers) and its 50 × 15 console |
 | `src/tools.rs`, `examples/tools.rs` | Its tools (`frame-png`, `lang-status`, and the tool contract's `check`, `run`, `scene`, `replay`), its look on a one-bit screen, and the tool program `shuyi` runs them in |
 | `src/main.rs` | The binary (the default `window` feature) |
+| `src/room.rs`, `src/room/tests.rs` | The room's rules, pure (the feature `room`): `Trails`, the rules as a `RoomGame` |
+| `src/bin/trails-server.rs`, `server.ron` | The server's binary (the feature `server`) and its dev settings |
 | `files/` | Embedded: the arena (`.map`), the game's numbers (`tuning.ron`), the tile, the keymap, the palette and its one-bit patterns, the English text, the two sounds (`.sfx.ron`) and the font atlas |
 | `shuyi.ron` | The project file of the engine's tools |
 | `long/` | A long run, `cargo shuyi bench --long`: rounds of bots and back to the title for a million frames, its heap and sounds kept flat |
 | `tests/golden.rs`, `tests/golden/`, `tests/records/` | The golden tables: eight bots playing ten rounds, and the playthrough's record's hashes and outcome. It builds without the window (`--no-default-features`), so it runs under wasmtime too |
+| `tests/room.rs`, `tests/golden/room.ron` | A room of eight bots playing ten rounds, each the round `Round` plays from the room's seed; pure, so it runs under wasmtime too |
+| `tests/server.rs`, `tests/server_deps.rs` | The server on 127.0.0.1 with a WebSocket client following 300 steps, another build refused; and its build's dependency tree |
 | `tests/it/` | The playthrough through actions only, its record replayed, the pause menu and the lost focus, the screens through the scene and the state, the tool contract, the rules under random input, and pictures as snapshots |
 
 ## Its tools
