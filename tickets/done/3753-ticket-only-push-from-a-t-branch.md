@@ -135,6 +135,11 @@ From CI: `main` failed `cargo xtask sound-parity give-up` at 86792bd4.
 second pair found nothing. This PR deletes that pair; the first keeps the
 same lines. No ticket: a merge race, which no check can stop before the
 merge (decision of 2026-11-28), and 3597's check finds it on the next PR.
+With that fixed, CI's `sound-give-up` job reached `tickets doubt`'s
+`crate_uses` (3570), which read every manifest `git ls-files` lists and
+failed on `crates/sound-out`, which the job deletes from the working tree
+only. It now skips a manifest the working tree lacks
+(`a_crate_deleted_from_the_working_tree_is_no_crate`).
 
 Kept as it is, from review: the lint reads the checkout, not the commit
 being pushed. Every gate of `gates --fast` and the rest of the ticket lint
