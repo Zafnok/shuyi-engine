@@ -178,6 +178,12 @@ class DeviceStop(unittest.TestCase):
             self.stop(said)
         self.assertIn("lost frames 2 times (441 frames at frame 9000; the device's I/O overloaded at frame 12000)", str(refused.exception))
 
+    def test_a_stop_of_the_machine_is_a_loss_too(self):
+        said = b'{"event":"lost","at":30000,"frames":0,"overload":false,"stopped_ms":0}\n{"event":"lost","at":61440,"frames":0,"overload":false,"stopped_ms":278}\n'
+        with self.assertRaises(LostFrames) as refused:
+            self.stop(said)
+        self.assertIn("lost frames 2 times (0 frames at frame 30000; the machine stopped 278 ms at frame 61440)", str(refused.exception))
+
     def test_a_recorder_that_didnt_end_as_told_is_no_recording(self):
         for exit in (1, -11):
             with self.assertRaises(SystemExit) as refused:

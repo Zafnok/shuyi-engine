@@ -265,7 +265,8 @@ class DeviceRecorder(Recorder):
     """The same on macOS: the loopback device's input (`mac-record record`), which
     `mac-record` writes as `parec` does. Its first line on stderr says the device's
     rate, and each later one a loss: a jump in the input's time, the device's I/O
-    overloaded, or its ring full."""
+    overloaded, its ring full, or the machine stopped, when what was due to be played
+    wasn't (ticket 3360)."""
 
     def __init__(self, tool: Path, path: Path) -> None:
         self.path = path
@@ -298,6 +299,8 @@ class DeviceRecorder(Recorder):
                 event = json.loads(line)
                 if event.get("event") == "lost":
                     what = "the device's I/O overloaded" if event.get("overload") else f"{event.get('frames')} frames"
+                    if event.get("stopped_ms"):
+                        what = f"the machine stopped {event['stopped_ms']} ms"
                     self.losses.append(f"{what} at frame {event.get('at')}")
                     continue
             print(f"mac-record: {line}", file=sys.stderr, flush=True)

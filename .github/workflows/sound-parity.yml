@@ -295,8 +295,8 @@ jobs:
     # Pinned, as its performance budget is measured on this image.
     runs-on: macos-15
     # A device or a recorder that hangs holds a macOS runner no longer than this: the
-    # job takes about 25 minutes.
-    timeout-minutes: 60
+    # job takes about 40 minutes when its timings are measured again.
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

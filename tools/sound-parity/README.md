@@ -73,6 +73,10 @@ so the sink got a hole, not the sound. quad-snd prints `Underrun occured` (its
 spelling) on its stdout when it does, and `capture.py` plays that scenario again, up
 to three times, and fails the step if each underruns (ticket 2048), as on Windows
 below. A timing isn't played again: the gaps it records are its `underruns` count.
+The in-house output says the same in its `output` line's `xruns`, each time the
+system said its device's I/O ran late, and a scenario it says one in is played again
+too, on every system (ticket 3360). A timing with a gap keeps its recording beside
+the last of its side, as `perf-<side>-<pair>-gap.pcm`, to find whose the gap is.
 
 ```bash
 cargo xtask sound-parity gate --dir target/sound-parity --revision "$(git rev-parse HEAD)"
@@ -132,7 +136,8 @@ It is delayed, not skipped, so it is late against the music clock for the rest o
 its play, and every frame of a scenario after it differs. A track's **margin**
 (`lowest`) is the fewest frames its ring still held each time the worker came round,
 after the first fill: how close the mix came to catching it up, the measured worst
-wait that sizes the ring (`FEED_FRAMES`, 4,096 frames). A timing's metrics take the
+wait that sizes the ring (`FEED_FRAMES`, 4,096 frames: Linux's worker kept at least
+3,328 of them, and macOS's, raised, 3,072). A timing's metrics take the
 sum of the stalls as `stalled_frames` and the fewest of the margins as
 `lowest_margin`, and keep the tracks beside them, as `streams`.
 
@@ -340,6 +345,20 @@ come out: the in-house probe starts on the runner's other output device, the def
 moves to the loopback while it plays, and the time is from the move to the sound, on a
 recording of the loopback begun before (`clock: "recording"`, `lead_ms`), with the
 backend's stream built again (`output.rebuilds`).
+
+Three things are particular to the runner (ticket 3360). Its machine is virtual and
+stops now and then for longer than an I/O cycle. `mac-record` asks for a cycle of
+4,096 frames for its own I/O, which leaves the probe's at its own: at the default
+512 frames the recorder overloaded and lost frames in a quarter of the plays, in
+bursts past three tries. A client late for its own cycle has that cycle played from
+the ring the system mixes clients into, a zero-time-stamp period (16,384 frames)
+before: an exact copy of what sounded then, which no corpus sound makes, since none
+loops in a length that divides the period. `capture.py` finds such a copy in a
+scenario's or a timing's recording (`replayed`) and plays it again, as one that lost
+frames. And the `sound-feed` worker, at the default class, went unscheduled past its
+ring's 93 ms in most timed plays while the output's thread never did, so on macOS
+`raise_worker` gives it a Mach time-constraint policy of its own, 2 ms of computation
+in each 10 ms, which needs no rights a player lacks.
 
 ## The matrix
 
