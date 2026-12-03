@@ -50,9 +50,10 @@ built.
 skill's own pointer that wakes a waiting session into this push; if
 not, nothing to do (3751 wakes it through this push).
 
-**Either order with 3752:** if 3752 is done, its `landed` line to an
-idle run is sent with this push like any addressed line, and the trial
-includes one; if not, nothing to do (3752 relies on this push).
+**Either order with 3752:** if 3752 is done, the hooks here also add
+its pending wakes (a `landed` line no session has pushed yet) to the
+session's context, and the trial includes one; if not, nothing to do
+(3752 adds the pending wakes to these hooks).
 
 ## Nick input
 

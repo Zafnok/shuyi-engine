@@ -115,6 +115,28 @@ None.
   body, a `Waits on: #N` line for each wait, as `Coordinated:` records
   an agreement, so a lost journal can rebuild the waits from the open
   PRs.
+- **Who wakes an idle waiter.** 3731's push is a step of the session
+  that writes a message, and a `landed` event written by a fetch's hook
+  or by a terminal has no session behind it. So each `landed` line
+  addressed to a run starts as a *pending wake* in the journal
+  (`wake { to: run, line: E<n> }`, closed by `woke { wake: E<n>, by }`):
+  - every `shuyi work` answer carries `wakes: <n>` beside 3730's
+    `inbox`, and `shuyi work wakes [--json]` lists them, each with the
+    harness's address of its run's session (3731's matching by branch);
+  - the first agent session of the clone that sees them, whatever its
+    own item, sends each pointer through its harness's messaging (3731's
+    one-line push) and records `woke`. 3731's `UserPromptSubmit` and
+    `PostToolUse` hooks put the pending wakes in that session's context,
+    so it needn't call `shuyi work` itself;
+  - where a harness has a command line that sends into a session
+    (Codex's `codex queue`, checked on the day), the
+    `reference-transaction` hook sends it itself and records `woke`;
+  - with no agent session running and no such command, the wakes wait
+    for the next session to start, which sends them first; a waiter
+    that acts sooner reads its own `landed` line through 3730's
+    piggyback and 3731's hooks, and its own reading closes its wake.
+  A wake is sent once: two sessions seeing it at once leave one `woke`,
+  by the journal's lock.
 - **Who keeps the line open in a harness without a wake** (Codex's
   desktop app, a bare MCP client): 3730's piggyback (`inbox: { unread }`
   on every answer) carries it; nothing more here.
@@ -127,7 +149,7 @@ None.
 - A `landed` event sent between clones or machines: it stays in the
   clone's journal, as 3730's events do.
 
-**Estimated size:** about 800 lines (code 300, tests 350, docs and
+**Estimated size:** about 950 lines (code 380, tests 420, docs and
 skills 150).
 
 ## Implementation steps
@@ -161,6 +183,10 @@ skills 150).
       `landed` event for the item.
 - [ ] A merge of `main` that brings no done item writes nothing, and the
       hook takes under a second on it.
+- [ ] A `landed` event written by a fetch from a plain terminal, with run
+      B idle and run C active: C's next hook adds B's pending wake, C
+      sends it and records `woke`, and B is woken with no message from
+      the user; a second session seeing the same wake sends nothing.
 - [ ] A `waits` reply is closed by its `landed` event, and `inbox` no
       longer lists it open.
 - [ ] The trial's waiting session hears the merge with no message from
