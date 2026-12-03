@@ -68,24 +68,37 @@ None.
   - a bare `git stash pop` or `git stash drop` (`apply <sha>` is
     allowed);
   - `--no-verify` on a commit or push;
-  - `git config` that unsets or changes `core.hooksPath`;
+  - anything that unsets or changes `core.hooksPath`: `git config`, a
+    `-c core.hooksPath=…` global option on any git command, and the
+    `GIT_CONFIG_PARAMETERS`, `GIT_CONFIG_COUNT`/`KEY_n`/`VALUE_n`
+    environment forms, each with a test;
   - `git reset --hard` and `git clean -f` outside a scratch folder.
 
   It **fails closed** on input it can't parse, and names the rule and
   the allowed form in its message. When the hook can't find
-  `shuyi-guard` at all, it blocks the tool call (the harness's blocking
-  exit code, 2 in Claude Code, not a plain failure such as 127, which
-  the harness reports and then runs the call anyway) and prints the
-  install line. A test feeds the hook with the binary missing and checks
-  the call is blocked. A test runs the guard in a game whose code doesn't
+  `shuyi-guard`, can't build it (`cargo run` exits 101), or the guard
+  crashes, it blocks the tool call: the hook turns every failed guard
+  run into the harness's blocking exit code (2 in Claude Code; any
+  other code is reported and the call runs anyway) and prints the
+  cause and the install line. Tests feed the hook with the binary
+  missing and with a guard that fails to build, and check the call is
+  blocked each time. A test runs the guard in a game whose code doesn't
   compile.
-- **The hook:** a `PreToolUse` entry on `Bash|PowerShell` in
-  `.claude/settings.json`, beside `pr-size`, and Codex's equivalent
-  where its hooks allow (3731's capability matrix).
+- **The hook, per harness,** from 3731's capability matrix
+  (`harnesses.ron`):
+  - Claude Code: a `PreToolUse` entry on `Bash|PowerShell` in
+    `.claude/settings.json`, beside `pr-size`;
+  - Codex and Cursor: their own pre-tool hook where the matrix shows
+    one that can refuse a shell call, checked against their docs on
+    the day;
+  - a harness with none is not covered by the command guard. `AGENTS.md`
+    says so by name, and only the pre-push fallback applies there.
 - **A git-side fallback** in `scripts/git-hooks/pre-push`: it refuses
   any update whose remote commit is not an ancestor of the pushed one,
-  on every branch, so a harness without the hook still can't force a
-  push. A new branch (the remote id all zeros) passes; deleting `main`
+  on every branch. Git skips it on `git push --no-verify`, which only
+  the command guard refuses, so a harness without the guard can still
+  force a push with that flag; this fallback covers the plain
+  `--force`. A new branch (the remote id all zeros) passes; deleting `main`
   is refused. Tests cover a new branch, a fast-forward, a forced
   update and a deletion.
 - **`run-gates` no longer suggests `--no-verify`.** A work-in-progress

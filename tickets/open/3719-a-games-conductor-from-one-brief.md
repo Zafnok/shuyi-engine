@@ -92,12 +92,16 @@ None. Nick's answers of 2026-11-28 (above, and `docs/decisions.md`,
   when the spend so far, plus what running items hold, plus the wave's
   estimate stays under the cap; otherwise it holds the wave's items
   with a typed reason.
-- **The floor's guards in every game** (3741, a blocker): the
-  template's `.claude/settings.json` carries 3741's command guard hook
-  (`shuyi-guard`, from the path; when it is missing the hook blocks the
-  call, with the hook's blocking exit code and the install line, never
-  only an error the harness may ignore),
-  and the template's pre-push hook its ancestry check (no forced
+- **The floor's guards in every game** (3741, a blocker), per harness
+  as 3741 lists them: the template's `.claude/settings.json` carries
+  3741's command guard hook for Claude Code, and Codex's and Cursor's
+  files carry theirs where 3731's matrix shows a pre-tool hook; the
+  template's `AGENTS.md` names any harness the command guard doesn't
+  cover, where `git reset --hard` and `git clean -f` are not refused.
+  Each hook runs `shuyi-guard` from the path, and blocks the call when
+  the guard is missing or fails, with the harness's blocking exit code
+  and the install line, never only an error the harness may ignore.
+  The template's pre-push hook carries the ancestry check (no forced
   update of any branch).
 
 **Out (do not do):**
