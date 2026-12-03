@@ -47,7 +47,7 @@ Nick's Chapter 1 playtest (game ticket 0804):
 | Ticket | What | Ready |
 | --- | --- | --- |
 | 2035 | cargo xtask golden --breaks: a changed or removed golden value fails CI's determinism job without a Breaking: line naming its table | ready |
-| 2139 | A game gets deterministic fixed-point numbers, vectors, rects, angles, square roots and an arena from shuyi-core | ready |
+| 2170 | A game keeps its things in shuyi-core's Arena<T>, with generational ids that save, load and dump the same | ready |
 | 2231 | Animation clips for any game: AnimationClip, frame_at and a RON file of clips, split out of 1123 | ready |
 | 2786 | A cookbook of about 25 small tested examples, one task each, and shuyi-audio and shuyi-save skills in the pack | ready |
 | 2843 | The README is a front door, and the site has how-to pages and search | ready |

@@ -369,9 +369,12 @@ before the first release (2026-12-01).
 - `shuyi_core::ease` keeps its own 257-entry sine table (2109, ADR-0080);
   ADR-0191 §4 says so, as 2335 asked.
 - `Angle` derives `schema` too, as `Fixed` does.
+- `Fx`, `FxVec2`, `FxRect` and `Angle` are in `shuyi_core::prelude` too
+  (ADR-0161): a rules crate names them, and `cargo xtask check-imports`
+  refuses the book's snippet naming them past the preludes.
 
 Follow-ups: 2170
 Coordinated: 3459 (each adds only its own ids to 2005's `blocked_by`; the second to land merges `main` and keeps both)
-Size: 2,001 counted lines, the arena split off at the split point; what is left is the numbers, their ADR, golden table and book section, which can't land apart from the numbers
+Size: 1,813 counted lines, the arena split off at the split point; what is left is the numbers, their ADR, golden table and book section, which can't land apart from the numbers
 Game: nothing to adopt, the types are new and additive (`gh search code` in the game finds no `FxVec2`, no `struct Angle` and no glob import of `shuyi_core`)
 No break: every item is new.

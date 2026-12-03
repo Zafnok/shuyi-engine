@@ -58,13 +58,13 @@ impl Angle {
     /// [`cos`](Self::cos) are in 1/65,536, as 3101's 3D table is.
     pub const UNIT: i32 = 65_536;
 
-    /// The angle of `steps` 256ths of a turn.
+    /// The angle of `steps` steps of 1/256 of a turn.
     #[must_use]
     pub const fn new(steps: u8) -> Self {
         Angle(steps)
     }
 
-    /// Its 256ths of a turn.
+    /// Its steps of 1/256 of a turn.
     #[must_use]
     pub const fn steps(self) -> u8 {
         self.0

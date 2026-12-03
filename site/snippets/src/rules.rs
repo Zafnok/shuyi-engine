@@ -427,7 +427,7 @@ mod tests {
     // ANCHOR: fixed-point
     #[test]
     fn a_dragonfly_flies_in_fixed_point() {
-        use shuyi::core::{Angle, Fx, FxRect, FxVec2};
+        use shuyi::core::prelude::{Angle, Fx, FxRect, FxVec2};
 
         // 1.5 px a step, a quarter turn clockwise: straight down the screen.
         let speed = Fx::from_ratio(3, 2);

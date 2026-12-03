@@ -32,7 +32,7 @@ last commit deletes the harness, read it at the commit
 pose; 2157's `Pose2` adds angle and scale.
 
 It needs 2153's `ChildOf(Entity)` (the relation) and 2157's table, which
-waits for 2335 (2139's numbers and angles are done).
+is blocked by 2335 (2139's numbers and angles are done).
 
 ## Nick input
 

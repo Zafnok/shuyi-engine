@@ -258,7 +258,7 @@ naming what differs: a new version of the rules may step the same inputs differe
 
 Rules have no floats: a float can round differently on another machine, and a replay
 would drift. A position, a speed or a size that isn't whole tiles is an `Fx`
-(`shuyi_core::Fx`), a number counting 256ths of a pixel, and a point or a speed is an
+(`shuyi_core::Fx`), a number counting in steps of 1/256 of a pixel, and a point or a speed is an
 `FxVec2`. An area is an `FxRect`, and a direction an `Angle`, 256 steps a turn,
 clockwise on the screen:
 

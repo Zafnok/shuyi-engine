@@ -93,13 +93,13 @@ impl<const F: u32> Fixed<F> {
     /// The greatest value, `i32::MAX` raw.
     pub const MAX: Self = Fixed(i32::MAX);
 
-    /// The value of `raw` 2^`F`ths.
+    /// The value of `raw` steps of 1/2^`F`.
     #[must_use]
     pub const fn from_raw(raw: i32) -> Self {
         Fixed(raw)
     }
 
-    /// Its count of 2^`F`ths.
+    /// Its count of 1/2^`F`, its raw `i32`.
     #[must_use]
     pub const fn raw(self) -> i32 {
         self.0
