@@ -129,6 +129,13 @@ ASCII quoted: it now passes `--no-renames` and `-z` and keeps each name
 whole (`changed_files_names_both_sides_of_a_rename`,
 on a git repository of its own).
 
+From CI: `main` failed `cargo xtask sound-parity give-up` at 86792bd4.
+#808 and #809 each brought ticket 3351's two replacements of
+`docs/targets/desktop.md` to `tools/sound-parity/footprint.ron`, so the
+second pair found nothing. This PR deletes that pair; the first keeps the
+same lines. No ticket: a merge race, which no check can stop before the
+merge (decision of 2026-11-28), and 3597's check finds it on the next PR.
+
 Kept as it is, from review: the lint reads the checkout, not the commit
 being pushed. Every gate of `gates --fast` and the rest of the ticket lint
 (which folder a ticket is in) read the checkout, and CI reads the PR's
