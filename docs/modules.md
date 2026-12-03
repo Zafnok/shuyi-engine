@@ -129,3 +129,34 @@ Backends are crates of their own (ADR-0008): a game's binary runs on one.
 | `shuyi-server` | a game's rooms on a server, headless (tokio) | ready | 2616 |
 | `shuyi-gba` | the Game Boy Advance | parked | 3021 |
 | `shuyi-nds` | the Nintendo DS | parked | 3024 |
+
+## Modules from outside the engine
+
+A crate outside this repository can be a module too: it depends on
+`shuyi`, with its default features off, and a game installs it with
+`Game::with_module`. What it can use today, which
+[`tools/outside-module/`](../tools/outside-module/README.md) builds
+against each commit in CI's `modules` job:
+
+- `impl<G: GameData> Module<G>`, a module of any game, with `Install`'s
+  `hook`, `state` (read by screens with `Ctx::module_state`) and
+  `debug_entry` (ADR-0040);
+- an `AssetKind` read by a `Format` or `TextFormat`, with its
+  `ImportSettings`, added to a game's `Formats` with `register` and
+  `register_import_settings` by a function its
+  `[package.metadata.shuyi]` names as `formats` (ADR-0041 §2).
+
+A game on the short path can't yet install a module made from its
+loaded data (3284), show a module's debug entries (3285) or add its
+formats (3811): until then it builds its `Game` with `Game::new` and
+`with_module`, as `probe-game` does.
+
+**Which engine versions it names**
+([ADR-0192](adr/0192-extension-traits-share-the-engines-one-version.md)):
+every engine crate shares one version, the extension traits included,
+so each 0.x minor may break an outside module. A module states the
+versions it builds with in its `shuyi` dependency's requirement (`shuyi
+= { version = "0.3", default-features = false }`), names no other engine
+crate where `shuyi` re-exports it, and repeats the versions in a table
+under *Engine versions* in its README. Before the first release it names
+the engine by its git URL, and the table names revisions.

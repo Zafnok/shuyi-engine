@@ -79,6 +79,9 @@ None.
 - Sections and their schemas in `shuyi kinds` (2515 leaves them out), and
   `shuyi import` showing the settings a file is read with.
 - `check --target`: unchanged.
+- **Either order with 3811:** if 3811 is done, the check reads the
+  formats a short-path game adds for its modules, through the
+  `GameBake`; if not, nothing to do (3811 fills the `GameBake`'s formats).
 
 ## Implementation steps
 
