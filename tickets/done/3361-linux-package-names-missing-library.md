@@ -5,10 +5,10 @@ type: feature
 milestone: After MVP
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: todo
+status: done
 blocked_by: []
 nick_input: none
-completed:
+completed: 2026-12-03
 ---
 
 # 3361 — A Linux package names a missing system library to the player
@@ -136,30 +136,32 @@ in `pack` and `desktop_entry`; tests and CI 300; docs and ADR 150).
 
 ## Acceptance criteria
 
-- [ ] A Linux package's `<bin>` is a launcher that starts the program
+- [x] A Linux package's `<bin>` is a launcher that starts the program
       unchanged when every needed library is found (exit code and
       arguments passed through).
-- [ ] Without `libasound.so.2`, the launcher doesn't start the program,
+- [x] Without `libasound.so.2`, the launcher doesn't start the program,
       exits non-zero, and names the library and its Debian/Ubuntu
       (both names, before and after the `t64` rename), Fedora and Arch
       packages on standard error; CI proves it in a
       container without the library.
-- [ ] With a desktop and `zenity` or `kdialog` present, the same words
+- [x] With a desktop and `zenity` or `kdialog` present, the same words
       show in a dialog (tested with a stub `zenity` on `PATH` that
       records its arguments).
-- [ ] The missing libraries come from the program itself, so a library
+- [x] The missing libraries come from the program itself, so a library
       added to `DT_NEEDED` later is covered without editing the
       launcher.
-- [ ] The desktop entry and Steam's launch start the launcher.
-- [ ] A packed release (`--release`, with its pack and a music folder
+- [x] The desktop entry and Steam's launch start the launcher.
+- [ ] ~~A packed release (`--release`, with its pack and a music folder
       beside the program) started through the launcher loads its pack
-      and plays a music track from that folder; CI runs one.
-- [ ] A game with a `disclosure` part exports the Linux package, and
+      and plays a music track from that folder; CI runs one.~~ (not done:
+      moved to 3362; CI here traces the pack read and the music folder
+      found beside the program, and no example ships a track to play)
+- [x] A game with a `disclosure` part exports the Linux package, and
       `exposure-report.json` lists the launcher and the renamed program.
-- [ ] An ADR records the layout.
-- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
-- [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
-- [ ] All gates in the `run-gates` skill pass.
+- [x] An ADR records the layout.
+- [x] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [x] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -175,4 +177,82 @@ in `pack` and `desktop_entry`; tests and CI 300; docs and ADR 150).
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket.)*
+Done as ADR-0193 says. A Linux package's `<bin>` is a POSIX `sh` launcher
+(`crates/cli/src/export/launcher.sh`, filled in by `launcher.rs`), and the
+program is `<bin>.bin` beside it in the package's root, so the pack, the
+music and voice folders, the files beside it and the crash report's
+`/proc/self/maps` lookup find it as before. The export reads the program's
+loader from its `PT_INTERP` header (a small ELF64 reader, no new
+dependency) and writes it, the game's name and the program's file name
+into the launcher as quoted words. The launcher runs `<loader> --list`
+(which runs nothing of the game) and takes each `=> not found` line: none,
+it `exec`s the program; else it names each library and, for
+`libasound.so.2` and `libudev.so.1`, the Debian/Ubuntu (both ALSA names),
+Fedora and Arch package, on standard error and in `zenity`, `kdialog` or
+`xmessage` (the first found) when `DISPLAY` or `WAYLAND_DISPLAY` is set,
+and exits 127 as the loader does. A system without the loader is told so;
+a listing that fails otherwise starts the program as before.
+
+- `desktop::pack` writes both, executable; `archive_folder` takes the list
+  of executables (`executables`), and `repackage` (a recipient's copy)
+  the same; `Desktop::shipped` lists the launcher (written by the export)
+  and `<bin>.bin` (the program); `export --run` starts the launcher. The
+  desktop entry's `Exec` stays `<bin>`, now the launcher.
+- Tests: `launcher::tests` (the `PT_INTERP` reader on hand-made headers,
+  the quoting, and on Unix the script under `sh` with a stub loader, a
+  stub program and a stub `zenity`: the arguments and exit code passed
+  through, two missing libraries, the dialog's words, a missing loader, a
+  start through a symlink); `export::tests` (the tar's two `0000755`
+  entries, the launcher's text with the loader, the disclosure's two
+  sources). The script was also run by hand under Ubuntu 24.04's `dash`
+  in WSL, with the real loader on `/bin/ls` (passed through) and with the
+  stubs.
+- CI: `check.sh` checks the launcher is `sh`, parses, names `<bin>.bin`
+  and the program's loader, and both are executable in the `tar.gz`;
+  `linux.txt` lists `hello-grid.bin`. `tools/export-check/launcher.sh`, as
+  steps of the `bench` job (which already needs `export` on an Ubuntu
+  runner: ADR-0188's host, so no new job and no ledger row), runs the
+  package in `debian:bookworm-20261123-slim` (pinned by digest, no ALSA
+  library): exit 127, the loader's own message absent, the library and
+  its packages named; again with `DISPLAY` and a stub `zenity`; then on
+  the runner, with the library, under Xvfb and `strace`: still running
+  after 10 seconds, `<bin>.bin` started, its pack opened and a `music`
+  folder found beside it.
+
+Deviations:
+
+- The music criterion is moved to 3362: no example or template ships a
+  music track, so CI traces that the packed release found its music
+  folder beside the program through the launcher, not that it played a
+  track.
+- 3071's clause on the package names (**Either order with 3361**) now
+  says what holds, and its `linux-arm64` step says the launcher needs
+  nothing of its own there.
+
+Searched the game for what reads the Linux package (`gh search code
+--repo ibasho-corp/visions-of-shuyi 'export linux'`, `'linux.tar.gz'`,
+`'export-report.json'`): its `scripts/check-release-package.sh` lists
+`$bin` as the package's program and reads its sections and mode there,
+so its pin move lists `$bin.bin` too and reads the program there.
+
+Breaking: shuyi-cli: the Linux package: `<bin>` is a launcher script and the program is `<bin>.bin` beside it; a game's own check of its package reads the program at `<bin>.bin`
+
+```migration
+since: 0.1.0
+what: A Linux package's program is `<bin>.bin`; `<bin>` beside it is the sh launcher players start.
+old: <folder>/<bin> (the program)
+new: <folder>/<bin>.bin (the program), <folder>/<bin> (the launcher)
+before: |
+  program="$out/$folder/$bin"
+after: |
+  program="$out/$folder/$bin.bin"
+find: ['program="$out/$folder/$bin"']
+```
+
+Behaviour: shuyi-cli: `shuyi export linux` writes one more file, `<bin>`, the launcher, which `exposure-report.json` lists; `export --run` on Linux starts the launcher.
+
+Skills: none, no schema, template, format or problem code changed; `shuyi-ship` names the Linux package a `tar.gz`, which still holds.
+
+Game: the game's pin move adapts `scripts/check-release-package.sh` (the `Breaking:` line above).
+
+Follow-ups: 3362

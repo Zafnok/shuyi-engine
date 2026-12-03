@@ -58,6 +58,7 @@ pub mod archive;
 mod desktop;
 pub mod disclosure;
 pub mod identity;
+mod launcher;
 pub mod live_link;
 pub mod paths;
 pub mod playdate;

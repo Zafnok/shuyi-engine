@@ -304,6 +304,8 @@ fn entry_value(text: &str) -> String {
 
 /// The desktop entry of `identity`'s program `bin`,
 /// `share/applications/<id>.desktop`: its icon named by the id when `icon`.
+/// `Exec` names `bin`, which in a Linux package is the launcher that starts
+/// the program `<bin>.bin` (ADR-0193).
 pub fn desktop_entry(identity: &Identity, bin: &str, icon: bool) -> String {
     let mut out = format!(
         "[Desktop Entry]\nType=Application\nName={}\nExec={}\n",
