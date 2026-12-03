@@ -181,6 +181,7 @@ None.
 
 - Steps 1–3: features, `src/room.rs` (8 unit tests pass), the binary and `server.ron`; golden `tests/room.rs` passes. Next: the server test, the dependency-tree test.
 - Steps 4–5: `tests/server_deps.rs` and `tests/server.rs` pass on Windows GNU (300 steps, hashes match, `OtherBuild`). Next: the CI job and the release workflow.
+- Step 6: CI job `trails-server`, `changes.yml`'s `trails_server`, `trails-server-release.yml`, ledger row; zizmor and actionlint clean. Next: README, docs, notes, gates.
 
 ## Completion notes
 
