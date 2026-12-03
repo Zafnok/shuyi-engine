@@ -45,7 +45,9 @@ program's code in `/proc/self/maps` by `current_exe()`'s path.
    `/lib64/ld-linux-x86-64.so.2` on x86-64) and writes it into the
    launcher with the game's name and the program's file name
    (`crates/cli/src/export/launcher.rs`, the text
-   `crates/cli/src/export/launcher.sh`). At run time the launcher runs
+   `crates/cli/src/export/launcher.sh`), with the program's own
+   permissions, so it is exactly as runnable as the program; the
+   archive writes both `0755`. At run time the launcher runs
    `<loader> <bin>.bin` in glibc's trace mode
    (`LD_TRACE_LOADED_OBJECTS=1`, for that command alone, as `ldd` asks
    for it), which maps the libraries, lists them and stops before any of

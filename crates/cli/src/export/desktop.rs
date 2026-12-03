@@ -608,9 +608,10 @@ fn executables(system: System, file: &str) -> Vec<String> {
     }
 }
 
-/// Writes the Linux launcher at `at` (ADR-0193), executable: the game's
-/// name (its `app` part's, else its program's), the file name of the
-/// program `program` beside it, and the loader `program` names.
+/// Writes the Linux launcher at `at` (ADR-0193), as runnable as the
+/// program `program` beside it (its permissions, which the build and the
+/// umask gave it): the game's name (its `app` part's, else its program's),
+/// `program`'s file name, and the loader `program` names.
 fn write_launcher(cx: &ExportCx, at: &Path, program: &Path) -> Result<(), ExportError> {
     let game = cx.app.as_ref().map_or_else(
         || cx.bin.clone(),
@@ -621,12 +622,10 @@ fn write_launcher(cx: &ExportCx, at: &Path, program: &Path) -> Result<(), Export
     let file = program.file_name().unwrap_or_default().to_string_lossy();
     let loader = launcher::interpreter(&bytes);
     write(at, &launcher::text(&game, &file, loader.as_deref()))?;
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt as _;
-        fs::set_permissions(at, fs::Permissions::from_mode(0o755))
-            .map_err(|e| ExportError::Build(format!("make {} runnable: {e}", at.display())))?;
-    }
+    let runnable = fs::metadata(program)
+        .and_then(|meta| fs::set_permissions(at, meta.permissions()))
+        .map_err(|e| ExportError::Build(format!("make {} runnable: {e}", at.display())));
+    runnable?;
     cx.search(at)
 }
 
