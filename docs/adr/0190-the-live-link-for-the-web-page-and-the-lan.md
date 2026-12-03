@@ -81,7 +81,10 @@
    write, and at most 16 connections may be saying who they are at once,
    each closed if it hasn't within 10 seconds. A client that sends the
    bridge's own `detached` line is let go, and a page that hasn't
-   acknowledged its client's going within 10 seconds is let go too.
+   acknowledged its client's going within 10 seconds is let go at the
+   bridge's next turn (a write to it already blocked first waits out its
+   own 10-second timeout). A native listener closes a client that sends
+   `detached`, as it closes any other line that isn't a hello.
 4. **The bridge is threads and blocking sockets**
    (`crates/cli/src/contract/attach/serve.rs`): a tool, not a frame. It
    is `tungstenite` 0.30 with no default features and `handshake` only,

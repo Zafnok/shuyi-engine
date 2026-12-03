@@ -466,7 +466,9 @@ Behaviour: shuyi-app: a web build with the `link` feature and debug
   dials `ws://<host:port>/`; with a bad one it logs a warning.
 
 Behaviour: shuyi-platform: the link's server takes `{"op":"detached"}`
-  at any time: it forgets the client and waits for a new hello.
+  at any time: it forgets the client, waits for a new hello and answers
+  `Handled::Detached`; shuyi-app's native listener closes a client that
+  sends it, as it closes any other line that isn't a hello.
 
 Book: none, the live link is the tools' surface (`docs/contract.md`'s
   *A web build*), not a game's API.

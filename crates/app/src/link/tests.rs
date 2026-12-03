@@ -184,7 +184,9 @@ fn a_bad_first_line_closes_the_link_and_nothing_after_it_is_read() {
         link: VERSION,
     };
     let long = "x".repeat(MAX_LINE + 10);
-    for first in [wrong.to_line(), "GET / HTTP/1.1".to_owned(), long] {
+    // The web bridge's own `detached` is no client's either.
+    let detached = Request::Detached.to_line();
+    for first in [wrong.to_line(), "GET / HTTP/1.1".to_owned(), long, detached] {
         let mut host = Host::new();
         let port = host.port();
         let client = thread::spawn(move || {

@@ -389,6 +389,13 @@ fn lines<G: GameData>(client: &mut Client, app: &App<G>) {
                 client.read.clear();
                 return;
             }
+            // The web bridge's own line, never a client's: closed, as any
+            // first line that isn't a hello is.
+            Handled::Detached => {
+                client.closing = true;
+                client.read.clear();
+                return;
+            }
             _ => {}
         }
     }

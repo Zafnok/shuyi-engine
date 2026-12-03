@@ -138,6 +138,11 @@ fn serve(socket: &TcpListener, frames: u32, stop: &AtomicBool, attached: &Atomic
                         close = true;
                         break;
                     }
+                    // The web bridge's own line, never a client's.
+                    Handled::Detached => {
+                        close = true;
+                        break;
+                    }
                     _ => {}
                 }
             }
