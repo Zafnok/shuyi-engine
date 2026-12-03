@@ -141,7 +141,18 @@ cells, so the platform lands `Blocked` naming it until it does).
   the stacked commit cherry-picked onto it (its parent was 3348's unsquashed branch),
   and CI wired: `sound-parity-macos` records both backends on every run,
   `sound-parity` downloads them and checks them ready, `budget.ron` holds macOS's rows
-  provisionally (Linux's) for the first recording. Next: read the PR's first run.
+  provisionally (Linux's) for the first recording. The ticket lint refuses a push of a
+  `t3360-` branch whose ticket isn't done, so the work is on `scratch/3360-record-macos`
+  (calibrate.yml dispatched there); `t3360-…` is moved to its tip for the PR.
+- Step 2: recordings fixed: the `sound-feed` worker raised on macOS (Mach time
+  constraint; no stall since, margin ≥ 3,072 of 4,096), xruns and late-replayed cycles
+  refused, `mac-record`'s watchdog says the machine's stops, 6 tries on macOS, 64
+  timed reads on macOS. A 4,096-frame recorder cycle lost frames unsaid: reverted.
+  20-run calibration: run 47066589433 (`6c552d0d`). Open: quad-snd's timings gap
+  (1,024–1,536 zeros) in 2 of the first 4 jobs, its AudioQueue run dry. Next: its
+  rate over the 20, then `budget.ron`'s rows from them.
+- Step 3: `--take-device` done: default output moved to the loopback, heard again in
+  383–406 ms, `rebuilds` 1.
 
 ## Completion notes
 
