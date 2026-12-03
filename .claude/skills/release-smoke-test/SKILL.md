@@ -64,29 +64,36 @@ before it. So the CLI comes from `<commit>`, one of two ways:
 
 - **Once the release workflow builds archives** (`binaries.yml`): make
   the commit's draft prerelease (`gh workflow run binaries.yml --ref
-  <branch>`, `docs/releasing.md`), download its archives and
-  `SHA256SUMS` into `$run\dist`, and run the install line from
-  `llms.txt` with `$env:SHUYI_INSTALL_FROM = "$run\dist"` and the
-  prerelease's `-Version`: the install script a person runs, on the
-  candidate's program. Take the program's path from the installer's last
-  line (`installed shuyi <version> in <dir>`) and use that path, never
-  the first `shuyi` on `PATH`: stop if `Get-Command shuyi -All` (`which
-  -a shuyi`) lists another one first, or if `<path> --version` isn't the
-  candidate's. Then `<path> setup --yes` and `<path> doctor`. Delete the
-  draft prerelease after the run.
+  <branch>`, `docs/releasing.md`), dispatched only while `<branch>`
+  points at `<commit>` (`git ls-remote origin <branch>`). The workflow
+  builds the branch's head, and the program's version is the
+  workspace's, the same for two commits, so check the prerelease's name,
+  `v<version>-pre.<sha8>`: stop unless `<sha8>` is the first eight
+  characters of `<commit>`. Download its archives and `SHA256SUMS` into
+  `$run\dist`, and run the install line from `llms.txt` with
+  `$env:SHUYI_INSTALL_FROM = "$run\dist"` and the prerelease's
+  `-Version`: the install script a person runs, on the candidate's
+  program. Set `$shuyi` to the path from the installer's last line
+  (`installed shuyi <version> in <dir>`: `<dir>\shuyi.exe`), never the
+  first `shuyi` on `PATH`, which the installer doesn't change for this
+  session: stop if `Get-Command shuyi -All` (`which -a shuyi`) lists
+  another one first. Then `& $shuyi setup --yes` and `& $shuyi doctor`.
+  Delete the draft prerelease after the run.
 - **Otherwise** (before the first release, or without the archives):
   Quick start's *Build the tools from source*, at `<commit>`, into a
   folder of the run so the machine's own `shuyi` is untouched:
 
   ```powershell
   cargo install --locked --git https://github.com/ibasho-corp/shuyi-engine --rev <commit> shuyi-cli --root "$run\cli"
-  $env:PATH = "$run\cli\bin;$env:PATH"
-  shuyi doctor
+  $shuyi = "$run\cli\bin\shuyi.exe"
+  & $shuyi doctor
   ```
 
   If the machine's default Rust is older than the engine's
   `rust-version`, the install fails: that is a *Setup* miss, and
   `cargo +<pinned> install …` (`rust-toolchain.toml`'s channel) goes on.
+
+Every later step runs that program as `$shuyi`, never a bare `shuyi`.
 
 Then make the game the task's prompt says the folder holds, and the
 base to count its lines over, with the task's `template` and `name`
@@ -94,8 +101,8 @@ base to count its lines over, with the task's `template` and `name`
 crates.io yet:
 
 ```powershell
-shuyi new "$run\box-pusher" --template blank --name "Box Pusher" --engine-rev <commit> --no-input --no-github
-shuyi new "$run\base" --template blank --name "Box Pusher" --engine-rev <commit> --no-input --no-github
+& $shuyi new "$run\box-pusher" --template blank --name "Box Pusher" --engine-rev <commit> --no-input --no-github
+& $shuyi new "$run\base" --template blank --name "Box Pusher" --engine-rev <commit> --no-input --no-github
 ```
 
 `--no-input` takes every other question's default (the worked examples
@@ -114,14 +121,14 @@ a newline, and this line, and nothing else:
 Shuyi Engine's docs for agents: https://shuyi.dev/llms.txt
 ```
 
-Claude Code (PowerShell; `$prompt` holds the two lines). `$shuyi` is the
-program §2 installed and checked: before a release
-`"$run\cli\bin\shuyi.exe"`, after one the path the installer reported
-(`<dir>\shuyi.exe`), never `Get-Command`'s first match:
+Claude Code (PowerShell; `$prompt` holds the two lines; `$shuyi` is the
+program §2 installed and checked):
 
 ```powershell
-$shuyi = "$run\cli\bin\shuyi.exe"   # after a release: "<dir>\shuyi.exe"
-& $shuyi --version                  # must name the release's version or commit
+& $shuyi --version   # the candidate's version
+# The session finds the same program first, as a person who ran the
+# installer's PATH line would.
+$env:PATH = "$(Split-Path $shuyi);$env:PATH"
 @{ mcpServers = @{ shuyi = @{ command = $shuyi; args = @('mcp') } } } |
     ConvertTo-Json -Depth 5 | Set-Content "$run\mcp.json"
 Push-Location "$run\box-pusher"
