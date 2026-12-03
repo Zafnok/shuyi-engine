@@ -54,9 +54,16 @@ that is a new ticket.)
 
 **In:**
 - **A launcher the player starts.** The Linux package's `<bin>` at its
-  root becomes a small POSIX `sh` script, and the program moves beside
-  it (for example `lib/<bin>`; choose and say why in an ADR, the
-  `write-adr` skill). The script asks the system's loader which needed
+  root becomes a small POSIX `sh` script, and the program is renamed in
+  the same folder (for example `<bin>.bin`; choose and say why in an
+  ADR, the `write-adr` skill). **It stays in the package's root:** the
+  engine finds what ships beside the program from the program's own
+  folder (`std::env::current_exe()`'s parent): its pack
+  (`crates/app/src/pack_file.rs`, `program_dirs`), its sound and music
+  folders (`crates/app/src/audio.rs`, `platform_folder`), its voices
+  (`crates/app/src/audio/voice.rs`) and the files copied beside it. A
+  layout that moves the program into a subfolder moves those too, or
+  teaches the engine to find them, and the ADR says which. The script asks the system's loader which needed
   libraries it can't find, without running the program (glibc's
   `ld.so --list`, through the interpreter the program's `PT_INTERP`
   names, or an equivalent that runs nothing of the game), and:
@@ -68,7 +75,9 @@ that is a new ticket.)
     (`zenity`, then `kdialog`, then `xmessage`, whichever is found; none
     found is standard error alone), the game's name, each missing
     library, and the package that brings it on Debian/Ubuntu, Fedora
-    and Arch (`libasound.so.2`: `libasound2`, `alsa-lib`, `alsa-lib`;
+    and Arch (`libasound.so.2`: `libasound2t64` on Debian 13 and Ubuntu
+    24.04 and later, where `libasound2` is only a virtual package,
+    `libasound2` before them, `alsa-lib` on Fedora and Arch;
     `libudev.so.1`: `libudev1`, `systemd-libs`, `systemd-libs`; another
     library: its name alone).
 - The desktop entry's `Exec` names the launcher, and a player who runs
@@ -114,9 +123,9 @@ in `pack` and `desktop_entry`; tests and CI 300; docs and ADR 150).
    package's launcher in a container with no `libasound.so.2` (the
    sniper image with it hidden, or `debian:bookworm-slim`, which lacks
    it), with no display, and assert its exit code is non-zero and its
-   standard error names `libasound.so.2` and `libasound2`; then run it
-   where the library is, with `--version` or the game's quickest exit,
-   and assert the program ran.
+   standard error names `libasound.so.2` and `libasound2t64`; then run
+   it where the library is, with `--version` or the game's quickest
+   exit, and assert the program ran and read its pack.
 6. Docs (step 1's ADR, `desktop.md`, the book).
 
 ## Acceptance criteria
@@ -125,8 +134,9 @@ in `pack` and `desktop_entry`; tests and CI 300; docs and ADR 150).
       unchanged when every needed library is found (exit code and
       arguments passed through).
 - [ ] Without `libasound.so.2`, the launcher doesn't start the program,
-      exits non-zero, and names the library and its Debian/Ubuntu,
-      Fedora and Arch packages on standard error; CI proves it in a
+      exits non-zero, and names the library and its Debian/Ubuntu
+      (both names, before and after the `t64` rename), Fedora and Arch
+      packages on standard error; CI proves it in a
       container without the library.
 - [ ] With a desktop and `zenity` or `kdialog` present, the same words
       show in a dialog (tested with a stub `zenity` on `PATH` that
@@ -135,6 +145,9 @@ in `pack` and `desktop_entry`; tests and CI 300; docs and ADR 150).
       added to `DT_NEEDED` later is covered without editing the
       launcher.
 - [ ] The desktop entry and Steam's launch start the launcher.
+- [ ] A packed release (`--release`, with its pack and a sound folder
+      beside the program) started through the launcher loads its pack
+      and its sounds; CI runs one.
 - [ ] An ADR records the layout.
 - [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
 - [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
@@ -148,7 +161,8 @@ in `pack` and `desktop_entry`; tests and CI 300; docs and ADR 150).
   and with none; and with a stub `zenity` on `PATH` (in CI's Linux leg,
   or a test run under `sh` on Linux).
 - Integration (CI): the exported package in a container without
-  `libasound.so.2` says so and exits non-zero; with it, the game runs.
+  `libasound.so.2` says so and exits non-zero; with it, a packed release
+  starts through the launcher and loads its pack.
 
 ## Completion notes
 

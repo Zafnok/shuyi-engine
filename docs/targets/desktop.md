@@ -99,7 +99,8 @@ Where one is missing, the loader's own error is all a player sees today
 (`error while loading shared libraries: libasound.so.2`); ticket 3361
 makes the package tell them which library is missing and how to install
 it. To run a Linux game in a container, install the library
-(`libasound2` on Debian and Ubuntu, `alsa-lib` on Fedora and Arch).
+(`libasound2t64` on Debian 13 and Ubuntu 24.04 and later, `libasound2`
+before them, `alsa-lib` on Fedora and Arch).
 
 CI exports a fixture game, Lune Café (`tools/export-check/lune-cafe`,
 with an icon and a name outside ASCII), on each desktop leg and reads its
