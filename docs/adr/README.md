@@ -213,6 +213,7 @@ change the ADR's own file.
 | [0190](0190-the-live-link-for-the-web-page-and-the-lan.md) | The live link for the web page and the LAN: the page dials out over a WebSocket to a bridge in shuyi, and a device listens on every interface behind its token | Accepted |
 | [0191](0191-the-numeric-core-fixed-point-vectors-rects-and-angles.md) | The numeric core: `Fixed<F>` with `Fx = Fixed<8>`, wide squares and lengths, one angle and one sine table, and `atan2` by CORDIC | Accepted |
 | [0192](0192-extension-traits-share-the-engines-one-version.md) | The extension traits share the engine's one version, and an outside module states the engine versions it builds with | Accepted |
+| [0193](0193-a-linux-package-starts-through-a-launcher.md) | A Linux package starts through a launcher that names a missing library | Accepted |
 
 <!-- /adr-index -->
 
