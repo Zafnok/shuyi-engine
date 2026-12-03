@@ -152,6 +152,7 @@ under `evals/smoke/`).
 ## Progress
 
 - Steps 1, 2, 5 done: install checked (no release yet: build from source; a stale default Rust fails it), skill written and synced, releasing.md step 3, docs map row. Next: step 3, the run.
+- Step 3 set up: CLI built at 91fefa9b with `cargo +1.100.0 install --root` (4.5 min), game and base made with `shuyi new --no-input --no-github --engine-rev`; the run script is the skill's. First launch stopped at once: the `claude` CLI isn't signed in (`claude auth status`: loggedIn false). Waiting for Nick to sign it in, then run again.
 
 ## Completion notes
 
