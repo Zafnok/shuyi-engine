@@ -22,6 +22,17 @@
 //! backticked names of its steps, its **In** list, its criteria and its
 //! tests. A name is an identifier with an `_` or a capital: a lone
 //! lower-case word (`predict`) is too often English, and a path is no name.
+//!
+//! One name can be two things (ticket 3596). Each created and named name
+//! keeps its qualifier, the path segment its span puts before it (`crash`
+//! of `crash::add_session`): two that differ are two things. A bare use
+//! matches any; a qualified one matches a bare creation only when the
+//! creator's text names the qualifier, for a creator that never says
+//! `Projection` doesn't put its `Hex` there ([`Named::fits`],
+//! [`Named::placed`]). And a use is of another thing when
+//! no crate of its ticket's footprint is, or depends on, a crate of the
+//! creator's, and its text names neither the creator's id nor the
+//! qualifier ([`elsewhere`]).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
@@ -122,6 +133,43 @@ pub struct Doubt {
     pub evidence: String,
 }
 
+/// A name and its qualifier: the path segment its span puts just before it
+/// (`GizmoRole` of `GizmoRole::Alert`), if any.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub struct Named {
+    pub name: String,
+    pub qualifier: Option<String>,
+}
+
+impl Named {
+    /// Whether this name, as `maker` creates it, can be under `qualifier`:
+    /// it has that qualifier, or none and `maker`'s text names it.
+    fn placed(&self, maker: &Open, qualifier: &str) -> bool {
+        match &self.qualifier {
+            Some(q) => q == qualifier,
+            None => has_name(&maker.text, qualifier),
+        }
+    }
+
+    /// Whether this use can be of `made`, which `maker` creates: one name,
+    /// and the use bare or under a qualifier `made` can be under.
+    fn fits(&self, made: &Self, maker: &Open) -> bool {
+        self.name == made.name
+            && self
+                .qualifier
+                .as_ref()
+                .is_none_or(|q| made.placed(maker, q))
+    }
+
+    /// Whether `a`'s creation of this name and `b`'s of `other` can be one
+    /// thing: each qualifier is one the other creation can be under.
+    fn one_thing(&self, a: &Open, other: &Self, b: &Open) -> bool {
+        self.name == other.name
+            && self.qualifier.as_ref().is_none_or(|q| other.placed(b, q))
+            && other.qualifier.as_ref().is_none_or(|q| self.placed(a, q))
+    }
+}
+
 /// An open ticket as the doubts read it.
 #[derive(Debug, Default)]
 pub struct Open {
@@ -131,15 +179,18 @@ pub struct Open {
     /// "if NNNN is done", …), each of which says what to do either way.
     pub clauses: BTreeSet<String>,
     /// The names its steps create, before the existence check.
-    pub creates: BTreeSet<String>,
+    pub creates: BTreeSet<Named>,
     /// The names it names.
-    pub names: BTreeSet<String>,
+    pub names: BTreeSet<Named>,
     /// Lower-cased: its **In** list, steps, criteria and tests, then the
     /// words of the names it creates (`ErrorCode` is "error code").
     pub own_words: String,
     /// Its text after `## Context`, without the **Out** list.
     pub text: String,
     pub footprint: Footprint,
+    /// The crate folders its code can name: its footprint's crates and
+    /// those they depend on ([`sees`]).
+    pub sees: BTreeSet<String>,
 }
 
 impl Open {
@@ -174,7 +225,7 @@ impl Open {
         let mut own_words = own.to_lowercase();
         for name in &creates {
             own_words.push('\n');
-            own_words.push_str(&split_words(name));
+            own_words.push_str(&split_words(&name.name));
         }
         Self {
             id: id.to_string(),
@@ -184,6 +235,7 @@ impl Open {
             names,
             own_words,
             text: footprint::text_of(&body, template),
+            sees: sees(&footprint, &BTreeMap::new()),
             footprint,
         }
     }
@@ -245,47 +297,7 @@ pub fn doubts(tickets: &[Open], existing: &BTreeSet<String>, vocabulary: &[Entry
     let by_id: BTreeMap<&str, &Open> = tickets.iter().map(|t| (t.id.as_str(), t)).collect();
     let mut found = Vec::new();
 
-    // Who creates each name the code doesn't have yet.
-    let mut creators: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
-    for ticket in tickets {
-        for name in ticket.creates.iter().filter(|n| !existing.contains(*n)) {
-            creators.entry(name).or_default().push(&ticket.id);
-        }
-    }
-    for (name, made_by) in &mut creators {
-        made_by.sort_unstable();
-        made_by.dedup();
-        for (i, a) in made_by.iter().enumerate() {
-            for b in made_by[i + 1..].iter().filter(|b| !settled(&by_id, a, b)) {
-                found.push(Doubt {
-                    kind: Kind::PlannedTwice,
-                    tickets: vec![(*a).to_string(), (*b).to_string()],
-                    evidence: format!("{a} and {b} both create `{name}`"),
-                });
-            }
-        }
-        for user in tickets {
-            let u = user.id.as_str();
-            if !user.names.contains(*name) || made_by.contains(&u) {
-                continue;
-            }
-            if made_by.iter().any(|c| settled(&by_id, u, c)) {
-                continue;
-            }
-            let (verb, who) = match made_by.as_slice() {
-                [one] => ("creates", (*one).to_string()),
-                many => ("create", many.join(" and ")),
-            };
-            let evidence = format!("{u} uses `{name}`, which {who} {verb}; no edge");
-            let mut ids = vec![u.to_string()];
-            ids.extend(made_by.iter().map(ToString::to_string));
-            found.push(Doubt {
-                kind: Kind::UsesWhatAnotherCreates,
-                tickets: ids,
-                evidence,
-            });
-        }
-    }
+    name_doubts(tickets, &by_id, existing, &mut found);
 
     for blocked in tickets {
         for blocker in blocked
@@ -296,6 +308,7 @@ pub fn doubts(tickets: &[Open], existing: &BTreeSet<String>, vocabulary: &[Entry
             let made: Vec<&String> = blocker
                 .creates
                 .iter()
+                .map(|n| &n.name)
                 .filter(|n| !existing.contains(*n))
                 .collect();
             // Its text naming the blocker by its id says what it takes.
@@ -341,6 +354,84 @@ pub fn doubts(tickets: &[Open], existing: &BTreeSet<String>, vocabulary: &[Entry
     found
 }
 
+/// Kinds 1 and 2: who uses or creates again a name another ticket
+/// creates, into `found`.
+fn name_doubts(
+    tickets: &[Open],
+    by_id: &BTreeMap<&str, &Open>,
+    existing: &BTreeSet<String>,
+    found: &mut Vec<Doubt>,
+) {
+    // Who creates each name the code doesn't have yet, and as what.
+    let mut creators: BTreeMap<&str, Vec<(&Open, &Named)>> = BTreeMap::new();
+    for ticket in tickets {
+        for made in ticket
+            .creates
+            .iter()
+            .filter(|n| !existing.contains(&n.name))
+        {
+            creators.entry(&made.name).or_default().push((ticket, made));
+        }
+    }
+    for (name, made_by) in &creators {
+        let mut twice = BTreeSet::new();
+        for (i, (a, x)) in made_by.iter().enumerate() {
+            for (b, y) in &made_by[i + 1..] {
+                if a.id != b.id && x.one_thing(a, y, b) && !settled(by_id, &a.id, &b.id) {
+                    let (a, b) = if a.id < b.id { (a, b) } else { (b, a) };
+                    twice.insert((a.id.as_str(), b.id.as_str()));
+                }
+            }
+        }
+        for (a, b) in twice {
+            found.push(Doubt {
+                kind: Kind::PlannedTwice,
+                tickets: vec![a.to_string(), b.to_string()],
+                evidence: format!("{a} and {b} both create `{name}`"),
+            });
+        }
+        for user in tickets {
+            let u = user.id.as_str();
+            let uses: Vec<&Named> = user.names.iter().filter(|n| n.name == **name).collect();
+            // Each use on its own: its own creation of one qualifier, or an
+            // edge to one qualifier's creator, says nothing of another's.
+            let mut makers: Vec<&str> = Vec::new();
+            for used in &uses {
+                if user.creates.iter().any(|m| used.fits(m, user)) {
+                    continue;
+                }
+                let mine: Vec<&str> = made_by
+                    .iter()
+                    .filter(|(c, made)| {
+                        c.id != u && used.fits(made, c) && !elsewhere(user, c, made)
+                    })
+                    .map(|(c, _)| c.id.as_str())
+                    .collect();
+                if !mine.iter().any(|c| settled(by_id, u, c)) {
+                    makers.extend(mine);
+                }
+            }
+            makers.sort_unstable();
+            makers.dedup();
+            if makers.is_empty() {
+                continue;
+            }
+            let (verb, who) = match makers.as_slice() {
+                [one] => ("creates", (*one).to_string()),
+                many => ("create", many.join(" and ")),
+            };
+            let evidence = format!("{u} uses `{name}`, which {who} {verb}; no edge");
+            let mut ids = vec![u.to_string()];
+            ids.extend(makers.iter().map(ToString::to_string));
+            found.push(Doubt {
+                kind: Kind::UsesWhatAnotherCreates,
+                tickets: ids,
+                evidence,
+            });
+        }
+    }
+}
+
 /// Whether the declared graph already ties tickets `a` and `b`: one waits
 /// on the other, or a clause of one names the other. A creator that waits
 /// on a ticket naming its name comes after it, so an edge would be a loop:
@@ -348,6 +439,116 @@ pub fn doubts(tickets: &[Open], existing: &BTreeSet<String>, vocabulary: &[Entry
 fn settled(by_id: &BTreeMap<&str, &Open>, a: &str, b: &str) -> bool {
     let names = |x: &str, y: &str| by_id.get(x).is_some_and(|t| t.clauses.contains(y));
     waits_on(by_id, a, b) || waits_on(by_id, b, a) || names(a, b) || names(b, a)
+}
+
+/// Whether `user`'s use of `made`, which `creator` creates, is of another
+/// thing by where the two put it: their footprints each predict a crate,
+/// no crate `user` sees is one of `creator`'s, and `user`'s text names
+/// neither `creator`'s id nor `made`'s qualifier. A footprint with no
+/// crate says nothing.
+fn elsewhere(user: &Open, creator: &Open, made: &Named) -> bool {
+    let theirs = crates(&creator.footprint);
+    !user.sees.is_empty()
+        && !theirs.is_empty()
+        && theirs.iter().all(|c| !user.sees.contains(*c))
+        && !has_name(&user.text, &creator.id)
+        && !made
+            .qualifier
+            .as_ref()
+            .is_some_and(|q| has_name(&user.text, q))
+}
+
+/// The crates a footprint's paths are in: `crates/<x>`, `examples/<x>` or
+/// `templates/<x>`.
+fn crates(footprint: &Footprint) -> BTreeSet<&str> {
+    footprint
+        .paths
+        .iter()
+        .filter_map(|p| crate_of(&p.path))
+        .collect()
+}
+
+/// The crate folders a footprint's code can name: its crates, and the
+/// crates each depends on in `uses` (a folder's, at any depth).
+pub fn sees(footprint: &Footprint, uses: &BTreeMap<String, BTreeSet<String>>) -> BTreeSet<String> {
+    let mut seen = BTreeSet::new();
+    let mut queue: Vec<String> = crates(footprint).into_iter().map(str::to_string).collect();
+    while let Some(folder) = queue.pop() {
+        if let Some(next) = uses.get(&folder) {
+            queue.extend(next.iter().filter(|n| !seen.contains(*n)).cloned());
+        }
+        seen.insert(folder);
+    }
+    seen
+}
+
+/// Each workspace crate's folder and the folders of the workspace crates
+/// its code depends on (no dev-dependency), read from the tracked
+/// `Cargo.toml` of `crates/*`, `examples/*` and `templates/*`.
+fn crate_uses(root: &Path) -> Result<BTreeMap<String, BTreeSet<String>>, String> {
+    let listed = super::git(
+        root,
+        &[
+            "ls-files",
+            "crates/*/Cargo.toml",
+            "examples/*/Cargo.toml",
+            "templates/*/Cargo.toml",
+        ],
+    )?;
+    let mut folders = BTreeMap::new();
+    let mut depends = BTreeMap::new();
+    for manifest in listed.lines().filter(|m| m.matches('/').count() == 2) {
+        let text =
+            fs::read_to_string(root.join(manifest)).map_err(|e| format!("{manifest}: {e}"))?;
+        let table: toml::Table = toml::from_str(&text).map_err(|e| format!("{manifest}: {e}"))?;
+        let folder = manifest.trim_end_matches("/Cargo.toml").to_string();
+        if let Some(name) = table
+            .get("package")
+            .and_then(|p| p.get("name"))
+            .and_then(|n| n.as_str())
+        {
+            folders.insert(name.to_string(), folder.clone());
+        }
+        let mut names = BTreeSet::new();
+        // A crate's code names its dependencies', not its tests' ones.
+        let targets = table.get("target").and_then(|t| t.as_table());
+        let tables = std::iter::once(table.get("dependencies")).chain(
+            targets
+                .into_iter()
+                .flat_map(|t| t.values().map(|v| v.get("dependencies"))),
+        );
+        for deps in tables.flatten().filter_map(|d| d.as_table()) {
+            for (key, value) in deps {
+                let package = value.get("package").and_then(|p| p.as_str()).unwrap_or(key);
+                names.insert(package.to_string());
+            }
+        }
+        depends.insert(folder, names);
+    }
+    Ok(depends
+        .into_iter()
+        .map(|(folder, names)| {
+            let uses = names
+                .iter()
+                .filter_map(|n| folders.get(n).cloned())
+                .collect();
+            (folder, uses)
+        })
+        .collect())
+}
+
+/// The crate folder `path` is in, if it names one: `crates/audio` of
+/// `crates/audio/src/mix.rs`; none of `docs/README.md` or `crates/*/Cargo.toml`.
+fn crate_of(path: &str) -> Option<&str> {
+    let mut parts = path.splitn(3, '/');
+    let top = parts.next()?;
+    let folder = parts.next()?;
+    let ok = matches!(top, "crates" | "examples" | "templates")
+        && !folder.is_empty()
+        && folder
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-');
+    ok.then(|| &path[..top.len() + 1 + folder.len()])
 }
 
 /// Whether ticket `from` waits on ticket `to` through `blocked_by`, at any
@@ -451,7 +652,7 @@ fn items(text: &str) -> Vec<String> {
 
 /// Reads one step: what its verbs create into `creates`, every name into
 /// `names`.
-fn read_item(item: &str, creates: &mut BTreeSet<String>, names: &mut BTreeSet<String>) {
+fn read_item(item: &str, creates: &mut BTreeSet<Named>, names: &mut BTreeSet<Named>) {
     let mut armed = false;
     for (i, piece) in item.split('`').enumerate() {
         if i % 2 == 1 {
@@ -502,9 +703,22 @@ fn is_path(span: &str) -> bool {
             .is_some_and(|(stem, ext)| !stem.is_empty() && !stem.ends_with('.') && !ext.is_empty())
 }
 
+/// Path segments that say where a path starts, not what holds a name.
+const NO_QUALIFIER: &[&str] = &["crate", "self", "super", "Self"];
+
+/// `segment` as a qualifier: an identifier [`NO_QUALIFIER`] doesn't list.
+fn qualifier(segment: &str) -> Option<String> {
+    let ident = !segment.is_empty()
+        && segment
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '_')
+        && !segment.starts_with(|c: char| c.is_ascii_digit());
+    (ident && !NO_QUALIFIER.contains(&segment)).then(|| segment.to_string())
+}
+
 /// The name a code span declares: after its keywords, before its arguments
-/// or generics, the last segment of a path.
-fn created_in(span: &str) -> Option<String> {
+/// or generics, the last segment of a path, qualified by the one before.
+fn created_in(span: &str) -> Option<Named> {
     if is_path(span) {
         return None;
     }
@@ -525,18 +739,43 @@ fn created_in(span: &str) -> Option<String> {
         .map(|segment| segment.split(':').next().unwrap_or_default())
         .collect::<Vec<_>>();
     let last = head.last().copied().unwrap_or_default();
-    is_name(last).then(|| last.to_string())
+    let before = head.len().checked_sub(2).map(|i| head[i]);
+    is_name(last).then(|| Named {
+        name: last.to_string(),
+        qualifier: before.and_then(qualifier),
+    })
 }
 
-/// The names in a code span: each identifier that is one ([`is_name`]).
-fn names_in(span: &str) -> Vec<String> {
+/// The names in a code span: each identifier that is one ([`is_name`]),
+/// qualified by the identifier just before it when only `::` stands
+/// between.
+fn names_in(span: &str) -> Vec<Named> {
     if is_path(span) {
         return Vec::new();
     }
-    span.split(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
-        .filter(|w| is_name(w))
-        .map(str::to_string)
-        .collect()
+    let ident = |c: char| c.is_ascii_alphanumeric() || c == '_';
+    let mut found = Vec::new();
+    let mut last: Option<(&str, usize)> = None;
+    let mut at = 0;
+    while let Some(offset) = span[at..].find(ident) {
+        let start = at + offset;
+        let end = span[start..]
+            .find(|c: char| !ident(c))
+            .map_or(span.len(), |n| start + n);
+        let word = &span[start..end];
+        if is_name(word) {
+            let qualifier = last
+                .filter(|&(_, previous)| &span[previous..start] == "::")
+                .and_then(|(segment, _)| qualifier(segment));
+            found.push(Named {
+                name: word.to_string(),
+                qualifier,
+            });
+        }
+        last = Some((word, end));
+        at = end;
+    }
+    found
 }
 
 /// An identifier with an `_` or a capital, of three letters or more, and
@@ -658,6 +897,7 @@ pub fn run(root: &Path, ids: &[String], json: bool) -> Result<(String, Vec<Strin
     // Co-change guesses areas a ticket may touch, not what it makes.
     repo.history.clear();
     warnings.retain(|w| !w.contains("co-change"));
+    let uses = crate_uses(root)?;
     let dir = root.join("tickets").join("open");
     let files = super::read_ticket_files(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     let mut tickets = Vec::new();
@@ -674,16 +914,21 @@ pub fn run(root: &Path, ids: &[String], json: bool) -> Result<(String, Vec<Strin
             .collect();
         let fields = ticket.fields;
         let print = footprint::predict(&id, &fields.touches, &fields.body, &resources, &repo);
-        tickets.push(Open::read(
+        let mut open = Open::read(
             &id,
             fields.blocked_by.unwrap_or_default(),
             clauses,
             &fields.body,
             &repo.template,
             print,
-        ));
+        );
+        open.sees = sees(&open.footprint, &uses);
+        tickets.push(open);
     }
-    let created: BTreeSet<String> = tickets.iter().flat_map(|t| t.creates.clone()).collect();
+    let created: BTreeSet<String> = tickets
+        .iter()
+        .flat_map(|t| t.creates.iter().map(|n| n.name.clone()))
+        .collect();
     let existing = existing(root, &created)?;
     let vocabulary = match fs::read_to_string(root.join(VOCABULARY)) {
         Ok(text) => {

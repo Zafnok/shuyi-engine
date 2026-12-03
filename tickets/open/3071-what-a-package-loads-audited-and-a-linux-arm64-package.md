@@ -84,10 +84,12 @@ None.
     `linux` and `linux-arm64` lists, and audit a build with
     `in-house-sound` on x86-64 and Arm Linux as well as the default one.
     From 3351 (done): a Linux game keeps needing it (decision of
-    2026-12-03). **Either order with 3361:** if 3361 is done, its
-    launcher names each library's Debian/Ubuntu, Fedora and Arch
-    package: move those names into this list's table, so one table
-    holds them; if not, nothing to do (3361 reads them from here). Final
+    2026-12-03). **From 3361 (done):** the Linux package's launcher
+    (`crates/cli/src/export/launcher.sh`, its `packages` function, ADR-0193)
+    names the Debian/Ubuntu, Fedora and Arch package of
+    `libasound.so.2` and `libudev.so.1`: move those names into this
+    list's table, so one table holds them, and write the launcher's
+    `packages` from it at export. Final
     old-backend removal is 3079, not a reason to remove a still-used
     system library.
   - **From 3010 (done):** the Playdate's exporter
@@ -118,7 +120,12 @@ None.
   `System::Linux` package, so `linux-arm64` carries them as `linux`
   does, and its file list names hello-grid's
   `{base}/share/applications/io.github.zafnok.shuyi-engine.hello-grid.desktop`
-  as `linux.txt` does. **From 3050
+  as `linux.txt` does. **From 3361 (done):** every `System::Linux`
+  package's `<bin>` is the launcher and its program `<bin>.bin`
+  (ADR-0193); the launcher reads the program's loader (`PT_INTERP`,
+  `/lib/ld-linux-aarch64.so.1` on Arm) at export, so `linux-arm64`
+  needs nothing of its own, and its file list names `{base}/hello-grid`
+  and `{base}/hello-grid.bin` as `linux.txt` does. **From 3050
   (done):** `linux-arm64` fills `host()` (`Host::LinuxArm64`),
   `container()` and `ci()` (`InCi::Build`), which the trait requires;
   the tests `every_registered_exporter_says_where_ci_builds_it` and the
