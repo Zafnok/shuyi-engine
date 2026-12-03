@@ -72,8 +72,10 @@ technical.
 **In:**
 - **Two phases of a human item**, in `shuyi-work` (pure, golden
   tables). A `Decision` or `Setup` item (3732's `Human`) whose hard
-  edges are met and whose question isn't posted is *ready to prepare*,
-  and `plan` runs it like any ready item. Among ready items of one
+  edges are met and which has no `waiting` event (below) is *ready to
+  prepare*, and `plan` runs it like any ready item. Being prepared is
+  that event, not being posted, so a prepared question that hands-off
+  keeps unposted is never prepared again. Among ready items of one
   rank it goes first: the user's answer is the slowest edge of a
   course, so its clock starts first. Once its question is posted, it is
   held with 3732's code `human` and takes no slot. Once answered, it is
@@ -95,11 +97,15 @@ technical.
   checklist 3732 hands the user. It does nothing that depends on the
   answer. It writes its `## Progress` (3573), then posts.
 - **Hands-off** (3732): a human item is still prepared, but only in a
-  slot no other ready item wants, and its question stays unposted until
-  the mode returns to attended, when 3732 asks it.
+  slot no other ready item wants. Its `waiting` event is written with
+  `posted: false`, and the item is held with 3732's code `hands-off`,
+  taking no slot, so the loop can end and report it. Turning the mode
+  back to attended posts each such question (a `posted` event), which
+  is when 3732 asks it.
 - **Posting, never blocking the loop.** `shuyi work wait <item>
   --question <file> --ack R<n>` writes a `waiting { item, question: ref,
-  revision: 1 }` journal event. The question then shows:
+  revision: 1, posted }` journal event, `posted` true unless the mode is
+  hands-off. The question then shows:
   - at the top of `status` (3705), each waiting item with the items its
     answer frees, the critical path's share first ("frees 5, 6; 2 of the
     course's 3 remaining steps");
@@ -173,7 +179,7 @@ ticket.
    their order among ready items and the `waits for the user` reason;
    golden cases, Nick's graph among them.
 2. In `crates/cli/src/work/`: `wait` (with `--revise`), the `waiting`,
-   `revised` and `answered` events (3703's schema, a new minor
+   `posted`, `revised` and `answered` events (3703's schema, a new minor
    version), and `answer` as the clauses above say.
 3. 3730's addressing: the course's landings, and `choice`/`agree` on a
    waiting item's footprint; the wake rule, pure, with unit tests.
@@ -189,6 +195,9 @@ ticket.
       `answered` event.
 - [ ] A `decision` item ready to prepare runs before a non-human item
       of the same rank.
+- [ ] Hands-off: a prepared, unposted item is held with `hands-off` and
+      never prepared again, and the loop ends with it listed; turning
+      attended posts it without preparing it again.
 - [ ] A posted item takes no slot: with a cap of 2 and one item
       waiting, two other items run.
 - [ ] No item whose hard edges reach a waiting item runs, speculative
@@ -213,7 +222,7 @@ ticket.
 ## Tests required
 
 - Unit: the two phases and their order in `plan`; the wake rule; the
-  course's addressing; the three events' schema.
+  course's addressing; the four events' schema.
 - Snapshot / integration: Nick's graph as a golden plan, wave by wave;
   `wait`, `wait --revise` and `answer` in a temporary repository of
   tickets.
