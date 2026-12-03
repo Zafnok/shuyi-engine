@@ -102,6 +102,15 @@ UNDERRUN = "Underrun occured"
 # The device macOS plays to and records from (ticket 3348): our own loopback, whose
 # input is what its output played, at the sink's rate alone (`install-loopback.sh`).
 MAC_DEVICE = "Shuyi Loopback"
+# The loopback's zero-time-stamp period, in frames (`loopback.c`'s `PERIOD`): the span
+# of the ring the system mixes each client's output into. A client late for its cycle
+# has that cycle played from a period before (ticket 3360): in CI run 47036426504
+# quad-snd's `mute` sounded 512 frames of its tone again after its stop, an exact
+# copy, and in 3348's scratch run the in-house output's late cycle did the same.
+MAC_PERIOD = 16384
+# The fewest frames of a copy that count: no corpus sound loops in a length that
+# divides `MAC_PERIOD`, so its sound never repeats exactly at that distance.
+REPLAY_FRAMES = 64
 
 
 # How the sink's monitor is read.
@@ -307,6 +316,37 @@ class DeviceRecorder(Recorder):
 class LostFrames(Exception):
     """A recording the system, or the backend's own output, dropped frames from: no
     evidence of what played."""
+
+
+def replayed(pcm: Path, period: int = MAC_PERIOD) -> list[tuple[int, int]]:
+    """Where a recording sounds again exactly what it sounded `period` frames before, as
+    (first frame, frames), each found whole: a cycle the system played from its ring a
+    period late. It looks at blocks of `REPLAY_FRAMES`, so a copy of twice that is
+    always found, and one shorter than a block never is. Silence repeats anywhere and
+    isn't counted."""
+    samples = array.array("h")
+    samples.frombytes(pcm.read_bytes()[: pcm.stat().st_size // 4 * 4])
+    frames = len(samples) // 2
+
+    def same(frame: int) -> bool:
+        return samples[2 * frame : 2 * frame + 2] == samples[2 * (frame - period) : 2 * (frame - period) + 2]
+
+    found = []
+    at = period
+    while at + REPLAY_FRAMES <= frames:
+        block = samples[2 * at : 2 * (at + REPLAY_FRAMES)]
+        if any(block) and block == samples[2 * (at - period) : 2 * (at - period + REPLAY_FRAMES)]:
+            start = at
+            while start > max(period, found[-1][0] + found[-1][1] if found else 0) and same(start - 1):
+                start -= 1
+            end = at + REPLAY_FRAMES
+            while end < frames and same(end):
+                end += 1
+            found.append((start, end - start))
+            at = end
+        else:
+            at += REPLAY_FRAMES
+    return found
 
 
 def output_xruns(lines: list[str]) -> int:
@@ -581,12 +621,20 @@ def mac_usage(pid: int) -> tuple[float, float]:
 @dataclass
 class Mac(Metered):
     """On macOS: the recorder is the loopback device's input (`mac-record.m`), and
-    `cpu_ms` is milliseconds of every thread's time."""
+    `cpu_ms` is milliseconds of every thread's time. A scenario's recording with a cycle
+    the system played a period late in it is recorded again (`replayed`)."""
 
     tool: Path = Path("mac-record")
 
     def recorder(self, record: Path) -> DeviceRecorder:
         return DeviceRecorder(self.tool, record)
+
+    def play_once(self, order: str, record: Path, perf: dict[str, float] | None, refuse: bool = False) -> list[str]:
+        lines = super().play_once(order, record, perf, refuse)
+        if refuse and (copies := replayed(record)):
+            where = ", ".join(f"{frames} frames at frame {at}" for at, frames in copies[:5])
+            raise LostFrames(f"the system played a cycle again a period late ({where})")
+        return lines
 
     def usage(self, process: subprocess.Popen) -> tuple[float, float]:
         return mac_usage(process.pid)

@@ -10,6 +10,7 @@ import tempfile
 import threading
 import unittest
 from pathlib import Path
+from random import Random
 from types import SimpleNamespace
 from unittest import mock
 
@@ -28,6 +29,7 @@ from capture import (
     mac_usage,
     pulse_latency_row,
     read_probe,
+    replayed,
     stalls_said,
     whole,
     write_backends,
@@ -301,11 +303,16 @@ class MacPlayer(unittest.TestCase):
         f'{PREFIX}{{"event":"played"}}\n',
     ]
 
-    def player(self, recordings: list[object], usages: list[tuple[float, float]], said: list[list[str]] | None = None) -> tuple[Mac, list[None]]:
+    def player(
+        self, recordings: list[object], usages: list[tuple[float, float]], said: list[list[str]] | None = None, copies: list[list[tuple[int, int]]] | None = None
+    ) -> tuple[Mac, list[None]]:
         """A `Mac` whose recordings stop as `recordings` say, in turn, whose probe's
-        usage reads `usages` in turn, and whose probe says `said`'s lines in turn."""
+        usage reads `usages` in turn, whose probe says `said`'s lines in turn, and whose
+        recordings hold `copies`' cycles played late, in turn."""
         started = []
         saying = list(said or [])
+        copied = list(copies or [])
+        self.enterContext(mock.patch("capture.replayed", lambda _pcm: copied.pop(0) if copied else []))
 
         class Recording:
             def __init__(self, outcome: object) -> None:
@@ -368,6 +375,13 @@ class MacPlayer(unittest.TestCase):
         mac, started = self.player([None], [(0.0, 0.0)] * 2, [late])
         mac.play("perf 0\n", Path("perf-a.pcm"), {})
         self.assertEqual(len(started), 1, "a timing counts its own gaps")
+
+    def test_a_scenario_with_a_cycle_played_a_period_late_is_recorded_again(self):
+        mac, started = self.player([None, None], [(0.0, 0.0)] * 4, copies=[[(150528, 512)], []])
+        with contextlib.redirect_stderr(io.StringIO()) as warned:
+            mac.play("scenario mute\n", Path("mute.pcm"), {})
+        self.assertEqual(len(started), 2)
+        self.assertIn("played a cycle again a period late (512 frames at frame 150528): recording it again", warned.getvalue())
 
     def test_its_usage_is_every_threads_ticks_in_milliseconds_and_the_lifetime_peak(self):
         """`proc_pid_rusage`'s times are the machine's ticks: `mach_timebase_info` makes
@@ -472,6 +486,39 @@ class HeardAfter(unittest.TestCase):
         report = self.heard([self.frames((RATE, 0))])
         self.assertIsNone(report["heard_ms"])
         self.assertNotIn("wall_ms", report)
+
+
+class Replayed(unittest.TestCase):
+    """A cycle the system played from its ring a period late is found (ticket 3360)."""
+
+    @staticmethod
+    def noise(samples: int) -> list[int]:
+        """Sound that never repeats itself exactly."""
+        random = Random(3360)
+        return [random.randint(-9000, 9000) for _ in range(samples)]
+
+    def pcm(self, samples: list[int]) -> Path:
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        path = Path(folder.name) / "play.pcm"
+        path.write_bytes(array.array("h", samples).tobytes())
+        return path
+
+    def test_a_block_sounded_again_a_period_later_is_found_whole(self):
+        period = 1000
+        sound = self.noise(2 * 3 * period)
+        late = sound[:]
+        late[2 * (period + 200) : 2 * (period + 330)] = sound[2 * 200 : 2 * 330]
+        self.assertEqual(replayed(self.pcm(late), period), [(period + 200, 130)])
+        self.assertEqual(replayed(self.pcm(sound), period), [], "sound that doesn't repeat at a period")
+
+    def test_silence_and_a_copy_too_short_arent_counted(self):
+        period = 1000
+        quiet = [0] * (2 * 3 * period)
+        self.assertEqual(replayed(self.pcm(quiet), period), [])
+        short = self.noise(2 * 3 * period)
+        short[2 * (period + 200) : 2 * (period + 200 + 40)] = short[2 * 200 : 2 * 240]
+        self.assertEqual(replayed(self.pcm(short), period), [])
 
 
 if __name__ == "__main__":
