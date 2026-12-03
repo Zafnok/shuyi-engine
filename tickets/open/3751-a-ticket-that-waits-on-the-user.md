@@ -105,14 +105,16 @@ technical.
 - **Posting, never blocking the loop.** `shuyi work wait <item>
   --question <file> --ack R<n>` writes a `waiting { item, question: ref,
   revision: 1, posted }` journal event, `posted` true unless the mode is
-  hands-off. The question then shows:
-  - at the top of `status` (3705), each waiting item with the items its
-    answer frees, the critical path's share first ("frees 5, 6; 2 of the
-    course's 3 remaining steps");
+  hands-off. Every waiting item, posted or not, is listed at the top of
+  `status` (3705) with the items its answer frees, the critical path's
+  share first ("frees 5, 6; 2 of the course's 3 remaining steps"), an
+  unposted one marked as held by hands-off. Only a posted question is
+  put to the user:
   - in the waiting session's own pane, as the closing message of its
     turn, never a blocking tool, so the session can be woken (below);
   - through the harness's notification where it has one (checked on the
     day; `harnesses.ron`, 3708, gains the row).
+  An unposted one reaches neither until its `posted` event.
   The conductor uses a blocking question tool only when nothing runs
   and nothing is ready. An answer given anywhere (the waiting session,
   the conductor's chat, `shuyi work answer`) is one `answered { item,
@@ -196,7 +198,8 @@ ticket.
 - [ ] A `decision` item ready to prepare runs before a non-human item
       of the same rank.
 - [ ] Hands-off: a prepared, unposted item is held with `hands-off` and
-      never prepared again, and the loop ends with it listed; turning
+      never prepared again, and the loop ends with it listed; neither
+      its session's pane nor a notification shows its question; turning
       attended posts it without preparing it again.
 - [ ] A posted item takes no slot: with a cap of 2 and one item
       waiting, two other items run.
