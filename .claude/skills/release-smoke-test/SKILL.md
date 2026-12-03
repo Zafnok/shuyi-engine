@@ -58,17 +58,25 @@ Follow Quick start's words, not this repository's habits, and write down
 each place they didn't work as written: that is the test's first log
 section, *Setup*.
 
-- **After a release:** the install line from `llms.txt`
-  (`irm https://shuyi.dev/install.ps1 | iex`, or `install.sh`). Take
-  the program's path from the installer's last line (`installed shuyi
-  <version> in <dir>`) and use that path, never the first `shuyi` on
-  `PATH`: an older copy earlier on `PATH` would make the run test the
-  wrong release. Stop if `Get-Command shuyi -All` (`which -a shuyi`)
-  lists another one first, or if `<path> --version` isn't the release's.
-  Then `<path> setup --yes` and `<path> doctor`.
-- **Before the first release:** Quick start's *Build the tools from
-  source*, at the release commit, into a folder of the run so the
-  machine's own `shuyi` is untouched:
+The run tests the **candidate**, `<commit>`, before it is published:
+the install line alone would fetch the latest published release, the one
+before it. So the CLI comes from `<commit>`, one of two ways:
+
+- **Once the release workflow builds archives** (`binaries.yml`): make
+  the commit's draft prerelease (`gh workflow run binaries.yml --ref
+  <branch>`, `docs/releasing.md`), download its archives and
+  `SHA256SUMS` into `$run\dist`, and run the install line from
+  `llms.txt` with `$env:SHUYI_INSTALL_FROM = "$run\dist"` and the
+  prerelease's `-Version`: the install script a person runs, on the
+  candidate's program. Take the program's path from the installer's last
+  line (`installed shuyi <version> in <dir>`) and use that path, never
+  the first `shuyi` on `PATH`: stop if `Get-Command shuyi -All` (`which
+  -a shuyi`) lists another one first, or if `<path> --version` isn't the
+  candidate's. Then `<path> setup --yes` and `<path> doctor`. Delete the
+  draft prerelease after the run.
+- **Otherwise** (before the first release, or without the archives):
+  Quick start's *Build the tools from source*, at `<commit>`, into a
+  folder of the run so the machine's own `shuyi` is untouched:
 
   ```powershell
   cargo install --locked --git https://github.com/ibasho-corp/shuyi-engine --rev <commit> shuyi-cli --root "$run\cli"
@@ -82,8 +90,8 @@ section, *Setup*.
 
 Then make the game the task's prompt says the folder holds, and the
 base to count its lines over, with the task's `template` and `name`
-(`evals/tasks/box-pushing.ron`). Before the first release, pin both to
-`<commit>`:
+(`evals/tasks/box-pushing.ron`). Pin both to `<commit>`, which isn't on
+crates.io yet:
 
 ```powershell
 shuyi new "$run\box-pusher" --template blank --name "Box Pusher" --engine-rev <commit> --no-input --no-github

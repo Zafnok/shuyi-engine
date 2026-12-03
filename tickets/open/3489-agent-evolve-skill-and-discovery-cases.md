@@ -72,9 +72,10 @@ Telemetry from users' agents is question P2.
     agent looked for in the engine's source (its *Read the engine's source* table, 23 calls),
     but not in the agent's own words, and the transcript isn't in the repository: cases from
     it are fallback data, marked `seen: "smoke-91fefa9b-summary"`, as
-    `site/data/how-do-i.toml`'s rows (marked `seen: "how-do-i"`) are for the rest. The next
-    report replaces both with words from runs (a smoke log that quotes the agent's queries
-    counts as one).
+    `site/data/how-do-i.toml`'s rows (marked `seen: "how-do-i"`) are for the rest. A report
+    replaces a cluster's fallback cases with words from runs once that cluster has them (a
+    smoke log that quotes the agent's queries counts as one); a cluster still without words
+    keeps its fallback cases (step 4).
 - **Common mistakes:**
   - **Either order with 3487:** if 3487 is done, step 5's entries go into
     `docs/agent-mistakes.ron`; if not, the report lists them, and 3487 seeds from it.
