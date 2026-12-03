@@ -338,3 +338,39 @@ fn a_file_both_name_scores_by_its_resource_even_unlisted() {
         ["both write registry:contract-version (exclusive)"]
     );
 }
+
+#[test]
+fn globs_overlap_only_where_one_file_can_match_both() {
+    // `*` never crosses a `/`: tests and benches share no file.
+    assert!(!overlap("crates/*/tests/*.rs", "crates/*/benches/*.rs"));
+    assert!(!overlap("crates/*/src/*.rs", "crates/*/src/*.md"));
+    assert!(overlap("crates/*/tests/*.rs", "crates/x/"));
+    assert!(!overlap("crates/*/tests/*.rs", "crates/x/src/"));
+    assert!(overlap("docs/**", "docs/adr/*.md"));
+    assert!(overlap("**/*.rs", "crates/x/"));
+    assert!(overlap("crates/x/", "crates/x/src/"));
+    assert!(!overlap("crates/x/", "crates/y/"));
+    assert!(overlap("crates/a*/", "crates/*b/"));
+    // The review's case: schema and one `.rs` file stay at 493, together.
+    let globbed = |id: &str, glob: &str| {
+        ticket(id, "The schema in crates/x/src/a.rs.")
+            .paths
+            .into_iter()
+            .chain([PathEntry {
+                path: glob.to_string(),
+                planned: false,
+                reasons: vec!["touches".to_string()],
+            }])
+            .collect::<Vec<_>>()
+    };
+    let a = Footprint {
+        paths: globbed("2001", "crates/*/tests/*.rs"),
+        ..ticket("2001", "The schema in crates/x/src/a.rs.")
+    };
+    let b = Footprint {
+        paths: globbed("2002", "crates/*/benches/*.rs"),
+        ..ticket("2002", "The schema in crates/x/src/a.rs.")
+    };
+    let v = pair(&a, &b, &resources());
+    assert_eq!((v.together, v.score_permille), (true, 493), "{v:?}");
+}

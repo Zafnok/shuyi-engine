@@ -218,7 +218,54 @@ fn overlap(x: &str, y: &str) -> bool {
         (true, true) => x == y,
         (true, false) => holds(y, x),
         (false, true) => holds(x, y),
-        (false, false) => literal(x).starts_with(literal(y)) || literal(y).starts_with(literal(x)),
+        (false, false) => patterns_meet(&pattern(x), &pattern(y)),
+    }
+}
+
+/// A folder or a glob as glob segments: folder `a/b/` is `a/b/**`.
+fn pattern(entry: &str) -> Vec<&str> {
+    match entry.strip_suffix('/') {
+        Some(folder) => folder.split('/').chain(["**"]).collect(),
+        None => entry.split('/').collect(),
+    }
+}
+
+/// Whether some path matches both segment lists: a `**` any number of
+/// segments, none included; other segments one each.
+fn patterns_meet(x: &[&str], y: &[&str]) -> bool {
+    match (x.split_first(), y.split_first()) {
+        (None, None) => true,
+        (Some((&"**", rest)), _) => {
+            patterns_meet(rest, y) || (!y.is_empty() && patterns_meet(x, &y[1..]))
+        }
+        (_, Some((&"**", rest))) => {
+            patterns_meet(x, rest) || (!x.is_empty() && patterns_meet(&x[1..], y))
+        }
+        (Some((a, x_rest)), Some((b, y_rest))) => {
+            segments_meet(a, b) && patterns_meet(x_rest, y_rest)
+        }
+        _ => false,
+    }
+}
+
+/// Whether some segment matches both segment globs (`*` never crosses a
+/// `/`). Two with a `*` each meet when their ends before the first `*`
+/// and after the last can agree: it may say yes where no segment fits
+/// both, never no where one does.
+fn segments_meet(a: &str, b: &str) -> bool {
+    match (a.contains('*'), b.contains('*')) {
+        (false, _) => matches(b, a),
+        (_, false) => matches(a, b),
+        (true, true) => {
+            let ends = |s: &str| {
+                let (head, _) = s.split_once('*').unwrap_or((s, ""));
+                let (_, tail) = s.rsplit_once('*').unwrap_or(("", s));
+                (head.to_string(), tail.to_string())
+            };
+            let ((head_a, tail_a), (head_b, tail_b)) = (ends(a), ends(b));
+            (head_a.starts_with(&head_b) || head_b.starts_with(&head_a))
+                && (tail_a.ends_with(&tail_b) || tail_b.ends_with(&tail_a))
+        }
     }
 }
 

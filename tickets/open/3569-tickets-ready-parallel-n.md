@@ -41,7 +41,10 @@ None.
 **In:**
 - `--parallel N` on `tickets ready`: greedy in 3514's order; a ticket
   joins when 3568's `pair` is together with every picked ticket and
-  every open PR's diff.
+  every open PR's diff. A ticket an open PR's title names (3568's
+  `pr_ticket`) is held, `already open as #N`, whatever `pair` says: a
+  ticket with an open PR stays `status: todo`, so the ready list still
+  has it.
 - Under the wave, `held:` lines: `3561 held: apart from 3542 (both write
   registry:pack-version)`.
 - `--json`.
@@ -67,6 +70,8 @@ None.
       resource, `--parallel 2` picks the first and third and holds the
       second with the reason.
 - [ ] A ticket apart from an open PR is held, naming the PR number.
+- [ ] A ticket an open PR names is held, `already open as #N`, even when
+      the PR's diff shares nothing with its footprint.
 - [ ] Two ready tickets that both say "sprite" are never in one wave; the
       second is held with the word as its reason.
 - [ ] `--parallel 1` picks the first ready ticket that is together with
