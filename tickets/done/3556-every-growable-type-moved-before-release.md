@@ -347,6 +347,11 @@ this ticket.
   Nick said both are wrong by default, and asking other repositories
   should be a toggle that is off. 3754 is on the studio's track (3730
   and 3731 name it back).
+- **Ticket 3755 was written here**, at Nick's word too. While `main`
+  was red (below), several sessions asked Nick which of them would fix
+  it, though one already was. 3755 gives a shared failure one owner: a
+  claim on `origin`, `wontfix`, the others waiting on it, and the gates
+  naming who fixes it.
 - **`main` is red** on `sound_parity::tests::giving_up_covers_all_the_chain_added`:
   #808 (3361) and #809 (3597) both added `docs/targets/desktop.md`'s
   two edits to `tools/sound-parity/footprint.ron`. After the first
@@ -491,4 +496,4 @@ Sound parity: none, `sound_parity/mixer.rs` only builds a `PcmFormat` the new wa
 
 Game: nothing to adopt but names. Searched at its `origin/main` `bd3769bf` (pin `81ff016f`) with `git grep`: it calls none of the deleted aliases (each `Centred` it writes is its own `MenuPlace::Centred`), matches `ProfileError` with a `_` arm, builds `StorageError` and `PackError` only as values, and builds none of the contract's answers by literal. Its pin move needs no change for this PR.
 
-Follow-ups: 3754, 3901, 3902, 3903, 3904
+Follow-ups: 3754, 3755, 3901, 3902, 3903, 3904

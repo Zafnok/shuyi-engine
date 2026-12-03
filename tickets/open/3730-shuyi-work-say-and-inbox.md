@@ -54,6 +54,11 @@ messaging only as the push 3731 describes.
 reader's unread count and its open threads, each a ref; if not, nothing
 to do (3705 shows them).
 
+**Either order with 3755:** if 3755 is done, add a `fix { key, owner,
+state }` event for each claim, `wontfix` and release of
+`cargo xtask fix`, addressed to every live run; if not, nothing to do
+(3755 adds the event to this journal).
+
 **Either order with 3754:** if 3754 is done, the addressing below
 leaves out the runs `peers::eligible` leaves out (another repository not
 listed in `shuyi.peers.repository`, an item done on `main`), and reads

@@ -102,6 +102,10 @@ default and can be turned on.
   to do (3731 reads this ticket's command, and gains the other side of
   this clause in this PR).
 
+- **Either order with 3755:** if 3755 is done, its `[shuyi-fix]` lines
+  go to the sessions this command prints, and the skill's text says so;
+  if not, nothing to do (3755 sends them to this command's sessions).
+
 **Out (do not do):**
 
 - Messages between machines or clones: 3730's **Out** keeps them out.

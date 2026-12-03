@@ -1,0 +1,187 @@
+---
+id: "3755"
+title: "A failure many sessions see gets one owner: `cargo xtask fix claim` takes it on `origin`, the others wait on it, and a gate that fails names who is fixing it"
+type: infra
+milestone: "Engine: studio"
+tier: 2
+model: opus-5.5 / gpt-6.1-sol
+effort: high
+status: todo
+blocked_by: []
+nick_input: none
+completed:
+---
+
+# 3755 — One owner per shared failure
+
+## Context
+
+On 2026-12-03 `main` went red: #808 (3361) and #809 (3597) both added
+`docs/targets/desktop.md`'s two edits to
+`tools/sound-parity/footprint.ron`, so `cargo xtask sound-parity
+give-up` (the `sound footprint` gate of `gates --fast`, and CI's
+`tickets` job) failed on a clean `main`. Every session that ran the
+gates hit it, and the pre-push hook refused their pushes. 3286's session
+(#811) asked Nick whether to fix it. 3556's session asked Nick the same
+question, and so did others. One session was already fixing it, and
+nothing told the rest. Nick:
+
+> "a lot of sessions keep asking about which session is gonna fix the
+> error even tho one is already working on it … some way of aligning the
+> fix w/o me manually telling every session hey wait for a diff session
+> to fix"
+
+He sketched the exchange: "is anyone fixing XX error in YY on ZZ
+branch?", "no, wontfix", "ok, I will". It agrees on a single owner, and
+the rest wait for that owner to say the fix merged.
+
+What exists, and what it lacks:
+
+- **3580** (After MVP) opens one `main-red` issue when `main`'s CI
+  fails, and tells the next session to fix `main` before its ticket. It
+  covers only `main`'s CI, and it has no owner: every session that
+  starts would fix it.
+- **3752** (#813, not merged yet) plans a `landed` event that wakes the
+  runs that wait on an item, however it lands. That is the "fix merged"
+  half. Nothing in it says who owns a fix, and a failure is no item.
+- **3730**'s `reply` kinds (`overlap`, `tell_me`, `concern`, `ack`) and
+  its `agree` pick an owner for a shared *resource* two runs write. A
+  failure that every run sees, and none caused, has no resource and no
+  thread.
+- **3564**'s id reservations show the mechanism this needs: a ref on
+  `origin` (`refs/shuyi/ids/<kind>/<n>`) that only one branch can push
+  first, with no server of our own (`crates/xtask/src/ids.rs`).
+
+## Nick input
+
+None.
+
+## Scope
+
+**In:**
+
+- **A failure's key**, computed, never chosen: the gate's name, then
+  the first error line of its output, normalised (paths' slashes, run
+  ids, times, line and column numbers, temporary directories taken out),
+  hashed to 12 hex digits: `sound-footprint-3fa9c1d20b7e`. Two sessions
+  that see the same failure compute the same key. `cargo xtask fix key
+  <gate> [--from <file>]` prints it, with the normalised line it came
+  from.
+- **The claim**, as a ref on `origin`, `refs/shuyi/fixes/<key>`. It
+  points at a commit, made by the command and reachable from no branch,
+  whose message holds the owner's branch, the PR when there is one, the
+  `main` commit the failure was seen on, and the reason. Pushing a ref
+  that doesn't exist yet is atomic, so the first claim wins. The rest
+  read it.
+  - `cargo xtask fix claim <key> --why <text>`: takes it, or, if it is
+    taken, prints the owner and exits with status 3 (`taken`);
+  - `cargo xtask fix who <key>`: the owner, its branch, PR and age, or
+    `nobody`;
+  - `cargo xtask fix wontfix <key> --why <text>`: records that the
+    failure is left alone, and why (a flake already in
+    `tools/flaky.ron`, the base's and not ours): nobody waits on it;
+  - `cargo xtask fix release <key> (--landed <sha> | --gave-up)`: the
+    owner's end;
+  - `cargo xtask fix wait <key>`: returns when the claim is released,
+    when its fix's commit is on `origin/main`, or when it goes stale. It
+    asks `origin` once a minute, and is written to run in the
+    background. It prints what to do next (`git merge origin/main`, or
+    `claim it: the owner gave up`).
+- **A stale claim**: the owner's branch has had no push for 2 hours and
+  has no open PR, or its PR was closed unmerged. `claim` takes a stale
+  claim over and says whose it was. `who` and `wait` say it is stale.
+- **The gates say who is fixing it.** When a gate of `cargo xtask gates`
+  (`--fast` too) fails, its line in the summary carries the failure's
+  key, and the claim's state:
+  - `fixing: <branch> (#<pr>); wait with cargo xtask fix wait <key>`;
+  - `won't fix: <why>`;
+  - `nobody fixes it yet: cargo xtask fix claim <key>`.
+
+  The pre-push hook prints the same line when it refuses a push. When
+  the gate fails the same way on `origin/main` (one run of the gate
+  there, in a temporary worktree, only when the head's run failed), the
+  line says `the base fails too`.
+- **The skill.** The `work-ticket` and `run-gates` skills: a failure
+  your change didn't cause is claimed or waited on, never asked of the
+  user, and never fixed by two sessions. `fix who` comes first, then
+  `claim`, and a `taken` means `fix wait` in the background. A session
+  tells the others of its claim with one line, `[shuyi-fix] mine <key>
+  on <branch>: <why>`, and of its end with `[shuyi-fix] fixed <key> in
+  <sha>`. Only the sessions 3754 picks get these lines. The ref is the
+  truth, and a message is a courtesy: a session that never got one still
+  finds the claim.
+- **Either order with 3580:** if 3580 is done, its `main-red` issue
+  names the claim (the workflow comments `cargo xtask fix who <key>` for
+  each failed job), and its §1 rule "fix `main` first" becomes "claim it
+  or wait on its owner"; if not, nothing to do (3580 writes its issue
+  and rule against this ticket's claims).
+- **Either order with 3730:** if 3730 is done, a claim, a `wontfix` and
+  a release are also journal events (`fix { key, owner, state }`),
+  addressed to every live run, so `inbox` shows them; if not, nothing to
+  do (3730 adds those events when it builds the journal).
+- **Either order with 3754:** if 3754 is done, the `[shuyi-fix]` lines
+  go to the sessions `cargo xtask tickets peers` prints; if not, they go
+  to the sessions the `work-ticket` skill's §2 names, and 3754 narrows
+  them.
+
+**Out (do not do):**
+
+- The "it landed" wake for a run that waits on a PR: 3752 (#813) plans
+  it. `fix wait` reads `origin/main` itself and needs nothing of it.
+- Fixing a failure automatically, or reverting the merge that caused it.
+- A server, a bot or an issue tracker of our own for claims: the ref on
+  `origin` is all the state.
+
+**Estimated size:** about 900 lines (code 400, tests 350, skills and
+docs 150), counted from the steps and doubled.
+
+## Implementation steps
+
+1. `crates/xtask/src/fix.rs`: the key (normalising and hashing, pure), the
+   claim's record (its commit message, written and read), and staleness
+   (pure, given the branch's last push and its PR's state).
+2. The refs, over `git` and `gh` through `crates/xtask/src/ids.rs`'s
+   runner: `claim` (a push of a new ref; a refused push reads the
+   owner), `who`, `wontfix`, `release` (deletes the ref, or rewrites it
+   to say `landed <sha>`), `wait`.
+3. `gates`: each failed gate's key and claim in its summary line, and
+   the base's run when the head's fails; the pre-push hook's message.
+4. The `work-ticket` and `run-gates` skills, then `pwsh -File
+   scripts/sync-agent-skills.ps1`.
+5. The other side of the clauses in 3580, 3730 and 3754.
+
+## Acceptance criteria
+
+- [ ] Given the output of 2026-12-03's failure
+      (`docs/targets/desktop.md: "glibc's own libraries … is there 0
+      times, not once`) from two worktrees with different paths, `fix
+      key` prints the same key.
+- [ ] Two `fix claim`s of one key, raced against a fake `origin`: one
+      takes it, and the other exits 3 naming the first.
+- [ ] `fix wait` returns when the claim's fix is on `origin/main`, when
+      it is released, and when it goes stale, each with its next step.
+- [ ] A failed gate's summary line names the owner, `won't fix`, or
+      `nobody fixes it yet`, with the command.
+- [ ] 3580, 3730 and 3754 each name this ticket in an **Either order**
+      clause.
+- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
+- [ ] All gates in the `run-gates` skill pass.
+
+## Tests required
+
+- Unit: the key's normalising (paths, ids, times, line numbers) and its
+  stability; the record's round trip; staleness at its edges (2 hours,
+  a PR open, closed, merged).
+- Unit: each command against the `Fake` runner of
+  `crates/xtask/src/api/tests.rs` (a push refused, a ref that exists, a
+  ref gone).
+- Integration: two worktrees of a scratch repository with a bare
+  `origin`: one claims, the other's `claim` is `taken` and its `wait`
+  returns after the first releases with `--landed`.
+
+## Completion notes
+
+*(Filled in by the session that completes the ticket: what was done,
+deviations, notes for Nick, and always a `Follow-ups:` line naming the
+tickets it leaves or saying `Follow-ups: none`.)*
