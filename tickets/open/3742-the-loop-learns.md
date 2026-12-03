@@ -79,9 +79,11 @@ None. He picks which proposed tickets get written, as in every retro.
   - a deeper property run: the touched crates' property tests with
     `PROPTEST_CASES` raised tenfold. A new failure is filed as a bug
     ticket whose guard is the shrunk case.
-- **Either order with 3738:** if 3738 is done, the deeper run also sets
-  `SHUYI_SEARCH_SCALE=10` for invariant checks. If not, nothing to do
-  (3738 reads the variable when it lands).
+- **The deeper run always sets `SHUYI_SEARCH_SCALE=10`**; this ticket
+  owns setting it, and 3738 owns reading it. **Either order with
+  3738:** if 3738 is done, the deeper run's invariant checks search ten
+  times further, and a test shows it. If not, nothing to do (3738
+  reads the variable when it lands).
 - **Each habit names its measure** (3716, 3717): the run records count
   the retro items, the tickets they proposed and the ones picked, so a
   later eval can say whether the sampling earns its cost.

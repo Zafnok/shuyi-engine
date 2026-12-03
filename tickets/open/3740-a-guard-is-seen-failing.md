@@ -45,13 +45,16 @@ None.
     test files the PR added or changed and their support files (the
     fixtures, test helpers and data under the tests' folders), and
     runs those tests.
-  - Each test ends in one of three outcomes:
+  - Each test ends in one of four outcomes:
     - **bites**: it fails at the base and passes at the head;
     - **doesn't bite**: it passes at the base;
     - **inconclusive**: it doesn't compile at the base, it sits in a
       file that also changed code outside tests, or its base failure
       is in its setup rather than its assertion (a missing file, a
-      panic before the test body's first check).
+      panic before the test body's first check);
+    - **broken at head**: it fails at the head, whatever it does at the
+      base. This is reported as an error to fix, not a result about
+      the guard, and has its own fixture.
 
   An inconclusive test may be settled by a `Bites:` line naming the
   planted break (the hunk reverted) and its failing output.

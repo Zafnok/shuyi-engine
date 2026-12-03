@@ -84,8 +84,11 @@ in the decision; he may rename it, which changes only the words.
   (3704) itself refuses a `SignOff` item unless the journal holds the
   user's sign-off for its current patch (`docs/decisions.md`,
   2026-12-03). The patch's identity is the SHA-256 of `git diff --no-color --no-ext-diff -U0` from its
-  merge base to its head, with the line numbers dropped from each
-  hunk header. With no context lines, a rebase that moves or changes
+  merge base to its head (`--binary` too), with the line numbers
+  dropped from each hunk header and each text file's `index` line
+  dropped, since its blob ids change when `main` changes other lines
+  of the file; a binary change keeps its full content in the hash.
+  With no context lines, a rebase that moves or changes
   only the lines around the change keeps the sign-off; whitespace
   counts, which `git patch-id` would ignore.
   A rebase that leaves the patch unchanged keeps the sign-off; any

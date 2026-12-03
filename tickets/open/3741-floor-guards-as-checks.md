@@ -75,7 +75,9 @@ None.
 - **A git-side fallback** in `scripts/git-hooks/pre-push`: it refuses
   any update whose remote commit is not an ancestor of the pushed one,
   on every branch, so a harness without the hook still can't force a
-  push.
+  push. A new branch (the remote id all zeros) passes; deleting `main`
+  is refused. Tests cover a new branch, a fast-forward, a forced
+  update and a deletion.
 - **`run-gates` no longer suggests `--no-verify`.** A work-in-progress
   push on a `t<NNNN>-` branch whose ticket is still open gets its own
   path: an environment variable the pre-push hook reads, which skips
@@ -96,9 +98,9 @@ None.
   unticked boxes' destinations). On failure it blocks the stop once,
   naming what is missing; the second stop goes through.
 - **Either order with 3719:** if 3719 is done, add the guard hook to the
-  template's `.claude/settings.json` (`cargo shuyi guard-command`) so
-  every game gets it. If not,
-  nothing to do (3719 adds it).
+  template's `.claude/settings.json` (`cargo shuyi guard-command`) and
+  the ancestry check to the template's pre-push hook, so every game
+  gets both. If not, nothing to do (3719 adds them).
 
 **Out (do not do):**
 - A game template's own list of gates: 2033 keeps it.

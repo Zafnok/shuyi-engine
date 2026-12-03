@@ -167,9 +167,11 @@ None.
   `Coordinated:` line.
 - **Either order with 3739:** if 3739 is done, write the ownership
   model in its harness and list its invariants in *Tests required*:
-  one owner per overlapping pair at a time, a concern that has arrived
-  when the hook checks holds that commit (one arriving later holds the
-  next) in every delivery order, a hand-over leaves exactly one owner. If
+  one owner per overlapping pair at a time; in every delivery order, a
+  commit that writes a resource is held exactly when, at the hook's
+  check, a concern on that resource addressed to the run has no `ack`
+  or `agree` from it (the guard above); a hand-over leaves exactly one
+  owner. If
   not, nothing to do (3739 writes it).
 
 **Out (do not do):**

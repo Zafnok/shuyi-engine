@@ -52,6 +52,11 @@ None.
     reading a field the key leaves out (a turn counter) could miss
     a break. The type makes that impossible; an invariant that needs
     such a field uses the plain form.
+  - The invariant runs on every state's key as the state is made,
+    before the duplicate check, so a key that compares equal to an
+    earlier one but is a different value (a custom `Eq` grouping all
+    hit points at or below zero) is still checked. A test covers that
+    case.
   - It returns a new closed enum: `Holds { states }` (every state within
     the limits checked), `Broken { commands, states }` (the shortest
     line from the start to a state that breaks it), or
@@ -59,11 +64,13 @@ None.
   - Errors are `SolveError`. It is `no_std`, like the module.
   - The new enum follows ADR-0039: it is exhaustive and listed in
     `tools/exhaustive.ron` as `closed`, as `Solve` is.
-- **An environment bound for deeper runs:** `SHUYI_SEARCH_SCALE`, a
-  whole-number multiplier on `Limits` that tests and the validator may
-  read (default 1). **Either order with 3742:** if 3742 is done, its
-  idle-slot runs raise this variable; if not, nothing to do (3742 reads
-  it).
+- **A bound for deeper runs:** `Limits::scaled(n)` in the `no_std`
+  search, and `SHUYI_SEARCH_SCALE`, a whole number (default 1) that
+  the std side reads and passes to it: a game's `Invariant` runner and
+  the validator. This ticket owns reading the variable; 3742 owns
+  setting it. **Either order with 3742:** if 3742 is done, add a test
+  that its deeper run's setting reaches the search. If not, nothing to
+  do (3742 sets it, and its runs reach the search once this lands).
 - **An `Invariant` acceptance check for games.** **Either order with
   3710:** if 3710 is done, add `Invariant(name, bound)` to
   `design/accept/` beside its other checks; the game's rules crate

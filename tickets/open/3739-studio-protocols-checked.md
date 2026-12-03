@@ -84,10 +84,11 @@ None.
     change, or as the 26th state-changing call. If not, nothing to do
     (3705 writes it).
   - **Either order with 3730:** if 3730 is done, write the ownership
-    model here (one owner per overlapping pair at a time, a concern
-    that has arrived when the hook checks holds that commit, one
-    arriving later holds the next, in every delivery order; a
-    hand-over leaves exactly one owner). If not, nothing to do (3730 writes it).
+    model here (one owner per overlapping pair at a time; in every
+    delivery order, a commit that writes a resource is held exactly
+    when, at the hook's check, a concern on that resource addressed to
+    the run has no `ack` or `agree` from it; a hand-over leaves exactly
+    one owner). If not, nothing to do (3730 writes it).
 - **A seeded bug for the harness's own test:** a claim rule that counts
   "up to date" as won.
 
