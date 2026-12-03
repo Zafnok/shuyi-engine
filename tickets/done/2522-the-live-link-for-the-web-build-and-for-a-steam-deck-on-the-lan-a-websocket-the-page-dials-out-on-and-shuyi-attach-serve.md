@@ -419,7 +419,7 @@ None.
   - The index row of ADR-0190 is the adr-index bot's, after the merge
     (ticket 3565); this PR doesn't edit the table.
 
-Size: 2,204 counted lines, the page's plugin and loop and the bridge
+Size: 2,215 counted lines, the page's plugin and loop and the bridge
   can't land apart (neither is usable or testable end to end without the
   other), and every part is finished and tested; the ticket's own split
   (the LAN, the Deck's steps, `check.py link`) went to 3734.
