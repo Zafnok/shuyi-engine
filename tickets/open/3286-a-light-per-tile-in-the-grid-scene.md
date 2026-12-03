@@ -118,7 +118,14 @@ None.
   Either way the game's finds are its struct literal in
   `crates/ui/src/map_view/glyph/tests.rs` and its field-by-field
   destructure in `crates/ui/src/map_view/sprite.rs`'s every-field test,
-  which the game's PR that moves the pin updates.
+  which the game's PR that moves the pin updates. Found on 2026-12-03,
+  the game pinning engine `81ff016feb4c4c5dc6edb73a4df526f7b4c24128`
+  (`gh api repos/ibasho-corp/visions-of-shuyi/contents/shuyi-engine.rev`):
+  `gh search code --repo ibasho-corp/visions-of-shuyi 'TileView'` lists
+  those two among its code, beside `map_view.rs` and `map_view/scene.rs`
+  (a re-export, no literal) and a proptest regression file (a printed
+  value); `git grep -n "TileView {" origin/main -- crates` finds only
+  the two.
 - The game's PR that moves the pin follows this one (game#1458).
 
 **Out (do not do):**
@@ -145,9 +152,11 @@ None.
    tile's tints, shade its two cells by its light, if it has one.
 4. `MapScene::marks` and `MapScene::mark`; no skin paints them; the
    module docs say what they are for.
-5. `TileView` out of `tools/exhaustive.ron`'s `open` list and in
-   `tools/constructors.ron`, by 3901 or by this ticket (above); the
-   book's grid chapter and
+5. `TileView` out of `tools/exhaustive.ron` (a `#[non_exhaustive]`
+   type isn't listed there), by 3901 or by this ticket (above), its
+   constructor taking no two neighbouring numbers (ADR-0151), so with
+   no entry in `tools/constructors.ron`, which lists only the
+   exceptions; the book's grid chapter and
    the `shuyi-stage-grid` skill (the grid kit's table) say what a tile's
    light and the marks are.
 
