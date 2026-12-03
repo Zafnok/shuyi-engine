@@ -366,6 +366,10 @@ fn rects_that_only_touch_share_nothing() {
     let half = Fx::from_ratio(1, 2);
     let snapped = FxRect::new(half, -half, Fx::ONE, Fx::from_int(2)).floor_px();
     assert_eq!(snapped, (0, -1, 1, 2));
+    assert_eq!(FxRect::from_px(3, -4, 5, 6).floor_px(), (3, -4, 5, 6));
+    // A union past `Fx`'s range keeps its left edge and stops its width.
+    let wide = FxRect::new(Fx::MIN, Fx::ZERO, Fx::ONE, Fx::ONE).union(FxRect::from_px(0, 0, 1, 1));
+    assert_eq!((wide.x, wide.w), (Fx::MIN, Fx::MAX));
 }
 
 proptest! {

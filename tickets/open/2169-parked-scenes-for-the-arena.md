@@ -68,10 +68,12 @@ None (technical). Scheduling: parked, see above.
   and rocks) describes both. The second store's mark can't be bit 63 of
   the id: an `Id<T>` is a `u64` with its whole `u32` generation in the
   high bits (2170, ADR-0189 §3), so a generation of `0x8000_0000` or more
-  sets it, and the first store's id would read as the second's. The
-  scene names each entry's store apart from its id (a store field
-  beside the id in the file, or ids kept per store), and `MapIds`
-  remaps within one store.
+  sets it, and the first store's id would read as the second's. How
+  the store reaches the file is this ticket's to design, first: two
+  arenas can hold the same `u64` id, so `SceneStore`'s `ids`, `write`,
+  `read` and `map_ids` take the store with the id, and 2221's `Remap`
+  (one table over the file's ids) becomes one table per store. The ADR
+  this ticket writes, or its completion notes, record the shape.
   A reference from one arena's thing to another's is a typed `Id<T>`
   (2170), and `MapIds` for it reads that arena's half of the `Remap`.
 - The module docs and the book's section on scenes (2221's, in chapter

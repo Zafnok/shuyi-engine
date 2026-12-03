@@ -113,6 +113,10 @@ impl FxRect {
 
     /// The least rectangle holding both. An empty one counts for nothing:
     /// the union with it is the other, and of two empty ones `self`.
+    ///
+    /// A union wider or taller than [`Fx::MAX`] (more than 8,388,607 px)
+    /// can't be held: its width or height stops at [`Fx::MAX`], as every
+    /// `Fx` sum does, so its right or bottom part is cut off.
     #[must_use]
     pub fn union(self, other: Self) -> Self {
         if other.is_empty() {
