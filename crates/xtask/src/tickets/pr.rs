@@ -30,7 +30,7 @@ const TICKET_ONLY_PATHS: &[&str] = &["tickets/", "docs/ROADMAP.md", "docs/decisi
 const POST_PATHS: &[&str] = &["site/content/news/", "THIRD_PARTY_ASSETS.md"];
 
 /// Whether `file` is one of `paths`: under a folder (a path ending in `/`),
-/// or exactly a file, so `docs/ROADMAP.md.bak` is not `docs/ROADMAP.md`.
+/// or exactly a file: a name that only starts like an allowed file is not it.
 fn in_paths(file: &str, paths: &[&str]) -> bool {
     paths.iter().any(|path| {
         if path.ends_with('/') {

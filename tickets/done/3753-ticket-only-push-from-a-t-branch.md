@@ -122,7 +122,16 @@ From review: the ticket-only and post paths that name a file
 (`docs/ROADMAP.md`, `docs/decisions.md`, `THIRD_PARTY_ASSETS.md`) were
 matched as prefixes, so `docs/ROADMAP.md.bak` passed too. `pr::in_paths`
 now matches a folder as a prefix and a file exactly, for every reader
-(`a_file_named_like_an_allowed_one_is_not_it`).
+(`a_file_named_like_an_allowed_one_is_not_it`). And `changed_files` read
+a rename as its new path only, so code moved into `tickets/` looked
+ticket-only, and trimmed a name's spaces: it now passes `--no-renames`
+and keeps each name whole (`changed_files_names_both_sides_of_a_rename`,
+on a git repository of its own).
+
+Kept as it is, from review: the lint reads the checkout, not the commit
+being pushed. Every gate of `gates --fast` and the rest of the ticket lint
+(which folder a ticket is in) read the checkout, and CI reads the PR's
+title, so a work PR still fails there until its ticket is in `done/`.
 
 Checked by hand with the built binary on this branch's first commit (the
 ticket alone, in `open/`): `cargo xtask ticket-lint --pr-branch
