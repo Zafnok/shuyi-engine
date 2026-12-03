@@ -132,8 +132,11 @@ None.
     whose commit names `<owner>/<repo>:<branch>`) nor 3730's run (an item
     id and a branch) says which harness a run's session is in, so this
     ticket adds a journal event `seen { run, harness, address }`, written
-    by the first `shuyi work` call or pre-commit hook of a run, and again
-    when either changes. `harness` is read from the environment the
+    by the first `shuyi work` call or pre-commit hook of a run that
+    finds a harness in its environment, and again only when a call finds
+    a different harness or address there. A call with no harness in its
+    environment (a plain terminal, a git hook run outside any session)
+    writes nothing and keeps the run's last `seen`. `harness` is read from the environment the
     harness gives its tools (Claude Code's and Codex's variables, checked
     on the day and listed in the ADR's matrix row), else `unknown`;
     `address` is what the harness's messaging takes (the session's id,
@@ -237,7 +240,9 @@ skills 150).
 - [ ] A run's first `shuyi work` call writes its `seen` event, with the
       harness read from the environment (each harness's variables
       faked in the test), and writes none on later calls while nothing
-      changed.
+      changed. A later call from a plain terminal (no harness variables)
+      leaves the run's `seen` as it was; a call from another harness or
+      session address writes a new one.
 - [ ] A `waits` reply is closed by its `landed` event, and `inbox` no
       longer lists it open.
 - [ ] The trial's waiting session hears the merge with no message from
