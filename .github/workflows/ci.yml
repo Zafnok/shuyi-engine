@@ -1394,8 +1394,8 @@ jobs:
         run: cargo test --target wasm32-wasip1 --locked --no-fail-fast -p hello-grid --no-default-features --test golden -- --nocapture
       - name: Snake's golden table on wasm32
         run: cargo test --target wasm32-wasip1 --locked --no-fail-fast -p snake --no-default-features --test golden -- --nocapture
-      - name: Trails' golden table on wasm32
-        run: cargo test --target wasm32-wasip1 --locked --no-fail-fast -p trails --no-default-features --test golden -- --nocapture
+      - name: Trails' golden tables on wasm32
+        run: cargo test --target wasm32-wasip1 --locked --no-fail-fast -p trails --no-default-features --test golden --test room -- --nocapture
       # Outside the workspace (its own lock); 2705's last commit removes
       # this step with the crate. It builds shuyi-core and shuyi-assets by
       # path, so it runs without `--locked`: a PR that changes their
@@ -1403,6 +1403,69 @@ jobs:
       # versions.
       - name: The ECS research harness on wasm32 (ticket 2904; 2705 deletes it)
         run: cargo test --target wasm32-wasip1 --no-fail-fast --manifest-path research/ecs/Cargo.toml --features hecs,bevy,own -- --nocapture
+
+  # The trails server's Linux binaries (ticket 2789): `trails-server`, the
+  # example's rooms over WebSocket, built in release for the free host's two
+  # kinds of machine (2618: an Arm A1, else an x86_64 E2.1.Micro), each on a
+  # runner of its own architecture. Stripped, its size in the step summary,
+  # smoke-run (`--version`, then `/healthz` on the dev default), and
+  # uploaded as `trails-server-x86_64` and `trails-server-aarch64`, which
+  # the host's setup fetches by artifact id. It never deploys: no key to
+  # the host is a secret here (2618). A tag `trails-server-v*` attaches the
+  # same builds to a release (`trails-server-release.yml`).
+  trails-server:
+    name: trails-server (${{ matrix.arch }})
+    needs: changes
+    if: needs.changes.outputs.trails_server == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: x86_64, target: x86_64-unknown-linux-gnu, os: ubuntu-24.04 }
+          - { arch: aarch64, target: aarch64-unknown-linux-gnu, os: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.os }}
+    env:
+      TARGET: ${{ matrix.target }}
+      ARCH: ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup show
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: trails-server-${{ matrix.target }}
+      - name: Build trails-server
+        run: cargo build --release --locked -p trails --no-default-features --features server --bin trails-server --target "$TARGET"
+      - name: Strip it, and say its size
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          cp "target/$TARGET/release/trails-server" "dist/trails-server"
+          strip dist/trails-server
+          file dist/trails-server
+          bytes=$(stat -c %s dist/trails-server)
+          echo "trails-server ($ARCH, $TARGET), stripped: $bytes bytes ($((bytes / 1024)) KiB)" >> "$GITHUB_STEP_SUMMARY"
+      - name: It runs
+        run: |
+          set -euo pipefail
+          dist/trails-server --version
+          dist/trails-server &
+          server=$!
+          for _ in $(seq 50); do
+            if curl -fsS http://127.0.0.1:7777/healthz; then break; fi
+            sleep 0.2
+          done
+          echo
+          curl -fsS http://127.0.0.1:7777/stats
+          echo
+          kill -TERM "$server"
+          wait "$server"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: trails-server-${{ matrix.arch }}
+          path: dist/trails-server
+          if-no-files-found: error
 
   # The performance budgets (ticket 3008, ADR-0008 §6, ADR-0081): `shuyi
   # bench` plays Hello, Grid's scenarios under Valgrind's Callgrind and
@@ -1947,7 +2010,7 @@ jobs:
   ci-result:
     name: ci-result
     if: always()
-    needs: [changes, lint, clippy, test, checks, wasm, export, render, web-render, sound-parity, sound-give-up, templates, perspectives, tutorial, tutorial-tries, exercises, playtest, mcp-client, skills, eval, compile-times, no-std, determinism, bench, modules, api, api-label, coverage, tickets, site]
+    needs: [changes, lint, clippy, test, checks, wasm, export, render, web-render, sound-parity, sound-give-up, templates, perspectives, tutorial, tutorial-tries, exercises, playtest, mcp-client, skills, eval, compile-times, no-std, determinism, trails-server, bench, modules, api, api-label, coverage, tickets, site]
     runs-on: ubuntu-latest
     # `actions: read` reads the attempt before a re-run (ticket 2064).
     permissions:
