@@ -2,8 +2,11 @@ name: trails-server release
 
 # The trails server's Linux binaries on a GitHub Release (ticket 2789): a
 # pushed tag `trails-server-v*` builds `trails-server` in release for
-# x86_64 and aarch64, as CI's `trails-server` job does, and attaches both
-# to a Release of that tag, made if it doesn't exist. The free host's
+# x86_64 and aarch64, as CI's `trails-server` job does, and publishes a
+# Release of that tag with both and their SHA256SUMS at once: `gh release
+# create` keeps it a draft until every file is up, so a Release seen is a
+# whole one. A tag's Release is never replaced: one that exists already
+# fails the run, and a new build takes a new tag. The free host's
 # setup (2618) downloads them from there, or from CI's artifacts. It never
 # deploys: no key to the host is a secret here.
 #
@@ -15,6 +18,11 @@ on:
     tags: ["trails-server-v*"]
 
 permissions: {}
+
+# One run a tag at a time, never cancelled half-way.
+concurrency:
+  group: trails-server-release-${{ github.ref }}
+  cancel-in-progress: false
 
 env:
   CARGO_TERM_COLOR: always
@@ -87,11 +95,14 @@ jobs:
             echo "::error::$count binaries, not 2"
             exit 1
           fi
-      - name: Attach them to the Release
+      - name: Publish the Release with them
         working-directory: files
         run: |
           set -euo pipefail
-          gh release view "$TAG" > /dev/null 2>&1 ||
-            gh release create "$TAG" --verify-tag --latest=false --title "$TAG" \
-              --notes "The trails example's server for Linux, x86_64 and aarch64, built at $SHA (trails-server-release.yml)."
-          gh release upload "$TAG" ./* --clobber
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "::error::$TAG has a Release already: a new build takes a new tag"
+            exit 1
+          fi
+          gh release create "$TAG" --verify-tag --latest=false --title "$TAG" \
+            --notes "The trails example's server for Linux, x86_64 and aarch64, built at $SHA (trails-server-release.yml)." \
+            ./*
