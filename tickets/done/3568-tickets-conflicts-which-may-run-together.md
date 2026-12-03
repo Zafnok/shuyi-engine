@@ -200,7 +200,7 @@ one pair held by a rule (both write `registry:api-listing`).
 - `footprint::read_ticket` is the lookup `footprint::run` had inline,
   for both commands.
 
-Size: 1,093 counted lines (the estimate was about 900). The clean split
+Size: 1,176 counted lines (the estimate was about 900). The clean split
 was `pair` and its holds alone, with the command, `--open` and `report`
 after; the criteria need both, so it stayed one PR.
 
