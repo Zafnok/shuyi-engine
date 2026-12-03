@@ -5,10 +5,10 @@ type: bug
 milestone: After MVP
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
-status: in-progress
+status: done
 blocked_by: []
 nick_input: none
-completed:
+completed: 2026-12-03
 ---
 
 # 3753 — A ticket-only commit on a `t<NNNN>-` branch passes the pre-push hook
@@ -85,17 +85,17 @@ None.
 
 ## Acceptance criteria
 
-- [ ] A ticket-only commit on a `t<NNNN>-` branch, NNNN open, passes
+- [x] A ticket-only commit on a `t<NNNN>-` branch, NNNN open, passes
       `cargo xtask gates --fast` (this PR's own push is the case).
-- [ ] With no title, a `t<NNNN>-` branch whose diff changes code, or whose
+- [x] With no title, a `t<NNNN>-` branch whose diff changes code, or whose
       ticket is in `done/`, is still read as NNNN's work, and fails while
       NNNN isn't in `done/`.
-- [ ] A test in `pr.rs`'s tests covers the local, no-title case both ways.
-- [ ] `tickets/README.md`, the `write-ticket` skill and `pr.rs`'s module
+- [x] A test in `pr.rs`'s tests covers the local, no-title case both ways.
+- [x] `tickets/README.md`, the `write-ticket` skill and `pr.rs`'s module
       comment agree.
-- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
-- [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
-- [ ] All gates in the `run-gates` skill pass.
+- [x] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [x] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -105,3 +105,25 @@ None.
   `check_pr` on the `Work` it gives still fails for the open ticket.
 
 ## Completion notes
+
+`tickets::pr::lint_kind` reads the PR's kind for the ticket lint: as
+`Pr::kind`, but a run with no title on a `t<NNNN>-` branch, NNNN open,
+whose diff changes only `tickets/`, `docs/ROADMAP.md` and
+`docs/decisions.md` is `TicketsOnly([NNNN])`. `tickets::run` calls it,
+and asks git for the diff only in that case. ADR-0194 records it and
+amends ADR-0092 §2; `tickets/README.md`, the `write-ticket` skill and
+`pr.rs`'s module comment say it.
+
+Deviation: step 1's `untitled_kind(id, tickets, changed)` became
+`lint_kind(pr, tickets, changed)`, which takes the whole decision (title,
+branch, folder, diff), so the tests cover the wiring as well as the rule.
+
+Checked by hand with the built binary on this branch's first commit (the
+ticket alone, in `open/`): `cargo xtask ticket-lint --pr-branch
+t3753-ticket-only-t-branch` passed; with `crates/xtask/src/main.rs`
+changed too it failed "not in tickets/done/".
+
+Guard: `a_local_ticket_branch_writing_only_its_open_ticket_is_ticket_only` and `a_local_ticket_branch_changing_code_is_still_its_tickets_work` in `crates/xtask/src/tickets/pr.rs` read the hook's no-title run through `lint_kind`, the one reader that reaches `check_pr`
+Book: none, xtask only; no public API changed
+Skills: none, no schema, template, format or problem code changed
+Follow-ups: none
