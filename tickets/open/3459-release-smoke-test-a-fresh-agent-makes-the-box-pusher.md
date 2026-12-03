@@ -5,7 +5,7 @@ type: infra
 milestone: MVP
 model: opus-5.5 / gpt-6.1-sol
 effort: medium
-status: todo
+status: in-progress
 blocked_by: []
 nick_input: none
 completed:
@@ -148,6 +148,10 @@ under `evals/smoke/`).
 
 - None of code: a procedure and a run. `cargo xtask ticket-lint` passes
   over the tickets it files.
+
+## Progress
+
+- Steps 1, 2, 5 done: install checked (no release yet: build from source; a stale default Rust fails it), skill written and synced, releasing.md step 3, docs map row. Next: step 3, the run.
 
 ## Completion notes
 

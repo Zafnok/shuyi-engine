@@ -132,7 +132,9 @@ engine's first public release. Outside pull requests stay closed
 The sign-off also:
 - shows Nick the release's two guards (`docs/decisions.md`,
   2026-11-28, *the first release's guards*): the agent's smoke test
-  (3459) ran at the release commit, and the breaks it found are fixed;
+  (3459; `docs/releasing.md`, *Before a release*, step 3, and its log in
+  `evals/smoke/`) ran at the release commit, and the breaks it found are
+  fixed;
   and the game's green report at that commit (3551, game#1426), without
   which the tag is refused;
 - asks how often the engine releases: on a fixed rhythm (Bevy ships
