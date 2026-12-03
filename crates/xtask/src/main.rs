@@ -3,6 +3,7 @@
 //! - `cargo xtask ticket-lint [--pr-branch <branch>] [--pr-head-repo <owner>/<repo>] [--pr-title <title>] [--base <rev>] [--game-repo <path>]`
 //! - `cargo xtask roadmap`
 //! - `cargo xtask tickets footprint <NNNN> [--json]`
+//! - `cargo xtask tickets conflicts <NNNN> <MMMM>... [--open] [--json]`
 //! - `cargo xtask check-links`
 //! - `cargo xtask check-docs`
 //! - `cargo xtask adr-index (--write | --check | --untouched <base-ref>)`
@@ -142,6 +143,16 @@ usage:
       those imply, the areas that changed with them in the last 500 commits
       of origin/main, and its `touches:` list; then the lift words it says
       (ticket 3567). Computed on demand; it writes nothing.
+  cargo xtask tickets conflicts <NNNN> <MMMM>... [--open] [--json]
+      Say which of the named tickets may run together, pair by pair, and
+      why: apart when both write an exclusive resource of
+      tools/resources.ron or both say a word lifting at least its
+      hold_lift_permille, else when 1000 - the product of (1000 - p) over
+      what both write and the lower lift words both say reaches its
+      hold_at_permille. With --open, each named ticket against every open
+      PR too, a PR's footprint its diff (`gh pr list`; a warning when gh
+      fails). Text prints the tickets' matrix (* apart), then each pair's
+      reasons (ticket 3568).
   cargo xtask check-links
       Check that every relative link in the Markdown files resolves, and
       every docs/ path a Rust comment under crates/ or examples/ names; not
@@ -781,27 +792,49 @@ fn ticket_lint(root: &Path, args: &[String]) -> ExitCode {
     report("ticket-lint", &found.errors, &found.warnings)
 }
 
-/// `tickets footprint <NNNN> [--json]` (ticket 3567).
+/// `tickets footprint <NNNN> [--json]` (ticket 3567) and `tickets conflicts
+/// <NNNN> <MMMM>… [--open] [--json]` (ticket 3568).
 fn tickets_command(root: &Path, args: &[String]) -> ExitCode {
-    let (id, json) = match args {
-        [command, id] if command == "footprint" => (id, false),
-        [command, id, flag] if command == "footprint" && flag == "--json" => (id, true),
-        _ => {
-            eprintln!("{USAGE}");
-            return ExitCode::FAILURE;
-        }
+    let usage = || {
+        eprintln!("{USAGE}");
+        ExitCode::FAILURE
     };
-    match tickets::footprint::run(root, id, json) {
+    let Some((command, rest)) = args.split_first() else {
+        return usage();
+    };
+    let json = rest.iter().any(|a| a == "--json");
+    let open = rest.iter().any(|a| a == "--open");
+    let ids: Vec<String> = rest
+        .iter()
+        .filter(|a| a.as_str() != "--json" && a.as_str() != "--open")
+        .cloned()
+        .collect();
+    let four_digits = |id: &String| id.len() == 4 && id.bytes().all(|b| b.is_ascii_digit());
+    let (name, found) = match command.as_str() {
+        "footprint" if !open && ids.len() == 1 => (
+            "tickets footprint",
+            tickets::footprint::run(root, &ids[0], json),
+        ),
+        "conflicts" if ids.iter().all(four_digits) && ids.len() >= if open { 1 } else { 2 } => {
+            let open_prs = || ids::gh_open_prs(root);
+            (
+                "tickets conflicts",
+                tickets::conflicts::run(root, &ids, open, json, &open_prs),
+            )
+        }
+        _ => return usage(),
+    };
+    match found {
         Ok((out, warnings)) => {
             for warning in warnings {
                 eprintln!("warning: {warning}");
             }
             match std::io::stdout().write_all(out.as_bytes()) {
                 Ok(()) => ExitCode::SUCCESS,
-                Err(e) => report("tickets footprint", &[format!("stdout: {e}")], &[]),
+                Err(e) => report(name, &[format!("stdout: {e}")], &[]),
             }
         }
-        Err(e) => report("tickets footprint", &[e], &[]),
+        Err(e) => report(name, &[e], &[]),
     }
 }
 

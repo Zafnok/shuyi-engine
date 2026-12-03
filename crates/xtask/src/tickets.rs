@@ -48,6 +48,7 @@ use std::process::Command;
 
 use serde_norway::Value;
 
+pub mod conflicts;
 mod criteria;
 pub mod footprint;
 mod guard;

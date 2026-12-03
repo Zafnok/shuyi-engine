@@ -1,0 +1,295 @@
+//! The acceptance cases of ticket 3568, over `tools/resources.ron` as it is.
+
+use std::fs;
+use std::path::Path;
+
+use super::*;
+use crate::tickets::footprint::{Repo, predict};
+
+/// The repository's own resources and holds.
+fn resources() -> Resources {
+    let text = fs::read_to_string(
+        Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../..")
+            .join(footprint::RESOURCES),
+    )
+    .unwrap();
+    Resources::parse(&text).unwrap()
+}
+
+fn repo() -> Repo {
+    Repo {
+        tracked: [
+            "crates/cli/src/contract.rs",
+            "crates/cli/schemas/versions.json",
+            "docs/contract.md",
+            "docs/adr/README.md",
+            "crates/x/src/a.rs",
+            "crates/x/src/b.rs",
+            "crates/x/src/c.rs",
+            "crates/y/src/d.rs",
+        ]
+        .map(str::to_string)
+        .to_vec(),
+        ..Repo::default()
+    }
+}
+
+/// The footprint of ticket `id` whose text after `## Context` is `text`.
+fn ticket(id: &str, text: &str) -> Footprint {
+    predict(
+        id,
+        &[],
+        &format!("## Context\n\n{text}\n"),
+        &resources(),
+        &repo(),
+    )
+}
+
+fn verdict(a: &str, b: &str) -> Verdict {
+    pair(&ticket("2001", a), &ticket("2002", b), &resources())
+}
+
+#[test]
+fn two_tickets_naming_the_contract_are_apart_by_its_registry() {
+    let v = verdict(
+        "Add an op to `crates/cli/src/contract.rs`.",
+        "Rename one in crates/cli/src/contract.rs.",
+    );
+    assert!(!v.together);
+    assert_eq!(v.score_permille, 1000);
+    assert_eq!(
+        v.reasons,
+        ["both write registry:contract-version (exclusive)"]
+    );
+}
+
+#[test]
+fn sharing_only_the_adr_index_is_together() {
+    let v = verdict(
+        "A row in `docs/adr/README.md`.",
+        "Another row in docs/adr/README.md.",
+    );
+    assert_eq!(
+        v,
+        Verdict {
+            together: true,
+            score_permille: 0,
+            reasons: vec!["both write index:adr (append, 0)".to_string()],
+        }
+    );
+}
+
+#[test]
+fn both_saying_sprite_is_apart_and_both_saying_book_together() {
+    let v = verdict(
+        "Draw a sprite in crates/x/src/a.rs.",
+        "Sprites in crates/y/src/d.rs.",
+    );
+    assert!(!v.together);
+    assert_eq!(v.reasons, ["both say \"sprite\" (lift 4.8)"]);
+    let v = verdict(
+        "The book's chapter, in crates/x/src/a.rs.",
+        "A book, in crates/y/src/d.rs.",
+    );
+    assert_eq!(
+        v,
+        Verdict {
+            together: true,
+            score_permille: 0,
+            reasons: Vec::new(),
+        }
+    );
+}
+
+#[test]
+fn a_lower_lift_word_is_a_term_of_the_score() {
+    let v = verdict(
+        "The schema in crates/x/src/a.rs.",
+        "A schema in crates/x/src/a.rs.",
+    );
+    assert_eq!(
+        v,
+        Verdict {
+            together: true,
+            score_permille: 493,
+            reasons: vec![
+                "both say \"schema\" (lift 2.8, P 220)".to_string(),
+                "both write crates/x/src/a.rs (350)".to_string(),
+            ],
+        }
+    );
+    let v = verdict(
+        "The schema in crates/x/src/a.rs and crates/x/src/b.rs.",
+        "A schema in crates/x/src/a.rs and crates/x/src/b.rs.",
+    );
+    assert_eq!((v.together, v.score_permille), (false, 671));
+}
+
+#[test]
+fn shared_rust_files_score_by_the_floored_product() {
+    let one = verdict("In crates/x/src/a.rs.", "In crates/x/src/a.rs.");
+    assert_eq!((one.together, one.score_permille), (true, 350));
+    let files = "crates/x/src/a.rs, crates/x/src/b.rs and crates/x/src/c.rs";
+    let three = verdict(&format!("In {files}."), &format!("In {files}."));
+    assert_eq!((three.together, three.score_permille), (false, 726));
+    assert_eq!(score([350, 350, 350]), 726);
+    assert_eq!(score([]), 0);
+    assert_eq!(score([1000, 10]), 1000);
+}
+
+#[test]
+fn the_hold_holds_at_its_edge_on_both_sides() {
+    let (a, b) = (
+        ticket("2001", "In crates/x/src/a.rs."),
+        ticket("2002", "In crates/x/src/a.rs."),
+    );
+    let mut held = resources();
+    held.hold_at_permille = 350;
+    assert!(!pair(&a, &b, &held).together);
+    held.hold_at_permille = 351;
+    assert!(pair(&a, &b, &held).together);
+
+    let (a, b) = (ticket("2001", "A schema."), ticket("2002", "A schema."));
+    held.hold_lift_permille = 2800;
+    assert_eq!(
+        pair(&a, &b, &held).reasons,
+        ["both say \"schema\" (lift 2.8)"]
+    );
+    held.hold_lift_permille = 2801;
+    let v = pair(&a, &b, &held);
+    assert_eq!((v.together, v.score_permille), (true, 220));
+}
+
+#[test]
+fn a_folder_counts_once_and_not_over_a_file_both_name() {
+    let v = verdict(
+        "All of crates/x/.",
+        "In crates/x/src/a.rs and crates/x/src/b.rs.",
+    );
+    assert_eq!(v.reasons, ["both write under crates/x/ (100)"]);
+    assert_eq!(v.score_permille, 100);
+    let v = verdict(
+        "All of crates/x/, and crates/x/src/a.rs.",
+        "In crates/x/src/a.rs and crates/x/src/b.rs.",
+    );
+    assert_eq!(v.reasons, ["both write crates/x/src/a.rs (350)"]);
+}
+
+#[test]
+fn files_score_by_their_kind() {
+    assert_eq!(file_permille("a/b.rs"), RS);
+    assert_eq!(file_permille("README.md"), MARKDOWN);
+    assert_eq!(file_permille(".github/workflows/ci.yml"), CI);
+    assert_eq!(file_permille("Cargo.lock"), OTHER_FILE);
+    assert_eq!(lift_times(2850), "2.85");
+    assert_eq!(lift_times(3000), "3.0");
+}
+
+fn pr(number: u64, title: &str, paths: &[&str]) -> OpenPr {
+    OpenPr {
+        number,
+        title: title.to_string(),
+        head: format!("o/r:b{number}"),
+        paths: paths.iter().map(ToString::to_string).collect(),
+        unlisted: 0,
+    }
+}
+
+#[test]
+fn a_ticket_predicting_versions_json_is_apart_from_a_pr_changing_it() {
+    let prs = [
+        pr(
+            9,
+            "[3567] Footprints",
+            &["crates/cli/schemas/versions.json"],
+        ),
+        pr(4, "Fix the thing", &["crates/y/src/d.rs"]),
+        pr(5, "[2001] Its own PR", &["crates/z.rs"]),
+    ];
+    let tickets = [
+        ticket("2001", "Change crates/cli/src/contract.rs."),
+        ticket("2002", "In crates/x/src/a.rs."),
+    ];
+    let report = report(&tickets, &prs, &resources());
+    let row = |a: &str, b: &str| report.pairs.iter().find(|r| r.a == a && r.b == b).unwrap();
+    let held = row("2001", "#9");
+    assert_eq!(held.pr_ticket.as_deref(), Some("3567"));
+    assert!(!held.verdict.together);
+    assert_eq!(
+        held.verdict.reasons,
+        ["both write registry:contract-version (exclusive)"]
+    );
+    assert!(row("2002", "#9").verdict.together);
+    // A title that names no ticket.
+    assert_eq!(row("2001", "#4").pr_ticket, None);
+    assert!(row("2001", "#4").verdict.together);
+    // A ticket's own PR.
+    assert_eq!(row("2001", "#5").verdict.reasons, ["already open as #5"]);
+    assert!(row("2002", "#5").verdict.together);
+    assert_eq!(pr_ticket("Ticket 3570: write it"), None);
+    assert_eq!(pr_ticket("[3570] Do it"), Some("3570".to_string()));
+}
+
+#[test]
+fn the_report_is_the_same_whatever_the_order() {
+    let a = ticket("2001", "In crates/x/src/a.rs.");
+    let b = ticket("2002", "In crates/x/src/a.rs and a sprite.");
+    let c = ticket("2003", "A sprite.");
+    let prs = [pr(9, "x", &["crates/x/src/a.rs"]), pr(3, "y", &[])];
+    let first = report(&[a.clone(), b.clone(), c.clone()], &prs, &resources());
+    let second = report(&[c, a, b], &[prs[1].clone(), prs[0].clone()], &resources());
+    assert_eq!(first, second);
+    assert_eq!(
+        serde_json::to_string_pretty(&first).unwrap(),
+        serde_json::to_string_pretty(&second).unwrap()
+    );
+    let text = render(&first);
+    assert!(
+        text.starts_with(
+            "apart at a score of 500 permille, or a word both say lifting 3.0 times\n\n\
+             \x20       2002  2003\n\
+             \x20 2001  350     0 \n\
+             \x20 2002       1000*\n\n\
+             2001 2002: together, 350: both write crates/x/src/a.rs (350)\n"
+        ),
+        "{text}"
+    );
+    assert!(
+        text.contains("2002 2003: apart, 1000: both say \"sprite\" (lift 4.8)\n"),
+        "{text}"
+    );
+    assert!(text.contains("2001 #3: together, 0\n"), "{text}");
+}
+
+#[test]
+fn the_command_reads_a_repository_and_warns_when_gh_fails() {
+    let root = footprint::tests::temp_repo("conflicts");
+    fs::write(
+        root.join("tickets/open/2002-y.md"),
+        "---\nid: \"2002\"\n---\n\n## Context\n\nIn crates/core/src/lib.rs.\n",
+    )
+    .unwrap();
+    let ids = ["2001".to_string(), "2002".to_string()];
+    let failing = || Err("`gh` is not available (no such file)".to_string());
+    let (text, warnings) = run(&root, &ids, true, false, &failing).unwrap();
+    assert!(
+        text.ends_with("2001 2002: apart, 1000: both write c (exclusive)\n"),
+        "{text}"
+    );
+    assert_eq!(
+        warnings,
+        ["the open PRs are left out: `gh` is not available (no such file)"]
+    );
+    let none = || Ok(Vec::new());
+    let (first, _) = run(&root, &ids, false, true, &none).unwrap();
+    let (second, _) = run(&root, &ids, false, true, &none).unwrap();
+    assert_eq!(first, second);
+    assert!(first.contains("\"score_permille\": 1000"), "{first}");
+    assert!(
+        run(&root, &["2003".to_string()], true, false, &none)
+            .unwrap_err()
+            .contains("no ticket 2003")
+    );
+    let _ = fs::remove_dir_all(&root);
+}

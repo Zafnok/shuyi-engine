@@ -307,6 +307,7 @@ fn a_number_an_open_pr_took_is_let_go_unless_the_pr_is_the_owners() {
         Ok(if calls.get() == 2 {
             vec![OpenPr {
                 number: 9,
+                title: String::new(),
                 head: owner("other"),
                 paths: vec!["tickets/open/3503-y.md".into()],
                 unlisted: 0,
@@ -369,6 +370,7 @@ fn reserve_takes_a_free_number_or_names_its_holder() {
     let in_pr = || {
         Ok(vec![OpenPr {
             number: 7,
+            title: String::new(),
             head: owner("other"),
             paths: vec!["docs/adr/0011-z.md".into()],
             unlisted: 0,
@@ -385,6 +387,7 @@ fn reserve_keeps_a_number_only_the_owners_pr_uses() {
     let own = || {
         Ok(vec![OpenPr {
             number: 5,
+            title: String::new(),
             head: owner("b"),
             paths: vec!["tickets/open/3530-mine.md".into()],
             unlisted: 0,
@@ -398,6 +401,7 @@ fn reserve_keeps_a_number_only_the_owners_pr_uses() {
     let theirs = || {
         Ok(vec![OpenPr {
             number: 6,
+            title: String::new(),
             head: fork.to_string(),
             paths: vec!["tickets/open/3531-theirs.md".into()],
             unlisted: 0,
@@ -437,6 +441,7 @@ fn a_recheck_past_a_pr_gh_cut_short_is_not_clear() {
     let cut = || {
         Ok(vec![OpenPr {
             number: 8,
+            title: String::new(),
             head: owner("other"),
             paths: vec!["crates/x.rs".into()],
             unlisted: 30,

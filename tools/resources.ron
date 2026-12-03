@@ -1,8 +1,8 @@
 // The repository's shared resources as data (ticket 3567): the files two
 // concurrent PRs can't both change without a conflict, or without one of
 // them re-blessing after the other lands. `cargo xtask tickets footprint
-// NNNN` predicts which of them a ticket touches; 3568 scores a pair of
-// tickets with it.
+// NNNN` predicts which of them a ticket touches; `cargo xtask tickets
+// conflicts NNNN MMMM` (3568) scores a pair of tickets with it.
 //
 // Each resource:
 // - `id`: `registry:`, `golden:`, `snapshot:`, `index:` or `area:`, then a
@@ -154,16 +154,24 @@
     ],
     // Words whose naming in both tickets of a pair raised its conflict rate
     // above the base rate (the study, §3.3): the lift in permille of the
-    // base rate, over `support` pairs. 3568 reads them as a reason to hold
-    // a pair apart, never the whole prediction (each word's recall is at
-    // most 0.26). Broad topics (book, sound, map, MCP) didn't lift, so they
-    // are not here.
+    // base rate, over `support` pairs, and the pairs' rate `p_permille`,
+    // the lift times the study's base rate (about 78.6 permille). 3568
+    // reads them as a reason to hold a pair apart, never the whole
+    // prediction (each word's recall is at most 0.26). Broad topics (book,
+    // sound, map, MCP) didn't lift, so they are not here.
     lift_words: [
-        (word: "sprite", lift_permille: 4800, support: 13),
-        (word: "skin", lift_permille: 3100, support: 16),
-        (word: "schema", lift_permille: 2800, support: 18),
-        (word: "golden", lift_permille: 2300, support: 11),
-        (word: "contract", lift_permille: 2100, support: 72),
-        (word: "pack", lift_permille: 2000, support: 100),
+        (word: "sprite", lift_permille: 4800, support: 13, p_permille: 377),
+        (word: "skin", lift_permille: 3100, support: 16, p_permille: 244),
+        (word: "schema", lift_permille: 2800, support: 18, p_permille: 220),
+        (word: "golden", lift_permille: 2300, support: 11, p_permille: 181),
+        (word: "contract", lift_permille: 2100, support: 72, p_permille: 165),
+        (word: "pack", lift_permille: 2000, support: 100, p_permille: 157),
     ],
+    // `cargo xtask tickets conflicts` (3568) holds two tickets apart when
+    // both say a lift word whose lift is at least `hold_lift_permille`
+    // (sprite and skin: about 29 of the history's 762 pairs), and else
+    // when their score, 1000 − Π(1000 − p) over what they share, is at
+    // least `hold_at_permille`. 3571's weekly report tunes both.
+    hold_at_permille: 500,
+    hold_lift_permille: 3000,
 )

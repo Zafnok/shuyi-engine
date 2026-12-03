@@ -6,7 +6,7 @@ milestone: MVP
 tier: 1
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: todo
+status: in-progress
 blocked_by: ["3567"]
 nick_input: none
 completed:
@@ -123,3 +123,7 @@ None.
 - Unit: `open_prs` parsing a fixed `gh` answer.
 
 ## Completion notes
+
+## Progress
+
+- Steps 1–3: `conflicts.rs` (`pair`, `pr_footprint`, `report`, `run`), `OpenPr.title`, the command and its usage, the holds in `tools/resources.ron` with their lint, each lift word's `p_permille`; xtask's conflicts and footprint tests pass. Next: step 4, the skill's §1 line.
