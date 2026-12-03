@@ -65,17 +65,16 @@ Telemetry from users' agents is question P2.
   - The skill adds a case for each cluster's words. `cargo xtask check-discovery` (in CI's
     tests, with `shuyi docs`) fails a case whose expected chunk isn't in the top 3, so a docs
     change that hides a concept again fails.
-  - Seeded with at least 10 cases from the runs that exist. If none exist, seed from 3459's
-    log. **Either order with 3459:** if 3459 is done, seed from its first log; if not, seed
-    from `site/data/how-do-i.toml`'s rows (marked `seen: "how-do-i"`), and the next report
-    replaces them with words from runs.
+  - Seeded with at least 10 cases from the runs that exist: 3459's first log,
+    `evals/smoke/91fefa9b.md` (its *Read the engine's source* table lists what the agent
+    looked for in the source, 23 times), then `site/data/how-do-i.toml`'s rows (marked
+    `seen: "how-do-i"`) for the rest, which the next report replaces with words from runs.
 - **Common mistakes:**
   - **Either order with 3487:** if 3487 is done, step 5's entries go into
     `docs/agent-mistakes.ron`; if not, the report lists them, and 3487 seeds from it.
 - The release checklist: `docs/releasing.md` gets one line saying that the skill runs before a
-  release, after the smoke test. **Either order with 3459:** if 3459 is done, put the line
-  beside its *Before a release* step; if not, nothing to do for the line now: 3459 writes the
-  section, and the next run of this skill adds it.
+  release, after the smoke test: beside *Before a release*'s step 3, the smoke test (3459,
+  done).
 - The docs map gets rows for `evals/evolve/` and `evals/discovery.ron`, and the skill is added
   to the skills table.
 

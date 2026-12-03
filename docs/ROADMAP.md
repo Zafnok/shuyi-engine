@@ -42,7 +42,7 @@ Nick's Chapter 1 playtest (game ticket 0804):
 ## Phase 2: the MVP, parity with the game
 
 <!-- Left before the release: written by cargo xtask roadmap from tickets/; do not edit. -->
-*20 tickets are left before the first release (2005).*
+*19 tickets are left before the first release (2005).*
 
 | Ticket | What | Ready |
 | --- | --- | --- |
@@ -65,7 +65,6 @@ Nick's Chapter 1 playtest (game ticket 0804):
 | 3723 | With answer: "new", the MCP session answers a changed scene as an RFC 6902 patch of its data | ready |
 | 2359 | Animated tiles and unit frames as data in the grid kit: terrain pictures that move by the screen's clock, and idle and walk clips | after 2231 |
 | 2847 | Agent-written code has a provenance policy, and a PR that adds license text outside a notice file fails | after 3529 |
-| 3459 | Before every release, a fresh agent makes the box pusher from llms.txt and the MCP server alone, and each miss it hits becomes a ticket | in progress |
 <!-- End of the list. -->
 
 The engine does everything the game needs today, from this repository,

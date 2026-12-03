@@ -29,6 +29,10 @@ key and no money beyond it.
   - Claude Code: `claude -p` (the plan's login; never `--bare`, which
     needs an API key);
   - Codex: `codex exec`.
+
+  Check it is signed in first (`claude auth status`: `loggedIn: true`;
+  `codex login status`). Signing in is the user's to do (`claude auth
+  login`): ask, and wait.
 - The website's `llms.txt`: `https://shuyi.dev/llms.txt`. Check it is
   served and names `<commit>` (its line *This copy documents …*); a
   site a merge behind is fine, one that misses the release's changes is
@@ -67,19 +71,23 @@ section, *Setup*.
   shuyi doctor
   ```
 
+  If the machine's default Rust is older than the engine's
+  `rust-version`, the install fails: that is a *Setup* miss, and
+  `cargo +<pinned> install …` (`rust-toolchain.toml`'s channel) goes on.
+
 Then make the game the task's prompt says the folder holds, and the
 base to count its lines over, with the task's `template` and `name`
 (`evals/tasks/box-pushing.ron`). Before the first release, pin both to
 `<commit>`:
 
 ```powershell
-shuyi new "$run\box-pusher" --template blank --name "Box Pusher" --engine-rev <commit> --no-examples --no-github
-shuyi new "$run\base" --template blank --name "Box Pusher" --engine-rev <commit> --no-examples --no-github
+shuyi new "$run\box-pusher" --template blank --name "Box Pusher" --engine-rev <commit> --no-input --no-github
+shuyi new "$run\base" --template blank --name "Box Pusher" --engine-rev <commit> --no-input --no-github
 ```
 
-If `shuyi new` asks a question the flags don't answer, give it its
-default and write the flag down in the log: the eval's base must be made
-the same way each time. If no way to install works from outside the
+`--no-input` takes every other question's default (the worked examples
+included); `--engine-rev` takes the commit in full. Write both commands
+in the log: the base must be made the same way each time. If no way to install works from outside the
 repository, that is the first **break**: log it, file it (§6) and stop.
 
 ## 3. The fresh session
@@ -103,7 +111,7 @@ $start = Get-Date
 claude -p $prompt --strict-mcp-config --mcp-config "$run\mcp.json" `
     --setting-sources project --model <model> `
     --permission-mode acceptEdits `
-    --allowedTools "Bash" "Edit" "Write" "Read" "Glob" "Grep" "WebFetch" "WebSearch" "mcp__shuyi" `
+    --allowedTools "Bash" "Edit" "Write" "Read" "Glob" "Grep" "WebFetch" "WebSearch" "PowerShell" "mcp__shuyi" `
     --output-format stream-json --verbose > "$run\transcript.jsonl"
 $minutes = ((Get-Date) - $start).TotalMinutes
 Pop-Location
@@ -148,6 +156,12 @@ each `tool_use` and its `tool_result`, each assistant text). Write
   `lines` added and removed over the base;
 - **Misses**: one row each, with its kind (*break* or *friction*, §6)
   and its ticket.
+
+Count, from the transcript's `tool_use` items: the MCP calls
+(`mcp__shuyi__*`), the web fetches, the `docs` runs (the MCP tool or
+`cargo shuyi docs`), and the calls whose input names cargo's checkout
+(`.cargo/git`). Then run `cargo shuyi docs <what it looked for>` for a
+few of the source reads, to judge whether the docs had the answer.
 
 Keep the transcript out of the repository (it may hold the machine's
 paths); quote the lines a miss needs.

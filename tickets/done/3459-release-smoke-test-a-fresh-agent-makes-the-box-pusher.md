@@ -5,10 +5,10 @@ type: infra
 milestone: MVP
 model: opus-5.5 / gpt-6.1-sol
 effort: medium
-status: in-progress
+status: done
 blocked_by: []
 nick_input: none
-completed:
+completed: 2026-12-03
 ---
 
 # 3459 — Before every release, a fresh agent makes the box pusher
@@ -129,32 +129,84 @@ under `evals/smoke/`).
 
 ## Acceptance criteria
 
-- [ ] `.claude/skills/release-smoke-test/SKILL.md` exists, and
+- [x] `.claude/skills/release-smoke-test/SKILL.md` exists, and
       `pwsh -File scripts/sync-agent-skills.ps1 -Check` passes.
-- [ ] `evals/smoke/` holds the first run's log, with every field the
+- [x] `evals/smoke/` holds the first run's log, with every field the
       Scope's step 4 names, and its `eval-grade` result.
-- [ ] Every miss in the log names its ticket; each break's ticket is MVP
+- [x] Every miss in the log names its ticket; each break's ticket is MVP
       and in 2005's `blocked_by`.
-- [ ] The fresh session ran outside this repository, with no
+- [x] The fresh session ran outside this repository, with no
       instructions but the task's prompt and the `llms.txt` line; the log
       says where it ran and which model and harness.
-- [ ] `docs/releasing.md` has *Before a release*, naming this test as a
+- [x] `docs/releasing.md` has *Before a release*, naming this test as a
       step of every release.
-- [ ] The book's chapter is updated (2802), or the completion notes have
+- [x] The book's chapter is updated (2802), or the completion notes have
       a `Book:` line saying why not.
-- [ ] All gates in the `run-gates` skill pass.
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
 - None of code: a procedure and a run. `cargo xtask ticket-lint` passes
   over the tickets it files.
 
-## Progress
-
-- Steps 1, 2, 5 done: install checked (no release yet: build from source; a stale default Rust fails it), skill written and synced, releasing.md step 3, docs map row. Next: step 3, the run.
-- Step 3 set up: CLI built at 91fefa9b with `cargo +1.100.0 install --root` (4.5 min), game and base made with `shuyi new --no-input --no-github --engine-rev`; the run script is the skill's. First launch stopped at once: the `claude` CLI isn't signed in (`claude auth status`: loggedIn false). Waiting for Nick to sign it in, then run again.
-
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done,
-deviations, follow-up tickets created, notes for Nick.)*
+What was done:
+
+- **The skill**, `.claude/skills/release-smoke-test/SKILL.md` (and its
+  Codex loader): the folder outside the repository, the CLI as Quick
+  start installs it, the game and its base, the fresh session's exact
+  command (Claude Code `claude -p` with `--strict-mcp-config`, the
+  `shuyi` server alone, `--setting-sources project`; Codex's equivalent),
+  the log's fields and counts, the grade, and break or friction.
+- **The first run**, at `91fefa9b` (`main`'s tip), logged in
+  `evals/smoke/91fefa9b.md` with its grade `91fefa9b.json`: Claude Code
+  2.1.291, `claude-opus-5-5`, in a scratch folder outside every checkout.
+  The agent made the box pusher in 14.8 minutes, asked nothing, and passed
+  17 of 18 checks; the one failed is `Export("linux")` on Windows
+  (`SH1003`, the platform). Lines: +2,738 −518 over the template (the
+  book's reference is about 1,980 lines of Rust).
+- **The headline:** the agent never fetched `llms.txt`, never called an
+  MCP tool and never ran `docs`; it read the engine's source in cargo's
+  checkout 23 times, though the docs had each answer and the book's
+  project is this very game. That is 3745.
+- **Eight misses, all friction, in seven tickets:** 3744 (Quick start's
+  build from source on an older default Rust; `doctor` passes it), 3745
+  (docs before the source), 3746 (the grid skill on a game without
+  `crates/rules`), 3747 (`--help` on every command), 3748 (a JSON Pointer
+  rewritten by Git Bash), 3749 (`lint`/`check-keys` on a game's own
+  action set), 3750 (`trim-targets` outside git). None is a break, so
+  2005's `blocked_by` gains nothing: the release waits on none of them.
+- **The release checklist:** `docs/releasing.md`, *Before a release*,
+  step 3, says the smoke test runs at the release commit before every
+  release and that the release waits for its breaks; 2005's sign-off
+  points at it. `docs/README.md` has a row for `evals/smoke/`.
+
+Deviations:
+
+- **No skills table.** Scope asked for the skill in the docs map's
+  skills table; the map has none (its row for `.claude/skills/` covers
+  every skill), so the new `evals/smoke/` row names the skill.
+- **The CLI's sign-in.** The first launch stopped at "OAuth session
+  expired": `claude` on the machine wasn't signed in, and Nick signed it
+  in. The skill now checks `claude auth status` first.
+- **The pinned Rust for the CLI.** Quick start's command failed on the
+  machine's default Rust (1.98.1 < 1.100), so the CLI was built with
+  `cargo +1.100.0` (3744 is the miss). The run's agent was not affected:
+  the game pins its own toolchain.
+- **The machine is not a stranger's.** Cargo's git cache already held
+  other checkouts of the engine; a stranger's first build fetches the
+  same commit's, so the agent could read the same source. Noted in the
+  log.
+- 3487 and 3489 are open, so no `docs/agent-mistakes.ron` entry and
+  nothing of 3489's; their clauses now seed from this run's log.
+
+Book: none, the change adds no public API and changes no page of the
+book; 3744 changes Quick start.
+
+Follow-ups: 3744, 3745, 3746, 3747, 3748, 3749, 3750
+
+Coordinated: 3568 (edits only the `tools/resources.ron` row of
+`docs/README.md`; no overlap with the new row); 2139 (each adds only its
+own ids to 2005's `blocked_by`; the second to land merges `main` and
+keeps both)
