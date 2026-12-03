@@ -258,6 +258,11 @@ impl<G: GameData> Screen<G> for DebugMenuScreen<G> {
     fn draw(&self, ctx: &Ctx<G>, buf: &mut GlyphBuffer) {
         glyph::paint(ctx, &self.view(ctx), buf);
     }
+
+    /// Found by its type, so a test reads what it shows (`Harness::screen`).
+    fn as_any(&self) -> Option<&dyn core::any::Any> {
+        Some(self)
+    }
 }
 
 /// What the glyph sampler adds under its palette: the game's sample
@@ -314,6 +319,11 @@ impl<G: GameData> Screen<G> for GlyphSamplerScreen {
 
     fn draw(&self, _ctx: &Ctx<G>, buf: &mut GlyphBuffer) {
         buf.blit(&self.sampler, 0, 0);
+    }
+
+    /// Found by its type, so a test reads what it shows (`Harness::screen`).
+    fn as_any(&self) -> Option<&dyn core::any::Any> {
+        Some(self)
     }
 }
 

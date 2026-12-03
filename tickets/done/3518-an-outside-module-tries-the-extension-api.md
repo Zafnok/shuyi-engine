@@ -5,10 +5,10 @@ type: infra
 milestone: MVP
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: todo
+status: done
 blocked_by: []
 nick_input: none
-completed:
+completed: 2026-12-03
 ---
 
 # 3518 — A module from outside the workspace tries the extension API, and the extension traits' versioning is decided
@@ -210,31 +210,34 @@ into a crate of their own, if the ADR chooses it) into a new ticket.
 
 ## Acceptance criteria
 
-- [ ] `tools/outside-module/` is outside the workspace. `cargo metadata
+- [x] `tools/outside-module/` is outside the workspace. `cargo metadata
       --no-deps` at the root lists neither `shuyi-probe` nor
       `probe-game`.
-- [ ] The module is generic over `G: GameData`, and installs a hook,
+- [x] The module is generic over `G: GameData`, and installs a hook,
       state on the `Ctx` and a debug entry.
-- [ ] Its asset kind loads in `probe-game` through
+- [x] Its asset kind loads in `probe-game` through
       `Formats::register`, with its import settings read through
       `Formats::register_import_settings`.
-- [ ] `probe-game`'s `Harness` test shows the module's state read by a
+- [x] `probe-game`'s `Harness` test shows the module's state read by a
       screen through `Ctx::module_state`, its debug entry listed in the
       debug menu, and its hooks named in `Game::modules()`.
-- [ ] No file under `tools/outside-module/` names a path into the
-      repository's `crates/`.
-- [ ] CI's `modules` job builds and tests it, and checks its formatting
+- [x] No manifest or source file under `tools/outside-module/` names a
+      path into the repository's `crates/` (CI's step checks every
+      `.toml` and `.rs` there); the command in its README and skill names
+      them as the patch's targets, as step 2 asks.
+- [x] CI's `modules` job builds and tests it, and checks its formatting
       and clippy lints.
-- [ ] The completion notes list each friction point, with the fix or
+- [x] The completion notes list each friction point, with the fix or
       the ticket filed for it, and whether that ticket breaks the API.
-- [ ] An ADR in `docs/adr/` decides between a crate of extension traits
+- [x] An ADR in `docs/adr/` decides between a crate of extension traits
       and one version with stated compatibility, and names the traits
       it covers.
-- [ ] If the traits move, every old path still compiles (a test in
+- [ ] ~~If the traits move, every old path still compiles (a test in
       `probe-module` uses one old path), and the new crate has its line
-      in `tools/layers.ron`.
-- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
-- [ ] All gates in the `run-gates` skill pass.
+      in `tools/layers.ron`.~~ (not done: dropped, ADR-0192 moves no
+      trait)
+- [x] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -248,5 +251,136 @@ into a crate of their own, if the ADR chooses it) into a new ticket.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done,
-deviations, follow-up tickets created, notes for Nick.)*
+**What was done.**
+
+- `tools/outside-module/`, a workspace of its own (no `exclude` needed
+  in the root's `Cargo.toml`: it is under no member's glob). Both crates
+  name the engine by its git URL; the CI step and the README's command
+  point it at the checkout with `--config 'patch...'` for `shuyi`,
+  `shuyi-cli` and `shuyi-platform`.
+  - `probe-module` (crate `shuyi-probe`): `impl<G: GameData> Module<G>
+    for Probe`, with `before_update` and `draw_over` declared, a
+    `ProbeState` on the context and a debug entry that starts its count
+    over; `ProbeDef`, an `AssetKind` read from `.probe` files by
+    `ProbeText` (a `TextFormat`), with the import settings `Shout`
+    (section `shout`); `shuyi_probe::formats` registers both. Its
+    `[package.metadata.shuyi]` (ADR-0041 §2), a README in ADR-0009 §4's
+    order with an *Engine versions* table, and `skill/SKILL.md`
+    (ADR-0041 §5). Six unit tests: the format decodes a small file,
+    refuses broken ones with each error's line, loads with a folder's
+    settings, joins `Formats::standard()`; the metadata parses through
+    `shuyi_cli::catalog::ModuleCrate::read`; `catalog::skill_of` finds
+    its skill.
+  - `probe-game`: a game of its own action set, whose own part is
+    `files/greeting.probe` (with `greeting.probe.meta` turning `shout`
+    on), read with the module's formats; it installs `Probe` with
+    `Game::with_module`. Four Harness tests: hooks, state and debug entry
+    in `Game::modules()`; the asset read through the format and the
+    settings; a screen reading `Ctx::module_state` the frame the hook
+    counted; the debug menu (F2) listing the module's entry first, which
+    Enter runs.
+- CI: a step *The outside module* in the `modules` job: a grep that
+  fails on a `.toml` or `.rs` there naming `crates/`, then `cargo fmt
+  --check`, `cargo clippy --all-targets -- -D warnings` and `cargo test`,
+  with the root's `Cargo.lock` copied in and `--target-dir target`.
+- ADR-0192 decides one version for every crate, extension traits
+  included (choice 2), and names `Module`, `Hook`, `Install`,
+  `DebugEntry`, `AssetKind`, `Format`, `TextFormat`, `ImportSettings`,
+  `Platform` and `Exporter`. ADR-0009, ADR-0040 and ADR-0041's `Status:`
+  lines say it extends them.
+- `docs/modules.md`: *Modules from outside the engine*.
+
+**The friction list.**
+
+1. The debug screens couldn't be found by type: `DebugMenuScreen`,
+   `DebugViewScreen` and `GlyphSamplerScreen` had no `as_any`, so
+   `Harness::screen` gave `None` and a test read the menu as cells.
+   **Fixed here** (three `as_any`s, `crates/ui/src/debug.rs` and
+   `debug/view.rs`; `SceneCameraScreen` had one), with the test
+   `every_debug_screen_is_found_by_its_type`. No break.
+2. `Install::debug_entry` takes a `fn` pointer, and `BasicGame::modules`
+   a `fn()` that gets nothing, so neither carries what the game loaded:
+   the probe's entry reads its state from the context, and the probe
+   game can't install `Probe::new(def)` on the short path. **3284,
+   breaks the API**: MVP, in 2005's `blocked_by`.
+3. A game on the short path shows no debug menu: `BasicGame::game` uses
+   `GameHooks::default()`, and `UiAction`'s set leaves `Debug` out by
+   design (a keymap naming it is refused). The probe game wrote its own
+   action set and built its `Game` with `Game::new`, as Hello, Grid
+   does. **3285, no break**: After MVP.
+4. A game on the short path can't add a module's formats or import
+   settings: `BasicData::formats()` is fixed, and `BasicTools::bake`
+   checks every `.meta` with it, so the probe game's `shout` section
+   would fail its bake (found by reading the code; the probe game reads
+   its own part with its own `Formats`, and has no bake). **3811, no
+   break** as planned (it says how it becomes MVP if `Own` must change):
+   After MVP.
+5. A hand-written `Layer::table` out of order lost a file silently:
+   listed by `files_under`, missed by `bytes` (binary search), so the
+   import-settings check said `Unexpected end of RON` of a good file.
+   **3812, a bug, no break**: After MVP.
+6. The extension API is under five paths (`shuyi::ui::debug`,
+   `shuyi::assets`, `shuyi::assets::format`,
+   `shuyi::assets::import_settings`, the prelude), and a game's tests
+   name `shuyi-platform` for the Harness, `shuyi` having no `harness`
+   feature. **3595, no break**: After MVP.
+7. Met, and nothing to change: cargo clones the engine's git repository
+   once even when every crate of it is patched (rust-cache keeps
+   `~/.cargo/git`); `ImportSettings` needs the module to depend on serde
+   itself, at the engine's major; a module answers no concern of
+   `docs/modules.ron` (its `answers` is empty: 2526 plans concerns
+   outside the catalog). No ticket: cargo's behaviour, and serde 1 is the
+   engine's for good.
+
+Nothing met: a `pub(crate)` item the module needed, a generic it
+couldn't satisfy, a feature it had to turn on that it shouldn't (it
+builds `shuyi` with its defaults off), a second copy of an engine crate.
+
+**Deviations.**
+
+- The ticket's line numbers had moved (it was 10 days old):
+  `Ctx::module_state` is at `ctx.rs:663` and 668, `AssetKind`, `Format`,
+  `Formats::register` and `register_import_settings` at `format.rs:70`,
+  94, 902 and 962, and the `modules` job at `ci.yml:1507`. The names held.
+- The criterion *No file under `tools/outside-module/` names a path into
+  `crates/`* contradicted step 2 (the README holds the `--config
+  'patch...'` command, which names `crates/<crate>`): it now says no
+  manifest or source file, which CI's step checks.
+- The lock: `tools/outside-module/Cargo.lock` is not committed. The CI
+  step and the README copy the root's in first, so the third-party
+  crates are the workspace's versions and nothing goes stale on a
+  Dependabot bump.
+- ADR-0192's choice 2 states the engine versions in the module's `shuyi`
+  dependency requirement and its README's table, not in a new field of
+  `[package.metadata.shuyi]`: cargo enforces the requirement, and a
+  second copy would drift. 2526's clause says so.
+- `probe-game` builds its `Game` with `Game::new` and a debug hook of its
+  own, and has an action set of its own, for frictions 2 and 3.
+
+**Search of the game** (pin `81ff016`, 2026-12-03): `gh search code
+--repo ibasho-corp/visions-of-shuyi 'impl Module'` finds
+`crates/ui/src/hot.rs`; `'impl Format'` finds
+`crates/content/src/formats.rs`; `'debug_entry'`, `'impl TextFormat'`
+and `'ImportSettings'` find nothing; `'DebugMenuScreen'` finds the
+game's own `crates/ui` and docs. No trait moved, so nothing there
+changes.
+
+No break.
+
+Behaviour: shuyi-ui: `Harness::screen::<DebugMenuScreen<G>>()`, and the
+same for `DebugViewScreen` and `GlyphSamplerScreen`, finds the screen on
+top (`Screen::as_any` gives it), where it gave `None`.
+
+Book: none, the outside module's path (an outside crate, its `shuyi`
+requirement, its README table) is in `docs/modules.md` until 2526 and
+2552 give it commands a book chapter can teach; the `as_any`s change
+nothing the book shows.
+
+Skills: none, no schema, template, format or problem code of the engine
+changed; the probe's own skill is in its package.
+
+Coordinated: 3351 (both write `docs/ROADMAP.md`'s list, which `cargo
+xtask roadmap` rewrites; nothing to agree). Told 3570 and two other
+sessions, with no overlap.
+
+Follow-ups: 3284, 3285, 3595, 3811, 3812

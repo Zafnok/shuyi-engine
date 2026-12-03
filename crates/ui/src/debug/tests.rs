@@ -458,3 +458,21 @@ fn the_debug_screens_declare_their_actions() {
     let sampler = GlyphSamplerScreen::new(&c, spec, &['a'], panels);
     assert_eq!(Screen::<Toy>::actions(&sampler), Some(vec![Cancel]));
 }
+
+#[test]
+fn every_debug_screen_is_found_by_its_type() {
+    // A game's test, or an outside module's, reads a debug screen through
+    // `Harness::screen` (ticket 3518): each answers `as_any` as itself.
+    fn found<T: Screen<Toy> + 'static>(screen: &T) -> bool {
+        screen
+            .as_any()
+            .and_then(<dyn core::any::Any>::downcast_ref::<T>)
+            .is_some()
+    }
+    let c = ctx();
+    let runs = Rc::new(Shared::new(0));
+    assert!(found(&menu(&c, &runs)));
+    assert!(found(&DebugViewScreen::new(&c)));
+    let spec = crate::frame::console::ConsoleSpec::text(100, 32);
+    assert!(found(&GlyphSamplerScreen::new(&c, spec, &['a'], panels)));
+}

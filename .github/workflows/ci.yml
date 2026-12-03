@@ -1605,6 +1605,28 @@ jobs:
             echo "::endgroup::"
           done
           cargo test -p shuyi --all-features --locked
+      # A module and a game written as an outside author writes them, in a
+      # workspace of their own that names the engine by its git URL
+      # (ticket 3518, tools/outside-module/README.md): built, tested,
+      # formatted and linted against this checkout, with the versions the
+      # root's Cargo.lock holds. `cargo fmt --all` and the workspace's
+      # clippy don't reach it. No manifest or code there names a path into
+      # the checkout: the `--config` patches do.
+      - name: The outside module
+        run: |
+          if grep -rn --include='*.toml' --include='*.rs' 'crates/' tools/outside-module; then
+            echo "::error::tools/outside-module names a path into crates/; name the engine by its git URL"
+            exit 1
+          fi
+          cp Cargo.lock tools/outside-module/Cargo.lock
+          u='patch."https://github.com/ibasho-corp/shuyi-engine"'
+          args=(--manifest-path tools/outside-module/Cargo.toml --target-dir target
+            --config "$u.shuyi.path=\"crates/shuyi\""
+            --config "$u.shuyi-cli.path=\"crates/cli\""
+            --config "$u.shuyi-platform.path=\"crates/platform\"")
+          cargo fmt --manifest-path tools/outside-module/Cargo.toml --all --check
+          cargo clippy "${args[@]}" --all-targets -- -D warnings
+          cargo test "${args[@]}"
 
   # The public API of the engine's crates (ticket 2010, ADR-0038): what
   # merging adds to each crate's listing (cargo-public-api) and its breaks
@@ -1809,6 +1831,12 @@ jobs:
           cargo xtask docs-rules --base HEAD^1 --pr-branch "$HEAD_REF" --pr-title "$title"
       - name: Check Markdown links
         run: cargo xtask check-links
+      # The sound replacement's footprint covers every file that names it
+      # (ticket 3597): a second's read, so every PR runs it, as a mention in
+      # any file breaks giving up, which `sound-give-up` runs only on a
+      # sound PR or a push (#803 named it in a doc and turned main red).
+      - name: Check the sound replacement's footprint
+        run: cargo xtask sound-parity give-up
       # The lines a game's author owns (ticket 2512): the table in the run's
       # summary, and a failure when a new `blank` game's code is over
       # tools/line-budget.ron's cap, or 10 or more under it.

@@ -83,6 +83,25 @@ A project without an `app` part exports as before, and the report warns
   `share/` into `~/.local/share`, and either put the program on their
   `PATH` or set the entry's `Exec` to its full path.
 
+## What a Linux package needs to start
+
+The program names `libasound.so.2` (ALSA) in its `DT_NEEDED`, beside
+glibc's own libraries and `libgcc_s.so.1` (CI's `sound-parity` job checks
+ALSA's; 3071 audits the whole list), so the system's loader refuses to
+start it where one is missing, before any of the game's code runs. Every
+desktop Linux and SteamOS has them, and Steam's runtime carries them; a
+bare container or server may lack ALSA's. That holds
+with either sound backend, quad-snd or the in-house one: both link ALSA,
+and neither loads it at run time ([ADR-0142](../adr/0142-in-house-sound-on-linux-and-macos-quad-snds-alsa-bindings-are-alsa-syss.md)).
+It stays so: a Linux game doesn't start silent without ALSA's library
+([decision of 2026-12-03](../decisions.md#2026-12-03-a-linux-game-needs-alsas-library-and-tells-the-player-when-its-missing)).
+Where one is missing, the loader's own error is all a player sees today
+(`error while loading shared libraries: libasound.so.2`); ticket 3361
+makes the package tell them which library is missing and how to install
+it. To run a Linux game in a container, install the library
+(`libasound2t64` on Debian 13 and Ubuntu 24.04 and later, `libasound2`
+before them, `alsa-lib` on Fedora and Arch).
+
 CI exports a fixture game, Lune Café (`tools/export-check/lune-cafe`,
 with an icon and a name outside ASCII), on each desktop leg and reads its
 identity back (`tools/export-check/identity.sh`).

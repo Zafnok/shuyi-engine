@@ -201,7 +201,8 @@ game for the target and writes into `dist/export/<target>/`:
   page](https://github.com/ibasho-corp/shuyi-engine/blob/main/docs/targets/playdate.md#the-run-report));
 
 - `windows`: a zip of the `.exe`;
-- `linux`: a `tar.gz` that runs on any Linux with glibc 2.31 or newer;
+- `linux`: a `tar.gz` that runs on any Linux with glibc 2.31 or newer and ALSA's library
+  (`libasound.so.2`, on every desktop Linux and SteamOS; a bare container or server may lack it);
 - `macos`: a folder with one `.app` for Apple silicon and Intel Macs, signed ad hoc;
 - `web`: the web build's folder and a zip of it, `index.html` at its root, as itch.io takes it. A
   file in it that the build didn't make is refused by its path.
