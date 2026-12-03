@@ -7,10 +7,17 @@
 //!
 //! The record's stamp is a fixed one, so the table moves only when the
 //! dot's rules, the record's text or the hash do, never at a release.
+//!
+//! The numbers' golden table (ticket 2139), `tests/golden/fx.ron`: each
+//! operator of `Fixed<F>` at its edges, square roots, lengths, `normalize`,
+//! `atan2`, `acos`, the `Fx` sine and `Lerp`, as raw integers, checked on
+//! the same three targets.
 
+use shuyi_core::fx::int::atan2_turn16;
 use shuyi_core::made::Made;
 use shuyi_core::tick::{self, ActionId, SeatInput, TickInput, TickRecord, TickSim};
 use shuyi_core::toy::{DOWN, Dot, LEFT, RIGHT, UP};
+use shuyi_core::{Angle, Fixed, Fx, FxVec2, Lerp};
 
 /// The record's stamp, of no real build.
 const STAMP: &str = r#"(engine:"golden",game:"dot",content:"0000000000000000")"#;
@@ -63,5 +70,90 @@ fn the_dots_record_replays_to_its_golden_hashes() {
         golden.check(format!("step {:03}", i + 1), format_args!("{hash:016x}"));
     }
     golden.check("end", &dot);
+    golden.assert();
+}
+
+/// Raw values at the edges and between them.
+const EDGES: [i32; 9] = [
+    i32::MIN,
+    -1_000_000_007,
+    -384,
+    -1,
+    0,
+    1,
+    385,
+    999_999_937,
+    i32::MAX,
+];
+
+#[test]
+fn the_numbers_give_their_golden_values() {
+    let mut golden = shuyi_assets::golden!("tests/golden/fx.ron");
+    for (i, &a) in EDGES.iter().enumerate() {
+        let x = Fx::from_raw(a);
+        let row = |op: &str| format!("fx {i} {op}");
+        golden.check(row("neg"), (-x).raw());
+        golden.check(row("abs"), x.abs().raw());
+        golden.check(
+            row("floor ceil round"),
+            format_args!("{} {} {}", x.floor().raw(), x.ceil().raw(), x.round().raw()),
+        );
+        golden.check(row("sqrt"), x.sqrt().raw());
+        golden.check(
+            row("sqrt at 12 bits"),
+            Fixed::<12>::from_raw(a).sqrt().raw(),
+        );
+        golden.check(
+            row("to 12 and 4 bits"),
+            format_args!("{} {}", x.convert::<12>().raw(), x.convert::<4>().raw()),
+        );
+        golden.check(row("acos"), Angle::acos(x).steps());
+        for (j, &b) in EDGES.iter().enumerate() {
+            let y = Fx::from_raw(b);
+            let quotient = x
+                .checked_div(y)
+                .map_or(String::from("none"), |q| q.raw().to_string());
+            golden.check(
+                format!("fx {i} {j} + - * /"),
+                format_args!(
+                    "{} {} {} {} {quotient}",
+                    (x + y).raw(),
+                    (x - y).raw(),
+                    (x * y).raw(),
+                    x.saturating_div(Fx::from_raw(b | 1)).raw()
+                ),
+            );
+            let v = FxVec2::new(x, y);
+            golden.check(
+                format!("vec {i} {j} length normalize angle"),
+                format_args!(
+                    "{} {:?} {} {}",
+                    v.length().raw(),
+                    v.normalize(Fx::from_px(3)).floor_px(),
+                    v.angle().steps(),
+                    atan2_turn16(b.into(), a.into())
+                ),
+            );
+            golden.check(
+                format!("mix {i} {j}"),
+                format_args!(
+                    "{} {}",
+                    Fx::mix(x, y, 21_845).raw(),
+                    Fx::mix(x, y, -9_000).raw()
+                ),
+            );
+        }
+    }
+    for a in (0..=255).map(Angle::new) {
+        golden.check(
+            format!("angle {:03}", a.steps()),
+            format_args!(
+                "{} {} {:?}",
+                a.sin_fx().raw(),
+                a.cos_fx().raw(),
+                FxVec2::from_angle(a, Fx::from_px(1000)).floor_px()
+            ),
+        );
+    }
     golden.assert();
 }

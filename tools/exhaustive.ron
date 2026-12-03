@@ -25,7 +25,9 @@
     crates: {
         "shuyi-core": (
             plain: [
-                "shuyi_core::ActionId", "shuyi_core::CharacterId", "shuyi_core::ContentHash",
+                "shuyi_core::ActionId", "shuyi_core::Angle", "shuyi_core::CharacterId", "shuyi_core::ContentHash",
+                "shuyi_core::Fixed", "shuyi_core::FxRect", "shuyi_core::FxVec2", "shuyi_core::angle::Angle",
+                "shuyi_core::fx::Fixed", "shuyi_core::fx::FxRect", "shuyi_core::fx::FxVec2",
                 "shuyi_core::GridSizeError", "shuyi_core::HashError", "shuyi_core::NoSuchPoint", "shuyi_core::Pos",
                 "shuyi_core::StateHash", "shuyi_core::TerrainId", "shuyi_core::Unordered", "shuyi_core::Weights",
                 "shuyi_core::bots::Unordered", "shuyi_core::bots::Weights", "shuyi_core::bots::playtest::Band",

@@ -7,7 +7,7 @@ tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: medium
 status: blocked
-blocked_by: ["2139", "2221"]
+blocked_by: ["2170", "2221"]
 nick_input: none
 completed:
 ---
@@ -27,7 +27,7 @@ scene is its serde dump, and its prefab is a function that builds
 values.
 
 This ticket is the other way the ADR measured, kept for when a game on
-2139's `Arena<T>` wants Bevy's scenes and prefabs: saved with their ids,
+2170's `Arena<T>` wants Bevy's scenes and prefabs: saved with their ids,
 instanced with new ids, the same file. The sketches are
 `research/ecs/src/sketches/scenes_shared.rs` and `scenes_arena.rs`, in
 2904's harness (once 2705's last commit deletes it, read them at the
@@ -60,14 +60,14 @@ None (technical). Scheduling: parked, see above.
   rule: the trait is there), for a `T` that is serde, `MapIds` and named
   (`Named`, a `const NAME: &str`, ADR-0084 §3): each entry has one part,
   named by its type, as 2221's file already allows.
-- **`Arena::insert_at(id, value)`** in `shuyi_core::arena` (2139): puts
+- **`Arena::insert_at(id, value)`** in `shuyi_core::arena` (2170): puts
   a value at a free slot with the id's generation, or refuses an id
   taken. It keeps the free list as a fresh arena's would be after the
   same inserts.
 - **`Both<A, B>`**: two stores as one, the second's ids marked with
   bit 63, so one scene (a prefab of doors and rocks) describes both.
   A reference from one arena's thing to another's is a typed `Id<T>`
-  (2139), and `MapIds` for it reads that arena's half of the `Remap`.
+  (2170), and `MapIds` for it reads that arena's half of the `Remap`.
 - The module docs and the book's section on scenes (2221's, in chapter
   7, *Saves and settings*) get an arena world's scene beside the ECS's.
 
@@ -85,7 +85,7 @@ None (technical). Scheduling: parked, see above.
 ## Implementation steps
 
 1. Read ADR-0189 §3, §6 and §7, the two sketches with their tests,
-   2221's code and 2139's arena.
+   2221's code and 2170's arena.
 2. Move 2221's save, load and instance onto `SceneStore`; implement it
    for the `World`; check 2221's tests pass unchanged.
 3. Add `Arena::insert_at` with its tests.

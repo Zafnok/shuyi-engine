@@ -155,7 +155,7 @@ None.
   (2147), and visual scripting (1135).
 - Adding back Rhai's maths or extra string packages, and an engine
   package of grid or fixed-point helpers: the numbers it would wrap are
-  2139's, which is parked.
+  2139's (done), and no ticket plans a package for them.
 - Any change to what a script may do besides `trace` and `import`: no
   clock, no luck, no floats, no files, as ADR-0093 keeps.
 

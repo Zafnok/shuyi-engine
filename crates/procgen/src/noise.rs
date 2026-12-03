@@ -19,11 +19,13 @@
 //!
 //! The maths runs in `i64`, and every division rounds toward negative
 //! infinity (`div_euclid` by a positive divisor), as the engine's fixed
-//! point will. Positions wrap at the `i32` edges, so no position panics.
+//! point ([`Fx`]) does; [`to_fx`] turns a sample into one. Positions wrap
+//! at the `i32` edges, so no position panics.
 
 use core::fmt;
 
 use serde::{Deserialize, Serialize};
+use shuyi_core::Fx;
 use shuyi_core::grid::{Grid, Pos};
 use shuyi_core::rng::mix_at;
 
@@ -350,6 +352,13 @@ impl fmt::Display for NoiseError {
 }
 
 impl core::error::Error for NoiseError {}
+
+/// A sample as an [`Fx`]: its 16 fraction bits shifted to `Fx`'s 8,
+/// rounding toward negative infinity, so [`ONE`] is [`Fx::ONE`].
+#[must_use]
+pub const fn to_fx(n: i32) -> Fx {
+    Fx::from_raw(n >> 8)
+}
 
 #[cfg(test)]
 mod tests;

@@ -40,10 +40,9 @@ What Shuyi has today:
 - `crates/ui/src/cinematic.rs`: `Pan` and `ease_in_out`, in `f32`. They
   move a shot's picture in a straight line. They draw, and never drive
   a simulation;
-- no fixed-point numbers and no angle (`crates/core/src/lib.rs` has
-  neither module). `Fx` and `FxVec2` are 2139's `shuyi_core::fx`. The
-  integer `Angle(u8)` and its sine table are `shuyi_core::angle`,
-  written by 2335 or 2139, whichever goes first.
+- **From 2139 (done):** `Fx` and `FxVec2` are `shuyi_core::fx`, and the
+  integer `Angle(u8)` and its sine table are `shuyi_core::angle`
+  (ADR-0191).
 
 What is planned:
 
@@ -53,8 +52,8 @@ What is planned:
   each as its points in `Fx` pixels, beside boxes and points;
 - 2707 (parked): the real-time strategy `Patrol`, which swaps between
   two ends;
-- 2139 writes `Fx::sqrt`, `FxVec2::length` (worked in `i64`, so it
-  never overflows) and `Angle::atan2`: use them;
+- 2139 (done) wrote `Fx::sqrt`, `FxVec2::length` (worked in `u64`, so
+  it never overflows) and `Angle::atan2`: use them;
 - 2738 (parked) flies its shooter's foes on a `Curve` with
   `CurveFollower` if this ticket is done, and 2362 leaves camera rails
   here.
@@ -189,7 +188,7 @@ None.
   (`#[non_exhaustive]` and constructors); `CurveError`, `FollowEnd`,
   `FollowEvent` and `CurveKind` are `#[non_exhaustive]`.
 - **The `fx` functions this needs:** `Fx::sqrt`, `FxVec2::length` and
-  `Angle::atan2`. 2139 writes them, with their property tests and
+  `Angle::atan2`. 2139 (done) wrote them, with their property tests and
   golden table: use them, and add none here.
 - **A curve file**, `shuyi_assets::curve` (`crates/assets/src/curve.rs`,
   tests in `crates/assets/src/curve/tests.rs`), as ADR-0007 and

@@ -30,7 +30,7 @@ crate (2003), listed in the catalog under its concern. The arena of
 plain structs stays the default (ADR-0003 §4, as ADR-0189 amends it).
 
 Three stores for many things are planned side by side: the arena
-(`Arena<T>`, 2139), this module's `World`, and the real-time strategy
+(`Arena<T>`, 2170), this module's `World`, and the real-time strategy
 columns (2705). ADR-0189 §7 keeps each store's own types and listing,
 with one id encoding (a `u64`: the generation in the high 32 bits, the
 slot in the low 32), no shared store trait, kits that name no store
@@ -50,7 +50,7 @@ None.
     slots: the last freed is the first reused, its generation bumped, so
     a stale id is never live again). An `Entity` serializes as one
     `u64`, the generation in the high 32 bits and the slot in the low
-    32, the encoding 2139's `Id<T>` and 2705's `UnitId` share
+    32, the encoding 2170's `Id<T>` and 2705's `UnitId` share
     (ADR-0189 §3, §7);
   - components: one sparse set per type (a sparse `Vec<u32>`, a dense
     `Vec<Entity>`, ticks and the values; removal by swap-remove),
@@ -121,8 +121,8 @@ None.
     the pilots' `S: TickSim + Clone` and `EcsRules`' `check` on a clone
     (2108, ADR-0189 §8);
   - no floats in the module's own code (`AGENTS.md` rule 5); a game's
-    components may hold `Fx` (2139) or integers. The module itself
-    needs no `Fx`, so 2139 (not built) doesn't block it. Hold it as 2015
+    components may hold `Fx` (2139, done) or integers. The module itself
+    needs no `Fx`. Hold it as 2015
     holds `shuyi-core`: put
     `#![cfg_attr(not(test), deny(clippy::float_arithmetic))]` in
     `crates/ecs/src/lib.rs`.

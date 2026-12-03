@@ -62,10 +62,12 @@
 
 extern crate alloc;
 
+pub mod angle;
 #[cfg(feature = "bots")]
 pub mod bots;
 pub mod character;
 pub mod ease;
+pub mod fx;
 pub mod grid;
 pub mod hash;
 pub mod history;
@@ -84,6 +86,7 @@ pub mod timer;
 pub mod toy;
 pub mod turn;
 
+pub use angle::Angle;
 #[cfg(feature = "bots")]
 pub use bots::{
     BalanceSettings, Balanced, Bot, Determinize, Evaluate, Horizon, Knob, Order, Persona,
@@ -93,6 +96,7 @@ pub use bots::{
 };
 pub use character::CharacterId;
 pub use ease::{Ease, Easing, Family, Lerp, Tween};
+pub use fx::{Fixed, Fx, FxRect, FxVec2};
 pub use grid::{Dir, Grid, GridSizeError, Pos, TerrainId, TerrainNames, TileSet};
 pub use hash::{HashError, StateHash, state_hash};
 pub use history::{History, NoSuchPoint, Replayed};

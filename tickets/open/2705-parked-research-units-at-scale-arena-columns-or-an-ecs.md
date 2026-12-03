@@ -7,7 +7,7 @@ tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: high
 status: todo
-blocked_by: ["1119", "2116", "2139"]
+blocked_by: ["1119", "2116", "2139", "2170"]
 nick_input: none
 completed:
 ---
@@ -29,7 +29,7 @@ chose one of our own, `shuyi-ecs` (2107). Reuse its harness in
 [`docs/research/ecs.md`](../../docs/research/ecs.md), and measure only
 what is new here (columns, and the scale of an army):
 - its `Candidate` trait and one module per store behind a feature: the
-  arena (a stand-in for 2139's, until 2139 is done), `hecs`, `bevy_ecs`
+  arena (a stand-in for 2170's, until 2170 is done), `hecs`, `bevy_ecs`
   and the ECS of our own, each with a dump and a hash;
 - `tests/determinism.rs` with its golden table, `golden/hashes.ron`,
   already a step of its own in CI's `determinism` job on
@@ -54,7 +54,7 @@ ticket measures first.
 compile time, a readable dump). This ticket is that spike, at the scale
 of an RTS.
 
-It needs 2139 (`Fx`, `FxVec2`, `Arena<T>`) and 1119, and 2116 (golden
+It needs 2139 (`Fx`, `FxVec2`, done), 2170 (`Arena<T>`) and 1119, and 2116 (golden
 tables, and the wasm32 runner of CI's `determinism` job). The core's
 seeded random numbers and hash are there already (`shuyi_core::rng`,
 `shuyi_core::hash`). The answer decides how 2707 is written.
@@ -67,7 +67,7 @@ None.
 
 **In:**
 - **Four contenders**, each running the same workload:
-  - **A:** `shuyi_core::arena::Arena<UnitStruct>` from 2139, one struct
+  - **A:** `shuyi_core::arena::Arena<UnitStruct>` from 2170, one struct
     per unit;
   - **B:** a prototype column table as ADR-0015 §3 describes: one `Vec`
     per field, a generational id, an index from id to row, and removal
@@ -159,7 +159,7 @@ None.
   (GitHub keeps a PR's commits). 2707 writes `UnitTable` from scratch,
   with the report's lessons. `UnitId` serializes as one `u64`, the
   generation in the high 32 bits and the index in the low 32, as
-  `shuyi-ecs`'s `Entity` and 2139's `Id<T>` do (ADR-0189 §3, §7).
+  `shuyi-ecs`'s `Entity` and 2170's `Id<T>` do (ADR-0189 §3, §7).
   **From 2904 (done):** it left its harness in `research/ecs/` for this
   ticket. The same last commit deletes it too: the folder, its
   `exclude` line in the root `Cargo.toml`, and its step in CI's
