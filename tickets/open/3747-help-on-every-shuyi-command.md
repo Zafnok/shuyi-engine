@@ -40,8 +40,10 @@ Some commands take `--help` already, each its own way:
   carries, and exiting 0. The commands that handle it now keep their own
   text, or move to the one place.
 - The same through the game's `cargo shuyi <command> --help`.
-- A test over **every** command of `COMMANDS` (the class, rule 14): each
-  answers `--help` with exit 0 and non-empty usage.
+- A test over **every** command (the class, rule 14): the contract's
+  operations (`Op::ALL`, `scene` among them) and the other commands
+  (`COMMANDS`, which leaves the operations out), each answering `--help`
+  with exit 0 and non-empty usage.
 
 **Out (do not do):**
 - Rewriting the usage texts.
@@ -62,6 +64,7 @@ Some commands take `--help` already, each its own way:
 
 ## Tests required
 
-- Unit/integration: every command in `COMMANDS` with `--help` and `-h`.
+- Unit/integration: every command in `Op::ALL` and in `COMMANDS` with
+  `--help` and `-h`.
 
 ## Completion notes

@@ -138,9 +138,12 @@ None.
 | 7 | Two API names guessed and learned from the compiler | friction | 3745 |
 | 8 | `trim-targets`, the gates' last step, fails on a game outside git | friction | 3750 |
 
-No miss was a break: the agent never had to guess to go on, gave up
-nothing, and found no doc that was wrong. The release waits on none of
-these tickets. Each is After MVP.
+No miss was a break. The agent never had to guess to go on, gave up
+nothing, and met no doc that was wrong. Miss 1 is the working session's:
+Quick start's build from source leaves out the Rust version it needs, but
+cargo's error names it ("requires rustc 1.100 or newer"), so a reader goes
+on without guessing; 3744 puts the version in Quick start and in
+`doctor`. The release waits on none of these tickets. Each is After MVP.
 
 ## Tickets filed
 

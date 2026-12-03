@@ -66,8 +66,10 @@ None.
   - `cargo shuyi docs` indexes each entry as a chunk (a `HitKind` row, as ADR-0154 §7 says).
   - The site gets a generated page `learn/mistakes` and its Markdown twin (`cargo xtask llms`).
 - **The first entries:**
-  - **From 3459 (done):** seed from its log, `evals/smoke/91fefa9b.md` (eight misses, each
-    with its transcript line), cited by the log and the line; then from tickets whose Context
+  - **From 3459 (done):** seed from its log, `evals/smoke/91fefa9b.md`: each miss is a row of
+    its *Misses* table (lines 132-139, miss N on line 131 + N), and an entry cites that row as
+    `Log("evals/smoke/91fefa9b.md", <row's line>)`. The transcript's line numbers the log quotes
+    are prose: the transcript isn't in the repository, so no `seen` names one. Then from tickets whose Context
     records an agent failure, found with
     `grep -rlE "agent (guessed|called|used)|CONNECTION_CLOSED|guessed" tickets/`, each cited
     as `Ticket(id)`. Write at least 8, or every one found if fewer.

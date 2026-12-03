@@ -101,10 +101,13 @@ a newline, and this line, and nothing else:
 Shuyi Engine's docs for agents: https://shuyi.dev/llms.txt
 ```
 
-Claude Code (PowerShell; `$prompt` holds the two lines):
+Claude Code (PowerShell; `$prompt` holds the two lines). `$shuyi` is the
+program §2 installed: before a release `"$run\cli\bin\shuyi.exe"`, after
+one where the install script put it:
 
 ```powershell
-@{ mcpServers = @{ shuyi = @{ command = "$run\cli\bin\shuyi.exe"; args = @('mcp') } } } |
+$shuyi = if (Test-Path "$run\cli\bin\shuyi.exe") { "$run\cli\bin\shuyi.exe" } else { (Get-Command shuyi).Source }
+@{ mcpServers = @{ shuyi = @{ command = $shuyi; args = @('mcp') } } } |
     ConvertTo-Json -Depth 5 | Set-Content "$run\mcp.json"
 Push-Location "$run\box-pusher"
 $start = Get-Date

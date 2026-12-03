@@ -65,10 +65,13 @@ Telemetry from users' agents is question P2.
   - The skill adds a case for each cluster's words. `cargo xtask check-discovery` (in CI's
     tests, with `shuyi docs`) fails a case whose expected chunk isn't in the top 3, so a docs
     change that hides a concept again fails.
-  - Seeded with at least 10 cases from the runs that exist: 3459's first log,
-    `evals/smoke/91fefa9b.md` (its *Read the engine's source* table lists what the agent
-    looked for in the source, 23 times), then `site/data/how-do-i.toml`'s rows (marked
-    `seen: "how-do-i"`) for the rest, which the next report replaces with words from runs.
+  - Seeded with at least 10 cases. 3459's first log, `evals/smoke/91fefa9b.md`, says what the
+    agent looked for in the engine's source (its *Read the engine's source* table, 23 calls),
+    but not in the agent's own words, and the transcript isn't in the repository: cases from
+    it are fallback data, marked `seen: "smoke-91fefa9b-summary"`, as
+    `site/data/how-do-i.toml`'s rows (marked `seen: "how-do-i"`) are for the rest. The next
+    report replaces both with words from runs (a smoke log that quotes the agent's queries
+    counts as one).
 - **Common mistakes:**
   - **Either order with 3487:** if 3487 is done, step 5's entries go into
     `docs/agent-mistakes.ron`; if not, the report lists them, and 3487 seeds from it.

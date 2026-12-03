@@ -50,8 +50,9 @@ published minimum below the pin; this ticket reads whatever
   line naming `rustup update stable` (or the game's pinned toolchain).
   `shuyi setup` then installs it, as it does a missing piece.
 - Quick start's *Build the tools from source*
-  (`site/content/learn/book/quick-start.md`) says to run `rustup update
-  stable` first, and why, in one sentence.
+  (`site/content/learn/book/quick-start.md`) names the Rust version the
+  build needs (the engine's `rust-version`, kept equal by a check, not
+  copied by hand) and says to run `rustup update stable` first.
 
 **Out (do not do):**
 - Changing the engine's `rust-version` or the pin (3511, `bump-rust`).
