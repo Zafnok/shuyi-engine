@@ -43,10 +43,13 @@ fn bridge() -> Bridge {
 }
 
 /// Waits for the bridge to print a line holding `needle`, skipping others.
+/// At most ten seconds in all, however many other lines come.
 fn wait_for(bridge: &Bridge, needle: &str) {
-    while let Some(line) = bridge.next_line(Duration::from_secs(10)) {
-        if line.contains(needle) {
-            return;
+    let until = std::time::Instant::now() + Duration::from_secs(10);
+    while std::time::Instant::now() < until {
+        match bridge.next_line(Duration::from_millis(100)) {
+            Some(line) if line.contains(needle) => return,
+            _ => {}
         }
     }
     panic!("the bridge never printed `{needle}`");
