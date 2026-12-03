@@ -913,5 +913,15 @@ pub(crate) mod device {
 "##,
             with: "",
         ),
+        // Ticket 2789: the trails server's dependency-tree test denies the
+        // sound output crate too.
+        Replace(
+            file: "examples/trails/tests/server_deps.rs",
+            find: r##"    // The in-house sound's output: giving up the sound replacement takes
+    // this line out (`tools/sound-parity/footprint.ron`).
+    "shuyi-sound-out",
+"##,
+            with: "",
+        ),
     ],
 )

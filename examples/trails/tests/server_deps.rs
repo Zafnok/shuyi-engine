@@ -10,11 +10,13 @@ use std::process::Command;
 
 /// The crates the server build must not link: the window, the audio, and
 /// the macroquad backend.
-const DENIED: [&str; 5] = [
+const DENIED: &[&str] = &[
     "macroquad",
     "miniquad",
     "shuyi-app",
     "quad-snd",
+    // The in-house sound's output: giving up the sound replacement takes
+    // this line out (`tools/sound-parity/footprint.ron`).
     "shuyi-sound-out",
 ];
 

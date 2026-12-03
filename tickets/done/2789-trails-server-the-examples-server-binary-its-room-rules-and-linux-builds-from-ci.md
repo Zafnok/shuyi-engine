@@ -261,6 +261,9 @@ in the same order.
 - `shuyi-server`'s crate docs (*Not here*) now name trails' binary.
 - `tools/imports.ron` allows `shuyi::net::room` and `shuyi_server` in the
   example's online files: no prelude of every game holds online play.
+- `tests/server_deps.rs` names `shuyi-sound-out`, a crate of the sound
+  replacement, so `tools/sound-parity/footprint.ron` gains the edit that
+  takes that line out when the replacement is given up (ADR-0068).
 
 **Size.** About 1,200 counted lines, against the 500 estimated: the tests
 took twice their share. It would have split cleanly at the CI job and the
