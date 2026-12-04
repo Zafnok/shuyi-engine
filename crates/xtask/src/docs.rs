@@ -254,6 +254,9 @@ fn pub_mod(c: &[char], i: usize) -> Option<(String, usize)> {
     j = spaces(c, j)?;
     j = word(c, j, "mod")?;
     j = spaces(c, j)?;
+    if c[j..].starts_with(&['r', '#']) {
+        j += 2;
+    }
     let start = j;
     while j < c.len() && is_ident(c[j]) {
         j += 1;
@@ -271,8 +274,14 @@ fn word(c: &[char], i: usize, word: &str) -> Option<usize> {
 /// Where the whitespace at `i` ends, if there is any.
 fn spaces(c: &[char], i: usize) -> Option<usize> {
     let mut j = i;
-    while j < c.len() && c[j].is_whitespace() {
-        j += 1;
+    while j < c.len() {
+        if c[j].is_whitespace() {
+            j += 1;
+        } else if c[j] == '/' && matches!(c.get(j + 1), Some('/' | '*')) {
+            j = skip_text(c, j).unwrap_or(c.len());
+        } else {
+            break;
+        }
     }
     (j > i).then_some(j)
 }
@@ -365,8 +374,9 @@ fn skip_text(c: &[char], i: usize) -> Option<usize> {
             Some(c.len())
         }
         '\'' if c.get(i + 1) == Some(&'\\') => {
-            let close = c[i + 2..].iter().position(|&c| c == '\'')?;
-            Some(i + 3 + close)
+            // The escaped character is content: `'\''` closes after it.
+            let close = c.get(i + 3..)?.iter().position(|&c| c == '\'')?;
+            Some(i + 4 + close)
         }
         '\'' if c.get(i + 2) == Some(&'\'') => Some(i + 3),
         _ => None,
@@ -607,6 +617,17 @@ mod tests {
              pub mod real;\n",
         );
         assert_eq!(crate_docs(&root), vec![missed("real")]);
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn escapes_comments_and_raw_names_are_read_as_rust_reads_them() {
+        let root = crate_repo(
+            "escapes",
+            "//! The `type` module.\n\nconst C: [char; 3] = ['\\'', '{', '\\\\'];\n\
+             pub /* API */ mod // here\n api {}\npub mod r#type {}\n",
+        );
+        assert_eq!(crate_docs(&root), vec![missed("api")]);
         let _ = fs::remove_dir_all(&root);
     }
 
