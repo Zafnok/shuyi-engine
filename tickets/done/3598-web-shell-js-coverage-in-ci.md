@@ -236,7 +236,7 @@ Deviations:
 - `--coverage` merges into an existing file, so a local run adds to the
   last one; CI deletes it first. The README says to delete it to start
   over.
-- Size: 946 counted lines, past the ticket's **Split:** point of 900;
+- Size: 1,006 counted lines (946 before the review's fix and its test), past the ticket's **Split:** point of 900;
   `boot --coverage` was finished and tested before the count passed it,
   and is about 25 of them (its flag, the call and two CI lines), as the
   merge is `js-tests`' too.
