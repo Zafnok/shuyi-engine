@@ -105,32 +105,21 @@ blue it has, from `00` to `ff`.
 
 ### What is drawn in front
 
-A sprite or a rectangle is drawn `Under` the glyphs or `Over` them, and inside its layer
-by its **sort key**, a `SortKey`: first its `z`, a band you choose (ground 0, units 1,
-effects 2), then its `y`, the pixel row of its foot, then its `order`, a tie-break. Lower
-is drawn first, so it ends up behind. Things with equal keys are drawn in the order the
-skin added them, and every sprite and rectangle starts with the same key, `SortKey::DEFAULT`:
-a skin that sets none draws in the order it adds, as Godot does without Y-sort.
+Inside its layer, a sprite or a rectangle is drawn by its **sort key** (`SortKey`): its
+`z`, a band you choose (ground, units, effects), then its `y`, the row of its foot, then
+an `order`. Lower is behind; equal keys keep the order added, and every key starts at
+`SortKey::DEFAULT`, so a skin that sets none draws in the order it adds.
 
-For a map where whatever stands lower on screen is in front (units passing trees, a party
-walking past a wall, the tiles of an isometric map), key each sprite by its foot:
-`Sprite::new(image, src, dest, Layer::Under).with_sort(SortKey::band(1)).sorted_by_foot()`,
-then `buf.add_sprite` it. `sorted_by_foot` sets the key's `y` to `sprite.foot()`: the bottom row of the sprite's
-`base` (the tile it stands on) when it has one, else of its `dest`. The skin can add the
-units in any order, and two pieces of code that draw into one layer agree on it. Keys
-reach as far as a layer: an `Over` health bar is still over every `Under` unit, but an
-`Over` bar beside `Over` units needs a band above theirs (`with_sort(SortKey::band(2))`).
-The debug view's shapes stay over everything. The frame keeps its items in the order they
-are drawn (`buf.items()`), and a snapshot shows a key that isn't the default as
-` sort=z,y,order` at the end of its line.
+For "lower on screen in front", key each sprite by its foot and add them in any order:
+`sprite.with_sort(SortKey::band(1)).sorted_by_foot()` sets `y` to the bottom row of its
+`base`, else of its `dest`. Keys stay inside a layer: an `Over` bar beside `Over` units
+needs a higher band. The debug view's shapes stay on top, and a snapshot shows a key that
+isn't the default as ` sort=z,y,order`.
 
-A click goes to what is drawn on top: record a unit's hit area with its key,
-`buf.add_hit(Hit::new(rect, widget, n).drawn_as(Layer::Under, unit.sort))`, and of two
-units that overlap the one in front is hit, whichever the skin added last. Two units with
-equal keys are drawn in the order they were added, and their hits are taken in the order
-recorded: record each unit's hit just after adding it, or give the one that must win a
-higher key or `order`. An area of no sprite (`buf.hit`, a menu's row) is over everything
-recorded before it.
+A unit's hit area takes its key, `Hit::new(rect, widget, n).drawn_as(layer, unit.sort)`
+added with `buf.add_hit`, so a click picks the unit in front. Equal keys keep the order
+recorded: record each hit just after its unit. An area of no sprite (a menu's row) is
+over everything recorded before it.
 
 ## The skin
 
