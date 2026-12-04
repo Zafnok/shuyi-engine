@@ -133,7 +133,13 @@ None.
     a waiting session checking on each wake whether what it waits on
     merged, and the step that prepares a `decision` or `setup` ticket's
     question before asking. Skill text and a lint check only, nothing
-    that runs Shuyi Crew;
+    that runs Shuyi Crew. **Not twice:** an engine ticket for the
+    `Waits on: #N` line and the wake already exists, in `tickets/open/`
+    or `tickets/done/` (one was being written on 2026-12-04 as the
+    "session that waits on another's PR is woken when it merges"
+    ticket, in its own PR). Find it (`grep -rln "Waits on: #" tickets`),
+    and the carve then covers only what that ticket doesn't, or nothing,
+    and names it instead;
   - a row in `tickets/README.md`'s id table: "37xx ids listed in
     `tools/moved-tickets.ron` moved to Shuyi Crew on <date> (3758)";
   - `docs/ROADMAP.md`'s list of the studio's tickets points at Shuyi
@@ -183,8 +189,10 @@ ticket edits and the new ticket; the deleted files are not counted).
 3. Run `cargo xtask ticket-lint`: 3756's rule now lists every open
    ticket that names a moved id bare. Rewrite each, starting with the
    list in *Context*. Rewrite 3707, 3711 and 3733 as *Context* says.
-4. Write the carved ticket with `cargo xtask next-id ticket 37` and the
-   `write-ticket` skill; name it in the moved 3751's and 3752's copies
+4. Find the engine ticket that already carries the `Waits on: #N`
+   line (*In*, **Not twice**). Write a carved ticket with `cargo xtask
+   next-id ticket 37` and the `write-ticket` skill only for what it
+   doesn't cover; name it, or that ticket, in the moved 3751's and 3752's copies
    in Shuyi Crew (a follow-up PR there, or before step 1's merge).
 5. `tickets/README.md` and `docs/ROADMAP.md` as *In* says.
 6. Check that the two sides agree with a one-off script (in the
@@ -210,8 +218,10 @@ ticket edits and the new ticket; the deleted files are not counted).
       over every open ticket.
 - [ ] 3707, 3711 and 3733 no longer have a moved id in `blocked_by`,
       and 3733 keeps only the `agents:` key.
-- [ ] The carved ticket exists in `tickets/open/` and names 3751 and
-      3752 as `crew#3751` and `crew#3752`.
+- [ ] The engine half of 3751 and 3752 has one ticket: the one that
+      already carries the `Waits on: #N` line, plus a carved ticket only
+      for what it leaves out; each names 3751 and 3752 as `crew#3751`
+      and `crew#3752`.
 - [ ] No engine skill, hook or workflow names `shuyi work` as something
       a step must run (`grep -rn "shuyi work" .claude/skills skills
       scripts .github`; output in the completion notes).
