@@ -82,7 +82,7 @@ None: his request above is the input.
   to the other session but not yet settled has its line marked
   `Waits on: #N (closed, settling)`: `wait` doesn't report it again
   while it stays closed, so it goes on waiting on the others, but keeps
-  asking its state, and reports it if it is reopened or merged (the
+  asking its state, and exits to report it if it is reopened or merged (the
   waiter then drops the mark and handles it as any other line). The
   line goes once the two sessions settle what replaces the PR. It stops waiting after 7 days,
   saying so.
@@ -151,8 +151,9 @@ doubled from the steps.
 - [ ] An idle waiter running `cargo xtask tickets wait` in the
       background is re-invoked within two minutes of the PR merging, and
       merges `main` with no one sending it anything: the trial of step 6.
-- [ ] `wait` prints one line per PR that merged or closed, exits only
-      then (or after 7 days), and asks GitHub at most once a minute:
+- [ ] `wait` prints one line per PR that merged or closed (or, marked
+      `(closed, settling)`, reopened), exits only then (or after 7
+      days), and asks GitHub at most once a minute:
       tests with a fed `gh`.
 - [ ] A PR closed unmerged ends the wait, saying so.
 - [ ] The lint warns on a missed wake, and not on a waiter that merged
@@ -171,7 +172,7 @@ doubled from the steps.
   minute, the 7-day stop); a no-argument wait whose lines name a PR
   already merged or closed prints it at once and doesn't wait; one whose
   only closed PR is marked `(closed, settling)` waits on the others,
-  and reports that PR when it is reopened or merged.
+  and exits to report that PR when it is reopened or merged.
 - Integration: `wait` fed an open PR that later merges, one that
   closes, two of which one merges: the lines printed and the exit.
 - The lint: a missed wake warned, a handled one not.
