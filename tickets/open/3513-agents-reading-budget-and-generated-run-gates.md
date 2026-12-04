@@ -34,7 +34,45 @@ same files. Checked on this branch with `wc -c`:
 
 The first eight come to about 199 KB, about 50k tokens, before the
 ticket itself; `docs/decisions.md` adds about 25k more when it is read
-whole. Two cells of `docs/README.md`'s tables (lines 31 and 32) are 1.5
+whole.
+
+**Measured again on 2026-12-04** (the retro of PRs #720–#830;
+`git show <rev>:<file> | tr -d '\r' | wc -c`, at `6c9d3233`, the
+previous retro, and at `0839c3e5`, #830):
+
+| File | 2026-11-23 | 2026-11-29 (`6c9d3233`) | 2026-12-04 (`0839c3e5`) |
+| ---- | ---------: | ----------------------: | ----------------------: |
+| `AGENTS.md` | 11,055 | 13,036 | 13,056 |
+| `docs/README.md` | 28,678 | 35,867 | 40,975 |
+| `tickets/README.md` | 9,627 | 11,069 | 15,526 |
+| `.claude/skills/work-ticket/SKILL.md` | 16,404 | 22,000 | **31,989** |
+| `.claude/skills/run-gates/SKILL.md` | 33,854 | 44,674 | 47,795 |
+| `.claude/skills/write-ticket/SKILL.md` | 11,824 | 13,551 | 16,100 |
+| `.claude/skills/document/SKILL.md` | 1,687 | 2,813 | 2,813 |
+| `docs/ROADMAP.md` | 86,370 | 114,617 | 121,706 |
+| `docs/decisions.md` | 98,019 | 145,796 | 172,939 |
+
+The `work-ticket` skill, which every ticket reads whole, nearly doubled
+in eleven days, and grew 45% in the five days of that retro's window,
+in 10 commits. By section, the growth came from:
+- §2 *Tell the other sessions* (new, 3,932 bytes; 3729, 3754);
+- §3 *Implement*, 5,706 to 8,950 bytes (the Progress section of 3573,
+  keeping the other sessions told, and `conflicts`);
+- §5 *Archive*, 6,604 to 7,695 bytes.
+
+Each was a retro's or a coordination ticket's fix, added as prose, as
+this Context predicted. 3514 (done) took `docs/ROADMAP.md` and
+`tickets/README.md` out of the pick (`work-ticket` §1: "Neither
+`docs/ROADMAP.md` nor `tickets/README.md` needs reading whole for the
+pick"). That takes about 137 KB out of the whole read, but the rest
+grew. 3914 measures the coordination tools and may make some of
+`work-ticket`'s steps optional.
+
+**Either order with 3914:** if 3914 is done, cap `work-ticket` at its
+size after 3914's edits, by step 2's rule (nothing special); if not,
+nothing to do (3914's PR lowers the `work-ticket` cap in
+`tools/context-budget.ron` by the 5 % rule when its edits shrink the
+skill). Two cells of `docs/README.md`'s tables (lines 31 and 32) are 1.5
 and 2.2 KB each. A retro of this repository already records gates
 claimed but not run and conventions missed, and rules late in a long
 file are the ones skimmed.
@@ -61,6 +99,11 @@ read only when that gate fails.
 
 Related open tickets:
 
+- **Either order with 3906:** if 3906 is done, `release.rs` also has
+  `roadmap --check` and `roadmap --untouched`, and `run-gates` has *A new
+  check over repo-wide state*: move them into `generated.rs` and the
+  `tickets` job's reference file with the rest; if not, nothing to do
+  (3906 uses `generated.rs` and the reference file).
 - 2099 writes a block between two marker comments in `docs/ROADMAP.md`
   from data (`cargo xtask roadmap`), and fails the lint when the block
   differs. This ticket needs the same helper for the `run-gates` table.
@@ -206,7 +249,18 @@ marker-block splice onto `generated.rs`. If not, nothing to do (they use
    rounded up to the next 100 bytes. The total is the sum of those sizes
    times 1.05, rounded the same way. Report rows: `docs/decisions.md`, and
    `.claude/skills/run-gates/reference.md` ("read a section, when that
-   gate fails").
+   gate fails"). With the sizes of 2026-12-04, the caps would be:
+   - `work-ticket` 33,600 (31,989 bytes);
+   - `write-ticket` 17,000 (16,100);
+   - `AGENTS.md` 13,800 (13,056);
+   - `docs/README.md` 43,100 (40,975);
+   - `tickets/README.md` 16,400 (15,526);
+   - `document` 3,000 (2,813);
+   - the new `run-gates` `SKILL.md` at most 8,000.
+
+   Recompute them from the sizes when the PR runs. The completion notes
+   give each file's size then beside the size here, so the next retro
+   sees the growth.
 3. **The check.** A new `crates/xtask/src/context.rs` with
    `run(root) -> Vec<String>` (errors) and `report(root) -> String` (a
    table of every row: path, bytes, cap, read by), and `main.rs`'s
@@ -265,6 +319,9 @@ marker-block splice onto `generated.rs`. If not, nothing to do (they use
       each with the step that reads it, and the report rows of step 2.
 - [ ] `cargo xtask check-context` passes on the PR's tree, and prints
       each row's bytes and cap.
+- [ ] The `work-ticket` skill's row caps it at its size in the PR times
+      1.05, rounded up to the next 100 (33,600 at its 31,989 bytes of
+      2026-12-04), and one more paragraph in it fails the check.
 - [ ] One byte appended to a capped file past its cap fails it, with the
       file, its size and its cap in the error.
 - [ ] A cap raised to 6 % above its file fails, with the number to write

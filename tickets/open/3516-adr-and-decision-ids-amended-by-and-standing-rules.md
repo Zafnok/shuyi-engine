@@ -171,6 +171,12 @@ workflow also runs on forward-line changes and writes the changed-by
 blocks. Its migration copied every row's extra clauses into the ADR
 files' `Status:` lines, so the changed-by lists start from those lines.
 
+**Either order with 3906:** if 3906 is done, `adr-index.yml` also runs
+`cargo xtask roadmap` and commits `docs/ROADMAP.md` with the index in
+one commit (`Indexes: refresh after <sha>`): keep that step after
+`adrs --write`'s steps; if not, nothing to do (3906 adds its step after
+this ticket's).
+
 **Out (do not do):**
 - Editing Nick's words in `docs/decisions.md`, or any heading there.
 - Consolidating ADRs (one new ADR that supersedes a long chain, such as

@@ -248,6 +248,9 @@ None.
   2524's format (`evals/README.md`), its reference
   `Project("examples/roguelike")`, graded through the contract with
   `cargo xtask eval-grade`. `cargo xtask eval-reference roguelike` passes and CI's `eval` job grades it (3421's `--all` grades every task with a reference).
+- **Either order with 2173:** if 2173 is done, write floor 2's water
+  threshold as `Fixed::<16>::ONE / 4` (noise samples are `Fixed<16>`);
+  if not, write `ONE / 4`, and 2173 moves it.
 
 **Out (do not do):**
 - saving a run halfway: 2768's run save (parked), removed when the run

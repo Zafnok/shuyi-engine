@@ -7,7 +7,7 @@ tier: 0
 model: sonnet-5 / gpt-6.1-terra
 effort: high
 status: todo
-blocked_by: ["2231"]
+blocked_by: ["2231", "2173"]
 nick_input: none
 completed:
 ---
@@ -17,6 +17,8 @@ completed:
 > **Before 1.0** (Nick, 2026-12-01, `docs/decisions.md`, *what 1.0 is for*): Nick: "since Visions of Shuyi will need animated tiles and sprites I think they should be 1.0". It needs only 2231, which joins 1.0 with it. The first release (2005) waits for it. It starts when every id in `blocked_by` is done.
 
 > **From the game's sweep (game#1397, 2026-11-27):** the game now has moving tiles of its own. Game tickets 1315 (flowing water and swaying trees) and 1378 (lamps) shipped them as `content/src/tileset/frames.rs` (about 240 production lines over `TerrainTiles`, `Look` and `ImageRect`), a looping frame clip in `content/src/tileset/trees.rs` (about 35), and about 60 lines in its sprite skin. Its follow-up, game 1357, is blocked by this ticket. So the line "No game ticket asks for moving tiles today" below is out of date, and the game needs it. Nick put it in the first release on 2026-12-01 (the note above).
+
+> **Blocked by 2173** (the retro of PRs #720–#830, 2026-12-04): 2173's ADR names one picture rectangle and one clock for a clip, and gives a clip's frame to a `Sprite` with no grid-kit helper, before this ticket builds `TileMotion` and `UnitClips` on them. Read 2173's ADR first. Where this Scope writes `ImageRect`, `clock_ms: u64`, `MapScene::clock_ms` or `src_rect`, use the types and the conversion 2173 left (`src_rect` keeps its signature).
 
 ## Context
 

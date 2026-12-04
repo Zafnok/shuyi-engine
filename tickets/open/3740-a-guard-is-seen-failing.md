@@ -87,6 +87,10 @@ None.
   to name a test no mutant reaches. If not, nothing to do (2055 links
   them).
 - `sync-agent-skills.ps1 -Check`.
+- **Either order with 3912:** if 3912 is done, the `Bites:` warning asks
+  of every done ticket `guard::needs_guard` says needs a guard (a `bug`,
+  or one with `fixes:`), not only a `bug`; if not, nothing to do (3912
+  makes it call `needs_guard` when it lands).
 
 **Out (do not do):**
 - Mutation testing on Nick's machine, or as this job.

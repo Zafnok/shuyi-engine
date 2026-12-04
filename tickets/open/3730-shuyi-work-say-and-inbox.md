@@ -60,6 +60,12 @@ state }` event for each claim, `wontfix` and release of
 live run that 3754's filter keeps;
 if not, nothing to do (3755 adds the event to this journal).
 
+**Either order with 3911:** if 3911 is done, `peers::eligible` also calls
+`tickets::pr::pr_kind`, `tickets::ticket_id_from_branch` and
+`tickets::is_ticket_id` (pure, in `crates/xtask/src/tickets/pr.rs` and
+`tickets.rs`): port them with the rule. If not, the rule calls nothing
+outside `peers.rs`, as above.
+
 **From 3754 (done):** the addressing below, for every event `fix`
 included, leaves out the runs `peers::eligible` leaves out (another
 repository not listed in `shuyi.peers.repository`, an item done on

@@ -72,6 +72,23 @@ in between moved it already.
   (`crates/ui/src/map_view/sprite.rs`) are the `find`s of whichever moves
   it.
 
+**The focused row's hook returns nothing** (the retro of PRs
+#720–#830, 2026-12-04, reading #821). 3288 gave `GameData::focus_row`
+and `Ctx::focus_row` a `bool`, "whether it painted anything"
+(`crates/ui/src/ctx.rs:254`, `:625`). Nothing reads it: every engine
+skin drops it (`ctx.rs:644` in `focus_bar`, `widgets/menu/glyph.rs:97`,
+`widgets/ask/glyph.rs:88`, `widgets/name_entry/glyph.rs:110`,
+`screens/layout_picker/glyph.rs:165`, `screens/key_bindings/glyph.rs:453`
+and `:528`, `screens/profiles/glyph.rs:142`). The engine paints its bar
+before it asks, so the answer can't change what it paints. A return
+value with no meaning is a contract the first release would have to
+keep. The game, pinned at `81ff016f` (before 3288's `b0db3e26`), doesn't
+implement the hook yet: `gh search code --repo
+ibasho-corp/visions-of-shuyi 'focus_row'` finds its own
+`frames::cursor::focus_row(..) -> bool` (`crates/ui/src/frames/cursor.rs:71`),
+whose caller drops the `bool` too (`crates/ui/src/frames.rs:214`).
+game#1453 adopts the engine's hook.
+
 ## Nick input
 
 None. Nick decided on 2026-11-14 that a release brings no run of
@@ -85,6 +102,12 @@ breaking versions; how the types meet it is technical.
   (ADR-0195), the errors and the answers first if any are left.
 - Each constructor added follows ADR-0151, and each name is US-spelled
   (ADR-0170, `cargo xtask api-text --check`).
+- `GameData::focus_row` and `Ctx::focus_row` return `()`, and their
+  rustdoc (and `Ctx::focus_row`'s doc example) loses "returns whether it
+  painted anything". `crate::toy`'s hook (`toy.rs`, `fn focus_row`)
+  follows. This breaks the API: a `Breaking:` line with a `migration`
+  block whose `find` is `fn focus_row(`, as the game's adoption
+  (game#1453) writes it if it lands first.
 - The book's chapter on public types and `skills/`' text on building
   engine types, where they show a type built by literal that now has a
   constructor (the `document` skill).
@@ -121,7 +144,9 @@ breaking versions; how the types meet it is technical.
 4. Take each moved path out of the crate's `open` list, and move each
    argued one to its kind with its comment. At the end the crate's
    `open` list is gone.
-5. Write a `Breaking:` line and a `migration` block for every break of
+5. `GameData::focus_row` and `Ctx::focus_row` (`crates/ui/src/ctx.rs`)
+   return `()`; fix each engine caller and `crate::toy`'s hook.
+6. Write a `Breaking:` line and a `migration` block for every break of
    the public API a moved type makes, whether or not the game uses it
    today (one line per crate where one sentence covers them, as
    `tickets/README.md` allows). Then search the game at the pin the PR
@@ -139,6 +164,8 @@ breaking versions; how the types meet it is technical.
       `//` comment above its line saying why.
 - [ ] Each moved type a game builds has a unit test building it through
       its constructor (so its mutants die).
+- [ ] `GameData::focus_row` and `Ctx::focus_row` return `()`; the
+      engine's tests of the hook pass unchanged in what they check.
 - [ ] Completion notes: a `Breaking:` line with a `migration` block for
       each break a moved type makes, the game's literals and matches as
       its `find`s.

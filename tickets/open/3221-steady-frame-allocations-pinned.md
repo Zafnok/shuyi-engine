@@ -134,6 +134,34 @@ checked against `main` at `b5f697ce`:
   fills its tips through its own `tips::fill_text` and asks for an
   engine fill that reads the learned forms. It is not a blocker.
 
+**Widened by the retro of PRs #720–#830 (2026-12-04)**, checked against
+`main` at `0839c3e5`:
+
+- **`Sprite::on_screen`** (`crates/ui/src/frame/slice.rs`, about line
+  358) returns a new `Vec<Sprite>` on every call: one `vec!` for a sprite
+  without a band, and one `Vec` it fills for a part of a half-step
+  nine-slice (about line 415). The backends that draw a frame call it
+  for each sprite with a band, every frame: `shuyi-app`'s renderer
+  (`crates/app/src/render.rs`, about line 405) and the one-bit painter
+  the Playdate draws through (`crates/ui/src/frame/onebit.rs`, about line
+  1007). So each banded part of a framed panel allocates once a frame.
+  The reference raster (`crates/ui/src/frame/raster.rs`, about line 311)
+  calls it for every sprite, but it draws tests' and the render card's
+  pictures, not a game's frames. **Confirmed.** No test counts it:
+  `frame_alloc.rs` counts `Game::frame`, which builds the buffer and
+  draws nothing.
+- **`GlyphBuffer::place`** (`crates/ui/src/frame/glyph_buffer.rs`, about
+  line 974) puts each item at `sort::draw_position` and `Vec::insert`s
+  it there. `draw_position` (`glyph_buffer/sort.rs`, about line 95)
+  walks back from the end over every item that is in the other layer
+  or ranks higher. An `Under` item added after many `Over` items, or
+  any keyed item added after the debug view's gizmos (which rank above
+  every keyed item), walks all of them, and the insert shifts them. A
+  frame that adds its items in that order costs time quadratic in its
+  items. **Confirmed, a worst case:** a frame that adds each layer's
+  items in their drawing order walks one item each. No allocation once
+  `items` has its capacity, so the count can't see it.
+
 Parked 3020 sets a budget of zero allocations in a steady frame on the
 GBA and the DS, measured by `shuyi bench`, and says that each frame
 which allocates gets a ticket of its own. This ticket is the first such,
@@ -264,6 +292,24 @@ None.
   stage's count in `frame_alloc.rs` is taken over frames that each have
   one input event (a pointer move, through `FrameInput`), as well as
   over frames with none, so a list made per event is counted.
+- **A banded sprite drawn without a list** (from the retro of
+  2026-12-04): a new public `Sprite::each_on_screen(&self, scale: u32,
+  mut f: impl FnMut(Sprite))` hands each screen part to `f` as
+  `on_screen` lists them, in the same order, and allocates nothing
+  (`slice.rs`'s `fill` writes into a closure instead of a `Vec`).
+  `on_screen` stays public and as it is, built on it. `shuyi-app`'s
+  renderer (`render.rs`, about line 405) and the one-bit painter
+  (`onebit.rs`, about line 1007) draw through `each_on_screen`. The
+  reference raster may too. Additive: no break (grep `tickets/open`:
+  no ticket plans the name).
+- **Placing an item walks only what it must** (from the retro of
+  2026-12-04): `GlyphBuffer` keeps, as items are placed, where each
+  layer's last keyed item is and where the gizmos start, and `place`
+  starts `draw_position`'s walk there. An item that ranks no lower than
+  its layer's last keyed item compares that one item. The order decided
+  is exactly today's: `draw_position`'s doc and ADR-0196 stay true, and
+  every painter reads `items()` as before. `sort.rs` counts the items a
+  placement compares in a `#[cfg(test)]` counter, for the guard below.
 - **The log sink: no allocation a record, one write a frame:** the sink
   keeps one line buffer under its `Mutex`, cleared and written into
   with `write!` for each record (the message, the line and its end),
@@ -280,7 +326,8 @@ None.
   and game#1299, which can then fill its tips by key through
   `data_text_with` where it has a `Ctx`. It needs nothing else.
 
-No public API changes but `Ctx::data_text_with` (added), and nothing a
+No public API changes but `Ctx::data_text_with` and
+`Sprite::each_on_screen` (added), and nothing a
 game sees changes: every frame draws the same cells, styles and items
 as before, so no `Breaking:` line. `Behaviour:` line: shuyi-app: the
 log file is written once a frame (an error at once), so a native crash
@@ -321,15 +368,17 @@ move needs nothing for it.
   the ground's painting; if it is unparked first, this ticket's pins are
   taken on its painter.
 
-**Estimated size:** about 2,300 lines (code 850, tests 1,250, docs 200):
+**Estimated size:** about 2,550 lines (code 950, tests 1,400, docs 200):
 the frame test, styles store and caps (about 900), the sprite skin and
-its test and slow motion (about 650), the text fills and data text by
-key (about 450), the log sink (about 300).
+its test and slow motion (about 650), `each_on_screen` and `place`'s
+walk (about 250), the text fills and data text by key (about 450), the
+log sink (about 300).
 
 **Split:** past 1,000 lines, split off (1) the text fills (the labels'
 lookup, the plain fill's sink and `data_text_with`, with `parses.rs`'s
 tip) and (2) the log sink into a new ticket each, and keep the frame
-test, the styles store, the caps, the sprite skin and slow motion here.
+test, the styles store, the caps, the sprite skin, slow motion,
+`each_on_screen` and `place`'s walk here.
 
 ## Implementation steps
 
@@ -370,9 +419,18 @@ test, the styles store, the caps, the sprite skin and slow motion here.
    unchanged.
 7. `Game::paced` keeps `slow_events`; `frame_alloc.rs` counts frames
    with one event too.
-8. The log sink's buffer and flush; its allocation test.
-9. Run the tests and pin the counts they measure.
-10. List in the completion notes what still allocates in a steady frame
+8. `Sprite::each_on_screen`, and the renderer and the one-bit painter
+   drawing through it. In `sprite_alloc.rs`, a second count: a buffer
+   holding a half-step nine-slice panel (built as
+   `crates/ui/src/frame/onebit/speed_tests.rs`, about line 1399, builds
+   one) drawn 120 times through `onebit::render` after 60 to warm up,
+   pinned like the others. Its banded parts allocate nothing.
+9. `place`'s walk from where its layer's items end, with the
+   comparison counter; the order test and the count test (*Tests
+   required*).
+10. The log sink's buffer and flush; its allocation test.
+11. Run the tests and pin the counts they measure.
+12. List in the completion notes what still allocates in a steady frame
    and where (read with a breakpoint or a backtrace in the counter, or
    by bisecting the drawing), and the counts before and after.
 
@@ -402,6 +460,18 @@ test, the styles store, the caps, the sprite skin and slow motion here.
       `Vec` is pushed in `paint_corners` (checked once, then removed).
 - [ ] A stage frame with one input event allocates no more than one with
       none.
+- [ ] `sprite_alloc.rs` pins the one-bit painter's frame of a half-step
+      nine-slice panel, and fails when `onebit.rs` draws through
+      `on_screen` again (checked once, then put back).
+- [ ] `each_on_screen` gives the same parts in the same order as
+      `on_screen` for every case of `crates/ui/src/frame/slice/tests.rs`.
+- [ ] Placing 1,000 default-keyed `Under` items after 1,000 `Over`
+      items, and 1,000 keyed `Over` items after 100 gizmos, compares at
+      most two items a placement (the `#[cfg(test)]` counter). The test
+      fails with the old walk put back (checked once).
+- [ ] `items()` is in the same order as the old `draw_position` puts it,
+      for random sequences of items, layers, keys and gizmos (the
+      property test below).
 - [ ] 100 warnings in one frame make no allocation but the crash notes'
       lines, and the log file holds them after the frame's flush; an
       error line is in the file before the frame ends.
@@ -428,6 +498,13 @@ test, the styles store, the caps, the sprite skin and slow motion here.
   `set_glyph_style`s and `blit`s over a buffer leaves `glyph_styles()`
   equal to a model that keeps a `BTreeMap` and clears a rect with the
   old full-scan `retain`.
+- Property: in `glyph_buffer/sort.rs`'s tests, a random sequence of
+  placed items (rectangles, sprites, painted pictures and gizmos, both
+  layers, random keys) leaves `items()` equal to a model that inserts
+  each at the old full walk's position.
+- Unit: `each_on_screen` against `on_screen` (same parts, same order),
+  for a sprite without a band and for each part of a half-step
+  nine-slice, stretched and tiled.
 - Unit: a cap with a one-letter name, with `capitals` on and off, and
   the arrows' picture print the same cells, styles and items as before
   (the existing `caps_tests.rs` cases pass unchanged; add a one-letter

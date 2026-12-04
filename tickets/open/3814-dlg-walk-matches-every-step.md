@@ -1,0 +1,166 @@
+---
+id: "3814"
+title: "A new kind of .dlg block fails to compile until every walk over a scene's steps handles it"
+type: bug
+milestone: After MVP
+tier: 2
+model: sonnet-5 / gpt-6.1-terra
+effort: medium
+status: todo
+blocked_by: []
+nick_input: none
+completed:
+---
+
+# 3814 — A new kind of `.dlg` block fails to compile until every walk handles it
+
+## Context
+
+The retro of PRs #720–#830 (2026-12-04) found that the same bug has now
+come back once, and the code that should stop it a third time can't.
+
+A `.dlg` scene's steps are a tree. A block step (`Step::Choice`,
+`Step::If`, `Step::IfTest`) holds lists of steps, and each block takes
+one entry of the parsed scene's `lines.blocks`, in order. A pass that
+doesn't treat a step as a block when it is one skips the steps inside it.
+It also falls out of step with `lines.blocks`, so every later block gets
+the wrong lines.
+
+- **First fix, 2140 (#763):** it added `Step::IfTest` beside `Step::If`
+  and taught each walk over the steps by hand (its completion notes list
+  the passes it touched).
+- **Second time, 2289 (#782, #783):** 2289's plan for one shared walker
+  skipped `IfTest`, and #782 had to amend the ticket before #783 landed
+  ("a walker that skips one falls out of step with the lines"). #783
+  wrote `ParsedScene::walk`, `Scene::texts_mut` and the private
+  `each_step` and `texts_in_mut` in `crates/assets/src/dialogue/walk.rs`,
+  and moved three copies onto them.
+
+Why the fix doesn't hold: the walker that everything now goes through
+decides what a block is with a wildcard. `walk_steps` tests
+`matches!(step, Step::Choice { .. } | Step::If { .. } | Step::IfTest { .. })`
+(`walk.rs:126`), and its recursion ends in `_ => {}` (`walk.rs:171`). A
+fourth kind of block compiles, and the walker silently skips its steps
+and shifts every later block's lines. `Step` is `#[non_exhaustive]`, but
+that doesn't force a wildcard inside `shuyi-assets`, the crate that
+defines it. The private `texts_in_mut` in the same file names every
+variant, so the compiler would catch it there. The one walker games are
+told to use is the least safe.
+
+Other matches on `Step` in `shuyi-assets` recurse into blocks or take
+`lines.blocks` entries behind a wildcard (`rg -n "_ =>" crates/assets/src/dialogue*`):
+
+- `present.rs:239`, `_ => continue` in the private `text_boxes`;
+- `check.rs:179`, `texts` (`_ => usize::from(step.text().is_some())`);
+- `check.rs:475`, `Checker::steps` (`_ => self.step(step, line, state)`);
+- `dialogue.rs:498`, `Step::has_text` (`_ => self.text().is_some()`).
+
+Three passes still copy the recursion (exhaustively):
+
+- `collect` (`crates/assets/src/dialogue/line_id.rs:112`, recursing at
+  `:137`);
+- `Lang::translate` (`crates/assets/src/lang/lines.rs:392`, recursing
+  at `:406`);
+- `add_captions` (`crates/assets/src/lang/source.rs:89`, recursing at
+  `:106`).
+
+No open ticket plans a new block kind today (`rg -o "Step::[A-Z]\w+"
+tickets/open`). This ticket makes sure the next one can't be missed.
+
+The game: game#1408 (open,
+`github.com/ibasho-corp/visions-of-shuyi/blob/main/tickets/open/1408-dlg-walker-and-ascii-policy-from-the-engine.md`)
+moves the game's own copies onto `walk` and `texts_mut`
+(`gh search code --repo ibasho-corp/visions-of-shuyi texts_mut` finds
+`crates/content/src/dialogue/stand_in.rs` and that ticket; the game pins
+`81ff016feb4c4c5dc6edb73a4df526f7b4c24128`). No public signature changes
+here, so the game changes nothing.
+
+## Nick input
+
+None.
+
+## Scope
+
+**In:**
+- **One exhaustive place that says what is inside a step.** In
+  `crates/assets/src/dialogue/walk.rs`, add private `Step::parts(&self)`
+  and `Step::parts_mut(&mut self)`. Each returns `None` for a step with
+  no steps inside, or the step's inner lists in file order (a
+  `@choice`'s replies' reactions in menu order; an `@if` block's part,
+  then its `@else`'s). Each matches `Step` naming every variant, with no
+  `_` arm. Then a new variant fails to compile there first.
+- **The walker on it:** `walk_steps` and `texts_in_mut` find blocks and
+  recurse through `parts` and `parts_mut`. `walk.rs:126` and `walk.rs:171`
+  lose their wildcards.
+- **Every other match in `shuyi-assets` that recurses into a block or
+  takes a `lines.blocks` entry** names every variant, or goes through
+  `parts`: `present.rs:239`, `check.rs:179`, `check.rs:475` and
+  `dialogue.rs:498`. `check.rs`'s `Checker::steps` keeps its own
+  recursion (2289's deviation: it clones the screen state per part). It
+  loses only its wildcard.
+- **The three copies move onto the walker, keeping their order:**
+  - `Lang::translate` onto `texts_in_mut`, whose `TextMut` already
+    carries the speaker, the caption marker and the line id;
+  - `collect` (each reply's label before its reaction's lines, a line's
+    direction included) onto `texts_in_mut` too, with `TextMut` gaining
+    the direction, or onto a read-only twin of it in `walk.rs`;
+  - `add_captions` onto `each_step`.
+
+  If one can't move without changing the order of what it gives, it
+  goes through `parts` instead, and the completion notes say why it
+  keeps its own loop.
+- **The guard:** `#![deny(clippy::wildcard_enum_match_arm)]` on
+  `dialogue::walk`, so a `_` over `Step` can't come back into the walker.
+  The completion notes record a check by hand: a dummy block variant
+  added to `Step` stops the build at `parts`, `parts_mut` and every other
+  match above, and nowhere passes silently.
+
+**Out (do not do):**
+- Matches on `Step` in other crates (`shuyi-ui`'s `dialogue/player.rs`
+  and `dialogue/preview.rs`). `Step` is `#[non_exhaustive]` there, so
+  they need a `_`. 2097 checks those with the nightly
+  `non_exhaustive_omitted_patterns` lint.
+- Transforms that build new steps (`present.rs:269`, `print_step` in
+  `dialogue.rs`). They already name every variant.
+- The `.dlg` format, `StepAt`'s fields, `TextChars`: unchanged.
+- The game's copies (game#1408).
+
+## Implementation steps
+
+1. `walk.rs`: `parts` and `parts_mut`, exhaustive; `walk_steps` and
+   `texts_in_mut` on them; the module's `deny`.
+2. `present.rs`, `check.rs` and `dialogue.rs`: drop the wildcards listed
+   above.
+3. `line_id.rs`, `lang/lines.rs` and `lang/source.rs`: move onto the
+   walker.
+4. Add a dummy block variant locally, build, note where it fails, and
+   remove it.
+
+## Acceptance criteria
+
+- [ ] No match on `Step` in `shuyi-assets` that recurses into a block or
+      takes a `lines.blocks` entry has a `_` arm or a `matches!` that
+      lists only some block kinds (`rg -n "_ =>" crates/assets/src/dialogue*`
+      shows none on `Step`).
+- [ ] `collect`, `Lang::translate` and `add_captions` no longer recurse
+      on their own, or each goes through `parts` and the notes say why;
+      each gives its lines in the same order as before (their existing
+      tests).
+- [ ] Guard: `clippy::wildcard_enum_match_arm` is denied in
+      `dialogue::walk`, and the notes record that a dummy block variant
+      fails to compile at `Step::parts` and at each match above.
+- [ ] Every existing dialogue and translation test passes unchanged,
+      `walk`'s property test included.
+- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
+- [ ] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).
+- [ ] All gates in the `run-gates` skill pass.
+
+## Tests required
+
+- Unit: `parts` of each kind of step; `walk` and `texts_mut` over a
+  scene with a reply inside an `@if <test>` inside a `@choice` visit the
+  same steps and texts as before (the existing tests).
+- Property: `walk`'s existing test, unchanged.
+
+## Completion notes

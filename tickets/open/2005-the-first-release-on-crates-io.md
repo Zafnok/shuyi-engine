@@ -6,7 +6,7 @@ milestone: MVP
 model: opus-5.5 / gpt-6.1-sol
 effort: high
 status: todo
-blocked_by: ["2002", "2919", "1129", "1133", "1134", "2801", "2804", "2010", "2011", "2012", "2013", "2509", "2513", "2808", "2812", "2041", "3085", "2577", "2250", "2251", "2823", "2824", "2825", "2826", "2827", "3069", "2814", "2820", "2828", "2817", "2822", "2777", "2576", "2544", "2391", "2388", "2389", "2082", "2083", "2084", "2085", "2086", "2087", "2088", "2089", "2412", "2906", "2347", "2348", "3218", "2405", "2409", "2133", "2136", "2239", "3041", "3044", "2262", "2090", "2095", "2096", "3503", "3537", "3539", "2098", "3406", "3407", "3504", "3510", "3511", "3512", "3442", "3518", "3520", "2020", "2035", "2847", "2842", "2872", "2843", "2786", "3459", "3551", "3467", "3471", "3562", "3582", "3591", "2099", "2161", "3529", "3560", "3556", "3901", "3902", "3903", "3904", "2139", "2170", "2231", "2359", "3282", "3563", "3567", "3568", "3583", "3723", "3284", "3813", "3289"]
+blocked_by: ["2002", "2919", "1129", "1133", "1134", "2801", "2804", "2010", "2011", "2012", "2013", "2509", "2513", "2808", "2812", "2041", "3085", "2577", "2250", "2251", "2823", "2824", "2825", "2826", "2827", "3069", "2814", "2820", "2828", "2817", "2822", "2777", "2576", "2544", "2391", "2388", "2389", "2082", "2083", "2084", "2085", "2086", "2087", "2088", "2089", "2412", "2906", "2347", "2348", "3218", "2405", "2409", "2133", "2136", "2239", "3041", "3044", "2262", "2090", "2095", "2096", "3503", "3537", "3539", "2098", "3406", "3407", "3504", "3510", "3511", "3512", "3442", "3518", "3520", "2020", "2035", "2847", "2842", "2872", "2843", "2786", "3459", "3551", "3467", "3471", "3562", "3582", "3591", "2099", "2161", "3529", "3560", "3556", "3901", "3902", "3903", "3904", "2139", "2170", "2231", "2359", "3282", "3563", "3567", "3568", "3583", "3723", "3284", "3813", "3289", "3905", "3906", "3580", "2172", "2173", "3761", "3907", "2877"]
 nick_input: sign-off
 completed:
 ---
@@ -115,6 +115,27 @@ Nick, 2026-11-25 (`docs/decisions.md`, *the publish list (3510) joins
 the MVP*): 3510 joined this list. Its publish list, exact pins and
 runbook are what this ticket's release workflow runs on, and without
 them `cargo package` refuses every crate that depends on another.
+
+The retro of 2026-12-04 (PRs #720–#830) added eight, as an agent's
+choice that Nick may undo (the rule 3913 proposes would ask for his
+decision or a split):
+
+- **A `main` whose CI says something:** 3905 (no push to `main` is
+  cancelled, so a red one is seen), 3906 (the roadmap's generated
+  parts are written by the bot on `main`, so two green PRs can't turn
+  it red) and 3580 (a red `main` opens an issue). This ticket's tag
+  waits for this repository's CI at the commit (3551), which a
+  cancelled run never gives.
+- **What 1.0 publishes, right the first time:** 2172 (`Fx` products
+  that round toward zero, so a speed slowed by friction stops both
+  ways), 2173 (one pixel rectangle and one clock for a clip, Nick's
+  "consolidate all similar types we need before mvp" of 2026-12-01),
+  3907 (no `#[deprecated]` item ships, held by `api-text --check`)
+  and 3761 (a file an MCP tool writes stays inside the project).
+- **Docs that match the release:** 2877 (the skill pack, the
+  preludes, the module list, the MCP tools and the glossary teach what
+  1.0 ships), which the smoke test before the release (3459) builds
+  from.
 
 The release ships with quad-snd as the default sound backend. While
 quad-snd is in the graph, the in-house backend needs the root

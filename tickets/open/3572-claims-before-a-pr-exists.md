@@ -7,7 +7,7 @@ tier: 2
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
 status: todo
-blocked_by: ["3564", "3569"]
+blocked_by: ["3564", "3569", "3571", "3701"]
 nick_input: none
 completed:
 ---
@@ -33,6 +33,22 @@ commit. The pre-push hook skips a push to `refs/shuyi/*`, so a claim runs
 no gate. `next-id` names the owner from `origin`'s repository and the
 current branch (`ids::checkout_owner`), which a claim can reuse.
 
+**From the retro of PRs #720–#830 (2026-12-04):** new coordination
+logic is built in `shuyi-work` (3701), not added to `crates/xtask`. The
+window had put about 14,000 lines into `crates/xtask`
+(`git diff --stat 6c9d3233 0839c3e5 -- crates/xtask`), and 3702 plans to
+port `conflicts` and `doubt` out of it again. So a claim's
+rules are pure functions of `shuyi-work`:
+- which claims count, and which are stale or done;
+- a claimed ticket as a `Running` item (3701's `Running { item,
+  claimed, stacked_on }`) with its predicted footprint until its PR has
+  a diff.
+
+`crates/xtask` keeps only the command: it reads and writes the refs
+through `shuyi_cli::refs`, calls those functions, and prints. The claim
+holds tickets back through the verdicts 3571 backtests, so it waits
+for 3571 too.
+
 ## Nick input
 
 None.
@@ -48,6 +64,15 @@ None.
 - `tickets ready` skips a claimed ticket; `--parallel` and `tickets
   conflicts --open` treat a claimed ticket as running, with its predicted
   footprint (3567) until its PR has a diff.
+- **Where the rules live:** in `crates/work` (`shuyi-work`, 3701), pure:
+  - `claims::counted(claims, done, now_days) -> (Vec<Claim>, Vec<Stale>)`,
+    taking the day as a number the caller reads, since the crate has no
+    clock;
+  - the turning of a claim into a `Running`.
+
+  `crates/xtask/src/tickets/claims.rs` is the adapter: refs, `git log`
+  dates, `gh`, and the output. No claim rule is written in
+  `crates/xtask`.
 - Stale claims: a claim whose ticket is in `done/` on `origin/main` is
   deleted by the next `claim`; one older than three days with no PR is
   listed as stale and not counted, with a warning.
@@ -63,13 +88,17 @@ None.
 
 **Out (do not do):**
 - Claims on files during a run: 3703.
+- Porting `crates/xtask`'s existing commands to `shuyi-work`: 3702.
 
 ## Implementation steps
 
-1. `claim`, `release` and `claims(root)` in a new
-   `crates/xtask/src/tickets/claims.rs` on `shuyi_cli::refs`.
-2. `ready.rs` and `conflicts.rs` read `claims`.
-3. Staleness by the ref commit's date (`git log -1 --format=%ct`).
+1. The pure rules in `crates/work`: `counted` and a claim's `Running`,
+   with their unit tests.
+2. `claim`, `release` and `claims(root)` in a new
+   `crates/xtask/src/tickets/claims.rs` on `shuyi_cli::refs`, calling
+   them.
+3. `ready.rs` and `conflicts.rs` read `claims`. Staleness comes from the
+   ref commit's date (`git log -1 --format=%ct`), passed to `counted`.
 4. `main.rs`; the skill; `sync-agent-skills.ps1 -Check`.
 
 ## Acceptance criteria
@@ -79,6 +108,9 @@ None.
 - [ ] A claimed ticket holds a conflicting ready ticket in `--parallel`.
 - [ ] A claim on a done ticket is deleted by the next `claim`.
 - [ ] A four-day-old claim with no PR is listed stale and not counted.
+- [ ] Which claims count, and which are stale, is decided in
+      `shuyi-work`, and `crates/xtask/src/tickets/claims.rs` holds only
+      I/O and output.
 - [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
 - [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
 - [ ] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).
@@ -86,6 +118,8 @@ None.
 
 ## Tests required
 
+- Unit (`crates/work`): `counted` on a done ticket's claim, a stale one,
+  and a fresh one.
 - Integration: a bare repository as the remote, two clones; each case
   above, no network.
 

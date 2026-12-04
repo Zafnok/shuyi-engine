@@ -166,6 +166,11 @@ None.
   `determinism` job. It points `docs/research/ecs.md`'s links to
   `research/ecs/` at the commit before, and so for the research row of
   `docs/README.md`, which names `research/ecs/README.md`.
+  **Either order with 3915:** if 3915 is done, the harness's step has an
+  `if:` on `changes.yml`'s `ecs_research` output: the last commit
+  deletes that output (its description, the `detect` and `workflow_call`
+  outputs, its arms and its test in `gates.rs`) with the step; if not,
+  nothing to do (3915 is closed with no work once the harness is gone).
 
 **Out (do not do):**
 - the real `UnitTable` (2707) and the real spatial grid (2708);

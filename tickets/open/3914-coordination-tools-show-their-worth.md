@@ -1,0 +1,249 @@
+---
+id: "3914"
+title: "Research: the coordination tools show their worth over the 50 PRs after #830 (messages sent, overlaps caught, conflicts avoided, lines and CI minutes spent), and each one that doesn't pay becomes advisory or is cut"
+type: research
+milestone: After MVP
+tier: 2
+model: opus-5.5 / gpt-6.1-sol
+effort: high
+status: todo
+blocked_by: []
+nick_input: decision
+completed:
+---
+
+# 3914 — Research: the coordination tools show their worth over the 50 PRs after #830
+
+## Context
+
+**Starts when** at least 50 PRs have merged after #830 (merged
+2026-12-04 17:59 UTC). This prints the count:
+
+```powershell
+gh pr list --state merged --base main --search "merged:>2026-12-04T18:00:00Z" --limit 200 --json number --jq length
+```
+
+Below 50, leave the ticket `todo`: the tools have too few PRs to judge.
+
+The retro of PRs #720–#830 (2026-12-04) found that the tools added for
+parallel sessions cost a lot, and that nobody has measured what they
+return. These are the tools:
+
+| Tool | Ticket, PR | Files today (lines, `wc -l` on `0839c3e5`) |
+| ---- | ---------- | ------------------------------------------ |
+| Reserved ticket and ADR numbers | 3564, #781 | `crates/xtask/src/ids.rs` 1,317, `ids/git_tests.rs` 487, `tickets/reserved.rs` 440 |
+| The ADR index written by a bot on `main` | 3565, #752 | `crates/xtask/src/adr_index.rs` 339 and its tests 287, `.github/workflows/adr-index.yml` 127 |
+| Footprints | 3567, #794 | `crates/xtask/src/tickets/footprint.rs` 1,507, `tools/resources.ron` 188 |
+| `tickets conflicts` | 3568, #799 | `conflicts.rs` 527 and its tests 376 |
+| `tickets doubt` | 3570, #806; 3596, #810 | `doubt.rs` 963 and its tests 566 |
+| Sessions tell each other (`[shuyi-intent]`) | 3729, #791; 3754, #827 | `peers.rs` 720 and its tests 685; `work-ticket` §2 *Tell the other sessions*, 3,932 bytes |
+
+What the retro found:
+
+- **Cost.** In the window, `crates/xtask/src/tickets*` grew by about
+  8,000 lines and `ids*` by about 1,500 (`git diff --numstat 6c9d3233
+  0839c3e5 -- crates/xtask`). That is about 14% of the window's 71.7k
+  added lines of Rust. The `work-ticket` skill, read on every ticket,
+  grew from 22,000 to 31,989 bytes in the same five days.
+- **Tools fixing tools.** 4 of the window's 16 tooling PRs fixed a tool
+  from the same week:
+  - #773 (3592): two PRs took ADR 0183, and `main` broke;
+  - #810 (3596): `doubt` precision;
+  - #815 (3753): the pre-push hook refused ticket-only branches;
+  - #827 (3754): one "ask all sessions" messaged all 32 local
+    sessions, merged ones too (`tickets/done/3754-sessions-told-only-of-their-own-repository.md:27`).
+- **Precision.** `doubt`'s lines held 6 of 21 the day it landed, and
+  6 of 17 after 3596 (`.claude/skills/write-ticket/SKILL.md`, *Doubt the
+  new ticket's edges*).
+- **What the messages caught.** The `Coordinated:` lines of #791–#834's
+  PR bodies (`gh pr list --state merged --limit 60 --json number,body`)
+  break down like this:
+  - 15 PRs name an overlap with another session's ticket;
+  - nearly every agreement is an order of landing, or adjacent lines
+    that both sides keep ("the second to land merges `main` and keeps
+    both": #800, #801, #803, #817, #819, #820, #823). git's merge
+    would have shown that anyway;
+  - none records a plan that changed. The closest is #792: where 3573
+    put its bullet in a section that 3729 owned.
+- **No evidence of a conflict avoided.** No PR of the window records a
+  merge conflict that a message or `conflicts` prevented. 3571's
+  backtest (open) measures `conflicts` against history, but nothing
+  measures the messages.
+
+Nick asked for the messages on 2026-12-02 (`docs/decisions.md`, *the
+studio's layers serve the engine too, and sessions talk while they
+work*), to cut merge conflicts and duplicated work. His 2026-11-28
+decision put 3564, 3565, 3567 and 3568 in the MVP as "pieces that fix
+major problems". This ticket doesn't question that they were worth
+trying. It measures whether they now pay, and settles what happens to
+those that don't.
+
+## Nick input
+
+**Decision**, only if the messages don't pay (step 6's rule): the
+report shows their count, what they caught and their cost. The
+question: do sessions keep telling each other before each ticket (your
+2026-12-02 rule), or only when a ticket's footprint overlaps a running
+session's, or only when you ask? Recommend what the numbers support. The
+other verdicts are technical, the agent's to make.
+
+## Scope
+
+**In:**
+- A report, `docs/research/3914-coordination-tools.md`, over the 50
+  PRs merged after #830. For each tool of the Context:
+  - **What it returned:** messages sent and answered; overlaps caught;
+    conflicts or duplicated work avoided; misses (a conflict between two
+    concurrent PRs that nothing flagged); incidents it prevented (two
+    PRs on one id, a red `main`).
+  - **What it cost:** lines added and changed in its files over the 50
+    PRs; PRs that fixed it; CI minutes of its steps and workflows; red
+    `main` runs it caused; and the bytes of `work-ticket` that ask for
+    it, times the tickets worked.
+  - **Verdict:** pays, advisory or cut, by step 6's rule. The rule is
+    fixed before the numbers are read.
+- Every command and query the report ran, in code blocks, so a later
+  session can run it again. No new xtask command.
+- The verdicts applied in the same PR:
+  - an *advisory* tool's required step in the `work-ticket` skill
+    becomes one optional line;
+  - a *cut* tool gets a follow-up ticket, written in this PR, that
+    removes it;
+  - the messages wait for Nick's answer if they don't pay.
+
+**Out (do not do):**
+- Changing what a tool computes, its weights or its thresholds.
+- Moving the commands into `shuyi-work` (3702).
+- The studio journal's messages and hooks (3730, 3731). If Nick makes
+  the messages optional, this PR updates their Scope to match (the
+  `write-ticket` skill's *Look the other way too*).
+- Deleting a tool's code in this PR: the follow-up does it.
+
+**Either order with 3571:** if 3571 is done, read the 50 PRs'
+concurrent pairs, their replayed conflicts and the backtest of `tickets
+conflicts` from `cargo xtask conflict-report --since 2026-12-04
+--json`; if not, replay the pairs by hand with the commands of step 4,
+and nothing is left to 3571 (it automates the same replay when it
+lands).
+
+**Either order with 3513:** if 3513 is done, lower the `work-ticket`
+cap in `tools/context-budget.ron` to the skill's new size times 1.05,
+rounded up to the next 100 (3513's ratchet fails the PR otherwise); if
+not, nothing to do (3513 caps the skill at its size then).
+
+A report, skill edits and follow-up tickets; no code. It has no size
+estimate (a `research` ticket).
+
+## Implementation steps
+
+1. **The PRs.** List the first 50 PRs merged after #830, with each PR's
+   number, title, ticket id (from `[NNNN]`), `createdAt`, `mergedAt`,
+   merge commit and body:
+
+   ```powershell
+   gh pr list --state merged --base main --search "merged:>2026-12-04T18:00:00Z" --limit 200 --json number,title,createdAt,mergedAt,mergeCommit,body
+   ```
+
+   Keep the 50 with the earliest `mergedAt`.
+2. **The messages.** For each PR, read its body's `Coordinated:` lines
+   and its ticket's completion notes, and put each in one class:
+   - no peers, or unreachable;
+   - told, no overlap;
+   - overlap, order only (one lands first, or both keep adjacent lines);
+   - overlap, plan changed (one side changed what it built or where);
+   - duplicated work found (both planned the same piece, one dropped it).
+
+   Count the messages sent and their answers (`me too`, `tell me`,
+   `concern`) from the sessions' own record. In the Claude desktop app,
+   search the session transcripts for `[shuyi-intent]` over the 50 PRs'
+   dates. In a harness that can't, write "messages: not counted" and
+   count only the PR lines. Never estimate a count you didn't read.
+3. **Reservations and the ADR bot.** Over the 50 PRs:
+   - two PRs on one ticket or ADR number on `main`
+     (`cargo xtask check-docs`'s duplicate check, run on each merge
+     commit, or `git log` of renumber commits);
+   - the ADR index workflow's runs and failures
+     (`gh run list --workflow adr-index.yml --json conclusion,createdAt,updatedAt`);
+   - the lint's refusals of an unreserved number in the PRs' CI runs.
+4. **Conflicts.** The concurrent pairs are pairs of the 50 whose open
+   windows overlap. Replay each pair with `git merge-tree --write-tree
+   --merge-base=<B's merge commit>^ <A's merge commit>^ <B's merge
+   commit>` (or 3571's report, by the clause above). Then compare with
+   the messages:
+   - a pair that conflicts and that no message named is a miss;
+   - a pair a message named whose plan changed is a conflict avoided.
+
+   For `tickets conflicts`, count how many pairs it would have held apart
+   and how many of those conflicted: from 3571's backtest if it is done,
+   or by running it on the two tickets' text at the first PR's parent
+   commit.
+5. **Costs.**
+   - Lines: `git log --numstat <first>^..<last> --` the files of the
+     Context's table, and the PRs among the 50 that changed them.
+   - CI minutes: for each PR's last CI run, the time of the `tickets`
+     job's *Run ticket lint* step (its steps' `started_at` and
+     `completed_at` in `gh api
+     repos/ibasho-corp/shuyi-engine/actions/runs/<id>/jobs`), plus the
+     ADR index workflow's minutes.
+   - Red `main`: the runs of CI on `main` whose failing step is one of
+     these tools' checks, each with its run id.
+   - Reading: the bytes of `work-ticket`'s sections that ask for the
+     tools, times the number of tickets worked.
+6. **The rule**, written at the top of the report before any number:
+   - the messages **pay** when they avoided at least 3 conflicts or
+     duplicated pieces in the 50 PRs (step 2's *plan changed* and
+     *duplicated work*);
+   - `tickets conflicts` and footprints **pay** when they hold apart at
+     least half of the conflicting pairs while holding apart at most one
+     pair in five;
+   - `doubt` **pays** when at least half its lines hold (its count on
+     `main` the day the report is written);
+   - reservations and the ADR bot **pay** when they caused no red
+     `main` and no PR among the 50 was blocked by them for more than one
+     CI round; they already stopped a real incident (#773).
+
+   A tool that doesn't pay becomes **advisory**: its step in
+   `work-ticket` becomes one optional line, and nothing fails without
+   it. It is **cut** when it is also unused: no PR among the 50 cites its
+   output, and its maintenance cost more lines than the report credits
+   it with. Messages that don't pay go to Nick (*Nick input*) with the
+   recommendation.
+7. **Apply.** Edit the `work-ticket` skill for each advisory verdict.
+   Its bytes go down, and the completion notes give the before and after.
+   Write a follow-up ticket per cut tool, and record Nick's answer if he
+   was asked.
+
+## Acceptance criteria
+
+- [ ] `docs/research/3914-coordination-tools.md` covers exactly 50 PRs
+      merged after #830, named by number.
+- [ ] For each tool of the Context, it gives what it returned and what
+      it cost, each number with the command that produced it.
+- [ ] The rule of step 6 is written before the numbers, and each
+      verdict quotes the line of the rule it follows.
+- [ ] Every overlap a `Coordinated:` line names is classified, and every
+      replayed conflict is either matched to a message or listed as a
+      miss.
+- [ ] The messages' count is read, never estimated: from the sessions'
+      record, or marked "not counted".
+- [ ] Each advisory verdict changes the `work-ticket` skill, and the
+      skill's bytes don't grow overall.
+- [ ] Each cut verdict has its follow-up ticket in `tickets/open/`.
+- [ ] If the messages don't pay, Nick's answer is in
+      `docs/decisions.md`, and 3730's and 3731's Scope match it.
+- [ ] The book's chapter is updated (2802), or the completion notes have
+      a `Book:` line saying why not (the repository's own process).
+- [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
+- [ ] All gates in the `run-gates` skill pass.
+
+## Tests required
+
+- None in code: no code changes. The report's commands are its tests: a
+  later session that runs them on the same 50 PRs gets the same numbers,
+  except the message counts read from the sessions' record.
+
+## Completion notes
+
+*(Filled in by the session that completes the ticket: what was done,
+deviations, notes for Nick, and always a `Follow-ups:` line naming the
+tickets it leaves or saying `Follow-ups: none`.)*

@@ -1,0 +1,123 @@
+---
+id: "3915"
+title: "The ECS research harness builds with `--locked` in CI's `determinism` job, and only when what it builds changed"
+type: infra
+milestone: After MVP
+model: sonnet-5 / gpt-6.1-terra
+effort: low
+status: todo
+blocked_by: []
+nick_input: none
+completed:
+---
+
+# 3915 — The ECS research harness builds with `--locked`, and only when needed
+
+## Context
+
+The retro of PRs #720–#830 (2026-12-04) found one step in CI that
+resolves dependencies no lock file pins. Ticket 2904 (#776, merged
+2026-12-02 as `71764ddf`) left its ECS harness in `research/ecs/`, a
+workspace of its own with its own `Cargo.lock`, kept out of the root
+workspace (`Cargo.toml:5`, `exclude = ["research/ecs"]`). The
+`determinism` job runs it on every code change
+(`.github/workflows/ci.yml:1421-1422`):
+
+```yaml
+- name: The ECS research harness on wasm32 (ticket 2904; 2705 deletes it)
+  run: cargo test --target wasm32-wasip1 --no-fail-fast --manifest-path research/ecs/Cargo.toml --features hecs,bevy,own -- --nocapture
+```
+
+Its `cargo test` has no `--locked`, though the harness's lock is checked
+into the repository. The comment above it (`ci.yml:1416-1420`) says why: the
+harness builds `shuyi-core` and `shuyi-assets` by path
+(`research/ecs/Cargo.toml:46,51`), so a PR that changes their
+dependencies would make the harness's lock stale.
+
+Without `--locked`, such a PR doesn't fail. Cargo silently resolves new
+versions in CI, and the test runs against crates that no lock in the
+repository records. Nothing else watches this lock:
+
+- `cargo deny` (the `lint` job) reads the root workspace only;
+- Dependabot's cargo entry covers `/` and `/fuzz`
+  (`.github/dependabot.yml:26`), not `research/ecs`.
+
+The step also runs on every code PR, about 40 seconds on a warm cache
+(run 47240759924, 01:16:21–01:17:01 UTC on 2026-12-04), even when
+nothing it builds changed. Today the lock is current: `cargo metadata
+--manifest-path research/ecs/Cargo.toml --locked --offline` passes at
+`9359ca5b`.
+
+**Either order with 2705:** if 2705 is done, its last commit deleted
+`research/ecs/` and this step. Nothing is left to do: close this ticket
+with a note naming 2705's PR. If not, do this ticket. 2705's last commit
+then also removes the `changes.yml` output this ticket adds, along with
+the step.
+
+## Nick input
+
+None.
+
+## Scope
+
+**In:**
+- The step runs with `--locked`.
+- A new `changes.yml` output `ecs_research`, `'true'` unless the event is
+  a pull request that changes none of:
+  - `research/ecs/**`;
+  - `crates/core/**`, `crates/assets/**` and `crates/embed-macros/**`.
+    These are the path crates, and `shuyi-assets`' own engine dependencies
+    (`crates/assets/Cargo.toml:107,111`).
+  - the root `Cargo.toml` and `Cargo.lock`, and `rust-toolchain.toml`;
+  - `ci.yml` and `changes.yml`.
+
+  The step gets `if: needs.changes.outputs.ecs_research == 'true'`. The
+  `determinism` job keeps its job-level `if:` on `code`.
+- When `--locked` fails because the lock is stale, the step says how to
+  fix it: `cargo update --manifest-path research/ecs/Cargo.toml --workspace`,
+  and commit `research/ecs/Cargo.lock` in the same PR.
+- The comment above the step and `research/ecs/README.md` say the same.
+
+**Out (do not do):**
+- Adding `research/ecs` to `cargo deny` or Dependabot: 2705 deletes it.
+- Any change to the harness's code or features.
+- Deleting the harness: 2705.
+
+## Implementation steps
+
+1. `changes.yml`: the `ecs_research` output. Write its description, put
+   it in the `detect` job's and the `workflow_call` outputs, set it
+   false first and true on other events, and give it its arms in the
+   `case`. Check `crates/assets/Cargo.toml`'s `[dependencies]` again for
+   any engine crate added since this ticket was written.
+2. `ci.yml:1421-1422`: `--locked`, the step's `if:`, and a `run:` that
+   prints the fix line before failing when cargo reports the lock needs
+   updating. Rewrite the comment.
+3. `research/ecs/README.md`: one paragraph on the lock and when CI builds
+   the harness.
+4. `gates.rs`'s tests run `changes.yml`'s classifier
+   (`outputs_for`, `crates/xtask/src/gates.rs:1160`). Add a test there
+   for the paths of the first Acceptance box.
+
+## Acceptance criteria
+
+- [ ] A PR that changes only `crates/ui/` skips the harness step; one
+      that changes `crates/assets/Cargo.toml`, `Cargo.lock` or
+      `research/ecs/` runs it (the classifier's tests in `gates.rs`).
+- [ ] The step runs `cargo test … --locked`, and passes on the PR.
+- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
+- [ ] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).
+- [ ] All gates in the `run-gates` skill pass.
+
+## Tests required
+
+- Unit (`gates.rs`, through `outputs_for`): `ecs_research` for the
+  paths above.
+- Integration: the PR's own CI run.
+
+## Completion notes
+
+*(Filled in by the session that completes the ticket: what was done,
+deviations, notes for Nick, and always a `Follow-ups:` line naming the
+tickets it leaves or saying `Follow-ups: none`.)*

@@ -7,7 +7,7 @@ tier: 2
 model: sonnet-5 / gpt-6.1-terra
 effort: high
 status: todo
-blocked_by: ["2222"]
+blocked_by: ["2222", "3807"]
 nick_input: none
 completed:
 ---
@@ -125,8 +125,11 @@ None. Nick kept it at tier 2, after the first release (Nick, 2026-12-01, `docs/d
     neither, an empty cell, or an id `terrain` doesn't know, is an error
     naming the file, the layer and the cell. The flip bits are dropped:
     terrain has no direction, and the tileset paints it.
-  - `.tsx` tilesets are read through the `tiled` crate's reader over
-    `DecodeCx::bytes`, never from the disk.
+  - `.tsx` tilesets, and a `<tileset>` embedded in the `.tmx`, are read
+    by `shuyi_assets::tiled_tileset` (3807), the engine's one reader of a
+    Tiled tileset, over `DecodeCx::bytes`, never from the disk. Each
+    tile's `terrain` property and class come from it. If 1124 hasn't
+    added tile properties to it, add them here (1124 reads them from it).
   - Refused with an error that says why: an infinite map (save it at a
     fixed size), a non-orthogonal map, a map past `MapFormat::max_size`.
   - Objects of every object layer: a point, a box, an ellipse or a tile
