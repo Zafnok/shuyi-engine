@@ -172,6 +172,24 @@ fn a_change_that_names_nothing_is_refused() {
     assert_eq!(value, json!({ "a": [0] }));
 }
 
+#[test]
+fn a_tilde_is_escaped_only_as_rfc_6901_says() {
+    let replace = |path: &str| PatchOp::Replace {
+        path: path.to_owned(),
+        value: json!(1),
+    };
+    let before = json!({ "a~2": { "b": 0 }, "a~": 0 });
+    let mut value = before.clone();
+    // `~2` and a lone `~` are no escapes, in the last token or before it.
+    for path in ["/a~2", "/a~2/b", "/a~", "/a~~0"] {
+        let refused = apply(&mut value, &[replace(path)]);
+        assert!(refused.is_err_and(|e| e.contains("RFC 6901")), "{path}");
+    }
+    assert_eq!(value, before);
+    apply(&mut value, &[replace("/a~02/b"), replace("/a~0")]).unwrap();
+    assert_eq!(value, json!({ "a~2": { "b": 1 }, "a~": 1 }));
+}
+
 /// Any JSON value of a few levels: numbers, strings (some with `/` and
 /// `~`), booleans, null, arrays and objects.
 fn any_json() -> impl Strategy<Value = Value> {

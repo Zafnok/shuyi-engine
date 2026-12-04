@@ -131,6 +131,11 @@ fn apply_one(value: &mut Value, op: &PatchOp) -> Result<(), String> {
         PatchOp::Add { path, value } | PatchOp::Replace { path, value } => (path, Some(value)),
         PatchOp::Remove { path } => (path, None),
     };
+    if !well_escaped(path) {
+        return Err(format!(
+            "{path}: a `~` is escaped only as `~0` or `~1` (RFC 6901)"
+        ));
+    }
     let Some((parent, last)) = path.rsplit_once('/') else {
         return match (path.is_empty(), new) {
             (true, Some(new)) => {
@@ -179,6 +184,18 @@ fn apply_one(value: &mut Value, op: &PatchOp) -> Result<(), String> {
         }
     }
     Ok(())
+}
+
+/// Whether every `~` of `path` starts `~0` or `~1`, the only escapes RFC
+/// 6901 has.
+fn well_escaped(path: &str) -> bool {
+    let mut chars = path.chars();
+    while let Some(c) = chars.next() {
+        if c == '~' && !matches!(chars.next(), Some('0' | '1')) {
+            return false;
+        }
+    }
+    true
 }
 
 /// The array index `token` names, as RFC 6901 writes one: `0`, or digits

@@ -1890,7 +1890,10 @@ answer after one carries everything.
   Another screen or kind, a scene that appears or goes, is the whole
   `scene` (`null` when none is open). `scene` with `path` or `shape`
   answers what it did. `shuyi_cli::contract::diff` makes and applies
-  the patch (`json_patch`, `apply`).
+  the patch (`json_patch`, `apply`). A patch is from the last answer
+  that carried the scene, whoever read it: a client that lost an answer
+  holds stale data, and reads `scene` with `answer: "all"` to start
+  again from the whole scene.
 - `step`'s `frame` is empty with `frame_unchanged: true` when it is the
   last `step` answer's, and its `modules` are empty (an `all` answer
   lists them).
