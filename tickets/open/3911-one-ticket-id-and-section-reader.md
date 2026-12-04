@@ -129,11 +129,10 @@ None.
 - **Either order with 3546:** if 3546 is done, its `ticket_ids` and
   `ticket_file` call `is_ticket_id` in place of the old name. If not,
   nothing to do (3546 calls it).
-- **Either order with 3730:** if 3730 is done, nothing more: it ported
-  the peers rule into its own code. If not, `peers.rs`'s module doc
-  says that `eligible` now calls `tickets::pr::pr_kind`,
-  `tickets::ticket_id_from_branch` and `tickets::is_ticket_id`, all
-  pure, for 3730's port to take along.
+- `peers.rs`'s module doc (line 25) says today that `eligible` calls
+  nothing of xtask outside the file. That stops being true, so the doc
+  names the pure readers it now calls: `tickets::pr::pr_kind`,
+  `tickets::ticket_id_from_branch` and `tickets::is_ticket_id`.
 - **Either order with 3912:** if 3912 is done, its Context warning in
   `tickets/guard.rs` is one more scan this ticket moves onto
   `section_lines`; if not, nothing to do (3912 reads the Context through
@@ -147,7 +146,8 @@ None.
 - 2035 and 3512 call `ticket_id_from_branch`, `breaking_lines` and
   `notes_lines`. Their names and signatures stay, so neither ticket
   changes.
-- Moving any command to `shuyi-work` (3702).
+- Anything in Shuyi Crew: these readers stay the engine's (decision of
+  2026-12-03).
 
 **Estimated size:** about 900 lines (code 450 changed, mostly removed;
 tests 380; docs 70).
@@ -163,8 +163,7 @@ tests 380; docs 70).
 4. The section helpers, then the eight scans on them, one at a time,
    their tests green after each.
 5. `docs.rs` on `rust_lines::lex`.
-6. `tickets/README.md`'s branch line, and peers' module doc per the
-   clause with 3730.
+6. `tickets/README.md`'s branch line, and peers' module doc.
 
 ## Acceptance criteria
 

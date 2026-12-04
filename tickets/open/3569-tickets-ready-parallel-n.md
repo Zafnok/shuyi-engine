@@ -7,7 +7,7 @@ tier: 2
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
 status: todo
-blocked_by: ["3514", "3568", "3571", "3701"]
+blocked_by: ["3514", "3568", "3571"]
 nick_input: none
 completed:
 ---
@@ -32,17 +32,11 @@ third of the next ten ready tickets would race on `contract::VERSION` or
 and prints each one it skipped with its reason (Kiro runs waves too; its
 docs don't say how it detects shared files or whether it says why).
 
-**From the retro of PRs #720–#830 (2026-12-04):** new coordination
-logic is built in `shuyi-work` (3701), not added to `crates/xtask`.
-3702 would otherwise port a wave written here a second time ("two
-copies of the score would drift", 3702's own words). The window had
-already put about 14,000 lines into `crates/xtask`
-(`git diff --stat 6c9d3233 0839c3e5 -- crates/xtask`), and 3702 plans to
-move `conflicts` and `doubt` out of it. So the wave is 3701's `plan`,
-and this ticket is the command around it: it reads the tickets and the
-open PRs, calls `plan`, and prints. It also waits for 3571, whose
-backtest says which `apart` verdicts can be trusted before a wave holds
-tickets back on them.
+**From the retro of PRs #720–#830 (2026-12-04):** a wave holds tickets
+back on 3568's `apart`, whose priors nothing has measured yet. On its
+own trial (3568's notes) it held 0 of 500 ticket-and-PR pairs apart and
+17 of 45 ticket pairs. So this ticket waits for 3571, whose backtest
+says which `apart` reasons can be trusted.
 
 ## Nick input
 
@@ -51,23 +45,15 @@ None.
 ## Scope
 
 **In:**
-- `--parallel N` on `tickets ready`, a thin adapter over
-  `shuyi_work::plan` (3701): the ready tickets become `Item`s, each
-  with its place in 3514's order as its `rank`, so `plan` keeps that
-  order. Each open PR's diff (3568's `pr_footprint`) becomes a
-  `Running` item. The open PRs never use up the wave: `Params::cap` is
-  N plus the number of `Running` items, and the adapter takes the first
-  N of `Plan::run`, holding the rest with `cap`. So whether or not
-  `plan` counts running items against the cap, the wave has N tickets
-  when N are together. The holds come from `tools/resources.ron`. A
-  ticket joins when `plan` runs it. No picking
-  or scoring rule is written in `crates/xtask`.
-- A ticket an open PR's title names (3568's `pr_ticket`) is held,
-  `already open as #N`, whatever `plan` says: a ticket with an open PR
-  stays `status: todo`, so the ready list still has it.
-- **Either order with 3702:** if 3702 is done, `crates/xtask` already
-  depends on `shuyi-work`, with its edge in `tools/layers.ron`. If not,
-  add the dependency and the edge here, and 3702 finds them.
+- `--parallel N` on `tickets ready`: greedy in 3514's order; a ticket
+  joins when 3568's `pair` is together with every picked ticket and
+  every open PR's diff. A ticket an open PR's title names (3568's
+  `pr_ticket`) is held, `already open as #N`, whatever `pair` says: a
+  ticket with an open PR stays `status: todo`, so the ready list still
+  has it.
+- N counts only the tickets the wave picks. The open PRs are compared
+  with and never counted, so with one open PR `--parallel 1` still picks
+  one ticket when one is together with it.
 - Under the wave, `held:` lines: `3561 held: apart from 3542 (both write
   registry:pack-version)`.
 - `--json`.
@@ -76,18 +62,17 @@ None.
 
 **Out (do not do):**
 - Claims that make a picked ticket visible before its PR: 3572.
-- A wave function in `crates/xtask/src/tickets/ready.rs`: the wave is
-  3701's `plan`.
+- Anything in Shuyi Crew: the wave stays the engine's, in `crates/xtask`
+  (decision of 2026-12-03). Shuyi Crew may copy its logic (3758), and
+  nothing here waits on it.
 - A best wave over all orders: greedy in roadmap order is the rule;
   a smarter choice is the planner's (3701).
 
 ## Implementation steps
 
-1. In 3514's `crates/xtask/src/tickets/ready.rs`, the adapter: the
-   `shuyi_work::Graph` from the ready tickets and the open PRs, `plan`,
-   and the held lines from `Plan::held`'s `why`, plus the
-   `already open as #N` ones it holds before calling `plan`. The `gh`
-   read stays in the caller.
+1. In 3514's `crates/xtask/src/tickets/ready.rs`, a `wave(ready, open_prs,
+   resources, n) -> (Vec<Id>, Vec<Held>)`, pure (the `gh` read stays in
+   the caller), so 3701 moves it unchanged.
 2. `main.rs`: the flag and `--json`.
 3. The skill line; `pwsh -File scripts/sync-agent-skills.ps1 -Check`.
 
@@ -103,9 +88,6 @@ None.
       second is held with the word as its reason.
 - [ ] `--parallel 1` picks the first ready ticket that is together with
       every open PR.
-- [ ] The wave is `shuyi_work::plan`'s: `crates/xtask` adds no picking
-      or scoring rule (its diff calls `plan` and `pair` and defines
-      neither).
 - [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
 - [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
 - [ ] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).
@@ -114,6 +96,6 @@ None.
 ## Tests required
 
 - Unit (`ready.rs`): each acceptance case on a faked tree and a fixed
-  open-PR list, through `shuyi_work::plan`.
+  open-PR list.
 
 ## Completion notes

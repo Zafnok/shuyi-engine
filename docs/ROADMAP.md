@@ -579,9 +579,8 @@ tickets above and the amendments to open tickets its PR lists:
 | 2642 | An idle native WebSocket link costs no periodic wakeups |
 | 2878 | The tutorial keeps a save it can read but can't use |
 
-3571 (the conflict check's backtest) comes before 3569, 3572 and 3702;
-until it lands, `conflicts` is advice. New coordination commands are
-built in `shuyi-work` (3701), not `xtask`.
+3571 (the conflict check's backtest) comes before 3569 and 3572; until
+it lands, `conflicts` is advice.
 
 ### Where a release publishes (Nick, 2026-11-18)
 

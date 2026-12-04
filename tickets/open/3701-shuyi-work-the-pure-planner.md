@@ -7,7 +7,7 @@ tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: high
 status: todo
-blocked_by: ["2923", "3568"]
+blocked_by: ["2923", "3568", "3569"]
 nick_input: none
 completed:
 ---
@@ -51,7 +51,7 @@ and its holds in `tools/resources.ron`; `pr_footprint` makes an open
 PR's footprint from its diff. It folds in ascending `p`, as ADR-0187 §2
 says.
 
-3568 put the conflict score in `xtask`, and 3569 builds its wave on this crate's `plan`;
+3568 and 3569 put the conflict score and the wave pick in `xtask`,
 for the engine's tickets only, as pure functions; this crate takes them
 over unchanged and adds the rest. A game needs the same logic, and the
 north star's rule is that the scheduler is a program, not a prompt: a
@@ -114,7 +114,6 @@ None.
 - Moving `xtask`'s commands onto it: 3702.
 - I/O, git, claims storage: 3703.
 - Routing questions: 3712.
-- The `tickets ready --parallel` command around `plan`: 3569.
 
 **Estimated size:** about 1,400 lines (code 650, tests 600, docs 150).
 
@@ -139,7 +138,8 @@ score and the whys.
       cycle, a blocking question, rank order, critical-path order, a done
       blocker that releases its item and an open one that holds it among
       them.
-- [ ] 3568's unit cases pass against `pair` unchanged.
+- [ ] 3568's and 3569's unit cases pass against `pair` and `plan`
+      unchanged.
 - [ ] The same inputs in a shuffled order give the same plan.
 - [ ] Every held item has a `why`.
 - [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.

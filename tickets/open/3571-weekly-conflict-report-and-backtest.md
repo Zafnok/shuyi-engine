@@ -42,8 +42,8 @@ tickets (3568's notes) held 17 of 45 pairs apart.
 check rests on the unmeasured priors above. On its own trial (3568's
 notes), it held **0 of 500** ticket-and-PR pairs apart, the only pairs
 the skill asks about, and 17 of 45 ticket pairs. Nothing yet says
-whether an `apart` is right. So this ticket comes **before 3569, 3572
-and 3702**, which build on the verdict, and each of them waits for it.
+whether an `apart` is right. So this ticket comes **before 3569 and
+3572**, which build on the verdict, and each of them waits for it.
 Its work starts by making `apart` a report and not a reason to switch
 (step 1). Its backtest then sets which reasons switch.
 
@@ -116,8 +116,8 @@ None.
 
 **Out (do not do):**
 - Semantic conflicts other than renumbers: the merge queue's (3704).
-- What builds on the verdicts: the wave (3569), claims (3572) and the
-  port to `shuyi-work` (3702). Each waits for this ticket.
+- What builds on the verdicts: the wave (3569) and claims (3572). Each
+  waits for this ticket.
 - Changing 3568's hold threshold: a session that reads the report
   may, with the backtest numbers in its PR.
 
@@ -128,7 +128,7 @@ excluded, workflow 50, docs 150).
 (step 6) and the weekly workflow (step 8) into a new ticket. This PR
 keeps the skill's step 1, the replay, the per-file rates, the predictor
 and registry backtests (step 5) and the switching rule built on them
-(step 9). 3569, 3572 and 3702 wait for those, so they stay here.
+(step 9). 3569 and 3572 wait for those, so they stay here.
 
 ## Implementation steps
 
