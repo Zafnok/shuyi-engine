@@ -68,8 +68,8 @@ None.
 - A line in `GraphicsTier`'s doc pointing to `Motion`.
 
 **Out (do not do):**
-- Playing animations (frame clips and moving tiles): parked 2231 and
-  2359. This only says what a look shows on a tier; whoever plays it
+- Playing animations: frame clips are 2231's (done, `frame_at`) and
+  moving tiles parked 2359's. This only says what a look shows on a tier; whoever plays it
   asks `drawn`.
 - Wiring `check` into a game's content checks: the game calls it with
   its own looks.

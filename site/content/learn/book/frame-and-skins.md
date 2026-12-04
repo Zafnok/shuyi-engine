@@ -85,7 +85,9 @@ ask the game how to look: `GameData::panel_look(kind, look)` gets which box it i
 `PanelKind`) and the look the engine built, and gives back the look to draw. Give back
 `look.with_frame(..)` to frame the options in your picture, and a `TitlePlate` on the
 `PanelKind::TextBox` to put the speaker's name on a plate. By default it gives `look`
-back, and the engine's lines stay. A frame drawn at one and a half times its picture is
+back, and the engine's lines stay. A plate on the options' title keeps it on the
+screen: the options panel, rising toward the top as its rows grow, stops at the first
+row where the plate's top is still inside the buffer, and its rows scroll there. A frame drawn at one and a half times its picture is
 `NineSlice::with_half_step(true)`: each picture pixel is a whole number of screen pixels
 at every window scale (3 at scale 2, 4 at scale 3), and the frame still meets its
 panel's edge.

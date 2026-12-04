@@ -388,8 +388,8 @@ the same note and milestone, and `blocked_by` this ticket and follow-up
   lands last makes that comment and `lib.rs`'s docs name them all.
 - **From 2522 (done):** `http.js` follows `crates/cli/web/net.js`'s
   queue and its limit on queued bytes (`MAX_QUEUED`, 64 MiB a socket,
-  past which it closes the socket); 1142 only adds binary messages to
-  it.
+  past which it closes the socket); 1142 added binary messages,
+  counted against the same cap, and the close's code and reason.
 - **From 3039 (done):** `http.js` joins `SHELL_NOTICES`
   (`crates/cli/src/web.rs`), the table of the web shell's files, as the
   engine's own, as `gamepad.js` is (its test fails until it does).

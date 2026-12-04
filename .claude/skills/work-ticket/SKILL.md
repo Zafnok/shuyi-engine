@@ -138,11 +138,48 @@ overlap shows while both can still change course, not at the merge
 (decision of 2026-12-02, *sessions talk while they work*; ticket 3729).
 
 - **Who:**
-  - In Claude Code (CLI or desktop app): `ListAgents`, then each local
-    session whose title or branch names a ticket id of this repository
-    (`t3708-…`, `[3708] …`, "work ticket 3708"). Not this session, not
-    your own subagents, and not one whose ticket is already in
-    `tickets/done/` on `main` (an old session left open).
+  - In Claude Code (CLI or desktop app): the command picks them, never
+    your eye (ticket 3754). List the sessions as JSON (the desktop app's
+    `list_sessions`, with a `limit` past their count; its `cwd`,
+    `branch`, `title` and `prNumber` are what the command reads), write
+    the array to a file in your scratchpad, and pipe it in, `--me` your
+    own `sessionId` (`get_session` of `self`):
+
+    ```powershell
+    Get-Content <scratchpad>\sessions.json -Raw | cargo xtask tickets peers --me <sessionId> --json
+    ```
+
+    Message the `address` of each entry of `tell`, and no other: the
+    session's `local_…` id. Never a `ListAgents` row's bracketed
+    `[ref]`, which is no address (2026-12-04: `SendMessage` refused
+    `a8215c`, the 3598 session's, though it was live). Read the JSON,
+    not the text: the text prints each session's title as it is, and a
+    title can hold anything.
+
+    **A refused send** is sent once more, to the session's `sessionId`
+    (`local_…`) if the first went elsewhere, or the same once again. If
+    that fails too, record it, never drop it: the PR body and the
+    completion notes say `Coordinated: <address> unreachable (<the
+    harness's words>)`, one line per such peer, never only `no peers
+    reachable`. It leaves out, each with why: a session of another
+    repository (its `cwd` in no worktree of this one), one naming no
+    ticket of this repository (its `t<NNNN>-` branch, its PR's title and
+    its own title name none), one whose ticket is in `tickets/done/` on
+    `origin/main` or whose PRs are merged or closed, and this session.
+    One it can't place (no `cwd`, or `gh` failed) is `unknown`: not
+    told. Your own subagents are never in the list.
+
+    A user's "ask all sessions" means all those it prints to tell, not
+    every session the harness lists. When the user names another
+    repository, list its root in this clone's git config, which nothing
+    tracked holds and which moves no one else's default, and run it
+    again: its sessions working its open tickets are then told too.
+    `git config --add shuyi.peers.repository <its root>` (repeatable;
+    `git config --unset-all shuyi.peers.repository` turns it off; only
+    this clone's own config is read). Off by default (Nick's decision of
+    2026-12-03). `--all-repositories` tells every session wherever it
+    works, with no ticket checked outside this repository: only when the
+    user asks for every session, in every repository.
   - In Codex: no command lists the running sessions without a terminal
     (0.173, checked 2026-12-02: `codex agents` opens an interactive
     dashboard, and fails with none). Message a session only when its

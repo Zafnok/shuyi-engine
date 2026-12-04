@@ -61,8 +61,8 @@ itself, so a game needs no copy of its own.
   game once its index has arrived, and hands the game the rest as it
   comes. The engine's own code, not vendored. See below.
 - `net.js`: WebSockets, a miniquad JS plugin over the browser's
-  `WebSocket`, which a debug build's live link dials out on. The engine's
-  own code, not vendored. See below.
+  `WebSocket`, which a debug build's live link and a game's online play
+  dial out on. The engine's own code, not vendored. See below.
 
 In `dist`, each vendored script starts with one line naming its work
 and pointing at the notices, then the committed file:
@@ -334,19 +334,38 @@ version of the crate and update this note. It comes in Dependabot's
 ## The engine's own `net.js`
 
 - Exposes the browser's `WebSocket` to `crates/app/src/web_socket.rs` as
-  its `shuyi_net_*` functions: open a socket to a URL, read its state (0
-  connecting, 1 open, 2 closed), send a text message, read the next
-  received message's length and take it, close it, and read the page's
-  `location.hash`. The two files must list the same functions and the
-  same plugin version (`VERSION` here, `PLUGIN_VERSION` there):
-  `shuyi-cli`'s tests fail otherwise.
+  its `shuyi_net_*` functions: open a socket to a URL (its `binaryType` is
+  `arraybuffer`), read its state (0 connecting, 1 open, 2 closed), send a
+  text or a binary message, read what the browser holds unsent
+  (`bufferedAmount`), read the next received message's length and kind (0
+  text, 1 binary) and take it, read how it closed, close it, and read the
+  page's `location.hash` and `location.search`. The two files must list
+  the same functions and the same plugin version (`VERSION` here,
+  `PLUGIN_VERSION` there, 2 since ticket 1142): `shuyi-cli`'s tests fail
+  otherwise.
 - Strings cross as UTF-8 at a pointer and a length, never as
   `sapp_jsutils.js`'s objects. The Rust functions that take a pointer
   are `unsafe fn`, each called by one safe function.
-- Received messages wait in each socket's queue until the game takes
-  them, a frame at a time; past 64 MiB waiting, the socket is closed.
-  Text messages only: ticket 1142 adds binary ones, for a game's online
-  play, to this same plugin.
+- Received messages, text and binary, wait in each socket's one queue
+  until the game takes them, a frame at a time; past 64 MiB waiting, of
+  both kinds together and 64 bytes more for each message (so empty ones
+  can't pile up), the socket is closed: `shuyi_net_close_code` reads
+  1009, and `shuyi_net_close_reason` says why. A `shuyi-cli` test holds every message to the one
+  `enqueue` that checks the cap.
+- How a socket closed: `shuyi_net_close_code` is -1 until the browser's
+  close event, 0 when it closed before it ever opened (a refused or failed
+  connect: the browser tells the page no more), else the event's code,
+  with its reason from `shuyi_net_close_reason`. A socket Rust closed is
+  forgotten at once.
+- A game's online play uses it through `shuyi_app::net::WsClient` (ticket
+  1142, `shuyi-app`'s `net` feature), which `shuyi::net::connect` adapts:
+  sends made before the socket opens wait in Rust and go when a frame sees
+  it open, the outbound cap counts those and `bufferedAmount`, and the
+  connect timeout is read on the loop's clock each frame. The page's
+  `?server=<url>` (`shuyi::net::page_server()`) is read from
+  `location.search`. Try it by hand against `cargo run -p shuyi-app
+  --example ws-echo --features net -- <port>`, a page opened with
+  `?server=ws://127.0.0.1:<port>`.
 - The live link's page uses it (ticket 2522, ADR-0190): a debug build
   with `shuyi-app`'s `link` feature reads the hash, and with
   `#link=<host:port>&token=<token>` there dials `shuyi attach --serve`.
@@ -436,20 +455,32 @@ more, `/favicon.ico` aside). In order:
 1. `check.py fixtures`: the three pages in `tools/web-check/fixtures/`
    must fail, naming a console error, a missing `.wasm` and a canvas of
    one colour.
-2. `check.py boot` on every example `pages.yml` publishes (each one whose
+2. `check.py js-tests crates/cli/web` (ticket 3598): the shell's JS tests,
+   [`tools/web-check/js-tests/index.html`](../../../tools/web-check/js-tests/index.html),
+   served at `/js-tests/` beside this folder's files. The page loads each
+   plugin under test over stubs of what it calls (`miniquad_add_plugin`,
+   `wasm_memory`, a fake `WebSocket`) and logs a line a case, `js-test: ok
+   <name>` or `js-test: FAIL <name>: <why>`, then `js-test: done`. A
+   `FAIL`, a console error, a page error, a failed request or no `done`
+   fails it. Only `net.js` has cases so far; a plugin gets its own when a
+   ticket changes it. Plain JS, with no npm and no framework. The job runs
+   the checker's `unittest`s first: `test_js_coverage.py` (V8's ranges to
+   lines, and lcov) and `test_check.py` (no request leaves the folders the
+   page is served from).
+3. `check.py boot` on every example `pages.yml` publishes (each one whose
    `shuyi.ron` has a `web` part), built with `cargo shuyi web --release`:
    five seconds of frames, then it fails on a console error, a page error,
    a failed request, or a canvas of one colour.
-3. The same page with `var register_plugin;` taken out must fail (the
+4. The same page with `var register_plugin;` taken out must fail (the
    error game ticket 0225 fixed).
-4. `check.py frame` on Hello, Grid's page (ticket 3505): a site on
+5. `check.py frame` on Hello, Grid's page (ticket 3505): a site on
    another origin adds it in a frame (shown at once, or late) and
    fullscreens the frame, and in each case a key pressed with no click
    must reach the canvas. A copy that takes no focus on the fullscreen's
    resize must fail. Headless Chromium gives its pages focus, so the frame
    shown late passes there even without the fix; that case was checked by
    hand in Chrome and Edge (the ticket's Completion notes).
-5. `check.py capture` on Hello, Grid's capture build (`cargo shuyi web
+6. `check.py capture` on Hello, Grid's capture build (`cargo shuyi web
    --release --capture`, its `capture/frames.ron` beside the page as
    `capture.ron`) and on the render card (`shuyi-app`'s `render_card`
    example built for `wasm32-unknown-unknown` with `capture`, beside this
@@ -463,6 +494,21 @@ more, `/favicon.ico` aside). In order:
 
 Each page's canvas (`page.png`) and console (`console.txt`) are uploaded
 as the job's artifact, and the consoles are in its summary.
+
+**JS coverage.** `js-tests`, and `boot` with `--coverage <file>`, measure
+the plugins' lines as V8 runs them: precise block coverage over Chromium's
+DevTools protocol (`Profiler.startPreciseCoverage` with `callCount` and
+`detailed`, read back with `takePreciseCoverage`; Playwright for Python
+has no `page.coverage`). [`js_coverage.py`](../../../tools/web-check/js_coverage.py)
+turns V8's ranges, which count UTF-16 units, into a count a line, and
+merges each run into one lcov file, its paths from the repository's root
+(`crates/cli/web/net.js`). A script counts only when its name and its
+bytes are those of a file of this folder. The job writes
+`target/web-check/js-coverage.lcov` from `js-tests`, the examples' boots
+and the packed export's, and hands it to the `coverage` job, whose
+SonarCloud scan reads it (`sonar.javascript.lcov.reportPaths`). The two
+vendored files are left out of the measure (`sonar.coverage.exclusions`);
+no file of ours is.
 
 What the runner needed: no GPU, so Chromium draws WebGL with SwiftShader
 (`--use-angle=swiftshader --enable-unsafe-swiftshader`, always, so a
@@ -480,10 +526,15 @@ python3 -m venv .venv
 .venv/bin/pip install --require-hashes -r tools/web-check/requirements.txt
 .venv/bin/python -m playwright install chromium
 .venv/bin/python tools/web-check/check.py boot examples/hello-grid/dist/web
+.venv/bin/python tools/web-check/check.py js-tests crates/cli/web
+.venv/bin/python -m unittest discover -s tools/web-check -p "test_*.py"
 ```
 
 (`.venv\Scripts\` on Windows.) `--out <dir>` says where `page.png` and
-`console.txt` go (`target/web-check/<mode>` unless given), `--seconds N`
+`console.txt` go (`target/web-check/<mode>` unless given), `--coverage
+<file>` the lcov file `boot` and `js-tests` merge into
+(`target/web-check/js-coverage.lcov` for `js-tests` unless given; delete
+it to start over), `--seconds N`
 how long `boot` runs, `--size WxH` the page's size (`784x784`, Hello,
 Grid's window, unless given). `tools/web-check/requirements.txt` is made
 from `requirements.in` by hand with `pip-compile --generate-hashes
