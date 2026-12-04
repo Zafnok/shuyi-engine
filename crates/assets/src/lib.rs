@@ -33,7 +33,12 @@
 //! ship its assets baked into one [`pack`] (`.shuyipak`), proven equal to
 //! its sources. A closed build's copy names its recipient by a code in three
 //! marks ([`recipient`]). A value read through the registry can reload when its files
-//! change on disk ([`hot`]).
+//! change on disk ([`hot`]). Import settings, beside a file or for a whole
+//! folder, say how it is read or baked ([`import_settings`]); a language's
+//! messages choose their words by a number's plural or a value
+//! ([`message`]); a picture is drawn in nine slices to fill any rectangle
+//! ([`nine_slice`]); and the pack's checksum and a bundle's fingerprint
+//! share one hash ([`fnv`]).
 //!
 //! For tests, behind the `golden` feature: golden tables (`golden`),
 //! values a build gives pinned in a file, the same on every platform.
