@@ -99,7 +99,9 @@ fn panel(view: &OptionsView, buf: &GlyphBuffer, plate: Option<&TitlePlate>) -> R
 /// row whose plate lies whole on the screen. The plate's top is its
 /// `text_top` picture pixels, at its zoom, above the title's row
 /// ([`GlyphBuffer::title_plate`]); a plate at the screen's edge isn't
-/// pulled in, as its rim would cross the title.
+/// pulled in, as its rim would cross the title. Never so low that the
+/// smallest panel (a line) and the rows under it leave the screen: on a
+/// console too short for both, the plate is cut instead.
 fn top_min(plate: Option<&TitlePlate>, buf: &GlyphBuffer) -> i32 {
     let Some(plate) = plate else {
         return TOP_MIN;
@@ -107,7 +109,8 @@ fn top_min(plate: Option<&TitlePlate>, buf: &GlyphBuffer) -> i32 {
     let reach = u64::from(plate.text_top) * u64::from(plate.slice.scale());
     let cell = u64::from(buf.spec().cell_h).max(1);
     let rows = i32::try_from(reach.div_ceil(cell)).unwrap_or(i32::MAX);
-    TOP_MIN.max(rows)
+    let lowest = i32::from(buf.height()) - BELOW_PANEL - (PANEL_FRAME_H + 1);
+    TOP_MIN.max(rows.min(lowest))
 }
 
 /// The panel's lines, top to bottom: a row and its place in
@@ -605,6 +608,17 @@ mod tests {
         let black = c.palette.engine(EngineColor::Background);
         let buf = GlyphBuffer::with_spec(ConsoleSpec::text(48, 6), Cell::new(' ', black, black));
         assert_eq!(panel(&long_view(28, 0), &buf, None).h, PANEL_FRAME_H + 1);
+        // A plate reaching four rows above its title: the line comes
+        // first, and the panel is where it is without one.
+        let plate = plate(&c.game, 7);
+        let v = long_view(28, 0);
+        assert_eq!(panel(&v, &buf, Some(&plate)), panel(&v, &buf, None));
+        // Where both fit, the plate keeps its rows, and the line is on
+        // the screen.
+        let buf = GlyphBuffer::with_spec(ConsoleSpec::text(48, 12), Cell::new(' ', black, black));
+        let at = panel(&v, &buf, Some(&plate));
+        assert_eq!(at.y, 4);
+        assert!(at.y + 2 < at.y + at.h - 1 && at.y + at.h <= 12 - BELOW_PANEL);
     }
 
     #[test]

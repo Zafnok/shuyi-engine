@@ -104,8 +104,9 @@ None.
   rows' scroll follow that row. `paint` now asks the game's look before
   placing the panel. A plate reaching less than a row lands on row 1, one
   reaching more on row 2, and one reaching past `PANEL`'s top (row 3)
-  moves the panel's resting row down to where it fits (all tested; the
-  last found in review).
+  moves the panel's resting row down to where it fits. On a console too
+  short for the plate and a panel with one line, the line wins and the
+  plate is cut (all tested; the last two found in review).
 - Test `a_rising_panel_keeps_its_title_plate_on_the_screen`: two plated
   looks (8 and 24 console pixels above the title, a 32-pixel plate),
   25 and 28 rows: the panel's top row, the title on it, the plate's
