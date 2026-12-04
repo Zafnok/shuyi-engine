@@ -244,7 +244,11 @@ frame, and a card's picture, with `shuyi_ui::frame::console::place`, draws
 a whole-scale placement straight in and a fraction at the placement's
 `draw_scale` into a texture stretched with linear filtering ("sharp
 bilinear"), and maps the pointer back with `Placement::frame_px`; a
-backend that shows its display 1:1 ignores it.
+backend that shows its display 1:1 ignores it. The texture is drawn into
+the window opaque, not blended: a half-transparent item drawn into it
+blended its colour there but left its alpha under 1, which a blended
+draw would show darker (ticket 3291; `shuyi-app`'s every render target
+goes through `render/target.rs`).
 `frame.frame_cap` and `frame.frame_cap_serial` are the frame cap the
 backend paces the next frames to (*The frame cap*, above).
 `Show`, `Frame` and `DisplayInfo` are `#[non_exhaustive]`: match with a
