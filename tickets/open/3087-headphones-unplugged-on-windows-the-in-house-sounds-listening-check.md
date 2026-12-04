@@ -68,6 +68,7 @@ again.
 ## Progress
 
 - Step 1: done. The game (main 8ba7b689) doesn't build against the engine's main (0839c3e5: `HurryClock::new` and others moved), so it is built at its own pin, 81ff016f, which has `in-house-sound` and the `quad-alsa-sys` patch; `cpal` and `shuyi-sound-out` are in its tree. Next: Nick's check (step 2).
+- Step 2, first try (2026-12-04, the game at engine pin 81ff016f, private art in): failed. Nick: "no, after unplugging no sound from system speakers, and after replugging, no sound from headphones". The pin predates 3350 (a stalled stream treated as lost) and about 680 lines of `sound-out` changes on main, and the game doesn't build against main, so the check runs again on the game's next pin. Next: rebuild at the new pin, Nick listens again; if it still fails, the sound probe's `output` line (rebuilds, stalls, silent callbacks, `rebuilt_because`) while he unplugs, then the fix ticket.
 
 ## Completion notes
 
