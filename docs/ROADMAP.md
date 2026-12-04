@@ -42,7 +42,7 @@ Nick's Chapter 1 playtest (game ticket 0804):
 ## Phase 2: the MVP, parity with the game
 
 <!-- Left before the release: written by cargo xtask roadmap from tickets/; do not edit. -->
-*18 tickets are left before the first release (2005).*
+*19 tickets are left before the first release (2005).*
 
 | Ticket | What | Ready |
 | --- | --- | --- |
@@ -62,6 +62,7 @@ Nick's Chapter 1 playtest (game ticket 0804):
 | 3583 | The no-std gate's host tests run without std | ready |
 | 3591 | shuyi setup --yes runs a game's scripts/setup-linux.sh only when it is the engine's own, else the distribution's package manager | ready |
 | 3723 | With answer: "new", the MCP session answers a changed scene as an RFC 6902 patch of its data | ready |
+| 3813 | Options keeps its title's plate on the screen | ready |
 | 2359 | Animated tiles and unit frames as data in the grid kit: terrain pictures that move by the screen's clock, and idle and walk clips | after 2231 |
 | 2847 | Agent-written code has a provenance policy, and a PR that adds license text outside a notice file fails | after 3529 |
 <!-- End of the list. -->
