@@ -143,6 +143,7 @@ impl<A: ActionSet, T: Copy + fmt::Display> SlotTable<A, T> {
 
 /// Why [`LayoutBindings::bind`] or [`PadBindings::bind`] refused.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+#[non_exhaustive]
 pub enum BindError<A: ActionSet> {
     /// The chord is fixed (`Escape`, `Delete`) or is the key of an action
     /// that can't be rebound (Debug) in a build with debug tools.

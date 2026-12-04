@@ -109,7 +109,8 @@ fn decode(bytes: &[u8]) -> Result<SharedPcm, String> {
 /// `samples` a game made, as the bank holds them: copied as they are.
 fn pcm_of(samples: &Samples) -> Result<SharedPcm, String> {
     let limits = Limits::default();
-    let format = PcmFormat::new(samples.rate(), u32::from(samples.channels()), &limits);
+    let format = Channels::from_count(u32::from(samples.channels()))
+        .and_then(|channels| PcmFormat::new(samples.rate(), channels, &limits));
     let pcm = format.and_then(|format| Pcm::new(format, samples.samples().to_vec(), &limits));
     pcm.map(SharedPcm::new).map_err(|e| e.to_string())
 }

@@ -70,6 +70,7 @@ impl ImportInput {
 /// The file read as one kind.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
+#[non_exhaustive]
 pub struct Imported {
     /// The kind (`palette`).
     pub kind: String,
@@ -83,6 +84,7 @@ pub struct Imported {
 /// What `import` found.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
+#[non_exhaustive]
 pub struct ImportOutput {
     /// The file.
     pub file: String,

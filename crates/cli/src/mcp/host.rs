@@ -716,7 +716,7 @@ fn capture_of(input: &FramePngInput) -> Result<Option<Capture>, String> {
         (Some(_), None) => Err("every needs count".to_owned()),
         (None, Some(_)) => Err("count needs every".to_owned()),
         (Some(seconds), Some(count)) => {
-            let capture = Capture::new(every_frames(seconds)?, count)?;
+            let capture = Capture::new(count)?.every(every_frames(seconds)?)?;
             if let Some(columns) = input.columns.filter(|c| !(1..=count).contains(c)) {
                 return Err(format!("columns: 1 to {count} (count), not {columns}"));
             }

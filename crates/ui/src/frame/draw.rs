@@ -467,12 +467,6 @@ impl GlyphBuffer {
         self.print_fg(x, y, &shown, fg)
     }
 
-    /// The old name of [`print_centered`](Self::print_centered) (ADR-0170).
-    #[deprecated(note = "renamed `print_centered` (ADR-0170: identifiers are spelled the US way)")]
-    pub fn print_centred(&mut self, rect: Rect, text: &str, fg: Rgb) -> u16 {
-        self.print_centered(rect, text, fg)
-    }
-
     /// Prints `text` in `fg` from `(x, y)` in at most `width` cells,
     /// [`cut`] if it is longer, keeping each cell's background: a
     /// [`print_fg`](Self::print_fg) of [`cut`]. Returns how many cells

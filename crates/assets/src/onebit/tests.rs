@@ -467,15 +467,3 @@ fn dots_are_one_pixel_in_eight_rows_staggered() {
     }
     assert!(!inverted.looks_like(Pattern::new(Base::Dots)));
 }
-
-#[test]
-#[expect(deprecated)]
-fn shared_colour_is_shared_color_and_matches_as_one() {
-    assert_eq!(Rule::SharedColour, Rule::SharedColor);
-    let named = |rule: Rule| match rule {
-        Rule::SharedColour => "shared",
-        Rule::Missing | Rule::Unknown | Rule::Distinct | Rule::Text => "other",
-    };
-    assert_eq!(named(Rule::SharedColor), "shared");
-    assert_eq!(named(Rule::Text), "other");
-}

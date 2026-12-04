@@ -182,12 +182,6 @@ impl Pan {
         )
     }
 
-    /// The old name of [`center`](Self::center) (ADR-0170).
-    #[deprecated(note = "renamed `center` (ADR-0170: identifiers are spelled the US way)")]
-    pub fn centre(&self, progress: f32) -> (f32, f32) {
-        self.center(progress)
-    }
-
     /// The picture's pixel at the top-left of a screen of `screen`'s cells
     /// of `console` ([`cinema::view`]), `progress` through the shot, over a
     /// picture `picture_px` big: the backdrop's `origin_px`.
