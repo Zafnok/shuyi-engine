@@ -341,11 +341,11 @@ mod tests {
         let c = crate::toy::marked();
         let v = view(vec![
             profile("Mei", true, false),
-            profile("Bo", false, true),
+            profile("Ann", false, true),
         ]);
         let buf = painted(&c, &v);
-        let bo = (PanelKind::Profiles, " Bo ".to_owned());
-        assert_eq!(crate::toy::marked_text(&buf), [bo]);
+        let ann = (PanelKind::Profiles, " Ann ".to_owned());
+        assert_eq!(crate::toy::marked_text(&buf), [ann]);
     }
 
     #[test]
