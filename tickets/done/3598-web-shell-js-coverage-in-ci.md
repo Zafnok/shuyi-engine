@@ -5,10 +5,10 @@ type: infra
 milestone: After MVP
 model: sonnet-5 / gpt-6.1-terra
 effort: high
-status: in-progress
+status: done
 blocked_by: []
 nick_input: none
-completed:
+completed: 2026-12-04
 ---
 
 # 3598 — CI measures the web shell's JS coverage, with tests of net.js, for SonarCloud
@@ -128,19 +128,19 @@ new ticket, and land `js-tests` with `net.js`'s cases first.
 
 ## Acceptance criteria
 
-- [ ] `check.py js-tests` passes on `main`'s shell, and fails, naming the
+- [x] `check.py js-tests` passes on `main`'s shell, and fails, naming the
       case, when `net.js`'s `enqueue` drops the cap check (tried by hand,
       noted in the completion notes).
-- [ ] A PR's SonarCloud analysis shows coverage for `crates/cli/web/net.js`
+- [x] A PR's SonarCloud analysis shows coverage for `crates/cli/web/net.js`
       (its measure link in the completion notes), and `net.js`'s lines
       the cases run count as covered.
-- [ ] `mq_js_bundle.js` and `sapp_jsutils.js` are out of the coverage
+- [x] `mq_js_bundle.js` and `sapp_jsutils.js` are out of the coverage
       measure, and no file of ours is.
-- [ ] The JS coverage work adds no npm package, Node step or JS
+- [x] The JS coverage work adds no npm package, Node step or JS
       toolchain; the Node steps CI already has are unchanged.
-- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
-- [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
-- [ ] All gates in the `run-gates` skill pass.
+- [x] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [x] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -154,6 +154,77 @@ new ticket, and land `js-tests` with `net.js`'s cases first.
 
 ## Completion notes
 
-## Progress
+- **The test page**, `tools/web-check/js-tests/index.html`: `net.js`
+  over stubs of `miniquad_add_plugin`, `wasm_memory` (a real
+  `WebAssembly.Memory`) and a fake `WebSocket`, 15 cases covering every
+  item under **In**: text and binary in order with their kinds; 40 MiB of
+  text and 23 MiB of binary stay open, 40 and 24 close the socket with
+  `shuyi_net_close_code` 1009 and the reason `over 67108864 bytes of
+  messages waiting` while the socket's `close()` gets no argument;
+  1,048,576 empty messages fit and the next closes it; a taken message
+  gives its cost back; close codes -1, 0 and the event's, with the
+  reason's UTF-8 length; `send` and `send_bytes` (a copy, not a view of
+  the memory) only while open; `buffered` capped to an i32; `close`
+  forgets the id; the hash and the query.
+- **`check.py js-tests <dir>`** serves the page at `/js-tests/` beside the
+  shell's files in `<dir>` (`crates/cli/web` in CI), and fails on a
+  `js-test: FAIL`, a console error, a page error, a failed request, no
+  case passed or no `js-test: done`. **`boot --coverage <file>`** measures
+  a real build's plugins. Both take V8's precise coverage over a CDP
+  session and merge it into one lcov file (`js_coverage.py`).
+- **Tried by hand** (Chromium 159 headless shell, Playwright 1.65.2, on
+  Windows): `js-tests crates/cli/web` passed all 15 cases in 2 s, with
+  `net.js` at 160 of 160 code lines covered (line 95, the overflow
+  branch, run 3 times; the queue's push about 1.05 million). With
+  `enqueue`'s `if (socket.queued + cost > MAX_QUEUED)` made `if (false)`
+  in a copy, it failed, exit 1, naming the three cases: `40 MiB of text
+  and 24 MiB of binary close the socket: closed: 1, not 2`, `1048576
+  empty messages fit, and the next closes the socket: closed past it: 1,
+  not 2`, `a message taken gives its cost back: one more closes it: 1,
+  not 2`. A copy whose `net.js` throws on load failed naming the page
+  errors, no case passed and no `done`. `boot --coverage` on Hello,
+  Grid's `cargo shuyi web --release` build passed and covered eight of
+  our plugins (`net.js` 38 of 160 lines, the rest from 13 to 38 lines
+  each); the two vendored files are served with a header the export
+  adds, so they don't match the repository's and are left out on their
+  own, beside the Sonar exclusion.
+- **CI:** `web-render` runs the `unittest`s and `js-tests` after the
+  fixtures, boots every example and the packed export with `--coverage`
+  into `target/web-check/js-coverage.lcov`, and uploads it as the
+  `js-coverage` artifact. The `coverage` job now needs `web-render` and
+  downloads it before the scan (`if: !cancelled()`, so a failed
+  `web-render` still gets Rust's coverage scanned). On #824's run the
+  `coverage` job took 18 minutes and `web-render` 25, so the scan now
+  ends about 18 minutes after it did, still before the run's longest
+  jobs end.
+  `sonar-project.properties` adds `sonar.javascript.lcov.reportPaths`
+  and `sonar.coverage.exclusions` of the two vendored files only.
 
-- Steps 2–3, 5, 6: the page, `js-tests`, `js_coverage.py` and its tests, CI, Sonar and the docs written; `js-tests` passes locally and fails naming the cap cases without the check. Next: `boot --coverage` on Hello, Grid's web build, then the gates.
+Deviations:
+- `window.location` isn't stubbed: a page can't replace it, so the hash
+  and query case sets the page's real one with `history.replaceState`,
+  which the browser percent-encodes as it would for a player.
+- The unit tests are `tools/web-check/test_js_coverage.py`, testing the
+  new `js_coverage.py` (standard library only, so they run without
+  Playwright), not `test_check.py`: the conversion lives apart from
+  `check.py`, which imports Playwright.
+- A line counts as code unless blank, only a comment, or only
+  punctuation (`}`, `});`), and its count is the highest of its
+  characters: V8 gives a closing `}` the count of the range it ends, 0
+  after a `return`, which would read as an uncovered line.
+- `--coverage` merges into an existing file, so a local run adds to the
+  last one; CI deletes it first. The README says to delete it to start
+  over.
+- Size: 946 counted lines, past the ticket's **Split:** point of 900;
+  `boot --coverage` was finished and tested before the count passed it,
+  and is about 25 of them (its flag, the call and two CI lines), as the
+  merge is `js-tests`' too.
+- The ticket lint warns that 3598 is reserved for 1142's branch, where
+  the ticket was written; it reaches `main` with #824.
+
+Book: none, no public API changed; this is CI's tooling.
+Skills: none, no schema, template, format or problem code changed.
+Web: crates/cli/web/README.md's *Checked in CI* says how the JS is tested and measured.
+No break.
+Coordinated: no peers (1142's session started this one; no other open session names a ticket of this repository).
+Follow-ups: none
