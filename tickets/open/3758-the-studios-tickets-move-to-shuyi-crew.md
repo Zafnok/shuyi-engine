@@ -38,7 +38,7 @@ tickets may have changed since.
 | ------ | ---- | ------------------------------------- |
 | 3701 | the pure planner | crate `shuyi-crew-plan`; its engine blockers 3568 (done) and 3569 dropped; it reads conflicts through the engine's `tickets conflicts` command when the host offers it |
 | 3703 | live state, claims, watcher | the pre-commit claim hook in the engine's `scripts/git-hooks/` is cut (it would make the engine run Shuyi Crew); the playtest history's move goes to 3707; its blocker 3572 becomes a note: Shuyi Crew may read the engine's claims through a command later; its state moves to Shuyi Crew's own places (*In*: `refs/shuyi-crew/claims/res/<h>`, `<git common dir>/shuyi-crew/journal.jsonl`) |
-| 3704 | `land`, a local merge queue | its checks and regeneration steps come from the host's config; blocker 3564 (done) dropped; its land ref is `refs/shuyi-crew/land` |
+| 3704 | `land`, a local merge queue | its checks and regeneration steps come from the host's config, and so does every engine-specific step: assigning the contract and pack `VERSION` and its `versions.json` line (ADR-0150), renumbering an ADR and its links, re-blessing goldens. The copy turns each into a command `shuyi-crew.ron` names (`land: (renumber, regenerate, bless, checks)`), and its tests use a temporary repository with a host config of its own, never the engine's `VERSION`. The engine's commands for those steps are asked of the engine as a request when Shuyi Crew's 0002 plans the engine; blocker 3564 (done) dropped; its land ref is `refs/shuyi-crew/land` |
 | 3705 | `status`, the charter, the refusal | `shuyi://status` in the engine's MCP is cut: the mod shows status; blocker 3516 becomes `engine#3516` |
 | 3706 | context packs | engine sections come from engine commands (`shuyi docs`); blocker 3513 becomes `engine#3513` |
 | 3708 | the conductor | its step that edits the engine's `AGENTS.md` is cut |
@@ -154,16 +154,18 @@ ticket edits and the new ticket; the deleted files are not counted).
    changes, the cuts from the table and the two changes in *In*. Open
    the PR there, titled "Tickets 3701–3752: the studio's tickets move
    here from Shuyi Engine", and write in its body the engine commit the
-   copies were taken from; once its CI passes, merge it (a ticket-only
+   copies were taken from (the first **synced commit**); once its CI passes, merge it (a ticket-only
    PR in our own repository) and note its link. **The engine's copy
    stays the truth until this ticket's engine PR merges;** from then on
    Shuyi Crew's copy is.
-2. Before deleting, catch what changed meanwhile: `git diff <copied
-   commit> origin/main -- tickets/open/` for the moved files. Carry each
-   change into Shuyi Crew's copy by a second PR there, and do this
-   again after any merge of `main` into this branch, until the diff is
-   empty. Then fill `tools/moved-tickets.ron` and delete the moved files
-   and 3702 from `tickets/open/`.
+2. Before deleting, catch what changed meanwhile: `git diff <synced
+   commit> origin/main -- <the moved files>`. Carry each change into
+   Shuyi Crew's copy by a PR there, write in that PR's body the
+   `origin/main` commit it brings the copies up to, and that commit
+   becomes the synced commit. Do this again after any merge of `main`
+   into this branch, until the diff from the synced commit to this
+   branch's base is empty. Then fill `tools/moved-tickets.ron` and
+   delete the moved files and 3702 from `tickets/open/`.
 3. Run `cargo xtask ticket-lint`: 3756's rule now lists every open
    ticket that names a moved id bare. Rewrite each, starting with the
    list in *Context*. Rewrite 3707, 3711 and 3733 as *Context* says.
@@ -184,8 +186,8 @@ ticket edits and the new ticket; the deleted files are not counted).
 - [ ] No moved id, and not 3702, has a file in the engine's `tickets/`.
 - [ ] `tools/moved-tickets.ron` lists every moved id and 3702.
 - [ ] The step 6 script's output shows both sides agree, and step
-      2's diff from the copied commit to this PR's base is empty
-      (command and output in the completion notes).
+      2's diff from the last synced commit to this PR's base is empty
+      (the synced commit, command and output in the completion notes).
 - [ ] No moved copy in Shuyi Crew names `refs/shuyi/` or
       `<git common dir>/shuyi/`, nor `shuyi new`, `shuyi.ron`,
       `check-layers` or `shuyi-core` as its own work (a grep over its

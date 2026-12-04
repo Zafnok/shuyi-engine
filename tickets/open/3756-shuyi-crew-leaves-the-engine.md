@@ -111,10 +111,11 @@ None. The decision is recorded.
     `.claude/settings.json` (an `enabledPlugins` or
     `extraKnownMarketplaces` entry is allowed: enabling a plugin is
     each user's choice, and the mod fails open, 3757);
-  - in the skills (`.claude/skills/`, `skills/`), a line naming
-    `shuyi-crew` or `shuyi-studio` that doesn't also say "if installed"
-    (or "if Shuyi Crew is installed"), so no required skill step runs
-    them;
+  - in the skills (`.claude/skills/`, `skills/`), a sentence naming
+    `shuyi-crew` or `shuyi-studio` that doesn't open with "If Shuyi
+    Crew is installed," or "If Shuyi Studio is installed," (a list item
+    or paragraph of its own), so no required skill step runs them: the
+    optional form is one fixed opening, not a word anywhere on the line;
   - a `crates/work` folder, or a package or dependency named
     `shuyi-work` (ADR-0187's name), `shuyi-crew` or `shuyi-crew-plan`
     in any `Cargo.toml` of the workspace.
@@ -196,9 +197,10 @@ unticked with "(not done: moved to NNNN)".
 - [ ] The guard passes on this branch, and fails on each planted case
       in its tests: `shuyi-crew` in a workflow file, in a git hook, in
       `.claude/settings.json`'s `hooks`, a skill step "run
-      `shuyi-crew status`", and a `crates/work/Cargo.toml`; an
-      `enabledPlugins` entry for `shuyi-studio` and a skill line "if
-      Shuyi Crew is installed, run `shuyi-crew status`" pass.
+      `shuyi-crew status`", a skill step "run `shuyi-crew status` (it
+      helps if installed)", and a `crates/work/Cargo.toml`; an
+      `enabledPlugins` entry for `shuyi-studio` and a skill item "If
+      Shuyi Crew is installed, run `shuyi-crew status`." pass.
 - [ ] `cargo xtask gates --fast` runs the guard.
 - [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
 - [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).

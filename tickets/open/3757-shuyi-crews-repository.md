@@ -87,11 +87,16 @@ straight to `main`, which is empty; later changes there go by PR):
   the same version) and two crates that build and test:
   - `crates/shuyi-crew-plan`: the pure planner's crate, empty but for
     its crate docs (pure: no I/O, no clock, no floats, as ADR-0187 §2),
-    and that purity checked from the start: a `clippy.toml` beside it
-    whose `disallowed-types` and `disallowed-methods` ban `f32`, `f64`,
-    `std::fs`, `std::net`, `std::process`, `std::time` and
-    `std::env`, as the engine bans floats and the clock in its pure
-    crates (the moved tickets' checks lean on it, 3758);
+    and that purity checked from the start, by the compiler where it
+    can be (the moved tickets' checks lean on it, 3758):
+    - `#![no_std]` with `extern crate alloc`, so `std::fs`, `std::net`,
+      `std::process`, `std::env` and `std::time` don't exist in it;
+    - `#![deny(clippy::float_arithmetic)]` in its `src/lib.rs`, which
+      catches float arithmetic whose type is inferred;
+    - `f32` and `f64` in `disallowed-types` of a `clippy.toml` beside
+      it, which catches a float written as a type;
+    - CI builds it for a target without `std` (as the engine's no-std
+      build does), so a `std` dependency can't bring the clock back;
   - `crates/shuyi-crew`: the program, printing its version and `--help`.
 - `studio/README.md`: what Shuyi Studio will be, that its research is
   3721 (moved here by 3758), and that it fails open.
@@ -167,9 +172,11 @@ straight to `main`, which is empty; later changes there go by PR):
       `crates/shuyi-crew/Cargo.toml` depends on `shuyi-core`
       (command and output in the completion notes), so the ban holds.
 - [ ] Its `tickets/open/` holds 0001–0005, and 0004 is parked.
-- [ ] Clippy fails in a scratch copy where `shuyi-crew-plan` adds two
-      `f64`s or calls `std::time::Instant::now()` (output in the
-      completion notes).
+- [ ] In scratch copies of `shuyi-crew-plan`, each of these fails:
+      `std::time::Instant::now()` and `std::fs::read("x")` (no `std`:
+      a build error), `let x = 1.5; x * 2.0` (clippy's
+      `float_arithmetic`), and a field of type `f64` (clippy's
+      `disallowed-types`). Output in the completion notes.
 - [ ] `docs/` holds the `shuyi-crew.ron` page with the engine's
       profile as its example, using commands that exist in the engine
       today.
