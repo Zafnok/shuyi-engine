@@ -688,10 +688,14 @@ fn parse_prs(lines: &str, slug: &str) -> Result<Vec<Pr>, String> {
     for line in lines.lines().filter(|l| !l.trim().is_empty()) {
         let row: Row =
             serde_json::from_str(line).map_err(|e| format!("gave a line that is no PR ({e})"))?;
-        if row.repo.as_deref() != Some(slug) {
-            // A fork's branch, or a deleted one: not this repository's.
-            continue;
-        }
+        // A fork's branch, or a deleted one, is not this repository's: its
+        // name matches no session's branch, but its number is still the
+        // PR a session's `prNumber` may name.
+        let branch = if row.repo.as_deref() == Some(slug) {
+            row.branch
+        } else {
+            String::new()
+        };
         let state = match (row.state.as_str(), row.merged) {
             ("open", _) => PrState::Open,
             (_, true) => PrState::Merged,
@@ -699,7 +703,7 @@ fn parse_prs(lines: &str, slug: &str) -> Result<Vec<Pr>, String> {
         };
         prs.push(Pr {
             number: row.number,
-            branch: row.branch,
+            branch,
             state,
             title: row.title,
         });

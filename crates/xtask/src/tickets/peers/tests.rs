@@ -503,6 +503,26 @@ fn root() -> PathBuf {
 }
 
 #[test]
+fn a_forks_pr_matches_by_number_never_by_branch() {
+    let fork = gh_line(
+        "700 merged t3730-work-say [3730] Fork",
+        "someone/shuyi-engine",
+    );
+    let prs = parse_prs(&fork, ENGINE).unwrap();
+    assert_eq!(prs, [pr(700, "", PrState::Merged, "[3730] Fork")]);
+    let mut repository = engine();
+    repository.prs = Some(prs);
+    let mut s = at(HERE, "t3730-work-say", "Say");
+    let repositories = [repository];
+    assert_eq!(
+        verdict(&s, &repositories),
+        "tell: ticket 3730 is open, no PR yet"
+    );
+    s.pr = Some(700);
+    assert_eq!(verdict(&s, &repositories), "done: its PR #700 is merged");
+}
+
+#[test]
 fn the_command_tells_the_32_sessions_apart() {
     let fake = engine_fake();
     let (out, warnings) = run(&root(), FIXTURE, &options(true), &fake).unwrap();
