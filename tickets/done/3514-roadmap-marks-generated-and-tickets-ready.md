@@ -245,9 +245,10 @@ Deviations:
 - A row whose id is in neither folder is left as it is by `roadmap`, for
   the lint to name: the command can't tell which mark it should carry.
 
-Size: about 1,400 counted lines, 488 of them the generated `(done)`
-marks of `docs/ROADMAP.md` (244 lines each side); the code and its tests
-are about 800, the docs about 80.
+Size: 1,311 counted lines, 488 of them the generated `(done)` marks of
+`docs/ROADMAP.md` (244 lines each side): the code and its tests are 791,
+the other docs 32. The marks would split cleanly into a PR of their own,
+but they must land with the lint that checks them.
 
 Book: none, `cargo xtask` is this repository's own tool, not the engine's
 public API, and no Learn page names it.
