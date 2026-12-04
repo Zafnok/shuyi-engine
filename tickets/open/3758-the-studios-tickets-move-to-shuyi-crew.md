@@ -142,6 +142,11 @@ None.
   `docs/decisions.md`'s past entries: they are history, and say what
   was planned then.
 - Working any moved ticket.
+- Reverting the move by hand. Once this ticket's engine PR merges,
+  Shuyi Crew's copies are the truth; a move back is a new ticket that
+  runs these same steps the other way (copy, sync, delete there, and
+  drop the ids from `tools/moved-tickets.ron`), never a revert that
+  leaves open copies in both repositories.
 
 **Estimated size:** about 900 lines (code 0, tests 50, docs 850; the
 ticket edits and the new ticket; the deleted files are not counted).
