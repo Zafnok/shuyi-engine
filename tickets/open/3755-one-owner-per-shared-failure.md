@@ -66,7 +66,8 @@ None.
   12 hex digits: `sound-footprint-3fa9c1d20b7e`. A gate that runs tests
   gives one key per failed test (`test … FAILED`), so a run that fails A
   and one that fails A and B share A's key, and B is claimed apart. Any
-  other gate gives one key for all its `error` lines, not only the first.
+  other gate gives one key per `error` line the same way, so an error
+  seen alone and beside another is one key in both.
   Two sessions that see the same failure compute the same keys. `cargo
   xtask fix key <gate> [--from <file>]` prints them, each with the
   normalised lines it came from, and `claim`, `who` and `wait` take
@@ -138,8 +139,8 @@ None.
   and rule against this ticket's claims).
 - **Either order with 3730:** if 3730 is done, a claim, a `wontfix` and
   a release are also journal events (`fix { key, owner, state }`),
-  addressed to every live run 3754's filter keeps (a failure names no
-  resource), so `inbox` shows them; if not, nothing to do (3730 adds those events when it
+  addressed to every live run 3754's filter keeps (all live runs when
+  3754 isn't done; a failure names no resource), so `inbox` shows them; if not, nothing to do (3730 adds those events when it
   builds the journal).
 - **Either order with 3754:** if 3754 is done, the `[shuyi-fix]` lines
   go to the sessions `cargo xtask tickets peers` prints; if not, they go
