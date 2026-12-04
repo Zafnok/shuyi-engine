@@ -4,14 +4,18 @@
 //! server over the backend's WebSocket client.
 //!
 //! A game calls [`connect`] from a screen, on every target: which socket
-//! runs is the backend's choice, never a `cfg!` in the game (ADR-0060). On
-//! a desktop it is the backend's [`WsClient`](shuyi_app::net::WsClient); on
-//! the web, for now, `connect` is [`ConnectError::Unsupported`].
+//! runs is the backend's choice, never a `cfg!` in the game (ADR-0060).
+//! It is the backend's [`WsClient`](shuyi_app::net::WsClient): on a desktop
+//! over `tungstenite` on a thread of its own, on the web the browser's own
+//! WebSocket. [`page_server`] reads the server a web page's address names
+//! (`?server=<url>`).
 
 pub use shuyi_net::*;
 
 #[cfg(all(feature = "app", not(target_os = "wasi")))]
 pub use self::ws::{ConnectError, connect};
+#[cfg(all(feature = "app", not(target_os = "wasi")))]
+pub use shuyi_app::net::page_server;
 
 #[cfg(all(feature = "app", not(target_os = "wasi")))]
 mod ws {

@@ -76,6 +76,19 @@ What it builds on:
   (ADR-0060): `shuyi::net::connect(url)` gives a `Transport` on both
   (2617 native, 1142 web), and `shuyi::net::page_server()` (1142)
   reads the page's `?server=`.
+- **From 1142 (done):** on the web, `connect` is the browser's
+  WebSocket, polled once a frame: a connect that fails before it opens
+  is `DisconnectReason::Refused` whatever the cause (the browser says no
+  more), one that doesn't open in 5 seconds `TimedOut`, and a lost link
+  `Error("the link closed with code 1006")`. `page_server()` is `None`
+  on native, and passes over (logging once) a `server` that isn't a
+  `ws://` or `wss://` URL of at most 256 bytes. `shuyi/net` added
+  18,215 bytes to snake's web `.wasm` before wasm-opt. To try the web
+  build by hand: serve `dist/web` on 127.0.0.1 and open it with
+  `?server=ws://127.0.0.1:<port>` against the local server; 1142's
+  `cargo run -p shuyi-app --example ws-echo --features net -- <port>`
+  echoes for a transport check. A page in a hidden pane tab runs no
+  frames, so its `poll` (and the timeout) waits until the tab is shown.
 - **The address.** 2618 publishes the live server as
   `site/static/trails/server.ron` (`wss://<ip>/play`), served at the
   site's `/trails/server.ron`, outside `examples/trails/` because
@@ -197,7 +210,7 @@ docs 70).
       on 127.0.0.1 in Linux CI.
 - [ ] Two browser tabs of the web build on a local `trails-server` ride
       in one room and see each other's riders (checked by hand in the
-      browser pane with 1142's harness; recorded in the completion
+      browser pane, as 1142's note above says; recorded in the completion
       notes).
 - [ ] The desktop and web size added by `online` is in the README and
       the completion notes.

@@ -225,7 +225,10 @@ mod sessions;
 pub mod storage;
 #[cfg(not(target_arch = "wasm32"))]
 mod watch;
-#[cfg(all(feature = "link", target_arch = "wasm32"))]
+#[cfg(all(
+    any(feature = "link", feature = "net"),
+    any(test, target_arch = "wasm32")
+))]
 mod web_socket;
 mod window;
 
