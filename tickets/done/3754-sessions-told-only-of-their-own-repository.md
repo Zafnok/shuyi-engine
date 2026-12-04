@@ -6,10 +6,10 @@ milestone: "Engine: studio"
 tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: medium
-status: todo
+status: done
 blocked_by: []
 nick_input: none
-completed:
+completed: 2026-12-04
 ---
 
 # 3754 — Sessions are told only of their own repository's open work
@@ -139,21 +139,21 @@ docs 120).
 
 ## Acceptance criteria
 
-- [ ] Given the 32 sessions of 2026-12-03 (a fixture written from this
+- [x] Given the 32 sessions of 2026-12-03 (a fixture written from this
       ticket's Context: names, folders, branches), `cargo xtask tickets
       peers` tells only those on this repository whose ticket is open,
       and lists each merged one under `done` and each of the game's under
       `another repository`.
-- [ ] With `shuyi.peers.repository` set to a second repository, its
+- [x] With `shuyi.peers.repository` set to a second repository, its
       sessions on open tickets are told, and its merged ones are not.
-- [ ] A session with no `cwd`, or `gh` failing, is `unknown` and not
+- [x] A session with no `cwd`, or `gh` failing, is `unknown` and not
       told, with one warning.
-- [ ] The `work-ticket` skill's §2 tells a session to pick its peers
+- [x] The `work-ticket` skill's §2 tells a session to pick its peers
       with the command, and says how to turn the toggle on.
-- [ ] 3730 and 3731 each name this ticket in an **Either order** clause.
-- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
-- [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
-- [ ] All gates in the `run-gates` skill pass.
+- [x] 3730 and 3731 each name this ticket in an **Either order** clause.
+- [x] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [x] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -168,6 +168,63 @@ docs 120).
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done,
-deviations, notes for Nick, and always a `Follow-ups:` line naming the
-tickets it leaves or saying `Follow-ups: none`.)*
+`cargo xtask tickets peers [--me <session>] [--json]
+[--all-repositories]` reads the harness's sessions as JSON on stdin and
+prints those to tell, each with why, then those left out under
+`another repository`, `no ticket`, `done` and `itself`, then `unknown`.
+The rule is `peers::eligible` in `crates/xtask/src/tickets/peers.rs`,
+pure; the command reads `git worktree list --porcelain`, `git config
+--get-all shuyi.peers.repository`, `git ls-tree` of `origin/main`'s
+`tickets/open` and `tickets/done`, and one paged `gh api` call for the PRs
+of each repository some session works in. The `work-ticket` skill's §2
+picks its peers with it and says how to turn the toggle on. Tested over
+the 32 sessions of 2026-12-03 (`peers/sessions-2026-12-03.json`), and run
+on 2026-12-04 over 15 of the desktop app's live sessions: it told the six
+working this repository's open tickets (2170, 3282, 3514, 3598, 1142 and
+3756's ticket-writing PR #825), and left out two game sessions, four with
+no ticket, four done (PRs #812, #817 merged; 2616, 3596 done) and itself.
+I sent this ticket's `[shuyi-intent]` to those six.
+
+Deviations:
+
+- **The session list is the desktop app's `list_sessions`, not
+  `ListAgents`.** `ListAgents` prints titles and states only, no `cwd` or
+  branch. `list_sessions` gives JSON with `sessionId`, `cwd`, `branch`,
+  `title`, `state` and `prNumber`; the command reads `sessionId` as the
+  address (`id` too), and ignores other fields.
+- **`prNumber` finds a session's PR too.** The harness keeps a session's
+  first branch name (`claude/<slug>-<hex>`) after `git branch -m`, so the
+  branch alone finds no PR for most sessions. A session's PRs are its
+  branch's and the one `prNumber` names.
+- **More places name a ticket.** Besides `t<NNNN>-` and the title, the
+  newest of the session's PRs names one by its title (`[NNNN] …`, `Ticket
+  NNNN: …`, `Tickets NNNN, MMMM …: …`, the last for a session writing
+  tickets, which works this repository too), and `t<NNNN>-` counts after a
+  `claude/` prefix. An id from a branch counts though its ticket isn't on
+  `main` yet (a ticket written on that branch); an id from a title only
+  when it is a ticket of that repository, open or done, so a game id never
+  passes for an engine one.
+- **`unknown` covers one more case:** a session whose branch and title
+  name no ticket while its repository's PRs could not be read.
+- **The fake runner is the tests' own,** keyed on the directory, as
+  `api/tests.rs`'s `Fake` is private there and keyed on `head`/`base`;
+  both implement `api::Runner`.
+- **3730 can't call xtask from `crates/cli`.** `peers::eligible` calls
+  nothing of xtask outside its file, and 3730's handoff now says it moves
+  the module into `crates/cli` (or a crate both use) and xtask calls it
+  there. 3730, 3731 and 3755 name this ticket in a **From 3754 (done)**
+  line, the form a clause takes once its ticket is done (`work-ticket`
+  §5.6), and 3755's criterion no longer asks this ticket for a clause.
+
+Docs: the command's facts are in its `cargo xtask help` text and the
+`work-ticket` skill's §2, the place the docs map gives the sessions'
+messaging; no other page names who a session messages.
+
+Book: none, xtask is the repository's own tool and no public item changed.
+Skills: none, no schema, template, format or problem code changed; the
+repository's own `work-ticket` skill is updated and synced.
+Guard: `the_32_sessions_of_2026_12_03_tell_only_open_engine_tickets` and
+`the_command_tells_the_32_sessions_apart` fail if a merged or game session
+is told again; the skill now runs the command instead of reading a list.
+Nick input: none (his decision of 2026-12-03 is the default, off).
+Follow-ups: none

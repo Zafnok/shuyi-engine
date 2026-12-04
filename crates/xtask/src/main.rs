@@ -5,6 +5,7 @@
 //! - `cargo xtask tickets footprint <NNNN> [--json]`
 //! - `cargo xtask tickets conflicts <NNNN> <MMMM>... [--open] [--json]`
 //! - `cargo xtask tickets doubt [<NNNN>...] [--json]`
+//! - `cargo xtask tickets peers [--me <session>] [--json] [--all-repositories]`
 //! - `cargo xtask check-links`
 //! - `cargo xtask check-docs`
 //! - `cargo xtask adr-index (--write | --check | --untouched <base-ref>)`
@@ -163,6 +164,19 @@ usage:
       paths or resources the blocked ticket names or touches; a word
       tools/vocabulary.ron lists as a second word for one of the book's
       glossary. With ids, only the doubts naming one of them.
+  cargo xtask tickets peers [--me <session>] [--json] [--all-repositories]
+      Read the harness's sessions as a JSON array on stdin (sessionId or
+      id, name, cwd, branch, title, state, prNumber) and print those a session's
+      [shuyi-intent] reaches, each with why, then those left out, each
+      with why: another repository (cwd in no worktree of this one, nor of
+      one listed in git config shuyi.peers.repository, off by default),
+      no ticket (branch t<NNNN>-, its PR's title and its own title name
+      none of its repository), done (in tickets/done/ on origin/main, or
+      its PRs, its branch's and prNumber's, merged or closed; one paged
+      `gh api` call), itself
+      (--me). One with no cwd, or whose PRs `gh` failed to read, is
+      unknown and not told. --all-repositories tells another repository's
+      sessions for this run (ticket 3754).
   cargo xtask check-links
       Check that every relative link in the Markdown files resolves, and
       every docs/ path a Rust comment under crates/ or examples/ names; not
@@ -803,8 +817,8 @@ fn ticket_lint(root: &Path, args: &[String]) -> ExitCode {
 }
 
 /// `tickets footprint <NNNN> [--json]` (ticket 3567), `tickets conflicts
-/// <NNNN> <MMMM>… [--open] [--json]` (ticket 3568) and `tickets doubt
-/// [<NNNN>…] [--json]` (ticket 3570).
+/// <NNNN> <MMMM>… [--open] [--json]` (ticket 3568), `tickets doubt
+/// [<NNNN>…] [--json]` (ticket 3570) and `tickets peers` (ticket 3754).
 fn tickets_command(root: &Path, args: &[String]) -> ExitCode {
     let usage = || {
         eprintln!("{USAGE}");
@@ -813,6 +827,9 @@ fn tickets_command(root: &Path, args: &[String]) -> ExitCode {
     let Some((command, rest)) = args.split_first() else {
         return usage();
     };
+    if command == "peers" {
+        return tickets_peers(root, rest);
+    }
     let json = rest.iter().any(|a| a == "--json");
     let open = rest.iter().any(|a| a == "--open");
     let ids: Vec<String> = rest
@@ -849,6 +866,31 @@ fn tickets_command(root: &Path, args: &[String]) -> ExitCode {
             }
         }
         Err(e) => report(name, &[e], &[]),
+    }
+}
+
+/// `tickets peers [--me <session>] [--json] [--all-repositories]`, the
+/// sessions on stdin (ticket 3754).
+fn tickets_peers(root: &Path, args: &[String]) -> ExitCode {
+    let Some(options) = tickets::peers::Options::parse(args) else {
+        eprintln!("{USAGE}");
+        return ExitCode::FAILURE;
+    };
+    let mut input = String::new();
+    if let Err(e) = std::io::Read::read_to_string(&mut std::io::stdin(), &mut input) {
+        return report("tickets peers", &[format!("stdin: {e}")], &[]);
+    }
+    match tickets::peers::run(root, &input, &options, &api::System) {
+        Ok((out, warnings)) => {
+            for warning in warnings {
+                eprintln!("warning: {warning}");
+            }
+            match std::io::stdout().write_all(out.as_bytes()) {
+                Ok(()) => ExitCode::SUCCESS,
+                Err(e) => report("tickets peers", &[format!("stdout: {e}")], &[]),
+            }
+        }
+        Err(e) => report("tickets peers", &[e], &[]),
     }
 }
 

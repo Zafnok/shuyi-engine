@@ -143,13 +143,12 @@ None.
   and rule against this ticket's claims).
 - **Either order with 3730:** if 3730 is done, a claim, a `wontfix` and
   a release are also journal events (`fix { key, owner, state }`),
-  addressed to every live run 3754's filter keeps (all live runs when
-  3754 isn't done; a failure names no resource), so `inbox` shows them; if not, nothing to do (3730 adds those events when it
+  addressed to every live run 3754's filter keeps (a failure names no
+  resource), so `inbox` shows them; if not, nothing to do (3730 adds those events when it
   builds the journal).
-- **Either order with 3754:** if 3754 is done, the `[shuyi-fix]` lines
-  go to the sessions `cargo xtask tickets peers` prints; if not, they go
-  to the sessions the `work-ticket` skill's §2 names, and 3754 narrows
-  them.
+- **From 3754 (done):** the `[shuyi-fix]` lines go to the sessions
+  `cargo xtask tickets peers` prints to tell, as the `work-ticket`
+  skill's §2 says.
 
 **Out (do not do):**
 
@@ -175,7 +174,7 @@ docs 150), counted from the steps and doubled.
    the base's run when the head's fails; the pre-push hook's message.
 4. The `work-ticket` and `run-gates` skills, then `pwsh -File
    scripts/sync-agent-skills.ps1`.
-5. The other side of the clauses in 3580, 3730 and 3754.
+5. The other side of the clauses in 3580 and 3730.
 
 ## Acceptance criteria
 
@@ -189,8 +188,8 @@ docs 150), counted from the steps and doubled.
       it is released, and when it goes stale, each with its next step.
 - [ ] A failed gate's summary line names the owner, `won't fix`, or
       `nobody fixes it yet`, with the command.
-- [ ] 3580, 3730 and 3754 each name this ticket in an **Either order**
-      clause.
+- [ ] 3580 and 3730 each name this ticket in an **Either order**
+      clause (3754, done, names it in its own).
 - [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
 - [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
 - [ ] All gates in the `run-gates` skill pass.

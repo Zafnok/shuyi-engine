@@ -53,6 +53,7 @@ mod criteria;
 pub mod doubt;
 pub mod footprint;
 mod guard;
+pub mod peers;
 mod pr;
 pub(crate) mod release;
 pub mod reserved;
