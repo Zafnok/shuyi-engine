@@ -190,6 +190,30 @@ fn the_widget_alone_snapshot() {
 }
 
 #[test]
+fn the_focused_answer_is_handed_to_the_game() {
+    let c = crate::toy::marked();
+    let view = Ask::yes_no("options.question.restore", "options.question.answers").view(&c);
+    let black = c.palette.engine(EngineColor::Background);
+    let mut buf = GlyphBuffer::with_spec(ConsoleSpec::text(60, 20), Cell::new('x', black, black));
+    glyph::paint_in(&c, &view, &mut buf);
+    let focused = view
+        .answers
+        .iter()
+        .find(|a| a.focused)
+        .map(|a| a.label.clone());
+    let kind = crate::frame::draw::PanelKind::Question;
+    let marked: Vec<_> = crate::toy::marked_text(&buf);
+    assert_eq!(
+        marked,
+        focused.into_iter().map(|l| (kind, l)).collect::<Vec<_>>()
+    );
+    // The palette's `paint` asks no one.
+    let mut plain = GlyphBuffer::with_spec(ConsoleSpec::text(60, 20), Cell::new('x', black, black));
+    glyph::paint(&c.palette, &view, &mut plain);
+    assert_eq!(crate::toy::marked_rows(&plain), []);
+}
+
+#[test]
 fn the_games_hook_frames_the_question_by_its_kind() {
     let c = crate::toy::framed();
     let view = Ask::yes_no("options.question.restore", "options.question.answers").view(&c);

@@ -274,6 +274,46 @@ pub enum PanelKind {
     Menu,
 }
 
+/// The focused row of one of the engine's boxes, just painted as a bar of
+/// cells ([`GlyphBuffer::bar_label`]): what the game is handed to paint it
+/// its own way, a picture behind it or a pointer beside it
+/// ([`GameData::focus_row`](crate::ctx::GameData::focus_row), asked
+/// through [`Ctx::focus_row`](crate::ctx::Ctx::focus_row)).
+///
+/// Kind 2 of ADR-0039: build it with [`FocusRow::new`] and its `with_` methods.
+#[derive(Copy, Clone, PartialEq, Eq, Debug)]
+#[non_exhaustive]
+pub struct FocusRow {
+    /// The box it is in.
+    pub kind: PanelKind,
+    /// The bar's cells: one row, the label a cell in from its left.
+    pub cells: Rect,
+    /// The background of the box around it ([`PanelLook::bg`], as the game
+    /// gave it).
+    pub bg: Rgb,
+    /// Whether the row can be chosen; a disabled one is dimmed.
+    pub enabled: bool,
+}
+
+impl FocusRow {
+    /// The enabled focused row on `cells` of a box of `kind` whose inside
+    /// is `bg`.
+    pub const fn new(kind: PanelKind, cells: Rect, bg: Rgb) -> Self {
+        Self {
+            kind,
+            cells,
+            bg,
+            enabled: true,
+        }
+    }
+
+    /// This row, enabled or not.
+    #[must_use]
+    pub const fn with_enabled(self, enabled: bool) -> Self {
+        Self { enabled, ..self }
+    }
+}
+
 impl GlyphBuffer {
     /// A panel: clears `rect` to `look.text` on `look.bg`, frames it in
     /// `look.style` and `look.border`, and sets `title`, if any, into the

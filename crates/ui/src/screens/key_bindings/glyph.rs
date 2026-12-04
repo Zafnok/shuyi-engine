@@ -32,7 +32,7 @@ use super::view::{ChoicesView, KeyBindingsView, RowView, SlotView, SwitchView};
 use super::{CHOICES_WIDGET, Side};
 use crate::ctx::{Ctx, GameData};
 use crate::frame::color::{EngineColor, Rgb};
-use crate::frame::draw::{PanelKind, PanelLook};
+use crate::frame::draw::{FocusRow, PanelKind, PanelLook};
 use crate::frame::glyph_buffer::{BoxStyle, Cell, GlyphBuffer, Rect};
 use crate::frame::hit::{Hit, WidgetKey, grid_item};
 use crate::prelude::*;
@@ -330,7 +330,9 @@ pub fn paint<G: GameData>(ctx: &Ctx<G>, view: &KeyBindingsView<G::Action>, buf: 
     }
     match restore {
         Some(y) if view.restore.focused => {
-            buf.bar_label(at.label_x - 1, y, &view.restore.label, bg, bar);
+            let kind = (PanelKind::KeyBindings, bg);
+            let label = &view.restore.label;
+            ctx.focus_bar(buf, kind, (at.label_x - 1, y), label, (bg, bar));
         }
         Some(y) => {
             buf.print(at.label_x, y, &view.restore.label, text, bg);
@@ -389,7 +391,8 @@ fn paint_switch<G: GameData>(
         if side != switch.shown {
             buf.print(x, SWITCH_Y, name, c(EngineColor::TextDim), bg);
         } else if switch.focused {
-            buf.bar_label(x - 1, SWITCH_Y, name, bg, bar);
+            let at = (PanelKind::KeyBindings, bg);
+            ctx.focus_bar(buf, at, (x - 1, SWITCH_Y), name, (bg, bar));
         } else {
             buf.print(x, SWITCH_Y, name, c(EngineColor::Highlight), bg);
         }
@@ -445,7 +448,9 @@ fn paint_row<G: GameData>(
             let shown = cut(shown, w, buf.widths());
             let pad = w.saturating_sub(text_width(&shown, buf.widths()));
             let bar = format!(" {shown}{}", " ".repeat(pad));
-            buf.print(x, y, &bar, bg, c(EngineColor::Focus));
+            let w = buf.print(x, y, &bar, bg, c(EngineColor::Focus));
+            let cells = Rect::new(x, y, i32::from(w), 1);
+            ctx.focus_row(buf, &FocusRow::new(PanelKind::KeyBindings, cells, bg));
         } else if let SlotView::Bound(name) = slot {
             buf.print(x + 1, y, &cut(name, at.name_w, buf.widths()), text, bg);
         } else if note_x.is_none_or(|n| n == after_slots(row, at)) {
@@ -517,7 +522,9 @@ fn paint_choices<G: GameData>(
         let item = u32::try_from(i).unwrap_or(u32::MAX);
         buf.hit_cells(Rect::new(x, y, CHOICE_W - 2, 1), CHOICES_WIDGET, item);
         if usize::try_from(i).is_ok_and(|i| i == choices.focused) {
-            buf.print(x, y, &format!(" {choice:<inner$}"), bg, bar);
+            let w = buf.print(x, y, &format!(" {choice:<inner$}"), bg, bar);
+            let cells = Rect::new(x, y, i32::from(w), 1);
+            ctx.focus_row(buf, &FocusRow::new(PanelKind::KeyBindings, cells, bg));
         } else {
             buf.print(x + 1, y, choice, c(EngineColor::Text), bg);
         }

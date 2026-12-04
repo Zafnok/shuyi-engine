@@ -11,7 +11,7 @@
 use super::view::{MenuItemView, MenuView, SuffixKind};
 use crate::ctx::{Ctx, GameData};
 use crate::frame::color::{EngineColor, Palette};
-use crate::frame::draw::{PanelKind, PanelLook};
+use crate::frame::draw::{FocusRow, PanelKind, PanelLook};
 use crate::frame::glyph_buffer::{BoxStyle, Cell, GlyphBuffer, Rect};
 use crate::frame::hit::Hit;
 use crate::prelude::*;
@@ -93,7 +93,9 @@ pub const fn suffix_color(kind: SuffixKind) -> EngineColor {
 /// [`look`] ([`Ctx::panel_look`]).
 pub fn paint<G: GameData>(ctx: &Ctx<G>, view: &MenuView, buf: &mut GlyphBuffer, x: i32, y: i32) {
     let look = ctx.panel_look(PanelKind::Menu, look(ctx));
-    paint_with(ctx, view, buf, x, y, &look);
+    if let Some(row) = paint_rows(ctx, view, buf, (x, y), &look) {
+        ctx.focus_row(buf, &row);
+    }
 }
 
 /// The look [`paint`] gives a menu's box: single lines in the palette's
@@ -121,7 +123,20 @@ pub fn paint_with<G: GameData>(
     y: i32,
     look: &PanelLook,
 ) {
+    paint_rows(ctx, view, buf, (x, y), look);
+}
+
+/// [`paint_with`], returning the focused row it painted as a bar, if one
+/// is shown, for the game ([`Ctx::focus_row`]).
+fn paint_rows<G: GameData>(
+    ctx: &Ctx<G>,
+    view: &MenuView,
+    buf: &mut GlyphBuffer,
+    (x, y): (i32, i32),
+    look: &PanelLook,
+) -> Option<FocusRow> {
     let palette: &Palette = &ctx.palette;
+    let mut focused = None;
     let color = |e| palette.engine(e);
     let bg = look.bg;
     let labels = labels(ctx, view);
@@ -140,7 +155,12 @@ pub fn paint_with<G: GameData>(
             (true, true) => (bg, color(EngineColor::Focus)),
             (false, true) => (color(EngineColor::Text), bg),
         };
-        buf.fill_rect(Rect::new(x + 1, row, w - 2, 1), Cell::new(' ', fg, row_bg));
+        let cells = Rect::new(x + 1, row, w - 2, 1);
+        buf.fill_rect(cells, Cell::new(' ', fg, row_bg));
+        if item.focused {
+            let focus = FocusRow::new(PanelKind::Menu, cells, bg).with_enabled(item.enabled);
+            focused = Some(focus);
+        }
         buf.print(x + 2, row, label, fg, row_bg);
         if let Some((text, kind)) = &item.suffix {
             let at = x + 3 + buf.text_cells(label);
@@ -179,6 +199,7 @@ pub fn paint_with<G: GameData>(
     if view.more_below() {
         mark(buf, y + h - 1 - notes, '▼');
     }
+    focused
 }
 
 #[cfg(test)]
@@ -397,6 +418,23 @@ mod tests {
         paint(&painter, &view, &mut plain, 0, 0);
         paint_with(&painter, &view, &mut with, 0, 0, &super::look(&painter));
         assert_eq!(plain, with);
+    }
+
+    #[test]
+    fn paint_hands_the_focused_item_to_the_game_and_paint_with_does_not() {
+        let c = crate::toy::marked();
+        let view = MenuView::new(vec![item("Go", true, false), item("Stay", false, true)]);
+        let dark = crate::frame::color::Rgb::new(0, 0, 0);
+        let blank = Cell::new(' ', dark, dark);
+        let mut buf = GlyphBuffer::new(20, 6, blank);
+        paint(&c, &view, &mut buf, 1, 1);
+        let rows = crate::toy::marked_rows(&buf);
+        assert_eq!(rows, [(PanelKind::Menu, Rect::new(2, 3, 6, 1))]);
+        assert_eq!(crate::toy::marked_text(&buf)[0].1, "Stay");
+        // The game's own menus paint their focus themselves.
+        let mut given = GlyphBuffer::new(20, 6, blank);
+        paint_with(&c, &view, &mut given, 1, 1, &look(&c));
+        assert_eq!(crate::toy::marked_rows(&given), []);
     }
 
     #[test]

@@ -42,7 +42,7 @@ use crate::dialogue::text_box::{
 use crate::dialogue::{DialoguePlayer, Plain, Step, TextBox, TextView, WaitView};
 use crate::frame::color::EngineColor;
 use crate::frame::console::{ConsoleSpec, ScaleMode};
-use crate::frame::draw::{PanelFrame, PanelKind, PanelLook, TitlePlate};
+use crate::frame::draw::{FocusRow, PanelFrame, PanelKind, PanelLook, TitlePlate};
 use crate::frame::glyph_buffer::{Cell, GlyphBuffer, Item, Layer, Rect, Sprite};
 use crate::frame::key_cap::KeyCapStyle;
 use crate::frame::slice::{Borders, NineSlice};
@@ -508,6 +508,10 @@ pub struct Toy {
     /// The look of each engine box ([`GameData::panel_look`]): the
     /// engine's, unless [`with_panel_look`](Toy::with_panel_look) says.
     panel_look: PanelLookHook,
+    /// How it paints the focused row of an engine box
+    /// ([`GameData::focus_row`]): not at all, unless
+    /// [`with_focus_row`](Toy::with_focus_row) says.
+    focus_row: FocusRowHook,
 }
 
 /// What [`GameData::key_text`] gives for the toy.
@@ -515,6 +519,60 @@ type KeyText = fn(&str, HelpKeys<'_, Action>) -> Option<String>;
 
 /// What [`GameData::panel_look`] gives for the toy.
 pub type PanelLookHook = fn(&Toy, PanelKind, PanelLook) -> PanelLook;
+
+/// What [`GameData::focus_row`] does for the toy.
+pub type FocusRowHook = fn(&ToyCtx, &mut GlyphBuffer, &FocusRow) -> bool;
+
+/// The whole tile of [`CARD`] for `kind` ([`kind_tile`]), in pixels: what
+/// [`marked_focus`] puts behind a focused row. A frame's sprites are cut
+/// from its tile's border and middle, never the whole tile.
+const fn whole_tile(kind: PanelKind) -> crate::frame::PxRect {
+    let tile = kind_tile(kind).cast_signed();
+    crate::frame::PxRect::new(tile % 2 * 8, tile / 2 * 4, 8, 4)
+}
+
+/// The focused row of each engine box behind the whole tile of [`CARD`]
+/// for its kind ([`kind_tile`]), its cells kept: a hook for
+/// [`Toy::with_focus_row`], read back by [`marked_rows`].
+pub fn marked_focus(ctx: &ToyCtx, buf: &mut GlyphBuffer, row: &FocusRow) -> bool {
+    let r = row.cells;
+    let spec = buf.spec();
+    let px = crate::frame::glyph_buffer::cells_to_px(spec, r.x.into(), r.y.into(), r.w.into(), 1);
+    let Some(dest) = px else {
+        return false;
+    };
+    let card = ctx.game.card();
+    buf.add_sprite(Sprite::new(card, whole_tile(row.kind), dest, Layer::Under));
+    true
+}
+
+/// Where [`marked_focus`] marked a focused row in `buf`, in cells, and
+/// the kind of box it was in, in the order they were painted.
+pub fn marked_rows(buf: &GlyphBuffer) -> Vec<(PanelKind, Rect)> {
+    let spec = buf.spec();
+    let (cw, ch) = (i32::from(spec.cell_w), i32::from(spec.cell_h));
+    let kinds = [
+        PanelKind::Options,
+        PanelKind::KeyBindings,
+        PanelKind::LayoutPicker,
+        PanelKind::Profiles,
+        PanelKind::TextBox,
+        PanelKind::Question,
+        PanelKind::NameEntry,
+        PanelKind::Menu,
+    ];
+    buf.items()
+        .iter()
+        .filter_map(|item| match item {
+            Item::Sprite(s) if s.image.path() == CARD => {
+                let kind = kinds.into_iter().find(|&k| whole_tile(k) == s.src)?;
+                let d = s.dest;
+                Some((kind, Rect::new(d.x / cw, d.y / ch, d.w / cw, d.h / ch)))
+            }
+            _ => None,
+        })
+        .collect()
+}
 
 /// The toy's boxes, each kind told apart: every engine box in a frame
 /// of [`CARD`] ([`Toy::card_frame`]), and the text box's speaker on a
@@ -568,6 +626,28 @@ pub fn framed() -> ToyCtx {
     let mut ctx = ctx();
     let game = core::mem::take(&mut ctx.game);
     ctx.game = game.with_panel_look(framed_by_kind);
+    ctx
+}
+
+/// Each row [`marked_rows`] finds in `buf`: its kind and the text on its
+/// cells, trimmed.
+pub fn marked_text(buf: &GlyphBuffer) -> Vec<(PanelKind, String)> {
+    let text = |r: Rect| {
+        let cells = (r.x..r.x + r.w).map(|x| buf.get(x, r.y).map_or(' ', |c| c.glyph));
+        cells.collect::<String>().trim().to_owned()
+    };
+    marked_rows(buf)
+        .into_iter()
+        .map(|(kind, r)| (kind, text(r)))
+        .collect()
+}
+
+/// The toy's context ([`ctx`]) with the focused row of every engine box
+/// marked ([`marked_focus`]).
+pub fn marked() -> ToyCtx {
+    let mut ctx = ctx();
+    let game = core::mem::take(&mut ctx.game);
+    ctx.game = game.with_focus_row(marked_focus);
     ctx
 }
 
@@ -688,6 +768,7 @@ impl Toy {
             key_caps: None,
             key_text: crate::text::key_text,
             panel_look: engine_look,
+            focus_row: |_, _, _| false,
         }
     }
 
@@ -697,6 +778,16 @@ impl Toy {
     pub fn with_panel_look(self, hook: PanelLookHook) -> Self {
         Self {
             panel_look: hook,
+            ..self
+        }
+    }
+
+    /// The toy game painting the focused row of its engine boxes as `hook`
+    /// does ([`GameData::focus_row`]); [`marked_focus`] marks them all.
+    #[must_use]
+    pub fn with_focus_row(self, hook: FocusRowHook) -> Self {
+        Self {
+            focus_row: hook,
             ..self
         }
     }
@@ -832,6 +923,10 @@ impl GameData for Toy {
 
     fn panel_look(&self, kind: PanelKind, look: PanelLook) -> PanelLook {
         (self.panel_look)(self, kind, look)
+    }
+
+    fn focus_row(ctx: &Ctx<Self>, buf: &mut GlyphBuffer, row: &FocusRow) -> bool {
+        (ctx.game.focus_row)(ctx, buf, row)
     }
 
     fn key_text(&self, name: &str, keys: HelpKeys<'_, Action>) -> Option<String> {

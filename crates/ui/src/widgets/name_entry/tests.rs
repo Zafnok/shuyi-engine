@@ -219,6 +219,27 @@ fn the_grid_alone_snapshot() {
 }
 
 #[test]
+fn the_focused_letter_is_handed_to_the_game() {
+    let mut c = crate::toy::marked();
+    let mut e = NameEntry::new("Mo", LETTERS);
+    e.handle(CursorDown, &mut c);
+    let grid = e.view(&c, "Name");
+    let rows = u16::try_from(glyph::grid_height(&grid) + 2).unwrap();
+    let mut buf = buffer(&c, ConsoleSpec::text(46, rows));
+    glyph::paint_grid_in(&c, &mut buf, Rect::new(1, 1, 44, 0), &grid);
+    let (r, col) = grid.focus;
+    let letter = (
+        crate::frame::draw::PanelKind::NameEntry,
+        grid.rows[r][col].clone(),
+    );
+    assert_eq!(crate::toy::marked_text(&buf), [letter]);
+    // The palette's `paint_grid` asks no one.
+    let mut plain = buffer(&c, ConsoleSpec::text(46, rows));
+    glyph::paint_grid(&c.palette, &mut plain, Rect::new(1, 1, 44, 0), &grid);
+    assert_eq!(crate::toy::marked_rows(&plain), []);
+}
+
+#[test]
 fn the_games_hook_frames_the_name_boxes_by_their_kind() {
     let mut c = crate::toy::framed();
     let kind = crate::toy::kind_tile(crate::frame::draw::PanelKind::NameEntry);

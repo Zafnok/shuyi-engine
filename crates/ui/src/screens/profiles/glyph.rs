@@ -18,7 +18,7 @@ use super::RowKind;
 use super::view::{ActionsView, ProfilesView, RowView};
 use crate::ctx::{Ctx, GameData};
 use crate::frame::color::{EngineColor, Rgb};
-use crate::frame::draw::{PanelKind, PanelLook};
+use crate::frame::draw::{FocusRow, PanelKind, PanelLook};
 use crate::frame::glyph_buffer::{BoxStyle, Cell, GlyphBuffer, Rect};
 use crate::frame::hit::{Hit, WidgetKey};
 use crate::prelude::*;
@@ -136,7 +136,10 @@ fn paint_row<G: GameData>(
     };
     let label_x = x + LABEL_DX;
     if row.focused {
-        buf.bar_label(label_x - 1, y, &row.label, bg, c(EngineColor::Focus));
+        let w = buf.bar_label(label_x - 1, y, &row.label, bg, c(EngineColor::Focus));
+        let cells = Rect::new(label_x - 1, y, i32::from(w), 1);
+        let focus = FocusRow::new(PanelKind::Profiles, cells, bg).with_enabled(row.enabled);
+        ctx.focus_row(buf, &focus);
     } else {
         buf.print(label_x, y, &row.label, fg, bg);
     }
@@ -168,7 +171,8 @@ fn paint_actions<G: GameData>(ctx: &Ctx<G>, buf: &mut GlyphBuffer, actions: &Act
     for (i, ((item, label), y)) in (0..).zip(items.iter().zip(&labels).zip(rect.y + 2..)) {
         buf.hit_cells(Rect::new(rect.x + 1, y, rect.w - 2, 1), widget, i);
         if item.focused {
-            buf.bar_label(rect.x + 2, y, label, bg, c(EngineColor::Focus));
+            let at = (PanelKind::Profiles, bg);
+            ctx.focus_bar(buf, at, (rect.x + 2, y), label, (bg, c(EngineColor::Focus)));
         } else {
             buf.print(rect.x + 3, y, label, text, bg);
         }
@@ -330,6 +334,18 @@ mod tests {
             "{}",
             row(&buf, top)
         );
+    }
+
+    #[test]
+    fn the_focused_profile_is_handed_to_the_game() {
+        let c = crate::toy::marked();
+        let v = view(vec![
+            profile("Mei", true, false),
+            profile("Bo", false, true),
+        ]);
+        let buf = painted(&c, &v);
+        let bo = (PanelKind::Profiles, "Bo".to_owned());
+        assert_eq!(crate::toy::marked_text(&buf), [bo]);
     }
 
     #[test]

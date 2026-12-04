@@ -29,10 +29,10 @@ use shuyi_assets::voice::{ClipVariant, Playable};
 
 use crate::audio::{AudioConfig, AudioQueue, MusicClock, SoundGroups, pick_from_pool};
 use crate::debug::gizmo::DebugView;
-use crate::frame::color::{ColorSet, EngineColor, Palette};
+use crate::frame::color::{ColorSet, EngineColor, Palette, Rgb};
 use crate::frame::console::ConsoleSpec;
-use crate::frame::draw::{PanelKind, PanelLook};
-use crate::frame::glyph_buffer::Cell;
+use crate::frame::draw::{FocusRow, PanelKind, PanelLook};
+use crate::frame::glyph_buffer::{Cell, GlyphBuffer, Rect};
 use crate::frame::key_cap::{KeyCapStyle, KeyCaps};
 use crate::frame_cap::{CapRequest, CapStatus, FrameCap, Pacing};
 use crate::input::bindings::{LayoutBindings, PadBindings, PlayerKeys};
@@ -242,6 +242,18 @@ pub trait GameData: Debug + Sized + 'static {
     fn panel_look(&self, kind: PanelKind, look: PanelLook) -> PanelLook {
         let _ = kind;
         look
+    }
+
+    /// Paints the focused `row` of one of the engine's boxes the game's way,
+    /// over the bar of cells its skin just painted there: a picture behind
+    /// it, its text in other colours, a pointer beside it. It gets the
+    /// whole `ctx`, so the look can follow the settings, the platform's
+    /// graphics tier and the clock. Returns whether it painted anything. By
+    /// default it paints nothing and returns `false`, so a game that sets
+    /// nothing keeps the engine's bar.
+    fn focus_row(ctx: &Ctx<Self>, buf: &mut GlyphBuffer, row: &FocusRow) -> bool {
+        let _ = (ctx, buf, row);
+        false
     }
 }
 
@@ -595,6 +607,42 @@ impl<G: GameData> Ctx<G> {
     /// ```
     pub fn panel_look(&self, kind: PanelKind, look: PanelLook) -> PanelLook {
         self.game.panel_look(kind, look)
+    }
+
+    /// Hands the focused `row` an engine skin just painted as a bar to the
+    /// game, to paint its own way ([`GameData::focus_row`]). Every engine
+    /// skin that paints a focused row as a bar asks this after it.
+    ///
+    /// ```
+    /// use shuyi_ui::frame::draw::{FocusRow, PanelKind};
+    /// use shuyi_ui::frame::{Cell, GlyphBuffer, Rect, Rgb};
+    /// let ctx = shuyi_ui::toy::ctx();
+    /// let black = Rgb::new(0, 0, 0);
+    /// let mut buf = GlyphBuffer::new(8, 1, Cell::new(' ', black, black));
+    /// let row = FocusRow::new(PanelKind::Options, Rect::new(0, 0, 5, 1), black);
+    /// // A game that sets nothing keeps the engine's bar.
+    /// assert!(!ctx.focus_row(&mut buf, &row));
+    /// ```
+    pub fn focus_row(&self, buf: &mut GlyphBuffer, row: &FocusRow) -> bool {
+        G::focus_row(self, buf, row)
+    }
+
+    /// `label` as the focused bar of a box of `kind` from column `x` of row
+    /// `y` ([`GlyphBuffer::bar_label`], in `fg` on `bar`), then handed to the
+    /// game ([`focus_row`](Self::focus_row)) with `bg`, the box's inside.
+    /// Returns the cells written, as `bar_label` does.
+    pub(crate) fn focus_bar(
+        &self,
+        buf: &mut GlyphBuffer,
+        (kind, bg): (PanelKind, Rgb),
+        (x, y): (i32, i32),
+        label: &str,
+        (fg, bar): (Rgb, Rgb),
+    ) -> u16 {
+        let w = buf.bar_label(x, y, label, fg, bar);
+        let row = FocusRow::new(kind, Rect::new(x, y, i32::from(w), 1), bg);
+        self.focus_row(buf, &row);
+        w
     }
 
     /// How the frame draws a key's name in styled text: as the game's key

@@ -14,7 +14,7 @@ use shuyi_assets::keymap::Key;
 use super::view::{KeyRole, LayoutPickerView, LayoutView};
 use crate::ctx::{Ctx, GameData};
 use crate::frame::color::EngineColor;
-use crate::frame::draw::{PanelKind, PanelLook};
+use crate::frame::draw::{FocusRow, PanelKind, PanelLook};
 use crate::frame::glyph_buffer::{BoxStyle, Cell, GlyphBuffer, Rect};
 use crate::frame::hit::WidgetKey;
 use crate::prelude::*;
@@ -158,6 +158,12 @@ fn paint_panel<G: GameData>(
     buf.panel(rect, &look, Some(&title));
     // What the box shows prints on the background the game gave it.
     let bg = look.bg;
+    if layout.focused {
+        // The title as the panel sets it: a space each side, two cells in.
+        let w = (buf.text_cells(&title) + 2).min(PANEL_W - 4);
+        let cells = Rect::new(x + 2, y, w, 1);
+        ctx.focus_row(buf, &FocusRow::new(PanelKind::LayoutPicker, cells, bg));
+    }
 
     let cap_fg = |key| c(role_colour(layout.role(key)));
     let dim = c(EngineColor::TextDim);
@@ -363,6 +369,19 @@ mod tests {
         assert_eq!(role_colour(KeyRole::Movement), EngineColor::Accent);
         assert_eq!(role_colour(KeyRole::Bound), EngineColor::Highlight);
         assert_eq!(role_colour(KeyRole::Unbound), EngineColor::TextDim);
+    }
+
+    #[test]
+    fn the_focused_layouts_title_is_handed_to_the_game() {
+        let c = toy::marked();
+        let v = view(KeyRole::Bound, KeyRole::Unbound);
+        let focused = v.layouts.iter().filter(|l| l.focused).count();
+        let marked = toy::marked_text(&painted(&c, &v));
+        assert_eq!(marked.len(), focused);
+        for (kind, text) in marked {
+            assert_eq!(kind, PanelKind::LayoutPicker);
+            assert!(text.starts_with('►'), "{text}");
+        }
     }
 
     #[test]
