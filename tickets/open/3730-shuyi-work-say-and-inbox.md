@@ -57,14 +57,21 @@ to do (3705 shows them).
 **Either order with 3755:** if 3755 is done, add a `fix { key, owner,
 state }` event for each claim, `wontfix` and release of
 `cargo xtask fix`. It names no resource, so it is addressed to every
-live run that 3754's filter keeps (all live runs when 3754 isn't done);
+live run that 3754's filter keeps;
 if not, nothing to do (3755 adds the event to this journal).
 
-**Either order with 3754:** if 3754 is done, the addressing below,
-for every event `fix` included, leaves out the runs `peers::eligible`
-leaves out (another repository not listed in `shuyi.peers.repository`,
-an item done on `main`), and reads that setting for the repositories it
-may reach; if not, nothing to do (3754 adds it to this addressing).
+**From 3754 (done):** the addressing below, for every event `fix`
+included, leaves out the runs `peers::eligible` leaves out (another
+repository not listed in `shuyi.peers.repository`, an item done on
+`main`), and reads that setting for the repositories it may reach. The
+rule is `peers::eligible` in `crates/xtask/src/tickets/peers.rs`, with
+the file-local types and helpers it calls: pure, and calling nothing of
+xtask outside that file. The file's `run`, `git`, `read_repository` and
+`read_prs` are the command's I/O (`crate::api::Runner`,
+`crate::ids::repo_of`), not the rule: this ticket ports the rule into its
+own code, wherever that lives (Shuyi Crew after 3758), and the engine's
+`cargo xtask tickets peers` keeps its own copy, as no engine gate may run
+a Crew binary.
 
 **Either order with 3708:** if 3708 is done, add rows to the `conduct`
 skill's journal-event table: an `overlap` with no `agree` pauses the

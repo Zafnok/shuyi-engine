@@ -60,6 +60,7 @@ pub mod doubt;
 pub mod footprint;
 mod guard;
 mod marks;
+pub mod peers;
 mod pr;
 pub mod ready;
 pub(crate) mod release;
