@@ -130,6 +130,10 @@ impl<S: Socket> Link<S> {
                 self.open(&mut events);
                 self.receive(&mut events);
             }
+            // Closing before a poll saw it open: whether it ever opened
+            // shows only once it has closed, so what came waits for the
+            // `Closed` branch, which hands out `Open` first.
+            Status::Closing if !self.opened => {}
             Status::Closing => self.receive(&mut events),
             Status::Closed(closed) => {
                 // Opened and closed between two polls: it was open all the
@@ -496,6 +500,27 @@ mod tests {
             [
                 WsEvent::Open,
                 WsEvent::Binary(b"last".to_vec()),
+                WsEvent::Closed(WsClose::Normal),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_link_closing_before_a_poll_saw_it_open_hands_out_open_first() {
+        let fake = Fake::default();
+        let mut link = link(&fake, 0.0);
+        fake.deliver(Message::Binary(vec![1]));
+        fake.set(Status::Closing);
+        assert_eq!(link.poll(0.1), [], "no message before its open");
+        fake.set(Status::Closed(Closed::Opened {
+            code: 1000,
+            reason: String::new(),
+        }));
+        assert_eq!(
+            link.poll(0.2),
+            [
+                WsEvent::Open,
+                WsEvent::Binary(vec![1]),
                 WsEvent::Closed(WsClose::Normal),
             ]
         );

@@ -72,9 +72,11 @@ None.
   files, opens it, fails on any `FAIL`, a page error or no final
   `js-test: done`, and writes the plugins' coverage as lcov
   (`target/web-check/js-coverage.lcov`): precise coverage over CDP,
-  turned from V8's byte ranges into per-line hits for each
+  turned from V8's ranges into per-line hits for each
   `crates/cli/web/*.js` the page loaded, with each line's path as Sonar
-  reads it (from the repository's root).
+  reads it (from the repository's root). V8's `startOffset` and
+  `endOffset` count the script's source in UTF-16 code units, not UTF-8
+  bytes: lines are found in the text as JS indexes it.
 - **`check.py boot` writes coverage too** when given `--coverage <file>`,
   so the shell's plugins as a real web build runs them count. The runs
   merge into one lcov file.
@@ -90,8 +92,11 @@ None.
   how to run `check.py js-tests` by hand.
 
 **Out (do not do):**
-- npm, Node, Jest or any JS toolchain: Playwright's Chromium is already
-  in CI.
+- npm, Node, Jest or any JS toolchain for this work: Playwright's
+  Chromium is already in CI. The Node steps CI already has
+  (`node site/tests/ron-paint.mjs` in `ci.yml`, `node
+  tools/sound-parity/ring_test.js` in `sound-parity.yml`) stay as they
+  are.
 - Tests of the other plugins beyond loading them: each gets cases when a
   ticket changes it (the README says so).
 - Any change to the gate's threshold or a coverage exclusion of our own
@@ -127,7 +132,8 @@ new ticket, and land `js-tests` with `net.js`'s cases first.
       the cases run count as covered.
 - [ ] `mq_js_bundle.js` and `sapp_jsutils.js` are out of the coverage
       measure, and no file of ours is.
-- [ ] No npm or Node in CI or in the repository.
+- [ ] The JS coverage work adds no npm package, Node step or JS
+      toolchain; the Node steps CI already has are unchanged.
 - [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
 - [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
 - [ ] All gates in the `run-gates` skill pass.
@@ -138,6 +144,8 @@ new ticket, and land `js-tests` with `net.js`'s cases first.
   in CI.
 - Unit (Python's `unittest`, `tools/web-check/test_check.py`, run by the
   same CI job): V8 ranges to line hits, on a small script with a branch
-  taken and one not.
+  taken and one not, and on one with a non-ASCII character (`é`, and an
+  astral one, two UTF-16 units) before a covered function, so a byte
+  count would put the hits on the wrong lines.
 
 ## Completion notes

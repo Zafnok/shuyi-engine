@@ -353,8 +353,9 @@ impl WsClient {
     }
 }
 
-/// Checks that `url` is a `ws://` or `wss://` URL with a host and nothing
-/// a URL can't hold (a space, a control character); why not, if it isn't.
+/// Checks that `url` is a `ws://` or `wss://` URL with a host, no fragment
+/// (a WebSocket URL may not have one: the browser refuses it) and nothing a
+/// URL can't hold (a space, a control character); why not, if it isn't.
 fn check_url(url: &str) -> Result<(), String> {
     let rest = url
         .strip_prefix("ws://")
@@ -363,7 +364,12 @@ fn check_url(url: &str) -> Result<(), String> {
     if url.chars().any(|c| c.is_whitespace() || c.is_control()) {
         return Err(format!("{url} holds a space or a control character"));
     }
-    let authority = rest.split(['/', '?', '#']).next().unwrap_or_default();
+    if url.contains('#') {
+        return Err(format!(
+            "{url} has a fragment (#), which a WebSocket URL may not"
+        ));
+    }
+    let authority = rest.split(['/', '?']).next().unwrap_or_default();
     // A user before an `@`, and a port after the host's last `:` (an IPv6
     // address is in brackets).
     let host = authority.rsplit('@').next().unwrap_or_default();
@@ -558,6 +564,17 @@ mod tests {
             Err(Ignored::NotWebSocket("ws:// names no host".to_owned()))
         );
         assert_eq!(
+            read_server("?server=wss%3A%2F%2Fh%2F%23room"),
+            Err(Ignored::NotWebSocket(
+                "wss://h/#room has a fragment (#), which a WebSocket URL may not".to_owned()
+            ))
+        );
+        assert_eq!(
+            read_server("?server=wss%3A%2F%2Fh%2Froom%2523one"),
+            Ok(Some("wss://h/room%23one".to_owned())),
+            "a # escaped in the path is path data"
+        );
+        assert_eq!(
             read_server("?server=ws://a+b"),
             Err(Ignored::NotWebSocket(
                 "ws://a b holds a space or a control character".to_owned()
@@ -598,7 +615,8 @@ mod tests {
     fn a_websocket_url_names_a_host() {
         for url in [
             "ws://h",
-            "wss://h:443/a?b#c",
+            "wss://h:443/a?b",
+            "ws://h/room%23one",
             "ws://u@h",
             "ws://[::1]",
             "ws://[::1]:80/",
@@ -612,6 +630,8 @@ mod tests {
             "ws://[]:1",
             "WS://h",
             "h",
+            "wss://h/#room",
+            "ws://h#",
         ] {
             assert!(check_url(url).is_err(), "{url}");
         }

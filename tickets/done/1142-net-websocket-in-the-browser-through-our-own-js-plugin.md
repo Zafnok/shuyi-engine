@@ -197,14 +197,16 @@ None.
   `WsClose::Refused` (the browser gives the page no reason), no open by
   the connect timeout `TimedOut`, codes 1000, 1001 and 1005 `Normal`,
   any other code `Error("the link closed with code N[: reason]")`.
+  A socket seen closing before any poll saw it open holds what came
+  until it has closed, so `Open` always comes before its messages.
   `close()` ends the link at the next poll; what came and wasn't polled
   is dropped (the plugin forgets a socket Rust closed). The tests drive
   `Link` with a fake socket on every target.
 - **`server_param`** and **`page_server`** in `shuyi_app::net`, and
   **`shuyi::net::page_server()`** at the front door: the first `server`
   parameter, percent-decoded (`+` as a space, as a browser reads a
-  query), taken only as a `ws://` or `wss://` URL with a host and no
-  space or control character, of at most `MAX_SERVER_PARAM` (256) bytes
+  query), taken only as a `ws://` or `wss://` URL with a host, no
+  fragment (the browser refuses one) and no space or control character, of at most `MAX_SERVER_PARAM` (256) bytes
   decoded; anything else is `None`, and the first passed over is logged
   as a warning (target `net`).
 - **`ws-echo`**: `crates/app/examples/ws-echo.rs`, every connection
