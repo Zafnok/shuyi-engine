@@ -112,7 +112,7 @@ change the ADR's own file.
 | [0089](0089-one-bit-roles-draw-everything-the-inks-do-a-dots-pattern-and-a-roles-edge-and-invert.md) | One-bit roles draw everything the inks do: a `Dots` pattern, and a role's `edge` and `invert` | Accepted; amends ADR-0026 |
 | [0090](0090-one-book-the-project-folded-into-the-chapters-a-newcomer-mark-around-a-passage-and-a-readers-filter-kept-in-the-browser.md) | One book: the project folded into the chapters, a `newcomer` mark around a passage, and the reader's filter kept in the browser | Accepted; amended by ADR-0098 (§6: a known audience's passages left out whole, and hide on every passage shown); §8 extended by ADR-0117 (what an exercise is and how the game checks it) |
 | [0091](0091-sound-groups-the-players-volumes-as-a-tree-of-groups-on-a-loudness-curve-worked-out-before-any-backend.md) | Sound groups: the player's volumes as a tree of groups on a loudness curve, worked out before any backend | Accepted; extends ADR-0004 §6 and ADR-0063; extended by ADR-0099 (ducking) and by ADR-0158 (a game's volume curve) |
-| [0092](0092-the-ticket-a-pr-is-for-is-read-from-its-title-and-a-pr-that-names-none-fails.md) | The ticket a PR is for is read from its title, and a PR that names none fails | Accepted; amends ADR-0038 §5 |
+| [0092](0092-the-ticket-a-pr-is-for-is-read-from-its-title-and-a-pr-that-names-none-fails.md) | The ticket a PR is for is read from its title, and a PR that names none fails | Accepted; amends ADR-0038 §5. §2 amended by ADR-0194 (a local run with no title reads a `t<NNNN>-` branch whose diff only writes its open ticket as ticket-only) |
 | [0093](0093-scripted-rules-rhai-integer-only-with-no-clock-no-luck-no-files-and-limits-views-in-and-values-out-by-serde.md) | Scripted rules: Rhai, integer only, with no clock, no luck, no files, and limits; views in and values out by serde | Accepted; extends ADR-0084 §7 (2101's part) and ADR-0009 (the first module crate) |
 | [0094](0094-release-exports-ship-no-symbols-no-debug-features-and-no-state-on-demand.md) | Release exports ship no symbols, no debug features and no state on demand | Accepted; extends ADR-0058 and ADR-0079 |
 | [0095](0095-a-folder-watched-in-every-build-read-watched-folder-and-the-platform-saying-so-to-app.md) | A folder watched in every build: `read_watched_folder`, and the platform saying so to `App` | Accepted; amends ADR-0071 §1 (a build that ships asks for changed files when the game named a folder to watch) |
@@ -214,6 +214,7 @@ change the ADR's own file.
 | [0191](0191-the-numeric-core-fixed-point-vectors-rects-and-angles.md) | The numeric core: `Fixed<F>` with `Fx = Fixed<8>`, wide squares and lengths, one angle and one sine table, and `atan2` by CORDIC | Accepted |
 | [0192](0192-extension-traits-share-the-engines-one-version.md) | The extension traits share the engine's one version, and an outside module states the engine versions it builds with | Accepted |
 | [0193](0193-a-linux-package-starts-through-a-launcher.md) | A Linux package starts through a launcher that names a missing library | Accepted |
+| [0194](0194-a-local-run-reads-a-ticket-branch-by-its-diff.md) | A local run with no title reads a `t<NNNN>-` branch by its diff too | Accepted |
 
 <!-- /adr-index -->
 
