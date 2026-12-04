@@ -10,6 +10,7 @@ from __future__ import annotations
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from js_coverage import code_lines, line_hits, lines, merge_into, read_lcov, spans, utf16_length, write_lcov
 
@@ -146,6 +147,17 @@ class Lcov(unittest.TestCase):
                 read_lcov(file.read_text(encoding="utf-8")),
                 {"a.js": {1: 1, 2: 2, 3: 0}, "b.js": {1: 0}},
             )
+
+
+    def test_a_write_stopped_halfway_keeps_the_last_whole_file(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            file = Path(folder) / "js.lcov"
+            merge_into(file, {"a.js": {1: 1}})
+            before = file.read_text(encoding="utf-8")
+            with mock.patch("js_coverage.os.replace", side_effect=OSError("stopped")):
+                with self.assertRaises(OSError):
+                    merge_into(file, {"a.js": {2: 1}, "b.js": {1: 1}})
+            self.assertEqual(file.read_text(encoding="utf-8"), before)
 
 
 if __name__ == "__main__":

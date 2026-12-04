@@ -233,7 +233,11 @@ Deviations:
   the same name would have been credited with the shell's lines. A
   script now counts only when the checker's own server served it
   (`shell_file`, tested in `test_check.py`) and V8's record of it spans
-  the file's whole text (`spans`, in `test_js_coverage.py`).
+  the file's whole text (`spans`, in `test_js_coverage.py`). Its third
+  found that `merge_into` rewrote the lcov file in place, so a run
+  stopped while writing would leave half of it for the upload: the merge
+  is now written beside it and moved over it with `os.replace` (tested
+  with the move failing).
 - A line counts as code unless blank, only a comment, or only
   punctuation (`}`, `});`), and its count is the highest of its
   characters: V8 gives a closing `}` the count of the range it ends, 0
@@ -241,7 +245,7 @@ Deviations:
 - `--coverage` merges into an existing file, so a local run adds to the
   last one; CI deletes it first. The README says to delete it to start
   over.
-- Size: 1,071 counted lines (946 before the review's two fixes and their tests), past the ticket's **Split:** point of 900;
+- Size: 1,091 counted lines (946 before the review's three fixes and their tests), past the ticket's **Split:** point of 900;
   `boot --coverage` was finished and tested before the count passed it,
   and is about 25 of them (its flag, the call and two CI lines), as the
   merge is `js-tests`' too.

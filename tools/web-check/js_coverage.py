@@ -24,6 +24,7 @@ Standard library only, so `test_js_coverage.py` runs without Playwright.
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 # The characters a line of only punctuation is made of.
@@ -180,11 +181,18 @@ def write_lcov(coverage: Coverage) -> str:
 
 
 def merge_into(file: Path, coverage: Coverage) -> None:
-    """Adds `coverage` to the lcov file `file`, which it makes if missing."""
+    """Adds `coverage` to the lcov file `file`, which it makes if missing.
+
+    The merge is written beside it and then moved over it in one step, so
+    a run stopped while writing leaves the last whole file, never half of
+    one.
+    """
     merged: Coverage = {}
     if file.exists():
         merged = read_lcov(file.read_text(encoding="utf-8"))
     for path, hits in coverage.items():
         add(merged, path, hits)
     file.parent.mkdir(parents=True, exist_ok=True)
-    file.write_text(write_lcov(merged), encoding="utf-8", newline="\n")
+    partial = file.with_name(file.name + ".partial")
+    partial.write_text(write_lcov(merged), encoding="utf-8", newline="\n")
+    os.replace(partial, file)
