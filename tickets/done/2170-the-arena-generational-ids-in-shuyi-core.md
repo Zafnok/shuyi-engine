@@ -6,10 +6,10 @@ milestone: MVP
 tier: 1
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: todo
+status: done
 blocked_by: []
 nick_input: none
-completed:
+completed: 2026-12-03
 ---
 
 # 2170 — The arena: `Arena<T>` and generational `Id<T>` in shuyi-core
@@ -109,20 +109,20 @@ None (technical). Nick put the arena in the first release with 2139
 
 ## Acceptance criteria
 
-- [ ] `Arena`'s ids are never reused while live, iteration is in id
+- [x] `Arena`'s ids are never reused while live, iteration is in id
       order, and a save and load gives the same next id (property
       tests).
-- [ ] `Id<T>` serializes as one `u64`, the generation high (a unit
+- [x] `Id<T>` serializes as one `u64`, the generation high (a unit
       test of its RON).
-- [ ] A slot at generation `u32::MAX` is retired when removed (a unit
+- [x] A slot at generation `u32::MAX` is retired when removed (a unit
       test).
-- [ ] The dump's snapshot is committed, one line per live entry.
-- [ ] The arena's golden rows match in CI's `test` (x64, ARM64) and
+- [x] The dump's snapshot is committed, one line per live entry.
+- [x] The arena's golden rows match in CI's `test` (x64, ARM64) and
       `determinism` (wasm32) jobs.
-- [ ] `shuyi-core` builds for `thumbv7em-none-eabihf`, and
+- [x] `shuyi-core` builds for `thumbv7em-none-eabihf`, and
       `cargo xtask check-no-std` passes.
-- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
-- [ ] All gates in the `run-gates` skill pass.
+- [x] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -133,5 +133,63 @@ None (technical). Nick put the arena in the first release with 2139
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done,
-deviations, follow-up tickets created, notes for Nick.)*
+- **What was done.** `shuyi_core::arena` (`crates/core/src/arena.rs`,
+  tests in `crates/core/src/arena/tests.rs`), `no_std` with `alloc`:
+  `Arena<T>` and `Id<T>` as the Scope says, with `Iter`, `IterMut` and
+  `Ids` for the iterators. `Arena` and `Id` are re-exported at the
+  crate's root. `Id<T>`'s traits are by hand (its `Debug` prints
+  `#<index>.<generation>`, as the dump does); `Arena<T>` derives `Clone`,
+  `PartialEq` and `Eq` when `T` has them, and its `Debug` is a map of its
+  ids to its values.
+- **Tests.** A property test runs a random script of inserts, removes of
+  live and dead ids, and clears against a `BTreeMap` model: no id reused
+  while live or after it died, `get` of a dead id `None`, iteration in id
+  order, and a RON save and load giving an equal arena, the same dump and
+  the same next id. Unit tests: the id's `u64` (generation high), the
+  saved form, a retired slot, `clear`, the free list's order, and five
+  loads a free list gets wrong (past the slots, a slot with a value,
+  listed twice, an empty slot left off). An `insta` snapshot of the dump.
+- **Golden.** Three rows in `crates/core/tests/golden/fx.ron` (`arena
+  script`, `arena dump hash`, `arena ron hash`), checked inside the
+  numbers' test, since a table's rows are checked by one test (a second
+  test of the same table reads the others' rows as removed).
+- **Choices the ADRs don't hold** (recorded here, as the ticket asked):
+  - **Retired slots.** A removed slot's generation goes up by one; a slot
+    removed at generation `u32::MAX` stays empty at `u32::MAX` and off the
+    free list. A slot freed from `u32::MAX - 1` to `u32::MAX` is still
+    reused once. So a load tells a retired slot from a free one by the
+    free list alone, and refuses an empty slot below the last generation
+    that the list leaves off.
+  - **The saved form** is `(slots: [(generation, value: Some(..) | None)],
+    free: [index])`, the free list in the order it is taken from (last is
+    next).
+  - **`clear`** frees the slots from the last to the first, so the inserts
+    after it fill them from the first.
+  - `Arena` and `Id` are not in the prelude (ADR-0161): `Id` is a name a
+    game may well have of its own.
+- **Docs.** The book's *Rules as commands* gets *Many things at once*,
+  and the skill pack's `shuyi-stage-field` moves the arena out of *What
+  is coming* into its steps (step 4). The public items' docs are the
+  module's rustdoc, with an example.
+- **Checks run here.** `cargo test -p shuyi-core` (lib's arena tests and
+  `--test golden`), `cargo clippy -p shuyi-core --all-targets
+  --all-features` and `--lib --no-default-features`, `cargo xtask
+  check-no-std`, `cargo build -p shuyi-core --no-default-features
+  --target thumbv7em-none-eabihf`, `cargo xtask gates --fast`. `cargo
+  xtask api` didn't run here (its base build lost a dep-info file in
+  `target/api-base-target`): the new paths are in `tools/exhaustive.ron`
+  as `private` by hand, and CI's `api` job checks them.
+- Searched the game: `gh search code --repo ibasho-corp/visions-of-shuyi
+  'Arena'` finds only its copy of the skill pack, which the next pack
+  update refreshes. Nothing in the game changes: the change is additive.
+
+Coordinated: 3533 (3533 makes every `pub mod` named in its crate's `//!`
+doc; this ticket names [`arena`] there, and whichever lands second merges
+the neighbouring lines of `crates/core/src/lib.rs`)
+
+Follow-ups: none
+
+Book: the *Many things at once* section of `rules-as-commands.md`
+
+Skills: `shuyi-stage-field` step 4
+

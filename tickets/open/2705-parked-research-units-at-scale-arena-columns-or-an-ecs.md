@@ -29,7 +29,7 @@ chose one of our own, `shuyi-ecs` (2107). Reuse its harness in
 [`docs/research/ecs.md`](../../docs/research/ecs.md), and measure only
 what is new here (columns, and the scale of an army):
 - its `Candidate` trait and one module per store behind a feature: the
-  arena (a stand-in for 2170's, until 2170 is done), `hecs`, `bevy_ecs`
+  arena (2170's `shuyi_core::Arena`, done), `hecs`, `bevy_ecs`
   and the ECS of our own, each with a dump and a hash;
 - `tests/determinism.rs` with its golden table, `golden/hashes.ron`,
   already a step of its own in CI's `determinism` job on

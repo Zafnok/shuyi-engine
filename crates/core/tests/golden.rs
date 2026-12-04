@@ -12,12 +12,17 @@
 //! operator of `Fixed<F>` at its edges, square roots, lengths, `normalize`,
 //! `atan2`, `acos`, the `Fx` sine and `Lerp`, as raw integers, checked on
 //! the same three targets.
+//!
+//! The arena's rows in the same table (ticket 2170): the `state_hash` of
+//! the dump and of the RON of an arena after a fixed script of inserts and
+//! removes, so its ids, its order and its saved form are the same on all
+//! three.
 
 use shuyi_core::fx::int::atan2_turn16;
 use shuyi_core::made::Made;
 use shuyi_core::tick::{self, ActionId, SeatInput, TickInput, TickRecord, TickSim};
 use shuyi_core::toy::{DOWN, Dot, LEFT, RIGHT, UP};
-use shuyi_core::{Angle, Fixed, Fx, FxVec2, Lerp};
+use shuyi_core::{Angle, Arena, Fixed, Fx, FxVec2, Id, Lerp, state_hash};
 
 /// The record's stamp, of no real build.
 const STAMP: &str = r#"(engine:"golden",game:"dot",content:"0000000000000000")"#;
@@ -155,5 +160,49 @@ fn the_numbers_give_their_golden_values() {
             ),
         );
     }
+    arena_rows(&mut golden);
     golden.assert();
+}
+
+/// A thing of the arena's script.
+#[derive(Debug, serde::Serialize)]
+struct Mote {
+    at: FxVec2,
+    hp: i32,
+}
+
+/// The arena's rows, in the numbers' table.
+fn arena_rows(golden: &mut shuyi_assets::golden::Golden) {
+    let mut arena = Arena::new();
+    let mut ids: Vec<Id<Mote>> = Vec::new();
+    // Ninety-two steps: an insert each, but every fourth removes the
+    // oldest live value, and the 42nd clears them all.
+    for step in 0..92_i32 {
+        if step == 41 {
+            arena.clear();
+            ids.clear();
+        } else if step % 4 == 3 && !ids.is_empty() {
+            let id = ids.remove(0);
+            arena.remove(id);
+        } else {
+            let at = FxVec2::new(Fx::from_px(step), Fx::from_raw(step * -37));
+            ids.push(arena.insert(Mote { at, hp: step * 3 }));
+        }
+    }
+    let hash = |value: &str| state_hash(value).unwrap_or_else(|e| panic!("{e}"));
+    let dump = arena.dump();
+    let text = ron::to_string(&arena).unwrap_or_else(|e| panic!("{e}"));
+    golden.check(
+        "arena script",
+        format_args!(
+            "{} live, next {:?}",
+            arena.len(),
+            arena.insert(Mote {
+                at: FxVec2::ZERO,
+                hp: 0
+            })
+        ),
+    );
+    golden.check("arena dump hash", hash(&dump));
+    golden.check("arena ron hash", hash(&text));
 }
