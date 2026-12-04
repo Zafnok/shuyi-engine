@@ -112,10 +112,13 @@ None. The decision is recorded.
     `extraKnownMarketplaces` entry is allowed: enabling a plugin is
     each user's choice, and the mod fails open, 3757);
   - in the skills (`.claude/skills/`, `skills/`), a sentence naming
-    `shuyi-crew` or `shuyi-studio` that doesn't open with "If Shuyi
-    Crew is installed," or "If Shuyi Studio is installed," (a list item
-    or paragraph of its own), so no required skill step runs them: the
-    optional form is one fixed opening, not a word anywhere on the line;
+    them, as a command (`shuyi-crew`, `shuyi-studio`) or by name
+    ("Shuyi Crew", "Shuyi Studio", any case), that doesn't open with
+    "If Shuyi Crew is installed," or "If Shuyi Studio is installed,"
+    (a list item or paragraph of its own), or that opens so but goes on
+    to "otherwise", "else", "if not" or "install": so no required skill
+    step runs them. The optional form is one fixed opening with nothing
+    after it for the case where they are absent;
   - a `crates/work` folder, or a package or dependency named
     `shuyi-work` (ADR-0187's name), `shuyi-crew` or `shuyi-crew-plan`
     in any `Cargo.toml` of the workspace.
@@ -198,7 +201,10 @@ unticked with "(not done: moved to NNNN)".
       in its tests: `shuyi-crew` in a workflow file, in a git hook, in
       `.claude/settings.json`'s `hooks`, a skill step "run
       `shuyi-crew status`", a skill step "run `shuyi-crew status` (it
-      helps if installed)", and a `crates/work/Cargo.toml`; an
+      helps if installed)", a step "Run Shuyi Crew before starting a
+      ticket", the item "If Shuyi Crew is installed, report its
+      version; otherwise install and run `shuyi-crew status`.", and a
+      `crates/work/Cargo.toml`; an
       `enabledPlugins` entry for `shuyi-studio` and a skill item "If
       Shuyi Crew is installed, run `shuyi-crew status`." pass.
 - [ ] `cargo xtask gates --fast` runs the guard.

@@ -95,6 +95,11 @@ straight to `main`, which is empty; later changes there go by PR):
       catches float arithmetic whose type is inferred;
     - `f32` and `f64` in `disallowed-types` of a `clippy.toml` beside
       it, which catches a float written as a type;
+    - a test of its own (`crates/shuyi-crew-plan/tests/no_floats.rs`)
+      that reads every file of its `src/` and fails on a float literal
+      (`1.5`, `1e3`, `2f64`) or an `f32`/`f64` token outside comments,
+      which catches a float whose type is inferred and never used in
+      arithmetic (`let w = 1.5; w > 1.0`);
     - CI builds it for a target without `std` (as the engine's no-std
       build does), so a `std` dependency can't bring the clock back;
   - `crates/shuyi-crew`: the program, printing its version and `--help`.
@@ -175,8 +180,9 @@ straight to `main`, which is empty; later changes there go by PR):
 - [ ] In scratch copies of `shuyi-crew-plan`, each of these fails:
       `std::time::Instant::now()` and `std::fs::read("x")` (no `std`:
       a build error), `let x = 1.5; x * 2.0` (clippy's
-      `float_arithmetic`), and a field of type `f64` (clippy's
-      `disallowed-types`). Output in the completion notes.
+      `float_arithmetic`), a field of type `f64` (clippy's
+      `disallowed-types`), and `let w = 1.5; w > 1.0` (the `no_floats`
+      test). Output in the completion notes.
 - [ ] `docs/` holds the `shuyi-crew.ron` page with the engine's
       profile as its example, using commands that exist in the engine
       today.
