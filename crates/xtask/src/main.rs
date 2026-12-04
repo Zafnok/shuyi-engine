@@ -169,7 +169,8 @@ usage:
       id, name, cwd, branch, title, state, prNumber) and print those a session's
       [shuyi-intent] reaches, each with why, then those left out, each
       with why: another repository (cwd in no worktree of this one, nor of
-      one listed in git config shuyi.peers.repository, off by default),
+      one listed in this clone's git config shuyi.peers.repository, off
+      by default),
       no ticket (branch t<NNNN>-, its PR's title and its own title name
       none of its repository), done (in tickets/done/ on origin/main, or
       its PRs, its branch's and prNumber's, merged or closed; one paged

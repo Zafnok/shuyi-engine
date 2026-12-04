@@ -528,7 +528,12 @@ pub fn run(
     })?;
     let mut warnings = Vec::new();
     let mut roots: Vec<(PathBuf, bool)> = vec![(root.to_path_buf(), false)];
-    let listed = git(runner, root, &["config", "--get-all", CONFIG_KEY]).unwrap_or_default();
+    let listed = git(
+        runner,
+        root,
+        &["config", "--local", "--get-all", CONFIG_KEY],
+    )
+    .unwrap_or_default();
     roots.extend(
         listed
             .lines()

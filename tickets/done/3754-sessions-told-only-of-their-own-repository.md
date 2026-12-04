@@ -174,15 +174,18 @@ prints those to tell, each with why, then those left out under
 `another repository`, `no ticket`, `done` and `itself`, then `unknown`.
 The rule is `peers::eligible` in `crates/xtask/src/tickets/peers.rs`,
 pure; the command reads `git worktree list --porcelain`, `git config
---get-all shuyi.peers.repository`, `git ls-tree` of `origin/main`'s
+--local --get-all shuyi.peers.repository`, `git ls-tree` of `origin/main`'s
 `tickets/open` and `tickets/done`, and one paged `gh api` call for the PRs
 of each repository some session works in. The `work-ticket` skill's §2
 picks its peers with it and says how to turn the toggle on. Tested over
 the 32 sessions of 2026-12-03 (`peers/sessions-2026-12-03.json`), and run
 on 2026-12-04 over 15 of the desktop app's live sessions: it told the six
 working this repository's open tickets (2170, 3282, 3514, 3598, 1142 and
-3756's ticket-writing PR #825), and left out two game sessions, four with
-no ticket, four done (PRs #812, #817 merged; 2616, 3596 done) and itself.
+3756's ticket-writing PR #825), and left out two game sessions, two with
+no ticket, four done (PRs #812, #817 merged; 2616, 3596 done) and itself:
+15, each once. (A first run, before the `claude/t<NNNN>-` and `Tickets
+NNNN…:` readings below, had put 3598's and #825's sessions under `no
+ticket`.)
 I sent this ticket's `[shuyi-intent]` to those six.
 
 Deviations:
@@ -204,6 +207,12 @@ Deviations:
   `main` yet (a ticket written on that branch); an id from a title only
   when it is a ticket of that repository, open or done, so a game id never
   passes for an engine one.
+- **The toggle is read from the clone's own config** (`--local`), so a
+  global or system entry never turns another repository on, and `git
+  config --unset-all shuyi.peers.repository` turns it off whole.
+- **The skill reads `--json`,** and messages each `tell` entry's
+  `address`: a session's title is printed raw in the text, so a title
+  with a line break could pass for a line of the report.
 - **`unknown` covers one more case:** a session whose branch and title
   name no ticket while its repository's PRs could not be read.
 - **The fake runner is the tests' own,** keyed on the directory, as

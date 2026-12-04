@@ -562,7 +562,7 @@ fn the_text_lists_the_told_then_each_reason() {
 fn a_listed_repository_tells_its_open_tickets_and_not_its_merged_ones() {
     let fake = engine_fake()
         .answer(
-            "D:/shuyi-engine: git config --get-all shuyi.peers.repository",
+            "D:/shuyi-engine: git config --local --get-all shuyi.peers.repository",
             ok("D:/visions-of-shuyi\n"),
         )
         .repository(

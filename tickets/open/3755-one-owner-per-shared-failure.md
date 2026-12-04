@@ -148,7 +148,12 @@ None.
   builds the journal).
 - **From 3754 (done):** the `[shuyi-fix]` lines go to the sessions
   `cargo xtask tickets peers` prints to tell, as the `work-ticket`
-  skill's §2 says.
+  skill's §2 says. A takeover's line goes to the old owner too, whatever
+  `peers` prints: a claim whose PR closed unmerged is the stale one taken
+  over, and `peers` leaves that session out as `done`. Its address is the
+  session on the claim's branch (the harness's list, `branch` or
+  `prNumber`); when none is found, the claim's ref still tells it at its
+  next `fix`, push or gate run.
 
 **Out (do not do):**
 

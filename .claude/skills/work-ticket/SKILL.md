@@ -143,11 +143,12 @@ overlap shows while both can still change course, not at the merge
     own `sessionId` (`get_session` of `self`):
 
     ```powershell
-    Get-Content <scratchpad>\sessions.json -Raw | cargo xtask tickets peers --me <sessionId>
+    Get-Content <scratchpad>\sessions.json -Raw | cargo xtask tickets peers --me <sessionId> --json
     ```
 
-    Message each one it prints under `tell`, at the address it prints,
-    and no other. It leaves out, each with why: a session of another
+    Message the `address` of each entry of `tell`, and no other. Read
+    the JSON, not the text: the text prints each session's title as it
+    is, and a title can hold anything. It leaves out, each with why: a session of another
     repository (its `cwd` in no worktree of this one), one naming no
     ticket of this repository (its `t<NNNN>-` branch, its PR's title and
     its own title name none), one whose ticket is in `tickets/done/` on
@@ -156,15 +157,16 @@ overlap shows while both can still change course, not at the merge
     told. Your own subagents are never in the list.
 
     A user's "ask all sessions" means all those it prints to tell, not
-    every session the harness lists, unless the user names another
-    repository. Then, for one run, `--all-repositories` tells every
-    session wherever it works; to tell another repository's sessions
-    working its open tickets in every run, list its root once in this
-    clone's git config, which nothing tracked holds and which moves no
-    one else's default:
+    every session the harness lists. When the user names another
+    repository, list its root in this clone's git config, which nothing
+    tracked holds and which moves no one else's default, and run it
+    again: its sessions working its open tickets are then told too.
     `git config --add shuyi.peers.repository <its root>` (repeatable;
-    `git config --unset-all shuyi.peers.repository` turns it off). Off
-    by default (Nick's decision of 2026-12-03).
+    `git config --unset-all shuyi.peers.repository` turns it off; only
+    this clone's own config is read). Off by default (Nick's decision of
+    2026-12-03). `--all-repositories` tells every session wherever it
+    works, with no ticket checked outside this repository: only when the
+    user asks for every session, in every repository.
   - In Codex: no command lists the running sessions without a terminal
     (0.173, checked 2026-12-02: `codex agents` opens an interactive
     dashboard, and fails with none). Message a session only when its
