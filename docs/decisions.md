@@ -3560,3 +3560,86 @@ Later in the same session, Nick:
   questions, how one is held and how it is answered are the mod's to
   shape, not the base harness's. `shuyi work` keeps the question as
   data; the base harness's own ways are only the fallback.
+
+## 2026-12-03: the orchestrator and the studio's mod leave the engine, as Shuyi Work and Shuyi Studio
+
+Source: Nick, in a Claude Code session on 2026-12-03:
+
+> "for our orchestrator, the studio UI / mod, etc they should probably be
+> decoupled from the engine itself since they are probably totally
+> separate initiatives that could be applied outside of a game engine
+> context
+>
+> so I guess we can come up with imaginative names for them and make repo
+> for the claude mod for UI and orchestrator thing etc.....
+>
+> [...] generate tickets to make it so and ensure its very low friction
+> with our engine process so it doesnt slow everything down to a halt"
+
+Offered three families of invented names, he answered:
+
+> "dont think we have to be cute w it, imo, this type of software is
+> easily reverse engineered and is worth $0 unless its cloud vended... so
+> it will also be free like the engine, and thus can be tied by name to
+> the engine. Shuyi _____."
+
+Asked whether the orchestrator and the mod share one repository:
+
+> "I guess for now it can be one new repo, but later would like to see
+> them get their own repos since they don't need to be tightly coupled."
+
+Asked who owns it and how it is licensed:
+
+> "Ibasho corp org, with readme / IP assignment / license like Shuyi
+> Engine (given to me the individual)
+>
+> MIT Apache"
+
+He left the blank to the agent, which filled it so that the tickets
+already written stay readable: ADR-0187 had planned the orchestrator as
+a crate `shuyi-work` and a command `shuyi work`.
+
+**Rules:**
+
+- **Shuyi Work is the orchestrator:** the planner, the live state and
+  claims, landing, `status` and the charter, context packs, the
+  conductor and its loop, the messages between runs, and the evals of
+  all of it (the studio's tickets of ADR-0187). It knows no game and no
+  engine: it works for any git repository with tickets or work items,
+  and reaches a project only through the commands that project offers.
+  Its crates are `shuyi-work` (the program, `shuyi-work`) and
+  `shuyi-work-plan` (the pure planner); its repository is
+  `ibasho-corp/shuyi-work`.
+- **Shuyi Studio is the mod:** the plugins and hooks that turn a
+  harness (Claude's desktop app and Claude Code first, then Codex and
+  Cursor) into the studio's one pane. It lives in `studio/` of Shuyi
+  Work's repository for now, under the plugin id `shuyi-studio`, and
+  gets its own repository, `ibasho-corp/shuyi-studio`, when a ticket
+  moves it there. The parked app (3718) keeps the name Shuyi Studio.
+- **Ownership and license are the engine's.** Both are Nick's
+  personally, hosted in Ibasho Corp.'s organization for convenience
+  only, which gives Ibasho Corp. no rights beyond the licenses' (as the
+  decision of 2026-11-30 says of the engine). Both are MIT OR
+  Apache-2.0, public, and free. Their READMEs say so as the engine's
+  *Who owns it* does, and the name "Shuyi" stays outside the licenses.
+- **The engine never waits on them.** No engine gate, CI job, git hook,
+  tracked harness hook or required skill step runs Shuyi Work or Shuyi
+  Studio, the engine has no Cargo edge to them, and no engine ticket
+  names one of their tickets in `blocked_by`. Shuyi Work adapts to the
+  commands and JSON the engine owns; when it needs an engine change, it
+  asks for one here as a ticket, the way the game does. The engine's own
+  ticket tools (`cargo xtask next-id`, the ticket lint, `tickets
+  footprint`, `conflicts`, `doubt`, `check-merges`, the ADR index bot)
+  stay in the engine and keep changing there.
+- **What still holds:** the decisions of 2026-11-28 (the north star),
+  2026-12-02 and 2026-12-03 on the studio carry into Shuyi Work: Visions
+  of Shuyi and the engine stay its first users, harnesses first at tier
+  2, the app parked at tier 3, the four control levels and the floor,
+  rule 1 per worker, hands-off mode, and a ticket that waits on the user
+  blocking only what needs its answer. Superseded: the studio "is for
+  games NOT the engine" (it is for any repository now, the engine and
+  games first), and ADR-0187's placement of it inside the engine.
+- **The tickets that make it so** are 3756 (the ADR, `AGENTS.md`, the
+  roadmap, and the ticket lint's `work#` and guard), 3757 (the
+  repository, its seed and its first tickets) and 3758 (the studio's
+  tickets leave the engine).

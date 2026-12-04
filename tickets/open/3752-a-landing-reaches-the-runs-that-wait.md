@@ -14,6 +14,9 @@ completed:
 
 # 3752 — A landing reaches the runs that wait on it
 
+> **Moving to Shuyi Work** (`ibasho-corp/shuyi-work`) with 3758
+> (`docs/decisions.md`, 2026-12-03). Don't start it in the engine.
+
 ## Context
 
 On 2026-12-03 two sessions waited on a third, and nobody told them it

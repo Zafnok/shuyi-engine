@@ -14,6 +14,9 @@ completed:
 
 # 3732 — The loop runs a course, on autopilot
 
+> **Moving to Shuyi Work** (`ibasho-corp/shuyi-work`) with 3758
+> (`docs/decisions.md`, 2026-12-03). Don't start it in the engine.
+
 ## Context
 
 Nick, 2026-12-02 (`docs/decisions.md`, *the studio's layers serve the

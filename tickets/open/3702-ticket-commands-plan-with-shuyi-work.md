@@ -14,6 +14,9 @@ completed:
 
 # 3702 — The engine's ticket tools on the planner
 
+> **Replaced, to be deleted by 3758** (`docs/decisions.md`, 2026-12-03:
+> the orchestrator leaves the engine as Shuyi Work). Don't start it.
+
 ## Context
 
 Nick's answers of 2026-11-28 (`docs/decisions.md`, *the north star*),

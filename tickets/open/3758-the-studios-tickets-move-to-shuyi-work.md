@@ -1,0 +1,195 @@
+---
+id: "3758"
+title: "The studio's tickets move to Shuyi Work: copied there with their engine blockers as `engine#` ids, deleted here and listed as moved, the engine's halves carved into tickets of their own, and every engine ticket that named them rewritten"
+type: infra
+milestone: "Engine: studio"
+tier: 2
+model: opus-5.5 / gpt-6.1-sol
+effort: high
+status: todo
+blocked_by: ["3756", "3757"]
+nick_input: none
+completed:
+---
+
+# 3758 — The studio's tickets move to Shuyi Work
+
+## Context
+
+Nick decided on 2026-12-03 (`docs/decisions.md`, *the orchestrator and
+the studio's mod leave the engine, as Shuyi Work and Shuyi Studio*) that
+the orchestrator and the harness mod leave the engine for
+`ibasho-corp/shuyi-work`. 3756 records the placement (the ADR amending
+ADR-0187), teaches the ticket lint `work#NNNN` ids and
+`tools/moved-tickets.ron`, and guards the one rule: the engine never
+waits on Shuyi Work. 3757 creates the repository. This ticket moves the
+tickets.
+
+The placement of each ticket below comes from a read-only design review
+of 2026-12-03 (three surveys, a design, an adversarial check against the
+files), which sorted each studio ticket into Shuyi Work, the engine, or
+both. Check each line against the ticket file before acting on it: the
+tickets may have changed since.
+
+**Move to Shuyi Work** (their numbers kept, as the engine kept
+1119–1150 from the game):
+
+| Ticket | What | Cut out of it, or changed, on the way |
+| ------ | ---- | ------------------------------------- |
+| 3701 | the pure planner | crate `shuyi-work-plan`; its engine blockers 3568 (done) and 3569 dropped; it reads conflicts through the engine's `tickets conflicts` command when the host offers it |
+| 3703 | live state, claims, watcher | the pre-commit claim hook in the engine's `scripts/git-hooks/` is cut (it would make the engine run Shuyi Work); the playtest history's move goes to 3707; its blocker 3572 becomes a note: Shuyi Work may read the engine's claims through a command later |
+| 3704 | `land`, a local merge queue | its checks and regeneration steps come from the host's config; blocker 3564 (done) dropped |
+| 3705 | `status`, the charter, the refusal | `shuyi://status` in the engine's MCP is cut: the mod shows status; blocker 3516 becomes `engine#3516` |
+| 3706 | context packs | engine sections come from engine commands (`shuyi docs`); blocker 3513 becomes `engine#3513` |
+| 3708 | the conductor | its step that edits the engine's `AGENTS.md` is cut |
+| 3709, 3710, 3712, 3715 | a project's items, design, questions by level, taste memory | the control level lives in `shuyi-work.ron`, not the engine's `shuyi.ron`; `shuyi check` wiring becomes a later request to the engine |
+| 3714 | evidence per acceptance line, the validator | the engine-ticket check reads the engine's existing commands |
+| 3717 | the long-horizon eval with real agents | blockers 3716, 2525 and 3433 become `engine#` ids; it runs in Shuyi Work's scheduled CI or locally, on the brief and grader of engine 3716; the engine's CI never runs it |
+| 3718 | Parked: the app | still parked: only Nick unparks it |
+| 3719 | a game's conductor | names `engine#3711`, `engine#3713` and `engine#3741`; its Shuyi half becomes a request later |
+| 3720, 3732, 3736, 3737, 3739, 3742 | stacked items, the loop, question trees, a goal to tickets, protocols checked, the loop learns | 3736 and 3737 name `engine#3735`; 3739 drops its blocker 3738 (a note says it may use the engine's invariants, `engine#3738`); 3742's blocker 3733 becomes Shuyi Work's 0003 |
+| 3721 | research: harness plugins and mods | the mod's research, `nick_input: sign-off` kept |
+| 3730 | say, reply, inbox | its step that replaces the `work-ticket` skill's §2–§3 is cut: the engine's skill stays the protocol, and may say "if Shuyi Work is installed" |
+| 3731 | hooks deliver messages | the hooks ship in the mod, never in the engine's tracked `.claude/settings.json` |
+| 3751 | a ticket that waits on the user | the planner's part moves; the `work-ticket` step that prepares a decision before asking is carved (step 4) |
+| 3752 | a landing reaches the runs that wait | moves without the `reference-transaction` hook in the engine's `scripts/git-hooks/` (cut); the `waits` kind and the `Waits on: #N` PR-body line in `work-ticket` §2–§3 are carved (step 4) |
+
+**Deleted here as replaced:** 3702 (the engine's ticket commands plan
+with `shuyi-work`): Shuyi Work plans the engine through the engine's own
+commands instead (3757's `shuyi-work.ron` profile).
+
+**Stay in the engine, rewritten:**
+- 3707 (answers with a ref, a digest and `--since`) is engine contract
+  work: its blocker 3705 is dropped, and it takes 3703's move of the
+  playtest history to `<git common dir>/shuyi/playtest/`.
+- 3711 (a game's footprints from its asset graph) becomes an engine
+  command with an engine-owned schema (`shuyi footprint --json`), useful
+  to any planner; its blocker 3709 is dropped.
+- 3733 keeps its engine half, the `agents:` frontmatter key in the ticket
+  lint and `tickets/TEMPLATE.md`; the cap is Shuyi Work's 0003 (3757).
+
+**Stay in the engine as they are:** 3716 (built on the engine's eval
+grader, `crates/xtask/src/eval/`), 3735, 3738, 3740, 3741 (its
+`shuyi-guard` guards this repository's own git through the engine's
+tracked hook), 3743, and every 37xx ticket that isn't studio work (3723–3726,
+3728, 3734, 3744–3750).
+
+**Engine tickets that name moved ones in their text** (found
+2026-12-03; 3756's lint finds the rest once `tools/moved-tickets.ron`
+lists the moved ids): 2525 (3717), 3433 (3717), 3513 (3706), 3516 (3705
+and 3706), 3526 (3718), 3569 (3701), 3571 (3730 and 3704), 3572 (3739
+and 3703). No open engine ticket outside the moved set has a moved id in
+its `blocked_by` but 3707 and 3711 (rewritten above). The game names
+none of them: `gh search code --repo ibasho-corp/visions-of-shuyi
+"engine#37"` found only `engine#3728`, which stays (game at engine
+revision `81ff016f`, 2026-12-03).
+
+## Nick input
+
+None.
+
+## Scope
+
+**In:**
+- A PR in `ibasho-corp/shuyi-work` that adds the moved tickets to its
+  `tickets/open/`, each with a header note: "Moved from Shuyi Engine on
+  <date> (engine ticket 3758). `shuyi work` reads `shuyi-work`;
+  `crates/work` reads `crates/shuyi-work-plan`; an engine ticket is
+  `engine#NNNN`." Each file's text is unchanged but for that note, its
+  `blocked_by` (engine ids as `engine#NNNN`, or dropped as the table
+  says) and the cuts in the table.
+- In the engine, after that PR has merged:
+  - the moved files and 3702 deleted from `tickets/open/`;
+  - each moved id in `tools/moved-tickets.ron` as `"NNNN": "work"`
+    (3702 too: its id must read as gone);
+  - 3707, 3711 and 3733 rewritten as above;
+  - the text of every open engine ticket that names a moved id
+    rewritten: the id becomes `work#NNNN`, and an "Either order with
+    NNNN" clause on a moved ticket is cut, or rewritten so the engine
+    ticket stands alone (the engine never waits on Shuyi Work);
+  - a new engine ticket (the `write-ticket` skill) for the carved skill
+    halves of 3751 and 3752: the `waits` kind in the `work-ticket`
+    skill's §2–§3, the `Waits on: #N` PR-body line and its lint check,
+    a waiting session checking on each wake whether what it waits on
+    merged, and the step that prepares a `decision` or `setup` ticket's
+    question before asking. Skill text and a lint check only, nothing
+    that runs Shuyi Work;
+  - a row in `tickets/README.md`'s id table: "37xx ids listed in
+    `tools/moved-tickets.ron` moved to Shuyi Work on <date> (3758)";
+  - `docs/ROADMAP.md`'s list of the studio's tickets points at Shuyi
+    Work's repository, and `cargo xtask roadmap` is run if it changes
+    the generated part.
+
+**Out (do not do):**
+- Moving any engine code, skill or data file (`tools/resources.ron`,
+  `tools/vocabulary.ron`, `crates/xtask/src/tickets/`, `ids.rs`,
+  `crates/cli/src/refs.rs`): they stay the engine's and keep changing
+  here (3566, 3569, 3571, 3572). Shuyi Work writes its own and may copy
+  a file without its history, with a line saying where from.
+- Moving tickets into `tickets/done/`, or renumbering them.
+- Editing ADRs, research reports, done tickets or
+  `docs/decisions.md`'s past entries: they are history, and say what
+  was planned then.
+- Working any moved ticket.
+
+**Estimated size:** about 900 lines (code 0, tests 50, docs 850; the
+ticket edits and the new ticket; the deleted files are not counted).
+
+## Implementation steps
+
+1. Clone `ibasho-corp/shuyi-work` into the session's scratchpad. For
+   each moved ticket, copy the file from this branch (the current text,
+   not the 2026-12-03 one) and apply the header note, the `blocked_by`
+   changes and the cuts from the table. Open the PR there, titled
+   "Tickets 3701–3752: the studio's tickets move here from Shuyi
+   Engine"; once its CI passes, merge it (a ticket-only PR in our own
+   repository) and note its link.
+2. Fill `tools/moved-tickets.ron`, then delete the moved files and 3702
+   from `tickets/open/`.
+3. Run `cargo xtask ticket-lint`: 3756's rule now lists every open
+   ticket that names a moved id bare. Rewrite each, starting with the
+   list in *Context*. Rewrite 3707, 3711 and 3733 as *Context* says.
+4. Write the carved ticket with `cargo xtask next-id ticket 37` and the
+   `write-ticket` skill; name it in the moved 3751's and 3752's copies
+   in Shuyi Work (a follow-up PR there, or before step 1's merge).
+5. `tickets/README.md` and `docs/ROADMAP.md` as *In* says.
+6. Check that the two sides agree with a one-off script (in the
+   scratchpad): every id in `tools/moved-tickets.ron` but 3702 has a
+   file in Shuyi Work's `tickets/open/` and none in this repository's
+   `tickets/`; paste the command and its output in the completion
+   notes.
+
+## Acceptance criteria
+
+- [ ] Shuyi Work's `tickets/open/` holds every moved ticket, each with
+      the header note; the PR's link is in the completion notes.
+- [ ] No moved id, and not 3702, has a file in the engine's `tickets/`.
+- [ ] `tools/moved-tickets.ron` lists every moved id and 3702.
+- [ ] The step 6 script's output shows both sides agree.
+- [ ] `cargo xtask ticket-lint` passes, with 3756's bare-moved-id rule
+      over every open ticket.
+- [ ] 3707, 3711 and 3733 no longer have a moved id in `blocked_by`,
+      and 3733 keeps only the `agents:` key.
+- [ ] The carved ticket exists in `tickets/open/` and names 3751 and
+      3752 as `work#3751` and `work#3752`.
+- [ ] No engine skill, hook or workflow names `shuyi work` as something
+      a step must run (`grep -rn "shuyi work" .claude/skills skills
+      scripts .github`; output in the completion notes).
+- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
+- [ ] All gates in the `run-gates` skill pass.
+
+## Tests required
+
+- None new in code: 3756's lint and guard tests cover the rules. The
+  step 6 script is the check that the move is whole.
+
+## Completion notes
+
+*(Filled in by the session that completes the ticket: what was done,
+deviations, notes for Nick, and always a `Follow-ups:` line naming the
+tickets it leaves or saying `Follow-ups: none`. A `bug` adds a `Guard:`
+line: what now fails if the problem comes back, or `Guard: none, <why>`.
+A criterion that wasn't done stays unticked, `- [ ] ~~…~~ (not done:
+moved to NNNN)` or `(not done: dropped, <why>)`, and the title and the
+heading drop what it moved out.)*

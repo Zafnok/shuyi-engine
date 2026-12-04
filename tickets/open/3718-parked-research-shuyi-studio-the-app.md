@@ -16,6 +16,9 @@ completed:
 
 > **Parked** (Nick, 2026-11-28, `docs/decisions.md`, *the north star*): Shuyi Studio, an app of our own, is the tier 3 north star, after the harness-first studio (tier 2) and its long-horizon eval (3717). Nobody starts it until Nick unparks it. Whoever unparks it sets `status: todo` and drops `Parked:` from the title.
 
+> **Moving to Shuyi Work** (`ibasho-corp/shuyi-work`) with 3758
+> (`docs/decisions.md`, 2026-12-03). Don't start it in the engine.
+
 ## Context
 
 Nick's answers of 2026-11-28 (`docs/decisions.md`, *the north star*),

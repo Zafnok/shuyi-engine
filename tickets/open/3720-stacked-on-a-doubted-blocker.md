@@ -14,6 +14,9 @@ completed:
 
 # 3720 — Stacking on a doubted blocker
 
+> **Moving to Shuyi Work** (`ibasho-corp/shuyi-work`) with 3758
+> (`docs/decisions.md`, 2026-12-03). Don't start it in the engine.
+
 ## Context
 
 Nick's answers of 2026-11-28 (`docs/decisions.md`, *the north star*),
