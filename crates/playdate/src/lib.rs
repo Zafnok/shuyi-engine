@@ -19,7 +19,9 @@
 //! - [`audio`]: the shared player's backend, on the SDK's sample and file
 //!   players;
 //! - [`stack`]: the arithmetic of the game's own stack, which every call from
-//!   the SDK into the game runs on;
+//!   the SDK into the game runs on; [`heap`]: the arithmetic of the
+//!   allocator over the SDK's `realloc`;
+//! - [`text`]: text handed to the SDK, as the C strings it takes;
 //! - [`report`]: the run report a game may turn on, of its start and its
 //!   speed, in the console.
 #![cfg_attr(docsrs, feature(doc_cfg))]

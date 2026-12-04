@@ -1,7 +1,9 @@
 //! Shuyi Engine's macroquad backend (ADR-0008 §2): the
-//! window, blitting the frame ([`render`]), the keyboard ([`keys`]) and
-//! controllers ([`pads`]), the audio player and storage ([`storage`]),
-//! behind `shuyi_platform`'s `Platform`, and the loop ([`run_app`]) that calls
+//! window, blitting the frame ([`render`]), the keyboard ([`keys`]),
+//! controllers ([`pads`]) and the mouse and touches, the audio player and
+//! storage ([`storage`]), where the log's lines go ([`log_sink`]: a file on
+//! a desktop, the browser's console on the web), behind `shuyi_platform`'s
+//! `Platform`, and the loop ([`run_app`]) that calls
 //! `shuyi_platform::App::frame` once per frame of macroquad's, on desktop,
 //! the web and the Steam Deck.
 //!
@@ -30,10 +32,6 @@
 //!     shuyi_app::run_game(game::game());
 //! }
 //! ```
-//!
-//! [`run_game_checked`] runs it with checks a page may ask it to make of
-//! the files it was given ([`page::page_check`]), as the book's steps run
-//! their exercises' (ADR-0117).
 //!
 //! A game of its own shape runs from a plain `main` too, with [`run_app`]:
 //! its [`AppConfig`] (the window, its storage, its files and sounds) and how

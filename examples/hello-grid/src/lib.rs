@@ -18,6 +18,15 @@
 //! `cargo shuyi bake --target playdate` takes in place of dithering the
 //! colour one ([`one_bit_bake`]). There the device has no standard library,
 //! and the game reads a pack baked so ([`Hello::one_bit_ctx`], `playdate`).
+//!
+//! Its parts: the rules ([`rules`]) and what a player can ask for
+//! ([`action`]); the screens ([`screens`]) and their look ([`skin`]), the
+//! map's look ([`map`]) and the sounds ([`sound`]); the player's
+//! [`settings`]; who the game is ([`app_info`]); and its data read a file
+//! a step under its loading card ([`loading`]). With the standard library,
+//! the palette reloads as its file changes (`hot_palette`), and the
+//! dialogue preview is the program a writer is handed (`preview`); with the
+//! `tools` feature, `tools` is the game's tools for `shuyi`.
 #![cfg_attr(not(feature = "std"), no_std)]
 
 extern crate alloc;

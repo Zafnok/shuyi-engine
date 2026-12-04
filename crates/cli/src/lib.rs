@@ -2,10 +2,14 @@
 //! `check`, `lint`, `modules`, `add`, `run`, `scene`, `replay`, `clip`, `compare`, `crash`, `playtest`, `autobalance`,
 //! `import`, `bake`, `export`, `doctor`, `explain`, `docs`, `changes`, `attach`, each with `--json`; [`contract`]),
 //! the exporters `export` runs ([`export`]), the contract as
-//! an MCP server with a session (`mcp`, `mcp install`; [`mcp`]), and `frame-png`, `font-atlas`, `app-info`,
-//! `glyph-tiles`, `check-keys`, `check-text`, `check-leaks`, `check-skills`, `lang-status`,
-//! `web`, `private-assets` and, with the `corners` feature, `corners`,
-//! each a module of library functions with a
+//! an MCP server with a session (`mcp`, `mcp install`; [`mcp`]), and
+//! `frame-png` ([`frame_png`]), `font-atlas` ([`font_atlas`]), `text-font`
+//! ([`text_font`]), `app-info` ([`app_info`]), `glyph-tiles`
+//! ([`glyph_tiles`]), `check-keys` ([`check_keys`]), `check-text`
+//! ([`check_text`]), `check-leaks` ([`check_leaks`]), `check-skills`,
+//! `lang-status` ([`lang_status`]), `web`, `private-assets`
+//! ([`private_assets`]), `run --watch` ([`watch`]) and, with the `corners`
+//! feature, `corners`, each a module of library functions with a
 //! thin wrapper here; `repos`, which puts the game on GitHub with its
 //! private files' repository, keys and secrets (its `--help`; not part
 //! of the library's API: it acts on the developer's GitHub account); `reveal`,
@@ -25,7 +29,11 @@
 //! `trim-targets` (not operations of the contract: they act on the
 //! repository's other worktrees); and the refs on `origin` created by
 //! compare-and-swap that reserve a number ([`refs`], for `cargo xtask
-//! next-id`).
+//! next-id`). Below them: PNG files as pixels, and frames over time as an
+//! APNG or a GIF ([`codec`]), and Rust source split into code, comments
+//! and strings, which `check-keys` and `check-text` scan ([`rust_lines`]).
+//! With the `toy` feature, the toy game's tools (`toy`), for this
+//! crate's tests.
 //!
 //! They run on a project: the folder holding a `shuyi.ron`
 //! ([`project`]), which says what each command scans and builds; `new`,
@@ -33,7 +41,8 @@
 //! get what they need from it ([`GameTools`]) in a program of its own that
 //! calls [`main_with`], and `shuyi` runs that program (`shuyi.ron`'s
 //! `game`) for them. A game on the short path gives [`BasicTools`]
-//! ([`basic`]).
+//! ([`basic`]). A game's tool program and its tests name what they use
+//! through the [`prelude`].
 //!
 //! A CLI tool prints to stdout by design, so `print_stdout` is allowed here.
 #![cfg_attr(docsrs, feature(doc_cfg))]
