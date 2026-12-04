@@ -103,6 +103,24 @@ A color like `#7ad07a` is three pairs of digits in base 16, for how much red, gr
 blue it has, from `00` to `ff`.
 {% end %}
 
+### What is drawn in front
+
+Inside its layer, a sprite or a rectangle is drawn by its **sort key** (`SortKey`): its
+`z`, a band you choose (ground, units, effects), then its `y`, the row of its foot, then
+an `order`. Lower is behind; equal keys keep the order added, and every key starts at
+`SortKey::DEFAULT`, so a skin that sets none draws in the order it adds.
+
+For "lower on screen in front", key each sprite by its foot and add them in any order:
+`sprite.with_sort(SortKey::band(1)).sorted_by_foot()` sets `y` to the bottom row of its
+`base`, else of its `dest`. Keys stay inside a layer: an `Over` bar beside `Over` units
+needs a higher band. The debug view's shapes stay on top, and a snapshot shows a key that
+isn't the default as ` sort=z,y,order`.
+
+A unit's hit area takes its key, `Hit::new(rect, widget, n).drawn_as(layer, unit.sort)`
+added with `buf.add_hit`, so a click picks the unit in front. Equal keys keep the order
+recorded: record each hit just after its unit. An area of no sprite (a menu's row) is
+over everything recorded before it.
+
 ## The skin
 
 The garden's skin is one function of its view:

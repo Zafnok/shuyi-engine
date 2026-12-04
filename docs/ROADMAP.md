@@ -50,8 +50,8 @@ Nick's Chapter 1 playtest (game ticket 0804):
 | 2231 | Animation clips for any game: AnimationClip, frame_at and a RON file of clips, split out of 1123 | ready |
 | 2786 | A cookbook of about 25 small tested examples, one task each, and shuyi-audio and shuyi-save skills in the pack | ready |
 | 2843 | The README is a front door, and the site has how-to pages and search | ready |
-| 3282 | Draw order in the frame: sprites and overlays carry a sort key (z, y, order), and every painter draws each layer by it | ready |
 | 3284 | A module's debug entries and a short-path game's modules are made by closures, so they can carry what the game loaded | ready |
+| 3289 | Painted pictures and atlas sprites carry a sort key, so an atlas's units draw lower-on-screen in front | ready |
 | 3511 | The published minimum Rust trails the pinned toolchain, and CI's msrv job builds on it | ready |
 | 3512 | Security releases, advisories and yanks follow a written runbook | ready |
 | 3529 | Nick decides the project's legal stance: the EU Cyber Resilience Act, agent-written code, the starter code's license, the community files now, a trademark and the DCO | ready |

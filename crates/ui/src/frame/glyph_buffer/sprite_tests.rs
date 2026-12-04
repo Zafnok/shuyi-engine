@@ -57,6 +57,7 @@ fn new_sprite_is_solid_unflipped_and_shows_all_of_dest() {
             paint: Paint::Image,
             base: None,
             band: None,
+            sort: SortKey::DEFAULT,
         }
     );
 }

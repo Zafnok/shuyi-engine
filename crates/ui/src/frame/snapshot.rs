@@ -32,8 +32,10 @@
 //! ` opacity=N` (below 255), ` bright=N` (below 255: darkened),
 //! ` solid=colour`, ` dimmed` or
 //! ` shade=grey:red,green,blue` (how its pixels are coloured; a
-//! shade is a light's numbers in thousandths) and
-//! ` clip=x,y wxh` (not all of `dest` is drawn). A painted picture
+//! shade is a light's numbers in thousandths),
+//! ` clip=x,y wxh` (not all of `dest` is drawn), a half-step nine-slice's
+//! ` band=…` and ` sort=z,y,order` (its [`SortKey`], not the default).
+//! A rectangle's line ends with ` sort=z,y,order` the same way. A painted picture
 //! (ADR-0078) is `layer  painted x,y wxh  id WxH kind rN hash`: where it is
 //! drawn (`dest`), the picture's id, its size, `rgba`, `indexed` or
 //! `one-bit`, its revision and the FNV hash of its pixels, palette and mask
@@ -78,7 +80,7 @@ use core::fmt::Write as _;
 use crate::frame::color::{Palette, Rgb};
 use crate::frame::gizmo::{GizmoItem, GizmoShape};
 use crate::frame::glyph_buffer::Cell;
-use crate::frame::glyph_buffer::{Backdrop, GlyphBuffer, Item, Paint, PxRect, Sprite};
+use crate::frame::glyph_buffer::{Backdrop, GlyphBuffer, Item, Paint, PxRect, SortKey, Sprite};
 use crate::frame::painted::{PaintedSprite, PaintedTable};
 
 /// What a see-through cell's background is called in the legend.
@@ -148,7 +150,8 @@ impl GlyphBuffer {
             let layer = item.layer().name();
             match item {
                 Item::Rect(o) => {
-                    let _ = writeln!(out, "{layer:<5} {}  {}", px(o.rect), name(o.color));
+                    let sort = sort_part(o.sort);
+                    let _ = writeln!(out, "{layer:<5} {}  {}{sort}", px(o.rect), name(o.color));
                 }
                 Item::Sprite(s) => {
                     let _ = writeln!(out, "{layer:<5} {}", sprite_line(s, &name));
@@ -253,7 +256,18 @@ fn sprite_line(s: &Sprite, name: &dyn Fn(Rgb) -> String) -> String {
         let (column, row) = band.part;
         let _ = write!(line, " band={column},{row}+half of {}", px(band.frame));
     }
+    line.push_str(&sort_part(s.sort));
     line
+}
+
+/// ` sort=z,y,order` for a key not the default, else nothing: a frame whose
+/// items keep the default key reads as it did before keys.
+fn sort_part(sort: SortKey) -> String {
+    if sort.is_default() {
+        String::new()
+    } else {
+        format!(" sort={},{},{}", sort.z, sort.y, sort.order)
+    }
 }
 
 /// A painted picture's snapshot line, after the layer, its picture from
