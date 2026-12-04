@@ -16,6 +16,7 @@ use super::builtin_tests::{
 };
 use super::codec_tests::{FLAC, JPEG, JPEG_XL, MP3, QOI, WEBP};
 use super::*;
+use crate::anim::{AnimationSet, AnimationSetRon};
 use crate::atlas::{Atlas, AtlasRon};
 use crate::audio::{
     self, AudioManifest, AudioManifestRon, Flac, FlacTrack, Mp3, Mp3Track, MusicTrack, OggVorbis,
@@ -117,6 +118,7 @@ fn missing_rows(formats: &Formats, rows: &BTreeSet<String>) -> Vec<String> {
     kind::<LangPack>(formats, rows, &mut missing);
     kind::<Table>(formats, rows, &mut missing);
     kind::<Atlas>(formats, rows, &mut missing);
+    kind::<AnimationSet>(formats, rows, &mut missing);
     missing
 }
 
@@ -156,6 +158,21 @@ fn check_binary_rows(rows: &mut Rows) {
         .as_bytes();
     rows.format(&SfxRon, "sfx/coin.sfx.ron", coin, None);
     rows.format(&SfxDefRon, "sfx/coin.sfx.ron", coin, None);
+}
+
+/// Checks the row of the animation set, beside its picture.
+fn check_animation_row(rows: &mut Rows) {
+    let animations = super::builtin_tests::ANIMATIONS;
+    let water = bundle(vec![
+        ("anim/water.ron", animations.into()),
+        ("anim/water.png", png_header(32, 32)),
+    ]);
+    rows.format(
+        &AnimationSetRon,
+        "anim/water.ron",
+        animations.as_bytes(),
+        Some(water),
+    );
 }
 
 /// Checks every row of `formats.ron` but the guard's, and returns them.
@@ -214,6 +231,7 @@ fn check_rows() -> Rows {
     let sprites = crate::atlas::tests::sprites();
     let spec = sprites.bytes("sprites/atlas.ron").unwrap_or_default();
     rows.format(&AtlasRon::new(), "sprites/atlas.ron", &spec, Some(sprites));
+    check_animation_row(&mut rows);
     rows.format(&map_text(), "maps/field.map", MAP.as_bytes(), None);
     rows.format(
         &terrain_tiles(),

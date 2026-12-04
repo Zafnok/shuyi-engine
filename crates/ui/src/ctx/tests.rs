@@ -954,6 +954,12 @@ fn a_game_that_leaves_the_defaults_has_no_debug_language_voices_or_old_keys() {
     // Settings change with no game to tell.
     c.change_settings(|s| s.game.speed = 1).unwrap();
     assert_eq!(c.settings().game.speed, 1);
+    // A focused row stays the engine's bar: the game paints nothing.
+    let black = c.palette.engine(EngineColor::Background);
+    let mut buf = GlyphBuffer::new(8, 1, Cell::new(' ', black, black));
+    let row = FocusRow::new(PanelKind::Options, Rect::new(0, 0, 5, 1), black);
+    assert!(!c.focus_row(&mut buf, &row));
+    assert_eq!(buf.items().len(), 0);
 }
 
 /// The toy written in Japanese, with an English pack that translates its

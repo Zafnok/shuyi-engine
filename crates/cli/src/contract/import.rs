@@ -17,12 +17,13 @@ use std::path::Path;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use shuyi_assets::ContentError;
+use shuyi_assets::anim::{AnimationSet, AnimationSetRon};
 use shuyi_assets::audio::{AudioManifest, MusicTrack, Sound};
 use shuyi_assets::bundle::{Bundle, Layer};
 use shuyi_assets::credits::CreditsFile;
 use shuyi_assets::dialogue::{DialogueFile, NoDirective};
 use shuyi_assets::font::{FontAtlasDef, ProportionalFont};
-use shuyi_assets::format::{AssetKind, AssetPath, DecodeCx, Formats};
+use shuyi_assets::format::{AssetKind, AssetPath, DecodeCx, Encode, Formats};
 use shuyi_assets::image::ImageInfo;
 use shuyi_assets::lighting::Lighting;
 use shuyi_assets::names::Names;
@@ -244,6 +245,17 @@ impl Importers {
                     ids.join(", ")
                 )
             })
+            .kind_with_text::<AnimationSet>(
+                |s| {
+                    let names: Vec<&str> = s.clips.keys().map(String::as_str).collect();
+                    format!(
+                        "{}: {}",
+                        count(names.len(), "clip", "clips"),
+                        names.join(", ")
+                    )
+                },
+                |s| String::from_utf8_lossy(&AnimationSetRon.encode(s)).into_owned(),
+            )
             .kind_with_text::<SaveBundle>(
                 |b| {
                     format!(

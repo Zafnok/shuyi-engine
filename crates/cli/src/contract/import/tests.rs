@@ -41,6 +41,7 @@ fn the_standard_kinds_are_the_engines() {
         "font atlas",
         "proportional font",
         "dialogue",
+        "animation set",
     ] {
         assert!(kinds.contains(&kind), "{kind}: {kinds:?}");
     }
@@ -451,4 +452,56 @@ fn a_new_input_reads_every_kind_and_prints_nothing() {
         print: false,
     };
     assert_eq!(ImportInput::new("a.map"), literal);
+}
+
+/// An animation set of three clips over the 32 × 32 `water.png` beside it.
+const WATER: &str = r#"(
+    image: "water.png",
+    clips: {
+        "waves": (frames: [(show: (x: 0, y: 0, w: 16, h: 16), ms: 250)]),
+        "splash": (frames: [(show: (x: 0, y: 16, w: 16, h: 16), ms: 100)], repeat: Once),
+        "wind": (frames: [(show: (x: 16, y: 0, w: 8, h: 8), ms: 80)], direction: PingPong),
+    },
+)"#;
+
+/// The start of a 32 × 32 PNG file.
+fn water_png() -> Vec<u8> {
+    let mut png = b"\x89PNG\r\n\x1a\n\0\0\0\x0dIHDR".to_vec();
+    png.extend(32_u32.to_be_bytes());
+    png.extend(32_u32.to_be_bytes());
+    png.extend([8, 6, 0, 0, 0]);
+    png
+}
+
+#[test]
+fn an_animation_set_beside_its_picture_prints_its_ron() {
+    let dir = scratch("anim");
+    fs::create_dir_all(dir.join("anim")).unwrap();
+    fs::write(dir.join("anim/water.ron"), WATER).unwrap();
+    fs::write(dir.join("anim/water.png"), water_png()).unwrap();
+    let answer = import(
+        &Importers::standard(),
+        &dir,
+        &input("anim/water.ron", None, true),
+    );
+    assert!(answer.ok, "{answer:?}");
+    assert!(answer.limits.is_empty(), "{:?}", answer.limits);
+    let read = &answer.result.as_ref().unwrap().read_as;
+    assert_eq!(read.len(), 1, "{read:?}");
+    assert_eq!(
+        read[0].summary,
+        "animation set: 3 clips: splash, waves, wind"
+    );
+    // What it prints reads back as the same set.
+    let printed = read[0].text.clone().unwrap();
+    fs::write(dir.join("anim/again.ron"), &printed).unwrap();
+    let bundle = folder_bundle(&dir, MAX_FOLDER_FILES, MAX_FOLDER_BYTES).unwrap();
+    let formats = Formats::standard();
+    let first = formats.load::<AnimationSet>(&bundle, "anim/water.ron");
+    assert!(first.is_ok(), "{first:?}");
+    assert_eq!(
+        first,
+        formats.load::<AnimationSet>(&bundle, "anim/again.ron")
+    );
+    fs::remove_dir_all(&dir).unwrap();
 }

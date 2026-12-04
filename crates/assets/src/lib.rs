@@ -16,7 +16,8 @@
 //! cinematics, timed shots of a game's own kinds ([`cinematic`]); and
 //! export targets' profiles ([`target`]); and sprite atlases, images
 //! packed into pages ([`atlas`]); and named pictures per id
-//! ([`picture_set`]). With the `sfx` feature, sound
+//! ([`picture_set`]); and animation clips, frames shown by the time
+//! since a clip started, and sets of them over a picture ([`anim`]). With the `sfx` feature, sound
 //! effects written as a few numbers (`sfx`); with the `corners` feature, a
 //! terrain's corner pictures made from its one tile or cut from a bought
 //! kit, for a tool (`corners`); with the `parts` feature, part sets, pictures made of
@@ -56,6 +57,7 @@ mod prelude {
     pub use alloc::{format, vec};
 }
 
+pub mod anim;
 pub mod atlas;
 pub mod audio;
 pub mod bitmap;

@@ -64,7 +64,7 @@ Shuyi today:
 Why it matters:
 
 - **The game first.** Visions of Shuyi's maps are the grid kit's. No
-  game ticket asks for moving tiles today, so this waits with 2231. It
+  game ticket asks for moving tiles today; 2231 built the clips. It
   is what the game uses the day it wants moving water or its units'
   frames as data, and it changes nothing for the game until then: no
   API breaks and no snapshot changes.

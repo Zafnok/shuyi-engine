@@ -253,6 +253,7 @@ impl ImageId {
 
 /// A rectangle of an image, in image pixels.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct ImageRect {
     /// Left edge.
     pub x: u32,
@@ -419,7 +420,7 @@ fn is_png(path: &str) -> bool {
 /// The size in PNG file `bytes`, or in one-bit picture file `bytes` the
 /// size of the PNG it was made from, or what is wrong with it in plain
 /// words.
-fn read_info(bytes: &[u8]) -> Result<ImageInfo, String> {
+pub(crate) fn read_info(bytes: &[u8]) -> Result<ImageInfo, String> {
     if Bitmap::is_bitmap(bytes) {
         crate::bitmap::source_info(bytes)
     } else {

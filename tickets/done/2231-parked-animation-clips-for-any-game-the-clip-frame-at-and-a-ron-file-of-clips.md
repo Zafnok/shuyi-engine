@@ -6,10 +6,10 @@ milestone: MVP
 tier: 0
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
-status: todo
+status: done
 blocked_by: []
 nick_input: none
-completed:
+completed: 2026-12-04
 ---
 
 # 2231 — Animation clips for any game
@@ -319,41 +319,41 @@ the first release on 2026-12-01.
 
 ## Acceptance criteria
 
-- [ ] For random clips of 1 to 6 frames of 1 to 20 ms, in every
+- [x] For random clips of 1 to 6 frames of 1 to 20 ms, in every
       direction and repeat, `frame_at` equals a reference in the test
       that lays the clip out one entry per millisecond, over three
       cycles and past the end (property test).
-- [ ] A looping clip is periodic: `index_at(t) == index_at(t +
+- [x] A looping clip is periodic: `index_at(t) == index_at(t +
       cycle_ms)` (property test).
-- [ ] A ping-pong loop of two frames or more never shows its first or
+- [x] A ping-pong loop of two frames or more never shows its first or
       last frame twice running: in the sequence of indices it shows, one
       entry per frame shown, no two neighbours are equal (property test).
-- [ ] `Once` and `Times(n)` hold their end frame from `length_ms` on;
+- [x] `Once` and `Times(n)` hold their end frame from `length_ms` on;
       `ended` is false before it and true from it.
-- [ ] `index_at(u64::MAX)`, frames of 0 ms and of `u32::MAX` ms, and
+- [x] `index_at(u64::MAX)`, frames of 0 ms and of `u32::MAX` ms, and
       `Times(u16::MAX)` never panic.
-- [ ] Each bad fixture gives its error: no clip, a clip named `""`, an
+- [x] Each bad fixture gives its error: no clip, a clip named `""`, an
       empty clip, a 0 ms frame, `Times(0)` and a rectangle outside the
       picture each name the set file and the clip; an `image` with `..`
       names the set file; a missing picture names the picture. A RON
       syntax error and a misspelt field each give a line and column.
-- [ ] `Formats::standard().load::<AnimationSet>(bundle, "anim/water")`
+- [x] `Formats::standard().load::<AnimationSet>(bundle, "anim/water")`
       reads the fixture, and `image_path("anim")` is `anim/water.png`.
-- [ ] Random bytes and the fixture with a few characters changed never
+- [x] Random bytes and the fixture with a few characters changed never
       panic the format (`no_bytes_panic_a_ron_sidecar`).
-- [ ] Decoding what `encode` writes gives the set encoded, for the
+- [x] Decoding what `encode` writes gives the set encoded, for the
       fixture and for random valid sets over the fixture's picture
       (property test, decoded beside `fixtures()`).
-- [ ] `every_built_in_has_its_id_extensions_and_limit` lists
+- [x] `every_built_in_has_its_id_extensions_and_limit` lists
       `animation-set`.
-- [ ] The pack's pinned binary form includes `AnimationSet`, and
+- [x] The pack's pinned binary form includes `AnimationSet`, and
       `pack::VERSION` is unchanged.
-- [ ] `shuyi import` of a set beside its picture in a scratch folder
+- [x] `shuyi import` of a set beside its picture in a scratch folder
       prints `animation set: 3 clips: splash, waves, wind`, and
       `--print` its RON with no "no writer" limit.
-- [ ] CI's `no-std` job passes, including `cargo build -p shuyi-assets
+- [x] CI's `no-std` job passes, including `cargo build -p shuyi-assets
       --no-default-features --target thumbv7em-none-eabihf --locked`.
-- [ ] All gates in the `run-gates` skill pass.
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -369,4 +369,89 @@ the first release on 2026-12-01.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket.)*
+- **`shuyi_assets::anim`** (`crates/assets/src/anim.rs`, tests in
+  `anim/tests.rs`): `ClipFrame<F>`, `Direction`, `Repeat`,
+  `AnimationClip<F = ImageRect>` (`new`, `with_direction`, `with_repeat`,
+  `cycle_ms`, `length_ms`, `index_at`, `ended`), `frame_at`, and the
+  `AnimationSet` kind (`clip`, `image_path`, `new`) with its format
+  `AnimationSetRon` (`animation-set`) and its `Encode`, registered in
+  `Formats::standard()`. The order, the end frames, the 0 ms cycle and the
+  saturating sums are as the Scope says, written in the module's docs with
+  an example. `image::read_info` is `pub(crate)`; `ImageRect` gained
+  `#[serde(deny_unknown_fields)]` (it already derived serde).
+- **Tests:** unit tests of each direction and repeat, a one-frame
+  ping-pong, no frame, a 0 ms cycle, the largest numbers, each format
+  check (one error each, naming the set file and the clip, the picture
+  for a missing or bad picture, a line and column for a syntax error and
+  a misspelt field), `clip` and `image_path`; property tests on a fixed
+  seed against a reference laid out one entry a millisecond, the period,
+  ping-pong's ends, no panic, and the encode round trip over random valid
+  sets. The fixture (`builtin_tests::ANIMATIONS`, clips `splash`, `waves`,
+  `wind`) goes through `no_bytes_panic_a_ron_sidecar`, the fuzz registry
+  (`fuzz::fixtures()` gained `anim/water.png`, `IN_FIXTURES` and `baked!`
+  the set), the golden table (`formats.ron`'s new row
+  `animation set: animation-set`; no row changed) and the pack.
+- **The pack:** `sources()` gained `anim/water.ron` and its picture (a raw
+  file), `every_kind()` the set, and the pinned binary form its lines;
+  no existing form changed, so `pack::VERSION` stays 2.
+- **`shuyi import`** sums a set up as `animation set: 3 clips: splash,
+  waves, wind` and `--print`s its RON through `Encode`, with no "no
+  writer" limit.
+- **ADR-0039:** `AnimationClip` and `AnimationSet` are `#[non_exhaustive]`
+  data read from a file (kind 5), built by `AnimationClip::new` (with
+  `with_direction` and `with_repeat`) and `AnimationSet::new`;
+  `ClipFrame` and `AnimationSetRon` are `plain` and `Direction` and
+  `Repeat` `closed` in `tools/exhaustive.ron`, each with why.
+- **Either order with 2218:** 2218 isn't done, so the writer is written
+  here, through `ron::to_string_pretty` and `pretty_config()` (ticket
+  3575's LF-pinned writer); 2218's clause now says what holds.
+- **Either order with 1122:** 1122 isn't done: nothing to do in
+  `docs/modules.ron`; 1122's clause now tells it to set `movers` ready.
+- **Step 5:** 1123, 2103, 2104 and 2725 already named 2231 for the clips,
+  with `blocked_by` swapped: nothing to change. The clauses that waited on
+  2231 (1122, 2103, 2218, 2288, 2359) say what now holds.
+- **Deviation, a split:** the `shuyi-animate` skill's worked example
+  (`skills/shuyi-animate/example.ron`) moved to 3759. The PR was past
+  1,000 counted lines before it, and the example is a game's stage run by
+  CI's `skills` job on a fresh game. The skill's text is here: its
+  *Animation clips* section, steps and errors, and `waits_for` drops
+  2231 (2103 stays, so `check-skills` needs no example yet).
+- **Deviation, age:** the ticket was 44 days old. Checked against `main`:
+  `ImageRect` already derived `Serialize` and `Deserialize` (only
+  `deny_unknown_fields` was new); 2222 is done (`atlas`), and `crate::ron`
+  has the shared pretty writer (3575), used here.
+- **The 3598 session** was told of this ticket's files (2026-12-04). A
+  first send to it by `ListAgents`' bracketed ref was refused; Nick asked
+  for it on the orchestrator's path, and the 3754 session (PR #827, which
+  addresses by `sessionId`) was asked to add a refused send and its guard
+  to 3754.
+
+Coordinated: no peers answered (the 3598 session was told; no overlap
+  reported).
+
+Follow-ups: 3759
+
+Behaviour: shuyi-assets: `Formats::standard()` has an `animation-set`
+  format of the new `AnimationSet` kind, claiming `.ron`:
+  `Formats::load_under::<AnimationSet>` reads every `.ron` file of a
+  folder as a set, and `shuyi import` tries it on every `.ron` file.
+
+Behaviour: shuyi-assets: an `ImageRect` read from a file (a terrain
+  tileset, a part set, a corner recipe) with a field other than `x`, `y`,
+  `w` and `h` is an error naming it; it was ignored. The game's own file
+  types hold no `ImageRect` (searched `gh search code --repo
+  ibasho-corp/visions-of-shuyi ImageRect`: its flipbook, effect, frames
+  and tileset build rectangles in code).
+
+No break: everything is new but `ImageRect`'s attribute and a
+  `pub(crate)` function.
+
+Game: game#1397 (the game's sweep, whose 2359 moves its frame loops in
+  `content/src/tileset/frames.rs` and `trees.rs` to `frame_at`) adopts it;
+  nothing to change at the next pin bump.
+
+Book: none, the book's assets chapter teaches the registry, not each
+  kind (2222's atlas isn't in it either); clips are taught in
+  `docs/formats.md` and the `shuyi-animate` skill.
+
+Skills: `shuyi-animate` teaches clips (this PR).

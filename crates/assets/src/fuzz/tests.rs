@@ -271,6 +271,8 @@ fn the_fixtures_hold_the_files_the_bundled_formats_name() {
     assert_eq!(held(pack_info, "lang-pack"), (Some(false), Some(true)));
     let sprites = br#"(from: "sprites/", page_size: 64)"#;
     assert_eq!(held(sprites, "atlas"), (Some(false), Some(true)));
+    let animations = fixture::ANIMATIONS.as_bytes();
+    assert_eq!(held(animations, "animation-set"), (Some(false), Some(true)));
     let manifest = fixture::MANIFEST
         .replace("sfx/gone.wav", "sfx/tick.wav")
         .replace("sfx/trim.wav", "sfx/tick.wav");
@@ -298,6 +300,7 @@ fn every_fixture_of_the_built_in_tests_goes_through_the_formats_driver() {
         fixture::TABLE,
         fixture::TERRAIN_TILES,
         fixture::PICTURE_SET,
+        fixture::ANIMATIONS,
         sample::SOURCE,
         crate::sfx::preset_source("coin").unwrap_or_default(),
     ];

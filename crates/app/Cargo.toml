@@ -93,8 +93,11 @@ in-house-sound = ["dep:shuyi-sound", "dep:shuyi-sound-out"]
 # default (rule 13): it adds about 1.6 MB to a stripped release game that
 # connects (snake on 2026-11-30: 5,102,592 to 6,709,760 bytes on Windows
 # GNU, +1,607,168; 5,411,928 to 7,100,368 on Linux, +1,688,440). On the web
-# it builds, and `connect` says it is unsupported until 1142. `shuyi` turns
-# it on with its own `net`.
+# it is the browser's own WebSocket through `net.js` (ticket 1142), and adds
+# about 18 KB to the `.wasm` (snake's release web build on 2026-12-03, before
+# wasm-opt: 3,608,098 to 3,626,313 bytes, +18,215, with a call to
+# `shuyi::net::connect`). `net.js` ships in every web build either way.
+# `shuyi` turns it on with its own `net`.
 net = ["dep:tungstenite", "dep:rustls", "dep:rustls-native-certs"]
 
 [dependencies]
@@ -210,6 +213,13 @@ rcgen = { version = "0.14", default-features = false, features = ["crypto", "rin
 # recorded by tools/sound-parity/capture.py in CI's `sound-parity` job.
 name = "sound_probe"
 required-features = ["sound-probe"]
+
+[[example]]
+# A WebSocket echo server on 127.0.0.1 (ticket 1142), to try a game's
+# online play by hand: `cargo run -p shuyi-app --example ws-echo --features
+# net -- <port>`, then a web build opened with `?server=ws://127.0.0.1:<port>`.
+name = "ws-echo"
+required-features = ["net"]
 
 [[example]]
 # The render card (ticket 2392, ADR-0052 §6): every kind of thing a frame

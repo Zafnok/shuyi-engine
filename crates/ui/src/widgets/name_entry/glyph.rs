@@ -12,7 +12,7 @@
 use super::{GridView, TypingView};
 use crate::ctx::{Ctx, GameData};
 use crate::frame::color::{EngineColor, Palette};
-use crate::frame::draw::{PanelKind, PanelLook};
+use crate::frame::draw::{FocusRow, PanelKind, PanelLook};
 use crate::frame::glyph_buffer::{BoxStyle, GlyphBuffer, Rect};
 use crate::frame::hit::{Hit, grid_item};
 use crate::prelude::*;
@@ -106,16 +106,20 @@ pub fn paint_grid_in<G: GameData>(
     grid: &GridView,
 ) {
     let look = ctx.panel_look(PanelKind::NameEntry, look(&ctx.palette));
-    paint_grid_looking(&ctx.palette, buf, (rect, &look), grid);
+    if let Some(cells) = paint_grid_looking(&ctx.palette, buf, (rect, &look), grid) {
+        ctx.focus_row(buf, &FocusRow::new(PanelKind::NameEntry, cells, look.bg));
+    }
 }
 
-/// [`paint_grid`] from `rect` in `look`.
+/// [`paint_grid`] from `rect` in `look`. Returns the focused letter's
+/// cells, painted as a bar, for the game ([`Ctx::focus_row`]).
 fn paint_grid_looking(
     palette: &Palette,
     buf: &mut GlyphBuffer,
     (rect, look): (Rect, &PanelLook),
     grid: &GridView,
-) {
+) -> Option<Rect> {
+    let mut focused = None;
     let c = |e| palette.engine(e);
     let bg = look.bg;
     let rect = Rect::new(rect.x, rect.y, rect.w, grid_height(grid));
@@ -137,8 +141,13 @@ fn paint_grid_looking(
                 (c(EngineColor::Text), bg)
             };
             buf.bar_label(x, y, label, fg, cell_bg);
-            buf.hit_cells(Rect::new(x, y, *w, 1), grid.widget, grid_item(r, col));
+            let cells = Rect::new(x, y, *w, 1);
+            if grid.focus == (r, col) {
+                focused = Some(cells);
+            }
+            buf.hit_cells(cells, grid.widget, grid_item(r, col));
             x += w;
         }
     }
+    focused
 }
