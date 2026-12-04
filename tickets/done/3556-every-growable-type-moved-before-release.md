@@ -352,12 +352,12 @@ this ticket.
   it, though one already was. 3755 gives a shared failure one owner: a
   claim on `origin`, `wontfix`, the others waiting on it, and the gates
   naming who fixes it.
-- **`main` is red** on `sound_parity::tests::giving_up_covers_all_the_chain_added`:
+- **`main` was red** on `sound_parity::tests::giving_up_covers_all_the_chain_added`:
   #808 (3361) and #809 (3597) both added `docs/targets/desktop.md`'s
-  two edits to `tools/sound-parity/footprint.ron`. After the first
-  copy, the second `find` matches nothing. This branch's own share of
-  that test (the sound crates' allowances in `tools/constructors.ron`)
-  is covered by a `Cut` there.
+  two edits to `tools/sound-parity/footprint.ron`. #815 (3753) fixed it,
+  and this branch waited for it, since the pre-push hook refused the
+  push. This branch's own share of that test (the sound crates'
+  allowances in `tools/constructors.ron`) is covered by a `Cut` there.
 
 Coordinated: 2139 (#800 adds `plain` lines to `tools/exhaustive.ron`; the second to land keeps both)
 Coordinated: 2522 (#797 adds `Bridge` to shuyi-cli's `private` list; the second to land keeps it)
