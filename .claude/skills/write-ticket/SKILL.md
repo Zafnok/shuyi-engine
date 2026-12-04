@@ -257,6 +257,11 @@ missing id means a session starts work it can't finish.
   milestone is neither `MVP` nor `"Engine: public"` (ticket 2099). Then
   run `cargo xtask roadmap`, which writes the roadmap's list of what is
   left before the release.
+- **A row in `docs/ROADMAP.md`** for the new ticket is written
+  `| NNNN | <what> |`, with no mark. The `(done)` marks are never written
+  by hand: `cargo xtask roadmap` writes them from `tickets/`, and the
+  ticket lint fails a row whose mark differs, or whose id is in neither
+  folder (ticket 3514).
 - **Look the other way too.** Search `tickets/open/` for tickets this one
   unblocks or makes wrong, and update them in the same PR.
 - **Game tickets** go in `blocked_by` as `"game#NNNN"`. If the engine

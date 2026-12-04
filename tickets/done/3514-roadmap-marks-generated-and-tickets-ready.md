@@ -5,10 +5,10 @@ type: infra
 milestone: After MVP
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
-status: in-progress
+status: done
 blocked_by: ["2099"]
 nick_input: none
-completed:
+completed: 2026-12-03
 ---
 
 # 3514 — The roadmap's done marks are written from the tickets, and cargo xtask tickets ready lists what can start
@@ -165,29 +165,29 @@ walk in `check_blockers`) rather than walking the blockers again.
 
 ## Acceptance criteria
 
-- [ ] `cargo xtask roadmap` on `main` marks every row of a done ticket
+- [x] `cargo xtask roadmap` on `main` marks every row of a done ticket
       `(done)`, and leaves every line that isn't a ticket row as it was.
-- [ ] Run a second time, it changes nothing.
-- [ ] A faked roadmap with a done ticket's row unmarked fails the lint,
+- [x] Run a second time, it changes nothing.
+- [x] A faked roadmap with a done ticket's row unmarked fails the lint,
       naming the line and `cargo xtask roadmap`; one with an open
       ticket's row marked `(done)` fails too.
-- [ ] A row whose id is in neither folder fails the lint.
-- [ ] With 2005 in `done/`, the marks' check still runs.
-- [ ] `rank: 0`, `rank: -1` and `rank: soon` each fail the lint; `rank:
+- [x] A row whose id is in neither folder fails the lint.
+- [x] With 2005 in `done/`, the marks' check still runs.
+- [x] `rank: 0`, `rank: -1` and `rank: soon` each fail the lint; `rank:
       3` passes.
-- [ ] In a faked tree, `tickets ready` lists a todo ticket whose blockers
+- [x] In a faked tree, `tickets ready` lists a todo ticket whose blockers
       are done, and not one with an open blocker, a `status: blocked`
       ticket, a parked ticket or an in-progress one.
-- [ ] Its order is rank first, then the first roadmap row, then id, shown
+- [x] Its order is rank first, then the first roadmap row, then id, shown
       on a faked tree where each rule decides one pair.
-- [ ] With the game unreadable, a ticket waiting on `game#NNNN` is
+- [x] With the game unreadable, a ticket waiting on `game#NNNN` is
       printed under the heading that says so, with the reason, and not
       among the ready rows.
-- [ ] `--all` prints an open ticket that waits with *after* and its open
+- [x] `--all` prints an open ticket that waits with *after* and its open
       blockers.
-- [ ] `cargo xtask ticket-lint` passes on `main` with the marks written.
-- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
-- [ ] All gates in the `run-gates` skill pass.
+- [x] `cargo xtask ticket-lint` passes on `main` with the marks written.
+- [x] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -203,11 +203,53 @@ walk in `check_blockers`) rather than walking the blockers again.
   `crates/xtask/src/tickets.rs` build one: an unmarked done row fails,
   and `roadmap`'s rewrite then passes.
 
-## Progress
-
-- Steps 1–4 done: `rank`, `marks.rs` (marks written and checked), `ready.rs` and `tickets ready`; step 5's marks written (244 rows). Next: step 5's docs.
-
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done,
-deviations, follow-up tickets created, notes for Nick.)*
+What was done:
+- `crates/xtask/src/tickets/marks.rs`: `marked` rewrites the first cell of
+  each ticket row of `docs/ROADMAP.md` (`NNNN (done)` for a done ticket,
+  `NNNN` for an open one; ranges, prose rows, other tables' rows and
+  fenced lines left alone, line endings kept), and `check_marks` fails a
+  stale mark or an id in neither folder, naming the line and
+  `cargo xtask roadmap`. `release::run` marks before it writes 2099's
+  list; `release::check` runs the marks' check after the release too.
+- `rank:` in `TicketFields`, read by `read_rank`: a positive integer, or
+  a lint error on that ticket.
+- `cargo xtask tickets ready [--all] [--game-repo <path>]`,
+  `crates/xtask/src/tickets/ready.rs`: ready = open, `status: todo`, not
+  parked, every blocker done. The waits are 2099's: `release::waits_for`,
+  split out of `readiness`, which now calls it. The game is read only
+  when some todo ticket waits on game ids alone; when it can't be, those
+  tickets are listed under *Waiting only on game tickets, which couldn't
+  be read (why); not counted ready*. Order: rank, first roadmap row
+  (`marks::first_rows`), id.
+- `cargo xtask roadmap` run on `main`: 244 rows marked `(done)` (the
+  ticket counted 198 on 2026-11-23; more were done since). The word diff
+  is 244 `(done)` added and nothing else; a second run changes nothing.
+- Docs: `work-ticket` §1 (run `tickets ready`, take its first row) and
+  §5 step 5 (`roadmap` now marks the done ticket's rows), `write-ticket`
+  (a new row has no mark; marks never by hand), `tickets/README.md`
+  (`rank` in *Frontmatter*; *Picking the next ticket*), `docs/README.md`'s
+  row *The order tickets are done in*, and the modules' doc comments.
+- Clauses settled: 3513's *Either order with 3514* (the roadmap gets no
+  row in its context budget: §1 no longer reads it whole) and 3563's
+  (make the tier `ready`'s first sort key), each rewritten as
+  **From 3514 (done)**.
+
+Deviations:
+- The marks' module is `crates/xtask/src/tickets/marks.rs`, not
+  `release.rs` or `roadmap.rs`: it is used by `release` and `ready` both.
+- `tickets ready` lists `status: blocked` tickets with no open blocker
+  under `--all` as `status: blocked`, parked ones as `parked` and
+  in-progress ones as `in progress`, beside the *after* rows.
+- A row whose id is in neither folder is left as it is by `roadmap`, for
+  the lint to name: the command can't tell which mark it should carry.
+
+Size: about 1,400 counted lines, 488 of them the generated `(done)`
+marks of `docs/ROADMAP.md` (244 lines each side); the code and its tests
+are about 800, the docs about 80.
+
+Book: none, `cargo xtask` is this repository's own tool, not the engine's
+public API, and no Learn page names it.
+Follow-ups: none
+Nick input: none
