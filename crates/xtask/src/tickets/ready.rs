@@ -49,6 +49,25 @@ fn is_candidate(ticket: &Ticket) -> bool {
     ticket.fields.status.as_deref() == Some("todo") && !ticket.fields.parked
 }
 
+/// The ids two tickets share, which fail the lint (`check_unique_ids`):
+/// neither ticket is ever ready.
+fn shared_ids(tickets: &[Ticket]) -> HashSet<&str> {
+    let mut seen = HashSet::new();
+    tickets
+        .iter()
+        .filter_map(|t| t.fields.id.as_deref())
+        .filter(|id| !seen.insert(*id))
+        .collect()
+}
+
+fn done_ids(tickets: &[Ticket]) -> HashSet<&str> {
+    tickets
+        .iter()
+        .filter(|t| t.folder == Folder::Done)
+        .filter_map(|t| t.fields.id.as_deref())
+        .collect()
+}
+
 /// The listing of `tickets`, ordered by their `rank`, then `roadmap`'s
 /// rows. `game` is called only when some candidate waits on nothing but
 /// game tickets, or, with `all`, when any open ticket names one, so the
@@ -73,11 +92,9 @@ pub(super) fn ready<'a>(
         )
     });
 
-    let done: HashSet<&str> = tickets
-        .iter()
-        .filter(|t| t.folder == Folder::Done)
-        .filter_map(|t| t.fields.id.as_deref())
-        .collect();
+    let shared = shared_ids(tickets);
+    let fails_lint = |id: &str, t: &Ticket| !t.errors.is_empty() || shared.contains(id);
+    let done = done_ids(tickets);
     // 2099's waits, and a blocker in neither folder (a lint error of its
     // own): a missing ticket is never done.
     let all_waits = |t: &'a Ticket| -> Vec<&'a str> {
@@ -125,7 +142,7 @@ pub(super) fn ready<'a>(
         let only_game = waits.iter().all(|dep| dep.starts_with(GAME_PREFIX));
         // A ticket the lint fails (a malformed `blocked_by` reads as none)
         // is never counted ready.
-        let why = if !ticket.errors.is_empty() {
+        let why = if fails_lint(id, ticket) {
             Some("fails the ticket lint: run `cargo xtask ticket-lint`".to_owned())
         } else if ticket.fields.parked {
             Some("parked".to_owned())
@@ -149,7 +166,7 @@ pub(super) fn ready<'a>(
         };
         if row.why.is_none() {
             listing.ready.push(row);
-        } else if candidate && only_game && ticket.errors.is_empty() && unread_why.is_some() {
+        } else if candidate && only_game && !fails_lint(id, ticket) && unread_why.is_some() {
             unread.push(row);
         } else {
             listing.waiting.push(row);
@@ -423,6 +440,14 @@ mod tests {
                 .is_some_and(|why| why.starts_with("fails the ticket lint")),
             "{listing:?}"
         );
+    }
+
+    #[test]
+    fn a_shared_id_is_never_ready() {
+        let tickets = [open("2100", ""), open("2100", ""), open("2101", "")];
+        let listing = ready(&tickets, "", false, || unreachable!());
+        assert_eq!(ids(&listing.ready), ["2101"]);
+        assert_eq!(ids(&listing.waiting), ["2100"]);
     }
 
     #[test]

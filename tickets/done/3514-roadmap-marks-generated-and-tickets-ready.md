@@ -250,7 +250,7 @@ Deviations:
   folder as not done (2099's `waits_for` treats it as done, for the
   release's list).
 
-Size: 1,376 counted lines, 488 of them the generated `(done)` marks of
+Size: 1,437 counted lines, 488 of them the generated `(done)` marks of
 `docs/ROADMAP.md` (244 lines each side); the rest is the code with its
 tests and the other docs. The marks would split cleanly into a PR of their own,
 but they must land with the lint that checks them.
