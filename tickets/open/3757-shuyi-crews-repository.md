@@ -82,7 +82,13 @@ straight to `main`, which is empty; later changes there go by PR):
 - `tickets/README.md`, `tickets/TEMPLATE.md` (the engine's frontmatter
   and sections, the engine-only boxes removed), `tickets/open/`,
   `tickets/done/`, and two short skills of its own in `.claude/skills/`:
-  `work-ticket` and `write-ticket`, a page each.
+  `work-ticket` and `write-ticket`, a page each. The seed's
+  `work-ticket` is the working selection until 0001 and the planner
+  exist, so it holds blocked work itself: its first step picks only a
+  ticket whose every `blocked_by` id is done, and an `engine#NNNN` is
+  done when the engine's `main` has it in `tickets/done/` (`gh api
+  repos/ibasho-corp/shuyi-engine/contents/tickets/done --jq
+  '.[].name'`); unable to check, it doesn't start the ticket.
 - A Cargo workspace with the engine's pinned Rust (`rust-toolchain.toml`,
   the same version) and two crates that build and test:
   - `crates/shuyi-crew-plan`: the pure planner's crate, empty but for

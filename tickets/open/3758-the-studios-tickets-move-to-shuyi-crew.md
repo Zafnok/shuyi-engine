@@ -100,8 +100,11 @@ None.
   `blocked_by` (engine ids as `engine#NNNN`, or dropped as the table
   says), the cuts in the table, and two changes made in every copy:
   - **Staged until the move lands:** each copy's `blocked_by` gains
-    `engine#3758`, so Shuyi Crew's own work selection (its lint, 0001,
-    and its planner) holds every copy until this ticket is done here.
+    `engine#3758`, so Shuyi Crew's own work selection holds every copy
+    until this ticket is done here: from the seed on, its `work-ticket`
+    skill starts no ticket with an `engine#` blocker that isn't in the
+    engine's `tickets/done/` (3757), and later its lint (0001) and
+    planner do the same.
     The engine PR's merge is the activation; nothing else to do. If the
     move is abandoned, the withdrawal is a PR in Shuyi Crew that deletes
     the copies, and the engine's files stay as they are;
