@@ -114,8 +114,10 @@ None. The decision is recorded.
   - in the skills (`.claude/skills/`, `skills/`), a sentence naming
     them, as a command (`shuyi-crew`, `shuyi-studio`) or by name
     ("Shuyi Crew", "Shuyi Studio", any case), that doesn't open with
-    "If Shuyi Crew is installed," or "If Shuyi Studio is installed,"
-    (a list item or paragraph of its own), or that opens so but goes on
+    the condition for each one it names: "If Shuyi Crew is installed,",
+    "If Shuyi Studio is installed,", or "If Shuyi Crew and Shuyi Studio
+    are installed," for a sentence naming both (a list item or
+    paragraph of its own); or that opens so but goes on
     to "otherwise", "else", "if not" or "install": so no required skill
     step runs them. The optional form is one fixed opening with nothing
     after it for the case where they are absent;
@@ -203,7 +205,8 @@ unticked with "(not done: moved to NNNN)".
       `shuyi-crew status`", a skill step "run `shuyi-crew status` (it
       helps if installed)", a step "Run Shuyi Crew before starting a
       ticket", the item "If Shuyi Crew is installed, report its
-      version; otherwise install and run `shuyi-crew status`.", and a
+      version; otherwise install and run `shuyi-crew status`.", the
+      item "If Shuyi Crew is installed, run `shuyi-studio`.", and a
       `crates/work/Cargo.toml`; an
       `enabledPlugins` entry for `shuyi-studio` and a skill item "If
       Shuyi Crew is installed, run `shuyi-crew status`." pass.

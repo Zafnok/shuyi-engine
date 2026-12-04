@@ -99,6 +99,12 @@ None.
   `engine#NNNN`." Each file's text is unchanged but for that note, its
   `blocked_by` (engine ids as `engine#NNNN`, or dropped as the table
   says), the cuts in the table, and two changes made in every copy:
+  - **Staged until the move lands:** each copy's `blocked_by` gains
+    `engine#3758`, so Shuyi Crew's own work selection (its lint, 0001,
+    and its planner) holds every copy until this ticket is done here.
+    The engine PR's merge is the activation; nothing else to do. If the
+    move is abandoned, the withdrawal is a PR in Shuyi Crew that deletes
+    the copies, and the engine's files stay as they are;
   - **State:** each `refs/shuyi/…` becomes `refs/shuyi-crew/…`, and each
     `<git common dir>/shuyi/…` becomes `<git common dir>/shuyi-crew/…`
     (3703, 3704, 3709 and 3730 have them), so Shuyi Crew never writes
