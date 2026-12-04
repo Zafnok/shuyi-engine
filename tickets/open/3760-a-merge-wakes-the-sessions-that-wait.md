@@ -78,7 +78,12 @@ None: his request above is the input.
   `## Progress` (a branch with no PR yet). A line stays until its PR's
   outcome is handled (§6, below), so a line whose PR already merged or
   closed is printed at once, without waiting: nothing that landed
-  between two waits is skipped. It stops waiting after 7 days, saying so.
+  between two waits is skipped. A closed PR that the waiter has reported
+  to the other session but not yet settled has its line marked
+  `Waits on: #N (closed, settling)`: `wait` skips a marked line, so it
+  goes on waiting on the others, and the line goes once the two
+  sessions settle what replaces the PR. It stops waiting after 7 days,
+  saying so.
 - **Several waits:** `wait` exits at the first PR that merges or closes,
   so the woken session handles that one (and drops its line), then
   starts `cargo xtask tickets wait` again in the background, until no
@@ -162,7 +167,8 @@ doubled from the steps.
 - Unit: the `Waits on:` reader (one line, several, none, in a code
   block, in `## Progress` with no PR); the wait's clock (one ask a
   minute, the 7-day stop); a no-argument wait whose lines name a PR
-  already merged or closed prints it at once and doesn't wait.
+  already merged or closed prints it at once and doesn't wait; one whose
+  only closed PR is marked `(closed, settling)` waits on the others.
 - Integration: `wait` fed an open PR that later merges, one that
   closes, two of which one merges: the lines printed and the exit.
 - The lint: a missed wake warned, a handled one not.
