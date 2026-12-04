@@ -197,3 +197,5 @@ Book: `site/content/learn/book/frame-and-skins.md`, *What is drawn in front*.
 Skills: `skills/shuyi-screen/SKILL.md`, *Sprites or a painted picture*.
 
 Nick input: none.
+
+Coordinated: 3287 (#831 shares `snapshot.rs`, the render card and the frame chapter; #822 lands first, #831 merges main after)
