@@ -148,8 +148,11 @@ colours or the frame's text.
    Step with `answer: "new"` and `expect`, the last answer's `run` and
    `frames`: `{ "script": …, "answer": "new", "expect": { "run": 1,
    "frame": 14 } }`. The answer then holds only what is new since the
-   last (the events, sounds and log lines after it; the scene only when
-   it changed, else `scene_unchanged`), and a step on a game that moved
+   last (the events, sounds and log lines after it; the scene whole only
+   when it went to another screen or kind, else `scene_unchanged`, or
+   `scene_patch`: apply each patch, in order, to the scene's data you
+   hold, and take `scene_text`, when it is there, as its new text), and
+   a step on a game that moved
    since (a `reset`,
    another call) plays nothing and answers `SH0009`: read the scene
    again, then plan. `new_problems` above 0 means the log gained a warning

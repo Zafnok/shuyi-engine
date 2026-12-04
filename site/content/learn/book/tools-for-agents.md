@@ -197,6 +197,9 @@ build running in its window instead, and `frame_png` then gives the real window'
 An agent pays for every word it reads, so it steps with `answer: "new"`: each answer then holds
 only what happened since the last one: the events, sounds and log lines after it, and the scene and
 the frame only when they changed (`scene_unchanged` and `frame_unchanged` say when they didn't).
+A scene that changed on the same screen comes as `scene_patch`, the changes of its data as RFC 6902
+operations (`{"op": "replace", "path": "/hero/y", "value": 7}`), and `scene_text` when its text
+changed: the agent applies each patch, in order, to the data it holds.
 Every answer says `run`, which goes up at each `start` and `reset`, and `frames`; a `step` with
 `expect: { "run": 2, "frame": 14 }` from the answer the agent planned on plays nothing if the game
 has moved since, and answers `SH0009`. And every answer counts `new_problems`, the warnings and

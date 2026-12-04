@@ -6,10 +6,10 @@ milestone: MVP
 tier: 1
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: todo
+status: done
 blocked_by: ["3467"]
 nick_input: none
-completed:
+completed: 2026-12-04
 ---
 
 # 3723 — With answer: "new", the MCP session answers a changed scene as an RFC 6902 patch of its data
@@ -91,17 +91,17 @@ None.
 
 ## Acceptance criteria
 
-- [ ] On Hello, Grid from `--stage --seed 0`, two one-tile moves with
+- [x] On Hello, Grid from `--stage --seed 0`, two one-tile moves with
       `answer: "new"`: the second answer has no `scene`, and its
       `scene_patch` holds `{"op": "replace", "path": "/hero/y", "value":
       7}`.
-- [ ] Applying each answer's `scene_patch` to the data of the first
+- [x] Applying each answer's `scene_patch` to the data of the first
       answer, in order, gives the data a `scene` with `answer: "all"`
       answers (a test over 20 seeded steps).
-- [ ] `cargo xtask contract` finds no break.
-- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
-- [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
-- [ ] All gates in the `run-gates` skill pass.
+- [x] `cargo xtask contract` finds no break.
+- [x] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [x] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -116,3 +116,48 @@ None.
 - Snapshot: the regenerated schemas.
 
 ## Completion notes
+
+- `shuyi_cli::contract::diff` (new): `PatchOp` (RFC 6902's `add`,
+  `remove`, `replace`; listed `closed` in `tools/exhaustive.ron`),
+  `json_patch` and `apply`, taken from the draft in `24534a68` with two
+  changes: `escape` is private (the ticket names only `json_patch` and
+  `apply`), and `apply` reads an array index as RFC 6901 writes one, so
+  `00` and `+0` are refused where `usize::from_str` took them. Unit
+  tests as the ticket lists, and a proptest that the patch makes
+  `before` into `after`.
+- Deviation: the MCP server's `tools/list` went 806 bytes over its
+  budget (`the_tool_list_stays_under_its_budget`; the budget only goes
+  down), so `PatchOp`'s schema is written by hand, one flat object (`op`
+  one of the three, `path`, `value`) instead of the derived `oneOf` of
+  three (416 bytes in each of the two answers' schemas); the session
+  `scene`'s description points at `step`'s for the scene instead of
+  repeating it; and `PatchOp` reads an unknown member and ignores it, as
+  RFC 6902 §4 says, where the draft refused it (`deny_unknown_fields`).
+- `StepOutput` and `SessionSceneOutput` gain `scene_patch` and
+  `scene_text`. `Carried::take_scene` patches a scene on the last one's
+  screen and of its kind whose data or text changed; when only the text
+  changed the patch is empty (`[]`) and `scene_text` holds the text, so
+  `scene_patch` alone says the scene was patched. Another screen or kind,
+  a scene that appears or goes, and every `all` answer stay whole.
+- The tool descriptions of the session's `scene` and `step` moved to
+  consts (`SESSION_SCENE`, `STEP`), as `START` and the others are, to
+  keep `description` under clippy's 100 lines.
+- The integration test (`answer_only_whats_new`) checks the second move's
+  `replace` of `/hero/y`, then follows 20 seeded moves by their patches
+  alone and compares with `scene`'s `all` answer: each of the 20 answered
+  a patch (some empty, where only the text changed).
+- 3473 (open) gets a **From 3723 (done)** line: it patches its `things`
+  and `relations` as the data is, if they sit outside `data`.
+- Schemas regenerated; one `versions.json` line at version 62 (additive
+  fields). `cargo xtask contract`: no break.
+
+Searched the game: `gh search code --repo ibasho-corp/visions-of-shuyi
+'scene_unchanged'` finds only its copy of the `shuyi-test` skill, which
+the pack update brings; `SessionSceneOutput` finds nothing.
+
+Behaviour: shuyi-cli: with `answer: "new"`, the MCP session's `step` and `scene` answer a scene that changed on the same screen and of the same kind as `scene_patch` (and `scene_text`) instead of the whole `scene`.
+Book: `site/content/learn/book/tools-for-agents.md` says how an agent follows the patches.
+Skills: `skills/shuyi-test/SKILL.md` says to apply each patch, in order, to the data held.
+Game: nothing to adopt, the game's code reads no session answer; its skill pack copy follows at the next pin.
+Follow-ups: none
+No break.

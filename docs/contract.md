@@ -1875,9 +1875,22 @@ answer after one carries everything.
   them (for `step`, the earlier of the events' and the log's).
 - The scene, beside the last one an answer carried (`step`'s or
   `scene`'s): left out with `scene_unchanged: true` when its screen,
-  kind, text and data are the same; otherwise the whole `scene` (`null`
-  when none is open). `scene` with `path` or `shape` answers what it
-  did. (The changes alone, as an RFC 6902 patch, are ticket 3723.)
+  kind, text and data are the same. On the same screen and of the same
+  kind, with its data or text changed, it is left out too, and answered
+  as `scene_patch` and `scene_text` (ticket 3723):
+  - `scene_patch` holds the changes from the last scene's data, as RFC
+    6902 operations (`add`, `remove`, `replace`), to apply in order to
+    the data the client holds. Objects are compared key by key; arrays
+    index by index, a longer one adding at its end and a shorter one
+    removing from its last index down; anything else is replaced. Keys
+    are escaped as RFC 6901 says (`~0`, `~1`). It is empty when only
+    the text changed.
+  - `scene_text` is the scene's whole text, only when it changed.
+
+  Another screen or kind, a scene that appears or goes, is the whole
+  `scene` (`null` when none is open). `scene` with `path` or `shape`
+  answers what it did. `shuyi_cli::contract::diff` makes and applies
+  the patch (`json_patch`, `apply`).
 - `step`'s `frame` is empty with `frame_unchanged: true` when it is the
   last `step` answer's, and its `modules` are empty (an `all` answer
   lists them).
