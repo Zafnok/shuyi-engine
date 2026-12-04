@@ -127,40 +127,6 @@ fn clear_frees_every_slot_and_leaves_the_old_ids_dead() {
     assert_eq!(next, [(0, 1), (2, 1), (1, 1), (3, 0)]);
 }
 
-/// A value whose drop panics while it is armed.
-#[cfg(feature = "std")]
-#[derive(Debug, Serialize, Deserialize)]
-struct Bomb {
-    armed: bool,
-}
-
-#[cfg(feature = "std")]
-impl Drop for Bomb {
-    fn drop(&mut self) {
-        assert!(!self.armed, "a bomb went off");
-    }
-}
-
-#[cfg(feature = "std")]
-#[test]
-fn a_drop_that_panics_in_clear_leaves_the_arena_agreeing_with_itself() {
-    let mut arena = Arena::new();
-    let a = arena.insert(Bomb { armed: false });
-    let b = arena.insert(Bomb { armed: true });
-    arena.insert(Bomb { armed: false });
-    let cleared = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| arena.clear()));
-    assert!(cleared.is_err(), "the bomb's drop panicked");
-    // Slots 2 and 1 are cleared, slot 0 is not yet.
-    assert_eq!(arena.len(), 1);
-    assert_eq!(arena.ids().collect::<Vec<_>>(), [a]);
-    assert!(!arena.contains(b));
-    let back: Arena<Bomb> = from_ron(&to_ron(&arena)).unwrap_or_else(|e| panic!("{e}"));
-    assert_eq!(back.len(), 1);
-    arena.clear();
-    assert!(arena.is_empty());
-    assert_eq!(arena.insert_id_after(), Id::new(0, 1));
-}
-
 #[test]
 fn iteration_is_in_id_order_shared_and_mutable() {
     let mut arena = Arena::new();
@@ -335,3 +301,6 @@ proptest! {
         prop_assert_eq!(back.insert(0), arena.insert(0), "the next id");
     }
 }
+
+#[cfg(feature = "std")]
+mod unwind;

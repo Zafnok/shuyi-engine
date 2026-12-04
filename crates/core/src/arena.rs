@@ -196,19 +196,22 @@ impl<T> Arena<T> {
     ///
     /// When the arena already has 2<sup>32</sup> slots, none of them free.
     pub fn insert(&mut self, value: T) -> Id<T> {
-        self.len += 1;
-        if let Some(index) = self.free.pop() {
+        let id = if let Some(index) = self.free.pop() {
             let slot = &mut self.slots[index as usize];
             slot.value = Some(value);
-            return Id::new(index, slot.generation);
-        }
-        let index = u32::try_from(self.slots.len())
-            .unwrap_or_else(|_| panic!("an arena holds at most 2^32 slots"));
-        self.slots.push(Slot {
-            generation: 0,
-            value: Some(value),
-        });
-        Id::new(index, 0)
+            Id::new(index, slot.generation)
+        } else {
+            let index = u32::try_from(self.slots.len())
+                .unwrap_or_else(|_| panic!("an arena holds at most 2^32 slots"));
+            self.slots.push(Slot {
+                generation: 0,
+                value: Some(value),
+            });
+            Id::new(index, 0)
+        };
+        // Counted once it is in: a panic above leaves the count as it was.
+        self.len += 1;
+        id
     }
 
     /// Takes the value `id` names out, and frees its slot at the next
