@@ -186,6 +186,19 @@ it draws it; a one-bit picture shows as it is. Tests read the view; the
 snapshot lists the picture as one line with its revision and a hash of
 its pixels, so a test sees that it changed without reading it.
 
+### A frame shown small
+
+To show a whole frame the game builds (a picture-in-picture of the
+level, a replay's thumbnail, a live preview) inside a window of the
+screen, make it a backdrop at half size:
+`buf.set_backdrop_scaled(Rc::new(scene), window, (0.0, 0.0),
+BackdropScale::Half)`. Mark the window's cells see-through
+(`Cell::see_through`); a scene twice the window's size then shows
+whole, its cells, glyphs and sprites each at half size, nearest pixel.
+`set_backdrop` takes a whole zoom (1 to 4) instead. A frame has one
+backdrop, and its scene's own backdrop isn't drawn. The one-bit target
+draws a half-size backdrop at 1:1 for now (engine ticket 3290).
+
 ## A screen that answers the one below
 
 Push the question, pop with the answer, and read it in `uncovered`:

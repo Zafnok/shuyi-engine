@@ -60,8 +60,8 @@ fn framed(
     buf
 }
 
-fn px(Rgb { r, g, b }: Rgb) -> Option<[u8; 4]> {
-    Some([r, g, b, 255])
+fn px(Rgb { r, g, b }: Rgb) -> [u8; 4] {
+    [r, g, b, 255]
 }
 
 #[test]
@@ -88,7 +88,7 @@ fn a_scene_twice_the_window_shows_whole_its_corners_at_the_windows() {
                 let at = (x * scale + dx, y * scale + dy);
                 assert_eq!(
                     image.pixel(at.0, at.1),
-                    px(colour),
+                    Some(px(colour)),
                     "({x}, {y}) at scale {scale}"
                 );
             }
@@ -96,21 +96,21 @@ fn a_scene_twice_the_window_shows_whole_its_corners_at_the_windows() {
         // A corner cell is half its size: 4 × 8 console pixels.
         assert_eq!(
             image.pixel(11 * scale, 23 * scale),
-            px(RED),
+            Some(px(RED)),
             "scale {scale}"
         );
         assert_eq!(
             image.pixel(12 * scale, 16 * scale),
-            px(GREY),
+            Some(px(GREY)),
             "scale {scale}"
         );
         assert_eq!(
             image.pixel(8 * scale, 24 * scale),
-            px(GREY),
+            Some(px(GREY)),
             "scale {scale}"
         );
         // Nothing of it outside the window.
-        assert_eq!(image.pixel(8 * scale - 1, 16 * scale), px(CLEAR));
+        assert_eq!(image.pixel(8 * scale - 1, 16 * scale), Some(px(CLEAR)));
     }
 }
 
@@ -153,12 +153,12 @@ fn a_sprite_is_half_its_size_at_half_its_position_clipped_to_the_window() {
         }
     }
     for (x, y) in [(2, 5), (11, 5), (3, 4), (3, 13)] {
-        assert_eq!(image.pixel(left + x, top + y), px(GREY), "({x}, {y})");
+        assert_eq!(image.pixel(left + x, top + y), Some(px(GREY)), "({x}, {y})");
     }
     // The second shows from window pixel (28, 28) to the window's edge.
     assert_eq!(image.pixel(left + 28, top + 28), card_px(0, 0));
     assert_eq!(image.pixel(left + 31, top + 31), card_px(6, 6));
-    assert_eq!(image.pixel(left + 32, top + 28), px(CLEAR));
+    assert_eq!(image.pixel(left + 32, top + 28), Some(px(CLEAR)));
 }
 
 /// A scene of `w × h` cells: each cell's background and glyph from

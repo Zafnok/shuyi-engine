@@ -101,9 +101,8 @@ pub struct Renderer {
     /// ([`draw_backdrop`](Self::draw_backdrop)).
     half: Stretch,
     /// What draws [`half`](Self::half)'s target into the window as it is
-    /// ([`opaque_material`]): made the first time one is drawn; `None`
-    /// until then, or if it couldn't be made.
-    opaque: Option<Option<Material>>,
+    /// ([`opaque_material`]): made the first time one is drawn.
+    opaque: Opaque,
     /// What decodes a picture that isn't a PNG ([`pixels`]).
     formats: Formats,
 }
@@ -148,7 +147,7 @@ impl Renderer {
             scale: ScaleMode::Integer,
             stretch: Stretch::default(),
             half: Stretch::nearest(),
-            opaque: None,
+            opaque: Opaque::NotYet,
             formats,
         })
     }
@@ -340,8 +339,10 @@ impl Renderer {
             // blended: a see-through item drawn into the target left its
             // alpha under 1, but its colour is already blended there.
             Some(target) => {
-                let opaque = self.opaque.get_or_insert_with(opaque_material);
-                if let Some(material) = opaque {
+                if self.opaque == Opaque::NotYet {
+                    self.opaque = opaque_material().map_or(Opaque::Refused, Opaque::Made);
+                }
+                if let Opaque::Made(material) = &self.opaque {
                     gl_use_material(material);
                 }
                 draw_texture_ex(
@@ -764,6 +765,17 @@ impl Stretch {
         self.target = Some(target.clone());
         target
     }
+}
+
+/// The material [`opaque_material`] makes, once.
+#[derive(PartialEq)]
+enum Opaque {
+    /// Not asked for yet.
+    NotYet,
+    /// Made.
+    Made(Material),
+    /// The driver refused it (logged): targets are drawn blended.
+    Refused,
 }
 
 /// macroquad's own shader (`quad_gl.rs`, GLSL 100, which the desktop and

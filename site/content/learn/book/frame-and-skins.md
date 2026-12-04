@@ -60,7 +60,9 @@ a **console**, a grid of **cells** like an old terminal, each holding one **glyp
 character) with its colors. That grid is a `GlyphBuffer`, sized by the game: 48 × 24
 cells of 8 × 16 pixels on the short path, `BASIC_CONSOLE`, and a game sets its own with
 `BasicGame::console`. Over and under the cells go pictures from the game's images
-(sprites, tiles, a backdrop), each with a layer that says what it covers.
+(sprites, tiles, a backdrop), each with a layer that says what it covers. A backdrop
+shows another frame through see-through cells, at a whole zoom or at
+`BackdropScale::Half`: a whole frame in a window half its size.
 
 A glyph skin paints cells: `fill_rect`, `draw_box`, `print` (which returns how many
 cells it used), `set`, and the prelude's `print_centered`. Colors come from the palette

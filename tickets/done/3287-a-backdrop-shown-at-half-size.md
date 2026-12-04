@@ -1,15 +1,15 @@
 ---
 id: "3287"
-title: "A backdrop shown at half size: a second frame inside a window of the frame, its cells, glyphs and sprites all drawn smaller than 1:1"
+title: "A backdrop shown at half size: a second frame inside a window of the frame, its cells, glyphs and sprites drawn smaller than 1:1 by the raster and the window"
 type: feature
 milestone: After MVP
 tier: 0
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: in-progress
+status: done
 blocked_by: []
 nick_input: none
-completed:
+completed: 2026-12-04
 ---
 
 # 3287 — A backdrop shown at half size
@@ -83,10 +83,10 @@ None.
   and keeps every second pixel of every second row (nearest, no
   smoothing: what `frame-png`, snapshots and the web's software path
   show); the window (`crates/app/src/render.rs`, `draw_backdrop`) draws
-  with `scene_scale = 0.5 × scale`, nearest filtering, and the same
-  pixels as the raster at scale 2 and up; the one-bit renderer
-  (`crates/ui/src/frame/onebit.rs`) as the raster does, its dirty
-  rectangles unchanged.
+  the same pixels as the raster at every whole scale (see the notes: a
+  target twice the size, not `scene_scale = 0.5 × scale`). The one-bit
+  renderer (`crates/ui/src/frame/onebit.rs`) draws `Half` at 1:1 from
+  the same origin; its half size moved to 3290.
 - The snapshot text (`crates/ui/src/frame/snapshot.rs`) names the
   scale (`half`), as it names the zoom.
 - The book's frame chapter (`site/content/learn/book/frame-and-skins.md`)
@@ -115,29 +115,30 @@ None.
    top-left pixel of each 2 × 2 block.
 3. The app's `draw_backdrop`: `scene_scale` from the scale (0.5 ×
    `fit.scale` at `Half`).
-4. The one-bit renderer: the same reduction as the raster.
+4. The one-bit renderer: `Half` drawn at 1:1 from the same origin (its
+   half size is 3290).
 5. The snapshot's line for a backdrop names `half`.
 6. The book and the skill; `cargo xtask api` lists the additions.
 
 ## Acceptance criteria
 
-- [ ] A backdrop at `Half` of a scene twice the window's size shows the
+- [x] A backdrop at `Half` of a scene twice the window's size shows the
       whole scene in the window: its four corner cells' colours at the
       window's four corners (raster, at scales 1, 2 and 3).
-- [ ] A sprite of the scene at `Half` is drawn at half its size, at
+- [x] A sprite of the scene at `Half` is drawn at half its size, at
       half its position, clipped to the window.
-- [ ] `set_backdrop` and a backdrop at `Times(z)` draw exactly as
+- [x] `set_backdrop` and a backdrop at `Times(z)` draw exactly as
       before: the raster's existing backdrop tests and snapshots pass
       unchanged.
-- [ ] The window renderer and the raster agree on a `Half` backdrop's
+- [x] The window renderer and the raster agree on a `Half` backdrop's
       pixels at scale 2 (the capture test the backdrop has, or a new
       one beside it).
-- [ ] `Backdrop::zoom()` is 1 at `Half`; `scale()` is `Half`.
-- [ ] No API break: CI's `api` job shows additions only.
-- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
-- [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
-- [ ] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).
-- [ ] All gates in the `run-gates` skill pass.
+- [x] `Backdrop::zoom()` is 1 at `Half`; `scale()` is `Half`.
+- [x] No API break: CI's `api` job shows additions only.
+- [x] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [x] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
+- [x] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -156,15 +157,71 @@ None.
 - Snapshot / integration: a raster picture of a glyph frame with a
   sprite shown at `Half` in a window of another frame.
 
-## Progress
-
-- Steps 1–5 done: `BackdropScale`, `set_backdrop_scaled`, raster's 2:1
-  reduction, the window draws half via a nearest target and an opaque
-  material (matches the raster at scales 1, 2, 3 locally), the one-bit
-  renderers draw half at 1:1 until 3290, the snapshot line says `half`,
-  the half render card. Next: step 6 (book, skill, api), gates.
-
 ## Completion notes
 
-*(Filled in by the session that completes the ticket. Name the game PR
-that moves the pin, game#1461's.)*
+What was done:
+
+- `BackdropScale` (`#[non_exhaustive]`: `Times(u8)`, `Half`), re-exported
+  beside `Backdrop` in `shuyi_ui::frame` and `frame::glyph_buffer`;
+  `GlyphBuffer::set_backdrop_scaled`, which `set_backdrop` now calls with
+  `Times(zoom)`; `Backdrop::scale()`; `Backdrop::zoom()` is 1 at `Half`;
+  `scene_offset` places a `Half` scene at `origin × scale / 2`, rounded
+  half away from zero.
+- The raster draws `Half` into a picture twice the window's size from
+  twice the offset and keeps the top-left pixel of each 2 × 2 block.
+- The window draws it the same way on the GPU: the scene at a whole
+  scale into a render target twice the window's size (kept between
+  frames, nearest), then that target into the window with each physical
+  pixel's centre on the middle of its block's top-left texel, through a
+  new `opaque_material` (macroquad's shader with blending off and alpha
+  written as 1).
+- The snapshot's backdrop line says `zoom half`.
+- A second render card, `raster::card::build_half` (the whole card at
+  half size in a window of another frame), tested against the raster in
+  `card/tests.rs` and captured by the `render_card` example beside the
+  card, so CI's window checks (desktop and web) hold the GPU to it.
+- The book (`frame-and-skins.md`, one sentence, kept short for
+  `llms-full.txt`'s budget, which #822 nearly fills) and the
+  `shuyi-screen` skill (*A frame shown small*).
+
+Deviations:
+
+- **The window does not draw with `scene_scale = 0.5 × scale`.** Drawn
+  that way, scene pixels' edges fall half a physical pixel apart, and a
+  multisampled window (this machine's GPU samples at a quarter and three
+  quarters of a pixel) splits a pixel between two of them and blends
+  it: 445 of the half card's pixels differed at scale 1 even with the
+  sample points nudged into the right pixel, and 1,392 without. Drawing
+  the scene at whole pixels into a target and sampling it at texel
+  centres has no edge inside a pixel. The target then needed the opaque
+  material: a half-transparent item drawn into it leaves its alpha under
+  1, and a blended draw of the target darkened those pixels (up to 52 a
+  channel). Measured locally with `render_card` at scales 1, 2 and 3:
+  0 pixels over, both cards. The ticket asked for scale 2; CI checks 3.
+- **The one-bit renderer draws `Half` at 1:1** from the same origin
+  (`Backdrop::whole_offset`, pinned by
+  `a_half_size_backdrop_is_drawn_1_to_1_from_its_origin`) instead of
+  the raster's reduction. The reduction would keep every second pixel of
+  its screen-fixed 8 × 8 shade patterns and of its Bayer dither (the 50%
+  checker comes out one colour), and would need a second 12,480-byte
+  frame in a renderer that allocates nothing, on a 64 KiB stack. 3290
+  does it with the shades kept.
+- The test frame of the integration test is the half render card rather
+  than an insta snapshot: it is checked pixel for pixel against the
+  card's own raster picture at scales 1 and 2.
+
+Follow-ups: 3290, 3291
+Game: game#1461 (it moves the pin and uses `Half`). Its harness's
+`snapshot_of` (`crates/ui/src/harness.rs` at `81ff016`, `gh search code
+--repo ibasho-corp/visions-of-shuyi set_backdrop`) copies a backdrop with
+`set_backdrop(…, b.zoom())`, which turns a `Half` backdrop into `zoom 1`:
+game#1461 copies it with `set_backdrop_scaled(…, b.scale())`.
+No break: additions only (`BackdropScale`, `set_backdrop_scaled`,
+`Backdrop::scale`); `set_backdrop` and `Times(z)` draw as before (the
+raster's backdrop tests and the card's snapshot pass unchanged).
+Book: `site/content/learn/book/frame-and-skins.md`.
+Skills: `skills/shuyi-screen/SKILL.md`, *A frame shown small*.
+Guides: none, no new direction, module or move.
+3291 is a bug found while debugging the window: `Stretch`'s target
+loses alpha the same way, so a frame at a fractional scale likely draws
+half-transparent items darker; unconfirmed, its first step confirms it.

@@ -175,10 +175,9 @@ None. Our game's frames don't change.
   grid scene `look.light_blend`, and a world layer takes the same
   field in the ticket that first needs it;
 - isometric projection (1126);
-- a backdrop drawn at half size: 3287. **Either order with 3287:** if
-  3287 is done, the camera's zoom stays whole (1–4) and the backdrop's
-  `BackdropScale::Half` is left as 3287 made it; if not, nothing to do
-  (3287 adds it beside the whole zoom);
+- a backdrop drawn at half size: 3287 (done) made `BackdropScale::Half`;
+  the camera's zoom stays whole (1–4) and the backdrop's `Half` is left
+  as 3287 made it;
 - drawing between the last two steps (2361);
 - look-ahead, rooms that hold the camera, blends between camera goals,
   and the camera's numbers as a `camera.ron` (2362);
