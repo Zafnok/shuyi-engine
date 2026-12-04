@@ -36,7 +36,7 @@ it rebuilds on WASAPI's invalidation, ends on the headphones, and its callbacks 
 What goes quiet is above it. The music's feed ran empty at least once (`lowest` 0), and
 after it the music was not heard again though callbacks went on. An effect, which plays
 from the bank, carries on. The first suspect is the music path in
-`crates/app/src/audio/in_house.rs` (`Feeding`, `Feeding::fill`, which ends a feeding
+`crates/app/src/audio/in_house.rs` (`Feeding`, `Feeding::step`, which ends a feeding
 when `Feeder::is_closed`) and `shuyi-sound`'s stream (`mix::stream`): whether a stream
 that underruns while the output has no device, or is rebuilt (the "no stream" reopen in
 between runs `Quiet`), is ended or left closed so the worker stops feeding it. In the
@@ -101,7 +101,7 @@ a second; plug them back and say whether it moves there again.
    it stopped. The commands and the staged folder (a corpus from
    `cargo xtask sound-parity corpus --out`, `scenarios.ron`, `probe.txt`) are in 3087's
    completion notes.
-2. Find what ends the music: read `Feeding::fill`, `Feeder::is_closed`, the mixer's
+2. Find what ends the music: read `Feeding::step`, `Feeder::is_closed`, the mixer's
    `take_stream` and what it does with a stream that ran dry, and `Quiet::run` (how fast
    it pulls the mix while there is no stream). Write a unit test that fails the way the
    probe did, before the fix.
