@@ -109,10 +109,12 @@ fn a_cycle_of_0_ms_shows_the_first_frame_of_its_order() {
     assert_eq!(forward.index_at(7), Some(0));
     let reverse = clip(&[0, 0], Direction::Reverse, Repeat::Loop);
     assert_eq!(reverse.index_at(7), Some(1));
-    // Played once, it has ended from the start.
+    // Played once, it has ended from the start, and still shows its first
+    // frame, not the end frame a clip of some length holds.
     let once = clip(&[0, 0], Direction::Forward, Repeat::Once);
     assert!(once.ended(0));
-    assert_eq!(once.index_at(0), Some(1));
+    assert_eq!(once.index_at(0), Some(0));
+    assert_eq!(once.index_at(u64::MAX), Some(0));
 }
 
 #[test]

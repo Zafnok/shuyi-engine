@@ -60,10 +60,14 @@ None.
     examples end.
 - **The skill's** *Worked example* section names it in place of "None
   yet".
+- **Either order with 2103:** if 2103 is done, the example gains a step
+  with an emitter (an `EmitterDef` file beside the set, drawn by
+  `particles_at`), as 2103's Scope planned for an example that existed;
+  if not, nothing to do (2103 adds the step to this example).
 
 **Out (do not do):**
-- Particles in the example: 2103 adds a step with an emitter when it
-  lands (its Scope says so).
+- Particles in the example, unless 2103 is done (the **Either order**
+  clause above).
 - Any change to `shuyi_assets::anim`: 2231's. A gap the example finds
   is its own ticket.
 - State machines over clips (2104), animated tiles in the grid kit

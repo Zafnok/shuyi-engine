@@ -108,9 +108,12 @@ None.
   (`skills/shuyi-animate/SKILL.md`) note that particles are to come
   becomes a section on emitters (`EmitterDef` and its `.ron` file,
   `Emitter`, `particles_at`, the skins, and that a game keeps its
-  `Emitter`s in whichever store it uses), its worked example, if it has
-  one (3759 writes it), gains a step with an emitter, and 2103 leaves
-  the skill's `waits_for`. `check-skills` passes.
+  `Emitter`s in whichever store it uses), and 2103 leaves the skill's
+  `waits_for`. `check-skills` passes.
+- **Either order with 3759:** if 3759 is done, the skill's worked
+  example (`skills/shuyi-animate/example.ron`) gains a step with an
+  emitter; if not, nothing to do (3759 adds that step when it writes the
+  example).
 
 **Out (do not do):**
 - spawn shapes other than a point. **Either order with 2158:** if 2158

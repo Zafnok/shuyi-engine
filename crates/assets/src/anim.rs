@@ -25,7 +25,7 @@
 //! `Forward` its last frame, `Reverse` and `PingPong` the first (where
 //! their cycles end). A clip whose cycle is 0 ms long (every frame 0 ms,
 //! built in code: the file format refuses it) shows the first frame of its
-//! order. No time panics or overflows: lengths are summed as `u64`,
+//! order, ended or not. No time panics or overflows: lengths are summed as `u64`,
 //! saturating.
 //!
 //! ```
@@ -228,27 +228,24 @@ impl<F> AnimationClip<F> {
         if n == 0 {
             return None;
         }
+        let cycle = self.cycle_ms();
+        if cycle == 0 {
+            return Some(self.order(0));
+        }
         if self.ended(elapsed_ms) {
             return Some(match self.direction {
                 Direction::Forward => n - 1,
                 Direction::Reverse | Direction::PingPong => 0,
             });
         }
-        let cycle = self.cycle_ms();
-        if cycle == 0 {
-            return Some(self.order(0));
-        }
+        // `into < cycle`, the sum of the cycle's frames: one of them ends
+        // after it.
         let into = elapsed_ms % cycle;
         let mut end = 0_u64;
-        for k in 0..self.cycle_len() {
-            let index = self.order(k);
+        (0..self.cycle_len()).map(|k| self.order(k)).find(|&index| {
             end = end.saturating_add(u64::from(self.frames[index].ms));
-            if into < end {
-                return Some(index);
-            }
-        }
-        // `into < cycle`, the sum of the cycle's frames: never reached.
-        Some(self.order(self.cycle_len() - 1))
+            into < end
+        })
     }
 }
 

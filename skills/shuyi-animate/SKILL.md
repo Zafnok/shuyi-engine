@@ -102,15 +102,20 @@ beside `files/anim/water.png`:
   `set.image_path("anim")` is its path in the files,
   `anim/water.png`: what the image table's `id` takes for a `Sprite`.
 - **Draw it:** keep the millisecond the clip started (in the screen,
-  as step 1 below says), then `frame_at(set.clip("waves")?, elapsed)`
-  is the `src` rectangle to draw.
+  as step 1 below says), then draw the rectangle `frame_at` gives:
+  `if let Some(src) = set.clip("waves").and_then(|c| frame_at(c, elapsed))`
+  (`None` only for a missing clip or one with no frame).
 - **When it ends:** `Once` and `Times(n)` hold an end frame from
   `clip.length_ms()` on (`Forward` its last frame, `Reverse` and
   `PingPong` the first), and `clip.ended(elapsed)` turns true there: stop
   drawing a burst then. A `Loop` never ends.
-- **In the rules of a tick game,** store the clip's name and the step it
-  started on, and pass `shuyi_core::timer::ms_from_steps(step -
-  start_step)`: the engine's one rule from steps to milliseconds.
+- **A tick game whose rules read a clip** (an attack that lasts its
+  clip, a state that waits for `ended`, ADR-0004 §3) keeps each thing's
+  clip name and the step it started on in the rules' own state, and
+  passes `shuyi_core::timer::ms_from_steps(step - start_step)`: the
+  engine's one rule from steps to milliseconds. Only those two are rules
+  state; the frame shown is still the skin's. A clip the rules never read
+  (a blink, a flag waving) keeps its start in the screen, as step 1 says.
 - **A clip in code:** `AnimationClip::new(frames)`, then
   `with_direction` and `with_repeat`. What a frame shows is generic: a
   tile id or a frame number works too (`AnimationClip<u16>`).
@@ -165,7 +170,8 @@ let y = POP.value_at(ms_since_the_score_changed);
    view state: never sent to the rules, never saved, never part of a
    state hash.
 2. **Work the frame out from the time.** A sheet's frames are a clip:
-   `frame_at(&clip, elapsed_ms)` is the `src` rectangle shown (above).
+   `frame_at(&clip, elapsed_ms)` gives the `src` rectangle shown, `Some`
+   for any clip with a frame (above).
    Never add one frame per update: a frame rate that changes would
    change the motion.
 3. **Respect the player.** Decoration moves only while
