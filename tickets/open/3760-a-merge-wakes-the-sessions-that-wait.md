@@ -74,20 +74,28 @@ None: his request above is the input.
   the other session what now, for a PR closed unmerged). A session runs
   it in the background as it starts to wait; its exit re-invokes the
   session, idle or not. With no `<N>` it reads the PR numbers from the
-  current branch's PR body's `Waits on:` lines. It stops waiting after
-  7 days, saying so.
+  current branch's PR body's `Waits on:` lines, else from its ticket's
+  `## Progress` (a branch with no PR yet), and waits only on those still
+  open. It stops waiting after 7 days, saying so.
+- **Several waits:** `wait` exits at the first PR that merges or closes,
+  so the woken session handles that one, then starts `cargo xtask
+  tickets wait` again in the background for the PRs still open, until
+  none is left.
 - **A waiter that was closed and reopened** finds its waits again: the
   `work-ticket` skill's §0 (*after a compaction, or in a new chat on an
   existing branch*) gains reading the PR body's `Waits on:` lines and
   starting `cargo xtask tickets wait` again for those still open, and
-  merging `main` at once for those that merged meanwhile.
+  merging `main` at once for those that merged meanwhile. With no PR yet,
+  it reads them from the ticket's `## Progress`; when the PR is opened,
+  its body takes the `Waits on:` lines of those still open.
 - **The check:** the ticket lint warns on a `Waits on: #N` line in an
   open PR's body whose #N merged or closed more than a day ago, while the
   waiting branch has no merge of `main` since: a waiter that missed its
   wake shows in the next session's gates.
 - **The skills:** the `work-ticket` skill's §3 (the `Waits on:` line,
   the background wait, what a woken waiter does) and §6 (drop the line
-  once `main` is merged after the PR it names); `pwsh -File
+  once `main` is merged after the PR it names, and a closed PR's line
+  once the waiter and the other session settled what replaces it); `pwsh -File
   scripts/sync-agent-skills.ps1`.
 - **What Shuyi Studio gets:** a section of the ADR (step 1) recording
   what the desktop app offers a mod for this (its PR monitor's merged
@@ -148,7 +156,9 @@ doubled from the steps.
 ## Tests required
 
 - Unit: the `Waits on:` reader (one line, several, none, in a code
-  block); the wait's clock (one ask a minute, the 7-day stop).
+  block, in `## Progress` with no PR); the wait's clock (one ask a
+  minute, the 7-day stop); a no-argument wait skips the PRs already
+  merged or closed.
 - Integration: `wait` fed an open PR that later merges, one that
   closes, two of which one merges: the lines printed and the exit.
 - The lint: a missed wake warned, a handled one not.
