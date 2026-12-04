@@ -9,7 +9,10 @@
 //! - `llms.txt`: `site/llms-header.md`, the version and the commit, then the
 //!   links, a list per Learn section, the contract, the API docs, the
 //!   released versions' copies and the optional reading;
-//! - `llms-full.txt`: every twin in one file, under [`FULL_BUDGET_BYTES`];
+//! - `llms-full.txt`: every twin in one file, under [`FULL_BUDGET_BYTES`],
+//!   warning within [`FULL_MARGIN_BYTES`] of it; a section with
+//!   `extra.lookup` (the problem codes) is its own page and a list of its
+//!   pages' links;
 //! - the contract's schemas at `/contract/schemas/v<N>/`, with an index.
 //!
 //! The URL rule is Zola's for names already in slug form, and only that: a
@@ -34,6 +37,12 @@ mod tests;
 /// The most `llms-full.txt` may weigh, in bytes: about 100 000 tokens at
 /// four bytes each. Raising it is a change in a PR, on purpose.
 pub const FULL_BUDGET_BYTES: usize = 400_000;
+
+/// How close under [`FULL_BUDGET_BYTES`] `llms-full.txt` may come before
+/// the command warns, in bytes: about one chapter of the book. PRs merged
+/// close together each fit on their own base and passed the budget
+/// together (ticket 2876); the warning says so while there is room to trim.
+pub const FULL_MARGIN_BYTES: usize = 20_000;
 
 /// The repository, as GitHub's addresses name it.
 const REPO: &str = "ibasho-corp/shuyi-engine";
@@ -116,6 +125,8 @@ pub struct Env<'a> {
     pub date: &'a dyn Fn(&str) -> Result<String, String>,
     /// The most `llms-full.txt` may weigh ([`FULL_BUDGET_BYTES`]).
     pub budget: usize,
+    /// How close under the budget it warns ([`FULL_MARGIN_BYTES`]).
+    pub margin: usize,
 }
 
 /// What [`run`] found: what fails it, and what it prints.
@@ -123,6 +134,9 @@ pub struct Env<'a> {
 pub struct Outcome {
     /// Every check that failed (empty means it passed).
     pub errors: Vec<String>,
+    /// What doesn't fail it but should be seen on the PR: the full file
+    /// near its budget.
+    pub warnings: Vec<String>,
     /// What it says, on stdout: the full file's size, the links it didn't
     /// check.
     pub notes: Vec<String>,
@@ -198,12 +212,23 @@ pub fn run(root: &Path, options: &Options, env: &Env) -> Outcome {
         .filter(|page| page.is_section && page.project)
         .map(|page| page.folder.as_str())
         .collect();
+    let lookups: Vec<&str> = pages
+        .iter()
+        .filter(|page| page.is_section && page.lookup)
+        .map(|page| page.folder.as_str())
+        .collect();
     // A twin's errors are named once, above: the full file's copy of it
     // only leaves the passages out.
     let in_full: Vec<String> = listed
         .iter()
-        .filter(|page| for_agents(page, &projects))
-        .map(|page| twin(page, &site, &snippets, &NOT_FOR_AGENTS).0)
+        .filter(|page| for_agents(page, &projects) && !looked_up(page, &lookups))
+        .map(|page| {
+            let mut text = twin(page, &site, &snippets, &NOT_FOR_AGENTS).0;
+            if page.is_section && page.lookup {
+                text.push_str(&lookup_list(page, &listed, &facts.base));
+            }
+            text
+        })
         .collect();
     let full = full_text(&facts, &in_full);
     // A twin's error is already named at its twin; the full file has only
@@ -224,6 +249,16 @@ pub fn run(root: &Path, options: &Options, env: &Env) -> Outcome {
              shorten Learn, or raise the budget in a PR that says why",
             full.len(),
             env.budget
+        ));
+    } else if full.len() + env.margin > env.budget {
+        out.warnings.push(format!(
+            "llms-full.txt is {} bytes, {} under its budget of {} (FULL_BUDGET_BYTES in \
+             crates/xtask/src/llms.rs), less than its margin of {}: a PR merged beside this one \
+             can pass the budget, so shorten Learn now, or raise the budget in a PR that says why",
+            full.len(),
+            env.budget - full.len(),
+            env.budget,
+            env.margin
         ));
     }
     out.errors
@@ -253,6 +288,31 @@ fn for_agents(page: &Page, projects: &[&str]) -> bool {
         .as_deref()
         .is_some_and(|to| NOT_FOR_AGENTS.contains(&to));
     !in_project && !for_newcomer
+}
+
+/// Whether `page` is one of a `lookups` section's pages, which
+/// `llms-full.txt` lists by its section ([`lookup_list`]) rather than
+/// holds. The section's own page is not.
+fn looked_up(page: &Page, lookups: &[&str]) -> bool {
+    !page.is_section && lookups.contains(&page.folder.as_str())
+}
+
+/// What `llms-full.txt` adds under a section with `extra.lookup`, whose
+/// pages are each read by name (the problem codes, which `cargo shuyi
+/// explain` prints one at a time, ticket 2876): a line for each of its
+/// pages in `listed`, its title linked to its twin at `base`.
+fn lookup_list(section: &Page, listed: &[&Page], base: &str) -> String {
+    let mut out = String::from(
+        "\nThis file lists this section's pages rather than holding them, as each is read on its \
+         own, by name:\n\n",
+    );
+    for page in listed
+        .iter()
+        .filter(|page| !page.is_section && page.folder == section.folder)
+    {
+        let _ = writeln!(out, "- [{}]({base}{}index.md)", page.title, page.url);
+    }
+    out
 }
 
 /// What [`run`] made, for [`write_site`].
@@ -398,6 +458,9 @@ struct Page {
     weight: i64,
     /// A section's `extra.project`: it is one of the book's projects.
     project: bool,
+    /// A section's `extra.lookup`: its pages are read one at a time, by
+    /// name ([`lookup_list`]).
+    lookup: bool,
     /// `extra.newcomer`: the newcomer the whole page is written for.
     newcomer: Option<String>,
     /// `extra.step`: it is a step of one of the book's projects.
@@ -508,6 +571,7 @@ fn page(source: &str, shown: &str, text: &str) -> Result<Option<Page>, String> {
         description: front.description,
         weight: front.weight,
         project: front.project,
+        lookup: front.lookup,
         newcomer: front.newcomer,
         step: front.step,
         rust: front.rust,
@@ -542,6 +606,8 @@ struct Front {
     draft: bool,
     /// `extra.project`.
     project: bool,
+    /// `extra.lookup`.
+    lookup: bool,
     /// `extra.newcomer`.
     newcomer: Option<String>,
     /// Whether it has `extra.step`.
@@ -619,6 +685,10 @@ fn front_matter(shown: &str, text: &str) -> Result<Front, String> {
             .unwrap_or(false),
         project: extra
             .and_then(|extra| extra.get("project"))
+            .and_then(toml::Value::as_bool)
+            .unwrap_or(false),
+        lookup: extra
+            .and_then(|extra| extra.get("lookup"))
             .and_then(toml::Value::as_bool)
             .unwrap_or(false),
         newcomer: extra
@@ -1379,7 +1449,10 @@ fn full_text(facts: &Facts, twins: &[String]) -> String {
          rest of the docs, are in {}llms.txt. It leaves out the book's projects, which teach people \
          from nothing, and the pages and passages written for a newcomer to programming, to making \
          games or to Rust: an agent has the chapters, the API docs and the projects' sources. It \
-         keeps the passages for a newcomer to Shuyi, each a blockquote under \"New to Shuyi?\".\n",
+         keeps the passages for a newcomer to Shuyi, each a blockquote under \"New to Shuyi?\". \
+         A section whose pages are each read on their own, by name, as the problem codes are \
+         (`cargo shuyi explain <code>` prints one), keeps its own page here and lists its pages \
+         under it, each title linked to its page.\n",
         facts.version, facts.commit, facts.date, facts.base
     );
     for twin in twins {
@@ -1582,7 +1655,7 @@ fn llms_txt(listing: &Listing) -> String {
          Learn's sections, but a project's, which teaches people from nothing, and a page written \
          whole for a newcomer to programming, to making games or to Rust, is also in one file, \
          without its passages for those newcomers, [llms-full.txt]({base}llms-full.txt): {} bytes, \
-         about {} tokens.",
+         about {} tokens. A page read by name, a problem code's, is only listed there, by its title.",
         facts.version,
         facts.commit,
         facts.date,

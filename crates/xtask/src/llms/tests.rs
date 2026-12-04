@@ -107,12 +107,17 @@ impl Fixture {
     }
 
     fn run_with(&self, options: &Options, budget: usize) -> Outcome {
+        self.run_margin(options, budget, FULL_MARGIN_BYTES)
+    }
+
+    fn run_margin(&self, options: &Options, budget: usize, margin: usize) -> Outcome {
         run(
             &self.root,
             options,
             &Env {
                 date: &fixed_date,
                 budget,
+                margin,
             },
         )
     }
@@ -208,16 +213,17 @@ fn options_full_only_take_out_and_no_public() {
 
 #[test]
 fn the_front_matter_gives_each_key() {
-    let text = "+++\ntitle = \"A\"\ndescription = \"B\"\nweight = 30\ndraft = true\n\n[extra]\nchapter = 3\nproject = true\nnewcomer = \"rust\"\n+++\n\nBody\n";
+    let text = "+++\ntitle = \"A\"\ndescription = \"B\"\nweight = 30\ndraft = true\n\n[extra]\nchapter = 3\nproject = true\nlookup = true\nnewcomer = \"rust\"\n+++\n\nBody\n";
     let front = front_matter("a.md", text).unwrap();
     assert_eq!(front.title, "A");
     assert_eq!(front.description.as_deref(), Some("B"));
     assert_eq!(front.weight, 30);
     assert!(front.draft);
     assert!(front.project);
+    assert!(front.lookup);
     assert_eq!(front.newcomer.as_deref(), Some("rust"));
     assert_eq!(&text[front.body..], "\nBody\n");
-    assert_eq!(front.body_line, 12);
+    assert_eq!(front.body_line, 13);
 }
 
 #[test]
@@ -229,9 +235,10 @@ fn the_front_matter_has_defaults_but_a_title() {
             front.weight,
             front.draft,
             front.project,
+            front.lookup,
             front.newcomer
         ),
-        (None, 0, false, false, None)
+        (None, 0, false, false, false, None)
     );
     let e = front_matter("a.md", "+++\nweight = 1\n+++\n").unwrap_err();
     assert!(e.starts_with("a.md:1: no `title`"), "{e}");
@@ -777,6 +784,46 @@ fn the_full_file_over_its_budget_fails() {
     assert!(errors.is_empty(), "{errors:?}");
 }
 
+/// A PR that leaves the full file closer under its budget than the margin
+/// is warned, and passes; one at the margin or further under isn't warned
+/// (ticket 2876).
+#[test]
+fn the_full_file_near_its_budget_warns() {
+    let fixture = Fixture::new("margin");
+    fixture.passes();
+    let size = fixture.read("llms-full.txt").len();
+    let margin = 10;
+    let run = |budget: usize| fixture.run_margin(&fixture.options(), budget, margin);
+    // At the margin: no warning.
+    let far = run(size + margin);
+    assert!(far.errors.is_empty(), "{:?}", far.errors);
+    assert!(far.warnings.is_empty(), "{:?}", far.warnings);
+    // One byte closer, and at the budget itself: a warning, and no error.
+    for budget in [size + margin - 1, size] {
+        let near = run(budget);
+        assert!(near.errors.is_empty(), "{:?}", near.errors);
+        assert_eq!(near.warnings.len(), 1, "{:?}", near.warnings);
+        assert!(
+            near.warnings[0].starts_with(&format!(
+                "llms-full.txt is {size} bytes, {} under its budget of {budget}",
+                budget - size
+            )),
+            "{:?}",
+            near.warnings
+        );
+        assert!(has(&near.warnings, "less than its margin of 10"));
+    }
+    // Over it: the error, and no warning beside it.
+    let over = run(size - 1);
+    assert_eq!(over.errors.len(), 1, "{:?}", over.errors);
+    assert!(over.warnings.is_empty(), "{:?}", over.warnings);
+}
+
+#[test]
+fn the_margin_is_under_the_budget() {
+    const { assert!(FULL_MARGIN_BYTES < FULL_BUDGET_BYTES / 10) };
+}
+
 #[test]
 fn a_page_zola_didnt_build_fails() {
     let fixture = Fixture::new("unbuilt");
@@ -897,6 +944,7 @@ fn a_commit_with_no_date_fails() {
         &Env {
             date: &|commit: &str| Err(format!("no commit {commit}")),
             budget: FULL_BUDGET_BYTES,
+            margin: FULL_MARGIN_BYTES,
         },
     );
     assert_eq!(outcome.errors, [format!("no commit {COMMIT}")]);
@@ -1107,6 +1155,77 @@ fn a_project_has_its_twins_and_lines_but_stays_out_of_the_full_file() {
     assert!(!full.contains("First steps."), "{full}");
     assert!(!full.contains("From nothing."), "{full}");
     assert!(full.contains("leaves out the book's projects"), "{full}");
+}
+
+/// The fixture with a section read by name, `guide/codes/`
+/// (`extra.lookup`, as `site/errors.sh` writes the problem codes'), and two
+/// of its pages.
+fn with_lookup(name: &str) -> Fixture {
+    let fixture = Fixture::new(name);
+    put(
+        &fixture.root,
+        "site/content/learn/guide/codes/_index.md",
+        "+++\ntitle = \"Codes\"\nweight = 30\nsort_by = \"weight\"\n\n[extra]\nlookup = true\n+++\n\nEach code's page.\n",
+    );
+    put(
+        &fixture.root,
+        "site/content/learn/guide/codes/sh0002.md",
+        "+++\ntitle = \"SH0002: the second\"\nweight = 2\n+++\n\nWhat the second means.\n",
+    );
+    put(
+        &fixture.root,
+        "site/content/learn/guide/codes/sh0001.md",
+        "+++\ntitle = \"SH0001: the first\"\nweight = 1\n+++\n\nWhat the first means.\n",
+    );
+    for url in ["codes/", "codes/sh0001/", "codes/sh0002/"] {
+        put(&fixture.public, &format!("learn/guide/{url}index.html"), "");
+    }
+    fixture
+}
+
+#[test]
+fn a_lookup_sections_pages_are_listed_in_the_full_file_not_held() {
+    let fixture = with_lookup("lookup");
+    fixture.passes();
+    // Each page keeps its twin and its line in llms.txt.
+    let llms = fixture.read("llms.txt");
+    for code in ["sh0001", "sh0002"] {
+        assert!(
+            llms.contains(&format!("{BASE}learn/guide/codes/{code}/index.md")),
+            "{llms}"
+        );
+    }
+    assert!(
+        fixture
+            .read("learn/guide/codes/sh0001/index.md")
+            .contains("What the first means.")
+    );
+    // The full file holds the section's own page and a line for each of its
+    // pages, in their order, but not the pages.
+    let full = fixture.read("llms-full.txt");
+    assert!(full.contains("Each code's page."), "{full}");
+    assert!(!full.contains("What the first means."), "{full}");
+    assert!(!full.contains("What the second means."), "{full}");
+    let first = format!("- [SH0001: the first]({BASE}learn/guide/codes/sh0001/index.md)\n");
+    let second = format!("- [SH0002: the second]({BASE}learn/guide/codes/sh0002/index.md)\n");
+    let (at_first, at_second) = (full.find(&first), full.find(&second));
+    assert!(at_first.is_some() && at_first < at_second, "{full}");
+    assert!(full.contains("as the problem codes are"), "{full}");
+    // The rest of Learn is whole, as before.
+    assert!(full.contains("Keep each page short."), "{full}");
+}
+
+#[test]
+fn the_problem_codes_section_is_a_lookup() {
+    let script =
+        fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../site/errors.sh"))
+            .unwrap();
+    let front = script
+        .split("+++")
+        .nth(1)
+        .expect("site/errors.sh writes the section's front matter");
+    let front = front_matter("site/errors.sh", &format!("+++{front}+++\n")).unwrap();
+    assert!(front.lookup, "site/errors.sh's section has no `extra.lookup = true`");
 }
 
 #[test]
