@@ -98,6 +98,7 @@ impl AutobalanceInput {
 /// What `autobalance` found.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
+#[non_exhaustive]
 pub struct AutobalanceOutput {
     /// The stage, if the game names its stages.
     pub stage: Option<String>,

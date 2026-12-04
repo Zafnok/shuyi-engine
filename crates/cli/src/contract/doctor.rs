@@ -77,6 +77,7 @@ pub struct Check {
 /// What `doctor` found.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
+#[non_exhaustive]
 pub struct DoctorOutput {
     /// The Rust host's target triple, if Rust was found.
     pub host: Option<String>,

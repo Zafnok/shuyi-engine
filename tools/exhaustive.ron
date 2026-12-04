@@ -11,11 +11,17 @@
 //   - `closed`: kind 6's closed sets (`Dir`'s four directions);
 //   - `private`: kind 8, a private field the listing doesn't show (or shows
 //     as `_`), so no game builds it by literal;
-//   - `open`: a type that may grow and hasn't moved yet. It moves under
-//     ADR-0039 in the PR that grows it, with a `Breaking:` line. This list
+//   - `open`: a type that may grow and hasn't moved yet. Before its crate's
+//     first release each one moves under ADR-0039, or is argued `plain`,
+//     `closed` or `private` (ADR-0195, ticket 3556 and the tickets it split
+//     off, one a crate); the last of them takes the kind away. This list
 //     only shrinks: the check fails an `open` path the base's file lacks.
+// - A type argued out of `open` has a `//` comment above its line saying
+//   why it can't grow, in words a reader can check: its fields are its whole
+//   meaning, the set is closed, no game builds it.
 // - A new type that may grow is `#[non_exhaustive]` with a constructor, and
-//   stays out of this file.
+//   stays out of this file. A `private` type's constructors are held to
+//   ADR-0151 as a `#[non_exhaustive]` type's are (tools/constructors.ron).
 // - The check fails a path the listing shows `#[non_exhaustive]`, or
 //   doesn't show at all: take a moved or removed type out.
 // - The paths are as `cargo public-api --simplified` names them, with each
@@ -150,8 +156,8 @@
                 "shuyi_assets::lang::LineEntry", "shuyi_assets::lang::LineKind", "shuyi_assets::lang::Orphan",
                 "shuyi_assets::lang::PackSources", "shuyi_assets::lang::SourceText", "shuyi_assets::lighting::Lighting",
                 "shuyi_assets::names::Names", "shuyi_assets::onebit::Base", "shuyi_assets::onebit::PatternMapDef",
-                "shuyi_assets::onebit::Problem", "shuyi_assets::onebit::Rule", "shuyi_assets::pack::Baked",
-                "shuyi_assets::pack::PackError", "shuyi_assets::pack::PackFile", "shuyi_assets::palette::PaletteDef",
+                "shuyi_assets::onebit::Rule", "shuyi_assets::pack::Baked",
+                "shuyi_assets::pack::PackFile", "shuyi_assets::palette::PaletteDef",
                 "shuyi_assets::tileset::CornersAt", "shuyi_assets::tileset::Layer", "shuyi_assets::tileset::LayerDef",
                 "shuyi_assets::tileset::SidesAt", "shuyi_assets::tileset::TileLayer", "shuyi_assets::tip::Tip",
                 "shuyi_assets::tip::TipLimits", "shuyi_assets::tip::TipRules", "shuyi_assets::tip::TipTable",
@@ -268,9 +274,8 @@
                 "shuyi_ui::grid::glyph::style::ThreatLook", "shuyi_ui::grid::picture::MapPicture",
                 "shuyi_ui::grid::scene::CursorStyle", "shuyi_ui::grid::scene::RangeLayer",
                 "shuyi_ui::grid::scene::ThreatView", "shuyi_ui::grid::scene::TileView",
-                "shuyi_ui::grid::skin::WalkSpeeds", "shuyi_ui::grid::threat::Colors", "shuyi_ui::input::BindError",
-                "shuyi_ui::input::bindings::BindError", "shuyi_ui::input::fit::FitProblem",
-                "shuyi_ui::profiles::Profile", "shuyi_ui::profiles::ProfileError", "shuyi_ui::screen::Transition",
+                "shuyi_ui::grid::skin::WalkSpeeds", "shuyi_ui::grid::threat::Colors",
+                "shuyi_ui::profiles::Profile", "shuyi_ui::screen::Transition",
                 "shuyi_ui::screens::key_bindings::ChoicesView", "shuyi_ui::screens::key_bindings::GroupView",
                 "shuyi_ui::screens::key_bindings::KeyBindingsView", "shuyi_ui::screens::key_bindings::RestoreView",
                 "shuyi_ui::screens::key_bindings::RowGroup", "shuyi_ui::screens::key_bindings::RowView",
@@ -295,7 +300,7 @@
                 "shuyi_ui::screens::profiles::ProfilesView", "shuyi_ui::screens::profiles::RowView",
                 "shuyi_ui::screens::profiles::view::ActionsView", "shuyi_ui::screens::profiles::view::ProfilesView",
                 "shuyi_ui::screens::profiles::view::RowView", "shuyi_ui::settings::TextSpeed",
-                "shuyi_ui::storage::StorageError", "shuyi_ui::system_keyboard::TextAsk", "shuyi_ui::toy::Home",
+                "shuyi_ui::system_keyboard::TextAsk", "shuyi_ui::toy::Home",
                 "shuyi_ui::toy::Lobby", "shuyi_ui::toy::Picker", "shuyi_ui::toy::Prefs", "shuyi_ui::toy::Talk",
                 "shuyi_ui::toy::grid::Cards", "shuyi_ui::toy::grid::Kit", "shuyi_ui::toy::grid::Piece",
                 "shuyi_ui::toy::grid::Walk", "shuyi_ui::toy::plasma::PlasmaStage", "shuyi_ui::toy::tick::DotStage",
@@ -369,31 +374,16 @@
                 "shuyi_cli::toy::link::LinkHost",
             ],
             open: [
-                "shuyi_cli::app_info::AppProblem", "shuyi_cli::catalog::Answered", "shuyi_cli::catalog::Catalog",
+                "shuyi_cli::catalog::Answered", "shuyi_cli::catalog::Catalog",
                 "shuyi_cli::catalog::Choice", "shuyi_cli::catalog::Concerns", "shuyi_cli::catalog::ModuleCrate",
-                "shuyi_cli::catalog::SkillCopy", "shuyi_cli::contract::Problem",
-                "shuyi_cli::contract::autobalance::AutobalanceOutput", "shuyi_cli::contract::bake::BakeOutput",
-                "shuyi_cli::contract::codes::Class", "shuyi_cli::contract::docs::DocsOutput",
-                "shuyi_cli::contract::docs::Hit", "shuyi_cli::contract::docs::HowRow", "shuyi_cli::contract::docs::Row",
-                "shuyi_cli::contract::docs::corpus::Chunk", "shuyi_cli::contract::docs::corpus::Page",
-                "shuyi_cli::contract::docs::corpus::Section", "shuyi_cli::contract::docs::index::Found",
-                "shuyi_cli::contract::doctor::DoctorOutput", "shuyi_cli::contract::explain::ExplainInput",
-                "shuyi_cli::contract::explain::ExplainOutput", "shuyi_cli::contract::explain::Explained",
-                "shuyi_cli::contract::export::ExportPlan", "shuyi_cli::contract::export::ExportResult",
-                "shuyi_cli::contract::export::FoundMark", "shuyi_cli::contract::export::Given",
-                "shuyi_cli::contract::export::Host", "shuyi_cli::contract::export::MarkKind",
-                "shuyi_cli::contract::export::PlannedExport", "shuyi_cli::contract::export::RecipientCopy",
-                "shuyi_cli::contract::export::RecipientFound", "shuyi_cli::contract::export::Signing",
-                "shuyi_cli::contract::import::ImportOutput", "shuyi_cli::contract::import::Imported",
-                "shuyi_cli::contract::lint::Finding", "shuyi_cli::contract::lint::LintInput",
-                "shuyi_cli::contract::lint::LintOutput", "shuyi_cli::contract::lint::Ran",
-                "shuyi_cli::contract::modules::ModulesInput", "shuyi_cli::contract::modules::ModulesOutput",
-                "shuyi_cli::contract::new::wizard::Named", "shuyi_cli::contract::new::wizard::Target",
-                "shuyi_cli::contract::replay::ReplayRun", "shuyi_cli::contract::run::SceneAsk",
-                "shuyi_cli::contract::sfx::SfxOutput", "shuyi_cli::contract::target::Profile",
-                "shuyi_cli::contract::target::TargetProblem", "shuyi_cli::contract::target::TargetReport",
-                "shuyi_cli::export::ExportCx", "shuyi_cli::export::ExportError", "shuyi_cli::export::Host",
-                "shuyi_cli::export::RunCx", "shuyi_cli::export::Signing", "shuyi_cli::export::archive::Entry",
+                "shuyi_cli::catalog::SkillCopy",
+               
+               
+               
+               
+               
+                "shuyi_cli::export::ExportCx",
+                "shuyi_cli::export::RunCx", "shuyi_cli::export::archive::Entry",
                 "shuyi_cli::export::disclosure::BuildInputs", "shuyi_cli::export::disclosure::ExposedEntry",
                 "shuyi_cli::export::disclosure::ExposedFile", "shuyi_cli::export::disclosure::ExposureReport",
                 "shuyi_cli::export::disclosure::FileKind", "shuyi_cli::export::disclosure::Finding",
@@ -405,17 +395,16 @@
                 "shuyi_cli::font_atlas::BitmapFont", "shuyi_cli::font_atlas::WideFont", "shuyi_cli::frame_png::Options",
                 "shuyi_cli::game::Searched", "shuyi_cli::lang_status::Options",
                 "shuyi_cli::mcp::FramePngCell",
-                "shuyi_cli::mcp::StartOption", "shuyi_cli::mcp::StopOutput",
+                "shuyi_cli::mcp::StartOption",
                 "shuyi_cli::mcp::host::Reply", "shuyi_cli::mcp::host::Request", "shuyi_cli::mcp::install::Agent",
                 "shuyi_cli::mcp::install::Machine",
                 "shuyi_cli::mcp::install::Planned", "shuyi_cli::notices::Build", "shuyi_cli::notices::EngineFile",
-                "shuyi_cli::prelude::AutobalanceOutput", "shuyi_cli::prelude::ReplayRun",
                 "shuyi_cli::project::CheckKeys", "shuyi_cli::project::CheckText", "shuyi_cli::project::Credited",
                 "shuyi_cli::project::FontAtlas", "shuyi_cli::project::GameProgram", "shuyi_cli::project::GlyphTile",
                 "shuyi_cli::project::GlyphTiles", "shuyi_cli::project::TargetSetting", "shuyi_cli::project::Web",
                 "shuyi_cli::skills::Against", "shuyi_cli::skills::Frontmatter", "shuyi_cli::skills::Pack",
-                "shuyi_cli::skills::Problem", "shuyi_cli::skills::Skill", "shuyi_cli::template::Answer",
-                "shuyi_cli::template::Applied", "shuyi_cli::template::LoadError",
+                "shuyi_cli::skills::Skill", "shuyi_cli::template::Answer",
+                "shuyi_cli::template::Applied",
                 "shuyi_cli::template::Question", "shuyi_cli::template::Template",
                 "shuyi_cli::web::Options",
             ],
@@ -452,9 +441,6 @@
                 "shuyi_playdate::audio::Speaker", "shuyi_playdate::backend::Playdate",
                 "shuyi_playdate::display::Screen", "shuyi_playdate::driver::Driver", "shuyi_playdate::input::PadInput",
                 "shuyi_playdate::storage::SdkStorage", "shuyi_playdate::text::FixedText",
-            ],
-            open: [
-                "shuyi_playdate::sdk::SdkEvent",
             ],
         ),
         "shuyi-alloc-count": (

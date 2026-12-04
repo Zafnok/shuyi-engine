@@ -28,6 +28,11 @@ once, and fixed first.
 `.github/workflows/dependabot-waiting.yml` (2057) shows the pattern: a
 workflow keeps one issue, and `work-ticket` §1 checks it first.
 
+**Either order with 3755:** if 3755 is done, the issue names each failed
+job's claim (`cargo xtask fix who <key>`), and the rule in §1 is "claim
+it or wait on its owner" (`cargo xtask fix claim`, `fix wait`), not "fix
+`main` first"; if not, nothing to do (3755 adds both).
+
 ## Nick input
 
 None.

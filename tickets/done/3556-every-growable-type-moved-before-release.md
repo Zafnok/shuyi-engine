@@ -1,17 +1,17 @@
 ---
 id: "3556"
-title: "Before the first release, every growable type is under ADR-0039: the exhaustive list's `open` types are moved or argued, and the constructor check reads `Result<Self>`, `Option<Self>` and private-field types"
+title: "Before the first release, the constructor check reads `Result<Self>`, `Option<Self>` and private-field types, no item ships deprecated, and the errors and the contract's answers are under ADR-0039"
 type: infra
 milestone: MVP
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: todo
+status: done
 blocked_by: []
 nick_input: none
-completed:
+completed: 2026-12-03
 ---
 
-# 3556 — Before the first release, every growable type is under ADR-0039: the exhaustive list's `open` types are moved or argued, and the constructor check reads `Result<Self>`, `Option<Self>` and private-field types
+# 3556 — Before the first release, the constructor check reads `Result<Self>`, `Option<Self>` and private-field types, no item ships deprecated, and the errors and the contract's answers are under ADR-0039
 
 ## Context
 
@@ -243,29 +243,29 @@ this ticket.
 
 ## Acceptance criteria
 
-- [ ] `git grep -n '#\[deprecated' crates` finds no alias 3442 added, and
+- [x] `git grep -n '#\[deprecated' crates` finds no alias 3442 added, and
       ADR-0170 says a rename before the first release keeps no alias.
-- [ ] `cargo xtask api` fails a constructor of a `#[non_exhaustive]` or
+- [x] `cargo xtask api` fails a constructor of a `#[non_exhaustive]` or
       a `private`-listed type that returns `Result<Self, _>` or
       `Option<Self>` and takes two neighbouring integers, floats or
       tuples of one type (a unit test for each return and each kind).
-- [ ] `PcmFormat::new`, `Capture::new`, `LoopRegion::new`,
+- [x] `PcmFormat::new`, `Capture::new`, `LoopRegion::new`,
       `Samples::new` and the other findings are each fixed or in
       `tools/constructors.ron` with why.
-- [ ] If the Split was not used: `tools/exhaustive.ron` has no `open`
+- [x] If the Split was not used: `tools/exhaustive.ron` has no `open`
       list, and `exhaustive.rs` fails a file that has one (a unit test).
       If it was: the crates this PR did have no `open` list, the PR names
       the split tickets, and the last of them carries this criterion
       (and step 7) word for word.
-- [ ] Each type that left `open` for `plain`, `closed` or `private` has
+- [x] Each type that left `open` for `plain`, `closed` or `private` has
       a comment saying why.
-- [ ] ADR-0039 says every exhaustive type is under it or argued before
+- [x] ADR-0039 says every exhaustive type is under it or argued before
       a crate's first release.
-- [ ] Completion notes: a `Breaking:` line with a `migration` block for
+- [x] Completion notes: a `Breaking:` line with a `migration` block for
       each moved type a game can build or match.
-- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
-- [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
-- [ ] All gates in the `run-gates` skill pass.
+- [x] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [x] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -282,6 +282,219 @@ this ticket.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done,
-deviations, notes for Nick, and always a `Follow-ups:` line naming the
-tickets it leaves or saying `Follow-ups: none`.)*
+**What was done.**
+
+- **The check** (`crates/xtask/src/api/constructors.rs`): `constructors`
+  reads every struct's and enum's functions, each with the types whose
+  blocks list it (`owners`) and whether one is `#[non_exhaustive]`;
+  `check` judges those of a `#[non_exhaustive]` type or of a type
+  `tools/exhaustive.ron` lists as `private`, read by
+  `exhaustive::private` with the file's own parser and passed in from
+  `api.rs`. `function` takes a return of `Self`, the type's own path, or
+  a `Result` or an `Option` of either (any path ending `Result`, so a
+  crate's `Result<Self>` alias too). The optional part is in: two
+  neighbouring `bool`s are kind `bools`, and the listings have none.
+- **Its findings**, 20: four fixed, sixteen allowed in
+  `tools/constructors.ron` with why.
+  - `PcmFormat::new(rate, Channels, limits)`: the type that names the
+    channels, as the ticket suggested.
+  - `Capture::new(count)` and `Capture::every(every)`.
+  - `HurryClock::new()` (the text box's numbers) with `with_delay` and
+    `with_factor`.
+  - `Noise::new(kind, period)` (one octave, gain 50, a file's defaults)
+    with `with_octaves` and `with_gain_percent`, each checked.
+  - Allowed: a width then a height (`Rgba::new`, `ImageInfo::checked`,
+    `Grid::filled`, `Grid::from_cells`, `TileSet::new`,
+    `GoalDistance::new`, `GlyphBuffer::new`, `onebit::Image::new`,
+    `TextBox::new`), an x then a y (`toy::Dot::new`), a corner then a
+    size (`Layout::fitted`), a start then an end that returns `None`
+    swapped (`LoopRegion::new`, `mix::Region::new`), a rate then a
+    channel count that fails swapped (`Samples::new`, `Samples::from_u8`),
+    and the output backend's own `Boundary::new`.
+- **No deprecated item ships**: 3442's aliases are deleted, with their
+  tests, the preludes' `print_centred` and `print_centred_styled`, and
+  `check_text`'s two old sink names.
+- **ADR-0195** amends ADR-0039 (*When*, *How it is held*) and ADR-0170
+  §2. Both old ADRs' `Status:` lines name it. `tools/exhaustive.ron`'s
+  and `tools/constructors.ron`'s headers say what changed.
+- **Step 4**: the 24 errors, outputs, events and problems and the
+  contract's 42 answers are `#[non_exhaustive]`, at 59 paths. Each is
+  built only in its own crate, so none needed a constructor or a fixed
+  literal. `shuyi-playdate`'s `open` list is gone. `growing_types.rs`
+  matches `ProfileError` and `StorageError` with a `_` arm, as the
+  game's import does.
+- **The split** (the ticket's **Split**): at 1,371 counted lines after
+  step 4, the other crates went to 3901 (`shuyi-ui`), 3902
+  (`shuyi-assets`), 3903 (`shuyi-cli` outside the contract) and 3904
+  (`shuyi-core` and the small crates). 3904 waits for the other three
+  and carries step 7 and its criterion and test word for word. All four
+  are milestone MVP and in 2005's `blocked_by`. Block `35xx` was full,
+  so they open `39xx` (`tickets/README.md`).
+
+**Deviations.**
+
+- **ADR-0195 instead of amending ADR-0039 and ADR-0170 in place**: the
+  `write-adr` skill records an amendment as a new ADR with an `Amends:`
+  line and the old ones' `Status:` lines, and never rewrites an accepted
+  decision.
+- **2226's aliases went too** (`lang::ENGLISH`, `LangCode::english`,
+  `Lang::english`, and their `.cargo/mutants.toml` entry): the ticket's
+  heading says the first release ships no deprecated item, and the
+  reason is the same.
+- **Ticket 3754 was written here**, at Nick's word. Asked to "ask all
+  running sessions" about growable types, this session messaged all 32
+  local ones: some had already merged, and some were the game's chats.
+  Nick said both are wrong by default, and asking other repositories
+  should be a toggle that is off. 3754 is on the studio's track (3730
+  and 3731 name it back).
+- **Ticket 3755 was written here**, at Nick's word too. While `main`
+  was red (below), several sessions asked Nick which of them would fix
+  it, though one already was. 3755 gives a shared failure one owner: a
+  claim on `origin`, `wontfix`, the others waiting on it, and the gates
+  naming who fixes it.
+- **`main` was red** on `sound_parity::tests::giving_up_covers_all_the_chain_added`:
+  #808 (3361) and #809 (3597) both added `docs/targets/desktop.md`'s
+  two edits to `tools/sound-parity/footprint.ron`. #815 (3753) fixed it,
+  and this branch waited for it, since the pre-push hook refused the
+  push. This branch's own share of that test (the sound crates'
+  allowances in `tools/constructors.ron`) is covered by a `Cut` there.
+
+Coordinated: 2139 (#800 adds `plain` lines to `tools/exhaustive.ron`; the second to land keeps both)
+Coordinated: 2522 (#797 adds `Bridge` to shuyi-cli's `private` list; the second to land keeps it)
+Coordinated: 2616 (#796, merged first, adds a `shuyi-server` section; this PR keeps it at its merge of `main`)
+Coordinated: 3286 (#811: `TileView` moves in 3901, which carries an **Either order with 3286** clause; 3286 writes the other side)
+Coordinated: 3518 (#804: `GameHooks` and `ScreenHook` move in 3901, whose Context names the outside module's probe)
+Coordinated: 3752 (#813: a `fix wait` run of 3755 counts as a waiter of the fix's item; whichever of #813 and this PR lands second writes the **Either order** clause on both sides)
+
+Breaking: shuyi-sound: `PcmFormat::new`: the channels are a `Channels`, not a count.
+
+```migration
+since: 0.1.0
+what: A PCM format takes its channels as a Channels, so a rate and a count can't swap.
+old: PcmFormat::new(u32, u32, &Limits)
+new: PcmFormat::new(u32, Channels, &Limits)
+before: |
+  let format = PcmFormat::new(44_100, 2, &limits)?;
+after: |
+  let format = PcmFormat::new(44_100, Channels::Stereo, &limits)?;
+  // or, from a file's count: Channels::from_count(count)?
+```
+
+Breaking: shuyi-cli: `frame_png::Capture::new`: it takes the count alone; `every` spaces the frames.
+
+```migration
+since: 0.1.0
+what: A capture takes its count in `new` and its spacing in `every`, so the two can't swap.
+old: Capture::new(every, count)
+new: Capture::new(count)?.every(every)
+before: |
+  let capture = Capture::new(3, 8)?;
+after: |
+  let capture = Capture::new(8)?.every(3)?;
+```
+
+Breaking: shuyi-ui: `hurry::HurryClock::new`: it takes no argument; `with_delay` and `with_factor` set the two numbers.
+
+```migration
+since: 0.1.0
+what: A hurry clock starts with the text box's numbers, and each is set by name.
+old: HurryClock::new(delay, factor)
+new: HurryClock::new().with_delay(delay).with_factor(factor)
+before: |
+  let clock = HurryClock::new(0.5, 2.0);
+after: |
+  let clock = HurryClock::new().with_delay(0.5).with_factor(2.0);
+```
+
+Breaking: shuyi-procgen: `noise::Noise::new`: it takes the kind and the period; `with_octaves` and `with_gain_percent` set the rest.
+
+```migration
+since: 0.1.0
+what: Noise settings take their octaves and gain by name, each checked.
+old: Noise::new(kind, period, octaves, gain_percent)
+new: Noise::new(kind, period)?.with_octaves(octaves)?.with_gain_percent(gain_percent)?
+before: |
+  let noise = Noise::new(NoiseKind::Value, 16, 4, 40)?;
+after: |
+  let noise = Noise::new(NoiseKind::Value, 16)?.with_octaves(4)?.with_gain_percent(40)?;
+```
+
+Breaking: shuyi-ui, shuyi-assets, shuyi-platform, shuyi: the UK-spelled aliases of ADR-0170 are gone: `print_centred`, `print_centred_styled`, `centre_x`, `GlyphBuffer::print_centred`, `Camera::centred_on`, `Pan::centre`, `SceneCameraScreen::centre`, `NarrationAlign::Centred`, `Scroll::Centred`, `CentreFill`, `NineSlice::with_centre`, `onebit::Rule::SharedColour`, `ColourGroupDef`, and the preludes' `print_centred` and `print_centred_styled`.
+
+```migration
+since: 0.1.0
+what: The UK-spelled names of 3442's renames are gone; write the US names.
+old: print_centred, print_centred_styled, centre_x, Camera::centred_on, Pan::centre, SceneCameraScreen::centre, NarrationAlign::Centred, Scroll::Centred, CentreFill, NineSlice::with_centre, Rule::SharedColour, ColourGroupDef
+new: print_centered, print_centered_styled, center_x, Camera::centered_on, Pan::center, SceneCameraScreen::center, NarrationAlign::Centered, Scroll::Centered, CenterFill, NineSlice::with_center, Rule::SharedColor, ColorGroupDef
+before: |
+  print_centred(buf, 2, "Paused", fg, bg);
+  let cam = Camera::centred_on(target, w, h, view);
+after: |
+  print_centered(buf, 2, "Paused", fg, bg);
+  let cam = Camera::centered_on(target, w, h, view);
+find: ["print_centred(", "centred_on("]
+```
+
+Breaking: shuyi-assets: `lang::ENGLISH`, `LangCode::english` and `Lang::english` are gone (2226's aliases).
+
+```migration
+since: 0.1.0
+what: English is no longer named apart; the source language is the game's own.
+old: lang::ENGLISH, LangCode::english(), Lang::english(key)
+new: Lang::source_lang(), LangCode::default(), Lang::source_text(key)
+before: |
+  let text = lang.english("menu.start");
+after: |
+  let text = lang.source_text("menu.start");
+find: [".english("]
+```
+
+Breaking: shuyi-assets, shuyi-ui, shuyi-playdate, shuyi-cli: the errors, problems and events are `#[non_exhaustive]`: `pack::PackError`, `onebit::Problem`, `input::BindError`, `input::fit::FitProblem`, `profiles::ProfileError`, `storage::StorageError`, `sdk::SdkEvent`, `app_info::AppProblem`, `contract::Problem`, `export::ExportError`, `skills::Problem`, `template::LoadError`, `contract::target::TargetProblem`; a `match` on one needs a `_` arm.
+
+```migration
+since: 0.1.0
+what: An error, a problem or an event can gain a variant or a field, so a match on one has a `_` arm.
+old: match e { ProfileError::NameEmpty => …, /* every variant */ }
+new: match e { ProfileError::TooMany => …, _ => … }
+before: |
+  match e {
+      StorageError::InvalidKey(_) => "key",
+      StorageError::Backend(_) => "disk",
+  }
+after: |
+  match e {
+      StorageError::InvalidKey(_) => "key",
+      StorageError::Backend(_) => "disk",
+      _ => "other",
+  }
+```
+
+Breaking: shuyi-cli: the contract's answers are `#[non_exhaustive]`: `AutobalanceOutput`, `BakeOutput`, `DocsOutput` (`Hit`, `HowRow`, `Row`, `corpus::Chunk`, `Page`, `Section`, `index::Found`), `DoctorOutput`, `ExplainInput`, `ExplainOutput`, `Explained`, the export plan's types (`ExportPlan`, `ExportResult`, `FoundMark`, `Given`, `Host`, `MarkKind`, `PlannedExport`, `RecipientCopy`, `RecipientFound`, `Signing`), `ImportOutput`, `Imported`, `LintInput`, `LintOutput`, `lint::Finding`, `lint::Ran`, `ModulesInput`, `ModulesOutput`, the wizard's `Named` and `Target`, `ReplayRun`, `SceneAsk`, `SfxOutput`, `target::Profile`, `TargetReport`, `codes::Class` and `mcp::StopOutput`; build one by its function, read its fields, and match with `..` or `_`.
+
+```migration
+since: 0.1.0
+what: The contract's answers can gain fields and variants, so a game reads them and builds none by literal.
+old: LintInput {}
+new: LintInput::default()
+before: |
+  let answer = lint::lint(&cargo, &project, &LintInput {});
+after: |
+  let answer = lint::lint(&cargo, &project, &LintInput::default());
+find: ["LintInput {}"]
+```
+
+Behaviour: shuyi-cli: `frame_png --every 0 --count 0` (both out of range) names the count's error now, not the every's.
+
+Book: none, the book builds none of these types by literal: its saves chapter returns `StorageError::Backend(…)` values, which still compile, and no chapter calls the changed constructors or the deleted aliases (`grep` of `site/content/learn` and `site/snippets`).
+
+Skills: none, no schema, template, format or problem code changed. The pack's skills (`skills/`) name none of the changed items. The repository's `work-ticket` and `write-ticket` skills now describe the wider check and ADR-0195.
+
+Templates: none, `template::LoadError` became `#[non_exhaustive]`, and the template format and its composer are unchanged.
+
+Playdate: none, `sdk::SdkEvent` became `#[non_exhaustive]`, and the exporter, the backend and what a Playdate game does are unchanged.
+
+Sound parity: none, `sound_parity/mixer.rs` only builds a `PcmFormat` the new way (`Channels::from_count`), and the gates measure what they did.
+
+Game: nothing to adopt but names. Searched at its `origin/main` `bd3769bf` (pin `81ff016f`) with `git grep`: it calls none of the deleted aliases (each `Centred` it writes is its own `MenuPlace::Centred`), matches `ProfileError` with a `_` arm, builds `StorageError` and `PackError` only as values, and builds none of the contract's answers by literal. Its pin move needs no change for this PR.
+
+Follow-ups: 3754, 3755, 3901, 3902, 3903, 3904

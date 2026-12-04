@@ -146,6 +146,7 @@ pub struct Record {
 /// One run of a record.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
+#[non_exhaustive]
 pub struct ReplayRun {
     /// The record's file.
     pub record: String,

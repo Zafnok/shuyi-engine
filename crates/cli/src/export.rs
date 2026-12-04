@@ -237,6 +237,7 @@ pub fn ids() -> Vec<&'static str> {
 
 /// Why an export failed.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum ExportError {
     /// A tool is missing: the message says how to install it.
     MissingTool(String),

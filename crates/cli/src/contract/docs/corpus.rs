@@ -55,6 +55,7 @@ pub fn embedded_bytes() -> [(&'static str, usize); 4] {
 
 /// One chunk of the corpus: what a hit names.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Chunk {
     /// What it is from.
     pub kind: HitKind,
@@ -74,6 +75,7 @@ pub struct Chunk {
 
 /// A Learn page, cleaned.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Page {
     /// Its path under `site/content/learn` (`book/actions.md`).
     pub path: String,
@@ -88,6 +90,7 @@ pub struct Page {
 
 /// A part of a page cut at its headings.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Section {
     /// Its heading's text, none for the text before the first heading.
     pub heading: Option<String>,
