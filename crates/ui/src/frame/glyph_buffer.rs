@@ -8,8 +8,10 @@
 //! bars, the path line), [`Sprite`]s, pictures from image
 //! files, pictures a skin painted
 //! ([`PaintedSprite`], ADR-0078) and the debug
-//! view's [`GizmoItem`]s (ADR-0085), over everything. Within a layer, items are drawn in the order they were
-//! added. They belong to the cells they were drawn with: replacing cells
+//! view's [`GizmoItem`]s (ADR-0085), over everything. Within a layer,
+//! items are drawn by their [`SortKey`] (ADR-0196), and those with equal
+//! keys in the order they were added; the buffer keeps them in that order
+//! ([`GlyphBuffer::items`]). They belong to the cells they were drawn with: replacing cells
 //! ([`GlyphBuffer::fill_rect`], [`GlyphBuffer::blit`]) removes the parts of
 //! items over them.
 //!
@@ -26,6 +28,7 @@
 
 mod backdrop;
 mod caps;
+mod sort;
 
 use crate::prelude::*;
 use alloc::collections::BTreeMap;
@@ -33,6 +36,7 @@ use alloc::rc::Rc;
 use core::ops::Range;
 
 pub use backdrop::{Backdrop, MAX_ZOOM};
+pub use sort::SortKey;
 
 use shuyi_assets::font::CellWidths;
 use shuyi_assets::image::ImageId;
@@ -232,12 +236,25 @@ pub struct Overlay {
     pub color: Rgb,
     /// Under or over the glyphs.
     pub layer: Layer,
+    /// Where it is drawn among the items of its layer.
+    pub sort: SortKey,
 }
 
 impl Overlay {
-    /// Builds an overlay.
+    /// Builds an overlay with the [default](SortKey::DEFAULT) sort key.
     pub const fn new(rect: PxRect, color: Rgb, layer: Layer) -> Self {
-        Self { rect, color, layer }
+        Self {
+            rect,
+            color,
+            layer,
+            sort: SortKey::DEFAULT,
+        }
+    }
+
+    /// This overlay drawn at `sort` among the items of its layer.
+    #[must_use]
+    pub const fn with_sort(self, sort: SortKey) -> Self {
+        Self { sort, ..self }
     }
 }
 
@@ -318,10 +335,15 @@ pub struct Sprite {
     /// which a backend lays out in screen pixels
     /// ([`on_screen`](Self::on_screen)); `None` for every other sprite.
     pub band: Option<SliceBand>,
+    /// Where it is drawn among the items of its layer: lower on screen in
+    /// front when its `y` is its [`foot`](Self::foot)
+    /// ([`sorted_by_foot`](Self::sorted_by_foot)).
+    pub sort: SortKey,
 }
 
 impl Sprite {
-    /// A solid, unflipped sprite showing all of `dest`.
+    /// A solid, unflipped sprite showing all of `dest`, with the
+    /// [default](SortKey::DEFAULT) sort key.
     pub const fn new(image: ImageId, src: PxRect, dest: PxRect, layer: Layer) -> Self {
         Self {
             image,
@@ -335,7 +357,46 @@ impl Sprite {
             paint: Paint::Image,
             base: None,
             band: None,
+            sort: SortKey::DEFAULT,
         }
+    }
+
+    /// The console pixel row it stands on: the bottom row of its
+    /// [`base`](Self::base) when it has one, else of its `dest`.
+    ///
+    /// ```
+    /// # use shuyi_assets::image::{ImageInfo, ImageTable};
+    /// use shuyi_ui::frame::{Layer, Rect, Sprite};
+    /// # let table = ImageTable::new([("unit.png", ImageInfo::new(16, 32))].into());
+    /// # let image = table.id("unit.png").unwrap();
+    /// // A unit 32 pixels tall whose head reaches the tile above its own.
+    /// let mut unit = Sprite::new(image, Rect::new(0, 0, 16, 32), Rect::new(48, 16, 16, 32), Layer::Under);
+    /// assert_eq!(unit.foot(), 47);
+    /// unit.base = Some(Rect::new(48, 32, 16, 12));
+    /// assert_eq!(unit.foot(), 43);
+    /// ```
+    #[must_use]
+    pub const fn foot(&self) -> i32 {
+        let stands_on = match self.base {
+            Some(base) => base,
+            None => self.dest,
+        };
+        stands_on.y.saturating_add(stands_on.h).saturating_sub(1)
+    }
+
+    /// This sprite with its sort key's `y` set to its [`foot`](Self::foot),
+    /// its `z` and `order` kept: of two in one band, the one lower on
+    /// screen is drawn in front.
+    #[must_use]
+    pub const fn sorted_by_foot(self) -> Self {
+        let sort = self.sort.with_y(self.foot());
+        Self { sort, ..self }
+    }
+
+    /// This sprite drawn at `sort` among the items of its layer.
+    #[must_use]
+    pub const fn with_sort(self, sort: SortKey) -> Self {
+        Self { sort, ..self }
     }
 
     /// What goes of this sprite, beyond `hole` itself, when the pixels
@@ -424,6 +485,18 @@ impl Item {
             Item::Sprite(s) => s.layer,
             Item::Painted(p) => p.layer,
             Item::Gizmo(_) => Layer::Over,
+        }
+    }
+
+    /// Where it is drawn among the items of its layer: a rectangle's or a
+    /// sprite's [`SortKey`], the default one for a painted picture, or
+    /// `None` for a gizmo, drawn over every item of its layer.
+    pub const fn sort(&self) -> Option<SortKey> {
+        match self {
+            Item::Rect(o) => Some(o.sort),
+            Item::Sprite(s) => Some(s.sort),
+            Item::Painted(_) => Some(SortKey::DEFAULT),
+            Item::Gizmo(_) => None,
         }
     }
 
@@ -760,7 +833,17 @@ impl GlyphBuffer {
     /// ([`crate::frame::hit`]). A painter records its areas as it paints
     /// them, over those recorded before.
     pub fn hit(&mut self, rect: PxRect, widget: WidgetKey, item: u32) {
-        self.hits.0.push(Hit::new(rect, widget, item));
+        self.add_hit(Hit::new(rect, widget, item));
+    }
+
+    /// Records `hit`, as [`hit`](Self::hit) does. One that belongs to a
+    /// sorted item ([`Hit::drawn_as`]) is placed as its item is drawn:
+    /// under the hits of items recorded since the last hit of no item and
+    /// drawn over it, so [`hit_at`](Self::hit_at) gives what is drawn on
+    /// top.
+    pub fn add_hit(&mut self, hit: Hit) {
+        let at = sort::hit_position(&self.hits.0, &hit);
+        self.hits.0.insert(at, hit);
     }
 
     /// [`hit`](Self::hit) for `cells`, in this buffer's cell size
@@ -776,13 +859,15 @@ impl GlyphBuffer {
         self.hit(px, widget, item);
     }
 
-    /// The hit areas, in the order recorded.
+    /// The hit areas, in the order painted: as recorded, but a sorted
+    /// item's where [`add_hit`](Self::add_hit) placed it.
     pub fn hits(&self) -> &[Hit] {
         &self.hits.0
     }
 
-    /// The hit area at the console pixel `(x, y)`: the last recorded that
-    /// holds it, since what was painted last is on top.
+    /// The hit area at the console pixel `(x, y)`: the last of
+    /// [`hits`](Self::hits) that holds it, since what was painted last is
+    /// on top.
     pub fn hit_at(&self, x: i32, y: i32) -> Option<Hit> {
         hit::hit_at(&self.hits.0, x, y)
     }
@@ -799,8 +884,11 @@ impl GlyphBuffer {
         Rect::new(0, 0, w, h)
     }
 
-    /// The rectangles and sprites, in drawing order (within a layer, later
-    /// ones on top).
+    /// The items, in drawing order: within a layer, later ones on top. The
+    /// buffer keeps them so as they are added ([`SortKey`], ADR-0196):
+    /// each layer's by key, those with equal keys in the order added, and
+    /// the gizmos over the rest of `Over`. A painter draws them in this
+    /// order and sorts nothing.
     pub fn items(&self) -> &[Item] {
         &self.items
     }
@@ -836,7 +924,7 @@ impl GlyphBuffer {
     /// is dropped.
     pub fn add_overlay(&mut self, overlay: Overlay) {
         if let Some(rect) = overlay.rect.intersect(&self.pixel_bounds()) {
-            self.items.push(Item::Rect(Overlay { rect, ..overlay }));
+            self.place(Item::Rect(Overlay { rect, ..overlay }));
         }
     }
 
@@ -857,7 +945,7 @@ impl GlyphBuffer {
             .intersect(&sprite.dest)
             .and_then(|clip| clip.intersect(&self.pixel_bounds()));
         if let Some(clip) = clip {
-            self.items.push(Item::Sprite(Sprite { clip, ..sprite }));
+            self.place(Item::Sprite(Sprite { clip, ..sprite }));
         }
     }
 
@@ -875,9 +963,15 @@ impl GlyphBuffer {
             .intersect(&painted.dest)
             .and_then(|clip| clip.intersect(&self.pixel_bounds()));
         if let Some(clip) = clip {
-            self.items
-                .push(Item::Painted(PaintedSprite { clip, ..painted }));
+            self.place(Item::Painted(PaintedSprite { clip, ..painted }));
         }
+    }
+
+    /// Puts `item` among the items where it is drawn: after those of its
+    /// layer it isn't drawn under, by [`SortKey`] (ADR-0196).
+    fn place(&mut self, item: Item) {
+        let at = sort::draw_position(&self.items, &item);
+        self.items.insert(at, item);
     }
 
     /// The debug view's gizmos, in drawing order.
@@ -899,7 +993,7 @@ impl GlyphBuffer {
             shape => gizmo.clip.intersect(&shape.bounds()),
         };
         if let Some(clip) = reach.and_then(|clip| clip.intersect(&self.pixel_bounds())) {
-            self.items.push(Item::Gizmo(GizmoItem { clip, ..gizmo }));
+            self.place(Item::Gizmo(GizmoItem { clip, ..gizmo }));
         }
     }
 
@@ -1350,7 +1444,7 @@ impl GlyphBuffer {
                 continue;
             };
             match *item {
-                Item::Rect(_) => self.items.push(item.with_visible(visible)),
+                Item::Rect(_) => self.place(item.with_visible(visible)),
                 Item::Sprite(s) => {
                     // A `dest` whose visible part is on the buffer fits.
                     if let Some(dest) = offset(s.dest, dx, dy) {
@@ -1365,19 +1459,19 @@ impl GlyphBuffer {
                             band,
                             ..s
                         };
-                        self.items.push(Item::Sprite(moved).with_visible(visible));
+                        self.place(Item::Sprite(moved).with_visible(visible));
                     }
                 }
                 Item::Painted(p) => {
                     if let Some(dest) = offset(p.dest, dx, dy) {
                         let moved = PaintedSprite { dest, ..p };
-                        self.items.push(Item::Painted(moved).with_visible(visible));
+                        self.place(Item::Painted(moved).with_visible(visible));
                     }
                 }
                 Item::Gizmo(g) => {
                     if let Some(shape) = g.shape.moved(dx, dy) {
                         let moved = GizmoItem { shape, ..g };
-                        self.items.push(Item::Gizmo(moved).with_visible(visible));
+                        self.place(Item::Gizmo(moved).with_visible(visible));
                     }
                 }
             }
@@ -1402,6 +1496,8 @@ mod backdrop_tests;
 mod caps_tests;
 #[cfg(test)]
 mod gizmo_tests;
+#[cfg(test)]
+mod sort_tests;
 #[cfg(test)]
 mod sprite_tests;
 

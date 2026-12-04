@@ -3,10 +3,11 @@
 //! it ([`GlyphBuffer::hit`](super::GlyphBuffer::hit)), so the geometry is
 //! the look's own and the views stay plain data. The pointer looks a
 //! place up with [`GlyphBuffer::hit_at`](super::GlyphBuffer::hit_at): the
-//! last area recorded that holds it, since what was painted last is on
-//! top. Hits never show in a frame's snapshot.
+//! last area that holds it, since what was painted last is on top. An
+//! area of a sorted item ([`Hit::drawn_as`]) follows its item's draw
+//! order ([`SortKey`], ADR-0196). Hits never show in a frame's snapshot.
 
-use crate::frame::glyph_buffer::PxRect;
+use crate::frame::glyph_buffer::{Layer, PxRect, SortKey};
 
 /// Which widget of a screen a [`Hit`] belongs to, so a screen with two
 /// menus tells their hits apart. 0 unless the screen gives its widgets
@@ -30,6 +31,10 @@ pub struct Hit {
     pub widget: WidgetKey,
     /// The item of the widget there, or [`Hit::AREA`].
     pub item: u32,
+    /// The layer and the key of the frame's item it belongs to, which it
+    /// is on top as: `None` for an area of no item (a menu's row), on top
+    /// of every one recorded before it.
+    pub drawn: Option<(Layer, SortKey)>,
 }
 
 impl Hit {
@@ -40,7 +45,24 @@ impl Hit {
 
     /// The area `rect` of `widget`'s `item`.
     pub const fn new(rect: PxRect, widget: WidgetKey, item: u32) -> Self {
-        Self { rect, widget, item }
+        Self {
+            rect,
+            widget,
+            item,
+            drawn: None,
+        }
+    }
+
+    /// The same area, belonging to an item of the frame drawn in `layer`
+    /// at `sort` (a unit's sprite): of two such areas that overlap, the
+    /// one whose item is drawn on top is hit, whichever was recorded
+    /// last ([`GlyphBuffer::add_hit`](super::GlyphBuffer::add_hit)).
+    #[must_use]
+    pub const fn drawn_as(self, layer: Layer, sort: SortKey) -> Self {
+        Self {
+            drawn: Some((layer, sort)),
+            ..self
+        }
     }
 
     /// The item there, unless it is the widget's whole box.

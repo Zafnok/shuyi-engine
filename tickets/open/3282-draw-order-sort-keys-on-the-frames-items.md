@@ -6,7 +6,7 @@ milestone: MVP
 tier: 1
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: todo
+status: in-progress
 blocked_by: []
 nick_input: none
 completed:
@@ -128,6 +128,10 @@ None. The decision above is the input.
 - Property: for any list of items, the sort is a stable permutation,
   and the painters draw the same sequence.
 - Snapshot: the test scene, and an unchanged older scene.
+
+## Progress
+
+- Steps 1-4: `SortKey` (`frame/glyph_buffer/sort.rs`), `sort` on `Sprite` and `Overlay`, `Sprite::foot` and `sorted_by_foot`; the buffer keeps items in draw order as they are added (one `draw_position`), so painters are unchanged; hits of items (`Hit::drawn_as`, `add_hit`); snapshot ` sort=`; card's twenty sorted sprites and the cli picture. ui tests pass. Next: step 5 (book, skills), ADR-0196, tools/exhaustive.ron.
 
 ## Completion notes
 

@@ -329,3 +329,19 @@ fn a_cap_from_the_bold_face_is_drawn_once_unlike_two_strikes() {
     let struck = card.painter().render(&card.buffer, 1);
     assert!(!lit(&struck, 4, 4) && lit(&struck, 4, 3) && lit(&struck, 2, 6) && lit(&struck, 7, 6));
 }
+
+#[test]
+fn its_sorted_sprites_are_kept_in_their_keys_order() {
+    let card = build();
+    let keyed: Vec<Sprite> = sprites(&card)
+        .into_iter()
+        .filter(|s| !s.sort.is_default())
+        .collect();
+    assert_eq!(keyed.len(), 20);
+    assert!(keyed.windows(2).all(|pair| pair[0].sort <= pair[1].sort));
+    // Each keyed by its foot, some by a base's: the foot isn't always the
+    // bottom of `dest`.
+    assert!(keyed.iter().all(|s| s.sort.y == s.foot()));
+    assert!(keyed.iter().any(|s| s.foot() != s.dest.y + s.dest.h - 1));
+    assert_eq!(keyed.iter().filter(|s| s.sort.z == 1).count(), 2);
+}
