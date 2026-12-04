@@ -65,10 +65,13 @@ completion notes as a question, not a guess.
 - **The template** (`tickets/TEMPLATE.md`) gets `tier:` after
   `milestone:`, and the `write-ticket` skill's step 4 says to choose
   one from `tickets/README.md`, *Tiers*.
-- **The roadmap's counts.** If 3514 is done, its generated ready list
-  groups the ready tickets by tier, lowest first. **Either order with
-  3514:** if 3514 is done, add the grouping to its generator; if not,
-  nothing to do (3514 groups by tier when it lands).
+- **The ready list by tier.** **From 3514 (done):** `cargo xtask
+  tickets ready` (`crates/xtask/src/tickets/ready.rs`) orders the ready
+  tickets by `rank:`, then the first roadmap row, then id. Make the tier
+  its first key, lowest first, in `ready`'s sort, and say so in its doc
+  comment, in `cargo xtask`'s usage text, in `tickets/README.md`,
+  *Picking the next ticket*, and in the `work-ticket` skill's §1, which
+  gives the order.
 - `tickets/README.md`, *Picking the next ticket*, says a lower tier comes
   first, within what 3559's answer allows.
 

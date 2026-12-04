@@ -120,11 +120,9 @@ as LF, the file's own line endings kept: `block_span`, `check_roadmap`
 and `rewrite`) out of `crates/xtask/src/tickets/release.rs` into a new
 `crates/xtask/src/generated.rs`, and use them for both blocks.
 
-**Either order with 3514:** if 3514 is done and `work-ticket` §1 no
-longer reads `docs/ROADMAP.md` whole, give it no row (or a report-only
-one, if a step still reads part of it); if not, `docs/ROADMAP.md` is a
-report-only row, with the note "read whole by `work-ticket` §1 until
-3514", and 3514 drops that note.
+**From 3514 (done):** `work-ticket` §1 runs `cargo xtask tickets
+ready` and no longer reads `docs/ROADMAP.md` whole; no other step of the
+budgeted skills reads it whole either. Give `docs/ROADMAP.md` no row.
 
 **Either order with 2844:** if 2844 is done, `docs/architecture.md` is a
 capped row, read by "the *Read first* cell of most blocks", with its cap
@@ -206,8 +204,7 @@ marker-block splice onto `generated.rs`. If not, nothing to do (they use
    `document`, and `docs/architecture.md` as the clause with 2844
    says. Each cap is the file's size after this PR times 1.05,
    rounded up to the next 100 bytes. The total is the sum of those sizes
-   times 1.05, rounded the same way. Report rows: `docs/ROADMAP.md` (as
-   the clause with 3514 says), `docs/decisions.md`, and
+   times 1.05, rounded the same way. Report rows: `docs/decisions.md`, and
    `.claude/skills/run-gates/reference.md` ("read a section, when that
    gate fails").
 3. **The check.** A new `crates/xtask/src/context.rs` with
