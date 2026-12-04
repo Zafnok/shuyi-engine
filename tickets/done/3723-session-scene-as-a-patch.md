@@ -159,5 +159,6 @@ Behaviour: shuyi-cli: with `answer: "new"`, the MCP session's `step` and `scene`
 Book: `site/content/learn/book/tools-for-agents.md` says how an agent follows the patches.
 Skills: `skills/shuyi-test/SKILL.md` says to apply each patch, in order, to the data held.
 Game: nothing to adopt, the game's code reads no session answer; its skill pack copy follows at the next pin.
+Coordinated: 3287, 3760, 3756 (no file overlap; each warned that `llms-full.txt` is over its budget on main until 2876 lands, so the book line is one line and the branch merges main after 2876).
 Follow-ups: none
 No break.
