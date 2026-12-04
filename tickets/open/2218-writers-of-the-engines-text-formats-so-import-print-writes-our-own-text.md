@@ -55,11 +55,12 @@ None.
   it and the "no writer" limit goes away for them.
 - The output is the engine's RON as a person writes it: one entry a line,
   sorted keys, a trailing comma (RON's `PrettyConfig`).
-- **Either order with 2231:** if 2231 is done, its `AnimationSetRon`
-  (animation clips) already has an `Encode`. Give it the `PrettyConfig`
-  these use, through the shared helper if this ticket makes one, and
-  keep its round trip. If not, nothing to do (2231 writes its own the
-  way these are written).
+- **From 2231 (done):** its `AnimationSetRon` (animation clips) has an
+  `Encode`, through `shuyi_assets::ron::to_string_pretty` with
+  `pretty_config()`. Give it the `PrettyConfig` these use, through the
+  shared helper if this ticket makes one, and keep its round trip
+  (`what_encode_writes_decodes_to_the_set_encoded` in
+  `crates/assets/src/anim/tests.rs`).
 - **From 2345 (done):** a sound cue has `rules: CueRules`
   (`crates/assets/src/audio.rs`, ADR-0139), read flat from its entry.
   The `AudioManifestRon` writer writes them flat on the sound entry, as
