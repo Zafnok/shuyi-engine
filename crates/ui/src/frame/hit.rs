@@ -56,7 +56,9 @@ impl Hit {
     /// The same area, belonging to an item of the frame drawn in `layer`
     /// at `sort` (a unit's sprite): of two such areas that overlap, the
     /// one whose item is drawn on top is hit, whichever was recorded
-    /// last ([`GlyphBuffer::add_hit`](super::GlyphBuffer::add_hit)).
+    /// last ([`GlyphBuffer::add_hit`](super::GlyphBuffer::add_hit)). Of
+    /// two with equal keys, the one recorded last is hit, as the item
+    /// added last is drawn on top.
     #[must_use]
     pub const fn drawn_as(self, layer: Layer, sort: SortKey) -> Self {
         Self {

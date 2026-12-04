@@ -1,4 +1,4 @@
-//! The render card's sorted sprites (ticket 3282) as `frame-png` paints
+//! The render card's sorted sprites (ADR-0196) as `frame-png` paints
 //! them: twenty sprites added in a scrambled order, keyed by their feet,
 //! the lower on screen in front. Review a change with `cargo insta
 //! review`; the `.png` beside the `.snap` is the picture. CI's `render`

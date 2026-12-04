@@ -261,7 +261,7 @@ fn sprite_line(s: &Sprite, name: &dyn Fn(Rgb) -> String) -> String {
 }
 
 /// ` sort=z,y,order` for a key not the default, else nothing: a frame whose
-/// items keep the default key reads as it did before keys (ticket 3282).
+/// items keep the default key reads as it did before keys.
 fn sort_part(sort: SortKey) -> String {
     if sort.is_default() {
         String::new()

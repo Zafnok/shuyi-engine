@@ -840,7 +840,9 @@ impl GlyphBuffer {
     /// sorted item ([`Hit::drawn_as`]) is placed as its item is drawn:
     /// under the hits of items recorded since the last hit of no item and
     /// drawn over it, so [`hit_at`](Self::hit_at) gives what is drawn on
-    /// top.
+    /// top. Hits with equal keys keep the order recorded, as items with
+    /// equal keys keep the order added: record each item's hit in the
+    /// order its item is added.
     pub fn add_hit(&mut self, hit: Hit) {
         let at = sort::hit_position(&self.hits.0, &hit);
         self.hits.0.insert(at, hit);

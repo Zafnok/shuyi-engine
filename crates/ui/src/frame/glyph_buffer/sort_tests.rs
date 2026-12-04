@@ -190,6 +190,20 @@ fn the_hit_of_the_item_drawn_on_top_is_hit() {
 }
 
 #[test]
+fn of_hits_with_equal_keys_the_one_recorded_last_is_hit() {
+    // As items with equal keys: the one added last is drawn on top.
+    let mut frame = buf(10, 4);
+    let area = Rect::new(0, 0, 16, 16);
+    let key = SortKey::band(1).with_y(15);
+    for n in 0..3 {
+        frame.add_hit(Hit::new(area, WidgetKey(1), n).drawn_as(Layer::Under, key));
+    }
+    let items: Vec<_> = frame.hits().iter().map(|h| h.item).collect();
+    assert_eq!(items, [0, 1, 2]);
+    assert_eq!(frame.hit_at(4, 4).map(|h| h.item), Some(2));
+}
+
+#[test]
 fn a_hit_of_no_item_stays_over_what_was_recorded_before_it() {
     let mut frame = buf(10, 4);
     let over_all = Rect::new(0, 0, 80, 64);

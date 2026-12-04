@@ -133,8 +133,11 @@ are drawn (`buf.items()`), and a snapshot shows a key that isn't the default as
 
 A click goes to what is drawn on top: record a unit's hit area with its key,
 `buf.add_hit(Hit::new(rect, widget, n).drawn_as(Layer::Under, unit.sort))`, and of two
-units that overlap the one in front is hit, whichever the skin added last. An area of no
-sprite (`buf.hit`, a menu's row) is over everything recorded before it.
+units that overlap the one in front is hit, whichever the skin added last. Two units with
+equal keys are drawn in the order they were added, and their hits are taken in the order
+recorded: record each unit's hit just after adding it, or give the one that must win a
+higher key or `order`. An area of no sprite (`buf.hit`, a menu's row) is over everything
+recorded before it.
 
 ## The skin
 

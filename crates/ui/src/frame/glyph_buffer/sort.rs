@@ -1,4 +1,4 @@
-//! Draw order inside a layer (ticket 3282, ADR-0196): each [`Sprite`] and
+//! Draw order inside a layer (ADR-0196): each [`Sprite`] and
 //! [`Overlay`] carries a [`SortKey`], and a buffer keeps its items in the
 //! order they are drawn, so every painter that draws
 //! [`GlyphBuffer::items`](super::GlyphBuffer::items) in order draws them

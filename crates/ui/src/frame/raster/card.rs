@@ -15,7 +15,7 @@
 //!   opacity 255 and 128, at brightness 255 and 102, mirrored, cut by
 //!   their `clip`, and one whose image is missing;
 //! - twenty sprites added in a scrambled order, each keyed by its foot
-//!   ([`Sprite::sorted_by_foot`], ticket 3282), so the lower on screen is
+//!   ([`Sprite::sorted_by_foot`]), so the lower on screen is
 //!   in front, some standing on a `base`, and two in a higher band over
 //!   them all;
 //! - painted pictures (ADR-0078) of every kind, RGBA (some pixels clear
@@ -387,7 +387,7 @@ fn sprites(buf: &mut GlyphBuffer, card: ImageId, missing: ImageId) {
     buf.add_sprite(cut);
 }
 
-/// The sorted sprites (ticket 3282): twenty, `Over`, from y 77 to 95
+/// The sorted sprites (ADR-0196): twenty, `Over`, from y 77 to 95
 /// between the gallery's rows, each a quarter of the test card twice its
 /// size, 7 pixels apart so each overlaps its neighbours, their tops from
 /// y 77 to 80. They are added in a scrambled order and keyed by their

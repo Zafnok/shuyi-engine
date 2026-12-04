@@ -31,6 +31,7 @@ as the notes in the pages say.
 | Outcome | Making games | How a game ends: a question asked of the state | [Step 4](@/learn/book/box-pusher/04-push.md#winning), [chapter 5](@/learn/book/rules-as-commands.md#turnrules) |
 | Tween, ease curve | Making games | A value moving from one place to another over time; how fast it goes on the way | [Chapter 2](@/learn/book/frame-and-skins.md#things-that-move) |
 | Pixel | Making games | One dot of a picture | [Chapter 2](@/learn/book/frame-and-skins.md#a-picture-the-skin-paints) |
+| Sort key, band | Making games | Where a picture is drawn among the others of its layer: its band (ground, units, effects), then the row of its foot, then a tie-break; lower is behind | [Chapter 2](@/learn/book/frame-and-skins.md#what-is-drawn-in-front) |
 | Sprite atlas | Making games | Many small pictures packed onto a few big ones, its pages, so the graphics card holds one picture for many sprites | [Chapter 2](@/learn/book/frame-and-skins.md#a-picture-the-skin-paints) |
 | Nine slices | Making games | A picture cut into its four corners, four edges and middle, so it frames a rectangle of any size: the corners kept, the edges and middle stretched or repeated | [Chapter 2](@/learn/book/frame-and-skins.md#the-frame) |
 | Sound effect | Making games | A sound written as a few numbers in a `.sfx.ron` file: a wave, a pitch, how loud | [Step 8](@/learn/book/box-pusher/08-polish.md#sounds), [chapter 3](@/learn/book/assets-and-formats.md) |
