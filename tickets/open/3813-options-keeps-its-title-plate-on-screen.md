@@ -55,9 +55,13 @@ None.
   look: with a `TitlePlate`, the first row whose plate lies inside the
   buffer (`TOP_MIN` stays the highest without one, so the glyph look and
   the game's snapshots are unchanged); the rows scroll at that height.
-- A test: a look with a plate and enough rows to rise: the plate's
-  sprites lie inside the buffer; without a plate the panel still reaches
-  `TOP_MIN`.
+- A test: a look with a plate and enough rows to rise: the plate's whole
+  extent, computed from the title's row, `text_top` and the plate's
+  picture height at its zoom (as `GlyphBuffer::title_plate` lays it
+  out), lies inside the buffer, and each of its slices (caps and body)
+  has a sprite there. Checking only the sprites drawn is not enough: a
+  slice wholly past the buffer's top is dropped and leaves no sprite to
+  fail. Without a plate the panel still reaches `TOP_MIN`.
 
 **Out (do not do):**
 - Pulling a plate in at the screen's edge (its rim would cross the
@@ -78,7 +82,9 @@ None.
 ## Acceptance criteria
 
 - [ ] In a look with a title plate, Options' plate lies whole on a
-      100 × 32 buffer with the game's row count (about 25 rows).
+      100 × 32 buffer with the game's row count (about 25 rows): its
+      expected extent inside the buffer and every slice drawn, not only
+      the sprites that remain.
 - [ ] Without a plate the panel places as today (snapshots unchanged).
 - [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
 - [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
