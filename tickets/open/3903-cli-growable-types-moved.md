@@ -111,8 +111,10 @@ breaking versions; how the types meet it is technical.
    today (one line per crate where one sentence covers them, as
    `tickets/README.md` allows). Then search the game at the pin the PR
    sees (`gh search code --repo ibasho-corp/visions-of-shuyi '<Name>'`,
-   or a checkout's `git grep` at `origin/main`): each literal or match it
-   writes is a `find` of its block.
+   or a checkout's `git grep` at `origin/main`): each literal, and each
+   match or destructure without a `_` arm or `..`, it writes is a `find`
+   of its block. Code that still compiles after the move (a match with a
+   `_` arm, a value built by a function) is none.
 
 ## Acceptance criteria
 

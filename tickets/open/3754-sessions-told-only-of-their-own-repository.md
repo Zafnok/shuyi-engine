@@ -70,10 +70,14 @@ default and can be turned on.
     `game#NNNN` or a game branch is not one);
   - **done:** a session whose ticket is in `tickets/done/` on
     `origin/main`, or whose branch's PR is merged or closed. `gh pr list
-    --head` takes one branch, so one call lists the repository's PRs
-    (`gh pr list --state all --limit 1000 --json
-    number,state,headRefName`), and each session's branch is matched
-    against them; a branch beyond the list's 1,000 PRs is `unknown`;
+    --head` takes one branch, so one paged call lists every PR of the
+    repository (`gh api --paginate
+    'repos/<owner>/<repo>/pulls?state=all&per_page=100'`), and each
+    session's branch is matched against them. A session in a listed
+    repository is matched against that repository's own PRs, read the
+    same way, never this one's. A branch with no PR in the list has none:
+    its ticket alone says whether it is done, so an active session with
+    no PR yet is told;
   - **itself:** the session named by `--me`.
   A session it can't place (no `cwd`, `gh` failing) is printed under
   its own heading, `unknown`, never told by default, and the run warns

@@ -63,13 +63,14 @@ None.
 - **A failure's key**, computed, never chosen: the gate's name, then
   what failed in it, normalised (paths' slashes, run ids, times, line and
   column numbers, temporary directories taken out), sorted, and hashed to
-  12 hex digits: `sound-footprint-3fa9c1d20b7e`. What failed is the
-  failing tests' names when the gate runs tests (`test … FAILED`, so two
-  `error: test failed` lines of different tests are two keys), and every
-  `error` line of its output otherwise, not only the first. Two sessions
-  that see the same failure compute the same key. `cargo xtask fix key
-  <gate> [--from <file>]` prints it, with the normalised lines it came
-  from.
+  12 hex digits: `sound-footprint-3fa9c1d20b7e`. A gate that runs tests
+  gives one key per failed test (`test … FAILED`), so a run that fails A
+  and one that fails A and B share A's key, and B is claimed apart. Any
+  other gate gives one key for all its `error` lines, not only the first.
+  Two sessions that see the same failure compute the same keys. `cargo
+  xtask fix key <gate> [--from <file>]` prints them, each with the
+  normalised lines it came from, and `claim`, `who` and `wait` take
+  several keys.
 - **The claim**, as a ref on `origin`, `refs/shuyi/fixes/<key>`. It
   points at a commit, made by the command and reachable from no branch,
   whose message holds the owner's branch, the PR when there is one, the
@@ -96,8 +97,11 @@ None.
 - **A claim is renewed, or it goes stale.** Every `fix` command the
   owner runs, each push of its branch and the pre-push hook on it renew
   the claim (`cargo xtask fix renew <key>` by hand), rewriting its commit
-  with the time. A claim not renewed for 2 hours whose branch has no open
-  PR, or whose PR was closed unmerged, is stale. `who` and `wait` say so.
+  with the time. A claim is stale when it hasn't been renewed for 2 hours
+  and its branch has no open PR, or for 24 hours whatever its PR (an open
+  PR nobody pushes to doesn't hold a claim forever), or when its PR was
+  closed unmerged. `who` and `wait` say so. A takeover of a claim with an
+  open PR comments on that PR, naming the new owner.
 - **A takeover can't race the old owner.** `claim` takes a stale claim
   over with a push that names the old claim's commit
   (`--force-with-lease=refs/shuyi/fixes/<key>:<old>`), so of two takers
@@ -134,8 +138,8 @@ None.
   and rule against this ticket's claims).
 - **Either order with 3730:** if 3730 is done, a claim, a `wontfix` and
   a release are also journal events (`fix { key, owner, state }`),
-  addressed as its other events are (3754's filter applies), so `inbox`
-  shows them; if not, nothing to do (3730 adds those events when it
+  addressed to every live run 3754's filter keeps (a failure names no
+  resource), so `inbox` shows them; if not, nothing to do (3730 adds those events when it
   builds the journal).
 - **Either order with 3754:** if 3754 is done, the `[shuyi-fix]` lines
   go to the sessions `cargo xtask tickets peers` prints; if not, they go

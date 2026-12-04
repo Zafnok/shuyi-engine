@@ -56,8 +56,9 @@ to do (3705 shows them).
 
 **Either order with 3755:** if 3755 is done, add a `fix { key, owner,
 state }` event for each claim, `wontfix` and release of
-`cargo xtask fix`, addressed as every event is (below, with 3754's
-filter); if not, nothing to do (3755 adds the event to this journal).
+`cargo xtask fix`. It names no resource, so it is addressed to every
+live run that 3754's filter keeps (all live runs when 3754 isn't done);
+if not, nothing to do (3755 adds the event to this journal).
 
 **Either order with 3754:** if 3754 is done, the addressing below,
 for every event `fix` included, leaves out the runs `peers::eligible`
