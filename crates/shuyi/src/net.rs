@@ -13,7 +13,9 @@
 pub use shuyi_net::*;
 
 #[cfg(all(feature = "app", not(target_os = "wasi")))]
-pub use self::ws::{ConnectError, connect, page_server};
+pub use self::ws::{ConnectError, connect};
+#[cfg(all(feature = "app", not(target_os = "wasi")))]
+pub use shuyi_app::net::page_server;
 
 #[cfg(all(feature = "app", not(target_os = "wasi")))]
 mod ws {
@@ -26,24 +28,6 @@ mod ws {
 
     /// The one peer of a client's transport: the server.
     const SERVER: PeerId = PeerId(0);
-
-    /// The server a web page's address names, as `?server=<url>`: a
-    /// `ws://` or `wss://` URL of at most 256 bytes, percent-decoded, for
-    /// [`connect`]. `None` without one, with one that isn't such a URL
-    /// (the first is logged as a warning), and on a desktop, which has no
-    /// page: a game falls back to its own address then.
-    ///
-    /// ```no_run
-    /// use shuyi::net::{connect, page_server};
-    ///
-    /// let url = page_server().unwrap_or_else(|| "wss://play.example.com/rooms".to_owned());
-    /// let server = connect(&url)?;
-    /// # Ok::<(), Box<dyn std::error::Error>>(())
-    /// ```
-    #[must_use]
-    pub fn page_server() -> Option<alloc::string::String> {
-        shuyi_app::net::page_server()
-    }
 
     /// Links this game to the server at `url`, `ws://` or `wss://`, with
     /// the backend's WebSocket client and its defaults (a connect timeout

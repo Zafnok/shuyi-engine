@@ -480,9 +480,20 @@ pub fn server_param(query: &str) -> Option<String> {
     }
 }
 
-/// The server's address the page's own query names on the web
-/// ([`server_param`] of its `location.search`); `None` on a desktop, which
-/// has no page.
+/// The server's address the page's own query names on the web, as
+/// `?server=<url>` ([`server_param`] of its `location.search`): a `ws://`
+/// or `wss://` URL of at most 256 bytes, percent-decoded. `None` without
+/// one, with one that isn't such a URL (the first is logged as a
+/// warning), and on a desktop, which has no page: a game falls back to its
+/// own address then.
+///
+/// ```no_run
+/// use shuyi_app::net::{WsClient, WsOptions, page_server};
+///
+/// let url = page_server().unwrap_or_else(|| "wss://play.example.com/rooms".to_owned());
+/// let client = WsClient::connect(&url, WsOptions::new())?;
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
 #[must_use]
 pub fn page_server() -> Option<String> {
     #[cfg(target_arch = "wasm32")]
