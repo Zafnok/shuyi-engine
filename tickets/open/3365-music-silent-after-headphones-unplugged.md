@@ -40,9 +40,16 @@ from the bank, carries on. The first suspect is the music path in
 when `Feeder::is_closed`) and `shuyi-sound`'s stream (`mix::stream`): whether a stream
 that underruns while the output has no device, or is rebuilt (the "no stream" reopen in
 between runs `Quiet`), is ended or left closed so the worker stops feeding it. In the
-game it went quiet at the first unplug too, where the probe's music didn't: the game
-also has effects, more than one music track loaded and a window, so the step that
-reproduces it in the game comes first.
+game it went quiet at the first unplug too, where the probe's music didn't. The game
+plays more at once than the probe, and has a window. A search of the game at
+`1d1564e4` (engine pin `0839c3e5`), in a checkout:
+`grep -rln 'MusicCommand::\|play_music' crates/ui/src` finds music started from the
+title, camp, battle, dialogue and credits screens, and camp's switches fade one track
+into the next (`MusicSwitch::after_fade` in `crates/ui/src/screens/camp/music.rs`).
+`grep -n 'looped: true\|ambience' assets/audio/audio.ron` finds a looped effect on the
+title (`title_campfire`), the places' looped sound beds (`bed_meadow_river`, …) and an
+`ambience` group. So the step that reproduces it in the game comes first, and it says
+whether the looped effects went quiet there too, which the probe's didn't.
 
 CI's `device_loss` cell (3031, [ADR-0075](../../docs/adr/0075-in-house-sound-output-cpal-beside-quad-snd-a-worklet-fed-by-messages-and-a-virtual-endpoint-for-windows-evidence.md))
 takes one virtual endpoint away and gives the same one back, with a looped effect
