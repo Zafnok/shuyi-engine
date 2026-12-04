@@ -11,8 +11,7 @@ use crate::source::SharedSource;
 const RATE: u32 = 48_000;
 
 fn format(rate: u32, channels: Channels) -> PcmFormat {
-    PcmFormat::new(rate, u32::from(channels.count()), &Limits::default())
-        .unwrap_or_else(|e| panic!("{e}"))
+    PcmFormat::new(rate, channels, &Limits::default()).unwrap_or_else(|e| panic!("{e}"))
 }
 
 fn pcm(rate: u32, channels: Channels, samples: Vec<i16>) -> SharedPcm {

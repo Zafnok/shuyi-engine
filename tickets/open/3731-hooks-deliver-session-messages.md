@@ -46,6 +46,11 @@ plugin shape its ADR chose; if not, build them in the repository's
 settings as below, and 3721's research reads them as a rail already
 built.
 
+**Either order with 3754:** if 3754 is done, the push through a
+harness's messaging (`SendMessage`) reaches only the sessions `cargo
+xtask tickets peers` prints to tell; if not, nothing to do (3754 makes
+this push pick its recipients so).
+
 **Either order with 3751:** if 3751 is done, move the `conduct`
 skill's own pointer that wakes a waiting session into this push; if
 not, nothing to do (3751 wakes it through this push).

@@ -1,15 +1,19 @@
-//! Shuyi Engine's core: the seeded RNG, timers in steps or turns
+//! Shuyi Engine's core: the seeded RNG ([`rng`]), timers in steps or turns
 //! ([`timer`]), ease curves and tweens drawn from the time alone, in
-//! integers ([`ease`]: [`Ease`], [`Tween`], [`Lerp`]), the simulation traits (turns, [`TurnRules`], and fixed
+//! integers ([`ease`]: [`Ease`], [`Tween`], [`Lerp`]), fixed-point numbers,
+//! vectors and rectangles ([`fx`]) and angles in 256 steps a turn
+//! ([`angle`]), the simulation traits (turns, [`turn`]: [`TurnRules`], and fixed
 //! steps in time, [`tick`]: [`TickSim`], its input, its records and their
 //! [`replay`](tick::replay)), a toy one for the engine's tests (`toy`, with
-//! the `toy` feature) and the tactics kit (a square grid, paths over it,
-//! turns and their history, and with the `bots` feature the tiles each
+//! the `toy` feature) and the tactics kit (a square grid, [`grid`], paths
+//! over it, [`path`], turns and their history, [`history`], and with the
+//! `bots` feature the tiles each
 //! piece can strike, the danger at a tile and bots that play a game to its
 //! end), a hash of a state that replays
-//! compare, the stamp of what made a record or a save ([`made`]), the
+//! compare ([`hash`]), the stamp of what made a record or a save ([`made`]), the
 //! version every [`save`] names, and what text and stories need below the
-//! assets: character ids, the `{token}` splitter, and a story's variables
+//! assets: character ids ([`character`]), the `{token}` splitter
+//! ([`text`]), and a story's variables
 //! ([`story`]: [`StoryDecls`] and the [`StoryState`] a game keeps in its
 //! save, at the root).
 //!
@@ -53,7 +57,8 @@
 //! be won and gives its shortest line.
 //!
 //! Pure and deterministic: no I/O, no clock, no platform. A game's rules
-//! crate sits on it and keeps its own rules, turn loop and data.
+//! crate sits on it and keeps its own rules, turn loop and data, and names
+//! what it uses through the [`prelude`].
 #![cfg_attr(docsrs, feature(doc_cfg))]
 #![cfg_attr(not(feature = "std"), no_std)]
 #![forbid(unsafe_code)]

@@ -42,7 +42,7 @@ Nick's Chapter 1 playtest (game ticket 0804):
 ## Phase 2: the MVP, parity with the game
 
 <!-- Left before the release: written by cargo xtask roadmap from tickets/; do not edit. -->
-*19 tickets are left before the first release (2005).*
+*22 tickets are left before the first release (2005).*
 
 | Ticket | What | Ready |
 | --- | --- | --- |
@@ -56,15 +56,18 @@ Nick's Chapter 1 playtest (game ticket 0804):
 | 3511 | The published minimum Rust trails the pinned toolchain, and CI's msrv job builds on it | ready |
 | 3512 | Security releases, advisories and yanks follow a written runbook | ready |
 | 3529 | Nick decides the project's legal stance: the EU Cyber Resilience Act, agent-written code, the starter code's license, the community files now, a trademark and the DCO | ready |
-| 3556 | Before the first release, every growable type is under ADR-0039: the exhaustive list's `open` types are moved or argued, and the constructor check reads `Result<Self>`, `Option<Self>` and private-field types | ready |
 | 3560 | Every file a crate builds in counts as code, in CI's path filter and in the local gates, and each local gate runs its CI job's steps | ready |
 | 3563 | Every open ticket has a tier: the ticket lint requires `tier: 0` to `3`, each open ticket gets one, and the roadmap counts the ready tickets by tier | ready |
 | 3583 | The no-std gate's host tests run without std | ready |
 | 3591 | shuyi setup --yes runs a game's scripts/setup-linux.sh only when it is the engine's own, else the distribution's package manager | ready |
 | 3723 | With answer: "new", the MCP session answers a changed scene as an RFC 6902 patch of its data | ready |
 | 3813 | Options keeps its title's plate on the screen | ready |
+| 3901 | Before the first release, shuyi-ui's growable types are under ADR-0039: its `open` types moved or argued | ready |
+| 3902 | Before the first release, shuyi-assets' growable types are under ADR-0039: its `open` types moved or argued | ready |
+| 3903 | Before the first release, shuyi-cli's growable types outside the contract are under ADR-0039: its `open` types moved or argued | ready |
 | 2359 | Animated tiles and unit frames as data in the grid kit: terrain pictures that move by the screen's clock, and idle and walk clips | after 2231 |
 | 2847 | Agent-written code has a provenance policy, and a PR that adds license text outside a notice file fails | after 3529 |
+| 3904 | Before the first release, shuyi-core's and the small crates' growable types are under ADR-0039, and the `open` kind is gone | after 3901, 3902, 3903 |
 <!-- End of the list. -->
 
 The engine does everything the game needs today, from this repository,
@@ -245,7 +248,7 @@ These tickets, in order:
 | 3504 (done) | A game with private files exports for Linux: the sniper image gets the ssh its private files' checkout needs |
 | 3407 (done) | Every template workflow job that checks out a game's private files caches no build and uploads none, checked over every workflow |
 | 3510 | The publish list comes from the workspace, internal pins are exact, and a half-finished publish has a runbook |
-| 3442 (done) | One spelling of identifiers: the US names beside deprecated UK ones, and a spelling check in api-text (3556 removes the aliases before the release) |
+| 3442 (done) | One spelling of identifiers: the US names beside deprecated UK ones, and a spelling check in api-text (3556 removed the aliases before the release) |
 | 3459 | Before every release, a fresh agent makes the box pusher from llms.txt and the MCP server alone, and each miss it hits becomes a ticket |
 | 3511 | The published minimum Rust trails the pinned toolchain, and CI's msrv job builds on it |
 | 3512 | Security releases, advisories and yanks follow a written runbook |
@@ -259,7 +262,7 @@ These tickets, in order:
 | 2843 | The README is a front door, and the site has how-to pages and search |
 | 2786 | A cookbook of about 25 small tested examples, one task each, and shuyi-audio and shuyi-save skills in the pack |
 | 3551 | A release can't be tagged until Visions of Shuyi, pinned to that exact commit, has reported green and this repository's own CI passed on it: cargo xtask game-green reads both |
-| 3556 | Before the first release, every growable type is under ADR-0039: the exhaustive list's `open` types are moved or argued, and the constructor check reads `Result<Self>`, `Option<Self>` and private-field types |
+| 3556 (done) | Before the first release, the constructor check reads `Result<Self>`, `Option<Self>` and private-field types, no item ships deprecated, and the errors and the contract's answers are under ADR-0039 (the other `open` types: 3901–3904) |
 | 2161 (done) | The level solver dedupes on a key the game gives, and the template's check warns instead of failing when a search hits its limit |
 | 3560 | Every file a crate builds in counts as code, in CI's path filter and in the local gates, and each local gate runs its CI job's steps |
 | 2099 (done) | The ticket lint fails an open MVP ticket the first release doesn't wait for, and the roadmap lists what is left before the release |
@@ -1181,7 +1184,7 @@ checks that would have caught them.
 | 3426 (done) | The MCP `new` tool lists the wizard's questions |
 | 3427 | The MCP server's docs and descriptions say what its tools take, and tests keep the docs' lists of operations in step |
 | 3428 | The skill pack catches up on the formats, the audio manifest, the log file, a target's scale and the bots' seed |
-| 3533 | Each crate's doc names every `pub mod`, checked by `cargo xtask check-docs` |
+| 3533 (done) | Each crate's doc names every `pub mod`, checked by `cargo xtask check-docs` |
 
 And so it doesn't drift again, the checks and the process the gaps
 showed were missing:

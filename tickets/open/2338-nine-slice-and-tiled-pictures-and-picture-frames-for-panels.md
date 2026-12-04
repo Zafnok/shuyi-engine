@@ -127,7 +127,7 @@ None.
 
 ## Scope
 
-**US spelling:** 3442 (done, #687, ADR-0170) renamed the nine-slice's names: write `CenterFill`, `center`, `with_center` and `color`, never the deprecated UK aliases, which 3556 removes before 0.1. `cargo xtask api-text --check` fails a new UK name.
+**US spelling:** 3442 (done, #687, ADR-0170) renamed the nine-slice's names: write `CenterFill`, `center`, `with_center` and `color`, never the UK names, which 3556 removed before 0.1. `cargo xtask api-text --check` fails a new UK name.
 
 **In:**
 - **`shuyi_assets::nine_slice`** (`crates/assets/src/nine_slice.rs`,

@@ -345,6 +345,7 @@ impl When {
 
 /// Why a template can't be read: the file, the field and what is wrong.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct LoadError {
     /// The file (`templates/shuyi-default/template.ron`).
     pub file: String,

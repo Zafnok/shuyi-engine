@@ -84,30 +84,5 @@ pub(crate) fn paint_scroll_marks(
     }
 }
 
-/// The old name of [`center_x`] (ADR-0170).
-#[deprecated(note = "renamed `center_x` (ADR-0170: identifiers are spelled the US way)")]
-pub fn centre_x(buf: &GlyphBuffer, width: usize) -> i32 {
-    center_x(buf, width)
-}
-
-/// The old name of [`print_centered`] (ADR-0170).
-#[deprecated(note = "renamed `print_centered` (ADR-0170: identifiers are spelled the US way)")]
-pub fn print_centred(buf: &mut GlyphBuffer, y: i32, text: &str, fg: Rgb, bg: Rgb) {
-    print_centered(buf, y, text, fg, bg);
-}
-
-/// The old name of [`print_centered_styled`] (ADR-0170).
-#[deprecated(
-    note = "renamed `print_centered_styled` (ADR-0170: identifiers are spelled the US way)"
-)]
-pub fn print_centred_styled(
-    buf: &mut GlyphBuffer,
-    y: i32,
-    text: &StyledText,
-    colors: impl Fn(Option<TextRole>) -> (Rgb, Option<Rgb>),
-) {
-    print_centered_styled(buf, y, text, colors);
-}
-
 #[cfg(test)]
 mod tests;

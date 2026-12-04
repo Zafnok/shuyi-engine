@@ -520,16 +520,9 @@ pub enum Rule {
     Text,
 }
 
-impl Rule {
-    /// The old name of [`SharedColor`](Self::SharedColor) (ADR-0170): a
-    /// constant, so a `match` on it still compiles.
-    #[deprecated(note = "renamed `SharedColor` (ADR-0170: identifiers are spelled the US way)")]
-    #[expect(non_upper_case_globals, reason = "the old variant's name")]
-    pub const SharedColour: Self = Self::SharedColor;
-}
-
 /// What [`check`] found wrong with a pattern map.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Problem {
     /// An error or a warning.
     pub severity: Severity,

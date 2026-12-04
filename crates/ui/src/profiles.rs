@@ -78,6 +78,7 @@ pub struct Profile {
 
 /// Why a change to the list of profiles was refused.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum ProfileError {
     /// The name is empty (or only spaces).
     NameEmpty,

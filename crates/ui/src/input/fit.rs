@@ -119,6 +119,7 @@ impl FitRule {
 
 /// A way a game's controls don't fit a target, naming what it is about.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct FitProblem {
     /// The rule it breaks.
     pub rule: FitRule,

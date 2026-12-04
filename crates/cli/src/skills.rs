@@ -351,6 +351,7 @@ impl Frontmatter {
 /// A problem `check` found: the file (from the pack's folder), its line
 /// when it has one, and what is wrong.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Problem {
     /// The file, from the pack's folder (`shuyi-gates/SKILL.md`).
     pub file: String,

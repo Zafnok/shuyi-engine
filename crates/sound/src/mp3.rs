@@ -12,7 +12,7 @@ use nanomp3::{Channels, Options, Reader};
 
 use crate::error::Error;
 use crate::guard::guarded;
-use crate::pcm::{Limits, PcmFormat};
+use crate::pcm::{self, Limits, PcmFormat};
 use crate::source::{Source, room};
 
 const FORMAT: &str = "MP3";
@@ -61,8 +61,8 @@ impl<B: AsRef<[u8]>> Mp3Source<B> {
         let reader = Reader::<_, i16>::with_options(Cursor::new(bytes), options)
             .map_err(|e| malformed(&e))?;
         let channels = match reader.channels() {
-            Some(Channels::Mono) => 1,
-            Some(Channels::Stereo) => 2,
+            Some(Channels::Mono) => pcm::Channels::Mono,
+            Some(Channels::Stereo) => pcm::Channels::Stereo,
             None => {
                 return Err(Error::Malformed {
                     format: FORMAT,

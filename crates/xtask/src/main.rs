@@ -537,6 +537,7 @@ fn main() -> ExitCode {
         Some("check-links") if args.len() == 1 => report("check-links", &links::run(&root), &[]),
         Some("check-docs") if args.len() == 1 => {
             let mut errors = docs::run(&root);
+            errors.extend(docs::crate_docs(&root));
             errors.extend(ids::duplicate_adrs(&root));
             let (guard_errors, warnings) = adr_index::guard(&root);
             errors.extend(guard_errors);

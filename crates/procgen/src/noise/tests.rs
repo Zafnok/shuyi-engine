@@ -13,7 +13,10 @@ fn corner(seed: u64, x: i32, y: i32) -> i32 {
 }
 
 fn noise(kind: NoiseKind, period: u16, octaves: u8) -> Noise {
-    Noise::new(kind, period, octaves, 50).unwrap()
+    Noise::new(kind, period)
+        .and_then(|n| n.with_octaves(octaves))
+        .and_then(|n| n.with_gain_percent(50))
+        .unwrap()
 }
 
 #[test]
@@ -112,7 +115,10 @@ fn one_octave_is_the_base_kind() {
 #[test]
 fn octaves_after_the_first_have_finer_periods_and_their_own_seeds() {
     // Two octaves of gain 100 weigh the same: the sum over both weights.
-    let two = Noise::new(NoiseKind::Value, 8, 2, 100).unwrap();
+    let two = Noise::new(NoiseKind::Value, 8)
+        .and_then(|n| n.with_octaves(2))
+        .and_then(|n| n.with_gain_percent(100))
+        .unwrap();
     for x in -10..10 {
         let at = Pos::new(x, 2 * x);
         let first = i64::from(value(9, 8, at));
@@ -121,7 +127,10 @@ fn octaves_after_the_first_have_finer_periods_and_their_own_seeds() {
         assert_eq!(i64::from(two.sample(9, at)), want, "{at:?}");
     }
     // A gain of 0 leaves the first octave alone.
-    let alone = Noise::new(NoiseKind::Gradient, 8, 8, 0).unwrap();
+    let alone = Noise::new(NoiseKind::Gradient, 8)
+        .and_then(|n| n.with_octaves(8))
+        .and_then(|n| n.with_gain_percent(0))
+        .unwrap();
     assert_eq!(
         alone.sample(9, Pos::new(3, 5)),
         gradient(9, 8, Pos::new(3, 5))
@@ -200,26 +209,42 @@ fn grid_is_the_samples_row_major_from_its_origin() {
 
 #[test]
 fn new_keeps_settings_in_range() {
-    let n = Noise::new(NoiseKind::Gradient, 13, 8, 100).unwrap();
+    let n = Noise::new(NoiseKind::Gradient, 13)
+        .and_then(|n| n.with_octaves(8))
+        .and_then(|n| n.with_gain_percent(100))
+        .unwrap();
     assert_eq!(
         (n.kind(), n.period(), n.octaves(), n.gain_percent()),
         (NoiseKind::Gradient, 13, 8, 100)
     );
-    assert!(Noise::new(NoiseKind::Value, 1, 1, 0).is_ok());
+    assert!(
+        Noise::new(NoiseKind::Value, 1)
+            .and_then(|n| n.with_octaves(1))
+            .and_then(|n| n.with_gain_percent(0))
+            .is_ok()
+    );
     assert_eq!(
-        Noise::new(NoiseKind::Value, 0, 1, 50),
+        Noise::new(NoiseKind::Value, 0)
+            .and_then(|n| n.with_octaves(1))
+            .and_then(|n| n.with_gain_percent(50)),
         Err(NoiseError::Period)
     );
     assert_eq!(
-        Noise::new(NoiseKind::Value, 8, 0, 50),
+        Noise::new(NoiseKind::Value, 8)
+            .and_then(|n| n.with_octaves(0))
+            .and_then(|n| n.with_gain_percent(50)),
         Err(NoiseError::Octaves)
     );
     assert_eq!(
-        Noise::new(NoiseKind::Value, 8, 9, 50),
+        Noise::new(NoiseKind::Value, 8)
+            .and_then(|n| n.with_octaves(9))
+            .and_then(|n| n.with_gain_percent(50)),
         Err(NoiseError::Octaves)
     );
     assert_eq!(
-        Noise::new(NoiseKind::Value, 8, 1, 101),
+        Noise::new(NoiseKind::Value, 8)
+            .and_then(|n| n.with_octaves(1))
+            .and_then(|n| n.with_gain_percent(101)),
         Err(NoiseError::GainPercent)
     );
 }
@@ -228,9 +253,23 @@ fn new_keeps_settings_in_range() {
 fn noise_reads_from_ron_with_its_defaults() {
     let n: Noise =
         ron::from_str("(kind: Gradient, period: 13, octaves: 4, gain_percent: 40)").unwrap();
-    assert_eq!(n, Noise::new(NoiseKind::Gradient, 13, 4, 40).unwrap());
+    assert_eq!(
+        n,
+        Noise::new(NoiseKind::Gradient, 13)
+            .and_then(|n| n.with_octaves(4))
+            .and_then(|n| n.with_gain_percent(40))
+            .unwrap()
+    );
     let n: Noise = ron::from_str("(kind: Value, period: 8)").unwrap();
-    assert_eq!(n, Noise::new(NoiseKind::Value, 8, 1, 50).unwrap());
+    assert_eq!(
+        n,
+        Noise::new(NoiseKind::Value, 8)
+            .and_then(|n| n.with_octaves(1))
+            .and_then(|n| n.with_gain_percent(50))
+            .unwrap()
+    );
+    // `new` alone has the file's defaults.
+    assert_eq!(n, Noise::new(NoiseKind::Value, 8).unwrap());
     let text = ron::to_string(&n).unwrap();
     assert_eq!(ron::from_str::<Noise>(&text).unwrap(), n);
     // With the struct's name, as RON writes it when asked to.
@@ -289,8 +328,14 @@ fn any_kind() -> impl Strategy<Value = NoiseKind> {
 }
 
 fn any_noise() -> impl Strategy<Value = Noise> {
-    (any_kind(), 1..=u16::MAX, 1..=MAX_OCTAVES, 0..=100u8)
-        .prop_map(|(kind, period, octaves, gain)| Noise::new(kind, period, octaves, gain).unwrap())
+    (any_kind(), 1..=u16::MAX, 1..=MAX_OCTAVES, 0..=100u8).prop_map(
+        |(kind, period, octaves, gain)| {
+            Noise::new(kind, period)
+                .and_then(|n| n.with_octaves(octaves))
+                .and_then(|n| n.with_gain_percent(gain))
+                .unwrap()
+        },
+    )
 }
 
 proptest! {
@@ -309,7 +354,7 @@ proptest! {
     #[test]
     fn the_same_inputs_give_the_same_value(noise in any_noise(), seed: u64, x: i32, y: i32) {
         let at = Pos::new(x, y);
-        let again = Noise::new(noise.kind(), noise.period(), noise.octaves(), noise.gain_percent()).unwrap();
+        let again = Noise::new(noise.kind(), noise.period()).and_then(|n| n.with_octaves(noise.octaves())).and_then(|n| n.with_gain_percent(noise.gain_percent())).unwrap();
         prop_assert_eq!(noise.sample(seed, at), again.sample(seed, at));
         let grid = noise.grid(seed, at, 1, 1);
         prop_assert_eq!(grid.cells(), [noise.sample(seed, at)]);

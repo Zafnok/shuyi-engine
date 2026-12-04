@@ -812,18 +812,6 @@ proptest! {
 }
 
 #[test]
-#[expect(deprecated)]
-fn colour_group_def_is_color_group_def() {
-    let old: ColourGroupDef = ColorGroupDef {
-        keys: vec!["skin".into()],
-        rows: vec![vec!["#000000".into()]],
-    };
-    let def = PartsDef::from_source("parts/faces.ron", FACES).unwrap();
-    assert_eq!(def.colors["hair"].keys, ["hair"]);
-    assert_eq!(old.keys, ["skin"]);
-}
-
-#[test]
 fn a_part_sets_colors_are_read_under_either_spelling() {
     let uk = PartsDef::from_source("parts/faces.ron", FACES).unwrap();
     let us_text = FACES.replace("    colours: {", "    colors: {");

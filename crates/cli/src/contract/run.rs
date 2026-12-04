@@ -136,6 +136,7 @@ pub struct SceneOutput {
 /// What `scene` is asked for beyond the scene: one value of its data, by
 /// pointer, and its data's shape.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct SceneAsk<'a> {
     /// A JSON Pointer into the scene's data.
     pub path: Option<&'a str>,

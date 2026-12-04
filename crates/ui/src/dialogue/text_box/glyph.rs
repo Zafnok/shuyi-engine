@@ -29,14 +29,6 @@ pub enum NarrationAlign {
     Left,
 }
 
-impl NarrationAlign {
-    /// The old name of [`Centered`](Self::Centered) (ADR-0170): a
-    /// constant, so a `match` on it still compiles.
-    #[deprecated(note = "renamed `Centered` (ADR-0170: identifiers are spelled the US way)")]
-    #[expect(non_upper_case_globals, reason = "the old variant's name")]
-    pub const Centred: Self = Self::Centered;
-}
-
 /// Where a text box goes on the console. Build it with [`BoxPlace::new`]:
 /// a struct literal doesn't compile outside this crate, so a new field
 /// never breaks a game (ADR-0039).

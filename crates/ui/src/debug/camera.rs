@@ -125,12 +125,6 @@ impl SceneCameraScreen {
         self.centre
     }
 
-    /// The old name of [`center`](Self::center) (ADR-0170).
-    #[deprecated(note = "renamed `center` (ADR-0170: identifiers are spelled the US way)")]
-    pub fn centre(&self) -> (f32, f32) {
-        self.center()
-    }
-
     /// Console pixels per scene pixel: 1 to [`MAX_ZOOM`].
     pub fn zoom(&self) -> u8 {
         self.zoom
