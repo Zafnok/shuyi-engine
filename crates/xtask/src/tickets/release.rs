@@ -11,13 +11,16 @@
 //!   ticket lint fails a list that differs.
 //!
 //! A `game#NNNN` id is named as it is and never looked up or followed.
+//!
+//! `cargo xtask roadmap` writes the rows' `(done)` marks first (ticket 3514,
+//! `marks`), and `tickets ready` reads the waits from [`waits_for`].
 
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::fmt::Write as _;
 use std::fs;
 use std::path::Path;
 
-use super::{Folder, GAME_PREFIX, Ticket, parse_ticket, read_ticket_files};
+use super::{Folder, GAME_PREFIX, Ticket, marks, parse_ticket, read_ticket_files};
 
 /// The first release's ticket.
 pub const RELEASE: &str = "2005";
@@ -38,7 +41,7 @@ pub const END: &str = "<!-- End of the list. -->";
 const COMMAND: &str = "cargo xtask roadmap";
 
 /// The open tickets, by id.
-fn open_by_id(tickets: &[Ticket]) -> HashMap<&str, &Ticket> {
+pub(super) fn open_by_id(tickets: &[Ticket]) -> HashMap<&str, &Ticket> {
     tickets
         .iter()
         .filter(|t| t.folder == Folder::Open)
@@ -46,7 +49,7 @@ fn open_by_id(tickets: &[Ticket]) -> HashMap<&str, &Ticket> {
         .collect()
 }
 
-fn blockers(ticket: &Ticket) -> &[String] {
+pub(super) fn blockers(ticket: &Ticket) -> &[String] {
     ticket.fields.blocked_by.as_deref().unwrap_or_default()
 }
 
@@ -107,17 +110,24 @@ pub(super) fn check_blockers(tickets: &[Ticket]) -> Vec<String> {
     errors
 }
 
+/// What `ticket` waits for: the open engine tickets and every game ticket
+/// its `blocked_by` names, in its order. `tickets ready` (3514) reads the
+/// game's ids from here and drops those the game has done.
+pub(super) fn waits_for<'a>(ticket: &'a Ticket, open: &HashMap<&str, &Ticket>) -> Vec<&'a str> {
+    blockers(ticket)
+        .iter()
+        .map(String::as_str)
+        .filter(|dep| dep.starts_with(GAME_PREFIX) || open.contains_key(dep))
+        .collect()
+}
+
 /// What one row of the list says a ticket is: ready, in progress, or after
 /// the open engine tickets and the game tickets it waits for.
 fn readiness(ticket: &Ticket, open: &HashMap<&str, &Ticket>) -> Option<String> {
     if ticket.fields.status.as_deref() == Some("in-progress") {
         return Some("in progress".to_owned());
     }
-    let waits: Vec<&str> = blockers(ticket)
-        .iter()
-        .map(String::as_str)
-        .filter(|dep| dep.starts_with(GAME_PREFIX) || open.contains_key(dep))
-        .collect();
+    let waits = waits_for(ticket, open);
     (!waits.is_empty()).then(|| format!("after {}", waits.join(", ")))
 }
 
@@ -276,18 +286,19 @@ pub(super) fn rewrite(roadmap: &str, tickets: &[Ticket]) -> Result<String, Strin
     Ok(if crlf { new.replace('\n', "\r\n") } else { new })
 }
 
-/// What the lint reads here: the two errors, and the roadmap's list
-/// against `tickets/`.
+/// What the lint reads here: the two errors, the roadmap's list against
+/// `tickets/`, and its rows' `(done)` marks (ticket 3514), which are
+/// checked after the release too.
 pub(super) fn check(repo_root: &Path, tickets: &[Ticket]) -> Vec<String> {
     let mut errors = check_blockers(tickets);
     let roadmap = fs::read_to_string(repo_root.join(ROADMAP)).unwrap_or_default();
     errors.extend(check_roadmap(&roadmap, tickets));
+    errors.extend(marks::check_marks(&roadmap, tickets));
     errors
 }
 
-/// `cargo xtask roadmap`: writes the list in `docs/ROADMAP.md` from
-/// `tickets/`.
-pub fn run(repo_root: &Path) -> Result<(), String> {
+/// Every ticket of `tickets/open` and `tickets/done` under `repo_root`.
+pub(super) fn read_tickets(repo_root: &Path) -> Result<Vec<Ticket>, String> {
     let mut tickets = Vec::new();
     for folder in [Folder::Open, Folder::Done] {
         let dir = repo_root.join("tickets").join(folder.dirname());
@@ -297,9 +308,16 @@ pub fn run(repo_root: &Path) -> Result<(), String> {
             tickets.push(parse_ticket(path, folder, &filename, &content));
         }
     }
+    Ok(tickets)
+}
+
+/// `cargo xtask roadmap`: writes the rows' `(done)` marks (ticket 3514),
+/// then the list, in `docs/ROADMAP.md` from `tickets/`.
+pub fn run(repo_root: &Path) -> Result<(), String> {
+    let tickets = read_tickets(repo_root)?;
     let path = repo_root.join(ROADMAP);
     let roadmap = fs::read_to_string(&path).map_err(|e| format!("{ROADMAP}: {e}"))?;
-    let new = rewrite(&roadmap, &tickets)?;
+    let new = rewrite(&marks::marked(&roadmap, &tickets), &tickets)?;
     if new != roadmap {
         fs::write(&path, new).map_err(|e| format!("{ROADMAP}: {e}"))?;
     }

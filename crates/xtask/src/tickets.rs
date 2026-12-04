@@ -40,6 +40,12 @@
 //! `"Engine: public"`. The list *Left before the release* in
 //! `docs/ROADMAP.md`, which `cargo xtask roadmap` writes, fails when it
 //! differs from `tickets/` (ticket 2099, `release`).
+//!
+//! A row of `docs/ROADMAP.md` whose first cell is a ticket id fails when
+//! its `(done)` mark isn't what `cargo xtask roadmap` writes, or when the
+//! id is in neither folder, release or not; and an optional `rank:` must be
+//! a positive integer (ticket 3514, `marks`; `cargo xtask tickets ready`,
+//! `ready`, reads both).
 
 use std::collections::{HashMap, HashSet};
 use std::fs;
@@ -53,7 +59,9 @@ mod criteria;
 pub mod doubt;
 pub mod footprint;
 mod guard;
+mod marks;
 mod pr;
+pub mod ready;
 pub(crate) mod release;
 pub mod reserved;
 mod size;
@@ -129,6 +137,9 @@ struct TicketFields {
     touches: Vec<String>,
     /// Whether the title starts with `Parked:`.
     parked: bool,
+    /// The optional `rank:`, lower first: where `tickets ready` puts a
+    /// ticket whose place the roadmap doesn't give (ticket 3514).
+    rank: Option<u32>,
     /// The body after the frontmatter, CRLF read as LF, and the line it
     /// starts on in the file: the checks of the PR's own ticket read it.
     body: String,
@@ -376,6 +387,7 @@ fn parse_ticket(display_path: String, folder: Folder, filename: &str, content: &
                 fields = read_fields(map);
                 fields.blocked_by = read_blocked_by(map, &mut errors);
                 fields.touches = read_touches(map, &mut errors);
+                fields.rank = read_rank(map, &mut errors);
 
                 if let Some(id) = &fields.id {
                     if let Some(stem) = filename.strip_suffix(".md") {
@@ -892,6 +904,24 @@ fn read_touches(map: &serde_norway::Mapping, errors: &mut Vec<String>) -> Vec<St
         errors.push("`touches` must be a list of globs and resource ids".to_string());
     }
     touches.unwrap_or_default()
+}
+
+/// The optional `rank:` (ticket 3514); an error when it is there and not a
+/// positive integer.
+fn read_rank(map: &serde_norway::Mapping, errors: &mut Vec<String>) -> Option<u32> {
+    let value = map.get(Value::from("rank")).filter(|v| !v.is_null())?;
+    let rank = match value {
+        Value::Number(n) => n.as_u64().and_then(|n| u32::try_from(n).ok()),
+        _ => None,
+    }
+    .filter(|&n| n > 0);
+    if rank.is_none() {
+        let shown = scalar_string(map, "rank").unwrap_or_else(|| "…".to_owned());
+        errors.push(format!(
+            "`rank: {shown}` must be a positive integer, lower first (tickets/README.md)"
+        ));
+    }
+    rank
 }
 
 /// Reads `map[key]` as a plain scalar string, if present and scalar.
@@ -2932,6 +2962,44 @@ ticket 2001 adds y
             written.contains("| 2100 | Test ticket | ready |"),
             "{written}"
         );
+        let fresh = run(&root, None, None, &GameSource::Checkout(&root));
+        assert!(fresh.errors.is_empty(), "{:?}", fresh.errors);
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn run_fails_an_unmarked_done_row_until_roadmap_marks_it() {
+        let root = make_temp_tickets_dir("run-roadmap-marks");
+        fs::create_dir_all(root.join("docs")).unwrap();
+        let roadmap =
+            "# Roadmap\n\n| Ticket | What |\n| --- | --- |\n| 2100 | Done |\n| 2101 | Open |\n";
+        fs::write(root.join(release::ROADMAP), roadmap).unwrap();
+        let ticket = |id: &str| {
+            VALID_FRONTMATTER
+                .replace("2106", id)
+                .replace("[\"2102\", \"game#1131\"]", "[]")
+        };
+        // The release is done: the marks are checked all the same.
+        let done = |id: &str| {
+            ticket(id)
+                .replace("status: todo", "status: done")
+                .replace("completed:", "completed: 2026-12-03")
+        };
+        fs::write(root.join("tickets/done/2005-x.md"), done("2005")).unwrap();
+        fs::write(root.join("tickets/done/2100-x.md"), done("2100")).unwrap();
+        fs::write(root.join("tickets/open/2101-x.md"), ticket("2101")).unwrap();
+
+        let stale = run(&root, None, None, &GameSource::Checkout(&root));
+        assert_eq!(stale.errors.len(), 1, "{:?}", stale.errors);
+        assert!(
+            stale.errors[0].starts_with("docs/ROADMAP.md:5: 2100 is done"),
+            "{:?}",
+            stale.errors
+        );
+
+        release::run(&root).unwrap();
+        let written = fs::read_to_string(root.join(release::ROADMAP)).unwrap();
+        assert_eq!(written, roadmap.replace("| 2100 |", "| 2100 (done) |"));
         let fresh = run(&root, None, None, &GameSource::Checkout(&root));
         assert!(fresh.errors.is_empty(), "{:?}", fresh.errors);
         let _ = fs::remove_dir_all(&root);

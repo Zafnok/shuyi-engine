@@ -5,7 +5,7 @@ type: infra
 milestone: After MVP
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
-status: todo
+status: in-progress
 blocked_by: ["2099"]
 nick_input: none
 completed:
@@ -202,6 +202,10 @@ walk in `check_blockers`) rather than walking the blockers again.
   and a `docs/ROADMAP.md`, as the tests at the end of
   `crates/xtask/src/tickets.rs` build one: an unmarked done row fails,
   and `roadmap`'s rewrite then passes.
+
+## Progress
+
+- Steps 1–4 done: `rank`, `marks.rs` (marks written and checked), `ready.rs` and `tickets ready`; step 5's marks written (244 rows). Next: step 5's docs.
 
 ## Completion notes
 

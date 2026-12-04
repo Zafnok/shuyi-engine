@@ -1,0 +1,244 @@
+//! The `(done)` marks of `docs/ROADMAP.md` (ticket 3514), written from
+//! `tickets/` and never by hand.
+//!
+//! A *ticket row* is a table line, one starting `|`, whose first cell,
+//! trimmed, is four digits, optionally followed by ` (done)`. Its first cell
+//! reads `NNNN (done)` when NNNN is in `tickets/done/`, and `NNNN` when it is
+//! open. `cargo xtask roadmap` rewrites the marks ([`marked`]); the ticket
+//! lint fails a row whose mark differs, and a row whose id is in neither
+//! folder ([`check_marks`]). Nothing else in a row changes, and a line that
+//! isn't a ticket row, or is inside a fenced block, is left as it is.
+
+use std::collections::HashMap;
+
+use super::{Folder, Ticket};
+use crate::tickets::release::ROADMAP;
+
+/// The mark a done ticket's row carries.
+const DONE: &str = " (done)";
+/// The command that writes the marks, named in the lint's errors.
+const COMMAND: &str = "cargo xtask roadmap";
+
+/// A ticket row: the id its first cell names, whether it is marked, and the
+/// byte range of the cell's text between its spaces, in the line.
+struct Row<'a> {
+    id: &'a str,
+    marked: bool,
+    cell: std::ops::Range<usize>,
+}
+
+/// `line` (no line ending) as a ticket row, if it is one.
+fn row(line: &str) -> Option<Row<'_>> {
+    let rest = line.strip_prefix('|')?;
+    let end = rest.find('|')?;
+    let raw = &rest[..end];
+    let core = raw.trim();
+    let (id, marked) = match core.strip_suffix(DONE) {
+        Some(id) => (id, true),
+        None => (core, false),
+    };
+    if id.len() != 4 || !id.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    let start = 1 + (raw.len() - raw.trim_start().len());
+    Some(Row {
+        id,
+        marked,
+        cell: start..start + core.len(),
+    })
+}
+
+/// Each line of `text` with its number, counted from 1, without its line
+/// ending, outside fenced blocks.
+fn table_lines(text: &str) -> impl Iterator<Item = (usize, &str)> {
+    let mut fenced = false;
+    text.split('\n').enumerate().filter_map(move |(i, line)| {
+        let line = line.strip_suffix('\r').unwrap_or(line);
+        if line.trim_start().starts_with("```") {
+            fenced = !fenced;
+            return None;
+        }
+        (!fenced).then_some((i + 1, line))
+    })
+}
+
+/// The ids of `tickets`, each with whether it is done. An id in both
+/// folders (a lint error of its own) reads as done.
+fn states(tickets: &[Ticket]) -> HashMap<&str, bool> {
+    let mut states = HashMap::new();
+    for ticket in tickets {
+        if let Some(id) = ticket.fields.id.as_deref() {
+            *states.entry(id).or_insert(false) |= ticket.folder == Folder::Done;
+        }
+    }
+    states
+}
+
+/// For each id a ticket row names, the first line that names it: where
+/// `tickets ready` places a ticket the roadmap orders.
+pub(super) fn first_rows(roadmap: &str) -> HashMap<&str, usize> {
+    let mut first = HashMap::new();
+    for (number, line) in table_lines(roadmap) {
+        if let Some(row) = row(line) {
+            first.entry(row.id).or_insert(number);
+        }
+    }
+    first
+}
+
+/// `roadmap` with each ticket row's first cell rewritten from `tickets`:
+/// `NNNN (done)` for a done ticket, `NNNN` otherwise. A row whose id is in
+/// neither folder is left as it is, for the lint to name. Line endings and
+/// the rest of each line are kept.
+pub(super) fn marked(roadmap: &str, tickets: &[Ticket]) -> String {
+    let states = states(tickets);
+    let mut fenced = false;
+    let mut out = String::with_capacity(roadmap.len() + 1024);
+    for (i, line) in roadmap.split('\n').enumerate() {
+        if i > 0 {
+            out.push('\n');
+        }
+        let body = line.strip_suffix('\r').unwrap_or(line);
+        if body.trim_start().starts_with("```") {
+            fenced = !fenced;
+        }
+        let rewritten = (!fenced).then(|| row(body)).flatten().and_then(|row| {
+            let done = *states.get(row.id)?;
+            (done != row.marked).then(|| {
+                let cell = if done {
+                    format!("{}{DONE}", row.id)
+                } else {
+                    row.id.to_owned()
+                };
+                format!("{}{cell}{}", &line[..row.cell.start], &line[row.cell.end..])
+            })
+        });
+        out.push_str(rewritten.as_deref().unwrap_or(line));
+    }
+    out
+}
+
+/// One error for each ticket row whose mark isn't what [`marked`] writes,
+/// and one for each row whose id is in neither folder, each naming its line.
+pub(super) fn check_marks(roadmap: &str, tickets: &[Ticket]) -> Vec<String> {
+    let states = states(tickets);
+    let mut errors = Vec::new();
+    for (number, line) in table_lines(roadmap) {
+        let Some(row) = row(line) else { continue };
+        let id = row.id;
+        match states.get(id) {
+            None => errors.push(format!(
+                "{ROADMAP}:{number}: the row of {id} names a ticket in neither tickets/open \
+                 nor tickets/done: fix the id, or take the row out"
+            )),
+            Some(true) if !row.marked => errors.push(format!(
+                "{ROADMAP}:{number}: {id} is done and its row isn't marked `{id}{DONE}`: \
+                 run `{COMMAND}`"
+            )),
+            Some(false) if row.marked => errors.push(format!(
+                "{ROADMAP}:{number}: {id} is open and its row is marked `{id}{DONE}`: \
+                 run `{COMMAND}`"
+            )),
+            Some(_) => {}
+        }
+    }
+    errors
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::tests::ticket;
+    use super::*;
+
+    fn tickets() -> Vec<Ticket> {
+        vec![
+            ticket("2100", Folder::Done, "done", &[]),
+            ticket("2101", Folder::Open, "todo", &[]),
+            ticket("2102", Folder::Done, "done", &[]),
+        ]
+    }
+
+    const ROADMAP_TEXT: &str = "\
+# Roadmap
+
+| Ticket | What |
+| ------ | ---- |
+| 2100 | A done row |
+| 2101 | An open row |
+|  2102 (done)  | A marked done row |
+| 2101 (done) | A marked open row, done 2026-11-14: kept |
+
+| Engine | State |
+| ------ | ----- |
+| Bevy's homepage | 2100 is here |
+| 2100–2105 | a range |
+| 0 | a tier |
+
+```text
+| 2100 | in a fence |
+```
+";
+
+    #[test]
+    fn marked_rewrites_only_the_first_cell_of_ticket_rows() {
+        let once = marked(ROADMAP_TEXT, &tickets());
+        let expected = ROADMAP_TEXT
+            .replace("| 2100 | A done row", "| 2100 (done) | A done row")
+            .replace(
+                "| 2101 (done) | A marked open row",
+                "| 2101 | A marked open row",
+            );
+        assert_eq!(once, expected);
+        assert_eq!(marked(&once, &tickets()), once);
+        assert_eq!(check_marks(&once, &tickets()), Vec::<String>::new());
+    }
+
+    #[test]
+    fn check_marks_names_each_line_and_the_command() {
+        let errors = check_marks(ROADMAP_TEXT, &tickets());
+        assert_eq!(errors.len(), 2, "{errors:?}");
+        assert!(
+            errors[0].starts_with("docs/ROADMAP.md:5: 2100 is done"),
+            "{errors:?}"
+        );
+        assert!(
+            errors[1].starts_with("docs/ROADMAP.md:8: 2101 is open"),
+            "{errors:?}"
+        );
+        assert!(
+            errors
+                .iter()
+                .all(|e| e.contains("run `cargo xtask roadmap`"))
+        );
+    }
+
+    #[test]
+    fn a_row_in_neither_folder_fails_and_is_left_alone() {
+        let text = "| 9999 | Gone |\n";
+        let errors = check_marks(text, &tickets());
+        assert_eq!(errors.len(), 1, "{errors:?}");
+        assert!(errors[0].contains(":1: the row of 9999"), "{errors:?}");
+        assert_eq!(marked(text, &tickets()), text);
+    }
+
+    #[test]
+    fn crlf_lines_keep_their_endings() {
+        let crlf = ROADMAP_TEXT.replace('\n', "\r\n");
+        let once = marked(&crlf, &tickets());
+        assert!(!once.replace("\r\n", "").contains('\n'), "{once:?}");
+        assert!(
+            once.contains("| 2100 (done) | A done row |\r\n"),
+            "{once:?}"
+        );
+        assert_eq!(check_marks(&once, &tickets()), Vec::<String>::new());
+    }
+
+    #[test]
+    fn first_rows_gives_the_first_line_naming_each_id() {
+        let first = first_rows(ROADMAP_TEXT);
+        assert_eq!(first.get("2100"), Some(&5));
+        assert_eq!(first.get("2101"), Some(&6));
+        assert_eq!(first.get("2102"), Some(&7));
+        assert_eq!(first.len(), 3);
+    }
+}

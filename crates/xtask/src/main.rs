@@ -2,6 +2,7 @@
 //!
 //! - `cargo xtask ticket-lint [--pr-branch <branch>] [--pr-head-repo <owner>/<repo>] [--pr-title <title>] [--base <rev>] [--game-repo <path>]`
 //! - `cargo xtask roadmap`
+//! - `cargo xtask tickets ready [--all] [--game-repo <path>]`
 //! - `cargo xtask tickets footprint <NNNN> [--json]`
 //! - `cargo xtask tickets conflicts <NNNN> <MMMM>... [--open] [--json]`
 //! - `cargo xtask tickets doubt [<NNNN>...] [--json]`
@@ -136,7 +137,17 @@ usage:
       release* in docs/ROADMAP.md that `roadmap` would write otherwise.
   cargo xtask roadmap
       Write the list *Left before the release* at the top of phase 2 in
-      docs/ROADMAP.md from tickets/ (ticket 2099).
+      docs/ROADMAP.md from tickets/ (ticket 2099), and each table row's
+      first-cell mark: `NNNN (done)` for a done ticket, `NNNN` for an open
+      one (ticket 3514). The ticket lint fails a mark that differs.
+  cargo xtask tickets ready [--all] [--game-repo <path>]
+      Print the tickets that can start, one a line (id, milestone, title):
+      open, `status: todo`, not parked, every blocked_by done (a game#NNNN
+      in the game's tickets/done/, read from <path> or with gh). In order:
+      by `rank:`, then the first docs/ROADMAP.md row naming the ticket, then
+      by id. When the game can't be read, the tickets waiting only on game
+      tickets come after, under a heading saying why. --all adds the other
+      open tickets with what each waits for (ticket 3514).
   cargo xtask tickets footprint <NNNN> [--json]
       Print the files, folders and shared resources (tools/resources.ron)
       ticket <NNNN> will likely touch, each with why: the paths, crates and
@@ -813,6 +824,9 @@ fn tickets_command(root: &Path, args: &[String]) -> ExitCode {
     let Some((command, rest)) = args.split_first() else {
         return usage();
     };
+    if command == "ready" {
+        return tickets_ready(root, rest).unwrap_or_else(usage);
+    }
     let json = rest.iter().any(|a| a == "--json");
     let open = rest.iter().any(|a| a == "--open");
     let ids: Vec<String> = rest
@@ -850,6 +864,32 @@ fn tickets_command(root: &Path, args: &[String]) -> ExitCode {
         }
         Err(e) => report(name, &[e], &[]),
     }
+}
+
+/// `tickets ready [--all] [--game-repo <path>]` (ticket 3514); `None` on
+/// arguments it doesn't take.
+fn tickets_ready(root: &Path, args: &[String]) -> Option<ExitCode> {
+    let mut all = false;
+    let mut game_repo = None;
+    let mut rest = args.iter();
+    while let Some(arg) = rest.next() {
+        match arg.as_str() {
+            "--all" => all = true,
+            "--game-repo" => game_repo = Some(PathBuf::from(rest.next()?)),
+            _ => return None,
+        }
+    }
+    let game = match &game_repo {
+        Some(path) => tickets::GameSource::Checkout(path),
+        None => tickets::GameSource::GitHub,
+    };
+    Some(match tickets::ready::run(root, all, &game) {
+        Ok(out) => match std::io::stdout().write_all(out.as_bytes()) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(e) => report("tickets ready", &[format!("stdout: {e}")], &[]),
+        },
+        Err(e) => report("tickets ready", &[e], &[]),
+    })
 }
 
 fn next_id(root: &Path, args: &[String]) -> ExitCode {
