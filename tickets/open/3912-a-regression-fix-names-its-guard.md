@@ -121,8 +121,8 @@ uses, and 3911 moves it onto `section_lines` with the others.
    guard".
 3. A new `crates/xtask/src/tickets/guard/reads_as_fix.rs`, or a function
    in `guard.rs` if it stays short: the warning. Split the Context section
-   into paragraphs, and look for a PR or run reference and a failure word
-   as whole words. Reuse `has_phrase` and `named_ids` from `tickets.rs`.
+   into paragraphs, and look for a reference (a PR, a CI run, or a
+   ticket id that is in `done/`) and a failure word as whole words. Reuse `has_phrase` and `named_ids` from `tickets.rs`.
    Call it from `check_prs_done_ticket` (about line 1243) and from the
    check of the PR's new open tickets.
 4. Docs: `tickets/README.md` (the frontmatter block, about lines 88–103),
@@ -170,6 +170,7 @@ uses, and 3911 moves it onto `section_lines` with the others.
   number, an unknown ticket id, a PR and a run.
 - Unit (the warning):
   - a paragraph with `(#730)` and "refuses" fires;
+  - a paragraph saying done ticket 3554 broke it (no PR, no run) fires;
   - the same words in two different paragraphs don't;
   - a `bug` ticket or one with `fixes:` never fires;
   - "red" inside "covered" doesn't fire (whole words).

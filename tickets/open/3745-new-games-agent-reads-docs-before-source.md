@@ -99,8 +99,10 @@ reads in a new game.
 2. Look at `docs`'s answer for a public item's name; add the item's
    signature line when it is missing (`crates/cli/src/docs*`), with a
    test.
-3. Run the smoke test once (no tickets needed from it but new misses),
-   and write the numbers in the notes.
+3. Run the smoke test (no tickets needed from it but new misses), and
+   write the numbers in the notes. Run it once if 3763 isn't done; if it
+   is, run it as 3763's rule says: two fresh sessions, or one with a
+   log line saying why only one ran.
 
 ## Acceptance criteria
 

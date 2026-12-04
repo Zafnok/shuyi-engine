@@ -89,13 +89,16 @@ None.
 
 ## Implementation steps
 
-1. Snapshot the three commands' output on a fixed tree first.
+1. Snapshot `tickets conflicts` and `tickets doubt` on a fixed tree
+   first, and `tickets ready --parallel` if 3569 is done.
 2. Swap the logic; the snapshots stay green.
 3. Remove the old code.
 
 ## Acceptance criteria
 
-- [ ] The three commands' snapshots are unchanged.
+- [ ] The snapshots of `tickets conflicts` and `tickets doubt` are
+      unchanged, and that of `tickets ready --parallel` if 3569 is done
+      (otherwise 3569 writes it on `plan`).
 - [ ] 3571's backtest numbers are unchanged.
 - [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
 - [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
@@ -104,6 +107,7 @@ None.
 
 ## Tests required
 
-- Snapshot: the three commands on a fixed tree.
+- Snapshot: `tickets conflicts` and `tickets doubt` on a fixed tree,
+  and `tickets ready --parallel` if 3569 is done.
 
 ## Completion notes

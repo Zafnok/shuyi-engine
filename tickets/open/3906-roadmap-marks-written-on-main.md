@@ -56,8 +56,8 @@ margin.
 
 What the lint reads today: `release::check`
 (`crates/xtask/src/tickets/release.rs:291`), called by the ticket lint
-(`crates/xtask/src/tickets.rs:289`), returns `check_blockers` (a PR's own
-error), `check_roadmap` (the list) and `marks::check_marks`
+(`crates/xtask/src/tickets.rs:289`), returns `check_blockers` (the release's
+blockers and their milestones), `check_roadmap` (the list) and `marks::check_marks`
 (`crates/xtask/src/tickets/marks.rs:141`). All three are errors
 everywhere. `cargo xtask roadmap` (`crates/xtask/src/main.rs:670`,
 `release::run`) writes both the marks and the list.
@@ -106,16 +106,25 @@ None. The bot reuses the `adr-index` environment and its deploy key
   `real_repo_tickets_pass` and `ticket_lint_passes_on_the_repository`
   only warn on a stale list or mark, on a PR, on a push to `main` and
   locally. `cargo xtask roadmap --check` fails it, and only the bot runs
-  that. `check_blockers` (a ticket the release should wait for) and a row
-  whose id is in neither folder stay errors everywhere: those come from
-  the PR's own diff.
+  that. A row whose id is in neither folder stays an error everywhere:
+  it comes from the PR's own diff. `check_blockers` stays an error too,
+  though two PRs can still break it together: one adds ticket X to
+  2005's chain, the other moves X's milestone to `After MVP`. No bot
+  can settle that, because only a person chooses between the milestone
+  and the blocker. So on `main` it stays red, and 3580's issue reports
+  it. The ticket's notes say so, and the `run-gates` rule names it as
+  the third case.
 - **The guard for the class:**
   - the replay test (Tests);
-  - a `run-gates` rule, *A new check over repo-wide state*: a check whose
-    answer can change when another PR merges must either be written by
-    the bot on `main`, or tolerate a parallel merge (a warning within a
-    margin, as 2876's `FULL_MARGIN_BYTES` does), and it is never an error
-    on a PR alone.
+  - a `run-gates` rule, *A new check over repo-wide state*. A check whose
+    answer can change when another PR merges is one of three kinds:
+    - written by the bot on `main`;
+    - tolerant of a parallel merge (a warning within a margin, as 2876's
+      `FULL_MARGIN_BYTES` does);
+    - one only a person can settle (`check_blockers`), which stays an
+      error and leaves a red `main` for 3580's issue.
+
+    The rule says which kind the new check is, and why.
 - The skills and docs that tell a session to run `cargo xtask roadmap`
   say the bot does it: `work-ticket` lines 101–104 and step 5 (line 498),
   `write-ticket` lines 258–266, `tickets/README.md` lines 280–283, the

@@ -80,9 +80,10 @@ None.
     lines from `  sound-parity:` up to the next job, and likewise for
     `sound-give-up`), read from `git diff -U0` against the base;
   - drop `crates/app/src/lib.rs` as a whole: it matches only when a
-    changed line of its diff names `audio`, `sound` or `Sound`
-    (the `mod audio;` line, `SoundProbeBackend`, the sounds of
-    `AppConfig` and `run_app`);
+    changed line of its diff names `audio`, `sound` or `voice`, in any
+    case (the `mod audio;` line, `SoundProbeBackend`, the sounds of
+    `AppConfig`, and `run_app`'s sounds and voices: its voice manifest
+    and voice folder, `lib.rs` lines 627–640 and 702–703);
   - drop `crates/cli/web/*.md`; every `.js` and `index.html` stays, since
     the probe's page loads all of them (`sound-parity.yml`, lines
     104 and 111);

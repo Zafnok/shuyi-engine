@@ -91,6 +91,17 @@ None.
   so every problem it returns fails the load. A test shows a warning
   returned by `own` failing the load with its `warning:` text, so the
   player and the agent read why.
+- **A failed load is never a check's warnings.** `BasicTools::check`
+  hands a failed load's problems back as `Ok` (`crates/cli/src/basic.rs:391`,
+  `self.game.data().err()`), so a load that failed only on problems
+  marked as warnings would reach `contract::check` as a warnings-only
+  list and answer `ok` for a game that can't start. `BasicTools::check`
+  (and any `GameTools::check` reporting a load) gives a load's problems
+  as errors: it clears the flag and its message says the problem was
+  marked as a warning, which a load can't have. The template's proof
+  runs only after a load that succeeded (it already reads the map with
+  `self.map()`, which fails on a failed load), never because the list
+  had no errors.
 - The docs of `ContentError::warning` and `as_warning` name the helper.
 - `ContentError` stays `#[non_exhaustive]` with its public fields: no
   break. The helper's functions are additions.
@@ -125,8 +136,12 @@ None.
       an error as before (unit tests, with and without a line).
 - [ ] `contract::check` and the grid template's check (or
       `BasicTools::check`) decide through the helper. Each has a test
-      where the list holds only warnings: `check` answers `ok` with
-      them under `warnings`, and the template still runs its proof.
+      where the game's check, after a load that succeeded, gives only
+      warnings: `check` answers `ok` with them under `warnings`, and
+      the template still runs its proof.
+- [ ] A load that fails only on problems marked as warnings is a failed
+      `check`: `BasicTools::check` gives them as errors, `contract::check`
+      doesn't answer `ok`, and the template's proof doesn't run (a test).
 - [ ] `grep -rn '\.warning\b' crates templates` finds no read of a
       `ContentError`'s flag outside `crates/assets/src/error.rs`.
 - [ ] A warning returned by a game's `own` function fails the load, and

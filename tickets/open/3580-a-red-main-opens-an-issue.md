@@ -66,8 +66,9 @@ None.
   `main-red`, naming the run, its failed jobs and the commits since the
   last green run; on a success, it closes the issue with a comment
   naming the run. A bot's commit (`shuyi-bot`: the ADR index, and the
-  roadmap's marks after 3906) is never named as the cause: the issue
-  names the merge under it. Least permissions (`issues: write` only), pinned
+  roadmap's marks after 3906) is named as the cause only when the merge
+  under it has a green run. When the merge's run failed too, or the
+  merge has no run, the issue names the merge. Least permissions (`issues: write` only), pinned
   actions, and a clean zizmor audit.
 - `work-ticket` §1: before choosing a ticket, `gh issue list --label
   main-red --state open`; when open, fix `main` first (one small PR,

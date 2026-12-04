@@ -71,27 +71,41 @@ None.
 ## Scope
 
 **In:**
-- **`deprecations(indexes: &[Index], released: bool) -> Vec<String>`**
+- **`deprecations(indexes: &[Index], released: &Released) -> Vec<String>`**
   in `crates/xtask/src/api_text.rs`, called from `run`'s
-  `Options::Check` beside `spellings`. While `released` is false, each
-  public item with `deprecated: Some(_)` is an error, one a path (as
-  `spellings` names paths): "`{path}` is `#[deprecated]`, but no
-  release has shipped it: delete it, and write a `Breaking:` line with
-  a `migration` block (ADR-0195 §4)". While `released` is true it
-  finds nothing (ADR-0170 §2 and 2005's policy hold).
-- **`released`**: whether any `vX.Y.Z` tag exists on `origin`, read
-  with `git ls-remote --tags origin` (works in a shallow checkout) and
-  `is_release_tag`. A local run that can't reach `origin` falls back to
-  `git tag --list` and says so on stderr. A run that can do neither
-  fails: it never counts as "released".
-- **The spelling message** (`api_text.rs:402`) depends on `released`:
-  before the first release, "rename it to `{us}` and write a
-  `Breaking:` line with a `migration` block; before the first release
-  no alias is kept (ADR-0195 §4)"; after it, today's text. The struct
-  field message keeps its text.
-- **`spellings` stops skipping deprecated items before a release**:
-  with `released` false, a UK name behind `#[deprecated]` is named by
-  both checks (the rename and the deprecation).
+  `Options::Check` beside `spellings`. Release status is per crate
+  (`Index::krate`, `shuyi_ui` for the package `shuyi-ui`): a crate added after the first release is unreleased
+  too, and ADR-0195 says "before a crate's first release". For each
+  index whose crate is unreleased, each public item with
+  `deprecated: Some(_)` is an error, one a path (as `spellings` names
+  paths): "`{path}` is `#[deprecated]`, but no release has shipped
+  `{crate}`: delete it, and write a `Breaking:` line with a `migration`
+  block (ADR-0195 §4)". A released crate's deprecated items pass
+  (ADR-0170 §2 and 2005's policy hold).
+- **`Released`**: the set of crates the latest release shipped, or
+  unknown.
+  - The latest `vX.Y.Z` tag on `origin` is read with
+    `git ls-remote --tags origin` (works in a shallow checkout) and
+    `is_release_tag`. No such tag: every crate is unreleased.
+  - With a tag, `git fetch --depth=1 origin tag <tag>` and
+    `git ls-tree -r --name-only <tag> crates` give the manifests it
+    held. A crate whose manifest's package name is among them is
+    released; any other is unreleased.
+  - A local run that can't reach `origin` falls back to the local tags
+    (`git tag --list`) and says so on stderr. A local release tag works
+    as above, but an empty list proves nothing (a shallow or offline
+    clone has none), so the status is **unknown**. Then `deprecations`
+    and the release-dependent part of `spellings` are skipped with a
+    warning naming why. CI reaches `origin`, so the guard holds there.
+  - A git command that fails is an error, never "released".
+- **The spelling message** (`api_text.rs:402`) depends on the item's
+  crate: unreleased, "rename it to `{us}` and write a `Breaking:` line
+  with a `migration` block; before the crate's first release no alias
+  is kept (ADR-0195 §4)"; released, today's text. The struct field
+  message keeps its text.
+- **`spellings` stops skipping deprecated items of an unreleased
+  crate**: a UK name behind `#[deprecated]` there is named by both
+  checks (the rename and the deprecation).
 - **Docs:** the module docs of `api_text.rs` (lines 20–23) say both
   checks. ADR-0195's `Status:` line adds "§4 held by `cargo xtask
   api-text --check` (ticket 3907)", as ADR-0039's names what holds it;
@@ -113,9 +127,10 @@ None.
    `crates/xtask/src/rustdoc_index.rs` (`Item::deprecated`),
    `crates/xtask/src/api_text/tests.rs` (`spelled`, `index`) and
    `crates/xtask/src/changelog.rs` (`is_release_tag`).
-2. Write `released(root, runner)` with the `Runner` the module already
-   takes, so the tests give it the git output.
-3. Write `deprecations`, make `spellings` take `released`, and call
+2. Write `released(root, runner) -> Result<Released, String>` with the
+   `Runner` the module already takes, so the tests give it the git
+   output.
+3. Write `deprecations`, make `spellings` take the `Released`, and call
    both in `run`.
 4. Update the module docs and ADR-0195's `Status:` line.
 5. Run `cargo xtask api-text --check` locally (it has nothing to fail
@@ -123,18 +138,21 @@ None.
 
 ## Acceptance criteria
 
-- [ ] A test index with a `#[deprecated]` function, `released` false:
-      `deprecations` names its path and ADR-0195 §4; with `released`
-      true, it names nothing.
+- [ ] Two test indexes, each with a `#[deprecated]` function, and a
+      `Released` that holds the first crate only: `deprecations` names
+      the second crate's path and ADR-0195 §4, and not the first's.
+      With no release tag, it names both.
 - [ ] A test index with a `#[deprecated]` item whose name holds a UK
-      spelling, `released` false: `spellings` names it, and its message
-      says to rename with a `Breaking:` line and keep no alias; with
-      `released` true, the message is today's and the deprecated item
-      passes as today.
-- [ ] `released` is true for `git ls-remote` output holding
-      `refs/tags/v0.1.0`, false for one holding only `refs/tags/nightly`
-      and `refs/tags/v1.2`, and the run fails when both git commands
-      fail (tests through the `Runner`).
+      spelling, its crate unreleased: `spellings` names it, and its
+      message says to rename with a `Breaking:` line and keep no alias;
+      its crate released, the message is today's and the deprecated
+      item passes as today.
+- [ ] Through the `Runner`: `ls-remote` output holding only
+      `refs/tags/nightly` and `refs/tags/v1.2` means every crate is
+      unreleased; one holding `refs/tags/v0.1.0`, with an `ls-tree` of
+      one crate's manifest, releases that crate only; an unreachable
+      `origin` with an empty local tag list is unknown and skips the
+      check with a warning; a failing git command is an error.
 - [ ] `cargo xtask api-text --check` passes on `main` today.
 - [ ] The completion notes' `Guard:` line names `deprecations` and the
       tests above.
@@ -144,9 +162,10 @@ None.
 
 ## Tests required
 
-- Unit: `deprecations` before and after a release; `spellings`' two
-  messages and its deprecated item before a release; `released` from
-  `ls-remote` output, from the local fallback, and when both fail.
+- Unit: `deprecations` for a released and an unreleased crate;
+  `spellings`' two messages and its deprecated item in an unreleased
+  crate; `Released` from `ls-remote` and `ls-tree` output, from a local
+  tag, unknown from an empty local list, and when a git command fails.
 - Property: none.
 - Snapshot / integration: none (CI's `api` job runs the check).
 

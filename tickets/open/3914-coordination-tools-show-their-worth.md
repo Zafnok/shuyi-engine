@@ -122,7 +122,9 @@ other verdicts are technical, the agent's to make.
 **Either order with 3571:** if 3571 is done, read the 50 PRs'
 concurrent pairs, their replayed conflicts and the backtest of `tickets
 conflicts` from `cargo xtask conflict-report --since 2026-12-04
---json`; if not, replay the pairs by hand with the commands of step 4,
+--json` (if its replay starts from squash commits rather than the PRs'
+own heads, as step 4 says, replay here too and report where the two
+differ); if not, replay the pairs by hand with the commands of step 4,
 and nothing is left to 3571 (it automates the same replay when it
 lands).
 
@@ -166,10 +168,23 @@ estimate (a `research` ticket).
      (`gh run list --workflow adr-index.yml --json conclusion,createdAt,updatedAt`);
    - the lint's refusals of an unreserved number in the PRs' CI runs.
 4. **Conflicts.** The concurrent pairs are pairs of the 50 whose open
-   windows overlap. Replay each pair with `git merge-tree --write-tree
-   --merge-base=<B's merge commit>^ <A's merge commit>^ <B's merge
-   commit>` (or 3571's report, by the clause above). Then compare with
-   the messages:
+   windows overlap. Replay each pair from the PRs' own heads, never
+   from their squash commits on `main`. A squash commit holds the
+   branch after it merged `main` and resolved the other PR's lines, so
+   a replay of it can show no conflict where there was one. For a pair
+   where A merged first:
+   - fetch both heads: `git fetch origin refs/pull/<A>/head
+     refs/pull/<B>/head` (GitHub keeps them after the branch is
+     deleted);
+   - B0 is B's newest commit that doesn't yet hold A's squash commit:
+     walk `git rev-list --first-parent <B's head>`, and take the first
+     commit `c` for which `git merge-base --is-ancestor <A's squash
+     commit> c` fails. A0 is A's head;
+   - `git merge-tree --write-tree --merge-base=$(git merge-base A0 B0)
+     A0 B0`. A non-zero exit and its `CONFLICT` lines are a conflict.
+
+   (Or use 3571's report, by the clause above.) Then compare with the
+   messages:
    - a pair that conflicts and that no message named is a miss;
    - a pair a message named whose plan changed is a conflict avoided.
 

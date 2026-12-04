@@ -76,9 +76,12 @@ None.
   `crates/xtask/src/conflict_report.rs`:
   1. merged `[NNNN]` PRs from `gh pr list --state merged --json
      number,title,createdAt,mergedAt,mergeCommit`;
-  2. concurrent pairs (open windows overlapping), each replayed with
-     `git merge-tree --write-tree --merge-base=B^ A^ B` on the squash
-     commits;
+  2. concurrent pairs (open windows overlapping), each replayed from
+     the PRs' own heads (`refs/pull/<n>/head`; B's newest first-parent
+     commit that doesn't hold A's squash commit), with `git merge-tree
+     --write-tree --merge-base=$(git merge-base A0 B0) A0 B0`: a squash
+     commit already holds B's merge of A, so a real conflict would
+     replay clean;
   3. per-file `P(conflict | both touch it)` with its support, and per
      word the lift of `P(conflict | both tickets name it)` over the base
      rate, over the tickets' text before the work (the `tickets/open/`
@@ -121,9 +124,11 @@ None.
 **Estimated size:** about 1,500 lines (code 660, tests 490, fixture
 excluded, workflow 50, docs 150).
 
-**Split:** past 1,000 lines, split off step 5 (the predictor backtest)
-and the word lifts into a new ticket; this PR keeps the replay, the
-per-file rates, the weights and the registry rule's backtest.
+**Split:** past 1,000 lines, split off the word lifts, `--write-weights`
+(step 6) and the weekly workflow (step 8) into a new ticket. This PR
+keeps the skill's step 1, the replay, the per-file rates, the predictor
+and registry backtests (step 5) and the switching rule built on them
+(step 9). 3569, 3572 and 3702 wait for those, so they stay here.
 
 ## Implementation steps
 

@@ -129,7 +129,7 @@ None.
     (`timing_ms`, `level_db`, `silent_peak`, `silent_tone`, `exact_peak`,
     `decoded_peak`, `repeat_db`);
   - a floor goes down: `min_slowdown`, `marker_correlation`;
-  - a limit is removed.
+  - a limit is removed: its entry has `to: None`.
 
   A number that tightens, or a new platform's first limits, needs no
   entry.
@@ -189,7 +189,8 @@ holds.
    rule, citing the run.
 4. **`raises` in `Budget`** (`crates/xtask/src/sound_parity.rs` about line
    77): `raises: Vec<Raise>` with `#[serde(default)]`, and
-   `Raise { path: String, from: f64, to: f64, sightings: Vec<String>, ticket: String }`.
+   `Raise { path: String, from: f64, to: Option<f64>, sightings: Vec<String>, ticket: String }`.
+   `to: None` is a limit removed, which has no value to rise to.
    `sightings` are `"<run id>"` or `"<run id>/<job index>"`.
 5. **`cargo xtask sound-parity budget --base <rev>`** in a new
    `crates/xtask/src/sound_parity/budget.rs`. It reads the base's file
@@ -227,7 +228,8 @@ holds.
       raise without a higher `version`.
 - [ ] It passes a tightened limit, a new platform's first limits, and a
       raise with a matching entry of two sightings, a known ticket and a
-      higher `version`.
+      higher `version`. The same goes for a removed limit whose entry has
+      `to: None`.
 - [ ] `main`'s `budget.ron`, with this window's raises written in
       `raises`, passes against its parent.
 - [ ] The check runs in CI's `tickets` job on every PR, and as a `--fast`

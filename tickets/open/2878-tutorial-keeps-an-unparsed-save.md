@@ -65,11 +65,15 @@ None.
   a level, and a kept text it can't use, as a small enum (`Kept::None`,
   `Kept::Level(usize)`, `Kept::Unusable(String)`).
 - `reached` writes over `None` and a lower level as now. Over
-  `Unusable` it first writes the text, unchanged, under a second key
-  (`progress-unused`, a key `is_valid_key` accepts), if that key holds
-  nothing yet, so the first unusable save is the one kept. Then it
-  writes the new level. A failed write of the copy returns its error and
-  writes nothing else.
+  `Unusable` it first copies the text, unchanged, to a numbered key,
+  `progress-unused-1` to `progress-unused-8` (keys `is_valid_key`
+  accepts): the first that holds this same text already (copied
+  before), else the first empty one. So no unusable save is ever
+  written over, the first included, and a save copied once isn't
+  copied again. Then it writes the new level. When all eight hold other
+  texts, `reached` writes nothing and returns an error naming the keys,
+  so the storage stays bounded and nothing is lost. A failed read or
+  write of a copy key returns its error and writes nothing else.
 - `furthest` shows 0 for `Unusable`, as now.
 - The patches (`site/tutorial-steps/patches/07-save.patch` and the
   later ones, re-recorded with `cargo xtask tutorial-steps --record`) and
@@ -107,12 +111,15 @@ None.
 - [ ] Guard: `progress::tests::a_save_it_cant_use_is_kept_aside` (steps
       07–10). A storage holding `progress` as text that isn't RON, as a
       header of version 2, and as a current header with a broken body:
-      after `reached(…, 1)`, `progress-unused` holds the old text
+      after `reached(…, 1)`, `progress-unused-1` holds the old text
       unchanged and `progress` holds level 1. `cargo xtask tutorial-steps
       --check` keeps it in every step.
-- [ ] A second unusable save doesn't replace the first under
-      `progress-unused`.
-- [ ] A failed write of the copy writes nothing else and returns the
+- [ ] A second, different unusable save goes to `progress-unused-2`,
+      and `progress-unused-1` keeps the first. The same unusable text
+      met twice is copied once.
+- [ ] With all eight copy keys holding other texts, `reached` returns an
+      error, and `progress` and the eight keys are unchanged.
+- [ ] A failed write of a copy writes nothing else and returns the
       error.
 - [ ] 2875's `a_save_that_couldnt_be_read_isnt_written_over` still
       passes.
@@ -124,9 +131,10 @@ None.
 
 ## Tests required
 
-- Unit (steps 07–10, `progress.rs`): the three unusable texts; the second
-  unusable save; the failed copy write (a storage whose write of
-  `progress-unused` fails); 2875's test unchanged.
+- Unit (steps 07–10, `progress.rs`): the three unusable texts; a second
+  different unusable save; the same one met twice; all eight keys full;
+  the failed copy write (a storage whose write of `progress-unused-1`
+  fails); 2875's test unchanged.
 - Snapshot / integration: `cargo xtask tutorial-steps --check`.
 
 ## Completion notes

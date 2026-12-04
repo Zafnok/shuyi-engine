@@ -98,26 +98,32 @@ None. Nick picked this in the retro of 2026-12-04.
 
 **In:**
 - `ci.yml`'s `concurrency` keeps one group per pull request, cancelling
-  stale runs, and gives every push to `main` its own group, never
-  cancelled:
+  stale runs, and gives every other run its own group, never cancelled:
   ```yaml
   concurrency:
-    group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+    group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
     cancel-in-progress: ${{ github.event_name == 'pull_request' }}
   ```
+  The group must be unique per run, not only uncancelled. A group holds
+  one running and one pending run, and a newer pending run replaces the
+  older one even with `cancel-in-progress: false`. `github.run_id`, not
+  `github.sha`, so two dispatches or schedules on one commit don't share
+  one either; a re-run keeps its run's id.
 - The workflows CI calls (`codeql.yml`, `fuzz.yml`, `mutants.yml`, and
   any other `workflow_call` that has a top-level `concurrency`) take the
   same pattern. Then a called workflow keyed on `github.ref` can't cancel
-  the job of an earlier `main` run. Their schedules keep a group of their
-  own: `schedule` and `workflow_dispatch` events key on `github.sha` too,
-  so a scheduled run never cancels another.
+  the job of an earlier `main` run. Their `schedule` and
+  `workflow_dispatch` runs key on `github.run_id` too, so no run of
+  theirs replaces another.
 - **The guard:** `cargo xtask ci-jobs --check` (`crates/xtask/src/ci_jobs.rs`,
   already run by the `tickets` job, the `tickets' checks` gate and an
   xtask test) also reads the top-level `concurrency` of `ci.yml` and of
-  each workflow `ci.yml` calls. It fails unless `cancel-in-progress` is
-  `false` or exactly `${{ github.event_name == 'pull_request' }}`, and
-  the group, when cancelling, holds `github.sha` for every event but a
-  pull request. The error names the file and this ticket.
+  each workflow `ci.yml` calls. It fails unless the group holds
+  `github.run_id` for every event but a pull request, whatever
+  `cancel-in-progress` says, and `cancel-in-progress` is `false` or
+  exactly `${{ github.event_name == 'pull_request' }}`. A workflow with
+  no top-level `concurrency` passes. The error names the file and this
+  ticket.
 - The `run-gates` skill's *A new CI job, or a step of one* (ticket 3593)
   says in one line that `main`'s runs are never cancelled, and why.
 
@@ -150,10 +156,15 @@ None. Nick picked this in the retro of 2026-12-04.
    `serde_norway`, as `ci_job_keys` does. `run` with `--check` calls it on
    `ci.yml` and on each workflow `ci.yml` calls (read from the `uses:`
    lines of its jobs).
-3. Tests in `ci_jobs.rs`: the current repository passes;
-   `cancel-in-progress: true` with `ci-${{ github.ref }}` fails, naming
-   the file; the Scope's two lines pass; `cancel-in-progress: false`
-   passes; a called workflow that cancels on `github.ref` fails.
+3. Tests in `ci_jobs.rs`:
+   - the current repository passes;
+   - `cancel-in-progress: true` with `ci-${{ github.ref }}` fails, naming
+     the file;
+   - `cancel-in-progress: false` with `ci-${{ github.ref }}` fails (the
+     pending run is replaced);
+   - a group on `github.sha` fails (two dispatches on one commit);
+   - the Scope's two lines pass, and so does no `concurrency` at all;
+   - a called workflow that cancels on `github.ref` fails.
 4. The `run-gates` line, then `pwsh -File scripts/sync-agent-skills.ps1`.
 5. After the merge, measure one burst: the next two or more merges within
    ten minutes each get a finished run (green or red, not cancelled).
@@ -166,7 +177,8 @@ None. Nick picked this in the retro of 2026-12-04.
       or Mutants jobs; a pull request's new push still cancels its own
       stale run.
 - [ ] Guard: `cargo xtask ci-jobs --check` fails when `ci.yml`, or a
-      workflow it calls, may cancel a push to `main` (tests in
+      workflow it calls, may cancel or replace a run that isn't a pull
+      request's (a shared group, cancelling or not; tests in
       `ci_jobs.rs`), and passes on the repository.
 - [ ] The completion notes list two or more merges of one burst, each
       with a finished run on `main`, and the queue time measured.

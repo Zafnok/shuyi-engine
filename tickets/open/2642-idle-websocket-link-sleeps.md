@@ -63,9 +63,12 @@ None.
   already read from the socket. The thread waits only after a read
   returned `WouldBlock`, so it never sleeps on data it already has.
 - **Past the inbound cap** (`INBOUND_CAP`, line 35), the thread doesn't
-  read; it then waits for the game's `poll` to drain (the waker, woken
-  by `Client::poll` when it takes bytes below the cap), never on the
-  socket, which would be readable at once and spin.
+  read: it drops readable interest on the socket, which would be
+  readable at once and spin, and waits for the game's `poll` to drain
+  (the waker, woken by `Client::poll` when it takes bytes below the
+  cap). It keeps writable interest while tungstenite holds bytes it
+  couldn't write, so a send stalled at the cap leaves as soon as the
+  socket takes it, as the 1 ms loop's flush does today.
 - **The guard:** `WsStats` (`crates/app/src/net.rs`, about line 242,
   `#[non_exhaustive]` with private fields) gains `wakeups()`: how many
   times the client's thread woke in its open link's loop (0 on the web,
@@ -127,6 +130,9 @@ None.
 - [ ] Every existing test of `crates/app/tests/net.rs` passes unchanged,
       `received_messages_wait_in_tcp_past_the_inbound_cap` and
       `dropping_an_open_client_ends_its_thread_at_once` included.
+- [ ] At the inbound cap, a send that stalled in tungstenite's buffer
+      reaches the server once the server reads again, with no `poll`
+      from the game in between (the test below).
 - [ ] `cargo deny check` passes; no crate enters `Cargo.lock` if `mio`
       is the choice.
 - [ ] `crates/app/Cargo.toml`'s `net` comment gives the new sizes.
@@ -140,7 +146,13 @@ None.
 - Integration (`crates/app/tests/net.rs`): the idle link's wakeups,
   plain and `wss://` with the test root; the send after it; a close
   asked while idle ends the link within `2 * CLOSE_WAIT`; a client
-  dropped while idle ends its thread at once.
+  dropped while idle ends its thread at once; a send stalled at the
+  inbound cap: a new test server mode floods the client past
+  `INBOUND_CAP` without reading, then reads after about 300 ms and
+  reports the bytes it took. The client sends more than the system's
+  buffers hold (as `a_close_ends_the_link_behind_a_send_the_server_never_takes`
+  does) and never polls, and the server takes all of it within a few
+  seconds.
 - Unit: none beyond the existing ones.
 
 ## Completion notes

@@ -180,9 +180,14 @@ None.
     for `game_green::gh_api`, `ci_jobs::gh`, `ids::gh_open_prs` and
     `tickets::gh_listing`.
   - **One reader of the open PRs:** `ids::gh_open_prs` takes a
-    `Runner`. `tickets peers` reads the open PRs through it, then each
-    other PR a session names: its `prNumber` with `gh pr view <n>`, or
-    its branch with `gh pr list --state all --head <branch>`. It never
+    `Runner` and a repository. `tickets peers` reads, for each
+    repository it lists (this one and each `shuyi.peers.repository`),
+    that repository's open PRs through it, run in that repository's
+    worktree root with `--repo <slug>`, as `read_prs` takes its slug
+    today. Then it reads each other PR a session names from that
+    session's repository: its `prNumber` with
+    `gh pr view <n> --repo <slug>`, or its branch with
+    `gh pr list --repo <slug> --state all --head <branch>`. It never
     reads every PR, so `pulls?state=all` and `--paginate` go from
     `peers.rs`. Every `peers/tests.rs` case gives the same answer on
     fakes of the new calls.
@@ -257,8 +262,9 @@ Keep the scratch folders and argv here.
       `guides.rs` (tests).
 - [ ] `grep -rn "fn ticket_ids\|fn done_ticket" crates/xtask/src` finds
       only `tickets.rs`'s.
-- [ ] `rg -n 'Command::new\("gh"\)' crates/xtask/src` finds only the
-      shared runner. `rg -n "state=all|--paginate" crates/xtask/src/tickets/peers.rs`
+- [ ] `rg -n 'Command::new\("gh"\)' crates/xtask/src` finds nothing:
+      the one `gh` call of xtask's runs is `shuyi_cli::tools::gh`
+      (`crates/cli/src/tools.rs`). `rg -n "state=all|--paginate" crates/xtask/src/tickets/peers.rs`
       finds nothing, and the peers tests give the same answers.
 - [ ] `rg -n "fn repo_of" crates/xtask/src` finds one definition.
 - [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.

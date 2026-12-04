@@ -119,8 +119,11 @@ None.
   Each inline code span or fenced `rust` block that names a path into an
   engine crate passes when:
   - the code check would pass it; or
-  - its last name is one the same crate's prelude re-exports, read from
-    the prelude's `pub use` lines with the lexer the check already uses.
+  - it is a crate's root and one name (`shuyi_core::Arena`), and that
+    name is one the same crate's prelude re-exports, read from the
+    prelude's `pub use` lines with the lexer the check already uses.
+    A deeper path (`shuyi_core::missing::Arena`) gets no such pass: the
+    code check alone judges it.
 
   So `shuyi_core::Arena` passes once `Arena` is in the core's prelude.
   The failure names the page and line. The ~120 spans today are fixed,
@@ -211,8 +214,9 @@ milestone and tier, added to 2005's `blocked_by`.
       check-imports` (a unit test per item, or one table test).
 - [ ] check-imports fails a book page whose prose names
       `shuyi_ui::frame::glyph_buffer::SortKey` (deep, not allowed),
-      naming its page and line, and passes `shuyi_core::Arena` once
-      `Arena` is in the core's prelude (unit tests on Markdown text).
+      naming its page and line, passes `shuyi_core::Arena` once
+      `Arena` is in the core's prelude, and fails
+      `shuyi_core::missing::Arena` (unit tests on Markdown text).
 - [ ] `cargo xtask check-imports` passes on the book and the skills.
 - [ ] `shuyi modules` lists no ticket of a done clip under a parked
       answer, and `movers` lists 1122 only.

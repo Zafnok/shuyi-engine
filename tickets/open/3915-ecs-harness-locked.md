@@ -68,7 +68,9 @@ None.
   - `crates/core/**`, `crates/assets/**` and `crates/embed-macros/**`.
     These are the path crates, and `shuyi-assets`' own engine dependencies
     (`crates/assets/Cargo.toml:107,111`).
-  - the root `Cargo.toml` and `Cargo.lock`, and `rust-toolchain.toml`;
+  - the root `Cargo.toml` and `Cargo.lock`, `rust-toolchain.toml`, and
+    `.cargo/config.toml` (Cargo reads it for the step, which runs from
+    the root);
   - `ci.yml` and `changes.yml`.
 
   The step gets `if: needs.changes.outputs.ecs_research == 'true'`. The
@@ -102,8 +104,9 @@ None.
 ## Acceptance criteria
 
 - [ ] A PR that changes only `crates/ui/` skips the harness step; one
-      that changes `crates/assets/Cargo.toml`, `Cargo.lock` or
-      `research/ecs/` runs it (the classifier's tests in `gates.rs`).
+      that changes `crates/assets/Cargo.toml`, `Cargo.lock`,
+      `.cargo/config.toml` or `research/ecs/` runs it (the classifier's
+      tests in `gates.rs`).
 - [ ] The step runs `cargo test … --locked`, and passes on the PR.
 - [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
 - [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).

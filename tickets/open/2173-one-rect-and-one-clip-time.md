@@ -157,9 +157,9 @@ type each concept keeps is technical.
   `skills` job passes; if not, nothing to do (3759 writes its stage on
   the types this ticket leaves).
 - **Either order with 2735:** if 2735 is done, its floor-2 threshold
-  (`ONE / 4`) moves to `Fixed::<16>::ONE / 4` in this PR; if not,
-  nothing to do (2735 writes the threshold in the type this ticket
-  leaves).
+  (`ONE / 4`) moves to `Fixed::<16>::from_ratio(1, 4)` in this PR
+  (`Fixed`'s `Div` takes a `Fixed`, not an integer); if not, nothing to
+  do (2735 writes the threshold in the type the noise move leaves).
 - **Public types** (ADR-0039): the picture rectangle and `Fixed<16>`
   stay `plain`. A new `Ctx` field follows `Ctx`'s kind as
   `tools/exhaustive.ron` lists it.
@@ -183,7 +183,11 @@ type each concept keeps is technical.
 
 **Split:** past 900 lines, split off the noise move (`Fixed<16>`, its
 skill and the 2735 clause) into a new ticket of this milestone and tier,
-added to 2005's `blocked_by`.
+added to 2005's `blocked_by`. The new ticket is either order with this
+one, not blocked by it (nothing here needs the noise move). The PR that
+splits rewrites 2735's **Either order with 2173** clause to name the new
+ticket, with the same two branches, and the new ticket carries the
+clause above in its place.
 
 ## Implementation steps
 

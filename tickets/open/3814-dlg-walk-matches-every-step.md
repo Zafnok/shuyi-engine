@@ -110,10 +110,17 @@ None.
   goes through `parts` instead, and the completion notes say why it
   keeps its own loop.
 - **The guard:** `#![deny(clippy::wildcard_enum_match_arm)]` on
-  `dialogue::walk`, so a `_` over `Step` can't come back into the walker.
-  The completion notes record a check by hand: a dummy block variant
-  added to `Step` stops the build at `parts`, `parts_mut` and every other
-  match above, and nowhere passes silently.
+  `dialogue::walk` (with `parts` and `parts_mut` in it), and
+  `#[deny(clippy::wildcard_enum_match_arm)]` on each other block reader
+  that keeps its own match on `Step`: `present.rs`'s `text_boxes`,
+  `check.rs`'s `texts` and `Checker::steps`, `Step::has_text`, and any
+  of the three copies that stays. So a `_` over `Step` fails clippy in
+  every one of them, and CI's clippy job keeps it failing. Where the
+  lint also flags a `_` over another enum in one of those functions,
+  that match names its variants too. The completion notes also record a
+  check by hand: a dummy block variant added to `Step` stops the build
+  at `parts`, `parts_mut` and every other match above, and nowhere
+  passes silently.
 
 **Out (do not do):**
 - Matches on `Step` in other crates (`shuyi-ui`'s `dialogue/player.rs`
@@ -147,7 +154,8 @@ None.
       each gives its lines in the same order as before (their existing
       tests).
 - [ ] Guard: `clippy::wildcard_enum_match_arm` is denied in
-      `dialogue::walk`, and the notes record that a dummy block variant
+      `dialogue::walk` and on every other block reader named in the
+      Scope's guard, and the notes record that a dummy block variant
       fails to compile at `Step::parts` and at each match above.
 - [ ] Every existing dialogue and translation test passes unchanged,
       `walk`'s property test included.

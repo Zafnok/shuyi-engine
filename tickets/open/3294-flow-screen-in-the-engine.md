@@ -85,6 +85,14 @@ None.
   `mutants`, `codeql`), so a new job that builds or tests needs a filter
   or a reason.
 - ADR-0186 §1 gets an amendment line naming the engine type.
+- **Either order with 3295:** if 3295 is done, `Screen` has the method
+  that tells a screen's type for the pause on focus loss, and the
+  template's `Flow` forwards it to its stage: `Holder` forwards it to
+  the screen it holds like every other method, the probe screen lists
+  it, and a test shows the pause still opens over a stage type named
+  by `pause_on_focus_lost::<S>()` while a `Holder` holds it. If not,
+  nothing to do (3295 adds the method to `Holder` and to the probe's
+  list when it lands).
 
 **Out (do not do):**
 - Games already made: their `flow.rs` stays theirs. The completion notes

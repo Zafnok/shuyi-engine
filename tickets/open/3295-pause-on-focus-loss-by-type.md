@@ -85,13 +85,34 @@ None.
   failure this ticket removes. Use something every screen has, such as a
   provided `Screen` method whose default body returns
   `TypeId::of::<Self>()` (callable on `dyn Screen<G>`, so it needs no
-  `Self: Sized` bound), or the type the stack records when the screen is
-  pushed. Whatever is used, no screen writes anything for it.
+  `Self: Sized` bound). Not the type the stack records at a push: a
+  screen that holds another can't forward that.
+- **A screen that holds the stage names the stage.** The `flow`
+  template pushes a `Flow` that holds the stage as a field
+  (`templates/shuyi-default/flow/crates/game/src/stages/flow.rs:55`, the
+  field at line 61, its `hold` boxing the stage back into a new `Flow`
+  at line 109),
+  and forwards the stage's name (`fn name`, line 122). The string
+  form pauses over it today, since the name is the stage's. A type
+  must keep that working: what tells the top screen's type is a
+  `Screen` method a holder can override, and `Flow` forwards it to its
+  stage as it forwards `name`. So pausing selects the stage's type
+  whether it is pushed alone or held by a `Flow`. Apart from such a
+  holder, no screen writes anything for it.
+- **Either order with 3294:** if 3294 is done, the engine's holder
+  (`screen::Holder`, or what 3294 named it) holds the stage in the
+  `flow` template: make it forward the new method to the screen it
+  holds, and add the method to its probe screen's list, so 3294's
+  forwarding test and trait-listing test cover it (the listing test
+  fails until you do); the template's `flow.rs` then needs no change
+  for it. If not, the template's `Flow` forwards it as step 3 says, and
+  3294 carries the forwarding over to its holder when it lands.
 - **The pause menu itself** is never paused over, as today
   (`app.rs:1248`).
 - **Callers moved:** snake (`examples/snake/src/lib.rs:116`), trails
   (`examples/trails/src/lib.rs:149`) and the tests that use the string
-  (`crates/platform/src/app/tests.rs`, `crates/ui/tests/it/run_screens.rs`).
+  (`crates/platform/src/app/tests.rs`, `crates/ui/tests/it/run_screens.rs`);
+  the `flow` template's `Flow` forwards the new method to its stage.
 - **Docs:** `crates/ui/src/screens/run.rs`'s module docs, the book's
   *Saves and settings* chapter, the `shuyi-screen` skill
   (`skills/shuyi-screen/SKILL.md:270`), snake's and trails' READMEs, and
@@ -114,7 +135,9 @@ None.
 2. Change `Start`, `App`, `BasicGame` and `Harness` to keep a list of
    screen types, and `App`'s `FocusLost` branch (`app.rs:1240`) to push
    `PauseMenu` when the top screen is one of them and isn't `PauseMenu`.
-3. Move snake, trails and the tests onto `::<Stage>()`.
+3. Move snake, trails and the tests onto `::<Stage>()`, and make the
+   `flow` template's `Flow` forward the method to its stage (or 3294's
+   holder, if 3294 is done: see the clause with 3294).
 4. Update the docs and the skill.
 
 ## Acceptance criteria
@@ -124,6 +147,9 @@ None.
       doc test).
 - [ ] A screen that doesn't override `Screen::as_any` is paused over
       when named by its type (a test with such a screen).
+- [ ] In a game made with the `flow` template, naming a stage's type
+      pauses over that stage while a `Flow` holds it (a test in the
+      template's tests, or on a game `shuyi new` makes with it).
 - [ ] Two screen types named by two calls: losing focus over either
       opens the pause menu, and over a third screen nothing opens (the
       test at `crates/platform/src/app/tests.rs:740-755`, rewritten).

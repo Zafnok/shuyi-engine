@@ -321,7 +321,9 @@ marker-block splice onto `generated.rs`. If not, nothing to do (they use
       each row's bytes and cap.
 - [ ] The `work-ticket` skill's row caps it at its size in the PR times
       1.05, rounded up to the next 100 (33,600 at its 31,989 bytes of
-      2026-12-04), and one more paragraph in it fails the check.
+      2026-12-04). Text appended that takes the skill one byte past its
+      cap fails the check, and the same text that stays under the cap
+      passes.
 - [ ] One byte appended to a capped file past its cap fails it, with the
       file, its size and its cap in the error.
 - [ ] A cap raised to 6 % above its file fails, with the number to write

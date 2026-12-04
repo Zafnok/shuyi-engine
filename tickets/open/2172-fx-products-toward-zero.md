@@ -162,10 +162,15 @@ None.
 
 ## Acceptance criteria
 
+- [ ] Each of `mul_toward_zero` and `div_toward_zero` equals the exact
+      result rounded toward zero and clamped into `i32` (against
+      `i128`), saturated results included (property test, 10,000 cases,
+      `F` = 8 and 12).
 - [ ] `(-a).mul_toward_zero(b) == -(a.mul_toward_zero(b))` and the same
-      for `div_toward_zero`, for every `a` other than `MIN` (property
-      test, 10,000 cases, `F` = 8 and 12), and each equals the exact
-      result rounded toward zero, saturated (against `i128`).
+      for `div_toward_zero`, for every `a` other than `MIN` whose exact
+      result fits `i32` both ways (a saturated pair is `MAX` and `MIN`,
+      which `-` can't mirror; the test above covers it) (property
+      test, `F` = 8 and 12).
 - [ ] A speed of −1 raw and one of +1 raw, each slowed by 15/16 with
       `mul_toward_zero`, are both 0 after one step; a speed of
       ±1,000 px a step slowed by 15/16 reaches 0 in both directions in
@@ -174,8 +179,9 @@ None.
       `from_angle(-a, len)` is `from_angle(a, len)` with y negated, and
       `sin_fx(-a) == -sin_fx(a)` (test).
 - [ ] `(-v).normalize(len) == -(v.normalize(len))` for every `v` with
-      neither part `Fx::MIN`, and the result is within 2 raw units of
-      `len` (property test).
+      neither part `Fx::MIN`; the zero vector gives the zero vector, and
+      for every other `v` the result's length is within 2 raw units of
+      `len`'s absolute value (property test).
 - [ ] `Fixed::<31>::ONE` and `Fixed::<31>::from_raw(1)` fail to compile
       (a `compile_fail` doctest); `Fixed::<30>` compiles.
 - [ ] `FxVec2` implements neither `PartialOrd` nor `Ord`, or its docs

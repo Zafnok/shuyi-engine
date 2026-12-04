@@ -104,10 +104,13 @@ breaking versions; how the types meet it is technical.
   (ADR-0170, `cargo xtask api-text --check`).
 - `GameData::focus_row` and `Ctx::focus_row` return `()`, and their
   rustdoc (and `Ctx::focus_row`'s doc example) loses "returns whether it
-  painted anything". `crate::toy`'s hook (`toy.rs`, `fn focus_row`)
-  follows. This breaks the API: a `Breaking:` line with a `migration`
-  block whose `find` is `fn focus_row(`, as the game's adoption
-  (game#1453) writes it if it lands first.
+  painted anything". `crate::toy`'s hook follows: its `FocusRowHook`
+  type (`toy.rs:524`), the default `|_, _, _| false` (`toy.rs:771`) and
+  `marked_focus` (`toy.rs:537`). This breaks the API: a `Breaking:` line
+  with a `migration` block whose `before` is the hook with `-> bool` and
+  whose `after` has no return type, and whose `find` is
+  `FocusRow) -> bool` (in `before`, not in `after`), the signature the
+  game's adoption (game#1453) writes if it lands first.
 - The book's chapter on public types and `skills/`' text on building
   engine types, where they show a type built by literal that now has a
   constructor (the `document` skill).
@@ -145,7 +148,10 @@ breaking versions; how the types meet it is technical.
    argued one to its kind with its comment. At the end the crate's
    `open` list is gone.
 5. `GameData::focus_row` and `Ctx::focus_row` (`crates/ui/src/ctx.rs`)
-   return `()`; fix each engine caller and `crate::toy`'s hook.
+   return `()`; fix each engine caller and `crate::toy`'s hook. Drop the
+   assertions on the returned `bool`, which no longer exists:
+   `crates/ui/src/ctx/tests.rs:961` (`assert!(!c.focus_row(..))`) and
+   `Ctx::focus_row`'s doc example (`ctx.rs:623`).
 6. Write a `Breaking:` line and a `migration` block for every break of
    the public API a moved type makes, whether or not the game uses it
    today (one line per crate where one sentence covers them, as
@@ -164,8 +170,11 @@ breaking versions; how the types meet it is technical.
       `//` comment above its line saying why.
 - [ ] Each moved type a game builds has a unit test building it through
       its constructor (so its mutants die).
-- [ ] `GameData::focus_row` and `Ctx::focus_row` return `()`; the
-      engine's tests of the hook pass unchanged in what they check.
+- [ ] `GameData::focus_row` and `Ctx::focus_row` return `()`. Only the
+      assertions on the returned `bool` go (`ctx/tests.rs:961`, the doc
+      example at `ctx.rs:623`). Every check of what the hook paints stays
+      as it is: the default paints nothing (`buf.items()` stays empty),
+      and each box's `marked_rows` and `marked_text` tests.
 - [ ] Completion notes: a `Breaking:` line with a `migration` block for
       each break a moved type makes, the game's literals and matches as
       its `find`s.

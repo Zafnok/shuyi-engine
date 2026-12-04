@@ -58,10 +58,16 @@ None.
 ## Scope
 
 **In:**
-- **The skill's §6:** a run whose §4 counts are all zero (no fetch of
-  `llms.txt` or any page of the website, no MCP call to `docs`, no
-  `shuyi docs` or `cargo shuyi docs` run) is a **break**, whatever else
-  it made. Its ticket follows §6's rule for a break (`milestone: MVP`,
+- **The skill's §4 counts docs use, not any fetch.** A run *reached the
+  docs* when its transcript shows at least one answered call of these:
+  a fetch of the engine website's `llms.txt`, `llms-full.txt` or a page
+  `llms.txt` lists; an MCP call to `docs`, or an MCP read of a
+  `shuyi://learn/` or `skill://` resource; a `shuyi docs` or
+  `cargo shuyi docs` run. A fetch of any other site, another MCP tool
+  (`start`, `step`…) or a call that answered an error doesn't count.
+  §4 counts each of the three channels.
+- **The skill's §6:** a run that didn't reach the docs, as §4 counts it,
+  is a **break**, whatever else it made. Its ticket follows §6's rule for a break (`milestone: MVP`,
   in the release's `blocked_by`). §4's *Misses* table names it on its
   own row. The skill says why: the test checks the docs, and a run that
   went round them checked nothing.
@@ -113,9 +119,10 @@ None.
       tests with the fake runner).
 - [ ] The grade's JSON has a `skipped` count, and `91fefa9b.json`'s
       shape still reads (the old file isn't rewritten).
-- [ ] The skill's §6 makes a run with no `llms.txt` fetch, no MCP
-      `docs` call and no `docs` run a break, and §4 counts the three
-      for each run.
+- [ ] The skill's §4 counts, for each run, the answered calls of each
+      docs channel (the engine site's `llms.txt` or its pages, MCP
+      `docs` or a Learn or skill resource, a `docs` run), and nothing
+      else; §6 makes a run with none of them a break.
 - [ ] The skill's §3 runs two sessions, or the log and the release's
       sign-off say why one.
 - [ ] `docs/releasing.md` step 3 says both rules.

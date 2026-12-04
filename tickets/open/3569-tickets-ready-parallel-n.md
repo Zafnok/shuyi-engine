@@ -55,8 +55,12 @@ None.
   `shuyi_work::plan` (3701): the ready tickets become `Item`s, each
   with its place in 3514's order as its `rank`, so `plan` keeps that
   order. Each open PR's diff (3568's `pr_footprint`) becomes a
-  `Running` item. `Params::cap` is N, and the holds come from
-  `tools/resources.ron`. A ticket joins when `plan` runs it. No picking
+  `Running` item. The open PRs never use up the wave: `Params::cap` is
+  N plus the number of `Running` items, and the adapter takes the first
+  N of `Plan::run`, holding the rest with `cap`. So whether or not
+  `plan` counts running items against the cap, the wave has N tickets
+  when N are together. The holds come from `tools/resources.ron`. A
+  ticket joins when `plan` runs it. No picking
   or scoring rule is written in `crates/xtask`.
 - A ticket an open PR's title names (3568's `pr_ticket`) is held,
   `already open as #N`, whatever `plan` says: a ticket with an open PR
