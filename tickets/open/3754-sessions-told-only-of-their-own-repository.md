@@ -69,8 +69,11 @@ default and can be turned on.
     of this repository (`t<NNNN>-`, `[NNNN]`, `NNNN` in the title; a
     `game#NNNN` or a game branch is not one);
   - **done:** a session whose ticket is in `tickets/done/` on
-    `origin/main`, or whose branch's PR is merged or closed (`gh pr
-    list --state all --head <branch>`, one call for all the branches);
+    `origin/main`, or whose branch's PR is merged or closed. `gh pr list
+    --head` takes one branch, so one call lists the repository's PRs
+    (`gh pr list --state all --limit 1000 --json
+    number,state,headRefName`), and each session's branch is matched
+    against them; a branch beyond the list's 1,000 PRs is `unknown`;
   - **itself:** the session named by `--me`.
   A session it can't place (no `cwd`, `gh` failing) is printed under
   its own heading, `unknown`, never told by default, and the run warns

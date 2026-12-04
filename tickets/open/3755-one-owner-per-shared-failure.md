@@ -61,11 +61,14 @@ None.
 **In:**
 
 - **A failure's key**, computed, never chosen: the gate's name, then
-  the first error line of its output, normalised (paths' slashes, run
-  ids, times, line and column numbers, temporary directories taken out),
-  hashed to 12 hex digits: `sound-footprint-3fa9c1d20b7e`. Two sessions
+  what failed in it, normalised (paths' slashes, run ids, times, line and
+  column numbers, temporary directories taken out), sorted, and hashed to
+  12 hex digits: `sound-footprint-3fa9c1d20b7e`. What failed is the
+  failing tests' names when the gate runs tests (`test … FAILED`, so two
+  `error: test failed` lines of different tests are two keys), and every
+  `error` line of its output otherwise, not only the first. Two sessions
   that see the same failure compute the same key. `cargo xtask fix key
-  <gate> [--from <file>]` prints it, with the normalised line it came
+  <gate> [--from <file>]` prints it, with the normalised lines it came
   from.
 - **The claim**, as a ref on `origin`, `refs/shuyi/fixes/<key>`. It
   points at a commit, made by the command and reachable from no branch,
@@ -78,8 +81,11 @@ None.
   - `cargo xtask fix who <key>`: the owner, its branch, PR and age, or
     `nobody`;
   - `cargo xtask fix wontfix <key> --why <text>`: records that the
-    failure is left alone, and why (a flake already in
-    `tools/flaky.ron`, the base's and not ours): nobody waits on it;
+    failure is accepted for everyone, and why: a flake already in
+    `tools/flaky.ron`, or a gate's known failure a ticket owns (its id is
+    in the reason). Nobody waits on it. A failure on `main` that `main`
+    still needs fixed is never `wontfix`: it stays claimable, and a
+    session that didn't cause it claims it or waits;
   - `cargo xtask fix release <key> (--landed <sha> | --gave-up)`: the
     owner's end;
   - `cargo xtask fix wait <key>`: returns when the claim is released,
@@ -87,9 +93,20 @@ None.
     asks `origin` once a minute, and is written to run in the
     background. It prints what to do next (`git merge origin/main`, or
     `claim it: the owner gave up`).
-- **A stale claim**: the owner's branch has had no push for 2 hours and
-  has no open PR, or its PR was closed unmerged. `claim` takes a stale
-  claim over and says whose it was. `who` and `wait` say it is stale.
+- **A claim is renewed, or it goes stale.** Every `fix` command the
+  owner runs, each push of its branch and the pre-push hook on it renew
+  the claim (`cargo xtask fix renew <key>` by hand), rewriting its commit
+  with the time. A claim not renewed for 2 hours whose branch has no open
+  PR, or whose PR was closed unmerged, is stale. `who` and `wait` say so.
+- **A takeover can't race the old owner.** `claim` takes a stale claim
+  over with a push that names the old claim's commit
+  (`--force-with-lease=refs/shuyi/fixes/<key>:<old>`), so of two takers
+  one wins, and a renewal that lands first makes the takeover fail. The
+  new owner's claim names the old one. The old owner's next `fix`
+  command, push or gate run sees the claim is no longer its own, says
+  who has it, and refuses to `release --landed` it: the old owner stops,
+  or waits as the others do. The `[shuyi-fix]` line of a takeover goes
+  to the old owner too.
 - **The gates say who is fixing it.** When a gate of `cargo xtask gates`
   (`--fast` too) fails, its line in the summary carries the failure's
   key, and the claim's state:
@@ -117,8 +134,9 @@ None.
   and rule against this ticket's claims).
 - **Either order with 3730:** if 3730 is done, a claim, a `wontfix` and
   a release are also journal events (`fix { key, owner, state }`),
-  addressed to every live run, so `inbox` shows them; if not, nothing to
-  do (3730 adds those events when it builds the journal).
+  addressed as its other events are (3754's filter applies), so `inbox`
+  shows them; if not, nothing to do (3730 adds those events when it
+  builds the journal).
 - **Either order with 3754:** if 3754 is done, the `[shuyi-fix]` lines
   go to the sessions `cargo xtask tickets peers` prints; if not, they go
   to the sessions the `work-ticket` skill's §2 names, and 3754 narrows
@@ -171,8 +189,10 @@ docs 150), counted from the steps and doubled.
 ## Tests required
 
 - Unit: the key's normalising (paths, ids, times, line numbers) and its
-  stability; the record's round trip; staleness at its edges (2 hours,
-  a PR open, closed, merged).
+  stability, and two `error: test failed` outputs of different tests
+  giving two keys; the record's round trip; staleness at its edges (2
+  hours since the last renewal, a PR open, closed, merged); a takeover
+  refused when a renewal landed first.
 - Unit: each command against the `Fake` runner of
   `crates/xtask/src/api/tests.rs` (a push refused, a ref that exists, a
   ref gone).

@@ -99,10 +99,12 @@ impl Capture {
     /// These frames `every` frames apart.
     ///
     /// # Errors
-    /// `every` of 0 or over [`MAX_FRAMES`], or a last capture more than
-    /// [`MAX_FRAMES`] frames after the first; the error names the cap.
+    /// `every` of 0 or over [`MAX_FRAMES`], a count [`new`](Self::new)
+    /// would refuse (`count` is a public field, so it is checked again
+    /// here), or a last capture more than [`MAX_FRAMES`] frames after the
+    /// first; the error names the cap.
     pub fn every(self, every: u32) -> Result<Self, String> {
-        let count = self.count;
+        let count = Self::new(self.count)?.count;
         if every == 0 {
             return Err("every: at least one frame (1/60 s)".to_owned());
         }

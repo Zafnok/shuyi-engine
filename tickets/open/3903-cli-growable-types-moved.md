@@ -106,12 +106,13 @@ breaking versions; how the types meet it is technical.
 4. Take each moved path out of the crate's `open` list, and move each
    argued one to its kind with its comment. At the end the crate's
    `open` list is gone.
-5. Search the game at the pin the PR sees (`gh search code --repo
-   ibasho-corp/visions-of-shuyi '<Name>'`, or a checkout's `git grep` at
-   `origin/main`) and write, per moved type the game builds or matches, a
-   `Breaking:` line and a `migration` block whose `find` is the game's
-   literal or match (one line per crate where one sentence covers them,
-   as `tickets/README.md` allows).
+5. Write a `Breaking:` line and a `migration` block for every break of
+   the public API a moved type makes, whether or not the game uses it
+   today (one line per crate where one sentence covers them, as
+   `tickets/README.md` allows). Then search the game at the pin the PR
+   sees (`gh search code --repo ibasho-corp/visions-of-shuyi '<Name>'`,
+   or a checkout's `git grep` at `origin/main`): each literal or match it
+   writes is a `find` of its block.
 
 ## Acceptance criteria
 
@@ -121,7 +122,8 @@ breaking versions; how the types meet it is technical.
 - [ ] Each moved type a game builds has a unit test building it through
       its constructor (so its mutants die).
 - [ ] Completion notes: a `Breaking:` line with a `migration` block for
-      each moved type a game can build or match.
+      each break a moved type makes, the game's literals and matches as
+      its `find`s.
 - [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
 - [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
 - [ ] All gates in the `run-gates` skill pass.

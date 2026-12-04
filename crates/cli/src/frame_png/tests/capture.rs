@@ -173,6 +173,16 @@ fn a_capture_is_checked_against_its_caps() {
             .and_then(|c| c.every(1))
             .is_err()
     );
+    // A count set by hand after `new` is checked again by `every`: a zero
+    // would underflow the span, and one over the cap would pass a small one.
+    for count in [0, MAX_CAPTURES + 1] {
+        let mut set = Capture::new(2).unwrap();
+        set.count = count;
+        assert_eq!(
+            set.every(1),
+            Err(format!("count: 1 to {MAX_CAPTURES}, not {count}"))
+        );
+    }
     let capture = Capture::new(8).and_then(|c| c.every(3)).unwrap();
     assert_eq!(capture.frame_of(5), 15);
     // 64 frames is 1066.67 ms: rounded down.
