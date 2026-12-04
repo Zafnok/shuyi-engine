@@ -52,6 +52,10 @@
 //! search over any [`TurnRules`] game's states, which proves a level can
 //! be won and gives its shortest line.
 //!
+//! Where a tick stage keeps its things ([`arena`]): plain structs in an
+//! [`Arena`], named by generational [`Id`]s, iterated in id order, saved
+//! and loaded with the same next id, and dumped as text.
+//!
 //! Pure and deterministic: no I/O, no clock, no platform. A game's rules
 //! crate sits on it and keeps its own rules, turn loop and data.
 #![cfg_attr(docsrs, feature(doc_cfg))]
@@ -63,6 +67,7 @@
 extern crate alloc;
 
 pub mod angle;
+pub mod arena;
 #[cfg(feature = "bots")]
 pub mod bots;
 pub mod character;
@@ -87,6 +92,7 @@ pub mod toy;
 pub mod turn;
 
 pub use angle::Angle;
+pub use arena::{Arena, Id};
 #[cfg(feature = "bots")]
 pub use bots::{
     BalanceSettings, Balanced, Bot, Determinize, Evaluate, Horizon, Knob, Order, Persona,

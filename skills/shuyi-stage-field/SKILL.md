@@ -58,8 +58,7 @@ the person who asked for it.
 ## What is coming
 
 Fixed-point numbers for those steps' positions and speeds (whole numbers
-with a fraction of a pixel, never floats), and an arena of the world's
-things. Beside them: tile collision and boxes, movers that step a pixel at a time
+with a fraction of a pixel, never floats). Beside them: tile collision and boxes, movers that step a pixel at a time
 and say what they hit, triggers, a top-down controller as data, and a
 camera that follows with a dead zone and parallax.
 
@@ -82,12 +81,18 @@ shape the engine's simulation will take:
    with `shuyi_core::timer`'s `Countdown` and `Every` in the state, advanced by
    one in each step of `FrameInput::ticks()`: a cooldown of 30 steps is half a
    second.
-4. **Read input from the step.** The rules read the `TickInput` each
+4. **Keep the world's things in an arena.** Motes, enemies and shots are
+   plain structs in a `shuyi_core::Arena<T>`, a field of the state: one
+   thing names another by the `Id<T>` that `insert` gave, an id of a
+   removed thing never names anything again, and `iter` visits them in id
+   order on every machine. It saves with the state and hands out the same
+   ids after a load, and `dump()` writes one line per thing for a test.
+5. **Read input from the step.** The rules read the `TickInput` each
    step gets, never the frame's actions, so a test, a bot or a replay
    can give the same input without a screen. It names actions by
    `ActionId`, an action's place in the game's list (`action.id()`, with
    `shuyi::ui::tick::ActionIds`, in the game's crate).
-5. **Keep a record.** The seed and each step's input are enough to play
+6. **Keep a record.** The seed and each step's input are enough to play
    the world again: `TickDriver::recording` keeps a `TickRecord`. A test
    of the rules replays one with `tick::replay` and compares the hashes,
    and the game's tools give `cargo shuyi replay` a hash per step
