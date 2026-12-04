@@ -42,6 +42,13 @@ engine worked at once). He wants it off for himself, and the whole of it
 filed on the orchestrator's path (*Engine: studio*, `docs/ROADMAP.md`,
 *The north star*).
 
+On 2026-12-04, working 2231 on `main`'s skill, a session picked the
+3598 session from `ListAgents` and sent to its row's `[a8215c]`:
+`SendMessage` refused it ("No agent named 'a8215c' is reachable"),
+though the peer was live, and the skill said neither what to address nor
+what to do with a refused send, so it was dropped unrecorded. Nick asked
+for that case here too.
+
 The rule lived in a sentence, and a sentence is not a guard (`AGENTS.md`
 rule 14). The class is "who a session's message reaches", and it has
 three members: the harness push of today (the skill), `shuyi work
@@ -150,6 +157,14 @@ docs 120).
       told, with one warning.
 - [x] The `work-ticket` skill's §2 tells a session to pick its peers
       with the command, and says how to turn the toggle on.
+- [x] Every `tell` entry's `address` is the session's `local_…` id when
+      the input has a `sessionId`, and an entry with neither an id nor a
+      name comes out `unknown`, never `tell` with an empty address (a
+      test, `the_address_is_the_session_id_and_never_empty`).
+- [x] The `work-ticket` skill's §2 sends a refused message once more to
+      the session's `sessionId`, and if that fails too writes
+      `Coordinated: <address> unreachable (<the harness's words>)` in the
+      PR body and the notes.
 - [x] 3730 and 3731 each name this ticket in an **Either order** clause.
 - [x] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
 - [x] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
@@ -213,6 +228,11 @@ Deviations:
 - **The skill reads `--json`,** and messages each `tell` entry's
   `address`: a session's title is printed raw in the text, so a title
   with a line break could pass for a line of the report.
+- **Folded in at Nick's word (2026-12-04), from the 2231 session's
+  report:** the address is never a `ListAgents` `[ref]`, a session with
+  no `sessionId` or name is `unknown` (it had come out under `tell` with
+  an empty address), and §2 retries a refused send once and records one
+  that fails twice.
 - **`unknown` covers one more case:** a session whose branch and title
   name no ticket while its repository's PRs could not be read.
 - **The fake runner is the tests' own,** keyed on the directory, as
@@ -238,4 +258,5 @@ is told again; the skill now runs the command instead of reading a list.
 Nick input: none (his decision of 2026-12-03 is the default, off).
 Coordinated: 3514 (#819 lands first; this branch merges main after it, adjacent lines in `tickets.rs`'s mod list, `main.rs`'s usage and `tickets_command`)
 Coordinated: 3756 (#825 adds a line under 3730's and 3731's headings; this ticket stays engine-only, its command and §2 run no Shuyi Crew binary)
+Size: 1,539 counted lines, the 2231 session's refused-send case was folded in at Nick's word after the PR stood at 1,499 with every other part finished and tested; it shares the command and §2, so a second PR would touch the same ticket, code and skill lines.
 Follow-ups: none

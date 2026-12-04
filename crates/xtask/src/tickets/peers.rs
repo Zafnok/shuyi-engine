@@ -256,6 +256,11 @@ fn judge<'a>(
             "this session (--me)".into(),
         );
     }
+    if session.address().is_empty() {
+        // Nothing to message it at: never told with an empty address.
+        let why = "no sessionId or name to message it at".into();
+        return (Bucket::Unknown, None, None, why);
+    }
     let Some(cwd) = session.cwd.as_deref().filter(|c| !c.trim().is_empty()) else {
         return (Bucket::Unknown, None, None, "no cwd".into());
     };

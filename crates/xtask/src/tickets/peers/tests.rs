@@ -235,6 +235,31 @@ fn the_harness_pr_number_finds_the_pr_of_a_renamed_branch() {
     assert_eq!(verdict(&s, &repositories), "done: its PR #827 is merged");
 }
 
+/// 2026-12-04, 2231 → 3598: `SendMessage` refused `ListAgents`' `[a8215c]`.
+/// The address is the `sessionId` whenever there is one, even beside a
+/// `name`; with neither, the session is `unknown`, never told.
+#[test]
+fn the_address_is_the_session_id_and_never_empty() {
+    let input = r#"[
+        {"sessionId": "local_6a527b27", "name": "t3598-js-coverage", "cwd": "D:/shuyi-engine", "branch": "t3598-x"},
+        {"name": "t3730-say", "cwd": "D:/shuyi-engine", "branch": "t3730-say"},
+        {"title": "No address", "cwd": "D:/shuyi-engine", "branch": "t3731-hooks"}
+    ]"#;
+    let sessions: Vec<Session> = serde_json::from_str(input).unwrap();
+    let report = eligible(&sessions, &[engine()], None, false);
+    let told: Vec<&str> = report.tell.iter().map(|l| l.address.as_str()).collect();
+    assert_eq!(told, ["local_6a527b27", "t3730-say"]);
+    assert!(report.tell.iter().all(|l| !l.address.is_empty()));
+    assert_eq!(report.unknown[0].name, "No address");
+    assert_eq!(
+        report.unknown[0].why,
+        "no sessionId or name to message it at"
+    );
+    // Over the fixture too: every session told is told at its `local_` id.
+    let report = eligible(&fixture(), &[engine()], Some("local_3556"), false);
+    assert!(report.tell.iter().all(|l| l.address.starts_with("local_")));
+}
+
 #[test]
 fn itself_is_left_out() {
     let s = session("local_me", Some(HERE), "t3730-say", "Say");

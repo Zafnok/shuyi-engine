@@ -146,9 +146,19 @@ overlap shows while both can still change course, not at the merge
     Get-Content <scratchpad>\sessions.json -Raw | cargo xtask tickets peers --me <sessionId> --json
     ```
 
-    Message the `address` of each entry of `tell`, and no other. Read
-    the JSON, not the text: the text prints each session's title as it
-    is, and a title can hold anything. It leaves out, each with why: a session of another
+    Message the `address` of each entry of `tell`, and no other: the
+    session's `local_…` id. Never a `ListAgents` row's bracketed
+    `[ref]`, which is no address (2026-12-04: `SendMessage` refused
+    `a8215c`, the 3598 session's, though it was live). Read the JSON,
+    not the text: the text prints each session's title as it is, and a
+    title can hold anything.
+
+    **A refused send** is sent once more, to the session's `sessionId`
+    (`local_…`) if the first went elsewhere, or the same once again. If
+    that fails too, record it, never drop it: the PR body and the
+    completion notes say `Coordinated: <address> unreachable (<the
+    harness's words>)`, one line per such peer, never only `no peers
+    reachable`. It leaves out, each with why: a session of another
     repository (its `cwd` in no worktree of this one), one naming no
     ticket of this repository (its `t<NNNN>-` branch, its PR's title and
     its own title name none), one whose ticket is in `tickets/done/` on
