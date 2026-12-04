@@ -143,10 +143,16 @@ None.
 
 - Unit: `scene_offset` at `Half`; `zoom()` and `scale()`;
   `set_backdrop` equals `set_backdrop_scaled(…, Times(z))`.
-- Property: for any scene, window and whole-pixel origin `(ox, oy)` (the
-  scene pixel at the window's top-left), a `Half` backdrop's raster at
-  scale 1 shows the scene pixel at (ox + 2x, oy + 2y) at window pixel
-  (x, y), or the clear colour where that lies outside the scene.
+- Property: for any scene, window and origin `(ox, oy)` of even whole
+  scene pixels (the scene pixel at the window's top-left), a `Half`
+  backdrop's raster at scale 1 shows at window pixel (x, y) what the
+  same scene at `Times(1)` shows at window pixel (2x, 2y) of a window
+  twice the size, from the same origin: the reduction keeps every
+  second pixel of the 1:1 drawing, glyphs that draw past the scene's
+  edge included, so the clear colour shows exactly where it shows at
+  1:1. An odd origin is placed as `scene_offset` rounds it (half a
+  window pixel, rounded away from zero, as today's rounding does);
+  its unit test pins that, and the property doesn't cover it.
 - Snapshot / integration: a raster picture of a glyph frame with a
   sprite shown at `Half` in a window of another frame.
 
