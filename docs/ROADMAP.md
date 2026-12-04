@@ -42,7 +42,7 @@ Nick's Chapter 1 playtest (game ticket 0804):
 ## Phase 2: the MVP, parity with the game
 
 <!-- Left before the release: written by cargo xtask roadmap from tickets/; do not edit. -->
-*18 tickets are left before the first release (2005).*
+*19 tickets are left before the first release (2005).*
 
 | Ticket | What | Ready |
 | --- | --- | --- |
@@ -52,6 +52,7 @@ Nick's Chapter 1 playtest (game ticket 0804):
 | 2843 | The README is a front door, and the site has how-to pages and search | ready |
 | 3284 | A module's debug entries and a short-path game's modules are made by closures, so they can carry what the game loaded | ready |
 | 3289 | Painted pictures and atlas sprites carry a sort key, so an atlas's units draw lower-on-screen in front | ready |
+| 3292 | Adding an item to the frame doesn't scan the other layer's items: draw order appends in constant time | ready |
 | 3511 | The published minimum Rust trails the pinned toolchain, and CI's msrv job builds on it | ready |
 | 3512 | Security releases, advisories and yanks follow a written runbook | ready |
 | 3529 | Nick decides the project's legal stance: the EU Cyber Resilience Act, agent-written code, the starter code's license, the community files now, a trademark and the DCO | ready |
