@@ -365,6 +365,8 @@
                 "shuyi_cli::toy::ToyTools",
             ],
             closed: [
+                // RFC 6902's operations the scene's patch uses: add, remove, replace.
+                "shuyi_cli::contract::diff::PatchOp",
                 "shuyi_cli::contract::export::Ci", "shuyi_cli::contract::target::Level", "shuyi_cli::export::InCi",
                 "shuyi_cli::export::disclosure::Panic", "shuyi_cli::mcp::ShownScene", "shuyi_cli::prelude::Level",
                 "shuyi_cli::private_assets::Mode",

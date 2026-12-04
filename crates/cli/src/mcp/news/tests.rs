@@ -1,6 +1,7 @@
 use serde_json::{Value, json};
 
 use super::*;
+use crate::contract::diff::apply;
 use crate::frame_png::Script;
 
 /// A session whose log, events and sounds grow as it plays: each frame a
@@ -171,7 +172,7 @@ fn scene(screen: &str, text: &str, data: Value) -> Scene {
 }
 
 #[test]
-fn the_scene_is_whole_when_it_changed_and_left_out_when_it_didnt() {
+fn the_scene_is_whole_first_then_patched_unchanged_or_whole_again() {
     let mut carried = Carried::default();
     let first = scene("stage", "@.", json!({ "hero": { "x": 0 } }));
     let news = carried.take_scene(Some(first.clone()), Answering::New);
@@ -184,25 +185,60 @@ fn the_scene_is_whole_when_it_changed_and_left_out_when_it_didnt() {
             ..SceneNews::default()
         }
     );
-    // The hero moves: the whole scene again; only the data changes too.
+    // The hero moves on one screen: a patch of the data, and the new text.
     let moved = scene("stage", ".@", json!({ "hero": { "x": 1 } }));
     let news = carried.take_scene(Some(moved.clone()), Answering::New);
-    assert_eq!(news.scene, ShownScene::Whole(moved));
+    assert!(news.scene.is_left_out(), "{news:?}");
+    assert!(!news.unchanged);
+    assert_eq!(news.text.as_deref(), Some(".@"));
+    let mut data = first.data.clone();
+    apply(&mut data, news.patch.as_deref().unwrap_or_default()).unwrap();
+    assert_eq!(data, moved.data);
+    // Only the data changes: a patch, and no text.
     let turned = scene("stage", ".@", json!({ "hero": { "x": 1 }, "turn": 2 }));
     let news = carried.take_scene(Some(turned.clone()), Answering::New);
-    assert_eq!(news.scene, ShownScene::Whole(turned.clone()));
+    assert_eq!(
+        (news.text, news.patch),
+        (
+            None,
+            Some(vec![PatchOp::Add {
+                path: "/turn".to_owned(),
+                value: json!(2)
+            }])
+        )
+    );
+    // Only the text changes: an empty patch, and the text.
+    let redrawn = scene("stage", "_@", turned.data.clone());
+    let news = carried.take_scene(Some(redrawn.clone()), Answering::New);
+    assert_eq!(
+        (news.text.as_deref(), news.patch),
+        (Some("_@"), Some(Vec::new()))
+    );
+    // Another kind on the same screen is whole.
+    let listed = Scene {
+        kind: "list".to_owned(),
+        ..redrawn.clone()
+    };
+    let news = carried.take_scene(Some(listed.clone()), Answering::New);
+    assert_eq!(news.scene, ShownScene::Whole(listed));
+    assert_eq!((news.patch, news.text), (None, None));
     // Another screen's scene is whole; none is null, then unchanged.
     let other = scene("map", "#", json!(null));
     let news = carried.take_scene(Some(other.clone()), Answering::New);
-    assert_eq!(news.scene, ShownScene::Whole(other));
+    assert_eq!(news.scene, ShownScene::Whole(other.clone()));
+    assert_eq!((news.patch, news.text), (None, None));
     assert_eq!(
         carried.take_scene(None, Answering::New).scene,
         ShownScene::None
     );
     assert!(carried.take_scene(None, Answering::New).unchanged);
-    // `all` is whole, and kept as the last.
+    // A scene that appears is whole.
+    let news = carried.take_scene(Some(other.clone()), Answering::New);
+    assert_eq!(news.scene, ShownScene::Whole(other));
+    // `all` is whole, never patched, and kept as the last.
     let news = carried.take_scene(Some(turned.clone()), Answering::All);
     assert_eq!(news.scene, ShownScene::Whole(turned.clone()));
+    assert_eq!(news.patch, None);
     assert!(carried.take_scene(Some(turned), Answering::New).unchanged);
 }
 

@@ -74,8 +74,13 @@ None.
   one's (`Carried::take_scene` in `crates/cli/src/mcp/news.rs`).
   This ticket adds `things` and `relations` to the scene beside `data`,
   so it adds them to that comparison too, and the scene isn't answered
-  unchanged when only they moved. Its patch is
-  3723's, whose scope says what it does for them.
+  unchanged when only they moved.
+- **From 3723 (done):** a scene on the last one's screen and of its
+  kind, whose data or text changed, is answered as `scene_patch` (RFC
+  6902 changes of its data, `shuyi_cli::contract::diff::json_patch`)
+  and `scene_text` (`Carried::take_scene`). This ticket patches
+  `things` and `relations` as the data is, if they sit outside `data`:
+  a scene whose things or relations moved is patched, not whole.
 - Docs: `docs/contract.md` (*The scene's data*: things and relations),
   the `shuyi-stage-grid` and `shuyi-screen` skills (name your things),
   the book's *Tools for agents*.
