@@ -1,10 +1,10 @@
 ---
 name: shuyi-animate
-description: Motion in a game on Shuyi Engine, drawn from the time alone by the skin and never by the rules. It covers what exists today (sprites cut from a sheet, a grid walk shown at the player's speed, text typing out, the hurry clock, idle motion, the graphics tier a target shows, ease curves and tweens, cinematic pans). Animation clips as data and particles aren't built yet. Use when something on screen should move, blink, walk or type out, or when a test needs any moment of a motion. Not for a stage that moves in real time (shuyi-stage-field) or timed shots set to music (shuyi-cinematic).
+description: Motion in a game on Shuyi Engine, drawn from the time alone by the skin and never by the rules. It covers what exists today (sprites cut from a sheet, a grid walk shown at the player's speed, text typing out, the hurry clock, idle motion, the graphics tier a target shows, ease curves and tweens, cinematic pans) and animation clips as data (a set file of clips beside its picture, the frame shown at a time). Particles aren't built yet. Use when something on screen should move, blink, walk or type out, or when a test needs any moment of a motion. Not for a stage that moves in real time (shuyi-stage-field) or timed shots set to music (shuyi-cinematic).
 license: MIT OR Apache-2.0
 metadata:
   version: "1.0"
-  waits_for: "2231 2103"
+  waits_for: "2103"
 ---
 
 # Animate
@@ -16,11 +16,9 @@ from the time it has run, never stepped along from the frame before,
 so a test can draw any moment and a faster or slower machine shows the
 same thing.
 
-**Not built yet:** animation clips as data (a sheet's frames, each with
-its time, played forward, backward or back and forth, looped or once)
-and particles (emitters as data, each particle worked out from a seed
-and the time). When the engine has them, this skill gets their steps and
-a worked example. Until then, use what is below.
+**Not built yet:** particles (emitters as data, each particle worked out
+from a seed and the time). When the engine has them, this skill gets
+their steps. Until then, use what is below.
 
 ## When to use it
 
@@ -61,10 +59,63 @@ a worked example. Until then, use what is below.
   skin draws its still below that: `tier.plays(lowest)`. The Playdate is
   `Reduced`. A debug build shows another tier with
   `SHUYI_GRAPHICS=reduced`.
+- **Animation clips.** `shuyi_assets::anim`: a sheet's frames, each
+  with its time, played forward, backward or back and forth, looped,
+  once or a number of times, read from a set file beside the picture
+  (below).
 - **Ease curves and tweens.** `shuyi_core::ease`: a value from one
   end to another over a time, along a named curve (below).
 - **Pans.** The cinematic player's `Pan` (a picture moved across the
   frame's backdrop) works outside a cinematic too (`shuyi-cinematic`).
+
+## Animation clips
+
+A clip is frames (a rectangle of a picture and how many milliseconds it
+shows), a `Direction` (`Forward`, `Reverse`, `PingPong`) and a `Repeat`
+(`Loop`, `Once`, `Times(n)`). The frame shown is worked out from the
+time since the clip started alone: `frame_at(&clip, elapsed_ms)`.
+
+A set of clips is a RON file beside its picture, `files/anim/water.ron`
+beside `files/anim/water.png`:
+
+```ron
+(
+    image: "water.png",
+    clips: {
+        "waves": (frames: [
+            (show: (x: 0, y: 0, w: 16, h: 16), ms: 250),
+            (show: (x: 16, y: 0, w: 16, h: 16), ms: 250),
+        ]),
+        "splash": (frames: [
+            (show: (x: 0, y: 16, w: 16, h: 16), ms: 100),
+        ], repeat: Once),
+    },
+)
+```
+
+- **Read it** through the game's formats, as every file:
+  `formats.load::<AnimationSet>(bundle, "anim/water")`. A set with no
+  clip, a clip with no frame, a frame of 0 ms, `Times(0)`, a rectangle
+  outside the picture, a missing picture or a misspelt field is an
+  error naming the file (and the clip, or the line).
+- **`image`** is the picture's path from the set's folder, as written.
+  `set.image_path("anim")` is its path in the files,
+  `anim/water.png`: what the image table's `id` takes for a `Sprite`.
+- **Draw it:** keep the millisecond the clip started (in the screen,
+  as step 1 below says), then `frame_at(set.clip("waves")?, elapsed)`
+  is the `src` rectangle to draw.
+- **When it ends:** `Once` and `Times(n)` hold an end frame from
+  `clip.length_ms()` on (`Forward` its last frame, `Reverse` and
+  `PingPong` the first), and `clip.ended(elapsed)` turns true there: stop
+  drawing a burst then. A `Loop` never ends.
+- **In the rules of a tick game,** store the clip's name and the step it
+  started on, and pass `shuyi_core::timer::ms_from_steps(step -
+  start_step)`: the engine's one rule from steps to milliseconds.
+- **A clip in code:** `AnimationClip::new(frames)`, then
+  `with_direction` and `with_repeat`. What a frame shows is generic: a
+  tile id or a frame number works too (`AnimationClip<u16>`).
+- **Look at it:** `cargo shuyi import anim/water.ron` names its clips,
+  and `--print` writes it back as RON.
 
 ## Ease curves and tweens
 
@@ -113,10 +164,10 @@ let y = POP.value_at(ms_since_the_score_changed);
    own, or reads `ctx.clock_s` (seconds the game has run). That time is
    view state: never sent to the rules, never saved, never part of a
    state hash.
-2. **Work the frame out from the time.** For a sheet of `n` frames of
-   `ms` milliseconds each, the frame shown is `(elapsed_ms / ms) % n`,
-   and its `src` is that frame's rectangle. Never add one frame per
-   update: a frame rate that changes would change the motion.
+2. **Work the frame out from the time.** A sheet's frames are a clip:
+   `frame_at(&clip, elapsed_ms)` is the `src` rectangle shown (above).
+   Never add one frame per update: a frame rate that changes would
+   change the motion.
 3. **Respect the player.** Decoration moves only while
    `ctx.idle_motion` is `On`; a walk's speed is `WalkSpeeds`'; text
    types at the player's text speed. A setting that turns motion off
@@ -145,7 +196,9 @@ with `cargo shuyi explain <code>`:
 - `SH2103`: the rules read a float or a clock: a motion's time belongs
   to the screen, and the rules count turns or steps.
 - `SH2003`: a picture the game names isn't in its files.
+- A set file's errors name the file and the clip: `clip "waves": frame
+  1 (16 × 16 pixels at 20, 0) lies outside the picture's 32 × 32`.
 
 ## Worked example
 
-None yet: it comes with the engine's animation clips.
+None yet: ticket 3759 writes it, a set file read and played by a stage.

@@ -81,10 +81,10 @@ None.
   can't reach it) that builds a `TileCollision` from a named tile layer
   and a rule per tile id, tested on 1124's Tiled fixture. If 1124 isn't
   done, 1124 adds it.
-- **Either order with 2231:** the `movers` answer of the bodies concern
-  in `docs/modules.ron` (2003 wrote it parked) is this kit's movers and
-  2231's clips. If 2231 is done, set it to ready; if not, nothing to do
-  (2231 sets it).
+- **From 2231 (done):** the `movers` answer of the bodies concern in
+  `docs/modules.ron` (2003 wrote it parked) is this kit's movers and
+  2231's clips (`shuyi_assets::anim`). The clips are built: set it to
+  ready.
 - **Either order with 2122:** 2122 adds a second dot to 1119's tick
   example, patrolling a curve, beside the dot that walks this kit's
   room. If 2122 is done, keep that patrol and its snapshot as they are

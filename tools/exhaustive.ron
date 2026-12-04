@@ -93,6 +93,9 @@
         ),
         "shuyi-assets": (
             plain: [
+                // 2231: a frame is what it shows and for how long, its whole
+                // meaning; the set's format is a unit struct.
+                "shuyi_assets::anim::AnimationSetRon", "shuyi_assets::anim::ClipFrame",
                 "shuyi_assets::ContentErrors", "shuyi_assets::atlas::Placed", "shuyi_assets::audio::AudioManifestRon",
                 "shuyi_assets::audio::Flac", "shuyi_assets::audio::Mp3", "shuyi_assets::audio::OggVorbis",
                 "shuyi_assets::audio::Track", "shuyi_assets::audio::Wav", "shuyi_assets::bitmap::OneBitFile",
@@ -111,6 +114,9 @@
                 "shuyi_assets::target::Insets", "shuyi_assets::target::Size", "shuyi_assets::target::TargetRon",
             ],
             closed: [
+                // 2231: a clip's orders (forward, reverse, ping-pong) and its
+                // repeats (for ever, once, n times), the sets ADR-0004 §3 names.
+                "shuyi_assets::anim::Direction", "shuyi_assets::anim::Repeat",
                 "shuyi_assets::cinematic::Length", "shuyi_assets::dialogue::NoDirective",
                 "shuyi_assets::dialogue::Present", "shuyi_assets::dialogue::Side", "shuyi_assets::grid_map::NoFeature",
                 "shuyi_assets::lang::LineText", "shuyi_assets::lang::MadeBy", "shuyi_assets::onebit::Severity",

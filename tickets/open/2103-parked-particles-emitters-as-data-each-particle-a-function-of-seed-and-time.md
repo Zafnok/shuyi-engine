@@ -109,7 +109,7 @@ None.
   becomes a section on emitters (`EmitterDef` and its `.ron` file,
   `Emitter`, `particles_at`, the skins, and that a game keeps its
   `Emitter`s in whichever store it uses), its worked example, if it has
-  one (2231 writes it), gains a step with an emitter, and 2103 leaves
+  one (3759 writes it), gains a step with an emitter, and 2103 leaves
   the skill's `waits_for`. `check-skills` passes.
 
 **Out (do not do):**

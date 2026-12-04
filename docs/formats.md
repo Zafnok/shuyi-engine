@@ -246,6 +246,7 @@ The standard ones, in `Formats::standard()`:
 | target profile | `target::TargetProfile` | `target::TargetRon` | `target-ron` | `ron` | none | 4 MiB |
 | dialogue | `dialogue::DialogueFile` (a file's scenes and story variables) | `dialogue::Dlg` | `dlg` | `dlg` | none | 4 MiB |
 | atlas | `atlas::Atlas` (pages and a table of sprites) | `atlas::AtlasRon` (an `atlas.ron`: every image of a folder, packed) | `atlas` | `ron` | none | 4 MiB |
+| animation set | `anim::AnimationSet` (a picture and its clips by name) | `anim::AnimationSetRon` | `animation-set` | `ron` | none | 4 MiB |
 
 A music track's format is its sound's, read through `audio::Track<F>`
 (`OggVorbisTrack` is `Track<OggVorbis>`, a value `Track(OggVorbis)` or
@@ -441,6 +442,18 @@ What each one reads:
   A backend that can only loop whole files (quad-snd) plays the whole
   track, and the log says so once. The pack holds the two fields since
   version 20.
+- **The animation set** reads its picture from its own folder:
+  `anim/water.ron` names `water.png`, the bundle's `anim/water.png`
+  (`AnimationSet::image_path`), as the audio manifest names its sounds.
+  `image` is a path inside the set's folder (no leading `/`, no `..`).
+  A set has at least one clip, each clip at least one frame, each frame
+  at least 1 ms and a rectangle inside the picture, and no clip is
+  `Times(0)`; each error names the set file and the clip, a missing or
+  bad picture names the picture. `direction` (`Forward`, `Reverse`,
+  `PingPong`) and `repeat` (`Loop`, `Once`, `Times(n)`) may be left out:
+  `Forward` and `Loop`. Its writer (`Encode`) writes the RON a person
+  writes, which `import --print` shows. The frame a clip shows at a
+  time is `anim::frame_at`, whose order the module's docs give.
 - **The font atlas** reads the PNG beside its glyph map with the same
   name (`fonts/atlas.ron` and `fonts/atlas.png`). Whether it draws the
   game's text is a check across assets, once both load
@@ -1105,7 +1118,7 @@ pages ([ADR-0157](adr/0157-sprite-atlas-pages-as-painted-pictures-a-skyline-pack
 | ---- | ---- |
 | `Image` | `image::ImageInfo` (its size, for the image table) and `image::Image` (its pixels) |
 | `Atlas` | `atlas::Atlas` (2222): pages and a table of name to page and rectangle; Aseprite and TexturePacker are its formats in 1123 |
-| `AnimationSet` | ticket 2231's, whose Docs item names its type |
+| `AnimationSet` | `anim::AnimationSet` (2231): a picture and its clips by name, each an `anim::AnimationClip`; `Atlas` is 2222's, and the Aseprite and TexturePacker importers are 1123's |
 | `TileMap` | `grid_map::GridMap<T, F>` for the grid kit's `.map`; Tiled's and LDtk's layered map is ticket 1124's, with both as formats |
 | `Tileset` | `tileset::TerrainTiles`, made from the `terrain-tiles` file (`tileset::TerrainTilesDef`) after loading, or read by a game's own format |
 | `Font` | `font::FontAtlasDef` for the cell grid; `font::ProportionalFont` for text off it (text runs, 2334) |
