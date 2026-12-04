@@ -121,9 +121,9 @@ pub fn crate_docs(repo_root: &Path) -> Vec<String> {
         let Ok(text) = fs::read_to_string(repo_root.join(&lib)) else {
             continue;
         };
-        let doc = crate_doc(&text);
-        for module in public_modules(&text) {
-            if !names(&doc, &module) {
+        let root = read_root(&text);
+        for module in root.modules {
+            if !names(&root.doc, &module) {
                 errors.push(format!(
                     "{lib}: the crate doc doesn't name `pub mod {module}`; name it in a \
                      line of the `//!` doc, as [`{module}`] (docs/README.md, the first row)"
@@ -149,151 +149,227 @@ fn workspace_members(manifest: &str) -> Result<Vec<String>, String> {
         .collect())
 }
 
-/// The crate's own doc: the text of its `//!` lines, and of each inner
-/// attribute that gives it (`#![cfg_attr(feature = "x", doc = "…")]`,
-/// whose text rustdoc shows when the feature is on, as docs.rs builds it).
-/// Both at the top level only, unindented: an indented `//!` documents an
-/// inline module, not the crate.
-fn crate_doc(lib: &str) -> String {
+/// What a crate root says at its top level, read as Rust reads it:
+/// comments (line and block), strings (plain and raw) and character
+/// literals are skipped as text, and braces are counted, so only the
+/// crate's own items are read.
+struct Root {
+    /// The crate's own doc: its `//!` lines, and each inner attribute that
+    /// gives it (`#![cfg_attr(feature = "x", doc = "…")]`, whose text
+    /// rustdoc shows when the feature is on, as docs.rs builds it). An
+    /// inline module's `//!` is its own, not the crate's.
+    doc: String,
+    /// The modules declared `pub mod`, leaving out those marked
+    /// `#[doc(hidden)]` whatever the build. A `cfg` changes nothing:
+    /// rustdoc shows a module whatever builds it, and a
+    /// `#[cfg_attr(.., doc(hidden))]` hides it in some builds only, so it
+    /// is still asked for.
+    modules: Vec<String>,
+}
+
+fn read_root(lib: &str) -> Root {
+    let c: Vec<char> = lib.chars().collect();
     let mut doc = Vec::new();
-    let mut attribute = String::new();
-    let mut scan = AttributeScan::default();
-    for line in lib.lines() {
-        if scan.open() || line.starts_with("#![") {
-            if scan.ends_with(line, &mut attribute) {
-                if attribute.contains("doc =") || attribute.contains("doc=") {
-                    doc.push(std::mem::take(&mut attribute));
-                }
-                attribute.clear();
-            }
-        } else if let Some(text) = line.strip_prefix("//!") {
-            doc.push(text.to_string());
-        }
-    }
-    doc.join("\n")
-}
-
-/// The names of the modules a crate root declares `pub mod`, at the top
-/// level, leaving out those marked `#[doc(hidden)]` whatever the build. A
-/// `cfg` changes nothing: rustdoc shows a module whatever builds it, and
-/// a `#[cfg_attr(.., doc(hidden))]` hides it in some builds only, so it is
-/// still asked for. Attributes, one line or several, and comments between
-/// them and the module are read.
-fn public_modules(lib: &str) -> Vec<String> {
     let mut modules = Vec::new();
+    let mut depth = 0usize;
     let mut hidden = false;
-    let mut attribute = String::new();
-    let mut scan = AttributeScan::default();
-    for line in lib.lines() {
-        if scan.open() || line.starts_with("#[") {
-            if scan.ends_with(line, &mut attribute) {
-                let compact: String = attribute.split_whitespace().collect();
-                hidden |= compact
-                    .strip_prefix("#[doc(")
-                    .and_then(|args| args.strip_suffix(")]"))
-                    .is_some_and(|args| args.split(',').any(|arg| arg == "hidden"));
-                attribute.clear();
-            }
+    let mut i = 0;
+    while i < c.len() {
+        if depth == 0 && c[i..].starts_with(&['/', '/', '!']) {
+            let end = line_end(&c, i);
+            doc.push(c[i + 3..end].iter().collect::<String>());
+            i = end;
             continue;
         }
-        let trimmed = line.trim();
-        if trimmed.is_empty() || trimmed.starts_with("//") {
+        if let Some(end) = skip_text(&c, i) {
+            i = end;
             continue;
         }
-        if let Some(rest) = line.strip_prefix("pub mod ") {
-            let name: String = rest
-                .chars()
-                .take_while(|c| c.is_alphanumeric() || *c == '_')
-                .collect();
-            if !hidden && !name.is_empty() {
-                modules.push(name);
-            }
-        }
-        hidden = false;
-    }
-    modules
-}
-
-/// Where an attribute's scan stands, line by line: its brackets still
-/// open, and the string it is in, if any. Brackets inside a string, plain
-/// or raw, are text, not the attribute's.
-#[derive(Default)]
-struct AttributeScan {
-    depth: i32,
-    string: InString,
-}
-
-/// The string an attribute's scan is in.
-#[derive(Default, Clone, Copy, PartialEq, Eq)]
-enum InString {
-    #[default]
-    No,
-    /// A plain string, whose backslash escapes the next character.
-    Plain,
-    /// A raw string, closed by `"` and this many `#`s.
-    Raw(usize),
-}
-
-impl AttributeScan {
-    /// Whether an attribute begun on an earlier line is still open.
-    fn open(&self) -> bool {
-        self.depth > 0 || self.string != InString::No
-    }
-
-    /// Reads one more line of the attribute, adds its code to `code` (the
-    /// line up to a `//` comment outside a string, strings kept whole), and
-    /// says whether the attribute closes there.
-    fn ends_with(&mut self, line: &str, code: &mut String) -> bool {
-        let chars: Vec<char> = line.chars().collect();
-        let mut i = 0;
-        let mut end = chars.len();
-        while i < chars.len() {
-            let c = chars[i];
-            match self.string {
-                InString::Plain => match c {
-                    '\\' => i += 1,
-                    '"' => self.string = InString::No,
-                    _ => {}
-                },
-                InString::Raw(hashes) => {
-                    if c == '"'
-                        && chars[i + 1..].iter().take_while(|&&h| h == '#').count() >= hashes
-                    {
-                        self.string = InString::No;
-                        i += hashes;
+        match c[i] {
+            '#' if matches!(c.get(i + 1), Some('[' | '!')) => {
+                let inner = c[i + 1] == '!';
+                let open = if inner { i + 2 } else { i + 1 };
+                if c.get(open) != Some(&'[') {
+                    i += 1;
+                    continue;
+                }
+                let end = bracket_end(&c, open);
+                if depth == 0 {
+                    let text: String = c[i..end].iter().filter(|c| !c.is_whitespace()).collect();
+                    if inner {
+                        if text.contains("doc=") {
+                            doc.push(c[i..end].iter().collect());
+                        }
+                    } else {
+                        hidden |= is_hidden(&text);
                     }
                 }
-                InString::No => match c {
-                    '/' if chars.get(i + 1) == Some(&'/') => {
-                        end = i;
-                        break;
-                    }
-                    '"' => self.string = InString::Plain,
-                    'r' if !chars[..i]
-                        .last()
-                        .is_some_and(|p| p.is_alphanumeric() || *p == '_') =>
-                    {
-                        let hashes = chars[i + 1..].iter().take_while(|&&h| h == '#').count();
-                        if chars.get(i + 1 + hashes) == Some(&'"') {
-                            self.string = InString::Raw(hashes);
-                            i += 1 + hashes;
-                        }
-                    }
-                    '[' => self.depth += 1,
-                    ']' => self.depth -= 1,
-                    _ => {}
-                },
+                i = end;
+                continue;
             }
-            i += 1;
+            '{' => depth += 1,
+            '}' => {
+                depth = depth.saturating_sub(1);
+                if depth == 0 {
+                    hidden = false;
+                }
+            }
+            ';' if depth == 0 => hidden = false,
+            'p' if depth == 0 => {
+                if let Some((name, end)) = pub_mod(&c, i) {
+                    if !hidden {
+                        modules.push(name);
+                    }
+                    hidden = false;
+                    i = end;
+                    continue;
+                }
+            }
+            _ => {}
         }
-        code.extend(&chars[..end]);
-        code.push('\n');
-        if self.string == InString::No && self.depth <= 0 {
-            self.depth = 0;
-            true
-        } else {
-            false
+        i += 1;
+    }
+    Root {
+        doc: doc.join("\n"),
+        modules,
+    }
+}
+
+/// Whether a compacted outer attribute is `#[doc(..)]` with `hidden` among
+/// its arguments.
+fn is_hidden(compact: &str) -> bool {
+    compact
+        .strip_prefix("#[doc(")
+        .and_then(|args| args.strip_suffix(")]"))
+        .is_some_and(|args| args.split(',').any(|arg| arg == "hidden"))
+}
+
+/// The module `pub mod <name>` declares when it starts at `i`, and where
+/// its name ends.
+fn pub_mod(c: &[char], i: usize) -> Option<(String, usize)> {
+    if i > 0 && is_ident(c[i - 1]) {
+        return None;
+    }
+    let mut j = word(c, i, "pub")?;
+    j = spaces(c, j)?;
+    j = word(c, j, "mod")?;
+    j = spaces(c, j)?;
+    let start = j;
+    while j < c.len() && is_ident(c[j]) {
+        j += 1;
+    }
+    (j > start).then(|| (c[start..j].iter().collect(), j))
+}
+
+/// Where `word` ends when it starts at `i`, as a whole word.
+fn word(c: &[char], i: usize, word: &str) -> Option<usize> {
+    let end = i + word.chars().count();
+    let matches = c.get(i..end)?.iter().copied().eq(word.chars());
+    (matches && !c.get(end).copied().is_some_and(is_ident)).then_some(end)
+}
+
+/// Where the whitespace at `i` ends, if there is any.
+fn spaces(c: &[char], i: usize) -> Option<usize> {
+    let mut j = i;
+    while j < c.len() && c[j].is_whitespace() {
+        j += 1;
+    }
+    (j > i).then_some(j)
+}
+
+fn is_ident(c: char) -> bool {
+    c.is_alphanumeric() || c == '_'
+}
+
+/// Where the line holding `i` ends.
+fn line_end(c: &[char], i: usize) -> usize {
+    c[i..]
+        .iter()
+        .position(|&c| c == '\n')
+        .map_or(c.len(), |n| i + n)
+}
+
+/// Where the bracket opened at `open` closes (just past it), brackets in
+/// comments, strings and character literals not counted.
+fn bracket_end(c: &[char], open: usize) -> usize {
+    let mut depth = 0usize;
+    let mut i = open;
+    while i < c.len() {
+        if let Some(end) = skip_text(c, i) {
+            i = end;
+            continue;
         }
+        match c[i] {
+            '[' => depth += 1,
+            ']' => {
+                depth = depth.saturating_sub(1);
+                if depth == 0 {
+                    return i + 1;
+                }
+            }
+            _ => {}
+        }
+        i += 1;
+    }
+    c.len()
+}
+
+/// When a comment, a string or a character literal starts at `i`, where
+/// it ends (just past it). A lifetime (`'a`) is none of them.
+fn skip_text(c: &[char], i: usize) -> Option<usize> {
+    let after_ident = i > 0 && is_ident(c[i - 1]);
+    match c[i] {
+        '/' if c.get(i + 1) == Some(&'/') => Some(line_end(c, i)),
+        '/' if c.get(i + 1) == Some(&'*') => {
+            let mut depth = 0usize;
+            let mut j = i;
+            while j < c.len() {
+                if c[j..].starts_with(&['/', '*']) {
+                    depth += 1;
+                    j += 2;
+                } else if c[j..].starts_with(&['*', '/']) {
+                    depth -= 1;
+                    j += 2;
+                    if depth == 0 {
+                        return Some(j);
+                    }
+                } else {
+                    j += 1;
+                }
+            }
+            Some(c.len())
+        }
+        '"' => {
+            let mut j = i + 1;
+            while j < c.len() {
+                match c[j] {
+                    '\\' => j += 2,
+                    '"' => return Some(j + 1),
+                    _ => j += 1,
+                }
+            }
+            Some(c.len())
+        }
+        'r' if !after_ident || (i > 0 && c[i - 1] == 'b' && !(i > 1 && is_ident(c[i - 2]))) => {
+            let hashes = c[i + 1..].iter().take_while(|&&h| h == '#').count();
+            if c.get(i + 1 + hashes) != Some(&'"') {
+                return None;
+            }
+            let mut j = i + 2 + hashes;
+            while j < c.len() {
+                if c[j] == '"' && c[j + 1..].iter().take_while(|&&h| h == '#').count() >= hashes {
+                    return Some(j + 1 + hashes);
+                }
+                j += 1;
+            }
+            Some(c.len())
+        }
+        '\'' if c.get(i + 1) == Some(&'\\') => {
+            let close = c[i + 2..].iter().position(|&c| c == '\'')?;
+            Some(i + 3 + close)
+        }
+        '\'' if c.get(i + 2) == Some(&'\'') => Some(i + 3),
+        _ => None,
     }
 }
 
@@ -509,6 +585,28 @@ mod tests {
              /// Its doc.\n#[doc = \"Matches `[` characters \\\" [.\"]\npub mod first;\n#[doc(alias = \"]\")]\npub mod second;\npub mod raw;\n",
         );
         assert_eq!(crate_docs(&root), vec![missed("first"), missed("second")]);
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_module_after_its_attribute_on_one_line_is_asked_for() {
+        let root = crate_repo(
+            "same-line",
+            "//! A crate.\n\n#[cfg(any())] pub mod api;\n#[doc(hidden)] pub mod gone;\n",
+        );
+        assert_eq!(crate_docs(&root), vec![missed("api")]);
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn modules_in_comments_strings_and_bodies_are_not_asked_for() {
+        let root = crate_repo(
+            "commented",
+            "//! A crate.\n/*\npub mod example;\n/* nested */ pub mod still;\n*/\n\
+             const S: &str = \"pub mod text;\";\nconst C: char = '\"';\nfn f<'a>() { pub mod inner {} }\n\
+             pub mod real;\n",
+        );
+        assert_eq!(crate_docs(&root), vec![missed("real")]);
         let _ = fs::remove_dir_all(&root);
     }
 

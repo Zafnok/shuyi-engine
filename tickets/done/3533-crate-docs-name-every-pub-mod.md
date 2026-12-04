@@ -102,6 +102,12 @@ entries); only unindented `//!` lines count (an inline module's own
 `//!` is not the crate's); a `#[cfg_attr(.., doc(hidden))]` module is
 still asked for, being shown in other builds; and brackets inside an
 attribute's strings, plain or raw, are text. Each has its unit test.
+Its later rounds (a trailing `//` comment, an attribute and its module
+on one line, a module in a `/* */` comment) showed the line-by-line
+reading was the fault, so the check now reads the whole file once as
+Rust does (`read_root`): comments, strings and character literals are
+skipped as text and braces counted, and only top-level attributes and
+`pub mod`s are read.
 
 The check found 56 misses, more than the ticket's list: besides those
 named, `shuyi-assets`' `nine_slice`; most of `shuyi-cli`'s command modules
