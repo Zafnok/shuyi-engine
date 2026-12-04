@@ -47,13 +47,26 @@ defines it. The private `texts_in_mut` in the same file names every
 variant, so the compiler would catch it there. The one walker games are
 told to use is the least safe.
 
-Other matches on `Step` in `shuyi-assets` recurse into blocks or take
-`lines.blocks` entries behind a wildcard (`rg -n "_ =>" crates/assets/src/dialogue*`):
+Other matches on `Step` in `shuyi-assets` recurse into blocks, take
+`lines.blocks` entries or read a block's condition behind a catch-all
+arm, either `_` or a bare binding (`rg -n "^\s+[a-z_][a-z0-9_]* =>"`
+over `crates/assets/src/dialogue*` and `crates/assets/src/lang`, outside
+the tests):
 
 - `present.rs:239`, `_ => continue` in the private `text_boxes`;
+- `present.rs:299`, `other => out.push(other.clone())` in `resolved`
+  (it resolves the `@if` blocks inside `If`, `IfTest` and `Choice`, and
+  copies any other step as it is, so a new block's `@if`s would stay
+  unresolved);
+- `present.rs:83`, `_ => Vec::new()` in `conditions` (the characters a
+  block's condition asks about);
 - `check.rs:179`, `texts` (`_ => usize::from(step.text().is_some())`);
 - `check.rs:475`, `Checker::steps` (`_ => self.step(step, line, state)`);
 - `dialogue.rs:498`, `Step::has_text` (`_ => self.text().is_some()`).
+
+`resolved` is the only bare-binding catch-all over `Step` there today;
+the other catch-all arms the search finds are on other enums or strings
+(`parse.rs`, `lang/matching.rs`, `lang/messages.rs`).
 
 Three passes still copy the recursion (exhaustively):
 
@@ -94,8 +107,11 @@ None.
   lose their wildcards.
 - **Every other match in `shuyi-assets` that recurses into a block or
   takes a `lines.blocks` entry** names every variant, or goes through
-  `parts`: `present.rs:239`, `check.rs:179`, `check.rs:475` and
-  `dialogue.rs:498`. `check.rs`'s `Checker::steps` keeps its own
+  `parts`: `present.rs:239`, `present.rs:299` (`resolved` drops its
+  `other` arm and names every variant), `present.rs:83` (`conditions`),
+  `check.rs:179`, `check.rs:475` and `dialogue.rs:498`. No catch-all
+  arm stays in them, neither `_` nor a bare binding.
+  `check.rs`'s `Checker::steps` keeps its own
   recursion (2289's deviation: it clones the screen state per part). It
   loses only its wildcard.
 - **The three copies move onto the walker, keeping their order:**
@@ -113,22 +129,30 @@ None.
   `dialogue::walk` (with `parts` and `parts_mut` in it), and
   `#[deny(clippy::wildcard_enum_match_arm)]` on each other block reader
   that keeps its own match on `Step`: `present.rs`'s `text_boxes`,
-  `check.rs`'s `texts` and `Checker::steps`, `Step::has_text`, and any
-  of the three copies that stays. So a `_` over `Step` fails clippy in
-  every one of them, and CI's clippy job keeps it failing. Where the
-  lint also flags a `_` over another enum in one of those functions,
-  that match names its variants too. The completion notes also record a
-  check by hand: a dummy block variant added to `Step` stops the build
-  at `parts`, `parts_mut` and every other match above, and nowhere
-  passes silently.
+  `resolved` and `conditions`, `check.rs`'s `texts` and
+  `Checker::steps`, `Step::has_text`, and any of the three copies that
+  stays. So a catch-all over `Step` fails clippy in every one of them,
+  and CI's clippy job keeps it failing. Where the lint also flags a
+  catch-all over another enum in one of those functions, that match
+  names its variants too.
+- **A bare binding is covered too.** Check by hand that the lint
+  flags a bare-binding arm (`other => …`) as it flags `_`: put one in a
+  guarded function and run clippy on `shuyi-assets`. If it does, the
+  notes say so. If it doesn't, add a unit test in `shuyi-assets` that
+  reads each guarded file with `include_str!` and fails on a catch-all
+  arm, `_` or a bare binding, inside each guarded function, naming the
+  function and the line. The `Guard:` line names whichever holds.
+- The completion notes also record a check by hand: a dummy block
+  variant added to `Step` stops the build at `parts`, `parts_mut` and
+  every other match above, and nowhere passes silently.
 
 **Out (do not do):**
 - Matches on `Step` in other crates (`shuyi-ui`'s `dialogue/player.rs`
   and `dialogue/preview.rs`). `Step` is `#[non_exhaustive]` there, so
   they need a `_`. 2097 checks those with the nightly
   `non_exhaustive_omitted_patterns` lint.
-- Transforms that build new steps (`present.rs:269`, `print_step` in
-  `dialogue.rs`). They already name every variant.
+- `print_step` in `dialogue.rs`, which builds a step's text: it already
+  names every variant, with no catch-all.
 - The `.dlg` format, `StepAt`'s fields, `TextChars`: unchanged.
 - The game's copies (game#1408).
 
@@ -136,19 +160,24 @@ None.
 
 1. `walk.rs`: `parts` and `parts_mut`, exhaustive; `walk_steps` and
    `texts_in_mut` on them; the module's `deny`.
-2. `present.rs`, `check.rs` and `dialogue.rs`: drop the wildcards listed
-   above.
+2. `present.rs`, `check.rs` and `dialogue.rs`: drop the catch-all arms
+   listed above (`resolved`'s `other` arm included), and add the
+   function-level `deny`s.
 3. `line_id.rs`, `lang/lines.rs` and `lang/source.rs`: move onto the
    walker.
-4. Add a dummy block variant locally, build, note where it fails, and
+4. Check that clippy flags a bare-binding arm in a guarded function; if
+   it doesn't, write the source-reading test the Scope names.
+5. Add a dummy block variant locally, build, note where it fails, and
    remove it.
 
 ## Acceptance criteria
 
-- [ ] No match on `Step` in `shuyi-assets` that recurses into a block or
-      takes a `lines.blocks` entry has a `_` arm or a `matches!` that
-      lists only some block kinds (`rg -n "_ =>" crates/assets/src/dialogue*`
-      shows none on `Step`).
+- [ ] No match on `Step` in `shuyi-assets` that recurses into a block,
+      takes a `lines.blocks` entry or reads a block's condition has a
+      catch-all arm (`_` or a bare binding such as `other`) or a
+      `matches!` that lists only some block kinds; `resolved` names
+      every variant (`rg -n "^\s+[a-z_][a-z0-9_]* =>"` over
+      `crates/assets/src/dialogue*` shows none on `Step`).
 - [ ] `collect`, `Lang::translate` and `add_captions` no longer recurse
       on their own, or each goes through `parts` and the notes say why;
       each gives its lines in the same order as before (their existing

@@ -117,13 +117,15 @@ None. Nick picked this in the retro of 2026-12-04.
   theirs replaces another.
 - **The guard:** `cargo xtask ci-jobs --check` (`crates/xtask/src/ci_jobs.rs`,
   already run by the `tickets` job, the `tickets' checks` gate and an
-  xtask test) also reads the top-level `concurrency` of `ci.yml` and of
-  each workflow `ci.yml` calls. It fails unless the group holds
+  xtask test) also reads every `concurrency` of `ci.yml` and of each
+  workflow `ci.yml` calls: the top-level one and each job's
+  (`jobs.<id>.concurrency`, in its mapping or its plain string form).
+  None of their jobs has one today. It fails unless the group holds
   `github.run_id` for every event but a pull request, whatever
   `cancel-in-progress` says, and `cancel-in-progress` is `false` or
-  exactly `${{ github.event_name == 'pull_request' }}`. A workflow with
-  no top-level `concurrency` passes. The error names the file and this
-  ticket.
+  exactly `${{ github.event_name == 'pull_request' }}`. A workflow or
+  job with no `concurrency` passes. The error names the file, the job
+  if it is a job's, and this ticket.
 - The `run-gates` skill's *A new CI job, or a step of one* (ticket 3593)
   says in one line that `main`'s runs are never cancelled, and why.
 
@@ -164,7 +166,10 @@ None. Nick picked this in the retro of 2026-12-04.
      pending run is replaced);
    - a group on `github.sha` fails (two dispatches on one commit);
    - the Scope's two lines pass, and so does no `concurrency` at all;
-   - a called workflow that cancels on `github.ref` fails.
+   - a called workflow that cancels on `github.ref` fails;
+   - a job-level `concurrency` on `ci-${{ github.ref }}`, in `ci.yml` or
+     in a called workflow, fails, naming the job; so does its string
+     form (`concurrency: ci-${{ github.ref }}`).
 4. The `run-gates` line, then `pwsh -File scripts/sync-agent-skills.ps1`.
 5. After the merge, measure one burst: the next two or more merges within
    ten minutes each get a finished run (green or red, not cancelled).

@@ -80,10 +80,18 @@ None.
     lines from `  sound-parity:` up to the next job, and likewise for
     `sound-give-up`), read from `git diff -U0` against the base;
   - drop `crates/app/src/lib.rs` as a whole: it matches only when a
-    changed line of its diff names `audio`, `sound` or `voice`, in any
-    case (the `mod audio;` line, `SoundProbeBackend`, the sounds of
-    `AppConfig`, and `run_app`'s sounds and voices: its voice manifest
-    and voice folder, `lib.rs` lines 627–640 and 702–703);
+    hunk of its diff, read with three lines of context
+    (`git diff -U3`), names `audio`, `sound` or `voice` in any case, in a
+    changed line or a context line. The context catches an attribute
+    added or changed above an item that names it: a new `#[cfg(…)]` or
+    `#[doc(hidden)]` above `pub use crate::audio::Chosen as
+    SoundProbeBackend` (`lib.rs`, lines 255–257) or above `mod audio;`
+    (line 187) names no sound word itself. The hunks it matches: the
+    `mod audio;` line, `SoundProbeBackend` and its attributes, the sounds
+    of `AppConfig`, and `run_app`'s sounds and voices (its voice
+    manifest and voice folder, lines 627–640 and 702–703). A case of the
+    PR body (step 8) shows an attribute-only change above
+    `SoundProbeBackend` setting `sound`;
   - drop `crates/cli/web/*.md`; every `.js` and `index.html` stays, since
     the probe's page loads all of them (`sound-parity.yml`, lines
     104 and 111);
@@ -156,8 +164,9 @@ ticket, keeping `Cargo.lock` in the filter as now.
 ## Implementation steps
 
 1. `changes.yml`: the `sound_chain` output, the hunk checks for `ci.yml`
-   and `lib.rs` (`git diff -U0 "$base" HEAD -- <file>`, then `awk` for
-   `ci.yml`'s job ranges and `grep -E` for `lib.rs`), `*.md` out of the
+   and `lib.rs` (`git diff -U0 "$base" HEAD -- ci.yml`, then `awk` for
+   its job ranges; `git diff -U3 "$base" HEAD -- lib.rs`, then
+   `grep -iE` over its hunks' lines), `*.md` out of the
    web pattern, `footprint.ron` moved to `sound_chain` alone, and the
    `Cargo.lock` case calling `python3 tools/sound-parity/lock_closure.py
    "$base"`. The header comment says what each part matches and why.

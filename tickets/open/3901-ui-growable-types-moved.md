@@ -110,7 +110,17 @@ breaking versions; how the types meet it is technical.
   with a `migration` block whose `before` is the hook with `-> bool` and
   whose `after` has no return type, and whose `find` is
   `FocusRow) -> bool` (in `before`, not in `after`), the signature the
-  game's adoption (game#1453) writes if it lands first.
+  game's adoption (game#1453) writes if it lands first. `Ctx::focus_row`
+  gets a `Breaking:` line and a `migration` block of its own, for a
+  caller that reads the `bool`. At the game's pin `81ff016f`, which is
+  older than 3288's `b0db3e26`, no game code calls `Ctx::focus_row`
+  (`gh search code --repo ibasho-corp/visions-of-shuyi 'focus_row'`
+  finds only the game's own `frames::cursor::focus_row`). Search again
+  at the pin the PR sees. If no call reads the `bool`, the block's
+  `what` says so and it has no `find`. If one does, `before` is that
+  call (`let painted = ctx.focus_row(buf, &row);`), `after` is the
+  plain call, and `find` holds the text that reads it (such as
+  `= ctx.focus_row(` or `if ctx.focus_row(`).
 - The book's chapter on public types and `skills/`' text on building
   engine types, where they show a type built by literal that now has a
   constructor (the `document` skill).

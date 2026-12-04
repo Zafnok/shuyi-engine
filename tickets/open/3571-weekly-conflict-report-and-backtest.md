@@ -81,7 +81,19 @@ None.
      commit that doesn't hold A's squash commit), with `git merge-tree
      --write-tree --merge-base=$(git merge-base A0 B0) A0 B0`: a squash
      commit already holds B's merge of A, so a real conflict would
-     replay clean;
+     replay clean.
+     - **A B rebased onto A:** when that B0 is an ancestor of A's squash
+       commit (`git merge-base --is-ancestor B0 <A's squash commit>`),
+       every commit of B's own holds A, and B0 is `main`'s, not B's.
+       Then B0 is the `beforeCommit` of B's last
+       `HeadRefForcePushedEvent` (GraphQL, the PR's `timelineItems`)
+       whose `afterCommit` holds A, when that `beforeCommit` doesn't
+       hold A and `git fetch origin <oid>` gets it.
+     - **Unreplayable:** a pair whose B0 isn't B's own either way is
+       counted unreplayable, never clean. Each such pair is listed by
+       its PR numbers, and the report gives its count beside the
+       replayed pairs' and leaves it out of every rate and of the
+       backtest;
   3. per-file `P(conflict | both touch it)` with its support, and per
      word the lift of `P(conflict | both tickets name it)` over the base
      rate, over the tickets' text before the work (the `tickets/open/`
@@ -111,7 +123,12 @@ None.
   `Exclusive` resource with support of at least 4, a word over
   `hold_lift_permille`, or a score at or over `hold_at_permille`. The
   skill names those reasons, the precision of each and the report that
-  measured it. Any other `apart` is still only reported.
+  measured it. Any other `apart` is still only reported. The measured
+  reasons are data as well: `tools/conflict-precision.ron` lists each
+  kind of reason with its precision in permille, its support and the
+  report's date. `tickets conflicts` marks an `apart` whose reason is
+  in that list at 500 permille or more as `trusted`, and 3569's wave
+  holds a ticket only on a trusted `apart`.
   `pwsh -File scripts/sync-agent-skills.ps1 -Check` passes.
 
 **Out (do not do):**
@@ -143,7 +160,9 @@ and registry backtests (step 5) and the switching rule built on them
 6. `--write-weights` and the read in `conflicts.rs`.
 7. The fixture writer (`--write-fixture`) and the two tests.
 8. The workflow; `cargo xtask gates --fast` for zizmor.
-9. The skill's switching rule from step 5's precisions.
+9. `tools/conflict-precision.ron` from step 5's precisions, the
+   `trusted` mark in `tickets conflicts`' text and JSON, and the skill's
+   switching rule on it.
 10. Docs: `docs/README.md` row; the report's numbers in the completion
     notes beside the study's.
 
@@ -161,6 +180,10 @@ and registry backtests (step 5) and the switching rule built on them
 - [ ] The `work-ticket` skill switches tickets only on the reasons whose
       measured precision is at least 0.5, names each with its number,
       and otherwise reports the `apart` and keeps the pick.
+- [ ] `tools/conflict-precision.ron` lists each kind of reason with its
+      precision and support. `tickets conflicts` marks `trusted` exactly
+      the `apart` verdicts whose reason is listed at 500 permille or
+      more (tests on a fixed file).
 - [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
 - [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
 - [ ] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).
@@ -171,7 +194,9 @@ and registry backtests (step 5) and the switching rule built on them
 - Unit: concurrency from fixed times; rates from fixed pairs; renumber
   subjects; the half split.
 - Integration: two branches in a temporary repository replayed to one
-  conflict.
+  conflict. A B rebased onto A's squash commit replays from its
+  pre-rebase head when a fake force-push event gives it. When none
+  does, the pair is counted unreplayable and never clean.
 - Backtest: the two fixture tests.
 
 ## Completion notes

@@ -180,6 +180,22 @@ estimate (a `research` ticket).
      walk `git rev-list --first-parent <B's head>`, and take the first
      commit `c` for which `git merge-base --is-ancestor <A's squash
      commit> c` fails. A0 is A's head;
+   - **a B rebased onto A.** If B was rebased onto `main` after A's
+     squash commit, every commit of B holds it. The walk then falls off
+     B's own commits, and B0 holds none of B's changes. Detect it: the
+     walk's B0 is already in `main`'s history
+     (`git merge-base --is-ancestor B0 <A's squash commit>` succeeds),
+     or no commit of the walk qualifies. Then recover B's head from
+     before the rebase, from the PR's force pushes:
+     `gh api graphql -f query='{ repository(owner:"ibasho-corp", name:"shuyi-engine") { pullRequest(number: <B>) { timelineItems(itemTypes: HEAD_REF_FORCE_PUSHED_EVENT, last: 50) { nodes { ... on HeadRefForcePushedEvent { beforeCommit { oid } } } } } } }'`.
+     Take the newest `beforeCommit` that `git fetch origin <oid>` can
+     fetch and that doesn't hold A's squash commit, then walk it as
+     above;
+   - **unreplayable.** If no such head exists or none can be fetched
+     (B was never pushed before its rebase, or GitHub dropped the
+     commit), mark the pair `unreplayable` with the reason. It is
+     counted apart in the report, never as a clean pair, and no
+     verdict's numbers include it;
    - `git merge-tree --write-tree --merge-base=$(git merge-base A0 B0)
      A0 B0`. A non-zero exit and its `CONFLICT` lines are a conflict.
 
@@ -239,6 +255,10 @@ estimate (a `research` ticket).
 - [ ] Every overlap a `Coordinated:` line names is classified, and every
       replayed conflict is either matched to a message or listed as a
       miss.
+- [ ] Every pair is replayed from the PRs' own heads, a rebased B from
+      its head before the rebase. A pair whose head can't be recovered
+      is listed `unreplayable` with its reason, and no number of a
+      verdict counts it as clean.
 - [ ] The messages' count is read, never estimated: from the sessions'
       record, or marked "not counted".
 - [ ] Each advisory verdict changes the `work-ticket` skill, and the

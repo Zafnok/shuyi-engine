@@ -105,17 +105,22 @@ None.
   - `section_lines(body, heading)` yields each line under `## heading`
     up to the next `# ` or `## ` line, with its 0-based index in `body`
     and whether it is inside a fenced block. A heading inside a fence
-    is no boundary. The heading is compared trimmed, ignoring ASCII
-    case. A tilde fence or a longer fence counts as `marks.rs` already
-    reads them.
+    is no boundary. A tilde fence or a longer fence counts as `marks.rs`
+    already reads them. The heading is compared as each caller compares
+    it today, by a `Heading` the caller passes: `Exact` (trimmed, case
+    kept: `notes_lines`, `notes_units`, `doubt::section`, `text_of`,
+    `migrations`) or `AnyCase` (ASCII case ignored: `criteria` and
+    `check_done_progress`). No caller's heading match changes, so
+    `## completion notes` in lower case is still no `## Completion
+    notes` for the changelog.
   - `after_heading(body, heading)` returns everything from that heading
     on, for `text_of`.
   - `without_out(text)`: the **Out** list ends at the next `**` line or
     heading.
   - The eight scans above call these. Each keeps its own reading of a
-    line, and `migrations` keeps reading fenced lines. `notes_lines`
-    and `criteria` stop reading fenced lines, which is the one change in
-    behaviour.
+    line and its own heading match, and `migrations` keeps reading
+    fenced lines. `notes_lines` and `criteria` stop reading fenced
+    lines, which is the one change in behaviour.
 - **check-docs on the shared lexer:** `docs.rs` `read_root` reads the
   root through `shuyi_cli::rust_lines::lex`:
   - each `//!` doc line comes from a `Line`'s `comment`;
@@ -204,14 +209,27 @@ tests 380; docs 70).
   reads `tickets/README.md` and fails on a backticked title form it has
   no row for.
 - **Guard, the source scan:** a test reads `crates/xtask/src/**/*.rs`
-  outside the shared helpers and their tests. It fails on a four-digit
-  check (`len() == 4` beside `is_ascii_digit`), a
-  `strip_prefix("## ")` or `starts_with("## ")`, or a
-  `strip_prefix('t')` on a branch, and names the helper to call
-  instead.
+  outside the shared helpers and their tests. It fails on a copy, and
+  names the helper to call instead. It reads each line with its `//`
+  comment and its whitespace dropped, and a one-letter char literal
+  read as the same string (`'t'` as `"t"`), so spellings that do the
+  same thing match alike. It works on the raw text, not on
+  `rust_lines::lex`'s `code`, which blanks the strings it must see.
+  The copies are:
+  - a four-digit check: `len()==4` or `4==len()` or `count()==4`,
+    beside `is_ascii_digit` or `is_digit(10)`;
+  - a section scan: `strip_prefix("##`, `starts_with("##` or `=="##`;
+  - a branch reader: `strip_prefix("t")` or `starts_with("t")`, or a
+    `rsplit('/')` beside either.
+
+  A table test of the equivalent spellings (both quote styles, with
+  and without spaces, `4==` and `==4`) proves the scan catches each,
+  and a line with the text only in a `//` comment passes.
 - Unit: `section_lines` on CRLF, a fenced heading, a tilde fence, a
-  heading's case, and the last section. `without_out` ends at a `**`
-  line and at a heading.
+  heading's case under `Exact` and under `AnyCase`, and the last
+  section. `breaking_lines` reads no `Breaking:` line under
+  `## completion notes` in lower case, as today. `without_out` ends at
+  a `**` line and at a heading.
 - Unit: `read_root` on a `//!` inside a string, a raw string holding
   `pub mod`, and a `#![cfg_attr(…, doc = "…")]`.
 - The existing tests of `tickets.rs`, `criteria.rs`, `doubt`,

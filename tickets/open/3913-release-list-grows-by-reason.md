@@ -212,16 +212,21 @@ Context's #817 case stays open until the new ticket lands.
    paragraphs and list items of a ticket's file (split at blank lines and
    at `- ` items) where `id` is a whole word and either `split` or
    `moved to` appears. Read NNNN's file from `open/` or `done/`.
-5. **The decision's line is Nick's.** For a decision reason, run `git
-   blame --porcelain docs/decisions.md` once per lint run, through the
-   lint's `git` helper (`crates/xtask/src/tickets.rs:1419`). The line of
-   the selection that holds the id passes when its commit is the one that wrote the section's heading,
-   or when the commit's summary is `[NNNN] …` and ticket NNNN has
-   `nick_input: decision` or `type: decision` (a PR of the `ask-nick`
-   skill). Otherwise the error says: "{path}: `release: decision
-   {date}`: the line of docs/decisions.md:{line} that names {id} was
-   written by {commit summary}, not by Nick's decision; ask Nick (the
-   `ask-nick` skill) or name a split". Without git (a tarball), warn
+5. **The selecting sentence is Nick's, every line of it.** For a
+   decision reason, run `git blame --porcelain docs/decisions.md` once
+   per lint run, through the lint's `git` helper
+   (`crates/xtask/src/tickets.rs:1419`). Check each line of the
+   sentence that selects the id, from the line holding `2005 waits for`
+   to the line holding the id, both included. A wrapped sentence may
+   put the phrase and the id on different lines, and a later commit
+   could add the phrase in front of an old line of ids. Each line passes
+   when its commit is the one that wrote the section's heading, or when
+   the commit's summary is `[NNNN] …` and ticket NNNN has `nick_input:
+   decision` or `type: decision` (a PR of the `ask-nick` skill). One
+   line that fails fails the selection. The error says: "{path}:
+   `release: decision {date}`: line docs/decisions.md:{line} of the
+   sentence that selects {id} was written by {commit summary}, not by
+   Nick's decision; ask Nick (the `ask-nick` skill) or name a split". Without git (a tarball), warn
    and skip this step: the CI `tickets` job has full history
    (`fetch-depth: 0`).
 6. **The errors**: `check_reasons(tickets, decisions, blame) ->
@@ -261,6 +266,10 @@ Context's #817 case stays open until the new ticket lands.
 - [ ] A decision line written by a commit that isn't the section's own
       and isn't a decision ticket's PR fails, naming the line and the
       commit (the #817 case: 3904 as `decision 2026-11-28`).
+- [ ] A selection wrapped over two lines fails when only its
+      `2005 waits for` line comes from a commit that isn't a decision,
+      though the id's line is Nick's; it fails the same way the other
+      way round.
 - [ ] A `release:` on an open ticket 2005 doesn't name fails as stale.
 - [ ] 2099's error for an open `MVP` ticket outside the list offers
       the milestone first, then the two reasons.
@@ -286,7 +295,9 @@ Context's #817 case stays open until the new ticket lands.
   that is only part of a word (fails).
 - Unit (`check_reasons`): each of the five errors from a small set of
   fake tickets, with a fake blame (its line, its commit and its
-  summary) and no real git; a passing set gives no error.
+  summary) and no real git; a passing set gives no error. A wrapped
+  selection whose phrase line, and then whose id line, is blamed to a
+  commit that isn't a decision.
 - Integration: the lint passes on the repository after step 7.
 
 ## Completion notes

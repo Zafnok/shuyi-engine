@@ -96,6 +96,19 @@ None. The bot reuses the `adr-index` environment and its deploy key
   push whose head commit is its own (`github.event.head_commit.author.name
   != 'shuyi-bot'`), so it never starts itself. Its last step checks both
   (`adr-index --check`, `roadmap --check`).
+- **When main keeps moving.** If all three pushes are refused, the run
+  doesn't just fail. The `refresh` job sets an output `exhausted` and
+  fails, so the miss shows. A second job, `redispatch`, then dispatches
+  the workflow once more on `main` (`gh workflow run adr-index.yml --ref
+  main -f redispatched=true`). It has `needs: refresh`, `if: failure()
+  && needs.refresh.outputs.exhausted == 'true' && !inputs.redispatched`,
+  and `permissions: actions: write` and nothing else. GitHub starts a run
+  for a `workflow_dispatch` sent with `GITHUB_TOKEN`. A redispatched run
+  never dispatches again. A daily
+  `schedule` runs the workflow as well, so an index or a roadmap left
+  stale by a failed dispatch, or by pushes outside its `paths`, is
+  refreshed within a day. A run with nothing to write ends green, as
+  today.
 - **A PR leaves them alone.** `cargo xtask roadmap --untouched <base>`
   fails a PR that changes the list's block, or the mark of a row its base
   has. A new row, written with no mark, passes. It runs where
@@ -158,7 +171,10 @@ docs and skills 170), doubled from the steps.
    `--untouched` beside the ADR index's, with the same `guard_base`.
    Nothing runs on `main`.
 4. `adr-index.yml`: the Scope's trigger, skip and step. Write both files,
-   commit, push, retry; the freshness check runs last. Update its header
+   commit, push, retry; the freshness check runs last. Add the
+   `workflow_dispatch` inputs `redispatched` (default false) and `tries`
+   (default 3; 0 tests the exhaustion path), the `redispatch` job and
+   the daily `schedule`. Update its header
    comment.
 5. The skills and docs of the Scope. Then run `pwsh -File
    scripts/sync-agent-skills.ps1`.
@@ -174,6 +190,11 @@ docs and skills 170), doubled from the steps.
       `cargo test -p xtask`, with a warning naming the stale mark.
 - [ ] A PR that edits the list's block, or an existing row's mark, fails
       `check-docs`, naming the bot.
+- [ ] Exhausted retries are recovered from. After the merge, a run
+      dispatched on `main` with `tries: 0` fails, and its `redispatch`
+      job starts one run that writes the files (or finds nothing to
+      write) and ends green. The first scheduled run ends green too. The
+      run ids are in the notes.
 - [ ] On `main`, the bot's run writes the marks and the list after a
       merge, and `roadmap --check` passes after it (the run id is in the
       notes).
