@@ -393,7 +393,7 @@ jobs:
           if ($said -ne "shuyi $env:PROGRAM") { throw "shuyi --version said: $said" }
       # binstall reads `[package.metadata.binstall]` from crates/cli's
       # manifest and must find the published archive, never compile.
-      - uses: taiki-e/install-action@75a7c0f87bd666af3cdb75c5b9e9d03ab6044e6f # v2.90.6
+      - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
         if: runner.os == 'Linux' && env.DRAFT != 'true'
         with:
           tool: cargo-binstall
