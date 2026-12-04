@@ -14,7 +14,9 @@
 //!
 //! Its files are in `files/`, embedded: the engine's (the text, the keys,
 //! the palette, the font, the sounds and the tile's picture) and its own
-//! part ([`Own`]): the arena and the game's numbers.
+//! part ([`Own`]): the arena and the game's numbers. Who the game is, as
+//! its `shuyi.ron` says, is [`app_info`]; with the `tools` feature, `tools`
+//! hands it to the engine's tools.
 //!
 //! Online, with the feature `room`, `room::Trails` is the same rules as a
 //! room of eight seats (ADR-0155), bots in the empty ones; with `server`,

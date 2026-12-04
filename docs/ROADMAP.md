@@ -42,7 +42,7 @@ Nick's Chapter 1 playtest (game ticket 0804):
 ## Phase 2: the MVP, parity with the game
 
 <!-- Left before the release: written by cargo xtask roadmap from tickets/; do not edit. -->
-*20 tickets are left before the first release (2005).*
+*21 tickets are left before the first release (2005).*
 
 | Ticket | What | Ready |
 | --- | --- | --- |
@@ -60,6 +60,7 @@ Nick's Chapter 1 playtest (game ticket 0804):
 | 3583 | The no-std gate's host tests run without std | ready |
 | 3591 | shuyi setup --yes runs a game's scripts/setup-linux.sh only when it is the engine's own, else the distribution's package manager | ready |
 | 3723 | With answer: "new", the MCP session answers a changed scene as an RFC 6902 patch of its data | ready |
+| 3813 | Options keeps its title's plate on the screen | ready |
 | 3901 | Before the first release, shuyi-ui's growable types are under ADR-0039: its `open` types moved or argued | ready |
 | 3902 | Before the first release, shuyi-assets' growable types are under ADR-0039: its `open` types moved or argued | ready |
 | 3903 | Before the first release, shuyi-cli's growable types outside the contract are under ADR-0039: its `open` types moved or argued | ready |
@@ -1182,7 +1183,7 @@ checks that would have caught them.
 | 3426 (done) | The MCP `new` tool lists the wizard's questions |
 | 3427 | The MCP server's docs and descriptions say what its tools take, and tests keep the docs' lists of operations in step |
 | 3428 | The skill pack catches up on the formats, the audio manifest, the log file, a target's scale and the bots' seed |
-| 3533 | Each crate's doc names every `pub mod`, checked by `cargo xtask check-docs` |
+| 3533 (done) | Each crate's doc names every `pub mod`, checked by `cargo xtask check-docs` |
 
 And so it doesn't drift again, the checks and the process the gaps
 showed were missing:
