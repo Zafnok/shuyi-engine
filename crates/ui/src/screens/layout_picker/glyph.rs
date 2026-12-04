@@ -14,7 +14,7 @@ use shuyi_assets::keymap::Key;
 use super::view::{KeyRole, LayoutPickerView, LayoutView};
 use crate::ctx::{Ctx, GameData};
 use crate::frame::color::EngineColor;
-use crate::frame::draw::{PanelKind, PanelLook};
+use crate::frame::draw::{FocusRow, PanelKind, PanelLook};
 use crate::frame::glyph_buffer::{BoxStyle, Cell, GlyphBuffer, Rect};
 use crate::frame::hit::WidgetKey;
 use crate::prelude::*;
@@ -158,6 +158,12 @@ fn paint_panel<G: GameData>(
     buf.panel(rect, &look, Some(&title));
     // What the box shows prints on the background the game gave it.
     let bg = look.bg;
+    if layout.focused {
+        // The title as the panel sets it: a space each side, two cells in.
+        let w = (buf.text_cells(&title) + 2).min(PANEL_W - 4);
+        let cells = Rect::new(x + 2, y, w, 1);
+        ctx.focus_row(buf, &FocusRow::new(PanelKind::LayoutPicker, cells, bg));
+    }
 
     let cap_fg = |key| c(role_colour(layout.role(key)));
     let dim = c(EngineColor::TextDim);
@@ -363,6 +369,24 @@ mod tests {
         assert_eq!(role_colour(KeyRole::Movement), EngineColor::Accent);
         assert_eq!(role_colour(KeyRole::Bound), EngineColor::Highlight);
         assert_eq!(role_colour(KeyRole::Unbound), EngineColor::TextDim);
+    }
+
+    #[test]
+    fn the_focused_layouts_title_is_handed_to_the_game() {
+        let c = toy::marked();
+        let mut v = view(KeyRole::Bound, KeyRole::Unbound);
+        let name = v.layouts.iter().find(|l| l.focused).map(|l| l.name.clone());
+        let title = (PanelKind::LayoutPicker, format!(" ► {} ", name.unwrap()));
+        assert_eq!(toy::marked_text(&painted(&c, &v)), [title]);
+        // A title too long for the border: the row stops at its last line.
+        for layout in &mut v.layouts {
+            layout.name = "Long".repeat(30);
+        }
+        let rows = toy::marked_rows(&painted(&c, &v));
+        let x = (i32::from(PC.cols) - PANEL_W) / 2;
+        assert_eq!(rows.len(), 1);
+        let row = rows[0].1;
+        assert_eq!((row.x, row.w), (x + 2, PANEL_W - 4));
     }
 
     #[test]

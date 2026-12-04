@@ -1570,6 +1570,23 @@ fn only_the_row_after_the_actions_is_restore_defaults() {
 }
 
 #[test]
+fn the_focused_slot_is_handed_to_the_game() {
+    let c = crate::toy::marked();
+    let black = c
+        .palette
+        .engine(crate::frame::color::EngineColor::Background);
+    let spec = ConsoleSpec::text(100, 32);
+    let mut buf = GlyphBuffer::with_spec(
+        spec,
+        crate::frame::glyph_buffer::Cell::new(' ', black, black),
+    );
+    screen(&c).draw(&c, &mut buf);
+    let marked = crate::toy::marked_rows(&buf);
+    assert_eq!(marked.len(), 1, "{marked:?}");
+    assert_eq!(marked[0].0, crate::frame::draw::PanelKind::KeyBindings);
+}
+
+#[test]
 fn the_games_hook_frames_the_key_bindings_panel_by_its_kind() {
     let c = crate::toy::framed();
     let black = c

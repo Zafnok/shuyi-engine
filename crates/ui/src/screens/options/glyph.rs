@@ -206,7 +206,8 @@ fn paint_row<G: GameData>(
     let (text, dim) = (c(EngineColor::Text), c(EngineColor::TextDim));
     let bar = c(EngineColor::Focus);
     if row.focused {
-        buf.bar_label(label_x - 1, y, &row.label, bg, bar);
+        let at = (PanelKind::Options, bg);
+        ctx.focus_bar(buf, at, (label_x - 1, y), &row.label, (bg, bar));
     } else {
         buf.print(label_x, y, &row.label, text, bg);
     }
@@ -800,6 +801,34 @@ mod tests {
         );
         let options = crate::toy::kind_tile(PanelKind::Options);
         assert_eq!(crate::toy::framed_tiles(&buf), [options].into());
+    }
+
+    #[test]
+    fn the_focused_row_is_handed_to_the_game_and_keeps_its_cells() {
+        let v = view(vec![
+            row("Speed", words("Fast", true), true),
+            row("Music", words("On", true), false),
+        ]);
+        let dark = ctx().palette.engine(EngineColor::Background);
+        let empty = Cell::new(' ', dark, dark);
+        let (mut plain, mut marked) = (
+            GlyphBuffer::with_spec(PC, empty),
+            GlyphBuffer::with_spec(PC, empty),
+        );
+        paint(&ctx(), &v, &mut plain);
+        paint(&crate::toy::marked(), &v, &mut marked);
+        let speed = (PanelKind::Options, " Speed ".to_owned());
+        assert_eq!(crate::toy::marked_text(&marked), [speed]);
+        assert_eq!(crate::toy::marked_rows(&plain), []);
+        // The hook added a picture: the cells are the engine's.
+        let cells = |buf: &GlyphBuffer| {
+            let shot = buf.to_snapshot(&ctx().palette);
+            shot.split("--- overlays ---")
+                .next()
+                .unwrap_or_default()
+                .to_owned()
+        };
+        assert_eq!(cells(&plain), cells(&marked));
     }
 
     #[test]

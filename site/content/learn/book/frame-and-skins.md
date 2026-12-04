@@ -90,6 +90,15 @@ back, and the engine's lines stay. A frame drawn at one and a half times its pic
 at every window scale (3 at scale 2, 4 at scale 3), and the frame still meets its
 panel's edge.
 
+The focused row of those boxes is the game's to paint too. Each engine skin paints it
+as a bar of cells, then hands it to `GameData::focus_row(ctx, buf, row)`: a `FocusRow`
+with its box's `kind`, its `cells`, the box's `bg` and whether it is `enabled`. Put a
+picture behind it with `buf.nine_slice`, a pointer beside it with `buf.add_sprite`, or
+recolour its cells; the hook gets the whole `Ctx`, so the look can follow the settings,
+the graphics tier and the clock. By default it paints nothing, and the bar stays. A
+menu the game paints itself with `menu::glyph::paint_with` is not handed over: its
+skin paints its own focus.
+
 The engine's own screens use three more helpers, and a game's skin can use them too.
 `Rect::centered_in(outer, w, h)` places a box `w` by `h` in the middle of another, for
 example a question in the middle of `buf.bounds()`. `buf.bar_label(x, y, label, fg, bar)`
