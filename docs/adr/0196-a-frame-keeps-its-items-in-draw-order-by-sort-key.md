@@ -60,10 +60,14 @@ per painter.
   render card's twenty sorted sprites (so the window is
   held to the raster in CI) and a `frame-png` picture of them check it.
 - Adding an item costs a scan back from the end to the last item of its
-  layer that ranks no higher: nothing for items added in key order (every
-  default one), and up to the layer's length for one added far out of
-  order. A frame holds hundreds of items; this is cheap at that size, and
-  the window draws no differently.
+  layer that ranks no higher, past every item of the other layer added
+  since and every gizmo of its own: next to nothing for items added in key
+  order, layer by layer (most frames), up to the frame's length for one
+  added far out of order or the first of a layer after many of the other,
+  and an `Over` item added after gizmos also shifts them. A frame holds
+  hundreds of items, so this is cheap at that size; drawing costs the same.
+- A one-bit target applies a rectangle whose shade flips the pixels under
+  it after everything else, whatever its key, as it did before keys.
 - A default-keyed `Over` item added after keyed `Over` units is drawn
   under them: a health bar beside units needs a band above theirs. The
   book says so.

@@ -20,7 +20,10 @@ use crate::frame::hit::Hit;
 ///
 /// A key sorts inside one layer: every `Under` item is still under the
 /// glyphs, and every `Over` item over them. The debug view's gizmos stay
-/// over every item of `Over`.
+/// over every item of `Over`. On a one-bit target, a rectangle whose
+/// shade flips the pixels under it is applied after everything else
+/// ([`Shade::flips`](crate::frame::onebit::Shade::flips)), whatever its
+/// key.
 ///
 /// ```
 /// use shuyi_ui::frame::SortKey;

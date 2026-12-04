@@ -114,15 +114,8 @@ a skin that sets none draws in the order it adds, as Godot does without Y-sort.
 
 For a map where whatever stands lower on screen is in front (units passing trees, a party
 walking past a wall, the tiles of an isometric map), key each sprite by its foot:
-
-```rust
-let unit = Sprite::new(image, src, dest, Layer::Under)
-    .with_sort(SortKey::band(1))
-    .sorted_by_foot();
-buf.add_sprite(unit);
-```
-
-`sorted_by_foot` sets the key's `y` to `sprite.foot()`: the bottom row of the sprite's
+`Sprite::new(image, src, dest, Layer::Under).with_sort(SortKey::band(1)).sorted_by_foot()`,
+then `buf.add_sprite` it. `sorted_by_foot` sets the key's `y` to `sprite.foot()`: the bottom row of the sprite's
 `base` (the tile it stands on) when it has one, else of its `dest`. The skin can add the
 units in any order, and two pieces of code that draw into one layer agree on it. Keys
 reach as far as a layer: an `Over` health bar is still over every `Under` unit, but an
