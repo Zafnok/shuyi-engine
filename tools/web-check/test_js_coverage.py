@@ -11,7 +11,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from js_coverage import code_lines, line_hits, lines, merge_into, read_lcov, utf16_length, write_lcov
+from js_coverage import code_lines, line_hits, lines, merge_into, read_lcov, spans, utf16_length, write_lcov
 
 BRANCH = """\
 function pick(x) {
@@ -95,6 +95,14 @@ class LineHits(unittest.TestCase):
         self.assertEqual([offset for _, offset in lines(source)], [0, 6, 11, 16, 17])
         functions = script(source, [span(source, "c();", "c();", 0)])
         self.assertEqual(line_hits(source, functions), {1: 1, 2: 1, 3: 0, 5: 1})
+
+
+class Spans(unittest.TestCase):
+    def test_a_record_spans_its_own_text_only(self) -> None:
+        self.assertTrue(spans(WIDE, script(WIDE)))
+        self.assertFalse(spans(WIDE + "x();\n", script(WIDE)))
+        self.assertFalse(spans(WIDE, script(WIDE + "x();\n")))
+        self.assertFalse(spans(WIDE, []))
 
 
 class CodeLines(unittest.TestCase):

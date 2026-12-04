@@ -228,7 +228,12 @@ Deviations:
   the page's folder as it came, so `..` (or `%2e%2e`) left it. Both
   folders now go through the standard handler's own path cleaning, and
   the test asks for each such path (it failed, on every one, against the
-  first version).
+  first version). Its second review found that a script was matched to
+  the shell's file by its URL's path alone: one of another origin with
+  the same name would have been credited with the shell's lines. A
+  script now counts only when the checker's own server served it
+  (`shell_file`, tested in `test_check.py`) and V8's record of it spans
+  the file's whole text (`spans`, in `test_js_coverage.py`).
 - A line counts as code unless blank, only a comment, or only
   punctuation (`}`, `});`), and its count is the highest of its
   characters: V8 gives a closing `}` the count of the range it ends, 0
@@ -236,7 +241,7 @@ Deviations:
 - `--coverage` merges into an existing file, so a local run adds to the
   last one; CI deletes it first. The README says to delete it to start
   over.
-- Size: 1,006 counted lines (946 before the review's fix and its test), past the ticket's **Split:** point of 900;
+- Size: 1,071 counted lines (946 before the review's two fixes and their tests), past the ticket's **Split:** point of 900;
   `boot --coverage` was finished and tested before the count passed it,
   and is about 25 of them (its flag, the call and two CI lines), as the
   merge is `js-tests`' too.

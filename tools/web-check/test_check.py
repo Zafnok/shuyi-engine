@@ -7,10 +7,11 @@ Run from the repository's root, in the checker's venv:
 
 from __future__ import annotations
 
+import tempfile
 import unittest
 from pathlib import Path
 
-from check import JS_TESTS, SHELL, JsTestsHandler
+from check import JS_TESTS, SHELL, JsTestsHandler, shell_file
 
 
 def served(path: str) -> Path:
@@ -44,6 +45,32 @@ class JsTestsPaths(unittest.TestCase):
         for path in ["/../../../Cargo.toml", "/%2e%2e/%2e%2e/Cargo.toml"]:
             with self.subTest(path=path):
                 self.assertTrue(inside(served(path), SHELL), served(path))
+
+
+class ShellFile(unittest.TestCase):
+    ORIGIN = "http://127.0.0.1:8000"
+
+    def test_the_checkers_own_copy_of_a_plugin(self) -> None:
+        self.assertEqual(shell_file(f"{self.ORIGIN}/net.js", self.ORIGIN, SHELL), SHELL / "net.js")
+        self.assertEqual(shell_file(f"{self.ORIGIN}/net.js?v=2", self.ORIGIN, SHELL), SHELL / "net.js")
+
+    def test_another_origin_or_path_isnt(self) -> None:
+        for url in [
+            "http://127.0.0.1:8001/net.js",
+            "https://127.0.0.1:8000/net.js",
+            "http://cdn.example/net.js",
+            f"{self.ORIGIN}/js-tests/net.js",
+            f"{self.ORIGIN}/index.html",
+            f"{self.ORIGIN}/missing.js",
+        ]:
+            with self.subTest(url=url):
+                self.assertIsNone(shell_file(url, self.ORIGIN, SHELL))
+
+    def test_a_changed_copy_isnt(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            copy = Path(folder) / "net.js"
+            copy.write_bytes((SHELL / "net.js").read_bytes() + b"\n")
+            self.assertIsNone(shell_file(f"{self.ORIGIN}/net.js", self.ORIGIN, Path(folder)))
 
 
 if __name__ == "__main__":

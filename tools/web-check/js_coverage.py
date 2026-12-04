@@ -110,6 +110,18 @@ def code_lines(source: str) -> list[bool]:
     return out
 
 
+def spans(source: str, functions: list[dict]) -> bool:
+    """Whether V8's record of a script (its `functions`) spans `source` whole.
+
+    The script's own function, first, runs from 0 to the end of what V8
+    ran: a record of another text, of another length, doesn't.
+    """
+    if not functions or not functions[0]["ranges"]:
+        return False
+    whole = functions[0]["ranges"][0]
+    return whole["startOffset"] == 0 and whole["endOffset"] == utf16_length(source)
+
+
 def line_hits(source: str, functions: list[dict]) -> dict[int, int]:
     """The count of each code line of `source`, by line number from 1."""
     counts = unit_counts(utf16_length(source), functions)

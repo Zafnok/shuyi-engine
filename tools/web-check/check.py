@@ -289,26 +289,44 @@ def start_coverage(context: BrowserContext, page: Page) -> CDPSession:
     return cdp
 
 
-def take_coverage(cdp: CDPSession, folder: Path) -> js_coverage.Coverage:
-    """The line hits of each shell plugin the page loaded from `folder`.
+def shell_file(url: str, origin: str, folder: Path) -> Path | None:
+    """The file of `SHELL` the script at `url` is, or None.
 
-    A script counts when it was served from `folder`'s root under the name
-    of a file of `SHELL`, with that file's bytes: a game's own script, or a
-    plugin changed from the shell's, is left out, as its lines aren't the
-    shell's.
+    It is when the checker's own server (`origin`) served it from
+    `folder`'s root, under the name of a file of `SHELL`, with that file's
+    bytes: a script of another origin, a game's own script, or a plugin
+    changed from the shell's, isn't, as its lines aren't the shell's.
+    """
+    parts = urllib.parse.urlsplit(url)
+    if f"{parts.scheme}://{parts.netloc}" != origin:
+        return None
+    path = PurePosixPath(urllib.parse.unquote(parts.path))
+    if path.suffix != ".js" or len(path.parts) != 2:
+        return None
+    served, shell = folder / path.name, SHELL / path.name
+    if not (served.is_file() and shell.is_file()):
+        return None
+    if served.read_bytes() != shell.read_bytes():
+        print(f"coverage: {served} isn't {shell}'s text, so it is left out")
+        return None
+    return shell
+
+
+def take_coverage(cdp: CDPSession, folder: Path, origin: str) -> js_coverage.Coverage:
+    """The line hits of each shell plugin the page loaded from `folder` at `origin`.
+
+    Each script is the shell's file `shell_file` names, and V8's record of
+    it must span that file's whole text, or it is left out.
     """
     coverage: js_coverage.Coverage = {}
     for script in cdp.send("Profiler.takePreciseCoverage")["result"]:
-        path = PurePosixPath(urllib.parse.unquote(urllib.parse.urlsplit(script["url"]).path))
-        if path.suffix != ".js" or len(path.parts) != 2:
+        shell = shell_file(script["url"], origin, folder)
+        if shell is None:
             continue
-        served, shell = folder / path.name, SHELL / path.name
-        if not (served.is_file() and shell.is_file()):
+        source = shell.read_bytes().decode("utf-8")
+        if not js_coverage.spans(source, script["functions"]):
+            print(f"coverage: what ran at {script['url']} isn't {shell}'s length, so it is left out")
             continue
-        if served.read_bytes() != shell.read_bytes():
-            print(f"coverage: {served} isn't {shell}'s text, so it is left out")
-            continue
-        source = served.read_bytes().decode("utf-8")
         name = shell.relative_to(ROOT).as_posix()
         js_coverage.add(coverage, name, js_coverage.line_hits(source, script["functions"]))
     return coverage
@@ -345,7 +363,7 @@ def check(
         failures = run(page, mode, record, seconds)
         failures = record.failures() + failures
         if cdp is not None and coverage is not None:
-            js_coverage.merge_into(coverage, take_coverage(cdp, folder))
+            js_coverage.merge_into(coverage, take_coverage(cdp, folder, f"http://{host}:{port}"))
         png = save(page, record, out)
         if mode == "boot" and png is not None and colours(browser, png) < 2:
             failures.append("the canvas is one colour")
@@ -464,7 +482,7 @@ def js_tests(browser: Browser, folder: Path, out: Path, coverage: Path) -> tuple
             failures.append("no case passed")
         if not record.has(JS_DONE):
             failures.append(f"no {JS_DONE!r}")
-        js_coverage.merge_into(coverage, take_coverage(cdp, folder))
+        js_coverage.merge_into(coverage, take_coverage(cdp, folder, f"http://{host}:{port}"))
         out.mkdir(parents=True, exist_ok=True)
         (out / "console.txt").write_text(record.text(), encoding="utf-8", newline="\n")
         return record.failures() + failures, record
