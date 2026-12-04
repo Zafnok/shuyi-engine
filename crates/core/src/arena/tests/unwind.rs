@@ -18,6 +18,10 @@ impl Drop for Bomb {
 }
 
 #[test]
+#[cfg_attr(
+    target_os = "wasi",
+    ignore = "needs unwinding, which WASI preview 1 lacks"
+)]
 fn a_drop_that_panics_in_clear_leaves_the_arena_agreeing_with_itself() {
     let mut arena = Arena::new();
     let a = arena.insert(Bomb { armed: false });

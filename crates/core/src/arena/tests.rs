@@ -44,6 +44,27 @@ fn an_id_saves_as_one_u64_with_the_generation_high() {
     assert_eq!(from_ron::<Id<Thing>>(&u64::MAX.to_string()), Ok(top));
 }
 
+/// A hasher that keeps the bytes it is given.
+#[derive(Default)]
+struct Bytes(Vec<u8>);
+
+impl Hasher for Bytes {
+    fn finish(&self) -> u64 {
+        0
+    }
+
+    fn write(&mut self, bytes: &[u8]) {
+        self.0.extend_from_slice(bytes);
+    }
+}
+
+#[test]
+fn an_id_hashes_its_u64() {
+    let mut hasher = Bytes::default();
+    Id::<Thing>::new(3, 2).hash(&mut hasher);
+    assert_eq!(hasher.0, 8_589_934_595_u64.to_ne_bytes());
+}
+
 #[test]
 fn ids_sort_by_index_first_and_print_as_the_dump_does() {
     let a = Id::<Thing>::new(1, 9);
@@ -60,6 +81,7 @@ fn a_removed_value_is_gone_and_its_slot_comes_back_a_generation_on() {
     let a = arena.insert(thing("a", 1));
     let b = arena.insert(thing("b", 2));
     assert_eq!(arena.len(), 2);
+    assert!(arena.contains(a) && arena.contains(b));
     assert_eq!(arena.remove(a).map(|t| t.hp), Some(1));
     assert_eq!(arena.remove(a).map(|t| t.hp), None);
     assert!(!arena.contains(a));

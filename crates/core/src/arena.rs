@@ -89,7 +89,9 @@ impl<T> Id<T> {
 
     /// The `u64` it saves as: the generation high, the index low.
     fn bits(self) -> u64 {
-        (u64::from(self.generation) << 32) | u64::from(self.index)
+        let [g0, g1, g2, g3] = self.generation.to_be_bytes();
+        let [i0, i1, i2, i3] = self.index.to_be_bytes();
+        u64::from_be_bytes([g0, g1, g2, g3, i0, i1, i2, i3])
     }
 
     /// The id a `u64` saved by [`Id::bits`] names.
