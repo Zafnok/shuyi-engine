@@ -90,7 +90,8 @@ fn panel(view: &OptionsView, buf: &GlyphBuffer, plate: Option<&TitlePlate>) -> R
         .min(room)
         .max(lines.saturating_add(PANEL_FRAME_H))
         .min(most);
-    let y = rest - (h - fits).clamp(0, rest - top);
+    // Up as far as it needs, never above its highest row.
+    let y = (rest - (h - fits).max(0)).max(top);
     Rect::new((width - w) / 2, y, w, h)
 }
 
@@ -607,18 +608,25 @@ mod tests {
         let c = ctx();
         let black = c.palette.engine(EngineColor::Background);
         let buf = GlyphBuffer::with_spec(ConsoleSpec::text(48, 6), Cell::new(' ', black, black));
-        assert_eq!(panel(&long_view(28, 0), &buf, None).h, PANEL_FRAME_H + 1);
+        let at = panel(&long_view(28, 0), &buf, None);
+        assert_eq!((at.y, at.h), (TOP_MIN, PANEL_FRAME_H + 1));
         // A plate reaching four rows above its title: the line comes
         // first, and the panel is where it is without one.
-        let plate = plate(&c.game, 7);
+        let seven = plate(&c.game, 7);
         let v = long_view(28, 0);
-        assert_eq!(panel(&v, &buf, Some(&plate)), panel(&v, &buf, None));
+        assert_eq!(panel(&v, &buf, Some(&seven)), panel(&v, &buf, None));
         // Where both fit, the plate keeps its rows, and the line is on
         // the screen.
         let buf = GlyphBuffer::with_spec(ConsoleSpec::text(48, 12), Cell::new(' ', black, black));
-        let at = panel(&v, &buf, Some(&plate));
+        let at = panel(&v, &buf, Some(&seven));
         assert_eq!(at.y, 4);
         assert!(at.y + 2 < at.y + at.h - 1 && at.y + at.h <= 12 - BELOW_PANEL);
+        // A plate reaching six rows: cut at the lowest row that still
+        // leaves the line and the rows under it, row 5 of 12.
+        let tall = plate(&c.game, 11);
+        assert_eq!(top_min(Some(&tall), &buf), 5);
+        let at = panel(&v, &buf, Some(&tall));
+        assert_eq!((at.y, at.h), (5, PANEL_FRAME_H + 1));
     }
 
     #[test]
