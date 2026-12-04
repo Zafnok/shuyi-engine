@@ -277,6 +277,18 @@ largest `Fx`. `Angle::atan2` gives the angle of a
 point, and `sin_fx` and `cos_fx` the way back. A screen draws an `Fx` at
 `floor_px()`, the pixel it is in. ADR-0191 has the details.
 
+## Many things at once
+
+A real-time game keeps its things (motes, enemies, shots) as plain structs in an
+`Arena<T>` (`shuyi_core::Arena`), a field of its state. `insert` puts a thing in and
+gives back its `Id<T>`, which another thing keeps to name it; `get` and `remove` take
+that id. A removed thing's id never names anything again, even when its place is reused,
+so a shot that kept the id of an enemy already gone finds nothing instead of a
+newcomer. `iter` and `iter_mut` visit the things in id order, the same on every
+machine. The arena saves and loads with the state and hands out the same ids after a
+load, and `dump()` writes one line per thing (`#3.0 Mote { hp: 2 }`) for a test or an
+agent to read.
+
 ## A rules crate of their own
 
 A game made with `--template grid` keeps its rules in a crate of their own,

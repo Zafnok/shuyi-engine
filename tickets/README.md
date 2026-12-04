@@ -98,8 +98,14 @@ blocked_by: ["2002", "game#1131"]  # this repo's ids, or game#NNNN for the game'
 nick_input: none     # none | decision | setup | sign-off
 completed:           # YYYY-MM-DD when done
 touches: ["registry:pack-version", "crates/ui/**"]  # optional
+rank: 3              # optional: a positive integer, lower first
 ---
 ```
+
+`rank:` is optional: a positive integer, lower first, for a ticket whose
+place in `cargo xtask tickets ready`'s order the roadmap doesn't give
+(*Picking the next ticket*). The ticket lint fails a value that isn't a
+positive integer (ticket 3514). No ticket needs one.
 
 `touches:` is optional: the files and shared resources the ticket's
 author knows it will change and its text doesn't name. Each entry is a
@@ -262,8 +268,17 @@ starts the work or in a small PR of its own.
 
 A ticket is **ready** when `status: todo` and every id in `blocked_by` is
 done: this repository's in `done/`, a `game#NNNN` in the game
-repository's `tickets/done/`. Prefer the order in `docs/ROADMAP.md`.
-What the first release still needs is its list *Left before the release*,
+repository's `tickets/done/`. A parked ticket never is.
+`cargo xtask tickets ready` lists them, one a line (id, milestone,
+title), in the order to take them: a ticket with a `rank:` first, lower
+first; then by the first row of `docs/ROADMAP.md` whose first cell names
+it; then by id. `--game-repo <path>` reads the game's tickets from a
+checkout instead of with `gh`; when they can't be read, the tickets
+waiting only on game tickets are printed after the rest, under a heading
+that says why, and never counted ready. `--all` adds the open tickets
+that wait, each with what it waits for (ticket 3514). The roadmap's
+`(done)` marks are written by `cargo xtask roadmap`, never by hand, and
+the ticket lint fails a stale one. What the first release still needs is its list *Left before the release*,
 at the top of phase 2, which `cargo xtask roadmap` writes from `tickets/`:
 one place to see it, not an order to work in.
 
