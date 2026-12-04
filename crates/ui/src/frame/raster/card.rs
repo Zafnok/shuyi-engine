@@ -33,6 +33,10 @@
 //!   eight octants, rectangles' outlines (one cut by a `clip`), crosses,
 //!   circles' outlines (one of radius 0) and labels in the cells.
 //!
+//! The half card ([`build_half`]) shows the whole card at
+//! [half size](BackdropScale::Half) in a window of another frame: every
+//! kind of thing above, drawn small.
+//!
 //! Its pictures are made in code: the [test card](super::test_card) and a
 //! small font atlas of boxes and bars, and a wide glyph, and the painted
 //! pictures' pixels. A new `Item`, `Paint`, `Layer` or `PaintedKind`
@@ -50,7 +54,9 @@ use shuyi_assets::lighting::Light;
 use super::{Image, Painter, test_card};
 use crate::frame::color::Rgb;
 use crate::frame::gizmo::{GizmoItem, GizmoRole, GizmoShape, LabelText};
-use crate::frame::glyph_buffer::{Cell, GlyphBuffer, Layer, Overlay, Paint, Rect, SortKey, Sprite};
+use crate::frame::glyph_buffer::{
+    BackdropScale, Cell, GlyphBuffer, Layer, Overlay, Paint, Rect, SortKey, Sprite,
+};
 use crate::frame::key_cap::{KeyCapStyle, KeyCaps};
 use crate::frame::painted::{Painted, PaintedId, PaintedSprite};
 use crate::text::StyledText;
@@ -168,6 +174,31 @@ pub fn build() -> RenderCard {
         table,
         clear: CLEAR,
     }
+}
+
+/// The window of the half card ([`build_half`]), in cells: half the
+/// card's size, so the whole card shows in it.
+pub const HALF_WINDOW: Rect = Rect::new(8, 3, 16, 6);
+
+/// The half card: a frame the card's size whose window
+/// ([`HALF_WINDOW`]) shows the whole card at [`BackdropScale::Half`]
+/// (the card without its own backdrop, which a scene's isn't drawn), with
+/// the same atlas and pictures. Outside the window, plain cells; in it, a
+/// see-through glyph over the scene.
+pub fn build_half() -> RenderCard {
+    let card = build();
+    let mut scene = card.buffer.clone();
+    scene.clear_backdrop();
+    let mut buffer = GlyphBuffer::new(
+        COLUMNS,
+        ROWS,
+        Cell::new(' ', FOREGROUNDS[0], BACKGROUNDS[0]),
+    )
+    .with_widths(CellWidths::of(&card.atlas));
+    buffer.fill_rect(HALF_WINDOW, Cell::see_through(' ', FOREGROUNDS[0]));
+    buffer.set(9, 4, Cell::see_through('#', FOREGROUNDS[1]));
+    buffer.set_backdrop_scaled(Rc::new(scene), HALF_WINDOW, (0.0, 0.0), BackdropScale::Half);
+    RenderCard { buffer, ..card }
 }
 
 /// A 72 × 16 atlas of nine 8 × 16 cells: the space, a box (`#`), a box's

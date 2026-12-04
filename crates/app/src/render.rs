@@ -34,7 +34,9 @@ use shuyi_assets::image::{self as assets_image, ImageId, PNG_SIGNATURE};
 use shuyi_assets::lighting::Light;
 use shuyi_ui::frame::Rgb;
 use shuyi_ui::frame::console::{ConsoleSpec, Layout, Placement, ScaleMode, frame_of, place};
-use shuyi_ui::frame::glyph_buffer::{Backdrop, GlyphBuffer, Item, Layer, Paint, Sprite};
+use shuyi_ui::frame::glyph_buffer::{
+    Backdrop, BackdropScale, GlyphBuffer, Item, Layer, Paint, Sprite,
+};
 use shuyi_ui::frame::painted::{PaintedSprite, PaintedTable};
 
 use crate::image_textures::{ImageTextures, Missing, Read};
@@ -94,6 +96,13 @@ pub struct Renderer {
     /// What a frame shown at a fraction is drawn into first, kept between
     /// frames ([`Stretch`]).
     stretch: Stretch,
+    /// What a [half-size](BackdropScale::Half) backdrop's scene is drawn
+    /// into at twice the size, kept between frames
+    /// ([`draw_backdrop`](Self::draw_backdrop)).
+    half: Stretch,
+    /// What draws [`half`](Self::half)'s target into the window as it is
+    /// ([`opaque_material`]): made the first time one is drawn.
+    opaque: Opaque,
     /// What decodes a picture that isn't a PNG ([`pixels`]).
     formats: Formats,
 }
@@ -137,6 +146,8 @@ impl Renderer {
             painted: PaintedTextures::new(),
             scale: ScaleMode::Integer,
             stretch: Stretch::default(),
+            half: Stretch::nearest(),
+            opaque: Opaque::NotYet,
             formats,
         })
     }
@@ -263,6 +274,14 @@ impl Renderer {
     /// `zoom × fit.scale` physical pixels big, placed on whole physical
     /// pixels ([`Backdrop::scene_offset`]).
     ///
+    /// At [`BackdropScale::Half`] it is drawn as the raster draws it: at
+    /// `fit.scale` a scene pixel, from twice the offset, into a target
+    /// twice the window's size ([`Renderer::half`]), and the window then
+    /// shows the top-left pixel of each 2 × 2 block of it, sampled at that
+    /// pixel's centre (nearest). Drawn straight at half a physical pixel a
+    /// scene pixel, its edges would split a physical pixel, and a
+    /// multisampled window blends a split pixel.
+    ///
     /// The window clips it with a camera whose view is exactly the window,
     /// one unit per physical pixel: what falls outside a camera's view
     /// isn't drawn. (macroquad's scissor is only reachable through an
@@ -270,7 +289,11 @@ impl Renderer {
     /// viewport counts rows from the bottom; on a target, from its first
     /// row, which is the frame's top ([`Stretch`]). Its painted items show
     /// the frame's `pictures`. It gives the surface back its own camera.
-    #[allow(clippy::cast_precision_loss, clippy::cast_possible_truncation)] // whole pixels
+    #[allow(
+        clippy::cast_precision_loss,
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss
+    )] // whole pixels
     fn draw_backdrop(
         &mut self,
         backdrop: &Backdrop,
@@ -285,6 +308,20 @@ impl Renderer {
             fit.offset_y + clip.y as f32 * scale,
         );
         let (w, h) = (clip.w as f32 * scale, clip.h as f32 * scale);
+        let (dx, dy) = backdrop.scene_offset(fit.scale);
+        let half = (backdrop.scale() == BackdropScale::Half).then(|| {
+            let size = ((2.0 * w) as u32, (2.0 * h) as u32);
+            let target = self.half.target_of(size);
+            set_camera(&target_camera(&target));
+            clear_background(color(self.clear));
+            self.draw_layers(
+                (backdrop.scene(), pictures),
+                (2.0 * dx as f32, 2.0 * dy as f32),
+                (scale, 1.0),
+                Fills::NotClear,
+            );
+            target
+        });
         let (row, render_target) = match surface {
             Surface::Window { height } => (height - y - h, None),
             Surface::Target(target) => (y, Some(target.clone())),
@@ -296,14 +333,38 @@ impl Renderer {
             render_target,
             ..Default::default()
         });
-        let (dx, dy) = backdrop.scene_offset(fit.scale);
-        let scene_scale = f32::from(backdrop.zoom()) * scale;
-        self.draw_layers(
-            (backdrop.scene(), pictures),
-            (dx as f32, dy as f32),
-            (scene_scale, 1.0),
-            Fills::NotClear,
-        );
+        match half {
+            // Physical pixel `x`'s centre falls on the target's `2x + ½`:
+            // the middle of the block's top-left pixel, never an edge. Not
+            // blended: a see-through item drawn into the target left its
+            // alpha under 1, but its colour is already blended there.
+            Some(target) => {
+                if self.opaque == Opaque::NotYet {
+                    self.opaque = opaque_material().map_or(Opaque::Refused, Opaque::Made);
+                }
+                if let Opaque::Made(material) = &self.opaque {
+                    gl_use_material(material);
+                }
+                draw_texture_ex(
+                    &target.texture,
+                    0.0,
+                    0.0,
+                    WHITE,
+                    DrawTextureParams {
+                        dest_size: Some(vec2(w, h)),
+                        source: Some(macroquad::math::Rect::new(-0.5, -0.5, 2.0 * w, 2.0 * h)),
+                        ..Default::default()
+                    },
+                );
+                gl_use_default_material();
+            }
+            None => self.draw_layers(
+                (backdrop.scene(), pictures),
+                (dx as f32, dy as f32),
+                (f32::from(backdrop.zoom()) * scale, 1.0),
+                Fills::NotClear,
+            ),
+        }
         match surface {
             Surface::Window { .. } => set_default_camera(),
             Surface::Target(target) => set_camera(&target_camera(target)),
@@ -629,12 +690,31 @@ enum Surface<'a> {
 /// `y` the other way for a render target (its `Camera2D::matrix`), so the
 /// frame's top row is the texture's first row, which a draw of the texture
 /// puts at the top: neither is flipped.
-#[derive(Default)]
 pub(crate) struct Stretch {
     target: Option<RenderTarget>,
+    /// How its texture is sampled: linear to stretch a frame, nearest for
+    /// a half-size backdrop's scene.
+    filter: FilterMode,
+}
+
+impl Default for Stretch {
+    fn default() -> Self {
+        Self {
+            target: None,
+            filter: FilterMode::Linear,
+        }
+    }
 }
 
 impl Stretch {
+    /// A target sampled at the nearest pixel.
+    fn nearest() -> Self {
+        Self {
+            target: None,
+            filter: FilterMode::Nearest,
+        }
+    }
+
     /// Draws a `frame`-pixel picture shown at `placed`: `paint` draws it at
     /// [`draw_scale`](Placement::draw_scale) on the target (whose camera
     /// is set), then the target is stretched into `placed`'s rectangle,
@@ -668,8 +748,10 @@ impl Stretch {
         draw_texture_ex(&target.texture, x, y, WHITE, params);
     }
 
-    /// The target, `size` pixels big: the one kept, or a new one.
+    /// The target, `size` pixels big (at least 1 × 1): the one kept, or a
+    /// new one.
     fn target_of(&mut self, size: (u32, u32)) -> RenderTarget {
+        let size = (size.0.max(1), size.1.max(1));
         #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)] // a texture's side
         let kept = self.target.as_ref().filter(|target| {
             let texture = &target.texture;
@@ -679,10 +761,75 @@ impl Stretch {
             return target.clone();
         }
         let target = render_target(size.0, size.1);
-        target.texture.set_filter(FilterMode::Linear);
+        target.texture.set_filter(self.filter);
         self.target = Some(target.clone());
         target
     }
+}
+
+/// The material [`opaque_material`] makes, once.
+#[derive(PartialEq)]
+enum Opaque {
+    /// Not asked for yet.
+    NotYet,
+    /// Made.
+    Made(Material),
+    /// The driver refused it (logged): targets are drawn blended.
+    Refused,
+}
+
+/// macroquad's own shader (`quad_gl.rs`, GLSL 100, which the desktop and
+/// the web both take), but every pixel opaque and none blended, and its
+/// texture coordinates in high precision where the GPU has it in a
+/// fragment shader (else medium, never macroquad's low): a texel centre of
+/// a target over a thousand pixels wide needs more than low's 2⁻⁸. A texture
+/// drawn with it replaces what is beneath, as the raster copies a
+/// backdrop's window in. `None`, logged, if the driver refuses it: the
+/// target is then drawn blended.
+fn opaque_material() -> Option<Material> {
+    const VERTEX: &str = r"#version 100
+    #ifdef GL_FRAGMENT_PRECISION_HIGH
+    precision highp float;
+    #else
+    precision mediump float;
+    #endif
+    attribute vec3 position;
+    attribute vec2 texcoord;
+    attribute vec4 color0;
+
+    varying vec2 uv;
+    varying vec4 color;
+
+    uniform mat4 Model;
+    uniform mat4 Projection;
+
+    void main() {
+        gl_Position = Projection * Model * vec4(position, 1);
+        color = color0 / 255.0;
+        uv = texcoord;
+    }";
+    const FRAGMENT: &str = r"#version 100
+    #ifdef GL_FRAGMENT_PRECISION_HIGH
+    precision highp float;
+    #else
+    precision mediump float;
+    #endif
+    varying vec4 color;
+    varying vec2 uv;
+
+    uniform sampler2D Texture;
+
+    void main() {
+        gl_FragColor = vec4((color * texture2D(Texture, uv)).rgb, 1.0);
+    }";
+    let source = ShaderSource::Glsl {
+        vertex: VERTEX,
+        fragment: FRAGMENT,
+    };
+    // No blending: `PipelineParams::default()` has none.
+    load_material(source, MaterialParams::default())
+        .inspect_err(|e| log::warn!(target: "platform", "the opaque material: {e}"))
+        .ok()
 }
 
 /// The camera that draws on `target`: one unit per pixel, `y` down from

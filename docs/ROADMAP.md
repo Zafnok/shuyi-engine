@@ -52,6 +52,7 @@ Nick's Chapter 1 playtest (game ticket 0804):
 | 2843 | The README is a front door, and the site has how-to pages and search | ready |
 | 3284 | A module's debug entries and a short-path game's modules are made by closures, so they can carry what the game loaded | ready |
 | 3289 | Painted pictures and atlas sprites carry a sort key, so an atlas's units draw lower-on-screen in front | ready |
+| 3292 | Adding an item to the frame doesn't scan the other layer's items: draw order appends in constant time | ready |
 | 3511 | The published minimum Rust trails the pinned toolchain, and CI's msrv job builds on it | ready |
 | 3512 | Security releases, advisories and yanks follow a written runbook | ready |
 | 3529 | Nick decides the project's legal stance: the EU Cyber Resilience Act, agent-written code, the starter code's license, the community files now, a trademark and the DCO | ready |
@@ -59,7 +60,6 @@ Nick's Chapter 1 playtest (game ticket 0804):
 | 3563 | Every open ticket has a tier: the ticket lint requires `tier: 0` to `3`, each open ticket gets one, and the roadmap counts the ready tickets by tier | ready |
 | 3583 | The no-std gate's host tests run without std | ready |
 | 3591 | shuyi setup --yes runs a game's scripts/setup-linux.sh only when it is the engine's own, else the distribution's package manager | ready |
-| 3723 | With answer: "new", the MCP session answers a changed scene as an RFC 6902 patch of its data | ready |
 | 3901 | Before the first release, shuyi-ui's growable types are under ADR-0039: its `open` types moved or argued | ready |
 | 3902 | Before the first release, shuyi-assets' growable types are under ADR-0039: its `open` types moved or argued | ready |
 | 3903 | Before the first release, shuyi-cli's growable types outside the contract are under ADR-0039: its `open` types moved or argued | ready |

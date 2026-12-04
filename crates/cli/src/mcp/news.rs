@@ -7,6 +7,7 @@
 //! Every answer that carries a kind moves its cursor on, whatever its
 //! `answer`: what an `all` answer carried is not new to the next one.
 
+use crate::contract::diff::{PatchOp, json_patch};
 use crate::contract::session::{Dropped, Event, LogEntry, Scene, Session, Sound};
 use crate::contract::{Answer, codes};
 
@@ -37,13 +38,19 @@ pub(crate) struct Carried {
     frame: Option<String>,
 }
 
-/// The scene as an answer carries it: whole, or left out unchanged.
+/// The scene as an answer carries it: whole, left out unchanged, or
+/// left out and patched.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub(crate) struct SceneNews {
     /// The scene, whole, null, or left out.
     pub(crate) scene: ShownScene,
     /// Whether it is the last one carried.
     pub(crate) unchanged: bool,
+    /// The changes from the last one's data, when it is on the same screen
+    /// and of the same kind and its data or text changed.
+    pub(crate) patch: Option<Vec<PatchOp>>,
+    /// With a patch, the scene's text, if it changed.
+    pub(crate) text: Option<String>,
 }
 
 /// The game's log's lines since the first: the dropped and those kept.
@@ -139,30 +146,37 @@ impl Carried {
     }
 
     /// The scene `now` as an answer `answering` carries it, kept as the
-    /// last one carried.
+    /// last one carried: with `new`, left out when it is that one, patched
+    /// when it is on its screen and of its kind, whole otherwise.
     pub(crate) fn take_scene(&mut self, now: Option<Scene>, answering: Answering) -> SceneNews {
         let last = std::mem::replace(&mut self.scene, ShownScene::of(now.clone()));
+        let whole = |now| SceneNews {
+            scene: ShownScene::of(now),
+            ..SceneNews::default()
+        };
         if answering == Answering::All {
-            return SceneNews {
-                scene: ShownScene::of(now),
-                ..SceneNews::default()
-            };
+            return whole(now);
         }
-        let same = |was: &Scene, now: &Scene| {
-            (&was.screen, &was.kind, &was.text, &was.data)
-                == (&now.screen, &now.kind, &now.text, &now.data)
+        let unchanged = SceneNews {
+            unchanged: true,
+            ..SceneNews::default()
         };
-        let unchanged = match (&last, &now) {
-            (ShownScene::None, None) => true,
-            (ShownScene::Whole(was), Some(now)) => same(was, now),
-            _ => false,
-        };
-        let scene = if unchanged {
-            ShownScene::LeftOut
-        } else {
-            ShownScene::of(now)
-        };
-        SceneNews { scene, unchanged }
+        match (last, now) {
+            (ShownScene::None, None) => unchanged,
+            (ShownScene::Whole(was), Some(now))
+                if (&was.screen, &was.kind) == (&now.screen, &now.kind) =>
+            {
+                if (&was.text, &was.data) == (&now.text, &now.data) {
+                    return unchanged;
+                }
+                SceneNews {
+                    patch: Some(json_patch(&was.data, &now.data)),
+                    text: (was.text != now.text).then_some(now.text),
+                    ..SceneNews::default()
+                }
+            }
+            (_, now) => whole(now),
+        }
     }
 
     /// The frame's text `now` as an answer `answering` carries it (empty

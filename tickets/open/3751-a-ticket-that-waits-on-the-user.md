@@ -14,6 +14,9 @@ completed:
 
 # 3751 — A ticket that waits on the user
 
+> **Moving to Shuyi Crew** (`ibasho-corp/shuyi-crew`) with 3758
+> (`docs/decisions.md`, 2026-12-03). Don't start it in the engine.
+
 ## Context
 
 Nick, 2026-12-03 (`docs/decisions.md`, *a ticket that waits on the user

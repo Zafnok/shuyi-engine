@@ -1374,14 +1374,17 @@ fn llms(root: &Path, args: &[String]) -> ExitCode {
     let env = llms::Env {
         date: &date,
         budget: llms::FULL_BUDGET_BYTES,
+        margin: llms::FULL_MARGIN_BYTES,
     };
     let outcome = llms::run(root, &options, &env);
-    let mut stdout = std::io::stdout().lock();
-    for note in &outcome.notes {
-        // A note that can't be printed leaves the check's verdict as it is.
-        let _ = writeln!(stdout, "{note}");
+    {
+        let mut stdout = std::io::stdout().lock();
+        for note in &outcome.notes {
+            // A note that can't be printed leaves the check's verdict as it is.
+            let _ = writeln!(stdout, "{note}");
+        }
     }
-    report("llms", &outcome.errors, &[])
+    report("llms", &outcome.errors, &outcome.warnings)
 }
 
 fn site_data(root: &Path, args: &[String]) -> ExitCode {

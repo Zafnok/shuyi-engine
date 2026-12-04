@@ -14,6 +14,9 @@ completed:
 
 # 3742 — The loop learns in its idle time
 
+> **Moving to Shuyi Crew** (`ibasho-corp/shuyi-crew`) with 3758
+> (`docs/decisions.md`, 2026-12-03). Don't start it in the engine.
+
 ## Context
 
 The `retro` skill runs only when Nick asks for one, over about a hundred

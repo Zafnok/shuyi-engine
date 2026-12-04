@@ -16,7 +16,8 @@
 //! items in order (a gizmo, ADR-0085, as the runs of whole console pixels
 //! [`GizmoItem::for_each_run`](crate::frame::GizmoItem::for_each_run)
 //! gives);
-//! and before all that, a backdrop's scene in its window. Textures are
+//! and before all that, a backdrop's scene in its window (at half size,
+//! drawn twice as big and every second pixel kept). Textures are
 //! sampled at the nearest pixel and blended over what is beneath with
 //! their alpha, as the GPU does. [`one_bit_picture`] paints a one-bit
 //! frame black and white, and [`test_card`] is a generated test image for
@@ -36,7 +37,9 @@ use shuyi_assets::image::ImageId;
 use crate::prelude::*;
 
 use crate::frame::color::Rgb;
-use crate::frame::glyph_buffer::{Backdrop, GlyphBuffer, Item, Layer, Paint, PxRect, Rect, Sprite};
+use crate::frame::glyph_buffer::{
+    Backdrop, BackdropScale, GlyphBuffer, Item, Layer, Paint, PxRect, Rect, Sprite,
+};
 use crate::frame::onebit::{self, Frame};
 use crate::frame::painted::{Painted, PaintedSprite, PaintedTable};
 
@@ -191,6 +194,11 @@ impl Painter {
     /// The scene is drawn into a picture the size of the window, which
     /// clips it, and that is copied in. Its painted items show the frame's
     /// `pictures`.
+    ///
+    /// At [`BackdropScale::Half`] the picture is twice the window's size,
+    /// the scene drawn into it at `scale` pixels a scene pixel from twice
+    /// the offset, and the window keeps the top-left pixel of each 2 × 2
+    /// block of it: nearest, no smoothing.
     fn draw_backdrop(
         &self,
         out: &mut Image,
@@ -200,20 +208,24 @@ impl Painter {
     ) {
         let s = i64::from(scale);
         let clip = backdrop.clip_px();
-        let size = |v: i32| u32::try_from(i64::from(v) * s).unwrap_or(0);
+        let half = backdrop.scale() == BackdropScale::Half;
+        let step = if half { 2 } else { 1 };
+        let size = |v: i32| u32::try_from(i64::from(v) * s * step).unwrap_or(0);
         let mut window = Image::filled(size(clip.w), size(clip.h), self.clear);
+        let (dx, dy) = backdrop.scene_offset(scale);
         let scene_px = i64::from(backdrop.zoom()) * s;
         self.draw_layers(
             &mut window,
             (backdrop.scene(), pictures),
-            backdrop.scene_offset(scale),
+            (dx.saturating_mul(step), dy.saturating_mul(step)),
             scene_px,
             false,
         );
         let (left, top) = (i64::from(clip.x) * s, i64::from(clip.y) * s);
-        for y in 0..i64::from(window.height) {
-            for x in 0..i64::from(window.width) {
-                let [r, g, b, _] = texel(&window, x, y);
+        let (width, height) = (i64::from(clip.w) * s, i64::from(clip.h) * s);
+        for y in 0..height {
+            for x in 0..width {
+                let [r, g, b, _] = texel(&window, x * step, y * step);
                 blend(out, left + x, top + y, unit(Rgb::new(r, g, b)), 1.0);
             }
         }
@@ -536,5 +548,7 @@ pub fn compare(window: &Image, reference: &Image, tolerance: Tolerance) -> Compa
     }
 }
 
+#[cfg(test)]
+mod half_tests;
 #[cfg(test)]
 mod tests;

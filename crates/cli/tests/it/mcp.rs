@@ -15,6 +15,7 @@ use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 
 use serde_json::{Value, json};
 use shuyi_cli::codec::decode_png;
+use shuyi_cli::contract::diff::{PatchOp, apply};
 use shuyi_cli::toy::link::{LinkHost, TOKEN};
 use shuyi_ui::perf::PerfLine;
 
@@ -316,8 +317,8 @@ fn moved(client: &mut Client, dir: &str) -> Value {
 }
 
 /// Hello, Grid's stage, stepped with `answer: "new"`: each answer only
-/// what is new, the scene whole when it changed and marked when it
-/// didn't; then a reset, and a step that expects the run before it,
+/// what is new, the scene whole first, then patched when it changed and
+/// marked when it didn't; then a reset, and a step that expects the run before it,
 /// refused.
 fn answer_only_whats_new(client: &mut Client) {
     let start = json!([{ "flag": "--stage" }, { "flag": "--seed", "value": "0" }]);
@@ -344,8 +345,19 @@ fn answer_only_whats_new(client: &mut Client) {
     assert_eq!(count(all), count(&first) + count(&second), "{all}");
     assert_eq!(second["modules"], json!([]), "{second}");
     assert_eq!(second["since"], first["frames"], "{second}");
-    let hero = &second["scene"]["data"]["hero"];
-    assert_eq!(hero, &json!({ "x": 2, "y": 7 }), "{second}");
+    // The same stage's scene: left out, its data's changes as a patch.
+    assert_eq!(second.get("scene"), None, "{second}");
+    let patch = second["scene_patch"]
+        .as_array()
+        .cloned()
+        .unwrap_or_default();
+    assert!(
+        patch.contains(&json!({ "op": "replace", "path": "/hero/y", "value": 7 })),
+        "{second}"
+    );
+    let mut data = first["scene"]["data"].clone();
+    patch_scene(&mut data, &second);
+    assert_eq!(data["hero"], json!({ "x": 2, "y": 7 }), "{second}");
     // A step of no frames: nothing changed.
     let still = client.call("step", &json!({ "answer": "new" }));
     let result = &still["structuredContent"]["result"];
@@ -354,6 +366,7 @@ fn answer_only_whats_new(client: &mut Client) {
         (&json!(true), &json!(true)),
         "{still}"
     );
+    follow_the_scene_by_its_patches(client, data);
     let scene = client.call("scene", &json!({}));
     // A plan read before a reset plays nothing: its run is stale, though
     // the frame it expects is the reset's own.
@@ -369,6 +382,40 @@ fn answer_only_whats_new(client: &mut Client) {
     let after = client.call("scene", &json!({}));
     assert_eq!(after["structuredContent"]["result"]["frames"], 0, "{after}");
     client.call("stop", &json!({}));
+}
+
+/// `data`, the scene's data an answer before held, moved on by `answer`'s
+/// scene: its patch applied, or its whole scene's data.
+fn patch_scene(data: &mut Value, answer: &Value) {
+    if let Some(scene) = answer.get("scene") {
+        *data = scene.get("data").cloned().unwrap_or(Value::Null);
+    } else if let Some(patch) = answer.get("scene_patch") {
+        let patch: Vec<PatchOp> =
+            serde_json::from_value(patch.clone()).unwrap_or_else(|e| panic!("{e}: {answer}"));
+        apply(data, &patch).unwrap_or_else(|e| panic!("{e}: {answer}"));
+    }
+}
+
+/// Twenty seeded moves on Hello, Grid's stage with `answer: "new"`, from
+/// the scene's `data` the last answer left: each answer's patch, applied
+/// in order, gives the data `scene` answers whole.
+fn follow_the_scene_by_its_patches(client: &mut Client, mut data: Value) {
+    let mut changed = 0;
+    for dir in ["Up", "Left", "Down", "Right", "Left"]
+        .iter()
+        .cycle()
+        .take(20)
+    {
+        let answer = moved(client, dir);
+        let patch = answer["scene_patch"].as_array();
+        assert!(patch.is_some(), "the stage's scene, whole: {answer}");
+        changed += usize::from(patch.is_some_and(|p| !p.is_empty()));
+        patch_scene(&mut data, &answer);
+    }
+    assert!(changed > 1, "{changed} of the moves changed the data");
+    let all = client.call("scene", &json!({ "answer": "all" }));
+    assert_eq!(all["isError"], false, "{all}");
+    assert_eq!(all["structuredContent"]["result"]["scene"]["data"], data);
 }
 
 /// The records' frames in `perf`'s answer.
