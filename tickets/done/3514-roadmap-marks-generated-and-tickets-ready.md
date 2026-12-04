@@ -258,4 +258,5 @@ but they must land with the lint that checks them.
 Book: none, `cargo xtask` is this repository's own tool, not the engine's
 public API, and no Learn page names it.
 Follow-ups: none
+Coordinated: 3754 (#827, `tickets peers`: adjacent lines in `tickets.rs`'s mod list and `main.rs`'s `tickets_command`; this PR lands first, #827 merges `main` after)
 Nick input: none
