@@ -71,7 +71,8 @@
 //! blank cell. When the buffer has a backdrop, a line
 //! `--- backdrop: clip x,y wxh  origin x,y  zoom N ---` follows (the window
 //! in console cells, the scene pixel at its top-left to a tenth of a pixel,
-//! the zoom) and then the scene's own snapshot, in this same format.
+//! the zoom, or `half` for a [`BackdropScale::Half`] backdrop) and then
+//! the scene's own snapshot, in this same format.
 
 use crate::prelude::*;
 use alloc::collections::BTreeMap;
@@ -80,7 +81,9 @@ use core::fmt::Write as _;
 use crate::frame::color::{Palette, Rgb};
 use crate::frame::gizmo::{GizmoItem, GizmoShape};
 use crate::frame::glyph_buffer::Cell;
-use crate::frame::glyph_buffer::{Backdrop, GlyphBuffer, Item, Paint, PxRect, SortKey, Sprite};
+use crate::frame::glyph_buffer::{
+    Backdrop, BackdropScale, GlyphBuffer, Item, Paint, PxRect, SortKey, Sprite,
+};
 use crate::frame::painted::{PaintedSprite, PaintedTable};
 
 /// What a see-through cell's background is called in the legend.
@@ -183,15 +186,18 @@ impl GlyphBuffer {
     }
 }
 
-/// A backdrop's header: its window, origin and zoom.
+/// A backdrop's header: its window, origin and zoom (`half` at half size).
 fn backdrop_line(backdrop: &Backdrop) -> String {
     let (x, y) = backdrop.origin_px();
+    let zoom = match backdrop.scale() {
+        BackdropScale::Half => "half".to_string(),
+        _ => backdrop.zoom().to_string(),
+    };
     format!(
-        "clip {}  origin {},{}  zoom {}",
+        "clip {}  origin {},{}  zoom {zoom}",
         px(backdrop.clip()),
         tenths(x),
         tenths(y),
-        backdrop.zoom()
     )
 }
 
@@ -527,6 +533,11 @@ mod tests {
         );
         assert!(snapshot.ends_with("--- overlays ---\nover  0,0 3x2  text\n"));
         assert!(!plain.contains("backdrop"));
+        // At half size the line says so where it says the zoom.
+        let half = crate::frame::BackdropScale::Half;
+        b.set_backdrop_scaled(scene, Rect::new(1, 0, 5, 2), (2.0, 0.0), half);
+        let snapshot = b.to_snapshot(&p);
+        assert!(snapshot.contains("--- backdrop: clip 1,0 2x2  origin 2.0,0.0  zoom half ---\n"));
     }
 
     #[test]

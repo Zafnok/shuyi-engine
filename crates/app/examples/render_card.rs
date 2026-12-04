@@ -1,7 +1,9 @@
 //! The render card in the window (ticket 2392, ADR-0052 §6): the frame
 //! with every kind of thing a frame draws (`shuyi_ui::frame::raster::card`),
 //! drawn by the renderer, captured and compared with the raster's picture
-//! of it, as a plan's capture is. No game is behind it.
+//! of it, as a plan's capture is; then the half card (`card::build_half`,
+//! the card at half size in a window of another frame) the same way. No
+//! game is behind it.
 //!
 //! ```text
 //! cargo run -p shuyi-app --example render_card --features capture
@@ -9,7 +11,8 @@
 //!
 //! The window is three times the card's size, so the console's scale is 3
 //! (on a display that isn't scaled). It writes `card.window.png`,
-//! `card.raster.png`, `card.diff.png` when they differ, and `capture.txt`
+//! `card.raster.png`, `card.diff.png` when they differ (and the same for
+//! `card-half`), and `capture.txt`
 //! under `SHUYI_CAPTURE_OUT` (`target/capture` unless set), and exits as a
 //! plan's run does: 0 when the window matches the raster, 1 when it
 //! doesn't, 2 when it can't run.
@@ -94,16 +97,20 @@ async fn draw_and_capture(
         card.clear,
         file,
     )?);
-    for _ in 0..FRAMES_BEFORE {
-        renderer.draw(&card.buffer);
-        next_frame().await;
+    // The half card has the card's atlas and pictures, and its size.
+    let half = card::build_half();
+    for (name, buffer) in [("card", &card.buffer), ("card-half", &half.buffer)] {
+        for _ in 0..FRAMES_BEFORE {
+            renderer.draw(buffer);
+            next_frame().await;
+        }
+        renderer.draw(buffer);
+        let fit = window_layout(buffer);
+        let reference = card.painter().render(buffer, fit.scale);
+        let window = read_window(&fit, reference.width, reference.height)?;
+        let comparison = raster::compare(&window, &reference, Tolerance::default());
+        report.add(name, &window, &reference, &comparison, fit.scale)?;
     }
-    renderer.draw(&card.buffer);
-    let fit = window_layout(&card.buffer);
-    let reference = card.painter().render(&card.buffer, fit.scale);
-    let window = read_window(&fit, reference.width, reference.height)?;
-    let comparison = raster::compare(&window, &reference, Tolerance::default());
-    report.add("card", &window, &reference, &comparison, fit.scale)?;
     log::info!(target: "platform", "{}render card: {}", capture::PREFIX, report.summary());
     Ok(report.exit_code())
 }
