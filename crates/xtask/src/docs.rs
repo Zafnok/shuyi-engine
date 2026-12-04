@@ -191,7 +191,10 @@ fn public_modules(lib: &str) -> Vec<String> {
             attribute.push_str(line);
             if scan.ends_with(line) {
                 let compact: String = attribute.split_whitespace().collect();
-                hidden |= compact.starts_with("#[doc(") && compact.contains("hidden");
+                hidden |= compact
+                    .strip_prefix("#[doc(")
+                    .and_then(|args| args.strip_suffix(")]"))
+                    .is_some_and(|args| args.split(',').any(|arg| arg == "hidden"));
                 attribute.clear();
             }
             continue;
@@ -474,6 +477,12 @@ mod tests {
         let root = crate_repo(
             "cfg-hidden",
             "//! A crate.\n\n#[cfg_attr(feature = \"internal\", doc(hidden))]\npub mod api;\n",
+        );
+        assert_eq!(crate_docs(&root), vec![missed("api")]);
+        let _ = fs::remove_dir_all(&root);
+        let root = crate_repo(
+            "alias-hidden",
+            "//! A crate.\n\n#[doc(alias = \"hidden\")]\npub mod api;\n#[doc(alias = \"x\", hidden)]\npub mod gone;\n",
         );
         assert_eq!(crate_docs(&root), vec![missed("api")]);
         let _ = fs::remove_dir_all(&root);
