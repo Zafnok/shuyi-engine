@@ -217,13 +217,17 @@ tests 380; docs 70).
   `rust_lines::lex`'s `code`, which blanks the strings it must see.
   The copies are:
   - a four-digit check: `len()==4` or `4==len()` or `count()==4`,
-    beside `is_ascii_digit` or `is_digit(10)`;
+    beside a digit test: `is_ascii_digit`, `is_digit(10)`, or a range
+    of digits (`'0'..='9'`, `b'0'..=b'9'`, with `contains` or a
+    `matches!`);
   - a section scan: `strip_prefix("##`, `starts_with("##` or `=="##`;
   - a branch reader: `strip_prefix("t")` or `starts_with("t")`, or a
     `rsplit('/')` beside either.
 
   A table test of the equivalent spellings (both quote styles, with
-  and without spaces, `4==` and `==4`) proves the scan catches each,
+  and without spaces, `4==` and `==4`, and
+  `(b'0'..=b'9').contains(&b)` and `matches!(c, '0'..='9')` as the
+  digit test) proves the scan catches each,
   and a line with the text only in a `//` comment passes.
 - Unit: `section_lines` on CRLF, a fenced heading, a tilde fence, a
   heading's case under `Exact` and under `AnyCase`, and the last

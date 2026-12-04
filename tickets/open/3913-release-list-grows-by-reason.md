@@ -147,7 +147,8 @@ leaves 2005's `blocked_by`, and loses its `release:` line.
   - a decision date with no section whose `2005 waits for` sentence
     lists the id; when the section names the id elsewhere, the error
     says it is named there but not selected;
-  - a split whose NNNN is off the list, or doesn't name the id that way;
+  - a split whose NNNN is the ticket's own id, is off the list, or
+    doesn't name the id that way;
   - a `release:` on an open ticket 2005 doesn't name (stale).
 - 2099's first error, reworded so that changing the milestone comes
   first: "{path}: an open `MVP` ticket that 2005's `blocked_by` doesn't
@@ -211,7 +212,10 @@ Context's #817 case stays open until the new ticket lands.
 4. **The split check.** `names_split(text, id) -> bool`: the
    paragraphs and list items of a ticket's file (split at blank lines and
    at `- ` items) where `id` is a whole word and either `split` or
-   `moved to` appears. Read NNNN's file from `open/` or `done/`.
+   `moved to` appears. Read NNNN's file from `open/` or `done/`. Before
+   reading it, refuse a split whose NNNN is the ticket's own id: a
+   ticket's own heading ("# 3999 — split work") would otherwise pass as
+   its own parent.
 5. **The selecting sentence is Nick's, every line of it.** For a
    decision reason, run `git blame --porcelain docs/decisions.md` once
    per lint run, through the lint's `git` helper
@@ -220,10 +224,13 @@ Context's #817 case stays open until the new ticket lands.
    to the line holding the id, both included. A wrapped sentence may
    put the phrase and the id on different lines, and a later commit
    could add the phrase in front of an old line of ids. Each line passes
-   when its commit is the one that wrote the section's heading, or when
-   the commit's summary is `[NNNN] …` and ticket NNNN has `nick_input:
-   decision` or `type: decision` (a PR of the `ask-nick` skill). One
-   line that fails fails the selection. The error says: "{path}:
+   when its commit is the one that wrote the section's heading. It also
+   passes when the commit's summary is `[NNNN] …`, ticket NNNN has
+   `nick_input: decision` or `type: decision` (a PR of the `ask-nick`
+   skill), **and** ticket NNNN's file names, as a whole word, every id
+   that line selects. A decision PR may add a selection only for the
+   tickets its own decision covered, never for an unrelated id in an
+   older section. One line that fails fails the selection. The error says: "{path}:
    `release: decision {date}`: line docs/decisions.md:{line} of the
    sentence that selects {id} was written by {commit summary}, not by
    Nick's decision; ask Nick (the `ask-nick` skill) or name a split". Without git (a tarball), warn
@@ -238,10 +245,11 @@ Context's #817 case stays open until the new ticket lands.
    tickets only in words (a list under "2005 waits for it", or a class
    such as the friction tickets 3518 files), append one sentence `2005
    waits for NNNN, MMMM and KKKK.` to that section's rules. List only
-   the ids its words already select, and name the words in the
-   completion notes. These lines are this PR's, which step 5 accepts
-   because 3913 is a decision ticket. Nick confirms them in the
-   question below. For the ones with no reason, ask Nick (*Nick input*)
+   the ids its words already select. The completion notes give each
+   transcribed id beside the decision's words that select it. These
+   lines are this PR's, which step 5 accepts because 3913 is a decision
+   ticket whose file then names every id they select. Nick confirms
+   them in the question below. For the ones with no reason, ask Nick (*Nick input*)
    and apply his answer: a section whose `2005 waits for` sentence lists
    the ones that stay; for the ones dropped, `After MVP`, out of 2005's
    list, then `cargo xtask roadmap`.
@@ -262,7 +270,11 @@ Context's #817 case stays open until the new ticket lands.
 - [ ] `release: split of 3556` passes on 3901 (3556's notes name it in
       the paragraph that says "split"), and fails on 3289 written as
       `split of 3282` (3282 names 3289 only as a follow-up).
-- [ ] A split of a ticket that isn't in 2005's `blocked_by` fails.
+- [ ] A split of a ticket that isn't in 2005's `blocked_by` fails, and so
+      does `release: split of NNNN` on ticket NNNN itself, even when its
+      heading says "split".
+- [ ] A `2005 waits for` line added by a decision ticket's PR fails for
+      an id that ticket's file doesn't name, and passes for one it does.
 - [ ] A decision line written by a commit that isn't the section's own
       and isn't a decision ticket's PR fails, naming the line and the
       commit (the #817 case: 3904 as `decision 2026-11-28`).
@@ -297,7 +309,9 @@ Context's #817 case stays open until the new ticket lands.
   fake tickets, with a fake blame (its line, its commit and its
   summary) and no real git; a passing set gives no error. A wrapped
   selection whose phrase line, and then whose id line, is blamed to a
-  commit that isn't a decision.
+  commit that isn't a decision. A decision ticket's commit adding an id
+  its file doesn't name. A split naming the ticket's own id, with a
+  heading that says "split".
 - Integration: the lint passes on the repository after step 7.
 
 ## Completion notes

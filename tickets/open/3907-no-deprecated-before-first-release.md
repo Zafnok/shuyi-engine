@@ -58,9 +58,10 @@ after then.
 
 **Where it runs.** `cargo xtask api-text --check` runs in CI's `api`
 job (`.github/workflows/ci.yml`, *Check the other engines' words
-against the API*), on the nightly, with the rustdoc indexes
-(`crate::rustdoc_index::Index`, whose items carry `deprecated`) that
-`spellings` already reads.
+against the API*), on the nightly. `spellings` reads the rustdoc
+indexes (`crate::rustdoc_index::Index`) it builds there, one per crate
+for the host target and its chosen features; the deprecation check
+below scans the source instead, so it doesn't depend on either.
 
 **What "released" means.** A crate is released when crates.io has a
 version of it that a game can use, not when a tag names it:
@@ -82,40 +83,60 @@ None.
 ## Scope
 
 **In:**
-- **`deprecations(indexes: &[Index], released: &Released) -> Vec<String>`**
-  in `crates/xtask/src/api_text.rs`, called from `run`'s
-  `Options::Check` beside `spellings`. Release status is per crate
-  (`Index::krate`, `shuyi_ui` for the package `shuyi-ui`): a crate added after the first release is unreleased
-  too, and ADR-0195 says "before a crate's first release". For each
-  index whose crate is unreleased, each public item with
-  `deprecated: Some(_)` is an error, one a path (as `spellings` names
-  paths): "`{path}` is `#[deprecated]`, but no release has shipped
-  `{crate}`: delete it, and write a `Breaking:` line with a `migration`
-  block (ADR-0195 §4)". A released crate's deprecated items pass
-  (ADR-0170 §2 and 2005's policy hold).
-- **`Released`**: for each API crate, released, unreleased or
+- **`deprecations(root, released: &Released) -> Vec<String>`** in
+  `crates/xtask/src/api_text.rs`, called from `run`'s `Options::Check`
+  beside `spellings`. **It scans source, not rustdoc's index.** The
+  index is built for the host target with each crate's chosen features
+  (`api::API_CRATES`), so a `#[deprecated]` item behind
+  `#[cfg(windows)]`, or behind a feature an entry leaves out
+  (`shuyi-app`'s `in-house-sound`, ADR-0075), isn't in it. A scan needs
+  no target and no build, so it leaves nothing out:
+  - it reads every `.rs` file under the `src/` of each engine crate
+    (`api::API_CRATES`, by its manifest's folder) whose release status
+    is unreleased;
+  - it tokenizes each file with `shuyi_cli::rust_lines`, the lexer
+    `check-imports` uses, so a comment or a string doesn't count;
+  - it fails each attribute whose path is `deprecated`
+    (`#[deprecated]`, `#[deprecated(..)]`), and each `cfg_attr` whose
+    attributes hold one (`#[cfg_attr(feature = "x", deprecated)]`);
+  - a lint attribute naming the lint (`#[allow(deprecated)]`,
+    `#[expect(deprecated)]`) is not one;
+  - the message names the file and line: "`{file}:{line}`: `{crate}`
+    has no release, so nothing in it is `#[deprecated]`: delete the
+    old item, and write a `Breaking:` line with a `migration` block
+    (ADR-0195 §4)".
+
+  A released crate's attributes pass (ADR-0170 §2 and 2005's policy
+  hold). Release status is per crate: a crate added after the first
+  release is unreleased too, and ADR-0195 says "before a crate's first
+  release".
+- **`Released`**: for each engine crate, released, unreleased or
   unknown, read from crates.io's sparse index, with no git tag:
   - one request a crate, through the module's `Runner`: `curl -sS
     --max-time 10 --retry 2 -w '%{http_code}'` on
     `{INDEX}/{index_path(name)}`;
-  - **released**: the index lists a version of it that isn't yanked and
-    isn't `0.0.0` (each line of the index file is a JSON object with
-    `vers` and `yanked`);
-  - **unreleased**: a 404, or only the `0.0.0` placeholder, or only
-    yanked versions;
+  - **released**: the index lists any version other than `0.0.0`,
+    yanked or not. A yanked version is still in games' lock files
+    (`cargo yank` stops only new resolves), so its crate keeps
+    ADR-0170's aliases. Each line of the index file is a JSON object
+    with `vers`;
+  - **unreleased**: a 404, or only the `0.0.0` placeholder;
   - **unknown**: anything else (`curl` fails or times out after its
     retries, another status, a line that doesn't parse).
 
-  **Unknown is never released.** Its crate's deprecations and the
-  release-dependent part of `spellings` are not checked in that run. The
-  run says so on stderr and in a line of the check's output, naming the
-  crate and why, and passes: a check that failed whenever crates.io was
-  slow would flake CI's `api` job. Nothing is lost for good: the check
-  reads the whole API, not the PR's diff, so a deprecated item the run
-  missed is still there and fails the next run that reaches the index,
-  even on another PR, with the item and its fix named. Such a miss
-  needs crates.io down for the whole of one PR's `api` job. A local run
-  offline gets the same skip.
+  **Unknown is never released.** In a pull request's run, an unknown
+  crate is not checked: the run says so on stderr and in a line of the
+  output, naming the crate and why, and passes. A check that failed
+  whenever crates.io was slow would flake CI's `api` job. The scan
+  covers the whole source, not the PR's diff, so an item a run missed
+  fails the next run that reaches the index, with its file and fix
+  named. A local run offline gets the same skip.
+- **`--require-index`**: a flag of `api-text --check` that makes an
+  unknown crate a failure, never a skip. **The release runs it.**
+  `docs/releasing.md`'s *Before a release* list gains a step:
+  `cargo xtask api-text --check --require-index` passes at the release
+  commit, so no skip in a PR's run can let an item ship. The release
+  workflow runs it too: that is 2005's (see **Out**).
 - **The spelling message** (`api_text.rs:402`) depends on the item's
   crate: unreleased, "rename it to `{us}` and write a `Breaking:` line
   with a `migration` block; before the crate's first release no alias
@@ -132,6 +153,10 @@ None.
   only fails a future PR.
 
 **Out (do not do):**
+- The release workflow's step running `cargo xtask api-text --check
+  --require-index` after `cargo xtask game-green` and before
+  `cargo publish`: 2005 writes `.github/workflows/release.yml`, and it
+  is blocked by this ticket, so the flag exists when it does.
 - After the first release, checking that a deprecated alias is removed
   one release later: 2005's policy, and 2523's `shuyi upgrade`
   migrations, own what happens after a release.
@@ -142,24 +167,33 @@ None.
 ## Implementation steps
 
 1. Read `crates/xtask/src/api_text.rs` (`spellings`, `run`),
-   `crates/xtask/src/rustdoc_index.rs` (`Item::deprecated`),
-   `crates/xtask/src/api_text/tests.rs` (`spelled`, `index`) and
-   `crates/xtask/src/publish.rs` (`INDEX`, `index_path`, `on_index`).
+   `crates/xtask/src/imports.rs` (how it walks files and tokenizes them
+   with `shuyi_cli::rust_lines`), `crates/xtask/src/api_text/tests.rs`
+   (`spelled`, `index`), `crates/xtask/src/publish.rs` (`INDEX`,
+   `index_path`, `on_index`) and `docs/releasing.md`.
 2. Write `released(names, runner) -> Released` with the `Runner` the
    module already takes, so the tests give it `curl`'s output. Reuse
    `publish::index_path`.
-3. Write `deprecations`, make `spellings` take the `Released`, and call
-   both in `run`.
-4. Update the module docs and ADR-0195's `Status:` line.
+3. Write the scan and `deprecations`, make `spellings` take the
+   `Released`, add `--require-index`, and call both in `run`.
+4. Add the step to `docs/releasing.md`'s *Before a release*; update the
+   module docs and ADR-0195's `Status:` line.
 5. Run `cargo xtask api-text --check` locally (it has nothing to fail
    today) and the gates.
 
 ## Acceptance criteria
 
-- [ ] Two test indexes, each with a `#[deprecated]` function, and a
-      `Released` that holds the first crate only: `deprecations` names
-      the second crate's path and ADR-0195 §4, and not the first's.
-      With neither released, it names both.
+- [ ] Two crates' test sources (in a temporary folder), each with a
+      `#[deprecated]` function, and a `Released` that holds the first
+      only: `deprecations` names the second's file and line and
+      ADR-0195 §4, and not the first's. With neither released, it
+      names both.
+- [ ] In an unreleased crate's test source, `deprecations` fails
+      `#[cfg(windows)] #[deprecated] pub fn old() {}`, and
+      `#[cfg_attr(feature = "in-house-sound", deprecated)]` on an item,
+      whatever the host and the features. It passes
+      `#[expect(deprecated)]`, and the word `#[deprecated]` in a
+      comment or a string.
 - [ ] A test index with a `#[deprecated]` item whose name holds a UK
       spelling, its crate unreleased: `spellings` names it, and its
       message says to rename with a `Breaking:` line and keep no alias;
@@ -168,13 +202,16 @@ None.
 - [ ] Through the `Runner`, one crate each:
       - a 404 is unreleased;
       - an index file with only `0.0.0` is unreleased;
-      - one with `0.1.0` yanked and `0.0.0` is unreleased;
       - one with `0.1.0` not yanked is released;
+      - one with `0.1.0` yanked and `0.0.0` is released;
       - a `curl` failure, a 503 and a line that doesn't parse are each
         unknown.
 
       An unknown crate's deprecated item doesn't fail the run, and the
-      output names the crate as not checked.
+      output names the crate as not checked. With `--require-index`,
+      the same run fails, naming the crate.
+- [ ] `docs/releasing.md`'s *Before a release* names
+      `cargo xtask api-text --check --require-index`.
 - [ ] `cargo xtask api-text --check` passes on `main` today.
 - [ ] The completion notes' `Guard:` line names `deprecations` and the
       tests above.
@@ -184,10 +221,12 @@ None.
 
 ## Tests required
 
-- Unit: `deprecations` for a released and an unreleased crate;
+- Unit: `deprecations` for a released and an unreleased crate, through
+  a `cfg(windows)` item, a `cfg_attr` and a lint attribute;
   `spellings`' two messages and its deprecated item in an unreleased
-  crate; `Released` from each index answer above, and an unknown crate
-  skipped with its line in the output.
+  crate; `Released` from each index answer above; an unknown crate
+  skipped with its line in the output, and failed with
+  `--require-index`.
 - Property: none.
 - Snapshot / integration: none (CI's `api` job runs the check).
 

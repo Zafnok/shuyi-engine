@@ -126,9 +126,11 @@ None.
   measured it. Any other `apart` is still only reported. The measured
   reasons are data as well: `tools/conflict-precision.ron` lists each
   kind of reason with its precision in permille, its support and the
-  report's date. `tickets conflicts` marks an `apart` whose reason is
-  in that list at 500 permille or more as `trusted`, and 3569's wave
-  holds a ticket only on a trusted `apart`.
+  report's date. `tickets conflicts` marks an `apart` `trusted` by
+  the switching rule's own test: its reason's kind is listed at 500
+  permille or more, and for an `Exclusive` resource that resource's own
+  support is at least 4. 3569's wave holds a ticket only on a trusted
+  `apart`.
   `pwsh -File scripts/sync-agent-skills.ps1 -Check` passes.
 
 **Out (do not do):**
@@ -183,7 +185,10 @@ and registry backtests (step 5) and the switching rule built on them
 - [ ] `tools/conflict-precision.ron` lists each kind of reason with its
       precision and support. `tickets conflicts` marks `trusted` exactly
       the `apart` verdicts whose reason is listed at 500 permille or
-      more (tests on a fixed file).
+      more and, for an `Exclusive` resource, whose support is at least
+      4. A test on a fixed file has an `Exclusive` `apart` whose kind
+      is listed above 500 permille but whose resource has support 3:
+      it isn't trusted.
 - [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
 - [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
 - [ ] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).

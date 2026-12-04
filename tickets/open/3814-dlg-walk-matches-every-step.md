@@ -68,6 +68,21 @@ the tests):
 the other catch-all arms the search finds are on other enums or strings
 (`parse.rs`, `lang/matching.rs`, `lang/messages.rs`).
 
+Two partial readers pick some kinds and skip the rest without any arm,
+which no wildcard lint sees (`rg -U "if let (Some\()?Step::|matches!\(\s*[^,]+,\s*&?\s*Step::"`
+over `crates/assets/src` and `crates/cli/src/check_leaks.rs`, outside
+the tests and doc examples):
+
+- `present.rs:107`, `tests` (behind the public `Scene::tests`) takes a
+  block's `Test` with `if let Step::IfTest { test, .. }`, so a new
+  block that carries a `Test` would be left out of `Scene::tests`;
+- `walk.rs:126`, `walk_steps`'s `is_block` (`matches!`, above).
+
+The sweep finds no other in `shuyi-assets`. The `Step` readers in other
+crates (`shuyi-cli`'s `check_leaks.rs:225`, `shuyi-ui`'s
+`dialogue/player.rs:583` `matches!(s, Step::IfTest { .. })`) are under
+**Out**.
+
 Three passes still copy the recursion (exhaustively):
 
 - `collect` (`crates/assets/src/dialogue/line_id.rs:112`, recursing at
@@ -109,8 +124,11 @@ None.
   takes a `lines.blocks` entry** names every variant, or goes through
   `parts`: `present.rs:239`, `present.rs:299` (`resolved` drops its
   `other` arm and names every variant), `present.rs:83` (`conditions`),
-  `check.rs:179`, `check.rs:475` and `dialogue.rs:498`. No catch-all
-  arm stays in them, neither `_` nor a bare binding.
+  `present.rs:107` (`tests`: its `if let Step::IfTest` becomes a
+  `match` that names every variant), `check.rs:179`, `check.rs:475` and
+  `dialogue.rs:498`. No catch-all arm stays in them, neither `_` nor a
+  bare binding, and no `if let` or `matches!` that picks some kinds of
+  `Step` in a block reader.
   `check.rs`'s `Checker::steps` keeps its own
   recursion (2289's deviation: it clones the screen state per part). It
   loses only its wildcard.
@@ -129,7 +147,7 @@ None.
   `dialogue::walk` (with `parts` and `parts_mut` in it), and
   `#[deny(clippy::wildcard_enum_match_arm)]` on each other block reader
   that keeps its own match on `Step`: `present.rs`'s `text_boxes`,
-  `resolved` and `conditions`, `check.rs`'s `texts` and
+  `resolved`, `conditions` and `tests`, `check.rs`'s `texts` and
   `Checker::steps`, `Step::has_text`, and any of the three copies that
   stays. So a catch-all over `Step` fails clippy in every one of them,
   and CI's clippy job keeps it failing. Where the lint also flags a
@@ -138,18 +156,24 @@ None.
 - **A bare binding is covered too.** Check by hand that the lint
   flags a bare-binding arm (`other => …`) as it flags `_`: put one in a
   guarded function and run clippy on `shuyi-assets`. If it does, the
-  notes say so. If it doesn't, add a unit test in `shuyi-assets` that
-  reads each guarded file with `include_str!` and fails on a catch-all
-  arm, `_` or a bare binding, inside each guarded function, naming the
-  function and the line. The `Guard:` line names whichever holds.
+  notes say so. If it doesn't, the source-reading test below also fails
+  on a catch-all arm, `_` or a bare binding, inside each guarded
+  function.
+- **A partial `if let` or `matches!` is covered too.** The lint can't
+  see one. A unit test in `shuyi-assets` reads each guarded file with
+  `include_str!` and fails on an `if let Step::` or a
+  `matches!(…, Step::…)` inside a guarded function or in
+  `dialogue::walk`, naming the function and the line, so `tests` and
+  `is_block` can't go back to picking some kinds. The `Guard:` line
+  names the lint and this test.
 - The completion notes also record a check by hand: a dummy block
   variant added to `Step` stops the build at `parts`, `parts_mut` and
   every other match above, and nowhere passes silently.
 
 **Out (do not do):**
 - Matches on `Step` in other crates (`shuyi-ui`'s `dialogue/player.rs`
-  and `dialogue/preview.rs`). `Step` is `#[non_exhaustive]` there, so
-  they need a `_`. 2097 checks those with the nightly
+  and `dialogue/preview.rs`, `shuyi-cli`'s `check_leaks.rs`). `Step` is
+  `#[non_exhaustive]` there, so they need a `_`. 2097 checks those with the nightly
   `non_exhaustive_omitted_patterns` lint.
 - `print_step` in `dialogue.rs`, which builds a step's text: it already
   names every variant, with no catch-all.
@@ -165,27 +189,33 @@ None.
    function-level `deny`s.
 3. `line_id.rs`, `lang/lines.rs` and `lang/source.rs`: move onto the
    walker.
-4. Check that clippy flags a bare-binding arm in a guarded function; if
-   it doesn't, write the source-reading test the Scope names.
-5. Add a dummy block variant locally, build, note where it fails, and
+4. `present.rs`'s `tests`: a `match` naming every variant in place of
+   its `if let`.
+5. The source-reading test the Scope names. Check that clippy flags a
+   bare-binding arm in a guarded function; if it doesn't, the test
+   fails on one too.
+6. Add a dummy block variant locally, build, note where it fails, and
    remove it.
 
 ## Acceptance criteria
 
 - [ ] No match on `Step` in `shuyi-assets` that recurses into a block,
       takes a `lines.blocks` entry or reads a block's condition has a
-      catch-all arm (`_` or a bare binding such as `other`) or a
-      `matches!` that lists only some block kinds; `resolved` names
-      every variant (`rg -n "^\s+[a-z_][a-z0-9_]* =>"` over
-      `crates/assets/src/dialogue*` shows none on `Step`).
+      catch-all arm (`_` or a bare binding such as `other`), or an
+      `if let` or `matches!` that picks only some kinds; `resolved` and
+      `tests` name every variant (`rg -n "^\s+[a-z_][a-z0-9_]* =>"` and
+      `rg -U "if let (Some\()?Step::|matches!\(\s*[^,]+,\s*&?\s*Step::"`
+      over `crates/assets/src/dialogue*` show none in a block reader).
 - [ ] `collect`, `Lang::translate` and `add_captions` no longer recurse
       on their own, or each goes through `parts` and the notes say why;
       each gives its lines in the same order as before (their existing
       tests).
 - [ ] Guard: `clippy::wildcard_enum_match_arm` is denied in
       `dialogue::walk` and on every other block reader named in the
-      Scope's guard, and the notes record that a dummy block variant
-      fails to compile at `Step::parts` and at each match above.
+      Scope's guard; the source-reading test fails on an `if let Step::`
+      or a partial `matches!` in them (and on a bare-binding arm, if
+      clippy doesn't flag one); and the notes record that a dummy block
+      variant fails to compile at `Step::parts` and at each match above.
 - [ ] Every existing dialogue and translation test passes unchanged,
       `walk`'s property test included.
 - [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.

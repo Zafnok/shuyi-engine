@@ -335,7 +335,10 @@ The sign-off also:
   `vX.Y.Z`, first `cargo xtask game-green "$GITHUB_SHA"` (3551, done:
   the game's green report and this repository's CI on the tagged
   commit, `docs/releasing.md`, *Before a release*), stopping the run on
-  a failure before anything is published; then a check that the tag is
+  a failure before anything is published; then `cargo xtask api-text
+  --check --require-index` (3907: no `#[deprecated]` item in a crate
+  crates.io has never shipped, with crates.io's index reachable, never
+  skipped), stopping the run on a failure; then a check that the tag is
   `v` and the workspace's `version`,
   the gates, then `cargo publish --workspace`, which publishes the
   engine crates of 3510's `cargo xtask check-publish --order` (fifteen on

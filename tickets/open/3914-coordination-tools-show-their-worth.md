@@ -143,10 +143,14 @@ estimate (a `research` ticket).
    merge commit and body:
 
    ```powershell
-   gh pr list --state merged --base main --search "merged:>2026-12-04T18:00:00Z" --limit 200 --json number,title,createdAt,mergedAt,mergeCommit,body
+   gh pr list --state merged --base main --search "merged:>2026-12-04T18:00:00Z" --limit 1000 --json number,title,createdAt,mergedAt,mergeCommit,body
    ```
 
-   Keep the 50 with the earliest `mergedAt`.
+   Check that it returned fewer than 1,000 PRs, so the list is complete
+   (if not, narrow the search's upper bound, `merged:2026-12-04T18:00:00Z..<date>`,
+   until it does). Then sort all of them by `mergedAt` and keep the
+   first 50. Write their numbers in the report, so a later run takes the
+   same 50 by number, not by search.
 2. **The messages.** For each PR, read its body's `Coordinated:` lines
    and its ticket's completion notes, and put each in one class:
    - no peers, or unreachable;
@@ -154,6 +158,19 @@ estimate (a `research` ticket).
    - overlap, order only (one lands first, or both keep adjacent lines);
    - overlap, plan changed (one side changed what it built or where);
    - duplicated work found (both planned the same piece, one dropped it).
+
+   A *plan changed* or *duplicated work* line counts as **avoided** only
+   with evidence of what it avoided, written in the report beside it:
+   - **a conflict:** the changing side's head from before the change
+     (its branch's commit before the message, or the force push's
+     `beforeCommit` as in step 4), replayed against the other PR's head
+     with step 4's `git merge-tree`, conflicts;
+   - **a duplicate:** the same piece (a function, type, file or registry
+     row, by name) is in both tickets' steps, or in both branches'
+     diffs before the change, and only one PR merged it.
+
+   Without that evidence, the line is *plan changed, unproven*: it is
+   reported, and no verdict counts it.
 
    Count the messages sent and their answers (`me too`, `tell me`,
    `concern`) from the sessions' own record. In the Claude desktop app,
@@ -222,8 +239,9 @@ estimate (a `research` ticket).
      tools, times the number of tickets worked.
 6. **The rule**, written at the top of the report before any number:
    - the messages **pay** when they avoided at least 3 conflicts or
-     duplicated pieces in the 50 PRs (step 2's *plan changed* and
-     *duplicated work*);
+     duplicated pieces in the 50 PRs: step 2's *plan changed* and
+     *duplicated work* lines with their evidence, never the unproven
+     ones;
    - `tickets conflicts` and footprints **pay** when they hold apart at
      least half of the conflicting pairs while holding apart at most one
      pair in five;
@@ -235,9 +253,14 @@ estimate (a `research` ticket).
 
    A tool that doesn't pay becomes **advisory**: its step in
    `work-ticket` becomes one optional line, and nothing fails without
-   it. It is **cut** when it is also unused: no PR among the 50 cites its
-   output, and its maintenance cost more lines than the report credits
-   it with. Messages that don't pay go to Nick (*Nick input*) with the
+   it. It is **cut** when it is also unused: no PR among the 50 cites it.
+   A citation is the tool's command, or a line of its output, in a PR's
+   body or in its ticket's completion notes (for the messages: a
+   `Coordinated:` line naming an overlap). Count the citations with
+   `rg` over the bodies of step 1 and the done tickets of the 50,
+   searching for each tool's command name (`next-id`, `tickets
+   footprint`, `tickets conflicts`, `tickets doubt`, `tickets peers`),
+   and write the counts in the report. Messages that don't pay go to Nick (*Nick input*) with the
    recommendation.
 7. **Apply.** Edit the `work-ticket` skill for each advisory verdict.
    Its bytes go down, and the completion notes give the before and after.
@@ -247,7 +270,14 @@ estimate (a `research` ticket).
 ## Acceptance criteria
 
 - [ ] `docs/research/3914-coordination-tools.md` covers exactly 50 PRs
-      merged after #830, named by number.
+      merged after #830, named by number: the first 50 by `mergedAt` of
+      a list shown complete (fewer results than its limit).
+- [ ] Each conflict or duplicate counted as avoided has its evidence
+      beside it (a replay that conflicts, or the piece named in both
+      tickets or branches). The others are listed as unproven and count
+      in no verdict.
+- [ ] Each cut verdict gives the tool's citation count over the 50 PRs
+      (zero) and the search that found it.
 - [ ] For each tool of the Context, it gives what it returned and what
       it cost, each number with the command that produced it.
 - [ ] The rule of step 6 is written before the numbers, and each

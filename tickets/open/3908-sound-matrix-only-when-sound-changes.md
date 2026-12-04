@@ -164,9 +164,10 @@ ticket, keeping `Cargo.lock` in the filter as now.
 ## Implementation steps
 
 1. `changes.yml`: the `sound_chain` output, the hunk checks for `ci.yml`
-   and `lib.rs` (`git diff -U0 "$base" HEAD -- ci.yml`, then `awk` for
-   its job ranges; `git diff -U3 "$base" HEAD -- lib.rs`, then
-   `grep -iE` over its hunks' lines), `*.md` out of the
+   and `lib.rs` (`git diff -U0 "$base" HEAD -- .github/workflows/ci.yml`,
+   then `awk` for its job ranges;
+   `git diff -U3 "$base" HEAD -- crates/app/src/lib.rs`, then `grep -iE`
+   over its hunks' lines), `*.md` out of the
    web pattern, `footprint.ron` moved to `sound_chain` alone, and the
    `Cargo.lock` case calling `python3 tools/sound-parity/lock_closure.py
    "$base"`. The header comment says what each part matches and why.
@@ -198,9 +199,11 @@ ticket, keeping `Cargo.lock` in the filter as now.
 ## Acceptance criteria
 
 - [ ] A change to `crates/cli/web/README.md`, to `ci.yml` outside the
-      two sound jobs, to `lib.rs` lines that name no sound, or to a
+      two sound jobs, to `lib.rs` in hunks whose changed and context
+      lines (`-U3`) name no `audio`, `sound` or `voice`, or to a
       `Cargo.lock` package outside the sound crates' closure leaves
-      `sound` false (shown in the PR body).
+      `sound` false; an attribute-only change above `SoundProbeBackend`
+      sets it (both shown in the PR body).
 - [ ] A change to `footprint.ron` alone runs `sound-give-up` and not the
       matrix.
 - [ ] A bump of `cpal`, `claxon` or `miniquad` in `Cargo.lock` sets

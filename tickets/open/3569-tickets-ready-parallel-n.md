@@ -54,8 +54,10 @@ None.
   ticket with an open PR stays `status: todo`, so the ready list still
   has it.
 - **Only a trusted `apart` holds a ticket**, the same rule as the
-  `work-ticket` skill's (3571): one whose reason
-  `tools/conflict-precision.ron` lists at 500 permille or more. Any
+  `work-ticket` skill's (3571): one `tickets conflicts` marks
+  `trusted` (its reason's kind listed at 500 permille or more in
+  `tools/conflict-precision.ron`, and an `Exclusive` resource with
+  support of at least 4). Any
   other `apart` lets the ticket join the wave, and its line says so:
   `3561 joins: apart from 3542, not trusted (score 540, measured 310)`.
 - N counts only the tickets the wave picks. The open PRs are compared
