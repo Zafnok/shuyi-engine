@@ -329,3 +329,46 @@ fn a_cap_from_the_bold_face_is_drawn_once_unlike_two_strikes() {
     let struck = card.painter().render(&card.buffer, 1);
     assert!(!lit(&struck, 4, 4) && lit(&struck, 4, 3) && lit(&struck, 2, 6) && lit(&struck, 7, 6));
 }
+
+#[test]
+fn the_half_card_shows_the_whole_card_at_half_size() {
+    let half = build_half();
+    let backdrop = half.buffer.backdrop().unwrap();
+    assert_eq!(backdrop.scale(), BackdropScale::Half);
+    assert_eq!(backdrop.zoom(), 1);
+    assert_eq!(backdrop.clip(), HALF_WINDOW);
+    // The scene is the card without its backdrop, and it has every kind
+    // of thing the card has.
+    let mut whole = build().buffer;
+    whole.clear_backdrop();
+    assert_eq!(backdrop.scene(), &whole);
+    let painter = half.painter();
+    let card = painter.render(&whole, 1);
+    let window = backdrop.clip_px();
+    let (left, top) = (window.x.unsigned_abs(), window.y.unsigned_abs());
+    assert_eq!((window.w, window.h), (128, 96));
+    // At scale 1 the window keeps every second pixel of every second row
+    // of the card; at scale 2 it is the card, pixel for pixel. The
+    // see-through glyph at cell (9, 4) is drawn over it.
+    let glyph = (9 * 8..10 * 8, 4 * 16..5 * 16);
+    for (scale, step) in [(1, 2), (2, 1)] {
+        let image = painter.render(&half.buffer, scale);
+        for y in 0..96 * scale {
+            for x in 0..128 * scale {
+                let (cx, cy) = (left * scale + x, top * scale + y);
+                if glyph.0.contains(&(cx / scale)) && glyph.1.contains(&(cy / scale)) {
+                    continue;
+                }
+                assert_eq!(
+                    image.pixel(cx, cy),
+                    card.pixel(x * step, y * step),
+                    "window pixel ({x}, {y}) at scale {scale}"
+                );
+            }
+        }
+        // Outside the window, the frame's own cells.
+        let Rgb { r, g, b } = BACKGROUNDS[0];
+        let outside = image.pixel(left * scale - 1, top * scale);
+        assert_eq!(outside, Some([r, g, b, 255]));
+    }
+}

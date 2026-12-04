@@ -32,7 +32,7 @@ use alloc::collections::BTreeMap;
 use alloc::rc::Rc;
 use core::ops::Range;
 
-pub use backdrop::{Backdrop, MAX_ZOOM};
+pub use backdrop::{Backdrop, BackdropScale, MAX_ZOOM};
 
 use shuyi_assets::font::CellWidths;
 use shuyi_assets::image::ImageId;
@@ -725,6 +725,8 @@ impl GlyphBuffer {
     /// scene pixel is `zoom` console pixels big (1 to [`MAX_ZOOM`]; other
     /// values are clamped). A `clip` wholly outside the buffer (or empty)
     /// removes the backdrop. A backdrop `scene` has of its own is not drawn.
+    /// It is [`set_backdrop_scaled`](Self::set_backdrop_scaled) at
+    /// [`BackdropScale::Times`]`(zoom)`.
     pub fn set_backdrop(
         &mut self,
         scene: Rc<GlyphBuffer>,
@@ -732,10 +734,25 @@ impl GlyphBuffer {
         origin_px: (f32, f32),
         zoom: u8,
     ) {
+        self.set_backdrop_scaled(scene, clip, origin_px, BackdropScale::Times(zoom));
+    }
+
+    /// [`set_backdrop`](Self::set_backdrop) at any [`BackdropScale`]: at
+    /// [`Half`](BackdropScale::Half), each scene pixel is half a console
+    /// pixel, so a whole frame of another game (or any buffer twice the
+    /// window's size) shows in the window, its cells, glyphs, rectangles
+    /// and sprites alike.
+    pub fn set_backdrop_scaled(
+        &mut self,
+        scene: Rc<GlyphBuffer>,
+        clip: Rect,
+        origin_px: (f32, f32),
+        scale: BackdropScale,
+    ) {
         self.absorb_pictures(&scene);
         self.backdrop = clip
             .intersect(&self.bounds())
-            .map(|clip| Box::new(Backdrop::new(scene, self.spec, clip, origin_px, zoom)));
+            .map(|clip| Box::new(Backdrop::new(scene, self.spec, clip, origin_px, scale)));
     }
 
     /// The pictures skins paint (ADR-0078), which its painted items show.

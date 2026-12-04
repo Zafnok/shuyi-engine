@@ -806,6 +806,32 @@ fn a_backdrop_shows_behind_see_through_cells() {
     );
 }
 
+/// Until 3290 draws it half, a half-size backdrop is drawn as at zoom 1,
+/// from the same scene pixel, by both renderers.
+#[test]
+fn a_half_size_backdrop_is_drawn_1_to_1_from_its_origin() {
+    let mut scene = buf(4, 2);
+    scene.print(1, 1, "X", c(Swatch::Black), c(Swatch::White));
+    let scene = Rc::new(scene);
+    let mut half = buf(3, 2);
+    half.fill_rect(half.bounds(), Cell::see_through(' ', c(Swatch::Black)));
+    let mut whole = half.clone();
+    let clip = Rect::new(0, 0, 3, 2);
+    half.set_backdrop_scaled(
+        Rc::clone(&scene),
+        clip,
+        (3.0, 5.0),
+        crate::frame::BackdropScale::Half,
+    );
+    whole.set_backdrop(scene, clip, (3.0, 5.0), 1);
+    let (atlas, bits) = test_font();
+    let font = Font::new(&atlas, &bits).unwrap();
+    let mut slow = Box::new([0u8; FRAME_BYTES]);
+    reference::render(&half, &font, &(), &test_map(), &mut slow);
+    assert_eq!(*draw(&half), *draw(&whole));
+    assert_eq!(*slow, *draw(&whole));
+}
+
 /// The scene of `b`'s backdrop.
 fn scene_of(b: &GlyphBuffer) -> Rc<GlyphBuffer> {
     Rc::new(b.backdrop().unwrap().scene().clone())

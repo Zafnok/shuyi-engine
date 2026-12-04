@@ -6,7 +6,7 @@ milestone: After MVP
 tier: 0
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: todo
+status: in-progress
 blocked_by: []
 nick_input: none
 completed:
@@ -155,6 +155,14 @@ None.
   its unit test pins that, and the property doesn't cover it.
 - Snapshot / integration: a raster picture of a glyph frame with a
   sprite shown at `Half` in a window of another frame.
+
+## Progress
+
+- Steps 1–5 done: `BackdropScale`, `set_backdrop_scaled`, raster's 2:1
+  reduction, the window draws half via a nearest target and an opaque
+  material (matches the raster at scales 1, 2, 3 locally), the one-bit
+  renderers draw half at 1:1 until 3290, the snapshot line says `half`,
+  the half render card. Next: step 6 (book, skill, api), gates.
 
 ## Completion notes
 

@@ -48,7 +48,7 @@ pub fn render_marked(
     };
     if let Some(backdrop) = buf.backdrop() {
         let window = place.screen(backdrop.clip_px());
-        let (dx, dy) = backdrop.scene_offset(1);
+        let (dx, dy) = backdrop.whole_offset(1);
         let mut scene = Target {
             frame: &mut *target.frame,
             clip: Clip::SCREEN.within(window),
