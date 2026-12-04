@@ -75,19 +75,23 @@ None: his request above is the input.
   it in the background as it starts to wait; its exit re-invokes the
   session, idle or not. With no `<N>` it reads the PR numbers from the
   current branch's PR body's `Waits on:` lines, else from its ticket's
-  `## Progress` (a branch with no PR yet), and waits only on those still
-  open. It stops waiting after 7 days, saying so.
+  `## Progress` (a branch with no PR yet). A line stays until its PR's
+  outcome is handled (§6, below), so a line whose PR already merged or
+  closed is printed at once, without waiting: nothing that landed
+  between two waits is skipped. It stops waiting after 7 days, saying so.
 - **Several waits:** `wait` exits at the first PR that merges or closes,
-  so the woken session handles that one, then starts `cargo xtask
-  tickets wait` again in the background for the PRs still open, until
-  none is left.
+  so the woken session handles that one (and drops its line), then
+  starts `cargo xtask tickets wait` again in the background, until no
+  line is left.
 - **A waiter that was closed and reopened** finds its waits again: the
   `work-ticket` skill's §0 (*after a compaction, or in a new chat on an
-  existing branch*) gains reading the PR body's `Waits on:` lines and
-  starting `cargo xtask tickets wait` again for those still open, and
-  merging `main` at once for those that merged meanwhile. With no PR yet,
-  it reads them from the ticket's `## Progress`; when the PR is opened,
-  its body takes the `Waits on:` lines of those still open.
+  existing branch*) gains reading the `Waits on:` lines (the PR body's,
+  else the ticket's `## Progress`) and running `cargo xtask tickets
+  wait`: it reports at once each PR that merged or closed meanwhile,
+  which the session handles as when woken (merge `main`; ask the other
+  session what replaces a closed one), then waits on the rest. When the
+  PR is opened, its body takes every `Waits on:` line not yet handled,
+  a closed PR's still unsettled one included.
 - **The check:** the ticket lint warns on a `Waits on: #N` line in an
   open PR's body whose #N merged or closed more than a day ago, while the
   waiting branch has no merge of `main` since: a waiter that missed its
@@ -157,8 +161,8 @@ doubled from the steps.
 
 - Unit: the `Waits on:` reader (one line, several, none, in a code
   block, in `## Progress` with no PR); the wait's clock (one ask a
-  minute, the 7-day stop); a no-argument wait skips the PRs already
-  merged or closed.
+  minute, the 7-day stop); a no-argument wait whose lines name a PR
+  already merged or closed prints it at once and doesn't wait.
 - Integration: `wait` fed an open PR that later merges, one that
   closes, two of which one merges: the lines printed and the exit.
 - The lint: a missed wake warned, a handled one not.
