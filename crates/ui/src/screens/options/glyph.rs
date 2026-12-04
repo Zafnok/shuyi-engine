@@ -68,14 +68,18 @@ pub fn volume_text(level: u8, max: u8) -> String {
 /// under it, unless its rows and the blank rows between their groups need
 /// more. A panel taller than that rises into the rows above [`PANEL`]'s
 /// top (to [`top_min`] at the highest), so the message still fits; at
-/// [`top_min`] it grows no more, and its rows scroll ([`shown`]).
+/// [`top_min`] it grows no more, and its rows scroll ([`shown`]). A plate
+/// that reaches past [`PANEL`]'s top moves the panel down to [`top_min`].
 fn panel(view: &OptionsView, buf: &GlyphBuffer, plate: Option<&TitlePlate>) -> Rect {
     let top = top_min(plate, buf);
     let width = i32::from(buf.width());
     let w = PANEL.w.min(width);
-    // Rows from PANEL's top to the message's blank row: a panel that tall
+    // Where the panel rests: PANEL's top, or lower for a plate that
+    // reaches above it.
+    let rest = PANEL.y.max(top);
+    // Rows from there to the message's blank row: a panel that tall
     // still fits its message without rising.
-    let fits = i32::from(buf.height()) - PANEL.y - BELOW_PANEL;
+    let fits = i32::from(buf.height()) - rest - BELOW_PANEL;
     let room = fits - 1;
     // The tallest panel: from its highest row to the message's blank row,
     // with a row for a line at the least.
@@ -86,7 +90,7 @@ fn panel(view: &OptionsView, buf: &GlyphBuffer, plate: Option<&TitlePlate>) -> R
         .min(room)
         .max(lines.saturating_add(PANEL_FRAME_H))
         .min(most);
-    let y = PANEL.y - (h - fits).clamp(0, (PANEL.y - top).max(0));
+    let y = rest - (h - fits).clamp(0, rest - top);
     Rect::new((width - w) / 2, y, w, h)
 }
 
@@ -840,6 +844,13 @@ mod tests {
         framed.with_plate((kind == PanelKind::Options).then(|| plate(toy, 3)))
     }
 
+    /// As [`plated_one`], the plate reaching 56 console pixels above the
+    /// title: past [`PANEL`]'s top, so the panel rests lower.
+    fn plated_seven(toy: &crate::toy::Toy, kind: PanelKind, look: PanelLook) -> PanelLook {
+        let framed = look.with_frame(Some(toy.card_frame(kind)));
+        framed.with_plate((kind == PanelKind::Options).then(|| plate(toy, 7)))
+    }
+
     /// With enough rows to rise as high as it goes, a panel whose title
     /// sits on a plate stops at the first row where the plate lies whole
     /// on the screen: its extent, from the title's row, `text_top` and
@@ -851,6 +862,7 @@ mod tests {
         let hooks = [
             (plated_one as crate::toy::PanelLookHook, 1, 1),
             (plated_three, 3, 2),
+            (plated_seven, 7, 4),
         ];
         for (hook, text_top, highest) in hooks {
             let mut c = ctx();
