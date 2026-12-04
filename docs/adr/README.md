@@ -216,6 +216,7 @@ change the ADR's own file.
 | [0193](0193-a-linux-package-starts-through-a-launcher.md) | A Linux package starts through a launcher that names a missing library | Accepted |
 | [0194](0194-a-local-run-reads-a-ticket-branch-by-its-diff.md) | A local run with no title reads a `t<NNNN>-` branch by its diff too | Accepted |
 | [0195](0195-every-exhaustive-type-moved-or-argued-before-release.md) | Before a crate's first release, every exhaustive type is under ADR-0039 or argued, and no rename keeps an alias | Accepted |
+| [0196](0196-a-frame-keeps-its-items-in-draw-order-by-sort-key.md) | A frame keeps its items in draw order, by a sort key on each sprite and rectangle | Accepted |
 
 <!-- /adr-index -->
 
