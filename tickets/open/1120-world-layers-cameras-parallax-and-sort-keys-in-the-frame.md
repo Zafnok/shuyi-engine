@@ -83,8 +83,10 @@ None. Our game's frames don't change.
   - a parallax factor per axis (two fractions, x and y): Tiled and LDtk
     give one per axis, and a side-view background often scrolls only
     sideways (2360 reads them);
-  - items placed in world pixels with 3282's `SortKey` (`z`, `y`, `order`), sorted by
-    3282's one sort function: the frame's
+  - items placed in world pixels with 3282's `SortKey` (`z`, `y`, `order`), kept in
+    draw order as they are added by 3282's one function
+    (`glyph_buffer::sort::draw_position`, ADR-0196), which every painter
+    reads through `GlyphBuffer::items()`: the frame's
     `Sprite`, with 2335's angle, pivot and flips, and 2336's `Shape`,
     drawn by the same pixel rules as on the console. **Either order
     with 2337:** if 2337 is done, they carry its `blend` and draw

@@ -103,6 +103,39 @@ A color like `#7ad07a` is three pairs of digits in base 16, for how much red, gr
 blue it has, from `00` to `ff`.
 {% end %}
 
+### What is drawn in front
+
+A sprite or a rectangle is drawn `Under` the glyphs or `Over` them, and inside its layer
+by its **sort key**, a `SortKey`: first its `z`, a band you choose (ground 0, units 1,
+effects 2), then its `y`, the pixel row of its foot, then its `order`, a tie-break. Lower
+is drawn first, so it ends up behind. Things with equal keys are drawn in the order the
+skin added them, and every sprite and rectangle starts with the same key, `SortKey::DEFAULT`:
+a skin that sets none draws in the order it adds, as Godot does without Y-sort.
+
+For a map where whatever stands lower on screen is in front (units passing trees, a party
+walking past a wall, the tiles of an isometric map), key each sprite by its foot:
+
+```rust
+let unit = Sprite::new(image, src, dest, Layer::Under)
+    .with_sort(SortKey::band(1))
+    .sorted_by_foot();
+buf.add_sprite(unit);
+```
+
+`sorted_by_foot` sets the key's `y` to `sprite.foot()`: the bottom row of the sprite's
+`base` (the tile it stands on) when it has one, else of its `dest`. The skin can add the
+units in any order, and two pieces of code that draw into one layer agree on it. Keys
+reach as far as a layer: an `Over` health bar is still over every `Under` unit, but an
+`Over` bar beside `Over` units needs a band above theirs (`with_sort(SortKey::band(2))`).
+The debug view's shapes stay over everything. The frame keeps its items in the order they
+are drawn (`buf.items()`), and a snapshot shows a key that isn't the default as
+` sort=z,y,order` at the end of its line.
+
+A click goes to what is drawn on top: record a unit's hit area with its key,
+`buf.add_hit(Hit::new(rect, widget, n).drawn_as(Layer::Under, unit.sort))`, and of two
+units that overlap the one in front is hit, whichever the skin added last. An area of no
+sprite (`buf.hit`, a menu's row) is over everything recorded before it.
+
 ## The skin
 
 The garden's skin is one function of its view:
