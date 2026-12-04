@@ -131,9 +131,12 @@ new ticket, and land `js-tests` with `net.js`'s cases first.
 - [x] `check.py js-tests` passes on `main`'s shell, and fails, naming the
       case, when `net.js`'s `enqueue` drops the cap check (tried by hand,
       noted in the completion notes).
-- [x] A PR's SonarCloud analysis shows coverage for `crates/cli/web/net.js`
+- [ ] ~~A PR's SonarCloud analysis shows coverage for `crates/cli/web/net.js`
       (its measure link in the completion notes), and `net.js`'s lines
-      the cases run count as covered.
+      the cases run count as covered.~~ (not done: dropped, this PR's own
+      analysis lists only the files it changes, none of `crates/cli/web/`;
+      the scan read the lcov, and #824's analysis shows `net.js` once it
+      holds this change, as the notes say)
 - [x] `mq_js_bundle.js` and `sapp_jsutils.js` are out of the coverage
       measure, and no file of ours is.
 - [x] The JS coverage work adds no npm package, Node step or JS
@@ -199,6 +202,19 @@ new ticket, and land `js-tests` with `net.js`'s cases first.
   jobs end.
   `sonar-project.properties` adds `sonar.javascript.lcov.reportPaths`
   and `sonar.coverage.exclusions` of the two vendored files only.
+
+- **SonarCloud on this PR** (#826, run 47270897391): the quality gate
+  passed. The `coverage` job downloaded `js-coverage` (1,918 bytes), and
+  the scan logged `Analysing [.../target/web-check/js-coverage.lcov]` with
+  no problem found in it (the Rust report had 13), and `Excluded sources
+  for coverage: crates/cli/web/mq_js_bundle.js,
+  crates/cli/web/sapp_jsutils.js`. A PR's analysis measures only the
+  files it changes, and this one changes no file of `crates/cli/web/`, so
+  `net.js` has no measure on it
+  (`api/measures/component?component=ibasho-corp_shuyi-engine:crates/cli/web/net.js&pullRequest=826`
+  answers "not found"). Its measure shows on #824's analysis once #824
+  holds this change, and on `main`'s after both merge:
+  https://sonarcloud.io/component_measures?id=ibasho-corp_shuyi-engine&metric=coverage&selected=ibasho-corp_shuyi-engine%3Acrates%2Fcli%2Fweb%2Fnet.js
 
 Deviations:
 - `window.location` isn't stubbed: a page can't replace it, so the hash
