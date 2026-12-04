@@ -6,10 +6,10 @@ milestone: MVP
 tier: 1
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: todo
+status: done
 blocked_by: []
 nick_input: none
-completed:
+completed: 2026-12-03
 ---
 
 # 3282 — Draw order in the frame: sort keys on sprites and overlays
@@ -107,18 +107,18 @@ None. The decision above is the input.
 
 ## Acceptance criteria
 
-- [ ] Sprites added in any order draw lower-on-screen in front when
+- [x] Sprites added in any order draw lower-on-screen in front when
       their keys come from their feet: the test scene's snapshot and
       `frame-png` picture match the checked-in files.
-- [ ] A frame whose items all have the default key draws exactly as
+- [x] A frame whose items all have the default key draws exactly as
       before: no checked-in snapshot or picture changes.
-- [ ] `frame-png` and the window draw the same pixels: the test scene
+- [x] `frame-png` and the window draw the same pixels: the test scene
       goes on the render card (`shuyi_ui::frame::raster::card`, 2392),
       and 2018's `render` CI job passes.
-- [ ] No break of the public API: CI's `api` job finds none.
-- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
-- [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
-- [ ] All gates in the `run-gates` skill pass.
+- [x] No break of the public API: CI's `api` job finds none.
+- [x] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [x] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -131,5 +131,71 @@ None. The decision above is the input.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done,
-deviations, follow-up tickets created, notes for Nick.)*
+What was done:
+
+- `SortKey { z, y, order }` in `shuyi_ui::frame` (`frame/glyph_buffer/sort.rs`),
+  a plain value (ADR-0039 kind 1) with `DEFAULT`, `band(z)`, `with_y`,
+  `with_order` and `is_default`. `Sprite` and `Overlay` carry `sort`;
+  `Sprite::new` and `Overlay::new` keep their arguments and give the
+  default key. `Sprite::foot` (the bottom row of `base`, else of `dest`),
+  `Sprite::sorted_by_foot`, and `with_sort` on both. `Item::sort` gives an
+  item's key (the default for a painted picture, `None` for a gizmo).
+- The frame keeps its items in draw order: every way an item comes in
+  (`add_overlay`, `add_sprite`, `add_painted`, `add_gizmo`, `blit`) goes
+  through one function, `sort::draw_position`, a stable insertion by key
+  inside the item's layer, gizmos over the rest of `Over`. Cutting keeps a
+  cut item's parts in its place. ADR-0196 records it.
+- Hits: `Hit` gets `drawn: Option<(Layer, SortKey)>` and `Hit::drawn_as`;
+  `GlyphBuffer::add_hit` places an item's hit as its item is drawn
+  (`sort::hit_position`), so `hit_at` picks the item drawn on top. A hit of
+  no item stays over everything recorded before it.
+- Snapshot lines end with ` sort=z,y,order` only for a key not the default:
+  no checked-in snapshot changed but the render card's, which gained the
+  scene (hello-grid's, the toy's and all of `shuyi-ui`'s pass unchanged).
+- The test scene: twenty sprites on the render card (`raster::card`,
+  `sorted`), added in a scrambled order and keyed by their feet, some by a
+  `base`, two in band 1. CI's `render` job holds the window to the raster
+  over it, and `crates/cli/tests/it/draw_order.rs` checks in its
+  `frame-png` picture (`it__draw_order__draw_order.snap.png`).
+- Tests: `glyph_buffer/sort_tests.rs` (the key's order, the foot with and
+  without a base, equal keys, layers apart, gizmos on top, `blit`,
+  cutting, the hit on top, a hit of no item; properties: items are kept as
+  a stable sort of what was added, and the raster draws keyed items added
+  in any order as the same items added sorted), and a card test.
+- Docs: the book's *What is drawn in front* (`frame-and-skins.md`), the
+  `shuyi-screen` skill's sprites section, `tools/exhaustive.ron` (`SortKey`
+  plain).
+
+Deviations:
+
+- Step 2 planned one stable sort called by every painter. The frame keeps
+  its items sorted as they are added instead (ADR-0196 §2): the one
+  function is `draw_position`, the painters (raster, `shuyi-app`'s
+  renderer, the one-bit renderer and its reference) still draw `items()`
+  in order and so draw one sequence by construction, and nothing sorts per
+  frame or per painter. `items()`, the snapshot and the one-bit renderer's
+  diff all read the draw order.
+- `tools/constructors.ron` doesn't list `SortKey`: it is a plain value
+  with named fields and one-number constructors, so nothing breaks
+  ADR-0151's rule.
+- Painted pictures (and so atlas sprites) keep the default key: the scope
+  named sprites and rectangles. 3289 gives them a key.
+
+Follow-ups: 3289
+
+No break: `Sprite`, `Overlay` and `Hit` are `#[non_exhaustive]`, so a new
+field breaks no game; `SortKey` is new. Searched the game
+(`gh search code --repo ibasho-corp/visions-of-shuyi 'add_gizmo'`: none;
+`'Sprite {'`: no literal of the engine's `Sprite`, which the game can't
+build by literal).
+
+Behaviour: shuyi-ui: a debug-view gizmo stays over an `Over` item added after it (it was drawn under one)
+Behaviour: shuyi-ui: `GlyphBuffer::items()`, `sprites()`, `overlays()` and a snapshot's overlays section list an item with a key not the default where it is drawn, not where it was added
+
+Book: `site/content/learn/book/frame-and-skins.md`, *What is drawn in front*.
+
+Skills: `skills/shuyi-screen/SKILL.md`, *Sprites or a painted picture*.
+
+Nick input: none.
+
+Coordinated: 3287 (#831 shares `snapshot.rs`, the render card and the frame chapter; #822 lands first, #831 merges main after)

@@ -101,15 +101,35 @@ under sprite 4,98 32x32  card/test_card.png 0,0 16x16
 over  sprite 42,98 32x32  card/test_card.png 0,0 16x16 clip=47,101 21x23
 over  sprite 80,98 32x32  card/test_card.png 0,0 16x16 flip clip=85,101 21x23
 under sprite 118,98 32x32  card/test_card.png 0,0 16x16 solid=#5adcf0 clip=121,105 25x15
-under painted 4,140 16x16  card/rgba 8x8 rgba r1 89d15defe6ebb86f
 over  painted 26,140 16x16  card/rgba 8x8 rgba r1 89d15defe6ebb86f bright=102
 over  painted 48,140 16x16  card/indexed 8x8 indexed r1 70779cbe868900e0
-under painted 70,140 16x16  card/indexed 8x8 indexed r1 70779cbe868900e0 clip=73,143 9x11
 over  painted 92,140 16x16  card/masked 8x8 one-bit r2 c20cd8efcf7608a3
-under painted 114,140 16x16  card/one-bit 16x8 one-bit r1 12fcaa45906de8f8 src=0,0 8x8
 over  painted 136,140 16x16  card/painted-missing missing src=0,0 8x8
-under painted 4,158 16x16  card/painted-missing missing src=0,0 8x8
 over  painted 26,158 16x16  card/atlas#0 32x32 rgba r2 9d243dc1235958e1 src=1,1 8x8
+over  sprite 4,77 16x16  card/test_card.png 0,0 8x8 sort=0,88,0
+over  sprite 88,77 16x16  card/test_card.png 0,0 8x8 sort=0,88,0
+over  sprite 67,78 16x16  card/test_card.png 8,0 8x8 solid=#5adcf0 sort=0,89,0
+over  sprite 130,79 16x16  card/test_card.png 0,8 8x8 sort=0,90,0
+over  sprite 46,79 16x16  card/test_card.png 0,8 8x8 sort=0,90,0
+over  sprite 109,80 16x16  card/test_card.png 8,8 8x8 solid=#5adcf0 sort=0,91,0
+over  sprite 25,80 16x16  card/test_card.png 8,8 8x8 solid=#5adcf0 sort=0,91,0
+over  sprite 60,77 16x16  card/test_card.png 0,0 8x8 sort=0,92,0
+over  sprite 32,77 16x16  card/test_card.png 0,0 8x8 sort=0,92,0
+over  sprite 11,78 16x16  card/test_card.png 8,0 8x8 solid=#f05ac8 sort=0,93,0
+over  sprite 123,78 16x16  card/test_card.png 8,0 8x8 solid=#fac83c sort=0,93,0
+over  sprite 95,78 16x16  card/test_card.png 8,0 8x8 solid=#f05ac8 sort=0,93,0
+over  sprite 102,79 16x16  card/test_card.png 0,8 8x8 sort=0,94,0
+over  sprite 18,79 16x16  card/test_card.png 0,8 8x8 sort=0,94,0
+over  sprite 74,79 16x16  card/test_card.png 0,8 8x8 sort=0,94,0
+over  sprite 53,80 16x16  card/test_card.png 8,8 8x8 solid=#f05ac8 sort=0,95,0
+over  sprite 81,80 16x16  card/test_card.png 8,8 8x8 solid=#fac83c sort=0,95,0
+over  sprite 137,80 16x16  card/test_card.png 8,8 8x8 solid=#f05ac8 sort=0,95,0
+over  sprite 116,77 16x16  card/test_card.png 0,0 8x8 sort=1,92,0
+over  sprite 39,78 16x16  card/test_card.png 8,0 8x8 solid=#fac83c sort=1,93,0
+under painted 4,140 16x16  card/rgba 8x8 rgba r1 89d15defe6ebb86f
+under painted 70,140 16x16  card/indexed 8x8 indexed r1 70779cbe868900e0 clip=73,143 9x11
+under painted 114,140 16x16  card/one-bit 16x8 one-bit r1 12fcaa45906de8f8 src=0,0 8x8
+under painted 4,158 16x16  card/painted-missing missing src=0,0 8x8
 under painted 48,158 12x16  card/atlas#0 32x32 rgba r2 9d243dc1235958e1 src=10,1 6x8
 over  gizmo card path line 208,96 238,104
 over  gizmo card path line 208,96 216,126

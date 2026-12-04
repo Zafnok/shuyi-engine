@@ -14,6 +14,10 @@
 //! - rectangles and sprites in both layers; sprites in every [`Paint`], at
 //!   opacity 255 and 128, at brightness 255 and 102, mirrored, cut by
 //!   their `clip`, and one whose image is missing;
+//! - twenty sprites added in a scrambled order, each keyed by its foot
+//!   ([`Sprite::sorted_by_foot`]), so the lower on screen is
+//!   in front, some standing on a `base`, and two in a higher band over
+//!   them all;
 //! - painted pictures (ADR-0078) of every kind, RGBA (some pixels clear
 //!   or half clear), indexed and one-bit (with a mask and without), in
 //!   both layers, at brightness 102, cut by a `clip`, part of one, and one
@@ -51,7 +55,7 @@ use super::{Image, Painter, test_card};
 use crate::frame::color::Rgb;
 use crate::frame::gizmo::{GizmoItem, GizmoRole, GizmoShape, LabelText};
 use crate::frame::glyph_buffer::{
-    BackdropScale, Cell, GlyphBuffer, Layer, Overlay, Paint, Rect, Sprite,
+    BackdropScale, Cell, GlyphBuffer, Layer, Overlay, Paint, Rect, SortKey, Sprite,
 };
 use crate::frame::key_cap::{KeyCapStyle, KeyCaps};
 use crate::frame::painted::{Painted, PaintedId, PaintedSprite};
@@ -273,6 +277,7 @@ fn frame(card: ImageId, missing: ImageId) -> GlyphBuffer {
     caps(&mut buf);
     rects(&mut buf);
     sprites(&mut buf, card, missing);
+    sorted(&mut buf, card);
     painted(&mut buf);
     atlas_sprites(&mut buf);
     backdrop(&mut buf, card);
@@ -411,6 +416,39 @@ fn sprites(buf: &mut GlyphBuffer, card: ImageId, missing: ImageId) {
     let mut cut = big(118, Layer::Under).painted(Paint::Solid(Rgb::new(90, 220, 240)));
     cut.clip = Rect::new(121, 105, 25, 15);
     buf.add_sprite(cut);
+}
+
+/// The sorted sprites (ADR-0196): twenty, `Over`, from y 77 to 95
+/// between the gallery's rows, each a quarter of the test card twice its
+/// size, 7 pixels apart so each overlaps its neighbours, their tops from
+/// y 77 to 80. They are added in a scrambled order and keyed by their
+/// feet: of two that overlap, the lower on screen is drawn in front. Every
+/// third stands on a `base` 4 pixels above its bottom, so it is drawn as
+/// if that much higher; two (the sixth and the seventeenth) are in band 1,
+/// over all the rest. Every other one is `Solid`, so the order shows.
+fn sorted(buf: &mut GlyphBuffer, card: ImageId) {
+    const COUNT: i32 = 20;
+    let paints = [
+        Paint::Solid(Rgb::new(240, 90, 200)),
+        Paint::Solid(Rgb::new(90, 220, 240)),
+        Paint::Solid(Rgb::new(250, 200, 60)),
+    ];
+    // 7 and 20 share no factor: each sprite once, scrambled.
+    for i in (0..COUNT).map(|n| n * 7 % COUNT) {
+        let quarter = Rect::new(i % 2 * 8, i / 2 % 2 * 8, 8, 8);
+        let dest = Rect::new(4 + i * 7, 77 + i * 5 % 4, 16, 16);
+        let mut sprite = Sprite::new(card, quarter, dest, Layer::Over);
+        if i % 2 == 1 {
+            sprite = sprite.painted(paints[nth(i / 2) % paints.len()]);
+        }
+        if i % 3 == 0 {
+            sprite.base = Some(Rect::new(dest.x, dest.y + 4, 16, 8));
+        }
+        if i == 5 || i == 16 {
+            sprite.sort = SortKey::band(1);
+        }
+        buf.add_sprite(sprite.sorted_by_foot());
+    }
 }
 
 /// An 8 × 8 RGBA picture: red across, green down, a blue checker, the

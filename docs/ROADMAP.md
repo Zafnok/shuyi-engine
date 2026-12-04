@@ -42,17 +42,16 @@ Nick's Chapter 1 playtest (game ticket 0804):
 ## Phase 2: the MVP, parity with the game
 
 <!-- Left before the release: written by cargo xtask roadmap from tickets/; do not edit. -->
-*22 tickets are left before the first release (2005).*
+*21 tickets are left before the first release (2005).*
 
 | Ticket | What | Ready |
 | --- | --- | --- |
 | 2035 | cargo xtask golden --breaks: a changed or removed golden value fails CI's determinism job without a Breaking: line naming its table | ready |
-| 2170 | A game keeps its things in shuyi-core's Arena<T>, with generational ids that save, load and dump the same | ready |
 | 2231 | Animation clips for any game: AnimationClip, frame_at and a RON file of clips, split out of 1123 | ready |
 | 2786 | A cookbook of about 25 small tested examples, one task each, and shuyi-audio and shuyi-save skills in the pack | ready |
 | 2843 | The README is a front door, and the site has how-to pages and search | ready |
-| 3282 | Draw order in the frame: sprites and overlays carry a sort key (z, y, order), and every painter draws each layer by it | ready |
 | 3284 | A module's debug entries and a short-path game's modules are made by closures, so they can carry what the game loaded | ready |
+| 3289 | Painted pictures and atlas sprites carry a sort key, so an atlas's units draw lower-on-screen in front | ready |
 | 3511 | The published minimum Rust trails the pinned toolchain, and CI's msrv job builds on it | ready |
 | 3512 | Security releases, advisories and yanks follow a written runbook | ready |
 | 3529 | Nick decides the project's legal stance: the EU Cyber Resilience Act, agent-written code, the starter code's license, the community files now, a trademark and the DCO | ready |
@@ -134,84 +133,84 @@ These tickets, in order:
 
 | Ticket | What |
 | ------ | ---- |
-| 2810 | The docs map: one home for each kind of fact, by who reads it, a `document` skill, and `check-docs` |
-| 2002 | This repository's gates: the ticket lint, typos and links, in the CI 1131 started with the code gates |
-| 2007 | Coverage and SonarCloud in CI, and the Sonar debt queue as batched GitHub issues, copied from the game |
-| 2017 | The backlog and the docs kept true as tickets land: a lint warning on clauses about done tickets, `contract.md` tested |
-| 2022 | The Markdown a test reads counts as code in CI, and `run-gates` runs the templates job |
-| 2023 | The ticket lint reads every way a ticket waits on another, and the docs too; a done ticket has no unchecked box |
-| 2027 | No handoff on one side only: the backlog audited, the rule in `write-ticket` and `work-ticket`, and a ticket-lint error on a one-way clause |
-| 2011 | Dependabot for the crates and the pinned actions, a weekly security workflow, a Dependabot PR as its own ticket |
-| 2012 | The pinned Rust in step: `cargo xtask check-toolchain`, a reminder of a new stable, a `bump-rust` skill |
-| 2010 | Every PR shows its public API change: `cargo-semver-checks` against the base, and a `Breaking:` line when it breaks |
-| 2040 | Close the API gate's crate-coverage gap: every shipped engine crate, including the Playdate backend and heap counter |
-| 2041 | The API listing sees what the semver check sees, in every crate: one feature choice per crate |
-| 2042 | The sound gate's browser latency limit calibrated against more runs, so a noisy machine doesn't fail a pull request |
-| 2043 | Mutation-test `shuyi-sound`'s adapters, which a run on one package doesn't build |
-| 2013 | Public types that can grow without breaking a game: `#[non_exhaustive]` and constructors |
-| 2015 | `check-layers` over cargo metadata, a float ban in `shuyi-core`, and a new game's rules crate kept pure |
-| 2201 | Formats are plugins: the registry (ADR-0007) |
-| 1129 | The tool contract: `shuyi new`, `check`, `run`, `scene`, `replay`, `bots`, `import`, `doctor` |
-| 2509 | Problem codes: a code and a help line on every error the contract gives, `shuyi explain`, an exit code for "fix the setup" |
-| 2530 | Problem codes for the validators: unknown names, duplicates and values out of range in the keymap, the language packs and the maps |
-| 2576 | A misspelled action in a language file fails `shuyi check`, rather than showing its braces to the player |
-| 3040 | One log for the engine and the game, kept by `App` and carried in the contract's answers |
-| 2513 | Zero setup on Linux: `shuyi doctor` checks the system libraries, a setup script, a dev container |
-| 2511 | The short path: engine defaults for every `GameData` part, a prelude, `run_game`, and a minimal template |
-| 1133 | An MCP server over the contract |
-| 2531 | The dev containers register the MCP server after the setup script |
-| 2535 | The MCP server is built before an agent connects, and says when the engine moved under it |
-| 2545 | A running MCP server never blocks the next build: it moves its own program aside on Windows, and a cold build has time to finish |
-| 2546 | The MCP server follows the session's checkout: it reads the client's roots and hands each project to that project's own server |
-| 2561 | Moving a running server's program aside never leaves its path empty, so the CLI's tests don't flake in parallel |
-| 2564 | The move-aside tests fail on Windows under load: find whether the program's path is ever empty, and make them hold |
-| 2574 | A replaced name can read as missing on Windows: settle the move-aside promise and its test, which still fails under load |
-| 1134 | The engine's skill pack (Agent Skills) |
-| 3063 | Frame times and spans as data: the platform's clock, spans a game marks, and `App`'s record of each frame, in debug builds |
-| 2553 | Perf traces agents read: `shuyi run --perf`, an MCP `perf` tool read from a number, and a running build's trace file, as JSON lines |
-| 3064 | The heap counter: a counting allocator in every debug build of a game and its tool program, and heap counts in each frame's record |
-| 3065 | Memory tags: live bytes by the frame's phase, the game's spans and each asset kind's decode |
-| 2554 | Heap snapshots agents read: live bytes by tag at a frame, and a diff between two, in the trace |
-| 2563 | Worked examples call the MCP session tools: an `Mcp` step in the script runner, and `shuyi-perf`'s example takes a heap snapshot and a diff |
-| 2521 | The live link: `shuyi attach` and MCP reading a running windowed build |
-| 2560 | MCP's session attached to a running build over the live link |
-| 2555 | Perf over the live link: a running build's frames read from a number, and `shuyi attach --perf-follow` streaming them to a file |
-| 3039 | Web builds carry the notices they owe: a `NOTICES.txt` with the crates, the vendored scripts and the fonts |
-| 3080 | Web export uses clean staging and rejects stale files before packaging a public build |
-| 3085 | Exports refuse the live link through resolved defaults, aliases and dependency features, before a build |
-| 3066 | The web build's vendored scripts point at their notices: a header line in `dist`, and a `rel="license"` link on the page |
-| 2398 | Stop music with a fade chosen per request, preserving the default stop (game#1087 adopts it afterward) |
-| 2801 | The website: a Zola site on Pages with Home, Learn, News, Examples, Community and Sponsor |
-| 2802 | The book: a quick start, a chapter per concept whose code CI compiles, and the API docs |
-| 2777 | New games build for the web as they are: a `web` part, a `build.rs` and the wasm target in the templates, so the quick start ends in the browser |
-| 2803 | The tutorial: a box-pushing puzzle built in ten steps, each tested and playable |
-| 2818 | The tutorial taught from nothing: for a reader new to programming, with before-and-after pictures of real edits |
-| 2817 | Finish the tutorial's browser-play acceptance: exercise all ten steps from their page links, with per-step evidence |
-| 2819 | The book taught from nothing: each chapter for the tutorial's reader, with its words explained and its pictures |
-| 2822 | `tutorial-tries` on Windows can draw a try with another step's program |
-| 2821 | Code on the site that stands out: inline code with its own color and background, and code blocks with syntax colors of our own |
-| 2823 | One book, the design: its parts, the tutorial as its first project, marks for who a passage is for, and the reader's filter, in an ADR |
-| 2824 | One book: the tutorial's steps fold into the chapters, each after the chapter it uses, with one glossary and the old addresses sending readers on |
-| 2825 | Every passage says who it is for: new to programming, to making games, to Rust or to Shuyi, checked in CI |
-| 2826 | The reader's filter: a popup with three questions and a skip on a first visit, a bar on every page, and skipping ahead |
-| 2827 | Quick checks in the book: a question, its answers and why, at the end of each step and chapter |
-| 3069 | Files from the page: a web build lays the files its page holds over its own |
-| 2814 | The playground: Hello, Grid in a Learn page beside its data files, edited and run again (after 3069) |
-| 2820 | The project's steps in the playground: each page edits its step's data files, and tries its before-and-afters there |
-| 2828 | Exercises in the book: a task done in a step's playground and checked by the game |
+| 2810 (done) | The docs map: one home for each kind of fact, by who reads it, a `document` skill, and `check-docs` |
+| 2002 (done) | This repository's gates: the ticket lint, typos and links, in the CI 1131 started with the code gates |
+| 2007 (done) | Coverage and SonarCloud in CI, and the Sonar debt queue as batched GitHub issues, copied from the game |
+| 2017 (done) | The backlog and the docs kept true as tickets land: a lint warning on clauses about done tickets, `contract.md` tested |
+| 2022 (done) | The Markdown a test reads counts as code in CI, and `run-gates` runs the templates job |
+| 2023 (done) | The ticket lint reads every way a ticket waits on another, and the docs too; a done ticket has no unchecked box |
+| 2027 (done) | No handoff on one side only: the backlog audited, the rule in `write-ticket` and `work-ticket`, and a ticket-lint error on a one-way clause |
+| 2011 (done) | Dependabot for the crates and the pinned actions, a weekly security workflow, a Dependabot PR as its own ticket |
+| 2012 (done) | The pinned Rust in step: `cargo xtask check-toolchain`, a reminder of a new stable, a `bump-rust` skill |
+| 2010 (done) | Every PR shows its public API change: `cargo-semver-checks` against the base, and a `Breaking:` line when it breaks |
+| 2040 (done) | Close the API gate's crate-coverage gap: every shipped engine crate, including the Playdate backend and heap counter |
+| 2041 (done) | The API listing sees what the semver check sees, in every crate: one feature choice per crate |
+| 2042 (done) | The sound gate's browser latency limit calibrated against more runs, so a noisy machine doesn't fail a pull request |
+| 2043 (done) | Mutation-test `shuyi-sound`'s adapters, which a run on one package doesn't build |
+| 2013 (done) | Public types that can grow without breaking a game: `#[non_exhaustive]` and constructors |
+| 2015 (done) | `check-layers` over cargo metadata, a float ban in `shuyi-core`, and a new game's rules crate kept pure |
+| 2201 (done) | Formats are plugins: the registry (ADR-0007) |
+| 1129 (done) | The tool contract: `shuyi new`, `check`, `run`, `scene`, `replay`, `bots`, `import`, `doctor` |
+| 2509 (done) | Problem codes: a code and a help line on every error the contract gives, `shuyi explain`, an exit code for "fix the setup" |
+| 2530 (done) | Problem codes for the validators: unknown names, duplicates and values out of range in the keymap, the language packs and the maps |
+| 2576 (done) | A misspelled action in a language file fails `shuyi check`, rather than showing its braces to the player |
+| 3040 (done) | One log for the engine and the game, kept by `App` and carried in the contract's answers |
+| 2513 (done) | Zero setup on Linux: `shuyi doctor` checks the system libraries, a setup script, a dev container |
+| 2511 (done) | The short path: engine defaults for every `GameData` part, a prelude, `run_game`, and a minimal template |
+| 1133 (done) | An MCP server over the contract |
+| 2531 (done) | The dev containers register the MCP server after the setup script |
+| 2535 (done) | The MCP server is built before an agent connects, and says when the engine moved under it |
+| 2545 (done) | A running MCP server never blocks the next build: it moves its own program aside on Windows, and a cold build has time to finish |
+| 2546 (done) | The MCP server follows the session's checkout: it reads the client's roots and hands each project to that project's own server |
+| 2561 (done) | Moving a running server's program aside never leaves its path empty, so the CLI's tests don't flake in parallel |
+| 2564 (done) | The move-aside tests fail on Windows under load: find whether the program's path is ever empty, and make them hold |
+| 2574 (done) | A replaced name can read as missing on Windows: settle the move-aside promise and its test, which still fails under load |
+| 1134 (done) | The engine's skill pack (Agent Skills) |
+| 3063 (done) | Frame times and spans as data: the platform's clock, spans a game marks, and `App`'s record of each frame, in debug builds |
+| 2553 (done) | Perf traces agents read: `shuyi run --perf`, an MCP `perf` tool read from a number, and a running build's trace file, as JSON lines |
+| 3064 (done) | The heap counter: a counting allocator in every debug build of a game and its tool program, and heap counts in each frame's record |
+| 3065 (done) | Memory tags: live bytes by the frame's phase, the game's spans and each asset kind's decode |
+| 2554 (done) | Heap snapshots agents read: live bytes by tag at a frame, and a diff between two, in the trace |
+| 2563 (done) | Worked examples call the MCP session tools: an `Mcp` step in the script runner, and `shuyi-perf`'s example takes a heap snapshot and a diff |
+| 2521 (done) | The live link: `shuyi attach` and MCP reading a running windowed build |
+| 2560 (done) | MCP's session attached to a running build over the live link |
+| 2555 (done) | Perf over the live link: a running build's frames read from a number, and `shuyi attach --perf-follow` streaming them to a file |
+| 3039 (done) | Web builds carry the notices they owe: a `NOTICES.txt` with the crates, the vendored scripts and the fonts |
+| 3080 (done) | Web export uses clean staging and rejects stale files before packaging a public build |
+| 3085 (done) | Exports refuse the live link through resolved defaults, aliases and dependency features, before a build |
+| 3066 (done) | The web build's vendored scripts point at their notices: a header line in `dist`, and a `rel="license"` link on the page |
+| 2398 (done) | Stop music with a fade chosen per request, preserving the default stop (game#1087 adopts it afterward) |
+| 2801 (done) | The website: a Zola site on Pages with Home, Learn, News, Examples, Community and Sponsor |
+| 2802 (done) | The book: a quick start, a chapter per concept whose code CI compiles, and the API docs |
+| 2777 (done) | New games build for the web as they are: a `web` part, a `build.rs` and the wasm target in the templates, so the quick start ends in the browser |
+| 2803 (done) | The tutorial: a box-pushing puzzle built in ten steps, each tested and playable |
+| 2818 (done) | The tutorial taught from nothing: for a reader new to programming, with before-and-after pictures of real edits |
+| 2817 (done) | Finish the tutorial's browser-play acceptance: exercise all ten steps from their page links, with per-step evidence |
+| 2819 (done) | The book taught from nothing: each chapter for the tutorial's reader, with its words explained and its pictures |
+| 2822 (done) | `tutorial-tries` on Windows can draw a try with another step's program |
+| 2821 (done) | Code on the site that stands out: inline code with its own color and background, and code blocks with syntax colors of our own |
+| 2823 (done) | One book, the design: its parts, the tutorial as its first project, marks for who a passage is for, and the reader's filter, in an ADR |
+| 2824 (done) | One book: the tutorial's steps fold into the chapters, each after the chapter it uses, with one glossary and the old addresses sending readers on |
+| 2825 (done) | Every passage says who it is for: new to programming, to making games, to Rust or to Shuyi, checked in CI |
+| 2826 (done) | The reader's filter: a popup with three questions and a skip on a first visit, a bar on every page, and skipping ahead |
+| 2827 (done) | Quick checks in the book: a question, its answers and why, at the end of each step and chapter |
+| 3069 (done) | Files from the page: a web build lays the files its page holds over its own |
+| 2814 (done) | The playground: Hello, Grid in a Learn page beside its data files, edited and run again (after 3069) |
+| 2820 (done) | The project's steps in the playground: each page edits its step's data files, and tries its before-and-afters there |
+| 2828 (done) | Exercises in the book: a task done in a step's playground and checked by the game |
 | 2836 (done) | `cargo xtask exercises` can check a step with the step before it's build, when their newest files share a timestamp |
-| 2808 | Docs agents can read: `llms.txt`, a Markdown twin of every Learn page, the contract's schemas |
-| 2812 | New games point their agent at the engine's docs: `{{engine.docs}}` in a new game's `AGENTS.md`, from the engine it builds with |
-| 2804 | News with an automatic changelog from the tickets done, and a post per release |
-| 2805 | The blog: Nick's posts in News, by hand or drafted by Claude |
+| 2808 (done) | Docs agents can read: `llms.txt`, a Markdown twin of every Learn page, the contract's schemas |
+| 2812 (done) | New games point their agent at the engine's docs: `{{engine.docs}}` in a new game's `AGENTS.md`, from the engine it builds with |
+| 2804 (done) | News with an automatic changelog from the tickets done, and a post per release |
+| 2805 (done) | The blog: Nick's posts in News, by hand or drafted by Claude |
 | 2806 | Sponsors: GitHub Sponsors and Ko-fi, a sponsor page and a strip on the home page |
 | 2577 (done) | The bake's fastest-run test holds on a busy machine |
-| 2250 | A voice cast a voice tool can use |
-| 2251 | Plan a language's voice clips (after 2250) |
-| 2544 | One operation plays a game's bots: `bots` folded into `playtest`, before the release |
-| 2391 | One RGBA picture type: the raster, glyph tiles and font atlas use `shuyi_assets::image::Image` |
-| 2388 | One-bit roles learn what the inks do: a Dots pattern, glyphs edged in white, rectangles that invert |
-| 2389 | The inks removed: one-bit screens draw only by roles' patterns (after 2388 and the game's 1253) |
+| 2250 (done) | A voice cast a voice tool can use |
+| 2251 (done) | Plan a language's voice clips (after 2250) |
+| 2544 (done) | One operation plays a game's bots: `bots` folded into `playtest`, before the release |
+| 2391 (done) | One RGBA picture type: the raster, glyph tiles and font atlas use `shuyi_assets::image::Image` |
+| 2388 (done) | One-bit roles learn what the inks do: a Dots pattern, glyphs edged in white, rectangles that invert |
+| 2389 (done) | The inks removed: one-bit screens draw only by roles' patterns (after 2388 and the game's 1253) |
 | 2082 (done) | The frame's and the widgets' types that open tickets grow move under ADR-0039, and the ADR says every such type moves before a release |
 | 2083 (done) | The input and controller types that open tickets grow move under ADR-0039, and `PadKind::ALL` becomes a slice |
 | 2084 (done) | The sound, music and cinematic types that open tickets grow move under ADR-0039, and `shuyi-app`'s sound features keep their names for good |
@@ -219,7 +218,7 @@ These tickets, in order:
 | 2085 (done) | The target profiles, packs, language packs, credits and bot settings that open tickets grow move under ADR-0039 |
 | 2086 (done) | `shuyi-cli`'s contract types that open tickets grow move under ADR-0039, `Op::ALL` becomes a slice, and `check` takes what it reads in its input |
 | 2412 (done) | Every pad event carries its pad: `PadDown` and `PadUp` with the pad's id, `PadRemoved`, split out of parked 2406 |
-| 2087 | No outside crate's type in a game's way in: `run_app`, an engine macro that embeds files, and an ADR on the outside crates the API names |
+| 2087 (done) | No outside crate's type in a game's way in: `run_app`, an engine macro that embeds files, and an ADR on the outside crates the API names |
 | 2088 (done) | What the contract's version promises, and how it follows the crates' semver |
 | 2089 (done) | `cargo xtask api` fails a public item that names an outside crate ADR-0119 doesn't list |
 | 2090 (done) | `cargo xtask api`'s outside-crate check reads the crates an outside dependency's types come from (`miniquad` through `macroquad`) |
@@ -227,7 +226,7 @@ These tickets, in order:
 | 2906 (done) | Asset memory measured: what stays resident in each way a game holds its pack, and what arrives before the first frame |
 | 2919 (done) | Asset memory: lifetimes, groups and loading in steps decided before the bundle's API is published, from 2906's numbers (ADR-0128) |
 | 2262 (done) | The bundle's reads hand out their bytes as a `Cow`, not `&'static`: ADR-0128's one break, before the release |
-| 2347 | Styled text: key names that stand out in every hint, and colour roles inside a line |
+| 2347 (done) | Styled text: key names that stand out in every hint, and colour roles inside a line |
 | 2348 (done) | Messages that choose their words: ICU's plural, ordinal and select, and CLDR's plural rules |
 | 3218 (done) | Typed label arguments: screen text and tips choose their words by a number, a value, the device and the target |
 | 2405 (done) | Mouse and touch for menus and grid maps |
@@ -243,31 +242,31 @@ These tickets, in order:
 | 3503 (done) | A public constructor takes no two neighbouring arguments of the same type, checked by `cargo xtask api` |
 | 3537 (done) | The bots' settings, the perf rows and five other constructors take no two neighbouring numbers |
 | 3539 (done) | The perf rows take no two neighbouring numbers |
-| 2098 | Public API with no second user is hidden or moved out of the engine crates |
+| 2098 (done) | Public API with no second user is hidden or moved out of the engine crates |
 | 3406 (done) | A public game's tag release publishes what Nick decided, and never a debug file |
 | 3504 (done) | A game with private files exports for Linux: the sniper image gets the ssh its private files' checkout needs |
 | 3407 (done) | Every template workflow job that checks out a game's private files caches no build and uploads none, checked over every workflow |
-| 3510 | The publish list comes from the workspace, internal pins are exact, and a half-finished publish has a runbook |
+| 3510 (done) | The publish list comes from the workspace, internal pins are exact, and a half-finished publish has a runbook |
 | 3442 (done) | One spelling of identifiers: the US names beside deprecated UK ones, and a spelling check in api-text (3556 removed the aliases before the release) |
-| 3459 | Before every release, a fresh agent makes the box pusher from llms.txt and the MCP server alone, and each miss it hits becomes a ticket |
+| 3459 (done) | Before every release, a fresh agent makes the box pusher from llms.txt and the MCP server alone, and each miss it hits becomes a ticket |
 | 3511 | The published minimum Rust trails the pinned toolchain, and CI's msrv job builds on it |
 | 3512 | Security releases, advisories and yanks follow a written runbook |
-| 3518 | A throwaway module built outside the workspace uses the extension API before it freezes, and an ADR decides how the extension traits are versioned |
-| 3520 | The grid kit, dialogue, cinematics and bots sit behind default-on features |
-| 2020 | Fuzzing in CI: cargo-fuzz over every registered format, the pack and the script sandbox, crash inputs kept as regression tests, and a threat model for untrusted files |
+| 3518 (done) | A throwaway module built outside the workspace uses the extension API before it freezes, and an ADR decides how the extension traits are versioned |
+| 3520 (done) | The grid kit, dialogue, cinematics and bots sit behind default-on features |
+| 2020 (done) | Fuzzing in CI: cargo-fuzz over every registered format, the pack and the script sandbox, crash inputs kept as regression tests, and a threat model for untrusted files |
 | 2035 | cargo xtask golden --breaks: a changed or removed golden value fails CI's determinism job without a Breaking: line naming its table |
 | 3529 | Nick decides the project's legal stance: the EU Cyber Resilience Act, agent-written code, the starter code's license, the community files now, a trademark and the DCO |
 | 2847 | Agent-written code has a provenance policy, and a PR that adds license text outside a notice file fails |
 | 2842 (done) | Every entry-point type has a tested example, and docs.rs shows every public feature |
 | 2843 | The README is a front door, and the site has how-to pages and search |
 | 2786 | A cookbook of about 25 small tested examples, one task each, and shuyi-audio and shuyi-save skills in the pack |
-| 3551 | A release can't be tagged until Visions of Shuyi, pinned to that exact commit, has reported green and this repository's own CI passed on it: cargo xtask game-green reads both |
+| 3551 (done) | A release can't be tagged until Visions of Shuyi, pinned to that exact commit, has reported green and this repository's own CI passed on it: cargo xtask game-green reads both |
 | 3556 (done) | Before the first release, the constructor check reads `Result<Self>`, `Option<Self>` and private-field types, no item ships deprecated, and the errors and the contract's answers are under ADR-0039 (the other `open` types: 3901–3904) |
 | 2161 (done) | The level solver dedupes on a key the game gives, and the template's check warns instead of failing when a search hits its limit |
 | 3560 | Every file a crate builds in counts as code, in CI's path filter and in the local gates, and each local gate runs its CI job's steps |
 | 2099 (done) | The ticket lint fails an open MVP ticket the first release doesn't wait for, and the roadmap lists what is left before the release |
 | 3282 | Draw order in the frame: sprites and overlays carry a sort key (z, y, order), and every painter draws each layer by it |
-| 2139 | A game gets deterministic fixed-point numbers, vectors, rects, angles, square roots and an arena from shuyi-core |
+| 2139 (done) | A game gets deterministic fixed-point numbers, vectors, rects, angles, square roots and an arena from shuyi-core |
 | 2231 | Animation clips for any game: AnimationClip, frame_at and a RON file of clips |
 | 2359 | Animated tiles and unit frames as data in the grid kit |
 | 2005 | The first release on crates.io, and the game on versions |
@@ -459,15 +458,15 @@ Bugs and follow-ups the retro found left in prose, now tickets:
 
 | Ticket | What |
 | ------ | ---- |
-| 2056 | Two workspace examples named `tools` collide on Windows and fail the link (LNK1104 in #272, #283, #307; done 2026-11-11) |
-| 2061 | `cargo xtask api` runs from a Windows worktree (done 2026-11-13) |
-| 2062 | The tutorial steps' lockfiles match what `cargo test` writes (done 2026-11-11) |
-| 2063 | The MCP server's forwarding tests pass under load (done 2026-11-14: no forwarding test failed in 860 runs under load, on Windows and Linux) |
-| 2067 | The templates' manifests stay out of cargo's scan of the engine as a git dependency (done 2026-11-14: they are `Cargo.toml.tmpl`) |
-| 2256 | A dialogue line whose text starts with a bracket prints and parses back unchanged (game#0759; done 2026-11-14) |
-| 2257 | The text checks say cells where they count cells (done 2026-11-14) |
+| 2056 (done) | Two workspace examples named `tools` collide on Windows and fail the link (LNK1104 in #272, #283, #307; done 2026-11-11) |
+| 2061 (done) | `cargo xtask api` runs from a Windows worktree (done 2026-11-13) |
+| 2062 (done) | The tutorial steps' lockfiles match what `cargo test` writes (done 2026-11-11) |
+| 2063 (done) | The MCP server's forwarding tests pass under load (done 2026-11-14: no forwarding test failed in 860 runs under load, on Windows and Linux) |
+| 2067 (done) | The templates' manifests stay out of cargo's scan of the engine as a git dependency (done 2026-11-14: they are `Cargo.toml.tmpl`) |
+| 2256 (done) | A dialogue line whose text starts with a bracket prints and parses back unchanged (game#0759; done 2026-11-14) |
+| 2257 (done) | The text checks say cells where they count cells (done 2026-11-14) |
 | 2583 | The debug step plays over the live link and in a capture plan |
-| 3097 | A game's load runs over several update callbacks on the Playdate (game#1170) |
+| 3097 (done) | A game's load runs over several update callbacks on the Playdate (game#1170) |
 
 The retro also set 2397, 3032 and 3082 to `todo` (every blocker done),
 added 2049 and 2050 to 3084's `blocked_by`, and noted on 2343 that
@@ -491,7 +490,7 @@ tickets above and 2267 and 3220 under *Asset memory*:
 | 2266 (done) | A language's texts are parsed once, when they load, and a fill reuses what the load learned |
 | 2268 (done) | A message's walk borrows its values: a select and a fill copy no value into a String |
 | 3221 | A steady frame of Hello, Grid with key caps on allocates no more than a count its test pins |
-| 3222 | On Windows the backend finds miniquad's window once, not by listing the thread's windows every frame |
+| 3222 (done) | On Windows the backend finds miniquad's window once, not by listing the thread's windows every frame |
 | 3320 (done) | The in-house sound counts each track's underruns, and its music feeder keeps ahead on a busy machine (before 3084) |
 | 2097 | The engine's own matches on its non-exhaustive enums name every variant, checked on nightly |
 
@@ -514,15 +513,15 @@ tickets above and the amendments to open tickets its PR lists:
 
 | Ticket | What |
 | ------ | ---- |
-| 2623 | A room bounds its catch-ups per peer, and a client that keeps diverging or falls far behind says so and resyncs |
+| 2623 (done) | A room bounds its catch-ups per peer, and a client that keeps diverging or falls far behind says so and resyncs |
 | 2639 (done) | The fault network stalls and cuts links, the reliable channel included, and the room tests say what network they run on (split from 2623) |
 | 3553 | CI's weekly and slow jobs finish and stay in budget: the full mutation run, coverage outages, eval, fast gates' times, and `crash --symbols` off by default |
 | 3555 | The worktree tooling keeps up with cargo and writes clean commits: a Rust bump checks the target layout, and mend-merges' split commits read cleanly |
 | 3554 (done) | A split keeps its finished work, and a done ticket's title says only what shipped, along with three skill fixes |
 | 3557 | The docs rules fire on every format's source, a waiver names its rule and its reason, and a change to the template's base reaches the book's project |
-| 2297 | The codecs and the sound rules hold up: the JPEG XL workaround is tracked and its pixels pinned, the codec property test is reproducible, the engine writes no CRLF, and the voice limit counts every copy |
-| 3462 | A real MCP client checks the server in CI, and the `new` tool's description is generated from the templates and the input |
-| 3463 | The eval's checks exercise each task's rules, not only its first frame |
+| 2297 (done) | The codecs and the sound rules hold up: the JPEG XL workaround is tracked and its pixels pinned, the codec property test is reproducible, the engine writes no CRLF, and the voice limit counts every copy |
+| 3462 (done) | A real MCP client checks the server in CI, and the `new` tool's description is generated from the templates and the input |
+| 3463 (done) | The eval's checks exercise each task's rules, not only its first frame |
 
 2623 and 2639 (done) are on the networking track and come before 2616.
 
@@ -639,16 +638,16 @@ is done.
 
 | Ticket | What |
 | ------ | ---- |
-| 2018 | The real window checked in CI under Xvfb, against the raster |
-| 2392 | The render card: every frame item and paint, window against raster |
-| 2019 | The web build checked in CI in headless Chromium, against the raster |
-| 2514 | Frames over time from `frame-png`: a sheet, an APNG or a GIF, and the same from MCP |
+| 2018 (done) | The real window checked in CI under Xvfb, against the raster |
+| 2392 (done) | The render card: every frame item and paint, window against raster |
+| 2019 (done) | The web build checked in CI in headless Chromium, against the raster |
+| 2514 (done) | Frames over time from `frame-png`: a sheet, an APNG or a GIF, and the same from MCP |
 
 **Drawing:**
 
 | Ticket | What |
 | ------ | ---- |
-| 2333 | Scale modes: integer or fit, one placement for the window and `check --target`, fit drawn sharp |
+| 2333 (done) | Scale modes: integer or fit, one placement for the window and `check --target`, fit drawn sharp |
 | 3240 | The player's pick of the picture: sharp pixels or fill the screen (after 2333) |
 | 3241 | The capture mode compares a filled frame with the raster, in the render jobs (after 2333) |
 | 3242 | `check --target` compares each target's scale with the game's `DEFAULT_SCALE` (after 2333) |
@@ -656,8 +655,8 @@ is done.
 | 2336 | Drawn shapes for every game: lines, circles and polygons |
 | 2337 | Tints and blend modes on sprites and overlays |
 | 2338 | Nine-slice and tiled pictures, and a picture frame for the engine's panels and text boxes |
-| 2224 | Proportional fonts: an ADR for text off the cell grid, a font kind of its own, and BMFont read directly |
-| 3804 | TTF and OTF baked by the font tools: `font-atlas --px` for cells, and `text-font` for proportional fonts (after 2224) |
+| 2224 (done) | Proportional fonts: an ADR for text off the cell grid, a font kind of its own, and BMFont read directly |
+| 3804 (done) | TTF and OTF baked by the font tools: `font-atlas --px` for cells, and `text-font` for proportional fonts (after 2224) |
 | 2334 | Text runs: proportional text placed in pixels, with an outline and a shadow, and pixel-placed UI |
 | 2339 | Screen transition looks: fade, wipe and dissolve, on every painter |
 | 2340 | Frame shake and flash, and the player's settings for reduced motion and flashing |
@@ -666,13 +665,13 @@ is done.
 
 | Ticket | What |
 | ------ | ---- |
-| 2342 | Sound groups as data: a master volume and a volume per group on a loudness curve |
-| 2258 | A game's own sound groups in the audio manifest, and a group on a cue |
-| 2343 | Ducking: a group lowered while a voice plays |
-| 2344 | Looped sounds with handles, owned by the screen that started them |
-| 2394 | Sounds paused under a pause menu, and the audio held while the system suspends the game |
-| 2345 | Cue rules as data: variants without repeats, random volume, copy caps, minimum gaps and priority |
-| 2341 | Music crossfades and fade-ins, with today's fade-out-then-start as the default |
+| 2342 (done) | Sound groups as data: a master volume and a volume per group on a loudness curve |
+| 2258 (done) | A game's own sound groups in the audio manifest, and a group on a cue |
+| 2343 (done) | Ducking: a group lowered while a voice plays |
+| 2344 (done) | Looped sounds with handles, owned by the screen that started them |
+| 2394 (done) | Sounds paused under a pause menu, and the audio held while the system suspends the game |
+| 2345 (done) | Cue rules as data: variants without repeats, random volume, copy caps, minimum gaps and priority |
+| 2341 (done) | Music crossfades and fade-ins, with today's fade-out-then-start as the default |
 | 2393 | The headless `Speaker` plays two tracks: a crossfade seen in the Harness with its gains and a load delay |
 | 2225 (done) | Sound effects from a few numbers (`.sfx.ron`), and menu sounds for new games |
 | 2277 (done) | `shuyi sfx`, and Hello, Grid's sounds as `.sfx.ron` files |
@@ -683,19 +682,19 @@ is done.
 
 | Ticket | What |
 | ------ | ---- |
-| 2350 | The font atlas keeps the characters the text uses, and `shuyi check` fails on text it can't draw |
+| 2350 (done) | The font atlas keeps the characters the text uses, and `shuyi check` fails on text it can't draw |
 | 2351 | Built-in English for the engine's own text keys, which a game's text overrides |
-| 2226 | Language tags in BCP 47, a fallback chain per key, and a source language the game declares |
+| 2226 (done) | Language tags in BCP 47, a fallback chain per key, and a source language the game declares |
 | 2348 (done) | Messages that choose their words: plural, ordinal and select in a subset of ICU MessageFormat |
 | 3218 (done) | Typed text arguments: screen text and tips choose their words |
 | 2261 (done) | Messages checked when the languages load, and missing forms in `lang-status` |
-| 2253 | Picking the game's language that fits the system's languages |
+| 2253 (done) | Picking the game's language that fits the system's languages |
 | 2349 (done) | The player's language: a setting per profile, an options row, the system's languages at first start |
 | 2278 (done) | A language's own copies of files: a pack's `files/`, `localized_path` and `Ctx::localized` (game#0831, after 2349) |
 | 2346 | Typing names in any language: letters the font draws, accented pages, the IME in the name box |
 | 2353 | A generated pseudo-language and a Harness walk over every screen for cut text |
-| 2347 | Styled text: key names that stand out, and colour roles inside a line |
-| 2785 | Key names stand out in the template's and Hello, Grid's hints, with a key colour in their palettes (after 2347) |
+| 2347 (done) | Styled text: key names that stand out, and colour roles inside a line |
+| 2785 (done) | Key names stand out in the template's and Hello, Grid's hints, with a key colour in their palettes (after 2347) |
 | 3215 (done) | Key caps: a key's name in text drawn as a key, boxed, bold and with room around it |
 | 3216 (done) | A bold face in the font atlas, which key caps draw from (after 3215) |
 | 3217 (done) | The cursor's four direction keys as one picture, with key caps on (after 3215) |
@@ -707,7 +706,7 @@ is done.
 | Ticket | What |
 | ------ | ---- |
 | 2109 (done) | Ease curves in integers, and tweens drawn from the time alone |
-| 2114 | RNG helpers: ranges, chances, picks, shuffles, bags, named streams and forks |
+| 2114 (done) | RNG helpers: ranges, chances, picks, shuffles, bags, named streams and forks |
 | 2115 (done) | Timers in steps or turns |
 | 2117 | Eight-way moves with a corner rule, and point-to-point A* in the grid kit |
 | 2112 (done) | A level solver: breadth-first search over any `TurnRules` game |
@@ -718,11 +717,11 @@ is done.
 
 | Ticket | What |
 | ------ | ---- |
-| 3045 | Saves that survive a power cut: flushed writes and the last good copy kept |
+| 3045 (done) | Saves that survive a power cut: flushed writes and the last good copy kept |
 | 2110 | Save migrations: an opt-in chain of steps from older versions, and golden fixtures of each |
-| 2111 | Stamped records: the engine, the game and the content that made a record or a save |
+| 2111 (done) | Stamped records: the engine, the game and the content that made a record or a save |
 | 2228 (done) | `Bundle::versions`: every layer's copy of a file, for loaders that merge layers |
-| 2229 | Import settings beside any file and per folder |
+| 2229 (done) | Import settings beside any file and per folder |
 | 2571 | `shuyi check` checks the game's import settings files (after 2229) |
 | 2230 (done) | JSON tables as a format of a game's own data kinds |
 | 3805 (done) | CSV tables as a format of a game's own data kinds (split from 2230) |
@@ -739,32 +738,32 @@ is done.
 
 | Ticket | What |
 | ------ | ---- |
-| 2116 | Determinism fixtures, the same on x64, ARM64 and wasm32 in CI |
+| 2116 (done) | Determinism fixtures, the same on x64, ARM64 and wasm32 in CI |
 | 2020 (done) | Fuzzing in CI over every registered format: the harness, the formats target and kept inputs replayed on stable |
 | 3552 (done) | Fuzzing the pack and the script sandbox, a weekly run that keeps the corpus, and a threat model (after 2020) |
-| 2518 | Session records at the platform boundary, played back exactly on the headless backend |
-| 2575 | The Harness starts a game from its real `Start`, records it, and plays a session record to any frame |
-| 2519 | Session records from real builds, played back by `shuyi run`, `scene` and MCP |
+| 2518 (done) | Session records at the platform boundary, played back exactly on the headless backend |
+| 2575 (done) | The Harness starts a game from its real `Start`, records it, and plays a session record to any frame |
+| 2519 (done) | Session records from real builds, played back by `shuyi run`, `scene` and MCP |
 | 3086 | A desktop launch's seed differs from launch to launch, kept in its session record |
 | 3041 (done) | Log sinks in shipped builds: a log file, and the browser console on the web |
 | 3324 (done) | `SHUYI_LOG`: a filter for the log's sinks, by level, category and library |
-| 3046 | Crash reports: a panic hook writes a report with the game's record, and the game hears of it at the next start |
-| 3094 | The grid template's stage record in its crash reports, given through `BasicGame` (after 3046) |
-| 3095 | A panic the game survives is reported, but not offered to the game as a crash (after 3046) |
+| 3046 (done) | Crash reports: a panic hook writes a report with the game's record, and the game hears of it at the next start |
+| 3094 (done) | The grid template's stage record in its crash reports, given through `BasicGame` (after 3046) |
+| 3095 (done) | A panic the game survives is reported, but not offered to the game as a crash (after 3046) |
 | 2520 (done) | `shuyi crash` and `replay --crash`: a crash report read, and its record replayed to the panic |
 | 3441 (done) | `shuyi crash --symbols`: a crash report's frames named from the debug file kept for its release (after 2520) |
 | 2356 | Debug commands, a console to type them, and a command step in the contract and MCP |
 | 2357 | Rewind: seek a session to any frame by replaying it headless |
-| 2522 | The live link for the web build and for a Steam Deck on the LAN (2521, the link itself, moved into the MVP on 2026-10-24) |
+| 2522 (done) | The live link for the web build and for a Steam Deck on the LAN (2521, the link itself, moved into the MVP on 2026-10-24) |
 | 2510 (done) | Compiler messages on the traits a game implements |
-| 2024 | The other config and views a game builds moved onto constructors (ADR-0039): `shuyi-ui`, `shuyi-platform`, `shuyi-assets`, `shuyi-core` |
-| 2025 | The contract's inputs and the game tools' types moved onto constructors (ADR-0039) |
-| 2534 | `shuyi lint`: `check-keys`, `check-text` and the rules crate's fence in one answer, with file and line |
+| 2024 (done) | The other config and views a game builds moved onto constructors (ADR-0039): `shuyi-ui`, `shuyi-platform`, `shuyi-assets`, `shuyi-core` |
+| 2025 (done) | The contract's inputs and the game tools' types moved onto constructors (ADR-0039) |
+| 2534 (done) | `shuyi lint`: `check-keys`, `check-text` and the rules crate's fence in one answer, with file and line |
 | 2543 | The rules crate's fence proved once in CI, and `lint` takes `check-keys`' and `check-text`'s findings as data |
-| 2512 | The lines a game's author owns, counted, with a CI cap on the minimal template |
-| 2524 | An agent eval of the end goal: tasks as data, a grader through the contract, reference solutions in CI |
-| 3421 | The eval's references graded on fresh games: `cargo xtask eval-reference` and an `eval` job in CI |
-| 3422 | The eval's tic-tac-toe reference, graded in CI |
+| 2512 (done) | The lines a game's author owns, counted, with a CI cap on the minimal template |
+| 2524 (done) | An agent eval of the end goal: tasks as data, a grader through the contract, reference solutions in CI |
+| 3421 (done) | The eval's references graded on fresh games: `cargo xtask eval-reference` and an `eval` job in CI |
+| 3422 (done) | The eval's tic-tac-toe reference, graded in CI |
 | 2525 | Scheduled agent runs of the eval, within a budget Nick sets |
 | 2527 | `shuyi soak`: random legal commands, save and reload at every step, and a failure shrunk to a short record |
 | 2528 | `shuyi web --serve`: served on localhost or the LAN, rebuilt and reloaded on change |
@@ -773,29 +772,29 @@ is done.
 
 | Ticket | What |
 | ------ | ---- |
-| 3042 | Focus on the desktop and the web: held input let go on focus loss, and pads ignored without focus |
-| 3093 | A background policy the game sets: paused or muted while its window has no focus (after 3042) |
+| 3042 (done) | Focus on the desktop and the web: held input let go on focus loss, and pads ignored without focus |
+| 3093 (done) | A background policy the game sets: paused or muted while its window has no focus (after 3042) |
 | 3043 | The web lifecycle: a hidden tab suspends and saves, and a closing page saves |
 | 3044 (done) | The window opens as it was left: its size and mode kept per computer, and a start size in whole multiples |
 | 3314 (done) | The cursor hides when the mouse is still and in fullscreen (split from 3044) |
 | 2405 (done) | Mouse and touch for menus and grid maps, split out of parked 1121, never required |
 | 2413 (done) | `shuyi-app` reads the mouse and touches: the window's pointer in console pixels (split from 2405) |
-| 3053 | Platform facts at run time: the target, quitting, full screen, keyboard, pointer and touch |
-| 2778 | The template's title quits only where the game can (after 3053) |
-| 3048 | A game's identity in `shuyi.ron`: name, id, version and publisher |
-| 3072 | The game's icon in `shuyi.ron`, and the window's icon from it |
+| 3053 (done) | Platform facts at run time: the target, quitting, full screen, keyboard, pointer and touch |
+| 2778 (done) | The template's title quits only where the game can (after 3053) |
+| 3048 (done) | A game's identity in `shuyi.ron`: name, id, version and publisher |
+| 3072 (done) | The game's icon in `shuyi.ron`, and the window's icon from it |
 | 3049 (done) | The identity in every desktop package: icons, version resources, `Info.plist`, `.desktop` files |
 | 3354 | The identity on the web: the page's icons, and its title from `app.name` (split from 3049) |
 | 2223 | Credits are the game's: every third-party file covered, and the credits in every build's notices |
-| 3050 | Release a game from a tag: every target's package built in CI, a GitHub Release, and itch.io |
+| 3050 (done) | Release a game from a tag: every target's package built in CI, a GitHub Release, and itch.io |
 | 3052 | The web shell: a download progress bar, and readable errors in place of a black page |
 
 **The ecosystem:**
 
 | Ticket | What |
 | ------ | ---- |
-| 2358 | Modules join a running game: an ADR and a `Module` trait (before 2003) |
-| 2372 | A module's debug menu entries, after 2358 |
+| 2358 (done) | Modules join a running game: an ADR and a `Module` trait (before 2003) |
+| 2372 (done) | A module's debug menu entries, after 2358 |
 | 2526 | Outside modules: `shuyi add` of a crate at a version or revision, read with no code run |
 | 2809 | An Assets page on the website, with other people's work if Nick says yes |
 
@@ -877,31 +876,31 @@ them.
 
 | Ticket | What | For |
 | ------ | ---- | --- |
-| 2304 | The grid scene says where the map goes on past the view; the grid skins let a game paint over the units and under the cursor | game#0449 |
-| 2305 | The text box paints narration from the left when the game asks | game#0740 |
-| 2301 | Wide glyphs: two cells in the glyph buffer, from a wide font in the atlas | game#0236 |
-| 2252 | The text checks measure with the font atlas's wide glyphs, and a reloaded atlas changes the frame's widths | 2301 |
-| 2302 | Line breaking for text without spaces, and a report of translated text too long for its place | game#0237 |
-| 2303 | Wide glyph sets per language, widths by language, Chinese line breaking | game#0239 |
-| 2254 | A source language names its wide set and its punctuation's width, as a pack's `lang.ron` does | 2303 |
-| 2207 | Bundle layers from outside the binary: files handed in at run time, a folder on disk | game#1012, game#1014 |
+| 2304 (done) | The grid scene says where the map goes on past the view; the grid skins let a game paint over the units and under the cursor | game#0449 |
+| 2305 (done) | The text box paints narration from the left when the game asks | game#0740 |
+| 2301 (done) | Wide glyphs: two cells in the glyph buffer, from a wide font in the atlas | game#0236 |
+| 2252 (done) | The text checks measure with the font atlas's wide glyphs, and a reloaded atlas changes the frame's widths | 2301 |
+| 2302 (done) | Line breaking for text without spaces, and a report of translated text too long for its place | game#0237 |
+| 2303 (done) | Wide glyph sets per language, widths by language, Chinese line breaking | game#0239 |
+| 2254 (done) | A source language names its wide set and its punctuation's width, as a pack's `lang.ron` does | 2303 |
+| 2207 (done) | Bundle layers from outside the binary: files handed in at run time, a folder on disk | game#1012, game#1014 |
 | 2101 (done) | A deterministic, sandboxed script runtime: the `shuyi-script` module, and the ADR choosing its language | game#1017 |
 | 2102 | The `shuyi-script` module's example | 2101 |
-| 2125 | A rollout bot: `Determinize`, and flat Monte Carlo on copies that never see the luck to come (split out of 2113) | game#0506 |
-| 2126 | A playtest runner: K tries of each named bot, the game's measures, pass bands as data, `shuyi playtest` | game#0506 |
-| 2127 | An autobalance search: the game's knobs change a stage, never the bots, until every bot is in its band (after 2126) | game#0509 |
-| 2128 | A turn planner: a bot that plans its side's whole turn, several commands deep, on determinized copies (after 2125) | game#0506 |
-| 2129 | Playtest targets by tier: success rules, a band per tier, floors and median comparisons in one file | game#1180 |
-| 2130 | Weighted features: a bot's score as named counts times weights from a file, and personas as data | game#1180 |
-| 2131 | Threat areas in the tactics kit: what each piece can strike next turn, the danger at a tile, walking distance to goals | game#1180 |
-| 2132 | A planner's candidate order: each piece's best strike first, advances and holds, the end of the turn kept (after 2131) | game#1180 |
-| 2532 | `shuyi playtest` plays the game's entrants itself: every core, a stage or each, chosen entrants, time per try | game#1180 |
-| 2533 | `shuyi playtest` keeps a history: `was …` lines and summary lines from named measures (after 2532) | game#1180 |
-| 2021 | A reusable playtest workflow; the grid template calls it (after 2532 and 2533) | game#1180 |
-| 2541 | `shuyi autobalance`: the search for a game's stage on every core, a time limit, the stage written back (after 2532) | game#1183 |
+| 2125 (done) | A rollout bot: `Determinize`, and flat Monte Carlo on copies that never see the luck to come (split out of 2113) | game#0506 |
+| 2126 (done) | A playtest runner: K tries of each named bot, the game's measures, pass bands as data, `shuyi playtest` | game#0506 |
+| 2127 (done) | An autobalance search: the game's knobs change a stage, never the bots, until every bot is in its band (after 2126) | game#0509 |
+| 2128 (done) | A turn planner: a bot that plans its side's whole turn, several commands deep, on determinized copies (after 2125) | game#0506 |
+| 2129 (done) | Playtest targets by tier: success rules, a band per tier, floors and median comparisons in one file | game#1180 |
+| 2130 (done) | Weighted features: a bot's score as named counts times weights from a file, and personas as data | game#1180 |
+| 2131 (done) | Threat areas in the tactics kit: what each piece can strike next turn, the danger at a tile, walking distance to goals | game#1180 |
+| 2132 (done) | A planner's candidate order: each piece's best strike first, advances and holds, the end of the turn kept (after 2131) | game#1180 |
+| 2532 (done) | `shuyi playtest` plays the game's entrants itself: every core, a stage or each, chosen entrants, time per try | game#1180 |
+| 2533 (done) | `shuyi playtest` keeps a history: `was …` lines and summary lines from named measures (after 2532) | game#1180 |
+| 2021 (done) | A reusable playtest workflow; the grid template calls it (after 2532 and 2533) | game#1180 |
+| 2541 (done) | `shuyi autobalance`: the search for a game's stage on every core, a time limit, the stage written back (after 2532) | game#1183 |
 | 2133 (done) | The bots' data made alike: settings that refuse unknown fields, one band distance, a seed for an entrant's bots, personas in an ADR | 2125–2130 |
-| 2544 | One operation plays a game's bots: `bots` folded into `playtest` (after 2532 and 2533) | 2126 |
-| 2540 | `frame-png` scripts wind the crank: a `--crank DEGREES` step beside `--keys`, `--pad` and `--wait` | game#1182 |
+| 2544 (done) | One operation plays a game's bots: `bots` folded into `playtest` (after 2532 and 2533) | 2126 |
+| 2540 (done) | `frame-png` scripts wind the crank: a `--crank DEGREES` step beside `--keys`, `--pad` and `--wait` | game#1182 |
 
 The playtest bots (2125–2128, 2026-10-21) are on the game's Act 1
 critical path: its persona bots (game#0506) and autobalance
@@ -942,19 +941,19 @@ deletes that code once the engine has the piece.
 
 | Ticket | What | For |
 | ------ | ---- | --- |
-| 2307 | A list cursor with wrap, disabled rows and a scroll window, under the menu | game#1160 |
-| 2306 | A screen hands a result to the one below when it pops; covered and uncovered hooks | game#1158, game#1159 |
-| 2208 | A folder loader on the bundle | game#1169 |
-| 2312 | A frame time you can trust, a clock a held key speeds up, the text box's Confirm step | game#1166 |
-| 2311 | Glyph drawing helpers: a titled box, a meter, text centred or cut | game#1165 |
-| 2309 | A question widget | game#1163 |
-| 2310 | A player profiles screen and a name entry widget | game#1164 |
-| 2308 | Menu items carry a value; labels are text keys | game#1162 |
-| 2313 | The kit's grid skin: zoom, a held walk speed, a per-frame painter, glyph-skin styles | game#1167 |
+| 2307 (done) | A list cursor with wrap, disabled rows and a scroll window, under the menu | game#1160 |
+| 2306 (done) | A screen hands a result to the one below when it pops; covered and uncovered hooks | game#1158, game#1159 |
+| 2208 (done) | A folder loader on the bundle | game#1169 |
+| 2312 (done) | A frame time you can trust, a clock a held key speeds up, the text box's Confirm step | game#1166 |
+| 2311 (done) | Glyph drawing helpers: a titled box, a meter, text centred or cut | game#1165 |
+| 2309 (done) | A question widget | game#1163 |
+| 2310 (done) | A player profiles screen and a name entry widget | game#1164 |
+| 2308 (done) | Menu items carry a value; labels are text keys | game#1162 |
+| 2313 (done) | The kit's grid skin: zoom, a held walk speed, a per-frame painter, glyph-skin styles | game#1167 |
 | 2314 | Option rows for an enum setting | game#1168 |
-| 2209 | Word wrap in the assets crate, and a fits-its-box check | game#1169 |
-| 3028 | The Playdate backend runs the game on a stack of its own | game#1170 |
-| 3029 | The audio player for every backend, and Playdate audio | game#1170 |
+| 2209 (done) | Word wrap in the assets crate, and a fits-its-box check | game#1169 |
+| 3028 (done) | The Playdate backend runs the game on a stack of its own | game#1170 |
+| 3029 (done) | The audio player for every backend, and Playdate audio | game#1170 |
 
 The sweep also added notes to 3003 (a loading phase), 3010 (the
 game's front end as working code to lift) and 3011 (the report a
@@ -978,7 +977,7 @@ pin moves past its engine ticket:
 
 | Ticket | What | For |
 | ------ | ---- | --- |
-| 3090 | The Playdate backend's opt-in run report, split out of 3011 | game#1170 |
+| 3090 (done) | The Playdate backend's opt-in run report, split out of 3011 | game#1170 |
 | 3201 | A credits screen | game#1211 |
 | 3202 | A sprite-test debug screen | game#1212 |
 | 3203 | The grid kit's skins paint edge arrows and a range outline | game#1213 |
@@ -986,10 +985,10 @@ pin moves past its engine ticket:
 | 3205 | A how-many question widget | game#1215 |
 | 3206 | A grid viewport, reading-order cycling and walk progress | game#1217 |
 | 3207 | The dialogue player's tests cover what the game's copy tests | game#1218 |
-| 2243 | Terrain tiles for a tileset as a format | game#1219 |
-| 2244 | A public comment-keeping RON editor (from 2517) | game#1220 |
+| 2243 (done) | Terrain tiles for a tileset as a format | game#1219 |
+| 2244 (done) | A public comment-keeping RON editor (from 2517) | game#1220 |
 | 2245 | The one-bit bake takes styles, scale, a lift and a rim | game#1221 |
-| 2246 | A picture set: named pictures per id | game#1222 |
+| 2246 (done) | A picture set: named pictures per id | game#1222 |
 | 2247 | Loader errors in one call each | game#1223 |
 | 2578 | `shuyi skills`: write and check a game's copy of the skill pack | game#1224 |
 | 2579 | A lint that a screen's draw only paints its view | game#1225 |
@@ -1007,7 +1006,7 @@ game doesn't max out a CPU. Part of the MVP:
 
 | Ticket | What |
 | ------ | ---- |
-| 2321 | A frame cap: 60 by default, set by the game and the player, working with vsync and VRR, and a request the platform confirms |
+| 2321 (done) | A frame cap: 60 by default, set by the game and the player, working with vsync and VRR, and a request the platform confirms |
 
 ### Seeing inside a running game: the debug view
 
@@ -1020,9 +1019,9 @@ it off. These come after the MVP and need nothing parked:
 
 | Ticket | What |
 | ------ | ---- |
-| 2315 | Gizmos over the frame, channels on the debug menu, `frame-png --debug`, and the grid kit's layout as the first channel |
-| 2316 | In real time: pause, step one frame, slow motion, and a readout of the top screen |
-| 3209 | Hello, Grid and the grid template's stage offer the `grid` channel |
+| 2315 (done) | Gizmos over the frame, channels on the debug menu, `frame-png --debug`, and the grid kit's layout as the first channel |
+| 2316 (done) | In real time: pause, step one frame, slow motion, and a readout of the top screen |
+| 3209 (done) | Hello, Grid and the grid template's stage offer the `grid` channel |
 
 The channels for collision (2317), level layouts (2318), skeletons
 (2319) and 3D (2320) follow the parked work they draw, and are parked
@@ -1037,8 +1036,8 @@ each piece is built for
 
 | Ticket | What |
 | ------ | ---- |
-| 2003 | The `shuyi` crate with a feature per module, module metadata, the catalog by concern, `shuyi modules` and `shuyi add` |
-| 2004 | Guides: one per direction, one per move between directions |
+| 2003 (done) | The `shuyi` crate with a feature per module, module metadata, the catalog by concern, `shuyi modules` and `shuyi add` |
+| 2004 (done) | Guides: one per direction, one per move between directions |
 
 Both come before the first module (1128, 1140 or 2701) is built, so it
 lands in a place that already works.
@@ -1053,13 +1052,13 @@ targets. After the MVP
 
 | Ticket | What |
 | ------ | ---- |
-| 2501 | Templates as data: `template.ron`, parts, a pure composer behind `shuyi new` |
-| 2502 | The wizard's answers from the catalog: `pick` and `question` per concern, a flag per question, parked answers refused, `--id`, `--no-input` |
-| 3424 | The wizard's questions as data: `wizard::questions`, `--questions --json` |
-| 3425 | The command that makes a game again, printed by `shuyi new`, and the answers kept in `shuyi.ron` under `created_with` |
-| 3423 | The wizard's prompts in a terminal, the GitHub and examples questions among them (Nick signs off) |
-| 3430 | `shuyi new` asks the save folder's name after the id, prefilled with the id; `--storage` answers it (Nick signs off) |
-| 2503 | Several perspectives in one game: a stage each, moves between them, a test that crosses them |
+| 2501 (done) | Templates as data: `template.ron`, parts, a pure composer behind `shuyi new` |
+| 2502 (done) | The wizard's answers from the catalog: `pick` and `question` per concern, a flag per question, parked answers refused, `--id`, `--no-input` |
+| 3424 (done) | The wizard's questions as data: `wizard::questions`, `--questions --json` |
+| 3425 (done) | The command that makes a game again, printed by `shuyi new`, and the answers kept in `shuyi.ron` under `created_with` |
+| 3423 (done) | The wizard's prompts in a terminal, the GitHub and examples questions among them (Nick signs off) |
+| 3430 (done) | `shuyi new` asks the save folder's name after the id, prefilled with the id; `--storage` answers it (Nick signs off) |
+| 2503 (done) | Several perspectives in one game: a stage each, moves between them, a test that crosses them |
 | 2504 | Targets in the wizard: the picked modules' needs checked against each target (with 3017), CI per target (after 3001 and 3004) |
 | 2505 | Templates from a folder or git at a revision, no code run, `shuyi template check` and `new` |
 
@@ -1077,22 +1076,22 @@ The tickets, in order:
 
 | Ticket | What |
 | ------ | ---- |
-| 3001 | Target profiles as data, `shuyi check --target` (screen and text size) |
-| 3003 | The platform boundary: `shuyi-platform`, `App::frame`, a headless backend |
-| 3002 | Controls fit: each screen's required actions fit the target, or it doesn't ship |
-| 3004 | `shuyi export <target>`: Windows, Linux, macOS, the web |
+| 3001 (done) | Target profiles as data, `shuyi check --target` (screen and text size) |
+| 3003 (done) | The platform boundary: `shuyi-platform`, `App::frame`, a headless backend |
+| 3002 (done) | Controls fit: each screen's required actions fit the target, or it doesn't ship |
+| 3004 (done) | `shuyi export <target>`: Windows, Linux, macOS, the web |
 | 3071 | What a package loads, audited against a list per target, and a `linux-arm64` package |
-| 3005 | `no_std` core, UI and platform, gated in CI |
-| 3008 | Performance budgets: `shuyi bench`, gated in CI |
-| 3006 | 1-bit output: patterns per palette role, a check that sides stay distinct |
-| 3007 | 1-bit sprites at bake time, hand-drawn overrides per target (after 2204 and 2229) |
+| 3005 (done) | `no_std` core, UI and platform, gated in CI |
+| 3008 (done) | Performance budgets: `shuyi bench`, gated in CI |
+| 3006 (done) | 1-bit output: patterns per palette role, a check that sides stay distinct |
+| 3007 (done) | 1-bit sprites at bake time, hand-drawn overrides per target (after 2204 and 2229) |
 | 3073 | `frame-png` on a one-bit target paints sprites from the target's one-bit pictures |
 | 3074 | `check --baked --target` proves a target's pack equal to its sources |
 | 3009 | Bots think in slices: the frame rate holds, the decision never changes (first user: the game's enemy AI on the Playdate, game#1051) |
 | 3012 | Steam Deck target |
 | 3013 | Steam Deck on the device: frame times and battery |
-| 3010 | The Playdate backend and `shuyi export playdate` |
-| 3090 | The Playdate backend's opt-in run report a shipped game keeps (split out of 3011; game#1170 waits on it) |
+| 3010 (done) | The Playdate backend and `shuyi export playdate` |
+| 3090 (done) | The Playdate backend's opt-in run report a shipped game keeps (split out of 3011; game#1170 waits on it) |
 | 3076 | A crash report on the Playdate (after 3046) |
 | 3077 | The Simulator's crash files out of the repository |
 | 3078 | Voice clips baked for the Playdate |
@@ -1114,14 +1113,14 @@ one break, is in the MVP above. In order:
 
 | Ticket | What |
 | ------ | ---- |
-| 2263 | The pack read file by file: its index alone, a check per file, a layer over a source (after 2262) |
-| 2265 | The pack lays folders in the order the bake names, and `Bundle::arrived` says when a folder can be read (after 2263) |
+| 2263 (done) | The pack read file by file: its index alone, a check per file, a layer over a source (after 2262) |
+| 2265 (done) | The pack lays folders in the order the bake names, and `Bundle::arrived` says when a folder can be read (after 2263) |
 | 2267 | A file read from a pack file by file is copied once, a source that holds the pack can lend it, and a folder's files are found by search |
 | 3220 | A one-bit game over a pack read file by file draws its pictures, and the frame never reads a file only to throw it away |
 | 3315 | The Playdate reads its pack file by file through the SDK's seek and read (after 2263 and 3220) |
-| 3316 | A load in steps counts its units and waits for the platform; the card shows the count |
-| 3317 | `shuyi-app` makes a picture's texture when it is first drawn |
-| 3318 | The web page fetches the `.wasm` beside the pack and streams the pack in, keeping no copy in JS (after 2265, 3316 and 3317) |
+| 3316 (done) | A load in steps counts its units and waits for the platform; the card shows the count |
+| 3317 (done) | `shuyi-app` makes a picture's texture when it is first drawn |
+| 3318 (done) | The web page fetches the `.wasm` beside the pack and streams the pack in, keeping no copy in JS (after 2265, 3316 and 3317) |
 
 ### Follow-ups the backlog audit wrote
 
@@ -1149,7 +1148,7 @@ The parked ones are under *Parked* below.
 | 2380 | The profiles screen asks the system keyboard for a name (after 2346) |
 | 2409 (done) | Mouse and touch on the engine's other widgets and screens, and wheel scrolling (after 2405) |
 | 2552 | `shuyi module new`: an outside module's crate, metadata, README and skill (after 2526) |
-| 2811 | Animated previews on the website's Examples cards (after 2514 and 2801) |
+| 2811 (done) | Animated previews on the website's Examples cards (after 2514 and 2801) |
 | 3059 | A one-language build: `shuyi bake --lang` and `shuyi export --lang` (game#1049) |
 | 3060 | A debug build's crash report names the session it was recording |
 | 3062 | The Fullscreen setting follows the browser's and macOS's own fullscreen controls |
@@ -1191,10 +1190,10 @@ showed were missing:
 
 | Ticket | What |
 | ------ | ---- |
-| 3534 | A docs gate over the changed paths: a contract, template or format change updates the book and the skill pack, or its ticket's `Book:` and `Skills:` lines say why not |
-| 3429 | Every flag of an operation's CLI is a field of its input or is listed as the CLI's alone, so MCP gets what the CLI gets |
+| 3534 (done) | A docs gate over the changed paths: a contract, template or format change updates the book and the skill pack, or its ticket's `Book:` and `Skills:` lines say why not |
+| 3429 (done) | Every flag of an operation's CLI is a field of its input or is listed as the CLI's alone, so MCP gets what the CLI gets |
 | 2852 (done) | `cargo xtask check-book` fails a term the book defines that has no glossary row |
-| 3535 | The `document` skill names the homes sessions miss, and every retro checks the docs against what merged |
+| 3535 (done) | The `document` skill names the homes sessions miss, and every retro checks the docs against what merged |
 
 ### The website shows the engine at work
 
@@ -1207,15 +1206,15 @@ going public, with the one book (2823–2828).
 | Ticket | What |
 | ------ | ---- |
 | 2813 (done) | Pictures in the book: Hello, Grid's shots made by `frame-png`, checked in and tested equal |
-| 2815 | The site keeps up with the tickets: feature cards' status from their tickets, and a `Book:` line for a public change |
+| 2815 (done) | The site keeps up with the tickets: feature cards' status from their tickets, and a `Book:` line for a public change |
 | 2829 | What changed since your version: a reader who knew an earlier Shuyi sees each page's changes since then (after 2826 and 2005) |
 | 2830 | The book's follow-up project: a second, bigger game after the whole book, its plan, and room for a second project (after 2824 and 2825) |
 | 2916 (done) | Research: editing a game's Rust code in a web page, what a build server would cost, and whether scripts do the job for free (unparked 2026-11-03) |
 | 2837 (done) | The code pad: one Codespace of the book's project, every step built and prebuilt once, opened from each step's page (ADR-0126) |
 | 2839 (done) | The book's steps resolve the engine's features alike, so its Codespace builds the engine once, not three times (after 2837) |
 | 2838 | Exercises that edit Rust: a command that runs one exercise's check on the step as the reader left it, and the first such exercise (after 2837) |
-| 2840 | The book served from its Codespace: the reader follows the book there, and each step's game is rebuilt when its files change (after 2837) |
-| 2841 | The step's Rust in the playground's tabs, in the book served from its Codespace (after 2840) |
+| 2840 (done) | The book served from its Codespace: the reader follows the book there, and each step's game is rebuilt when its files change (after 2837) |
+| 2841 (done) | The step's Rust in the playground's tabs, in the book served from its Codespace (after 2840) |
 
 ### Online play: the trails example
 
@@ -1227,18 +1226,18 @@ parked below.
 
 | Ticket | What |
 | ------ | ---- |
-| 2612 | `TickInput` holds eight seats, and a seat's input has a byte form |
+| 2612 (done) | `TickInput` holds eight seats, and a seat's input has a byte form |
 | 2613 (done) | `shuyi-net`: the `Transport` trait and an in-memory network |
 | 2620 (done) | The in-memory network's seeded faults: loss, duplicates, reordering and delay |
 | 2614 (done) | Tick rooms: a server-authoritative room over TickSim with bots in empty seats |
 | 2621 (done) | Room client: `RoomClient` follows a room's frames, checks its hash and resyncs |
 | 2622 | Rooms keep a seat's input to its game's actions |
-| 2615 | Quick play: a black-box director that seats a player in a room with a free seat |
-| 2616 | `shuyi-server`: a director's rooms over WebSocket, with TLS, limits, health and a cost guard |
-| 2617 | A WebSocket client transport for native games, behind a `net` feature |
+| 2615 (done) | Quick play: a black-box director that seats a player in a room with a free seat |
+| 2616 (done) | `shuyi-server`: a director's rooms over WebSocket, with TLS, limits, health and a cost guard |
+| 2617 (done) | A WebSocket client transport for native games, behind a `net` feature |
 | 1142 | WebSocket in the web build through our own JS plugin |
 | 2788 (done) | Trails: the example, one player against bots, offline |
-| 2789 | Trails' server binary, its room rules and Linux builds from CI |
+| 2789 (done) | Trails' server binary, its room rules and Linux builds from CI |
 | 2790 | Trails online: quick play from the title screen on desktop and the web |
 | 2791 | The trails server measured at ten full rooms |
 | 2618 | Hosting the trails server on Oracle Cloud Always Free (Nick does the account steps) |
@@ -1291,28 +1290,28 @@ comes after the MVP. Hosted networking stays parked in the table below.
 
 | Ticket | What |
 | ------ | ---- |
-| 2912 | Measure footage imitation, package extraction, binary reconstruction and store attribution separately |
-| 3081 | Inspect final exports for undeclared files and game-declared forbidden content (after 3080) |
-| 3082 | Build named public-demo editions from separate code and content roots (done 2026-11-10) |
-| 3304 | The bake takes an edition's content root, so a Playdate edition ships only its own files (done 2026-11-10) |
-| 3306 | A Playdate edition's sounds and music come from its content root (done 2026-11-10) |
-| 3305 | NOTICES.txt lists the crates of the build as Cargo resolves it, default features included (after 3082; done 2026-11-10) |
-| 2816 | Prepare a verifiable public reveal kit from captures and tagged releases (after 2811 and 3050; done 2026-11-13) |
-| 2915 | Research capture controls, watermarks and AI-use signals for closed previews |
-| 2913 | Test whether human-readable perturbed gameplay clips resist video-to-game imitation (after 2912) |
-| 2914 | Test a small protected rules kernel against dynamic AI analysis (after 2912) |
-| 2917 | Research: the angles the track had not covered, confirmed at their sources, and the plain statements the book owes (done 2026-11-14; its [report](research/2917-reverse-engineering-angles-not-yet-covered.md) is the source of 3099, 3300, 3301 and 3302) |
-| 2918 | Two confirmation notes in 2917's draft ahead of its pass: the Needle takedown row corrected, and 2914's ground restated as the oracle, not its timing (done 2026-11-09) |
-| 3099 | Release exports strip their symbols, refuse the debug features, make the crash play-record opt-in and never skip wasm-opt silently (from 2917; done 2026-11-09) |
-| 3300 | Desktop and web exports ship a baked pack beside the program, not the files folder as text (from 2917; after 3099; done 2026-11-11) |
-| 3303 | Refuse every debug feature in the resolved export build, not the live link alone (done 2026-11-09) |
+| 2912 (done) | Measure footage imitation, package extraction, binary reconstruction and store attribution separately |
+| 3081 (done) | Inspect final exports for undeclared files and game-declared forbidden content (after 3080) |
+| 3082 (done) | Build named public-demo editions from separate code and content roots (done 2026-11-10) |
+| 3304 (done) | The bake takes an edition's content root, so a Playdate edition ships only its own files (done 2026-11-10) |
+| 3306 (done) | A Playdate edition's sounds and music come from its content root (done 2026-11-10) |
+| 3305 (done) | NOTICES.txt lists the crates of the build as Cargo resolves it, default features included (after 3082; done 2026-11-10) |
+| 2816 (done) | Prepare a verifiable public reveal kit from captures and tagged releases (after 2811 and 3050; done 2026-11-13) |
+| 2915 (done) | Research capture controls, watermarks and AI-use signals for closed previews |
+| 2913 (done) | Test whether human-readable perturbed gameplay clips resist video-to-game imitation (after 2912) |
+| 2914 (done) | Test a small protected rules kernel against dynamic AI analysis (after 2912) |
+| 2917 (done) | Research: the angles the track had not covered, confirmed at their sources, and the plain statements the book owes (done 2026-11-14; its [report](research/2917-reverse-engineering-angles-not-yet-covered.md) is the source of 3099, 3300, 3301 and 3302) |
+| 2918 (done) | Two confirmation notes in 2917's draft ahead of its pass: the Needle takedown row corrected, and 2914's ground restated as the oracle, not its timing (done 2026-11-09) |
+| 3099 (done) | Release exports strip their symbols, refuse the debug features, make the crash play-record opt-in and never skip wasm-opt silently (from 2917; done 2026-11-09) |
+| 3300 (done) | Desktop and web exports ship a baked pack beside the program, not the files folder as text (from 2917; after 3099; done 2026-11-11) |
+| 3303 (done) | Refuse every debug feature in the resolved export build, not the live link alone (done 2026-11-09) |
 | 3301 | A store watch: new Steam and itch.io titles matched by name and picture against the reveal kit, with notice templates (from 2917; after 2816) |
-| 3302 | Closed builds carry a per-recipient overlay in a signed ledger, a deterrent never proof (from 2917; after 2816 and 3300; done 2026-11-14) |
-| 2602 | Host a turn-game preview as bounded actions and pixels, built and tested locally only; no paid hosting until Nick approves its measured cost (unparked 2026-11-23): its worker, a visitor's game in a process of its own (done 2026-11-23) |
-| 2609 | The hosted preview's action API: sessions over HTTP, one frame an action, and deadlines (after 2602; done 2026-11-23) |
-| 2610 | The hosted preview's quotas: per address, actions and their rate, the game's time, memory and bytes sent; idle and old sessions ended, and the connections at once (after 2609; done 2026-11-23) |
+| 3302 (done) | Closed builds carry a per-recipient overlay in a signed ledger, a deterrent never proof (from 2917; after 2816 and 3300; done 2026-11-14) |
+| 2602 (done) | Host a turn-game preview as bounded actions and pixels, built and tested locally only; no paid hosting until Nick approves its measured cost (unparked 2026-11-23): its worker, a visitor's game in a process of its own (done 2026-11-23) |
+| 2609 (done) | The hosted preview's action API: sessions over HTTP, one frame an action, and deadlines (after 2602; done 2026-11-23) |
+| 2610 (done) | The hosted preview's quotas: per address, actions and their rate, the game's time, memory and bytes sent; idle and old sessions ended, and the connections at once (after 2609; done 2026-11-23) |
 | 2611 | The hosted preview's page, its load test and accessibility review, and a month's cost to host it, for Nick (after 2610) |
-| 2093 | Move the research scripts under `tools/research/` to a repository of their own and keep their reports (unparked 2026-11-25; done 2026-11-25) |
+| 2093 (done) | Move the research scripts under `tools/research/` to a repository of their own and keep their reports (unparked 2026-11-25; done 2026-11-25) |
 
 ### The launch: developers who try it for a weekend
 
@@ -1613,7 +1612,7 @@ the A/B (2562) after 2572 and 2525 (*The end goal*, above).
 | 3111 | 3D meshes in the pack: meshes, materials, skeletons and clips baked as postcard sections and proven equal to their glTF | 3D is unparked |
 | 2016 | Governance and continuity: `GOVERNANCE.md`, a backup owner, the accounts and secrets, and `cargo xtask repo-settings` | Nick asks (2026-11-01: "I would rather park it altogether") |
 | 1132 | Community files and the contribution policy: who may send code, a channel, a code of conduct | the engine gets traction and Nick asks (2026-11-01) |
-| 2807 | A custom domain for the website | Nick has a domain (2026-10-20: "can use custom domain later") |
+| 2807 (done) | A custom domain for the website | Nick has a domain (2026-10-20: "can use custom domain later") |
 | 2326–2328 | 2D effects on the wgpu renderer: screen passes (CRT, bloom, palette remap, vignette, flash), a game's own WGSL passes and sprite materials, and 2D lights with normal maps | 3325 is unparked |
 | 2369–2370 | A light cycle for day and night, and ambiences for weather (particles across the view, an overlay and a looped sound, with a fade) | the game asks (2026-10-22); 2370 with particles (2103) |
 | 2910 | Research: voice chat and proximity voice, ending with a question to Nick | with networking |

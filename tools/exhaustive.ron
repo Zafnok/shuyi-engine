@@ -55,6 +55,8 @@
                 "shuyi_core::toy::DotEvent",
             ],
             private: [
+                "shuyi_core::Arena", "shuyi_core::Id", "shuyi_core::arena::Arena", "shuyi_core::arena::Id",
+                "shuyi_core::arena::Ids", "shuyi_core::arena::Iter", "shuyi_core::arena::IterMut",
                 "shuyi_core::Bag", "shuyi_core::Countdown", "shuyi_core::Every", "shuyi_core::GoalDistance",
                 "shuyi_core::Grid", "shuyi_core::History", "shuyi_core::PlanSearch", "shuyi_core::RandomBot",
                 "shuyi_core::Reach", "shuyi_core::Rollout", "shuyi_core::RolloutSearch", "shuyi_core::SaveHeader",
@@ -172,7 +174,8 @@
                 "shuyi_ui::frame::WidgetKey", "shuyi_ui::frame::color::Rgb", "shuyi_ui::frame::console::ConsoleSpec",
                 "shuyi_ui::frame::console::Factor", "shuyi_ui::frame::console::Layout",
                 "shuyi_ui::frame::console::Placement", "shuyi_ui::frame::glyph_buffer::Cell",
-                "shuyi_ui::frame::glyph_buffer::Rect", "shuyi_ui::frame::hit::WidgetKey", "shuyi_ui::grid::Ends",
+                "shuyi_ui::frame::glyph_buffer::Rect", "shuyi_ui::frame::hit::WidgetKey", "shuyi_ui::frame::SortKey",
+                "shuyi_ui::frame::glyph_buffer::SortKey", "shuyi_ui::grid::Ends",
                 "shuyi_ui::grid::Gait", "shuyi_ui::grid::MapEdges", "shuyi_ui::grid::NoUnits",
                 "shuyi_ui::grid::RangeName", "shuyi_ui::grid::scene::Ends", "shuyi_ui::grid::scene::MapEdges",
                 "shuyi_ui::grid::scene::RangeName", "shuyi_ui::grid::skin::NoUnits", "shuyi_ui::grid::walk::Gait",

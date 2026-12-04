@@ -48,7 +48,7 @@ pub use console::ConsoleSpec;
 pub use gizmo::{GizmoItem, GizmoRole, GizmoShape, LabelText};
 pub use glyph_buffer::{
     Backdrop, BackdropScale, BoxStyle, Cell, GlyphBuffer, GlyphStyle, Item, Layer, Overlay, Paint,
-    PxRect, Rect, Sprite,
+    PxRect, Rect, SortKey, Sprite,
 };
 pub use hit::{Hit, WidgetKey, grid_cell, grid_item};
 pub use key_cap::{KeyCapStyle, KeyCaps};

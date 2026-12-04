@@ -156,6 +156,17 @@ A picture from the game's image files is a **sprite**
 (`buf.add_sprite`): art made before the game runs, as tiles, units and
 portraits are. Use sprites whenever the pixels are in a file.
 
+Inside its layer (`Under` or `Over` the glyphs) a sprite or a rectangle
+is drawn by its `SortKey`: `z` (a band: ground, units, effects), then
+`y`, then `order`; lower is behind, and equal keys keep the order
+added. For "lower on screen in front", key a unit by its foot instead of
+sorting the units yourself:
+`Sprite::new(..).with_sort(SortKey::band(1)).sorted_by_foot()` (the
+bottom row of its `base`, else of its `dest`). An `Over` health bar
+beside keyed `Over` units needs a higher band. A unit's hit area takes
+its key too, so a click picks the unit drawn in front:
+`buf.add_hit(Hit::new(rect, widget, n).drawn_as(layer, sprite.sort))`.
+
 When the skin makes the pixels while the game runs (a decoded video
 frame, an emulator's screen, a software renderer's view, a minimap of
 the fog of war, a plasma), paint a picture

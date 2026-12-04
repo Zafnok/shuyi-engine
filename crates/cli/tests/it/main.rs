@@ -4,11 +4,13 @@
 //! game's tools (`frame-png`, `lang-status`) as its tool program runs
 //! them, the contract's checked-in schemas, `docs/contract.md` and the
 //! README against the contract, the skill pack against `check-skills`, and
-//! the games of several perspectives (`perspectives`).
+//! the games of several perspectives (`perspectives`), and the render
+//! card's sorted sprites as `frame-png` paints them (`draw_order`).
 
 mod binary;
 mod docs;
 mod doctor;
+mod draw_order;
 mod exported;
 mod leaks;
 mod mcp;
