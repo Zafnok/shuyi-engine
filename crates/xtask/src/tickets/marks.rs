@@ -48,18 +48,40 @@ fn row(line: &str) -> Option<Row<'_>> {
     })
 }
 
-/// Each line of `text` with its number, counted from 1, without its line
-/// ending, outside fenced blocks.
-fn table_lines(text: &str) -> impl Iterator<Item = (usize, &str)> {
-    let mut fenced = false;
-    text.split('\n').enumerate().filter_map(move |(i, line)| {
-        let line = line.strip_suffix('\r').unwrap_or(line);
-        if line.trim_start().starts_with("```") {
-            fenced = !fenced;
-            return None;
+/// Each line of `text`, split on `\n` with its `\r` kept, and whether it is
+/// outside fenced blocks. As in `CommonMark`, a fence opens with three or
+/// more backticks or tildes, and closes on a line of at least as many of
+/// the same character and nothing else.
+fn lines(text: &str) -> impl Iterator<Item = (&str, bool)> {
+    let mut fence: Option<(char, usize)> = None;
+    text.split('\n').map(move |raw| {
+        let line = raw.strip_suffix('\r').unwrap_or(raw).trim_start();
+        let run = |c: char| line.chars().take_while(|&x| x == c).count();
+        match fence {
+            Some((c, n)) => {
+                if run(c) >= n && line.trim_end().chars().all(|x| x == c) {
+                    fence = None;
+                }
+                (raw, false)
+            }
+            None => match line.chars().next() {
+                Some(c @ ('`' | '~')) if run(c) >= 3 => {
+                    fence = Some((c, run(c)));
+                    (raw, false)
+                }
+                _ => (raw, true),
+            },
         }
-        (!fenced).then_some((i + 1, line))
     })
+}
+
+/// Each line of `text` outside fenced blocks, with its number counted from
+/// 1, without its line ending.
+fn table_lines(text: &str) -> impl Iterator<Item = (usize, &str)> {
+    lines(text)
+        .enumerate()
+        .filter(|(_, (_, outside))| *outside)
+        .map(|(i, (raw, _))| (i + 1, raw.strip_suffix('\r').unwrap_or(raw)))
 }
 
 /// The ids of `tickets`, each with whether it is done. An id in both
@@ -92,17 +114,13 @@ pub(super) fn first_rows(roadmap: &str) -> HashMap<&str, usize> {
 /// the rest of each line are kept.
 pub(super) fn marked(roadmap: &str, tickets: &[Ticket]) -> String {
     let states = states(tickets);
-    let mut fenced = false;
     let mut out = String::with_capacity(roadmap.len() + 1024);
-    for (i, line) in roadmap.split('\n').enumerate() {
+    for (i, (line, outside)) in lines(roadmap).enumerate() {
         if i > 0 {
             out.push('\n');
         }
         let body = line.strip_suffix('\r').unwrap_or(line);
-        if body.trim_start().starts_with("```") {
-            fenced = !fenced;
-        }
-        let rewritten = (!fenced).then(|| row(body)).flatten().and_then(|row| {
+        let rewritten = outside.then(|| row(body)).flatten().and_then(|row| {
             let done = *states.get(row.id)?;
             (done != row.marked).then(|| {
                 let cell = if done {
@@ -219,6 +237,22 @@ mod tests {
         assert_eq!(errors.len(), 1, "{errors:?}");
         assert!(errors[0].contains(":1: the row of 9999"), "{errors:?}");
         assert_eq!(marked(text, &tickets()), text);
+    }
+
+    #[test]
+    fn tilde_and_longer_fences_hide_their_rows() {
+        let text = "~~~text\n| 9999 | x |\n~~~\n````md\n```\n| 2100 | x |\n````\n| 2100 | out |\n";
+        assert_eq!(
+            check_marks(text, &tickets()),
+            [
+                "docs/ROADMAP.md:8: 2100 is done and its row isn't marked `2100 (done)`: \
+              run `cargo xtask roadmap`"
+            ]
+        );
+        assert_eq!(
+            marked(text, &tickets()),
+            text.replace("| 2100 | out |", "| 2100 (done) | out |")
+        );
     }
 
     #[test]

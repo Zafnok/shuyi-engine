@@ -244,6 +244,11 @@ Deviations:
   in-progress ones as `in progress`, beside the *after* rows.
 - A row whose id is in neither folder is left as it is by `roadmap`, for
   the lint to name: the command can't tell which mark it should carry.
+- From CodeRabbit's review: fences are read as `CommonMark` reads them
+  (backticks or tildes, closed by as many of the same); an empty or null
+  `rank:` fails; and `tickets ready` counts an engine blocker in neither
+  folder as not done (2099's `waits_for` treats it as done, for the
+  release's list).
 
 Size: 1,311 counted lines, 488 of them the generated `(done)` marks of
 `docs/ROADMAP.md` (244 lines each side): the code and its tests are 791,

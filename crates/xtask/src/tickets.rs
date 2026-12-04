@@ -909,7 +909,7 @@ fn read_touches(map: &serde_norway::Mapping, errors: &mut Vec<String>) -> Vec<St
 /// The optional `rank:` (ticket 3514); an error when it is there and not a
 /// positive integer.
 fn read_rank(map: &serde_norway::Mapping, errors: &mut Vec<String>) -> Option<u32> {
-    let value = map.get(Value::from("rank")).filter(|v| !v.is_null())?;
+    let value = map.get(Value::from("rank"))?;
     let rank = match value {
         Value::Number(n) => n.as_u64().and_then(|n| u32::try_from(n).ok()),
         _ => None,

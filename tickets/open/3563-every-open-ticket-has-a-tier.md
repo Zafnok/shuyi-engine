@@ -69,7 +69,9 @@ completion notes as a question, not a guess.
   tickets ready` (`crates/xtask/src/tickets/ready.rs`) orders the ready
   tickets by `rank:`, then the first roadmap row, then id. Make the tier
   its first key, lowest first, in `ready`'s sort, and say so in its doc
-  comment and in `tickets/README.md`, *Picking the next ticket*.
+  comment, in `cargo xtask`'s usage text, in `tickets/README.md`,
+  *Picking the next ticket*, and in the `work-ticket` skill's §1, which
+  gives the order.
 - `tickets/README.md`, *Picking the next ticket*, says a lower tier comes
   first, within what 3559's answer allows.
 

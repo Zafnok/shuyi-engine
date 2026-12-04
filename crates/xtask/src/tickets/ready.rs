@@ -19,7 +19,11 @@ use std::fmt::Write as _;
 use std::fs;
 use std::path::Path;
 
-use super::{GAME_PREFIX, GameSource, GameTickets, Ticket, game_ticket_ids, marks, release};
+use std::collections::HashSet;
+
+use super::{
+    Folder, GAME_PREFIX, GameSource, GameTickets, Ticket, game_ticket_ids, marks, release,
+};
 
 /// One line of the listing.
 #[derive(Debug, PartialEq, Eq)]
@@ -67,8 +71,27 @@ pub(super) fn ready<'a>(
         )
     });
 
-    let engine_waits = |t: &Ticket| {
-        release::waits_for(t, &open)
+    let done: HashSet<&str> = tickets
+        .iter()
+        .filter(|t| t.folder == Folder::Done)
+        .filter_map(|t| t.fields.id.as_deref())
+        .collect();
+    // 2099's waits, and a blocker in neither folder (a lint error of its
+    // own): a missing ticket is never done.
+    let all_waits = |t: &'a Ticket| -> Vec<&'a str> {
+        let mut waits = release::waits_for(t, &open);
+        waits.extend(
+            release::blockers(t)
+                .iter()
+                .map(String::as_str)
+                .filter(|dep| {
+                    !dep.starts_with(GAME_PREFIX) && !open.contains_key(dep) && !done.contains(dep)
+                }),
+        );
+        waits
+    };
+    let engine_waits = |t: &'a Ticket| {
+        all_waits(t)
             .into_iter()
             .any(|dep| !dep.starts_with(GAME_PREFIX))
     };
@@ -89,7 +112,7 @@ pub(super) fn ready<'a>(
     let mut listing = Listing::default();
     let mut unread = Vec::new();
     for (id, ticket) in ordered {
-        let waits: Vec<&str> = release::waits_for(ticket, &open)
+        let waits: Vec<&str> = all_waits(ticket)
             .into_iter()
             .filter(|dep| match (dep.strip_prefix(GAME_PREFIX), &game) {
                 (Some(game_id), Some(GameTickets::Known { done, .. })) => !done.contains(game_id),
@@ -359,6 +382,14 @@ mod tests {
     }
 
     #[test]
+    fn a_blocker_in_neither_folder_is_never_done() {
+        let tickets = [open("2100", "blocked_by: [\"2999\"]\n")];
+        let listing = ready(&tickets, "", || unreachable!());
+        assert_eq!(ids(&listing.ready), Vec::<&str>::new());
+        assert_eq!(listing.waiting[0].why.as_deref(), Some("after 2999"));
+    }
+
+    #[test]
     fn nothing_ready_says_so() {
         let tickets = [open("2100", "status: in-progress\n")];
         let listing = ready(&tickets, "", || unreachable!());
@@ -367,7 +398,7 @@ mod tests {
 
     #[test]
     fn rank_must_be_a_positive_integer() {
-        for bad in ["0", "-1", "soon", "1.5"] {
+        for bad in ["0", "-1", "soon", "1.5", "", "null"] {
             let ticket = parse_ticket(
                 "p".to_owned(),
                 Folder::Open,
