@@ -227,4 +227,5 @@ Guard: `the_32_sessions_of_2026_12_03_tell_only_open_engine_tickets` and
 `the_command_tells_the_32_sessions_apart` fail if a merged or game session
 is told again; the skill now runs the command instead of reading a list.
 Nick input: none (his decision of 2026-12-03 is the default, off).
+Coordinated: 3514 (#819 lands first; this branch merges main after it, adjacent lines in `tickets.rs`'s mod list, `main.rs`'s usage and `tickets_command`)
 Follow-ups: none
