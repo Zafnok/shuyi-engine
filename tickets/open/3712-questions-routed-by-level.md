@@ -14,7 +14,7 @@ completed:
 
 # 3712 — Routing questions by level
 
-> **Moving to Shuyi Work** (`ibasho-corp/shuyi-work`) with 3758
+> **Moving to Shuyi Crew** (`ibasho-corp/shuyi-crew`) with 3758
 > (`docs/decisions.md`, 2026-12-03). Don't start it in the engine.
 
 ## Context

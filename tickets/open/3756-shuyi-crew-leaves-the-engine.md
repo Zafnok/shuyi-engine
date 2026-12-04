@@ -1,6 +1,6 @@
 ---
 id: "3756"
-title: "The orchestrator leaves the engine as Shuyi Work: an ADR places it in a repository of its own, AGENTS.md says the engine never waits on it, and the ticket lint knows `work#` ids, moved tickets and a guard that no engine gate runs it"
+title: "The orchestrator leaves the engine as Shuyi Crew: an ADR places it in a repository of its own, AGENTS.md says the engine never waits on it, and the ticket lint knows `crew#` ids, moved tickets and a guard that no engine gate runs it"
 type: infra
 milestone: "Engine: studio"
 tier: 2
@@ -12,17 +12,17 @@ nick_input: none
 completed:
 ---
 
-# 3756 — The orchestrator leaves the engine as Shuyi Work, and the engine never waits on it
+# 3756 — The orchestrator leaves the engine as Shuyi Crew, and the engine never waits on it
 
 ## Context
 
 Nick decided on 2026-12-03 (`docs/decisions.md`, *the orchestrator and
-the studio's mod leave the engine, as Shuyi Work and Shuyi Studio*) that
+the studio's mod leave the engine, as Shuyi Crew and Shuyi Studio*) that
 the studio's orchestrator and its harness mod are their own projects,
-usable outside a game engine: **Shuyi Work** (the planner, live state,
+usable outside a game engine: **Shuyi Crew** (the planner, live state,
 landing, status, context packs, the conductor and its loop, messages
 between runs) and **Shuyi Studio** (the plugins and hooks that reshape a
-harness), both in one new repository, `ibasho-corp/shuyi-work`, for now.
+harness), both in one new repository, `ibasho-corp/shuyi-crew`, for now.
 He asked that the split be "very low friction with our engine process".
 
 ADR-0187 (`docs/adr/0187-the-studio-state-as-data-a-pure-planner-thin-adapters.md`)
@@ -49,91 +49,91 @@ None. The decision is recorded.
 **In:**
 - An ADR (the `write-adr` skill) that amends ADR-0187, with an
   "Amended by" line added to ADR-0187:
-  - **Placement:** Shuyi Work and Shuyi Studio live in
-    `ibasho-corp/shuyi-work`. The engine gets no `crates/work`, no
-    `shuyi-work` package, no `shuyi work` subcommand, no
+  - **Placement:** Shuyi Crew and Shuyi Studio live in
+    `ibasho-corp/shuyi-crew`. The engine gets no `crates/work`, no
+    `shuyi-work` or `shuyi-crew` package, no `shuyi work` subcommand, no
     `tools/layers.ron` line for it, and nothing of its journal or status
     in the engine's MCP contract (so no contract VERSION bump, ADR-0150,
     ever follows one of its changes).
-  - **The one rule:** dependencies point from Shuyi Work to the engine's
+  - **The one rule:** dependencies point from Shuyi Crew to the engine's
     commands, never back. No engine gate, CI job, git hook, tracked
     harness hook (`.claude/settings.json` `hooks`, `.codex/config.toml`)
-    or required skill step runs Shuyi Work or Shuyi Studio; the engine
+    or required skill step runs Shuyi Crew or Shuyi Studio; the engine
     has no Cargo edge to them (`deny.toml` keeps `allow-git = []`); no
-    engine ticket has a `work#` id in `blocked_by`.
-  - **The seam:** Shuyi Work reaches a project through the commands it
+    engine ticket has a `crew#` id in `blocked_by`.
+  - **The seam:** Shuyi Crew reaches a project through the commands it
     names in a config file at the project's root (3757 names the file
     and its schema). For the engine those are today's `cargo xtask
     tickets footprint|conflicts|doubt` and `cargo xtask next-id`. The
-    engine owns those commands and their JSON; Shuyi Work adapts, and
+    engine owns those commands and their JSON; Shuyi Crew adapts, and
     asks for a new command or field with a ticket here, the way the game
     asks.
-  - **Separate state:** Shuyi Work keeps its refs under
-    `refs/shuyi-work/*` and its files under
-    `<git common dir>/shuyi-work/`. The engine keeps `refs/shuyi/*`
+  - **Separate state:** Shuyi Crew keeps its refs under
+    `refs/shuyi-crew/*` and its files under
+    `<git common dir>/shuyi-crew/`. The engine keeps `refs/shuyi/*`
     (`next-id`, 3564; claims, 3572) and `<git common dir>/shuyi/`.
   - **What stays the engine's and keeps changing here:** `next-id`, the
     ticket lint, `tickets footprint`, `conflicts` and `doubt`,
     `check-merges` and `mend-merges`, the ADR index bot, `shuyi-guard`
     (3741), and the `work-ticket` skill's messages between sessions
-    (3729), which stay the protocol when Shuyi Work isn't installed.
+    (3729), which stay the protocol when Shuyi Crew isn't installed.
 - `AGENTS.md`: a short part *Sibling repositories* under *Working with
-  the game repository*: what Shuyi Work and Shuyi Studio are, the one
-  rule, the `work#NNNN` prefix, that rule 12 is about other people's
-  projects and not ours, and that a request from Shuyi Work becomes a
+  the game repository*: what Shuyi Crew and Shuyi Studio are, the one
+  rule, the `crew#NNNN` prefix, that rule 12 is about other people's
+  projects and not ours, and that a request from Shuyi Crew becomes a
   ticket here as a request from the game does.
 - `docs/ROADMAP.md`: the north star's part (*The north star: a studio
-  for games in one pane*) says the studio is built in Shuyi Work and
+  for games in one pane*) says the studio is built in Shuyi Crew and
   names what stays engine work. It no longer plans `crates/work` or
   `shuyi work` as engine work.
 - The ticket lint (`crates/xtask/src/tickets.rs` and its modules):
   - a new data file `tools/moved-tickets.ron`: each moved ticket id and
-    the sibling it went to (`"3701": "work"`), empty in this ticket
+    the sibling it went to (`"3701": "crew"`), empty in this ticket
     (3758 fills it), with a row in the docs map (`docs/README.md`);
-  - a `work#NNNN` in an engine ticket's `blocked_by` fails: "the engine
-    never waits on Shuyi Work: drop the edge, or file what the engine
+  - a `crew#NNNN` in an engine ticket's `blocked_by` fails: "the engine
+    never waits on Shuyi Crew: drop the edge, or file what the engine
     needs as its own ticket here";
   - an id listed in `tools/moved-tickets.ron`, written bare (not as
-    `work#NNNN`) anywhere in an **open** engine ticket's text or
-    `blocked_by`, fails, saying the fix ("write `work#3701`: 3701 moved
-    to Shuyi Work"). Done tickets, ADRs, research and
+    `crew#NNNN`) anywhere in an **open** engine ticket's text or
+    `blocked_by`, fails, saying the fix ("write `crew#3701`: 3701 moved
+    to Shuyi Crew"). Done tickets, ADRs, research and
     `docs/decisions.md` are history and are not read;
   - `names_a_ticket` (`tickets.rs`, beside `GAME_PREFIX`) accepts
-    `work#NNNN`, so an unticked criterion can say "(not done: moved to
-    work#3701)" (`tickets/criteria.rs`, `check_not_done_targets`);
-  - `crates/xtask/src/links.rs`'s `PLAIN` list gains `"work#"`.
+    `crew#NNNN`, so an unticked criterion can say "(not done: moved to
+    crew#3701)" (`tickets/criteria.rs`, `check_not_done_targets`);
+  - `crates/xtask/src/links.rs`'s `PLAIN` list gains `"crew#"`.
 - **The guard (rule 14) for the one rule:** a check that runs in `cargo
   xtask gates --fast` (so the pre-push hook and CI both run it) and
   fails when any of these appears:
-  - the word `shuyi-work` or `shuyi-studio` in `.github/workflows/`,
+  - the word `shuyi-crew` or `shuyi-studio` in `.github/workflows/`,
     `scripts/git-hooks/`, `crates/xtask/src/gates.rs`, `.mcp.json`,
     `.codex/config.toml`, or the `hooks` object of
     `.claude/settings.json` (an `enabledPlugins` or
     `extraKnownMarketplaces` entry is allowed: enabling a plugin is
     each user's choice, and the mod fails open, 3757);
   - a `crates/work` folder, or a package or dependency named
-    `shuyi-work` or `shuyi-work-plan` in any `Cargo.toml` of the
-    workspace.
+    `shuyi-work` (ADR-0187's name), `shuyi-crew` or `shuyi-crew-plan`
+    in any `Cargo.toml` of the workspace.
   It also stops anyone from starting ADR-0187's in-engine plan by
   mistake before 3758 moves the tickets out.
-- `tickets/README.md`: the `work#NNNN` prefix beside `game#NNNN` (its
+- `tickets/README.md`: the `crew#NNNN` prefix beside `game#NNNN` (its
   *Ticket ids* paragraph and the `blocked_by` example), and that a
-  `work#` id is never a blocker. The `write-ticket` skill's *Check the
+  `crew#` id is never a blocker. The `write-ticket` skill's *Check the
   dependency chain* says the same in one line.
 
 **Out (do not do):**
 - Moving, deleting or rewriting the studio's tickets: 3758.
 - Creating the repository or anything in it: 3757.
-- Looking up `work#` ids on GitHub, as the lint does for `game#`: no
+- Looking up `crew#` ids on GitHub, as the lint does for `game#`: no
   engine ticket may wait on one, so there is nothing to check.
 - Changing `next-id`: it never fills a gap (`crates/xtask/src/ids.rs`),
   and the highest 37xx id stays in the engine, so a moved number is
   never handed out again.
-- Changing `release.rs` or `--game-repo`: a `work#` id can't be a
+- Changing `release.rs` or `--game-repo`: a `crew#` id can't be a
   blocker, so the first release never waits on one.
 - A Cargo edge, a pin, a Dependabot entry, a CI job or a
-  `DEPENDENT_WORKFLOWS` row for Shuyi Work: the engine doesn't depend on
-  it. Shuyi Work's own CI checks itself against the engine's `main`
+  `DEPENDENT_WORKFLOWS` row for Shuyi Crew: the engine doesn't depend on
+  it. Shuyi Crew's own CI checks itself against the engine's `main`
   (3757).
 - The `agents:` frontmatter key (3733's engine half, which 3758
   rewrites 3733 to hold).
@@ -148,17 +148,17 @@ unticked with "(not done: moved to NNNN)".
 
 1. Write the ADR with the `write-adr` skill (`cargo xtask next-id adr`),
    from the *In* list above; add "Amended by ADR-NNNN" to ADR-0187's
-   header. Keep ADR-0187's body: it stays the design Shuyi Work builds,
+   header. Keep ADR-0187's body: it stays the design Shuyi Crew builds,
    apart from where it lives.
 2. Edit `AGENTS.md` and `docs/ROADMAP.md` as *In* says.
 3. Add `tools/moved-tickets.ron` (a map, empty: `{}`), a reader in the
    ticket lint, and its docs-map row.
-4. In `crates/xtask/src/tickets.rs`: a `WORK_PREFIX` beside
+4. In `crates/xtask/src/tickets.rs`: a `CREW_PREFIX` beside
    `GAME_PREFIX`; refuse it in `check_blocked_by_exists`; accept it in
    `names_a_ticket`. Add the bare-moved-id check over open tickets'
    text and `blocked_by`, matching a four-digit id at word boundaries
-   and skipping one written `work#NNNN`.
-5. Add `"work#"` to `PLAIN` in `crates/xtask/src/links.rs`.
+   and skipping one written `crew#NNNN`.
+5. Add `"crew#"` to `PLAIN` in `crates/xtask/src/links.rs`.
 6. Write the guard as a small check, for example `cargo xtask
    check-siblings` (`crates/xtask/src/siblings.rs`), and call it from
    `gates --fast` in `crates/xtask/src/gates.rs`. Its file list and
@@ -174,20 +174,20 @@ unticked with "(not done: moved to NNNN)".
       placement, the one rule, the seam and the separate state; ADR-0187
       has its "Amended by" line.
 - [ ] `AGENTS.md` has the *Sibling repositories* part with the one rule
-      and the `work#NNNN` prefix.
+      and the `crew#NNNN` prefix.
 - [ ] `docs/ROADMAP.md` no longer plans `crates/work` or a `shuyi work`
-      subcommand as engine work, and names Shuyi Work.
-- [ ] The lint fails `blocked_by: ["work#3701"]` on an engine ticket,
+      subcommand as engine work, and names Shuyi Crew.
+- [ ] The lint fails `blocked_by: ["crew#3701"]` on an engine ticket,
       with the message in *In* (unit test).
-- [ ] With `"3701": "work"` in a test's moved list, the lint fails an
+- [ ] With `"3701": "crew"` in a test's moved list, the lint fails an
       open ticket whose text says "after 3701" or whose `blocked_by`
-      holds `"3701"`, and its message names `work#3701`; it passes the
-      same ticket written with `work#3701`, and a done ticket that says
+      holds `"3701"`, and its message names `crew#3701`; it passes the
+      same ticket written with `crew#3701`, and a done ticket that says
       "3701" (unit tests).
-- [ ] "(not done: moved to work#3701)" passes `check_not_done_targets`
+- [ ] "(not done: moved to crew#3701)" passes `check_not_done_targets`
       (unit test).
 - [ ] The guard passes on this branch, and fails on each planted case
-      in its tests: `shuyi-work` in a workflow file, in a git hook, in
+      in its tests: `shuyi-crew` in a workflow file, in a git hook, in
       `.claude/settings.json`'s `hooks`, and a `crates/work/Cargo.toml`;
       an `enabledPlugins` entry for `shuyi-studio` passes.
 - [ ] `cargo xtask gates --fast` runs the guard.
@@ -197,7 +197,7 @@ unticked with "(not done: moved to NNNN)".
 
 ## Tests required
 
-- Unit: the lint's three rules (the `work#` blocker, the bare moved id,
+- Unit: the lint's three rules (the `crew#` blocker, the bare moved id,
   the not-done target), each passing and failing case above.
 - Unit: the guard over a temporary tree with each planted case, and the
   allowed `enabledPlugins` entry.

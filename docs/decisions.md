@@ -3561,7 +3561,7 @@ Later in the same session, Nick:
   shape, not the base harness's. `shuyi work` keeps the question as
   data; the base harness's own ways are only the fallback.
 
-## 2026-12-03: the orchestrator and the studio's mod leave the engine, as Shuyi Work and Shuyi Studio
+## 2026-12-03: the orchestrator and the studio's mod leave the engine, as Shuyi Crew and Shuyi Studio
 
 Source: Nick, in a Claude Code session on 2026-12-03:
 
@@ -3595,27 +3595,41 @@ Asked who owns it and how it is licensed:
 >
 > MIT Apache"
 
-He left the blank to the agent, which filled it so that the tickets
-already written stay readable: ADR-0187 had planned the orchestrator as
-a crate `shuyi-work` and a command `shuyi work`.
+Offered "Shuyi Work" (ADR-0187's planned crate `shuyi-work`) for the
+orchestrator and "Shuyi Studio" for the mod, he answered of the first:
+
+> "not a huge fan of this name"
+
+and of the second:
+
+> "this is ok... since it'll be owned by me the individual makes more
+> sense than Ibasho probably"
+
+Offered longer names (Shuyi Conductor, Shuyi Orchestrator, Shuyi
+Foreman, Shuyi Loom): "some more short names since it's already by
+Shuyi should be shortish". Offered Crew, Baton, Helm and Hive: "crew is
+ok lets get few more candidates". Offered eighteen short names, he chose
+**Shuyi Crew**.
 
 **Rules:**
 
-- **Shuyi Work is the orchestrator:** the planner, the live state and
+- **Shuyi Crew is the orchestrator:** the planner, the live state and
   claims, landing, `status` and the charter, context packs, the
   conductor and its loop, the messages between runs, and the evals of
   all of it (the studio's tickets of ADR-0187). It knows no game and no
   engine: it works for any git repository with tickets or work items,
   and reaches a project only through the commands that project offers.
-  Its crates are `shuyi-work` (the program, `shuyi-work`) and
-  `shuyi-work-plan` (the pure planner); its repository is
-  `ibasho-corp/shuyi-work`.
+  Its crates are `shuyi-crew` (the program, `shuyi-crew`) and
+  `shuyi-crew-plan` (the pure planner); its repository is
+  `ibasho-corp/shuyi-crew`.
 - **Shuyi Studio is the mod:** the plugins and hooks that turn a
   harness (Claude's desktop app and Claude Code first, then Codex and
   Cursor) into the studio's one pane. It lives in `studio/` of Shuyi
-  Work's repository for now, under the plugin id `shuyi-studio`, and
+  Crew's repository for now, under the plugin id `shuyi-studio`, and
   gets its own repository, `ibasho-corp/shuyi-studio`, when a ticket
   moves it there. The parked app (3718) keeps the name Shuyi Studio.
+- **Their names carry Shuyi, not Ibasho:** they are Nick's, as the
+  engine is, and short, since "Shuyi" already says whose they are.
 - **Ownership and license are the engine's.** Both are Nick's
   personally, hosted in Ibasho Corp.'s organization for convenience
   only, which gives Ibasho Corp. no rights beyond the licenses' (as the
@@ -3623,16 +3637,16 @@ a crate `shuyi-work` and a command `shuyi work`.
   Apache-2.0, public, and free. Their READMEs say so as the engine's
   *Who owns it* does, and the name "Shuyi" stays outside the licenses.
 - **The engine never waits on them.** No engine gate, CI job, git hook,
-  tracked harness hook or required skill step runs Shuyi Work or Shuyi
+  tracked harness hook or required skill step runs Shuyi Crew or Shuyi
   Studio, the engine has no Cargo edge to them, and no engine ticket
-  names one of their tickets in `blocked_by`. Shuyi Work adapts to the
+  names one of their tickets in `blocked_by`. Shuyi Crew adapts to the
   commands and JSON the engine owns; when it needs an engine change, it
   asks for one here as a ticket, the way the game does. The engine's own
   ticket tools (`cargo xtask next-id`, the ticket lint, `tickets
   footprint`, `conflicts`, `doubt`, `check-merges`, the ADR index bot)
   stay in the engine and keep changing there.
 - **What still holds:** the decisions of 2026-11-28 (the north star),
-  2026-12-02 and 2026-12-03 on the studio carry into Shuyi Work: Visions
+  2026-12-02 and 2026-12-03 on the studio carry into Shuyi Crew: Visions
   of Shuyi and the engine stay its first users, harnesses first at tier
   2, the app parked at tier 3, the four control levels and the floor,
   rule 1 per worker, hands-off mode, and a ticket that waits on the user
@@ -3640,6 +3654,6 @@ a crate `shuyi-work` and a command `shuyi work`.
   games NOT the engine" (it is for any repository now, the engine and
   games first), and ADR-0187's placement of it inside the engine.
 - **The tickets that make it so** are 3756 (the ADR, `AGENTS.md`, the
-  roadmap, and the ticket lint's `work#` and guard), 3757 (the
+  roadmap, and the ticket lint's `crew#` and guard), 3757 (the
   repository, its seed and its first tickets) and 3758 (the studio's
   tickets leave the engine).
