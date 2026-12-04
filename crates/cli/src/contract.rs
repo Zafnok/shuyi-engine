@@ -380,6 +380,7 @@ impl<T> Answer<T> {
 /// A problem in a file: what a validator found, with where.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
+#[non_exhaustive]
 pub struct Problem {
     /// The file, as the game shows it (`files/stage.map`).
     pub file: String,

@@ -18,7 +18,8 @@
 //! doesn't allow in its crate fails the run (ADR-0119, ticket 2089): any
 //! crate its normal dependencies reach, not through an engine crate
 //! ([`reached_outside`], ticket 2090). A constructor of a head's
-//! `#[non_exhaustive]` type that takes two neighbouring numbers, and that
+//! `#[non_exhaustive]` or `private` type (one that returns `Self`, or a
+//! `Result` or an `Option` of it) that takes two neighbouring numbers, and that
 //! [`constructors::FILE`] doesn't list, fails it too ([`constructors`],
 //! ticket 3503, ADR-0151), and so does a head's exhaustive `pub struct` or
 //! `pub enum` that [`exhaustive::FILE`] doesn't list with its kind
@@ -456,7 +457,8 @@ pub struct CrateApi {
     pub outside: Vec<(String, String)>,
     /// Why no semver check ran on it, for a crate of [`UNCHECKED`].
     pub unchecked: Option<&'static str>,
-    /// The head's constructors of its `#[non_exhaustive]` types (ticket 3503).
+    /// The head's constructors of its structs and enums (ticket 3503); the
+    /// check judges those of `#[non_exhaustive]` and `private` types (3556).
     pub constructors: Vec<constructors::Constructor>,
     /// The head's structs and enums, and whether each is `#[non_exhaustive]`
     /// (ticket 2096).
@@ -615,10 +617,11 @@ pub fn run(root: &Path, options: &Options, runner: &dyn Runner) -> Outcome {
         .collect();
     errors.extend(contract.error);
     errors.extend(crates.iter().filter_map(outside_error));
-    let allowed = fs::read_to_string(root.join(constructors::FILE)).ok();
-    let problems = constructors::check(allowed.as_deref(), &crates);
-    errors.extend(constructors::error(&problems));
     let listed = fs::read_to_string(root.join(exhaustive::FILE)).ok();
+    let private = listed.as_deref().map_or_default(exhaustive::private);
+    let allowed = fs::read_to_string(root.join(constructors::FILE)).ok();
+    let problems = constructors::check(allowed.as_deref(), &private, &crates);
+    errors.extend(constructors::error(&problems));
     let unlisted = exhaustive::check(listed.as_deref(), base_listed.as_deref(), &crates);
     errors.extend(exhaustive::error(&unlisted));
     let mut summary = summary(&base, &crates, &warnings, verdict.as_ref(), book.as_ref());

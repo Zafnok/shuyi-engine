@@ -21,8 +21,10 @@ fn the_noise_gives_its_golden_samples() {
         ] {
             for octaves in [1u8, 4] {
                 for period in [8u16, 13] {
-                    let noise =
-                        Noise::new(kind, period, octaves, 50).unwrap_or_else(|e| panic!("{e}"));
+                    let noise = Noise::new(kind, period)
+                        .and_then(|n| n.with_octaves(octaves))
+                        .and_then(|n| n.with_gain_percent(50))
+                        .unwrap_or_else(|e| panic!("{e}"));
                     let grid = noise.grid(seed, Pos::new(-6, -6), 12, 12);
                     let samples: Vec<String> = grid.cells().iter().map(i32::to_string).collect();
                     golden.check(

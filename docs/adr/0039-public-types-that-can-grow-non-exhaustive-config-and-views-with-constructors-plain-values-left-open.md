@@ -3,7 +3,10 @@
 - **Status:** Accepted; kinds 2 to 5 amended by ADR-0151 (a constructor takes no
   two neighbouring numbers, checked by `cargo xtask api` against
   `tools/constructors.ron`); held by `cargo xtask api` against
-  `tools/exhaustive.ron` too (ticket 2096)
+  `tools/exhaustive.ron` too (ticket 2096); *When* and *How it is held*
+  amended by ADR-0195 (every exhaustive type moved or argued before a
+  crate's first release, the `open` kind gone, the constructor check
+  wider)
 - **Date:** 2026-10-23
 - **Related tickets:** 2013 (this), 2010 (the public API gate,
   ADR-0038), 2005

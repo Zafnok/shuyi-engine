@@ -126,19 +126,6 @@ fn centring_an_odd_and_an_even_width() {
 }
 
 #[test]
-#[expect(deprecated)]
-fn print_centred_is_print_centered() {
-    let (mut old, mut new) = (GlyphBuffer::new(8, 3, BLANK), GlyphBuffer::new(8, 3, BLANK));
-    let rect = Rect::new(1, 0, 6, 3);
-    assert_eq!(
-        old.print_centred(rect, "abc", RED),
-        new.print_centered(rect, "abc", RED)
-    );
-    assert_eq!(old, new);
-    assert_eq!(row(&old, 1), "..abc...");
-}
-
-#[test]
 fn centring_in_a_rectangle_cuts_and_keeps_the_background() {
     let mut buf = GlyphBuffer::new(8, 4, BLANK);
     let written = buf.print_centered(Rect::new(2, 0, 4, 4), "abcdef", RED);

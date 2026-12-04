@@ -74,10 +74,6 @@ pub use source::{LineKind, SourceLine, SourceText, names_key};
 pub use tag::{LangCode, TagError};
 pub use texts::{TextAt, TextPart};
 
-/// English's tag, the source language when a game declares none.
-#[deprecated(note = "a game's source language is `Lang::source_lang()`")]
-pub const ENGLISH: &str = tag::DEFAULT_SOURCE;
-
 /// File name of a language's screen text.
 const UI_FILE: &str = "ui.ron";
 
@@ -386,12 +382,6 @@ impl Lang {
             .or_else(|| self.source.data.get(key))
             .or_else(line)
             .map(String::as_str)
-    }
-
-    /// Today's source text for `key`: [`source_text`](Self::source_text).
-    #[deprecated(note = "renamed `source_text`: the source language needn't be English")]
-    pub fn english(&self, key: &str) -> Option<&str> {
-        self.source_text(key)
     }
 
     /// The pack for `code`; `None` for the source or an unknown tag.
@@ -1119,22 +1109,6 @@ mod tests {
         // A pack's are its lang.ron's; an unknown tag's the atlas's.
         assert_eq!(lang.widths(&code("xx"), &base), base);
         assert_eq!(lang.widths(&code("en"), &base), base);
-    }
-
-    #[test]
-    #[expect(deprecated)]
-    fn english_is_the_default_sources_tag() {
-        assert_eq!(ENGLISH, LangCode::default().as_str());
-        assert_eq!(ENGLISH, SourceLang::default().code.as_str());
-    }
-
-    #[test]
-    #[expect(deprecated)]
-    fn english_of_a_key_is_its_source_text() {
-        let lang = lang();
-        for key in ["a.one", "a.nope"] {
-            assert_eq!(lang.english(key), lang.source_text(key), "{key}");
-        }
     }
 
     #[test]

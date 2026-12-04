@@ -635,7 +635,8 @@ fn a_track_is_named_by_its_file() {
 #[test]
 fn a_feeding_keeps_its_lowest_margin_and_its_stalls() {
     let (feeder, mut feed) = stream::feed(
-        PcmFormat::new(RATE, 2, &Limits::default()).unwrap_or_else(|e| panic!("{e}")),
+        PcmFormat::new(RATE, Channels::Stereo, &Limits::default())
+            .unwrap_or_else(|e| panic!("{e}")),
         16,
     );
     let source: Box<dyn Source + Send> =

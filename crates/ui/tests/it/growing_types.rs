@@ -1,6 +1,7 @@
 //! The frame's and the widgets' types that open tickets grow (ticket
-//! 2082), built from outside the crate as a game builds them: through
-//! their constructors, with a `_` arm on each enum (ADR-0039).
+//! 2082), and the errors that moved before the first release (3556),
+//! built from outside the crate as a game builds them: through their
+//! constructors, with a `_` arm on each enum (ADR-0039).
 
 use shuyi_assets::image::{ImageInfo, ImageTable};
 use shuyi_ui::dialogue::SkipView;
@@ -118,4 +119,22 @@ fn screen_actions_are_built_through_their_constructors() {
         _ => "error",
     };
     assert_eq!(kind, "warning");
+}
+
+/// The errors that moved under ADR-0039 before the first release (ticket
+/// 3556): a game builds their variants as values, and matches them with a
+/// `_` arm, as the game's import matches `ProfileError`.
+#[test]
+fn the_errors_that_grow_are_matched_with_a_wildcard() {
+    use shuyi_ui::profiles::ProfileError;
+    use shuyi_ui::storage::StorageError;
+    let failed = |e: &ProfileError| match e {
+        ProfileError::TooMany => "full",
+        ProfileError::Storage(StorageError::Backend(_)) => "disk",
+        _ => "other",
+    };
+    assert_eq!(failed(&ProfileError::TooMany), "full");
+    let disk = ProfileError::Storage(StorageError::Backend("disk full".to_owned()));
+    assert_eq!(failed(&disk), "disk");
+    assert_eq!(failed(&ProfileError::NameTaken), "other");
 }

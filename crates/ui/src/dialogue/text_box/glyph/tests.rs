@@ -218,20 +218,6 @@ fn left_narration_starts_at_text_x_and_a_lone_line_sits_on_the_first_row() {
 }
 
 #[test]
-#[expect(deprecated)]
-fn centred_narration_is_centered_and_matches_as_one() {
-    assert_eq!(NarrationAlign::Centred, NarrationAlign::Centered);
-    let centered = |align: NarrationAlign| matches!(align, NarrationAlign::Centred);
-    assert!(centered(NarrationAlign::Centered));
-    assert!(!centered(NarrationAlign::Left));
-    let old = BoxPlace {
-        narration: NarrationAlign::Centred,
-        ..PLACE
-    };
-    assert_eq!(old, PLACE);
-}
-
-#[test]
 fn the_games_hook_frames_the_text_box_and_plates_its_speaker() {
     let c = crate::toy::framed();
     let black = c.palette.engine(EngineColor::Background);

@@ -151,10 +151,6 @@ pub struct ColorGroupDef {
     pub rows: Vec<Vec<String>>,
 }
 
-/// The old name of [`ColorGroupDef`] (ADR-0170).
-#[deprecated(note = "renamed `ColorGroupDef` (ADR-0170: identifiers are spelled the US way)")]
-pub type ColourGroupDef = ColorGroupDef;
-
 /// A part as written.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

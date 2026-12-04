@@ -173,7 +173,9 @@ pub enum NoiseKind {
 /// Noise settings, as data: a kind, a period and octaves, each a coarser
 /// noise's finer copy, summed by weights that fall by `gain_percent`.
 ///
-/// Read from a file through the same check as [`Noise::new`]:
+/// Built with [`Noise::new`], [`with_octaves`](Noise::with_octaves) and
+/// [`with_gain_percent`](Noise::with_gain_percent), or read from a file
+/// through the same checks:
 ///
 /// ```
 /// use shuyi_procgen::Noise;
@@ -198,35 +200,42 @@ pub struct Noise {
 const MAX_OCTAVES: u8 = 8;
 
 impl Noise {
-    /// Settings of `kind`, checked:
-    ///
-    /// - `period`: tiles across one lattice cell of the first octave, at
-    ///   least 1;
-    /// - `octaves`: 1 to 8. Octave `i` has the period `period >> i` (at
-    ///   least 1) and its own seed;
-    /// - `gain_percent`: at most 100, each octave's weight as a share of
-    ///   the one before. A file that leaves out `octaves` has 1, and one
-    ///   that leaves out `gain_percent` has 50.
-    pub fn new(
-        kind: NoiseKind,
-        period: u16,
-        octaves: u8,
-        gain_percent: u8,
-    ) -> Result<Self, NoiseError> {
+    /// Settings of `kind` with one octave and a gain of 50, as a file that
+    /// names neither has, if `period`, the tiles across one lattice cell of
+    /// the first octave, is at least 1. The other numbers each have their
+    /// own call, [`with_octaves`](Self::with_octaves) and
+    /// [`with_gain_percent`](Self::with_gain_percent), so no call can swap
+    /// two of them (ADR-0151).
+    pub fn new(kind: NoiseKind, period: u16) -> Result<Self, NoiseError> {
         if period == 0 {
             return Err(NoiseError::Period);
-        }
-        if !(1..=MAX_OCTAVES).contains(&octaves) {
-            return Err(NoiseError::Octaves);
-        }
-        if gain_percent > 100 {
-            return Err(NoiseError::GainPercent);
         }
         Ok(Self {
             kind,
             period,
-            octaves,
+            octaves: 1,
+            gain_percent: 50,
+        })
+    }
+
+    /// These settings with `octaves` octaves, if that is 1 to 8. Octave `i`
+    /// has the period `period >> i` (at least 1) and its own seed.
+    pub fn with_octaves(self, octaves: u8) -> Result<Self, NoiseError> {
+        if !(1..=MAX_OCTAVES).contains(&octaves) {
+            return Err(NoiseError::Octaves);
+        }
+        Ok(Self { octaves, ..self })
+    }
+
+    /// These settings with each octave's weight `gain_percent` of the one
+    /// before, if that is at most 100.
+    pub fn with_gain_percent(self, gain_percent: u8) -> Result<Self, NoiseError> {
+        if gain_percent > 100 {
+            return Err(NoiseError::GainPercent);
+        }
+        Ok(Self {
             gain_percent,
+            ..self
         })
     }
 
@@ -324,7 +333,9 @@ impl TryFrom<RawNoise> for Noise {
     type Error = NoiseError;
 
     fn try_from(raw: RawNoise) -> Result<Self, NoiseError> {
-        Noise::new(raw.kind, raw.period, raw.octaves, raw.gain_percent)
+        Noise::new(raw.kind, raw.period)?
+            .with_octaves(raw.octaves)?
+            .with_gain_percent(raw.gain_percent)
     }
 }
 

@@ -839,9 +839,6 @@ mod tests {
             "print",
             "print_fg",
             "print_centered",
-            // The old name, deprecated (ADR-0170): a game's call of it is
-            // read as well.
-            "print_centred",
             "draw_tip",
             "map_menu::draw_dialog_at",
             "help_line",
@@ -849,7 +846,6 @@ mod tests {
             "push_plain",
             "print_styled",
             "screens::print_centered_styled",
-            "screens::print_centred_styled",
             "with_suffix",
             "MenuItem::new",
             "widgets::MenuItem::disabled",

@@ -101,7 +101,7 @@ fn frame_png_writes_a_sheet_of_the_talk_typing_on() {
             &options.game,
             &options.script,
             Some(1),
-            Capture::new(3, 8).unwrap(),
+            Capture::new(8).and_then(|c| c.every(3)).unwrap(),
         )
         .unwrap();
     for pair in shots[..6].windows(2) {
@@ -141,7 +141,7 @@ fn frame_png_writes_a_gif_of_exactly_the_captured_frames() {
             &options.game,
             &options.script,
             Some(1),
-            Capture::new(3, 8).unwrap(),
+            Capture::new(8).and_then(|c| c.every(3)).unwrap(),
         )
         .unwrap();
     let mut decode = gif::DecodeOptions::new();

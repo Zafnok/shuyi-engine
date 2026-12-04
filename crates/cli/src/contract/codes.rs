@@ -147,6 +147,7 @@ pub const DEBUG_FILE: Code = Code("SH3020");
 /// A code's class: what kind of fix it asks for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
+#[non_exhaustive]
 pub enum Class {
     /// The arguments or the input are wrong: change the command.
     Usage,
