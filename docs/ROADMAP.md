@@ -42,7 +42,7 @@ Nick's Chapter 1 playtest (game ticket 0804):
 ## Phase 2: the MVP, parity with the game
 
 <!-- Left before the release: written by cargo xtask roadmap from tickets/; do not edit. -->
-*20 tickets are left before the first release (2005).*
+*19 tickets are left before the first release (2005).*
 
 | Ticket | What | Ready |
 | --- | --- | --- |
@@ -263,7 +263,7 @@ These tickets, in order:
 | 2161 (done) | The level solver dedupes on a key the game gives, and the template's check warns instead of failing when a search hits its limit |
 | 3560 | Every file a crate builds in counts as code, in CI's path filter and in the local gates, and each local gate runs its CI job's steps |
 | 2099 (done) | The ticket lint fails an open MVP ticket the first release doesn't wait for, and the roadmap lists what is left before the release |
-| 3282 | Draw order in the frame: sprites and overlays carry a sort key (z, y, order), and every painter draws each layer by it |
+| 3282 (done) | Draw order in the frame: sprites and overlays carry a sort key (z, y, order), and every painter draws each layer by it |
 | 2139 (done) | A game gets deterministic fixed-point numbers, vectors, rects, angles, square roots and an arena from shuyi-core |
 | 2231 (done) | Animation clips for any game: AnimationClip, frame_at and a RON file of clips |
 | 2359 | Animated tiles and unit frames as data in the grid kit |
@@ -1233,7 +1233,7 @@ parked below.
 | 2615 (done) | Quick play: a black-box director that seats a player in a room with a free seat |
 | 2616 (done) | `shuyi-server`: a director's rooms over WebSocket, with TLS, limits, health and a cost guard |
 | 2617 (done) | A WebSocket client transport for native games, behind a `net` feature |
-| 1142 | WebSocket in the web build through our own JS plugin |
+| 1142 (done) | WebSocket in the web build through our own JS plugin |
 | 2788 (done) | Trails: the example, one player against bots, offline |
 | 2789 (done) | Trails' server binary, its room rules and Linux builds from CI |
 | 2790 | Trails online: quick play from the title screen on desktop and the web |
@@ -1421,7 +1421,7 @@ specifications, never copied. The order, when unparked:
   Nick unparked the whole chain on 2026-10-31, ahead of the MVP
   ([`decisions.md`](decisions.md)). It starts with a working native/browser
   baseline gate (2573), then PCM/decoder adapters (2210), mixer (3030),
-  Windows/web (3031) and its headphones check (3087), Linux/macOS (3032; its
+  Windows/web (3031) and its headphones check (3087; its fix 3365), Linux/macOS (3032; its
   macOS capture route 3348 and its recordings 3360, and 3351, which kept ALSA's library a Linux requirement), loop
   regions (2397), and the new default (3084). Each stage qualifies consumers while retaining the old path,
   and each can be backed out if a hurdle can't be climbed
