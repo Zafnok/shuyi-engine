@@ -1,0 +1,483 @@
+//! `cargo xtask tickets ready [--all] [--game-repo <path>]` (ticket 3514):
+//! the tickets that can start, one a line (id, milestone, title), in the
+//! order a session takes them.
+//!
+//! Ready is as `tickets/README.md` says: an open ticket, `status: todo` and
+//! not parked, whose every `blocked_by` id is done, a `game#NNNN` in the
+//! game's `tickets/done/`. The waits are 2099's ([`release::waits_for`]).
+//! The game's ids are read, from `gh api` or a checkout as the lint reads
+//! them, only when a ticket waits on nothing else. When they can't be read,
+//! the tickets that wait only on `game#` ids are printed after the rest
+//! under a heading that says so and why: never dropped, never counted
+//! ready. `--all` adds the other open tickets, each with what it waits for.
+//!
+//! The order: a ticket with a `rank:` first, lower first; then by the first
+//! line of `docs/ROADMAP.md` whose ticket row names it; then by id.
+
+use std::cmp::Reverse;
+use std::fmt::Write as _;
+use std::fs;
+use std::path::Path;
+
+use std::collections::HashSet;
+
+use super::{
+    Folder, GAME_PREFIX, GameSource, GameTickets, Ticket, game_ticket_ids, marks, release,
+};
+
+/// One line of the listing.
+#[derive(Debug, PartialEq, Eq)]
+pub(super) struct Row<'a> {
+    pub id: &'a str,
+    pub milestone: &'a str,
+    pub title: &'a str,
+    /// What it waits for (`after 2100, game#1300`, `in progress`), or
+    /// `None` when it is ready.
+    pub why: Option<String>,
+}
+
+/// The listing: the ready tickets, those that wait only on game tickets
+/// that couldn't be read (with why), and the other open tickets.
+#[derive(Debug, Default)]
+pub(super) struct Listing<'a> {
+    pub ready: Vec<Row<'a>>,
+    pub unread: Option<(String, Vec<Row<'a>>)>,
+    pub waiting: Vec<Row<'a>>,
+}
+
+fn is_candidate(ticket: &Ticket) -> bool {
+    ticket.fields.status.as_deref() == Some("todo") && !ticket.fields.parked
+}
+
+/// The ids two tickets share, which fail the lint (`check_unique_ids`):
+/// neither ticket is ever ready.
+fn shared_ids(tickets: &[Ticket]) -> HashSet<&str> {
+    let mut seen = HashSet::new();
+    tickets
+        .iter()
+        .filter_map(|t| t.fields.id.as_deref())
+        .filter(|id| !seen.insert(*id))
+        .collect()
+}
+
+fn done_ids(tickets: &[Ticket]) -> HashSet<&str> {
+    tickets
+        .iter()
+        .filter(|t| t.folder == Folder::Done)
+        .filter_map(|t| t.fields.id.as_deref())
+        .collect()
+}
+
+/// The listing of `tickets`, ordered by their `rank`, then `roadmap`'s
+/// rows. `game` is called only when some candidate waits on nothing but
+/// game tickets, or, with `all`, when any open ticket names one, so the
+/// waiting rows leave out the game tickets that are done.
+pub(super) fn ready<'a>(
+    tickets: &'a [Ticket],
+    roadmap: &str,
+    all: bool,
+    game: impl FnOnce() -> GameTickets,
+) -> Listing<'a> {
+    let open = release::open_by_id(tickets);
+    let first = marks::first_rows(roadmap);
+    let mut ordered: Vec<(&str, &Ticket)> = open.iter().map(|(id, t)| (*id, *t)).collect();
+    ordered.sort_by_key(|(id, t)| {
+        let line = first.get(id).copied();
+        (
+            Reverse(t.fields.rank.is_some()),
+            t.fields.rank,
+            Reverse(line.is_some()),
+            line,
+            *id,
+        )
+    });
+
+    let shared = shared_ids(tickets);
+    let fails_lint = |id: &str, t: &Ticket| !t.errors.is_empty() || shared.contains(id);
+    let done = done_ids(tickets);
+    // 2099's waits, and a blocker in neither folder (a lint error of its
+    // own): a missing ticket is never done.
+    let all_waits = |t: &'a Ticket| -> Vec<&'a str> {
+        let mut waits = release::waits_for(t, &open);
+        waits.extend(
+            release::blockers(t)
+                .iter()
+                .map(String::as_str)
+                .filter(|dep| {
+                    !dep.starts_with(GAME_PREFIX) && !open.contains_key(dep) && !done.contains(dep)
+                }),
+        );
+        waits
+    };
+    let engine_waits = |t: &'a Ticket| {
+        all_waits(t)
+            .into_iter()
+            .any(|dep| !dep.starts_with(GAME_PREFIX))
+    };
+    let game_waits = |t: &Ticket| {
+        release::blockers(t)
+            .iter()
+            .any(|dep| dep.starts_with(GAME_PREFIX))
+    };
+    let needs_game = ordered
+        .iter()
+        .any(|(_, t)| game_waits(t) && (all || (is_candidate(t) && !engine_waits(t))));
+    let game = needs_game.then(game);
+    let unread_why = match &game {
+        Some(GameTickets::Unavailable(why)) => Some(why.clone()),
+        _ => None,
+    };
+
+    let mut listing = Listing::default();
+    let mut unread = Vec::new();
+    for (id, ticket) in ordered {
+        let waits: Vec<&str> = all_waits(ticket)
+            .into_iter()
+            .filter(|dep| match (dep.strip_prefix(GAME_PREFIX), &game) {
+                (Some(game_id), Some(GameTickets::Known { done, .. })) => !done.contains(game_id),
+                _ => true,
+            })
+            .collect();
+        let candidate = is_candidate(ticket);
+        let only_game = waits.iter().all(|dep| dep.starts_with(GAME_PREFIX));
+        // A ticket the lint fails (a malformed `blocked_by` reads as none)
+        // is never counted ready.
+        let why = if fails_lint(id, ticket) {
+            Some("fails the ticket lint: run `cargo xtask ticket-lint`".to_owned())
+        } else if ticket.fields.parked {
+            Some("parked".to_owned())
+        } else if ticket.fields.status.as_deref() == Some("in-progress") {
+            Some("in progress".to_owned())
+        } else if !waits.is_empty() {
+            Some(format!("after {}", waits.join(", ")))
+        } else if !candidate {
+            Some(format!(
+                "status: {}",
+                ticket.fields.status.as_deref().unwrap_or("none")
+            ))
+        } else {
+            None
+        };
+        let row = Row {
+            id,
+            milestone: ticket.fields.milestone.as_deref().unwrap_or("none"),
+            title: ticket.fields.title.as_deref().unwrap_or_default(),
+            why,
+        };
+        if row.why.is_none() {
+            listing.ready.push(row);
+        } else if candidate && only_game && !fails_lint(id, ticket) && unread_why.is_some() {
+            unread.push(row);
+        } else {
+            listing.waiting.push(row);
+        }
+    }
+    if let Some(why) = unread_why
+        && !unread.is_empty()
+    {
+        listing.unread = Some((why, unread));
+    }
+    listing
+}
+
+fn line(text: &mut String, row: &Row) {
+    let _ = write!(text, "{}  {}  {}", row.id, row.milestone, row.title);
+    if let Some(why) = &row.why {
+        let _ = write!(text, "  ({why})");
+    }
+    text.push('\n');
+}
+
+/// The listing as the command prints it; the waiting tickets only with
+/// `all`.
+pub(super) fn render(listing: &Listing, all: bool) -> String {
+    let mut text = String::new();
+    if listing.ready.is_empty() {
+        text.push_str("No ticket is ready.\n");
+    }
+    for row in &listing.ready {
+        line(&mut text, row);
+    }
+    if let Some((why, rows)) = &listing.unread {
+        let _ = writeln!(
+            text,
+            "\nWaiting only on game tickets, which couldn't be read ({why}); \
+             not counted ready:"
+        );
+        for row in rows {
+            line(&mut text, row);
+        }
+    }
+    if all && !listing.waiting.is_empty() {
+        text.push_str("\nNot ready:\n");
+        for row in &listing.waiting {
+            line(&mut text, row);
+        }
+    }
+    text
+}
+
+/// `cargo xtask tickets ready`: the listing of `repo_root`'s tickets.
+pub fn run(repo_root: &Path, all: bool, game: &GameSource) -> Result<String, String> {
+    let tickets = release::read_tickets(repo_root)?;
+    let roadmap = fs::read_to_string(repo_root.join(release::ROADMAP))
+        .map_err(|e| format!("{}: {e}", release::ROADMAP))?;
+    let listing = ready(&tickets, &roadmap, all, || game_ticket_ids(game));
+    Ok(render(&listing, all))
+}
+
+#[cfg(test)]
+mod tests {
+    use std::cell::Cell;
+    use std::collections::HashSet;
+
+    use super::super::{Folder, parse_ticket};
+    use super::*;
+
+    /// A ticket parsed from its file, as `tickets/size.rs`'s tests do.
+    fn parse(id: &str, folder: Folder, extra: &str) -> Ticket {
+        let mut fields = format!(
+            "id: \"{id}\"\ntype: infra\nmilestone: MVP\n\
+             model: sonnet-5 / gpt-6.1-terra\neffort: medium\nnick_input: none\ncompleted:\n"
+        );
+        if !extra.contains("title:") {
+            let _ = writeln!(fields, "title: \"Ticket {id}\"");
+        }
+        if !extra.contains("status:") {
+            let status = if folder == Folder::Done {
+                "done"
+            } else {
+                "todo"
+            };
+            let _ = writeln!(fields, "status: {status}");
+        }
+        if !extra.contains("blocked_by:") {
+            fields.push_str("blocked_by: []\n");
+        }
+        fields.push_str(extra);
+        let content = format!("---\n{fields}---\n\n# {id}\n\n> **Parked** or not.\n");
+        let ticket = parse_ticket(
+            format!("tickets/{}/{id}-x.md", folder.dirname()),
+            folder,
+            &format!("{id}-x.md"),
+            &content,
+        );
+        assert!(
+            ticket.errors.iter().all(|e| e.contains("completed")),
+            "{:?}",
+            ticket.errors
+        );
+        ticket
+    }
+
+    fn open(id: &str, extra: &str) -> Ticket {
+        parse(id, Folder::Open, extra)
+    }
+
+    fn done(id: &str) -> Ticket {
+        parse(id, Folder::Done, "")
+    }
+
+    fn known(done: &[&str]) -> GameTickets {
+        let done: HashSet<String> = done.iter().map(|s| (*s).to_owned()).collect();
+        GameTickets::Known {
+            all: done.clone(),
+            done,
+        }
+    }
+
+    fn ids<'a>(rows: &[Row<'a>]) -> Vec<&'a str> {
+        rows.iter().map(|r| r.id).collect()
+    }
+
+    #[test]
+    fn only_todo_tickets_with_every_blocker_done_are_ready() {
+        let tickets = [
+            done("2100"),
+            open("2101", "blocked_by: [\"2100\"]\n"),
+            open("2102", "blocked_by: [\"2101\"]\n"),
+            open("2103", "status: blocked\nblocked_by: []\n"),
+            open(
+                "2104",
+                "title: \"Parked: later\"\nstatus: blocked\nblocked_by: []\n",
+            ),
+            open("2105", "status: in-progress\n"),
+        ];
+        let listing = ready(&tickets, "", false, || unreachable!("no game id named"));
+        assert_eq!(ids(&listing.ready), ["2101"]);
+        assert!(listing.unread.is_none());
+        let waiting: Vec<(&str, Option<&str>)> = listing
+            .waiting
+            .iter()
+            .map(|r| (r.id, r.why.as_deref()))
+            .collect();
+        assert_eq!(
+            waiting,
+            [
+                ("2102", Some("after 2101")),
+                ("2103", Some("status: blocked")),
+                ("2104", Some("parked")),
+                ("2105", Some("in progress")),
+            ]
+        );
+    }
+
+    #[test]
+    fn rank_then_the_first_roadmap_row_then_id() {
+        let tickets = [
+            open("2100", ""),
+            open("2101", ""),
+            open("2102", ""),
+            open("2103", "rank: 2\n"),
+            open("2104", "rank: 1\n"),
+            open("2105", ""),
+        ];
+        // Rank decides 2104 before 2103 and both before every row; the
+        // roadmap decides 2102 (line 2) before 2105 (line 3) though 2102
+        // has a row first at line 4 too; id decides 2100 before 2101.
+        let roadmap = "# R\n| 2102 | x |\n| 2105 | y |\n| 2102 | again |\n";
+        let listing = ready(&tickets, roadmap, false, || unreachable!());
+        assert_eq!(
+            ids(&listing.ready),
+            ["2104", "2103", "2102", "2105", "2100", "2101"]
+        );
+    }
+
+    #[test]
+    fn a_ticket_waiting_on_an_unreadable_game_is_set_apart_with_why() {
+        let tickets = [
+            open("2100", "blocked_by: [\"game#1300\"]\n"),
+            open("2101", ""),
+            open("2102", "blocked_by: [\"2101\", \"game#1300\"]\n"),
+        ];
+        let listing = ready(&tickets, "", false, || {
+            GameTickets::Unavailable("gh: not logged in".to_owned())
+        });
+        assert_eq!(ids(&listing.ready), ["2101"]);
+        let (why, rows) = listing.unread.as_ref().unwrap();
+        assert_eq!(why, "gh: not logged in");
+        assert_eq!(ids(rows), ["2100"]);
+        assert_eq!(ids(&listing.waiting), ["2102"]);
+        let text = render(&listing, false);
+        assert!(
+            text.contains("couldn't be read (gh: not logged in)"),
+            "{text}"
+        );
+        assert!(
+            text.contains("2100  MVP  Ticket 2100  (after game#1300)"),
+            "{text}"
+        );
+        assert!(text.starts_with("2101  MVP  Ticket 2101\n"), "{text}");
+    }
+
+    #[test]
+    fn a_done_game_ticket_frees_its_waiter_and_the_game_is_read_once_needed() {
+        let tickets = [
+            open("2100", "blocked_by: [\"game#1300\"]\n"),
+            open("2101", "blocked_by: [\"game#1301\"]\n"),
+        ];
+        let calls = Cell::new(0);
+        let listing = ready(&tickets, "", false, || {
+            calls.set(calls.get() + 1);
+            known(&["1300"])
+        });
+        assert_eq!(calls.get(), 1);
+        assert_eq!(ids(&listing.ready), ["2100"]);
+        assert_eq!(listing.waiting[0].why.as_deref(), Some("after game#1301"));
+    }
+
+    #[test]
+    fn all_lists_the_waiting_tickets_with_after() {
+        let tickets = [
+            done("2099"),
+            open("2100", ""),
+            open("2101", "blocked_by: [\"2099\", \"2100\", \"game#1300\"]\n"),
+        ];
+        let listing = ready(&tickets, "", false, || unreachable!());
+        let short = render(&listing, false);
+        assert_eq!(short, "2100  MVP  Ticket 2100\n");
+        let all = render(&listing, true);
+        assert_eq!(
+            all,
+            "2100  MVP  Ticket 2100\n\nNot ready:\n\
+             2101  MVP  Ticket 2101  (after 2100, game#1300)\n"
+        );
+    }
+
+    #[test]
+    fn a_blocker_in_neither_folder_is_never_done() {
+        let tickets = [open("2100", "blocked_by: [\"2999\"]\n")];
+        let listing = ready(&tickets, "", false, || unreachable!());
+        assert_eq!(ids(&listing.ready), Vec::<&str>::new());
+        assert_eq!(listing.waiting[0].why.as_deref(), Some("after 2999"));
+    }
+
+    #[test]
+    fn all_reads_the_game_and_drops_its_done_tickets_from_the_waits() {
+        let tickets = [
+            open("2100", ""),
+            open("2101", "blocked_by: [\"2100\", \"game#1300\"]\n"),
+        ];
+        let listing = ready(&tickets, "", true, || known(&["1300"]));
+        assert_eq!(listing.waiting[0].why.as_deref(), Some("after 2100"));
+        // Without --all, nothing needs the game, and it isn't read.
+        let listing = ready(&tickets, "", false, || unreachable!());
+        assert_eq!(ids(&listing.ready), ["2100"]);
+    }
+
+    #[test]
+    fn a_ticket_the_lint_fails_is_never_ready() {
+        let mut broken = open("2100", "");
+        broken.fields.blocked_by = None;
+        broken.errors.push("`blocked_by` must be a list".to_owned());
+        let tickets = [broken];
+        let listing = ready(&tickets, "", false, || unreachable!());
+        assert_eq!(ids(&listing.ready), Vec::<&str>::new());
+        assert!(
+            listing.waiting[0]
+                .why
+                .as_deref()
+                .is_some_and(|why| why.starts_with("fails the ticket lint")),
+            "{listing:?}"
+        );
+    }
+
+    #[test]
+    fn a_shared_id_is_never_ready() {
+        let tickets = [open("2100", ""), open("2100", ""), open("2101", "")];
+        let listing = ready(&tickets, "", false, || unreachable!());
+        assert_eq!(ids(&listing.ready), ["2101"]);
+        assert_eq!(ids(&listing.waiting), ["2100"]);
+    }
+
+    #[test]
+    fn nothing_ready_says_so() {
+        let tickets = [open("2100", "status: in-progress\n")];
+        let listing = ready(&tickets, "", false, || unreachable!());
+        assert_eq!(render(&listing, false), "No ticket is ready.\n");
+    }
+
+    #[test]
+    fn rank_must_be_a_positive_integer() {
+        for bad in ["0", "-1", "soon", "1.5", "", "null"] {
+            let ticket = parse_ticket(
+                "p".to_owned(),
+                Folder::Open,
+                "2100-x.md",
+                &format!(
+                    "---\nid: \"2100\"\ntitle: T\ntype: infra\nmilestone: MVP\n\
+                     model: sonnet-5 / gpt-6.1-terra\neffort: medium\nstatus: todo\n\
+                     blocked_by: []\nnick_input: none\nrank: {bad}\n---\n"
+                ),
+            );
+            assert!(
+                ticket.errors.iter().any(|e| e.contains("`rank: ")),
+                "{bad}: {:?}",
+                ticket.errors
+            );
+            assert_eq!(ticket.fields.rank, None);
+        }
+        assert_eq!(open("2100", "rank: 3\n").fields.rank, Some(3));
+        assert_eq!(open("2100", "").fields.rank, None);
+    }
+}
