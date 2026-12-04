@@ -253,4 +253,9 @@ No break: the public API only gains `shuyi_app::net::{server_param, page_server,
 Book: none, the book's chapter on online play is 2854's, which covers `connect` and `page_server` on both targets.
 Skills: none, the skill pack's teaching of online play and `shuyi::net` is 2855's.
 Size: 1,564 counted lines, finished and tested before the count passed 1,500, with no **Split:** point in the ticket; about 600 of them are the unit tests the ticket lists (the client over a fake socket, the plugin's readers, `server_param`), and the four parts (the plugin, its Rust side, the client, the reader) only work together in a browser.
-Follow-ups: none
+- **SonarCloud's quality gate fails this PR** at 27.7% coverage on new
+  code: CI measures no JS coverage, so `net.js`'s 73 new lines count as
+  uncovered, and this PR's new Rust is almost all in `crates/app`, which
+  Sonar leaves out. The gate isn't weakened to pass it; 3598 measures the
+  web shell's JS coverage in CI, with tests of `net.js`'s cases.
+Follow-ups: 3598
