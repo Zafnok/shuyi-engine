@@ -53,7 +53,8 @@ fn float(n: usize) -> f64 {
 
 fn shared(signal: &Signal) -> Result<SharedPcm, String> {
     let limits = Limits::default();
-    let format = PcmFormat::new(signal.rate, u32::from(signal.channels), &limits)
+    let format = Channels::from_count(u32::from(signal.channels))
+        .and_then(|channels| PcmFormat::new(signal.rate, channels, &limits))
         .map_err(|e| e.to_string())?;
     let pcm = Pcm::new(format, signal.samples.clone(), &limits).map_err(|e| e.to_string())?;
     Ok(SharedPcm::new(pcm))

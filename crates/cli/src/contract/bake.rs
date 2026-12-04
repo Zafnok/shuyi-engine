@@ -108,6 +108,7 @@ pub struct BakeInput {
 /// What `bake` made.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
+#[non_exhaustive]
 pub struct BakeOutput {
     /// Every error of the sources: the pack is made only when there is
     /// none.

@@ -21,11 +21,13 @@ use crate::project::Project;
 /// What `modules` lists: everything (nothing to choose yet).
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
+#[non_exhaustive]
 pub struct ModulesInput {}
 
 /// The catalog, and the game's modules.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
+#[non_exhaustive]
 pub struct ModulesOutput {
     /// The engine checkout read, `/`-separated.
     pub engine: String,

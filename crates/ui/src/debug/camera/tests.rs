@@ -80,15 +80,6 @@ fn it_starts_at_one_x_over_the_middle_of_the_picture() {
 }
 
 #[test]
-#[expect(deprecated)]
-fn the_cameras_centre_is_its_center() {
-    let ctx = ctx();
-    let screen = camera(&ctx);
-    assert_eq!(screen.centre(), screen.center());
-    assert!(near(screen.centre(), (80.0, 64.0)));
-}
-
-#[test]
 fn the_picture_shows_only_through_the_windows_see_through_cells() {
     let ctx = ctx();
     let screen = camera(&ctx);

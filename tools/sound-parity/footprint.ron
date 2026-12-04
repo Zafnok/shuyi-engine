@@ -262,6 +262,12 @@ const NOT_MODULES: [&str; 2] = ["shuyi", "xtask"];"##,
             from: "        \"shuyi-sound\": (",
             to: "        \"shuyi-cli\": (",
         ),
+        // Ticket 3556: the sound crates' constructors allowed two numbers.
+        Cut(
+            file: "tools/constructors.ron",
+            from: "        // The sound replacement's (ADR-0068): `tools/sound-parity/footprint.ron`\n",
+            to: "        (\n            path: \"shuyi_app::Window::console\",",
+        ),
         // Ticket 2096: the sound crates' exhaustive types.
         Cut(
             file: "tools/exhaustive.ron",

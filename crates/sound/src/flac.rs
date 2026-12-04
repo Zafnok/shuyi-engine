@@ -9,7 +9,7 @@ use claxon::{Block, FlacReader};
 
 use crate::error::Error;
 use crate::guard::guarded;
-use crate::pcm::{Limits, PcmFormat};
+use crate::pcm::{Channels, Limits, PcmFormat};
 use crate::source::{Source, room};
 
 const FORMAT: &str = "FLAC";
@@ -82,7 +82,11 @@ impl<B: AsRef<[u8]>> FlacSource<B> {
         let info = FlacReader::new(bytes.as_ref())
             .map_err(|e| malformed(&e))?
             .streaminfo();
-        let format = PcmFormat::new(info.sample_rate, info.channels, limits)?;
+        let format = PcmFormat::new(
+            info.sample_rate,
+            Channels::from_count(info.channels)?,
+            limits,
+        )?;
         // claxon says `None` for a count of zero, which is how a file says it doesn't know.
         let total = info.samples;
         if let Some(frames) = total.filter(|&frames| frames > limits.max_frames) {

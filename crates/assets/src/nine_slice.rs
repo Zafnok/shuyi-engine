@@ -40,10 +40,6 @@ pub enum CenterFill {
     Empty,
 }
 
-/// The old name of [`CenterFill`] (ADR-0170).
-#[deprecated(note = "renamed `CenterFill` (ADR-0170: identifiers are spelled the US way)")]
-pub type CentreFill = CenterFill;
-
 /// How far a nine-slice's corners reach into its picture, in the
 /// picture's pixels: the left corners are `left` wide, the top ones `top`
 /// tall, and so on. A plain value (kind 1 of ADR-0039): its fields name
@@ -169,13 +165,6 @@ impl NineSlice {
         Self { center, ..self }
     }
 
-    /// The old name of [`with_center`](Self::with_center) (ADR-0170).
-    #[deprecated(note = "renamed `with_center` (ADR-0170: identifiers are spelled the US way)")]
-    #[must_use]
-    pub const fn with_centre(self, centre: CenterFill) -> Self {
-        self.with_center(centre)
-    }
-
     /// This slice drawn at `zoom` console pixels per picture pixel.
     #[must_use]
     pub const fn with_zoom(self, zoom: u8) -> Self {
@@ -290,32 +279,5 @@ mod tests {
         assert_eq!(slice.screen_zoom(3), 6);
         assert_eq!(slice.with_half_step(true).screen_zoom(3), 7);
         assert_eq!(slice.with_zoom(1).with_half_step(true).screen_zoom(2), 3);
-    }
-
-    #[test]
-    #[expect(deprecated)]
-    fn the_old_names_of_the_middle_are_the_new_ones() {
-        let table =
-            crate::image::ImageTable::new([("f.png", crate::image::ImageInfo::new(9, 9))].into());
-        let picture = Picture {
-            image: table.id("f.png").unwrap(),
-            rect: crate::image::ImageRect {
-                x: 0,
-                y: 0,
-                w: 9,
-                h: 9,
-            },
-        };
-        let slice = NineSlice::new(picture, Borders::uniform(3));
-        for fill in [CentreFill::Stretch, CentreFill::Tile, CentreFill::Empty] {
-            assert_eq!(slice.with_centre(fill), slice.with_center(fill));
-        }
-        assert_eq!(slice.with_centre(CentreFill::Tile).center, CenterFill::Tile);
-        let named = |fill: CentreFill| match fill {
-            CentreFill::Empty => "empty",
-            _ => "drawn",
-        };
-        assert_eq!(named(CenterFill::Empty), "empty");
-        assert_eq!(named(CenterFill::Tile), "drawn");
     }
 }

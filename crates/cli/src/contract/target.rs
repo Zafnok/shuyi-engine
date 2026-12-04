@@ -83,6 +83,7 @@ pub enum TargetCheck {
 /// A problem of the game on one target.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
+#[non_exhaustive]
 pub struct TargetProblem {
     /// An error or a warning.
     pub level: Level,
@@ -137,6 +138,7 @@ impl TargetProblem {
 /// What `check --target` found on one target.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
+#[non_exhaustive]
 pub struct TargetReport {
     /// The target's id.
     pub target: String,
@@ -156,6 +158,7 @@ impl TargetReport {
 
 /// A target profile and the file it came from.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Profile {
     /// Its file, as messages show it.
     pub file: String,

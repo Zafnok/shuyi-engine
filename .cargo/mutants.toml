@@ -232,10 +232,6 @@ exclude_re = [
     # The book's action set has no fixed keys (`&[]`): the mutant that
     # returns an empty leaked `Vec` is the same function.
     '<impl ActionSet for GardenAction>::fixed_keys -> .* with Vec::leak\(Vec::new\(\)\)',
-    # The deprecated `LangCode::english` is `en`, which is also
-    # `LangCode::default()`: its `Default::default()` mutant is the same
-    # function.
-    'replace LangCode::english -> Self with Default::default\(\)',
     # The default `Entrant::record` keeps no record, `None`: its `None`
     # mutant is the same function.
     'replace Entrant::record -> Option<String> with None',

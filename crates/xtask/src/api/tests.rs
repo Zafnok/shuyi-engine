@@ -2841,6 +2841,42 @@ fn a_run_fails_a_stale_entry() {
     let _ = fs::remove_dir_all(&root);
 }
 
+#[test]
+fn a_run_judges_a_private_types_constructor_that_returns_a_result() {
+    let root = temp_root("constructors-private");
+    let listing = "pub mod shuyi_ui\n\
+                   pub struct shuyi_ui::audio::Samples\n\
+                   pub fn shuyi_ui::audio::Samples::new(u32, u32, alloc::vec::Vec<i16>) -> \
+                   core::result::Result<Self, shuyi_ui::audio::SamplesError>\n";
+    let fake = Fake::new(&root)
+        .with_tools()
+        .with_base("abc123")
+        .with_base_packages(&catalog_names())
+        .with_listing("base", "shuyi-ui", listing)
+        .with_listing("head", "shuyi-ui", listing);
+    // Listed `plain`, its constructor isn't judged.
+    write_exhaustive(
+        &root,
+        r#"(crates: {"shuyi-ui": (plain: ["shuyi_ui::audio::Samples"])})"#,
+    );
+    let outcome = run(&root, &Options::default(), &fake);
+    assert!(outcome.errors.is_empty(), "{:?}", outcome.errors);
+    // Listed `private`, it is (ticket 3556).
+    write_exhaustive(
+        &root,
+        r#"(crates: {"shuyi-ui": (private: ["shuyi_ui::audio::Samples"])})"#,
+    );
+    let outcome = run(&root, &Options::default(), &fake);
+    assert_eq!(outcome.errors.len(), 1, "{:?}", outcome.errors);
+    assert!(
+        outcome.errors[0]
+            .contains("`shuyi_ui::audio::Samples::new` takes two neighbouring integers"),
+        "{:?}",
+        outcome.errors
+    );
+    let _ = fs::remove_dir_all(&root);
+}
+
 // -- exhaustive types (ticket 2096) --
 
 /// A run in which the head's `shuyi-core` has the exhaustive `Pos` and a new

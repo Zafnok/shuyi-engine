@@ -301,11 +301,15 @@ overlap shows while both can still change course, not at the merge
   `cargo xtask changelog` writes `CHANGELOG.md` (2804, ADR-0152 §5).
   The game's pin update is a game PR. A public type you add, or add to,
   follows ADR-0039 (2013), and its constructors take no two neighbouring
-  numbers (ADR-0151): `cargo xtask api` fails one that
-  `tools/constructors.ron` doesn't list. A new public struct or enum left
-  exhaustive is listed in `tools/exhaustive.ron` with its kind (`plain`,
-  `closed` or `private`; ticket 2096): `cargo xtask api` fails one that
-  isn't.
+  numbers or `bool`s (ADR-0151): `cargo xtask api` fails one that
+  `tools/constructors.ron` doesn't list, whether it returns `Self`, a
+  `Result` or an `Option` of it, and on a `private` type too (3556). A
+  new public struct or enum left exhaustive is listed in
+  `tools/exhaustive.ron` with its kind (`plain`, `closed` or `private`;
+  ticket 2096), with a `//` comment saying why it can't grow:
+  `cargo xtask api` fails one that isn't listed. Before a crate's first
+  release no exhaustive type stays `open`, and a rename keeps no
+  deprecated alias (ADR-0195).
 
 ## 4. Verify
 
