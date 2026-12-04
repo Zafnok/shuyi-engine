@@ -61,8 +61,8 @@ itself, so a game needs no copy of its own.
   game once its index has arrived, and hands the game the rest as it
   comes. The engine's own code, not vendored. See below.
 - `net.js`: WebSockets, a miniquad JS plugin over the browser's
-  `WebSocket`, which a debug build's live link dials out on. The engine's
-  own code, not vendored. See below.
+  `WebSocket`, which a debug build's live link and a game's online play
+  dial out on. The engine's own code, not vendored. See below.
 
 In `dist`, each vendored script starts with one line naming its work
 and pointing at the notices, then the committed file:
@@ -334,19 +334,37 @@ version of the crate and update this note. It comes in Dependabot's
 ## The engine's own `net.js`
 
 - Exposes the browser's `WebSocket` to `crates/app/src/web_socket.rs` as
-  its `shuyi_net_*` functions: open a socket to a URL, read its state (0
-  connecting, 1 open, 2 closed), send a text message, read the next
-  received message's length and take it, close it, and read the page's
-  `location.hash`. The two files must list the same functions and the
-  same plugin version (`VERSION` here, `PLUGIN_VERSION` there):
-  `shuyi-cli`'s tests fail otherwise.
+  its `shuyi_net_*` functions: open a socket to a URL (its `binaryType` is
+  `arraybuffer`), read its state (0 connecting, 1 open, 2 closed), send a
+  text or a binary message, read what the browser holds unsent
+  (`bufferedAmount`), read the next received message's length and kind (0
+  text, 1 binary) and take it, read how it closed, close it, and read the
+  page's `location.hash` and `location.search`. The two files must list
+  the same functions and the same plugin version (`VERSION` here,
+  `PLUGIN_VERSION` there, 2 since ticket 1142): `shuyi-cli`'s tests fail
+  otherwise.
 - Strings cross as UTF-8 at a pointer and a length, never as
   `sapp_jsutils.js`'s objects. The Rust functions that take a pointer
   are `unsafe fn`, each called by one safe function.
-- Received messages wait in each socket's queue until the game takes
-  them, a frame at a time; past 64 MiB waiting, the socket is closed.
-  Text messages only: ticket 1142 adds binary ones, for a game's online
-  play, to this same plugin.
+- Received messages, text and binary, wait in each socket's one queue
+  until the game takes them, a frame at a time; past 64 MiB waiting, of
+  both kinds together, the socket is closed with code 1009 and a reason
+  that says so. A `shuyi-cli` test holds every message to the one
+  `enqueue` that checks the cap.
+- How a socket closed: `shuyi_net_close_code` is -1 until the browser's
+  close event, 0 when it closed before it ever opened (a refused or failed
+  connect: the browser tells the page no more), else the event's code,
+  with its reason from `shuyi_net_close_reason`. A socket Rust closed is
+  forgotten at once.
+- A game's online play uses it through `shuyi_app::net::WsClient` (ticket
+  1142, `shuyi-app`'s `net` feature), which `shuyi::net::connect` adapts:
+  sends made before the socket opens wait in Rust and go when a frame sees
+  it open, the outbound cap counts those and `bufferedAmount`, and the
+  connect timeout is read on the loop's clock each frame. The page's
+  `?server=<url>` (`shuyi::net::page_server()`) is read from
+  `location.search`. Try it by hand against `cargo run -p shuyi-app
+  --example ws-echo --features net -- <port>`, a page opened with
+  `?server=ws://127.0.0.1:<port>`.
 - The live link's page uses it (ticket 2522, ADR-0190): a debug build
   with `shuyi-app`'s `link` feature reads the hash, and with
   `#link=<host:port>&token=<token>` there dials `shuyi attach --serve`.

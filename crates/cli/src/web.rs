@@ -1851,12 +1851,19 @@ mod tests {
         assert_eq!(
             imported,
             [
+                "shuyi_net_buffered",
                 "shuyi_net_close",
+                "shuyi_net_close_code",
+                "shuyi_net_close_reason",
                 "shuyi_net_hash",
                 "shuyi_net_hash_len",
+                "shuyi_net_next_kind",
                 "shuyi_net_next_len",
                 "shuyi_net_open",
+                "shuyi_net_query",
+                "shuyi_net_query_len",
                 "shuyi_net_send",
+                "shuyi_net_send_bytes",
                 "shuyi_net_state",
                 "shuyi_net_take",
             ]
@@ -1865,6 +1872,37 @@ mod tests {
         // Strings cross at a pointer and a length, never as JS objects.
         assert!(!js.contains("js_object"), "net.js passes no JS objects");
         assert!(js.contains("var MAX_QUEUED = 64 * 1024 * 1024;"));
+    }
+
+    #[test]
+    fn net_js_counts_text_and_binary_messages_against_one_cap() {
+        // Every received message goes through `enqueue`, which alone reads
+        // MAX_QUEUED, so text and binary share the queue's cap (ticket
+        // 1142); the kinds are the Rust side's.
+        let js = shell("net.js");
+        assert_eq!(
+            js.matches("enqueue(socket, ").count(),
+            3,
+            "defined, and called twice"
+        );
+        assert!(js.contains("enqueue(socket, encoder.encode(event.data), TEXT)"));
+        assert!(js.contains("enqueue(socket, new Uint8Array(event.data), BINARY)"));
+        assert_eq!(js.matches("socket.queue.push(").count(), 1);
+        assert_eq!(js.matches("socket.queued += ").count(), 1);
+        assert!(js.contains("if (socket.queued + bytes.length > MAX_QUEUED) {"));
+        assert!(js.contains(r#"ws.binaryType = "arraybuffer";"#));
+        assert_eq!(
+            number_after(js, "var TEXT = "),
+            number_after(WEB_SOCKET, "const TEXT: i32 = ")
+        );
+        assert_eq!(
+            number_after(js, "var BINARY = "),
+            number_after(WEB_SOCKET, "const BINARY: i32 = ")
+        );
+        assert_eq!(
+            number_after(js, "var NEVER_OPENED = "),
+            number_after(WEB_SOCKET, "const NEVER_OPENED: i32 = ")
+        );
     }
 
     #[test]

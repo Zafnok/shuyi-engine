@@ -4,14 +4,16 @@
 //! server over the backend's WebSocket client.
 //!
 //! A game calls [`connect`] from a screen, on every target: which socket
-//! runs is the backend's choice, never a `cfg!` in the game (ADR-0060). On
-//! a desktop it is the backend's [`WsClient`](shuyi_app::net::WsClient); on
-//! the web, for now, `connect` is [`ConnectError::Unsupported`].
+//! runs is the backend's choice, never a `cfg!` in the game (ADR-0060).
+//! It is the backend's [`WsClient`](shuyi_app::net::WsClient): on a desktop
+//! over `tungstenite` on a thread of its own, on the web the browser's own
+//! WebSocket. [`page_server`] reads the server a web page's address names
+//! (`?server=<url>`).
 
 pub use shuyi_net::*;
 
 #[cfg(all(feature = "app", not(target_os = "wasi")))]
-pub use self::ws::{ConnectError, connect};
+pub use self::ws::{ConnectError, connect, page_server};
 
 #[cfg(all(feature = "app", not(target_os = "wasi")))]
 mod ws {
@@ -24,6 +26,24 @@ mod ws {
 
     /// The one peer of a client's transport: the server.
     const SERVER: PeerId = PeerId(0);
+
+    /// The server a web page's address names, as `?server=<url>`: a
+    /// `ws://` or `wss://` URL of at most 256 bytes, percent-decoded, for
+    /// [`connect`]. `None` without one, with one that isn't such a URL
+    /// (the first is logged as a warning), and on a desktop, which has no
+    /// page: a game falls back to its own address then.
+    ///
+    /// ```no_run
+    /// use shuyi::net::{connect, page_server};
+    ///
+    /// let url = page_server().unwrap_or_else(|| "wss://play.example.com/rooms".to_owned());
+    /// let server = connect(&url)?;
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
+    #[must_use]
+    pub fn page_server() -> Option<alloc::string::String> {
+        shuyi_app::net::page_server()
+    }
 
     /// Links this game to the server at `url`, `ws://` or `wss://`, with
     /// the backend's WebSocket client and its defaults (a connect timeout

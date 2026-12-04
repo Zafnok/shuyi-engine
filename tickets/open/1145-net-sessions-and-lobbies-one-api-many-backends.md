@@ -80,12 +80,14 @@ None. Our game's lobby look comes later with 0053.
   (`crates/platform/src/platform.rs`), so a join request that arrives
   while the game runs reaches the session through the backend's
   `events()`, not through `SystemEvent`.
-  **Either order with 1142:** if 1142 is done, add to its `net.js`
-  plugin a call that hands Rust the page's query, read its `join`
-  parameter with a pure function, and hand the token to `Setup`'s
-  field, so the lobby joins it as it joins `--join`. If not, do the
-  native half only, and write a follow-up ticket in this PR, blocked by
-  1142, for the web half.
+  **From 1142 (done):** `net.js` already hands Rust the page's query:
+  `web_socket::page_query()` in `shuyi-app` (wasm32, behind its `net`
+  feature today: widen that `#[cfg]` to the feature that reads `join`)
+  returns `location.search`, `?` and all. Read its `join` parameter
+  with a pure function compiled on every target, as
+  `shuyi_app::net::server_param` reads `server` (its percent-decoding
+  is there to share), add no second plugin call, and hand the token to
+  `Setup`'s field, so the lobby joins it as it joins `--join`.
 - Player names are strings the game gives. There are no accounts here
   (1148).
 - `shuyi-ui::screens::lobby`: create or join by code, a player list,
@@ -160,9 +162,8 @@ None. Our game's lobby look comes later with 0053.
 2. Build the lobby screen, with Harness tests over the in-memory network
    (a `MemorySession` backend for tests).
 3. Add the launch join token: `Setup`'s field, `--join` in `shuyi-app`,
-   and the lobby joining it on its first frame; and, if 1142 is done,
-   the `?join=` reader through its plugin, handing its token to that
-   field.
+   and the lobby joining it on its first frame; and the `?join=` reader
+   over 1142's `page_query()`, handing its token to that field.
 4. Add the example's online mode, with an integration test that runs two
    Harness games and a relay in one process.
 5. Do the `shuyi-net` skill's part (from 1134), and the parts of 1144,
