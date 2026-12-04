@@ -5,7 +5,7 @@ type: infra
 milestone: After MVP
 model: sonnet-5 / gpt-6.1-terra
 effort: high
-status: todo
+status: in-progress
 blocked_by: []
 nick_input: none
 completed:
@@ -153,3 +153,7 @@ new ticket, and land `js-tests` with `net.js`'s cases first.
   count would put the hits on the wrong lines.
 
 ## Completion notes
+
+## Progress
+
+- Steps 2–3, 5, 6: the page, `js-tests`, `js_coverage.py` and its tests, CI, Sonar and the docs written; `js-tests` passes locally and fails naming the cap cases without the check. Next: `boot --coverage` on Hello, Grid's web build, then the gates.
