@@ -3,7 +3,7 @@
 //! `crates/cli/web/index.html`). A page can't listen on a socket, only dial
 //! out. The live link's page dials out on it to `shuyi attach --serve`
 //! (ADR-0190), with text messages; a game's online play
-//! ([`crate::net::WsClient`], ticket 1142) with binary ones.
+//! ([`crate::net::WsClient`]) with binary ones.
 //!
 //! The plugin keeps each socket's received messages, text and binary, in
 //! one queue, up to 64 MiB of both together, and closes the socket past it.

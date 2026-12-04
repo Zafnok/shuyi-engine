@@ -1,5 +1,5 @@
 //! A WebSocket echo server on 127.0.0.1, to try a game's online play by
-//! hand (ticket 1142): every connection gets each of its messages back,
+//! hand: every connection gets each of its messages back,
 //! text as text and binary as binary, in order, until it closes.
 //!
 //! ```text
