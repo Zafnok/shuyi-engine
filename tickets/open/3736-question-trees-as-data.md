@@ -14,6 +14,9 @@ completed:
 
 # 3736 — Question trees as data
 
+> **Moving to Shuyi Crew** (`ibasho-corp/shuyi-crew`) with 3758
+> (`docs/decisions.md`, 2026-12-03). Don't start it in the engine.
+
 ## Context
 
 3735 puts the question pass (`docs/research/2925-skills-as-glue.md` §4)
