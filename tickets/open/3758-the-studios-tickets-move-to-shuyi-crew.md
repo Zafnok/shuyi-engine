@@ -71,14 +71,15 @@ commands instead (3757's `shuyi-crew.ron` profile).
 **Stay in the engine as they are:** 3716 (built on the engine's eval
 grader, `crates/xtask/src/eval/`), 3735, 3738, 3740, 3741 (its
 `shuyi-guard` guards this repository's own git through the engine's
-tracked hook), 3743, and every 37xx ticket that isn't studio work (3723–3726,
-3728, 3734, 3744–3750).
+tracked hook), 3743, 3754 and 3755 (the engine's own `cargo xtask
+tickets peers` and `cargo xtask fix`), and every 37xx ticket that isn't
+studio work (3723–3726, 3728, 3734, 3744–3750).
 
 **Engine tickets that name moved ones in their text** (found
 2026-12-03; 3756's lint finds the rest once `tools/moved-tickets.ron`
 lists the moved ids): 2525 (3717), 3433 (3717), 3513 (3706), 3516 (3705
 and 3706), 3526 (3718), 3569 (3701), 3571 (3730 and 3704), 3572 (3739
-and 3703). No open engine ticket outside the moved set has a moved id in
+and 3703), 3754 (3730, 3731 and 3751), 3755 (3730 and 3752). No open engine ticket outside the moved set has a moved id in
 its `blocked_by` but 3707 and 3711 (rewritten above). The game names
 none of them: `gh search code --repo ibasho-corp/visions-of-shuyi
 "engine#37"` found only `engine#3728`, which stays (game at engine
