@@ -250,9 +250,9 @@ Deviations:
   folder as not done (2099's `waits_for` treats it as done, for the
   release's list).
 
-Size: 1,311 counted lines, 488 of them the generated `(done)` marks of
-`docs/ROADMAP.md` (244 lines each side): the code and its tests are 791,
-the other docs 32. The marks would split cleanly into a PR of their own,
+Size: 1,376 counted lines, 488 of them the generated `(done)` marks of
+`docs/ROADMAP.md` (244 lines each side); the rest is the code with its
+tests and the other docs. The marks would split cleanly into a PR of their own,
 but they must land with the lint that checks them.
 
 Book: none, `cargo xtask` is this repository's own tool, not the engine's
