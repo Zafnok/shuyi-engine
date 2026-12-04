@@ -19,8 +19,9 @@ use crate::credits::CreditsFile;
 use crate::dialogue::tests::Cue;
 use crate::dialogue::{DialogueFile, Dlg};
 use crate::font::{FontAtlasDef, ProportionalFont};
+use crate::anim::AnimationSet;
 use crate::format::builtin_tests::{
-    ATLAS, CREDITS, ENGLISH_UI, FILM, LIGHTS, MANIFEST, MAP, NAMES, PACK_INFO, PACK_UI, PALETTE,
+    ANIMATIONS, ATLAS, CREDITS, ENGLISH_UI, FILM, LIGHTS, MANIFEST, MAP, NAMES, PACK_INFO, PACK_UI, PALETTE,
     PATTERN_MAP, SCRIPT, Shot, TABLE, TINY_RON, Table, bundle, lang_pack, map_text, ogg_file,
     png_file, wav,
 };
@@ -82,6 +83,9 @@ pub(super) fn sources() -> &'static Bundle {
             ("sprites/coin.png", sprite_file("sprites/coin.png")),
             ("sprites/heart.png", sprite_file("sprites/heart.png")),
             ("sprites/wide.png", sprite_file("sprites/wide.png")),
+            // An animation set, its picture a raw file beside it.
+            ("anim/water.ron", ANIMATIONS.into()),
+            ("anim/water.png", png_header(32, 32)),
         ])
     })
 }
@@ -134,6 +138,7 @@ pub(crate) fn every_kind() -> Bake {
         .asset::<Table>("data/table")
         .asset::<TargetProfile>("targets/playdate")
         .asset::<Atlas>("sprites/atlas.ron")
+        .asset::<AnimationSet>("anim/water")
 }
 
 /// The pack of the tests' game, baked once.
@@ -174,9 +179,9 @@ fn every_fixture_kind_reads_the_same_from_the_pack_as_from_its_source() {
     assert_eq!(bake.load(&formats, sources()), []);
     assert_eq!(bake.load(&formats, &pack), []);
     let unbaked = bundle(vec![("data/names.ron", b"[".to_vec())]);
-    // One error for each asset asked for by id: thirteen missing, one
+    // One error for each asset asked for by id: fourteen missing, one
     // broken.
-    assert_eq!(bake.load(&formats, unbaked).len(), 14);
+    assert_eq!(bake.load(&formats, unbaked).len(), 15);
     // Each kind, by hand, read through the registry as a loader reads it.
     let palette = formats.load::<PaletteDef>(&pack, "data/palette").unwrap();
     assert_eq!(palette.colors.get("grass"), Some(&[0, 255, 0]));
@@ -207,6 +212,11 @@ fn every_fixture_kind_reads_the_same_from_the_pack_as_from_its_source() {
     assert_eq!(kinds("images/card.png"), ["image", "image pixels"]);
     assert_eq!(kinds("fonts/atlas.png"), Vec::<&str>::new());
     assert_eq!(kinds("sprites/atlas.ron"), ["atlas"]);
+    // An animation set is baked, its picture kept as it was.
+    assert_eq!(kinds("anim/water.ron"), ["animation set"]);
+    assert_eq!(kinds("anim/water.png"), Vec::<&str>::new());
+    let set = formats.load::<AnimationSet>(&pack, "anim/water").unwrap();
+    assert_eq!(Ok(set), formats.load::<AnimationSet>(sources(), "anim/water"));
     assert_eq!(
         pack.bytes("readme.txt").as_deref(),
         Some(&b"kept as it is"[..])
@@ -768,6 +778,7 @@ fn the_binary_form_of_every_engine_kind_is_pinned_by_the_pack_version() {
     form!(LangPack, "lang/xx/lang.ron");
     form!(TargetProfile, "targets/playdate.ron");
     form!(Atlas, "sprites/atlas.ron");
+    form!(AnimationSet, "anim/water.ron");
     insta::assert_snapshot!(out);
 }
 

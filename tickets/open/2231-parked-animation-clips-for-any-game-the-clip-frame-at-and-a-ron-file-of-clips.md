@@ -6,7 +6,7 @@ milestone: MVP
 tier: 0
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
-status: todo
+status: in-progress
 blocked_by: []
 nick_input: none
 completed:
@@ -366,6 +366,10 @@ the first release on 2026-12-01.
 - Snapshot / integration: the pack's pinned form; `shuyi import` and
   `--print` on the fixture (`crates/cli/src/contract/import/tests.rs`,
   in a `scratch` folder).
+
+## Progress
+
+- Steps 1–3 and the pack's half of 4: `anim` (types, order, `frame_at`, `AnimationSet`, `AnimationSetRon` and its `Encode`), registered, the fuzz registry and the built-in and pack tests; `cargo test -p shuyi-assets` passes, the no-std build too. Next: `shuyi import`.
 
 ## Completion notes
 

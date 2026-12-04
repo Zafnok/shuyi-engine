@@ -48,7 +48,6 @@ Nick's Chapter 1 playtest (game ticket 0804):
 | --- | --- | --- |
 | 2035 | cargo xtask golden --breaks: a changed or removed golden value fails CI's determinism job without a Breaking: line naming its table | ready |
 | 2170 | A game keeps its things in shuyi-core's Arena<T>, with generational ids that save, load and dump the same | ready |
-| 2231 | Animation clips for any game: AnimationClip, frame_at and a RON file of clips, split out of 1123 | ready |
 | 2786 | A cookbook of about 25 small tested examples, one task each, and shuyi-audio and shuyi-save skills in the pack | ready |
 | 2843 | The README is a front door, and the site has how-to pages and search | ready |
 | 3282 | Draw order in the frame: sprites and overlays carry a sort key (z, y, order), and every painter draws each layer by it | ready |
@@ -65,6 +64,7 @@ Nick's Chapter 1 playtest (game ticket 0804):
 | 3901 | Before the first release, shuyi-ui's growable types are under ADR-0039: its `open` types moved or argued | ready |
 | 3902 | Before the first release, shuyi-assets' growable types are under ADR-0039: its `open` types moved or argued | ready |
 | 3903 | Before the first release, shuyi-cli's growable types outside the contract are under ADR-0039: its `open` types moved or argued | ready |
+| 2231 | Animation clips for any game: AnimationClip, frame_at and a RON file of clips, split out of 1123 | in progress |
 | 2359 | Animated tiles and unit frames as data in the grid kit: terrain pictures that move by the screen's clock, and idle and walk clips | after 2231 |
 | 2847 | Agent-written code has a provenance policy, and a PR that adds license text outside a notice file fails | after 3529 |
 | 3904 | Before the first release, shuyi-core's and the small crates' growable types are under ADR-0039, and the `open` kind is gone | after 3901, 3902, 3903 |

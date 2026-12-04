@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 
 use super::codec_tests;
 use super::*;
+use crate::anim::AnimationSetRon;
 use crate::audio::{
     self, AudioManifest, AudioManifestRon, Flac, FlacTrack, MAX_SOUND_BYTES, Mp3, Mp3Track,
     MusicTrack, OggVorbis, OggVorbisTrack, Sound, Wav, format_problem,
@@ -402,6 +403,26 @@ pub(crate) const FILM: &str = "(id: \"title\", length: Seconds(10.0), shots: [(a
 pub(crate) use crate::fuzz::{ENGLISH_UI, PACK_UI};
 pub(crate) const PACK_INFO: &str = r#"(name: "Test", made_by: Machine)"#;
 pub(crate) const TABLE: &str = "(rows: [1, 2])";
+/// An animation set of three clips naming `water.png` beside it: at
+/// `anim/water.ron`, it reads with `fuzz::fixtures()`'s 32 × 32 picture.
+pub(crate) const ANIMATIONS: &str = r#"(
+    image: "water.png",
+    clips: {
+        "waves": (frames: [
+            (show: (x: 0, y: 0, w: 16, h: 16), ms: 250),
+            (show: (x: 16, y: 0, w: 16, h: 16), ms: 250),
+        ]),
+        "splash": (frames: [
+            (show: (x: 0, y: 16, w: 16, h: 16), ms: 100),
+            (show: (x: 16, y: 16, w: 16, h: 16), ms: 120),
+        ], repeat: Once),
+        "wind": (frames: [
+            (show: (x: 0, y: 0, w: 8, h: 8), ms: 80),
+            (show: (x: 8, y: 0, w: 8, h: 8), ms: 80),
+            (show: (x: 16, y: 0, w: 8, h: 8), ms: 80),
+        ], direction: PingPong, repeat: Times(3)),
+    },
+)"#;
 
 #[test]
 fn every_built_in_has_its_id_extensions_and_limit() {
@@ -457,6 +478,7 @@ fn every_built_in_has_its_id_extensions_and_limit() {
         TEXT_MAX_BYTES,
     );
     named(&lang_pack(), "lang-pack", &["ron"], TEXT_MAX_BYTES);
+    named(&AnimationSetRon, "animation-set", &["ron"], TEXT_MAX_BYTES);
     named(&Ron::<Table>::default(), "ron", &["ron"], TEXT_MAX_BYTES);
     let custom = Ron::<Table>::named("table", &["tbl", "table"]);
     named(&custom, "table", &["tbl", "table"], TEXT_MAX_BYTES);
@@ -1445,6 +1467,7 @@ fn every_text_format_refuses_bytes_that_arent_utf8() {
     refuses(&KeymapRon::<sample::Action>::new());
     refuses(&CinematicRon::<Shot>::new());
     refuses(&lang_pack());
+    refuses(&AnimationSetRon);
     refuses(&Ron::<Table>::new());
 }
 
@@ -1669,6 +1692,7 @@ proptest! {
         credits in edited(BAD_CREDITS),
         manifest in edited(MANIFEST),
         table in edited(TABLE),
+        animations in edited(ANIMATIONS),
     ) {
         let random_text = [random.as_slice(), text.as_bytes()];
         for bytes in random_text.iter().copied().chain([palette.as_bytes()]) {
@@ -1694,6 +1718,9 @@ proptest! {
         }
         for bytes in random_text.iter().copied().chain([table.as_bytes()]) {
             decodes(&Ron::<Table>::new(), "t.ron", bytes);
+        }
+        for bytes in random_text.iter().copied().chain([animations.as_bytes()]) {
+            decodes(&AnimationSetRon, "anim/water.ron", bytes);
         }
     }
 

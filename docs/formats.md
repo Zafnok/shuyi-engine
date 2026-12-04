@@ -170,7 +170,7 @@ workspace, on a dated nightly, on Linux in CI only:
 - `formats`: every format of `shuyi_assets::fuzz::registry()` on each
   input, alone (at `a.<its first extension>`), then, for the formats
   that read the files a file names (`font-atlas`, `proportional-font`,
-  `bmfont`, `audio-manifest`, `lang-pack`, `atlas`), inside `fuzz::fixtures()`, each at the path
+  `bmfont`, `audio-manifest`, `lang-pack`, `atlas`, `animation-set`), inside `fuzz::fixtures()`, each at the path
   where it finds them. Every input goes through every format, so a kept
   input still reaches its format after another is registered;
 - `pack`: each input opened as a pack, then read as a plan for one
