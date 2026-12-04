@@ -265,7 +265,7 @@ These tickets, in order:
 | 2161 (done) | The level solver dedupes on a key the game gives, and the template's check warns instead of failing when a search hits its limit |
 | 3560 | Every file a crate builds in counts as code, in CI's path filter and in the local gates, and each local gate runs its CI job's steps |
 | 2099 (done) | The ticket lint fails an open MVP ticket the first release doesn't wait for, and the roadmap lists what is left before the release |
-| 3282 | Draw order in the frame: sprites and overlays carry a sort key (z, y, order), and every painter draws each layer by it |
+| 3282 (done) | Draw order in the frame: sprites and overlays carry a sort key (z, y, order), and every painter draws each layer by it |
 | 2139 (done) | A game gets deterministic fixed-point numbers, vectors, rects, angles, square roots and an arena from shuyi-core |
 | 2231 | Animation clips for any game: AnimationClip, frame_at and a RON file of clips |
 | 2359 | Animated tiles and unit frames as data in the grid kit |
