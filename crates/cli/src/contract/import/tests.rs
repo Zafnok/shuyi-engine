@@ -488,7 +488,10 @@ fn an_animation_set_beside_its_picture_prints_its_ron() {
     assert!(answer.limits.is_empty(), "{:?}", answer.limits);
     let read = &answer.result.as_ref().unwrap().read_as;
     assert_eq!(read.len(), 1, "{read:?}");
-    assert_eq!(read[0].summary, "animation set: 3 clips: splash, waves, wind");
+    assert_eq!(
+        read[0].summary,
+        "animation set: 3 clips: splash, waves, wind"
+    );
     // What it prints reads back as the same set.
     let printed = read[0].text.clone().unwrap();
     fs::write(dir.join("anim/again.ron"), &printed).unwrap();
@@ -496,6 +499,9 @@ fn an_animation_set_beside_its_picture_prints_its_ron() {
     let formats = Formats::standard();
     let first = formats.load::<AnimationSet>(&bundle, "anim/water.ron");
     assert!(first.is_ok(), "{first:?}");
-    assert_eq!(first, formats.load::<AnimationSet>(&bundle, "anim/again.ron"));
+    assert_eq!(
+        first,
+        formats.load::<AnimationSet>(&bundle, "anim/again.ron")
+    );
     fs::remove_dir_all(&dir).unwrap();
 }

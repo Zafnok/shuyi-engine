@@ -11,6 +11,7 @@ use std::sync::OnceLock;
 use proptest::prelude::*;
 
 use super::*;
+use crate::anim::AnimationSet;
 use crate::atlas::Atlas;
 use crate::audio::{AudioManifest, MusicTrack, Sound};
 use crate::bundle::Bundle;
@@ -19,11 +20,10 @@ use crate::credits::CreditsFile;
 use crate::dialogue::tests::Cue;
 use crate::dialogue::{DialogueFile, Dlg};
 use crate::font::{FontAtlasDef, ProportionalFont};
-use crate::anim::AnimationSet;
 use crate::format::builtin_tests::{
-    ANIMATIONS, ATLAS, CREDITS, ENGLISH_UI, FILM, LIGHTS, MANIFEST, MAP, NAMES, PACK_INFO, PACK_UI, PALETTE,
-    PATTERN_MAP, SCRIPT, Shot, TABLE, TINY_RON, Table, bundle, lang_pack, map_text, ogg_file,
-    png_file, wav,
+    ANIMATIONS, ATLAS, CREDITS, ENGLISH_UI, FILM, LIGHTS, MANIFEST, MAP, NAMES, PACK_INFO, PACK_UI,
+    PALETTE, PATTERN_MAP, SCRIPT, Shot, TABLE, TINY_RON, Table, bundle, lang_pack, map_text,
+    ogg_file, png_file, wav,
 };
 use crate::format::{Formats, RegisterError};
 use crate::grid_map::{GridMap, NoFeature};
@@ -216,7 +216,10 @@ fn every_fixture_kind_reads_the_same_from_the_pack_as_from_its_source() {
     assert_eq!(kinds("anim/water.ron"), ["animation set"]);
     assert_eq!(kinds("anim/water.png"), Vec::<&str>::new());
     let set = formats.load::<AnimationSet>(&pack, "anim/water").unwrap();
-    assert_eq!(Ok(set), formats.load::<AnimationSet>(sources(), "anim/water"));
+    assert_eq!(
+        Ok(set),
+        formats.load::<AnimationSet>(sources(), "anim/water")
+    );
     assert_eq!(
         pack.bytes("readme.txt").as_deref(),
         Some(&b"kept as it is"[..])

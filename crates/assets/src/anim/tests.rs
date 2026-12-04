@@ -6,8 +6,8 @@ use proptest::test_runner::RngSeed;
 
 use super::*;
 use crate::bundle::Bundle;
-use crate::format::{Format, Formats};
 use crate::format::builtin_tests::{ANIMATIONS, bundle};
+use crate::format::{Format, Formats};
 use crate::image::png_header;
 
 /// A clip of `ms` (one frame each, showing its index) in `direction`,
@@ -118,14 +118,22 @@ fn a_cycle_of_0_ms_shows_the_first_frame_of_its_order() {
 #[test]
 fn the_largest_numbers_neither_panic_nor_overflow() {
     // 0 1 2 1: the middle frame of 0 ms counts twice.
-    let huge = clip(&[u32::MAX, 0, u32::MAX], Direction::PingPong, Repeat::Times(u16::MAX));
+    let huge = clip(
+        &[u32::MAX, 0, u32::MAX],
+        Direction::PingPong,
+        Repeat::Times(u16::MAX),
+    );
     let cycle = 2 * u64::from(u32::MAX);
     assert_eq!(huge.cycle_ms(), cycle);
     assert_eq!(huge.length_ms(), Some(cycle * u64::from(u16::MAX)));
     for t in [0, u64::from(u32::MAX), cycle, u64::MAX - 1, u64::MAX] {
         assert!(huge.index_at(t).is_some());
     }
-    let many = clip(&[u32::MAX; 64], Direction::PingPong, Repeat::Times(u16::MAX));
+    let many = clip(
+        &[u32::MAX; 64],
+        Direction::PingPong,
+        Repeat::Times(u16::MAX),
+    );
     let cycle = 126 * u64::from(u32::MAX);
     assert_eq!(many.length_ms(), Some(cycle * u64::from(u16::MAX)));
     assert_eq!(many.index_at(u64::MAX), Some(0));
@@ -190,7 +198,11 @@ fn repeat() -> impl Strategy<Value = Repeat> {
 
 /// Clips of 1 to 6 frames of 1 to 20 ms, in every direction and repeat.
 fn small_clip() -> impl Strategy<Value = AnimationClip<usize>> {
-    (prop::collection::vec(1..=20_u32, 1..=6), direction(), repeat())
+    (
+        prop::collection::vec(1..=20_u32, 1..=6),
+        direction(),
+        repeat(),
+    )
         .prop_map(|(ms, direction, repeat)| clip(&ms, direction, repeat))
 }
 
@@ -311,9 +323,8 @@ fn errors(set: &str) -> Vec<String> {
 /// `set` written by the format, then read beside the picture.
 fn round_trip(set: &AnimationSet) -> Result<AnimationSet, Vec<String>> {
     let text = String::from_utf8(AnimationSetRon.encode(set)).unwrap_or_default();
-    read(with_set(Box::leak(text.into_boxed_str()))).map_err(|e| {
-        e.iter().map(ToString::to_string).collect()
-    })
+    read(with_set(Box::leak(text.into_boxed_str())))
+        .map_err(|e| e.iter().map(ToString::to_string).collect())
 }
 
 #[test]
@@ -324,11 +335,31 @@ fn the_fixture_loads_and_names_its_picture_in_the_bundle() {
     assert_eq!(set.image_path("anim"), "anim/water.png");
     let names: Vec<&str> = set.clips.keys().map(String::as_str).collect();
     assert_eq!(names, ["splash", "waves", "wind"]);
-    let wind = set.clip("wind").cloned().unwrap_or_else(|| AnimationClip::new(vec![]));
-    assert_eq!((wind.direction, wind.repeat), (Direction::PingPong, Repeat::Times(3)));
-    let waves = set.clip("waves").cloned().unwrap_or_else(|| AnimationClip::new(vec![]));
-    assert_eq!((waves.direction, waves.repeat), (Direction::Forward, Repeat::Loop));
-    assert_eq!(frame_at(&waves, 260), Some(&ImageRect { x: 16, y: 0, w: 16, h: 16 }));
+    let wind = set
+        .clip("wind")
+        .cloned()
+        .unwrap_or_else(|| AnimationClip::new(vec![]));
+    assert_eq!(
+        (wind.direction, wind.repeat),
+        (Direction::PingPong, Repeat::Times(3))
+    );
+    let waves = set
+        .clip("waves")
+        .cloned()
+        .unwrap_or_else(|| AnimationClip::new(vec![]));
+    assert_eq!(
+        (waves.direction, waves.repeat),
+        (Direction::Forward, Repeat::Loop)
+    );
+    assert_eq!(
+        frame_at(&waves, 260),
+        Some(&ImageRect {
+            x: 16,
+            y: 0,
+            w: 16,
+            h: 16
+        })
+    );
     assert!(set.clip("rain").is_none());
 }
 
@@ -353,7 +384,10 @@ const FILE: &str = "base/anim/water.ron";
 fn each_clip_problem_names_the_set_file_and_the_clip() {
     let one = |clip: &str| format!("(image: \"water.png\", clips: {{{clip}}})");
     let cases = [
-        ("(image: \"water.png\", clips: {})".to_owned(), "no clip: a set has at least one"),
+        (
+            "(image: \"water.png\", clips: {})".to_owned(),
+            "no clip: a set has at least one",
+        ),
         (
             one("\"\": (frames: [(show: (x: 0, y: 0, w: 1, h: 1), ms: 1)])"),
             "a clip is named \"\": name it",
@@ -368,7 +402,9 @@ fn each_clip_problem_names_the_set_file_and_the_clip() {
             "clip \"waves\": Times(0) never plays; repeat at least once",
         ),
         (
-            one("\"waves\": (frames: [(show: (x: 0, y: 0, w: 1, h: 1), ms: 5), (show: (x: 20, y: 0, w: 16, h: 16), ms: 5)])"),
+            one(
+                "\"waves\": (frames: [(show: (x: 0, y: 0, w: 1, h: 1), ms: 5), (show: (x: 20, y: 0, w: 16, h: 16), ms: 5)])",
+            ),
             "clip \"waves\": frame 1 (16 × 16 pixels at 20, 0) lies outside the picture's 32 × 32",
         ),
         (
@@ -396,7 +432,10 @@ fn every_problem_is_reported_at_once() {
 fn an_image_outside_the_sets_folder_names_the_set_file() {
     let frames = "clips: {\"a\": (frames: [(show: (x: 0, y: 0, w: 1, h: 1), ms: 1)])}";
     let cases = [
-        ("", "image is empty: name the picture, from the set's folder"),
+        (
+            "",
+            "image is empty: name the picture, from the set's folder",
+        ),
         (
             "/water.png",
             "image \"/water.png\" starts with /: name it from the set's folder",
@@ -419,13 +458,26 @@ fn an_image_outside_the_sets_folder_names_the_set_file() {
 #[test]
 fn a_missing_or_bad_picture_names_the_picture() {
     let alone = bundle(vec![("anim/water.ron", ANIMATIONS.into())]);
-    let missing: Vec<String> = read(alone).err().unwrap_or_default().iter().map(ToString::to_string).collect();
-    assert_eq!(missing, ["base/anim/water.png: file not found in asset bundle"]);
+    let missing: Vec<String> = read(alone)
+        .err()
+        .unwrap_or_default()
+        .iter()
+        .map(ToString::to_string)
+        .collect();
+    assert_eq!(
+        missing,
+        ["base/anim/water.png: file not found in asset bundle"]
+    );
     let bad = bundle(vec![
         ("anim/water.ron", ANIMATIONS.into()),
         ("anim/water.png", b"not a picture".to_vec()),
     ]);
-    let bad: Vec<String> = read(bad).err().unwrap_or_default().iter().map(ToString::to_string).collect();
+    let bad: Vec<String> = read(bad)
+        .err()
+        .unwrap_or_default()
+        .iter()
+        .map(ToString::to_string)
+        .collect();
     assert_eq!(bad.len(), 1, "{bad:?}");
     assert!(bad[0].starts_with("base/anim/water.png: "), "{bad:?}");
 }
@@ -435,7 +487,9 @@ fn a_syntax_error_and_a_misspelt_field_give_a_line_and_column() {
     let syntax = errors("(\n    image: \"water.png\",\n    clips: {\"a\" (frames: [])},\n)");
     assert_eq!(syntax.len(), 1);
     assert!(syntax[0].starts_with(&format!("{FILE}:3:")), "{syntax:?}");
-    let field = errors("(\n    image: \"water.png\",\n    clips: {\"a\": (frames: [(show: (x: 0, y: 0, w: 1, h: 1), ms: 1)], repaet: Once)},\n)");
+    let field = errors(
+        "(\n    image: \"water.png\",\n    clips: {\"a\": (frames: [(show: (x: 0, y: 0, w: 1, h: 1), ms: 1)], repaet: Once)},\n)",
+    );
     assert_eq!(field.len(), 1);
     assert!(field[0].starts_with(&format!("{FILE}:3:")), "{field:?}");
     assert!(field[0].contains("repaet"), "{field:?}");
