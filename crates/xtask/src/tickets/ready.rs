@@ -51,10 +51,12 @@ fn is_candidate(ticket: &Ticket) -> bool {
 
 /// The listing of `tickets`, ordered by their `rank`, then `roadmap`'s
 /// rows. `game` is called only when some candidate waits on nothing but
-/// game tickets.
+/// game tickets, or, with `all`, when any open ticket names one, so the
+/// waiting rows leave out the game tickets that are done.
 pub(super) fn ready<'a>(
     tickets: &'a [Ticket],
     roadmap: &str,
+    all: bool,
     game: impl FnOnce() -> GameTickets,
 ) -> Listing<'a> {
     let open = release::open_by_id(tickets);
@@ -102,7 +104,7 @@ pub(super) fn ready<'a>(
     };
     let needs_game = ordered
         .iter()
-        .any(|(_, t)| is_candidate(t) && !engine_waits(t) && game_waits(t));
+        .any(|(_, t)| game_waits(t) && (all || (is_candidate(t) && !engine_waits(t))));
     let game = needs_game.then(game);
     let unread_why = match &game {
         Some(GameTickets::Unavailable(why)) => Some(why.clone()),
@@ -121,7 +123,11 @@ pub(super) fn ready<'a>(
             .collect();
         let candidate = is_candidate(ticket);
         let only_game = waits.iter().all(|dep| dep.starts_with(GAME_PREFIX));
-        let why = if ticket.fields.parked {
+        // A ticket the lint fails (a malformed `blocked_by` reads as none)
+        // is never counted ready.
+        let why = if !ticket.errors.is_empty() {
+            Some("fails the ticket lint: run `cargo xtask ticket-lint`".to_owned())
+        } else if ticket.fields.parked {
             Some("parked".to_owned())
         } else if ticket.fields.status.as_deref() == Some("in-progress") {
             Some("in progress".to_owned())
@@ -143,7 +149,7 @@ pub(super) fn ready<'a>(
         };
         if row.why.is_none() {
             listing.ready.push(row);
-        } else if candidate && only_game && unread_why.is_some() {
+        } else if candidate && only_game && ticket.errors.is_empty() && unread_why.is_some() {
             unread.push(row);
         } else {
             listing.waiting.push(row);
@@ -199,7 +205,7 @@ pub fn run(repo_root: &Path, all: bool, game: &GameSource) -> Result<String, Str
     let tickets = release::read_tickets(repo_root)?;
     let roadmap = fs::read_to_string(repo_root.join(release::ROADMAP))
         .map_err(|e| format!("{}: {e}", release::ROADMAP))?;
-    let listing = ready(&tickets, &roadmap, || game_ticket_ids(game));
+    let listing = ready(&tickets, &roadmap, all, || game_ticket_ids(game));
     Ok(render(&listing, all))
 }
 
@@ -280,7 +286,7 @@ mod tests {
             ),
             open("2105", "status: in-progress\n"),
         ];
-        let listing = ready(&tickets, "", || unreachable!("no game id named"));
+        let listing = ready(&tickets, "", false, || unreachable!("no game id named"));
         assert_eq!(ids(&listing.ready), ["2101"]);
         assert!(listing.unread.is_none());
         let waiting: Vec<(&str, Option<&str>)> = listing
@@ -313,7 +319,7 @@ mod tests {
         // roadmap decides 2102 (line 2) before 2105 (line 3) though 2102
         // has a row first at line 4 too; id decides 2100 before 2101.
         let roadmap = "# R\n| 2102 | x |\n| 2105 | y |\n| 2102 | again |\n";
-        let listing = ready(&tickets, roadmap, || unreachable!());
+        let listing = ready(&tickets, roadmap, false, || unreachable!());
         assert_eq!(
             ids(&listing.ready),
             ["2104", "2103", "2102", "2105", "2100", "2101"]
@@ -327,7 +333,7 @@ mod tests {
             open("2101", ""),
             open("2102", "blocked_by: [\"2101\", \"game#1300\"]\n"),
         ];
-        let listing = ready(&tickets, "", || {
+        let listing = ready(&tickets, "", false, || {
             GameTickets::Unavailable("gh: not logged in".to_owned())
         });
         assert_eq!(ids(&listing.ready), ["2101"]);
@@ -354,7 +360,7 @@ mod tests {
             open("2101", "blocked_by: [\"game#1301\"]\n"),
         ];
         let calls = Cell::new(0);
-        let listing = ready(&tickets, "", || {
+        let listing = ready(&tickets, "", false, || {
             calls.set(calls.get() + 1);
             known(&["1300"])
         });
@@ -370,7 +376,7 @@ mod tests {
             open("2100", ""),
             open("2101", "blocked_by: [\"2099\", \"2100\", \"game#1300\"]\n"),
         ];
-        let listing = ready(&tickets, "", || unreachable!());
+        let listing = ready(&tickets, "", false, || unreachable!());
         let short = render(&listing, false);
         assert_eq!(short, "2100  MVP  Ticket 2100\n");
         let all = render(&listing, true);
@@ -384,15 +390,45 @@ mod tests {
     #[test]
     fn a_blocker_in_neither_folder_is_never_done() {
         let tickets = [open("2100", "blocked_by: [\"2999\"]\n")];
-        let listing = ready(&tickets, "", || unreachable!());
+        let listing = ready(&tickets, "", false, || unreachable!());
         assert_eq!(ids(&listing.ready), Vec::<&str>::new());
         assert_eq!(listing.waiting[0].why.as_deref(), Some("after 2999"));
     }
 
     #[test]
+    fn all_reads_the_game_and_drops_its_done_tickets_from_the_waits() {
+        let tickets = [
+            open("2100", ""),
+            open("2101", "blocked_by: [\"2100\", \"game#1300\"]\n"),
+        ];
+        let listing = ready(&tickets, "", true, || known(&["1300"]));
+        assert_eq!(listing.waiting[0].why.as_deref(), Some("after 2100"));
+        // Without --all, nothing needs the game, and it isn't read.
+        let listing = ready(&tickets, "", false, || unreachable!());
+        assert_eq!(ids(&listing.ready), ["2100"]);
+    }
+
+    #[test]
+    fn a_ticket_the_lint_fails_is_never_ready() {
+        let mut broken = open("2100", "");
+        broken.fields.blocked_by = None;
+        broken.errors.push("`blocked_by` must be a list".to_owned());
+        let tickets = [broken];
+        let listing = ready(&tickets, "", false, || unreachable!());
+        assert_eq!(ids(&listing.ready), Vec::<&str>::new());
+        assert!(
+            listing.waiting[0]
+                .why
+                .as_deref()
+                .is_some_and(|why| why.starts_with("fails the ticket lint")),
+            "{listing:?}"
+        );
+    }
+
+    #[test]
     fn nothing_ready_says_so() {
         let tickets = [open("2100", "status: in-progress\n")];
-        let listing = ready(&tickets, "", || unreachable!());
+        let listing = ready(&tickets, "", false, || unreachable!());
         assert_eq!(render(&listing, false), "No ticket is ready.\n");
     }
 
