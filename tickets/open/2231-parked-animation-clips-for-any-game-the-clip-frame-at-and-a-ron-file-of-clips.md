@@ -20,6 +20,8 @@ completed:
 
 > **From the game's sweep (game#1397, 2026-11-27):** a game now loops frames by time twice (Visions of Shuyi's `content/src/tileset/frames.rs` and `trees.rs`, about 35 lines of "frame at t ms" with a cycle and a phase). That is this ticket's `frame_at`. The game's tickets name 2359, which is blocked by this one.
 
+> **From game#1333 (2026-12-03), the asker** (Nick: "Yes, unpark it"): the game's third flipbook, `trpg_content::flipbook`, for the hits' bursts on the combat stage (ByteWright's *Pixel VFX & SFX Mega Pack*); game#1334 reuses it for the map's touches. Its `Flipbook` holds a sheet's `frame_px`, one frame time `ms`, an `anchor`, the frame count of each row (a take or a direction) and `loops`; `frame_at(row, t_ms)` is the frame shown, and `None` once a row that doesn't loop has ended. Moving it to this ticket's clip is a conversion, not a rename: each row becomes an `AnimationClip` whose frames are that row's rectangles, each `ms` long, `Loop` or `Once`. Where the game's one-shot row ends with nothing shown, a `Once` clip holds its last frame, so the game stops drawing a burst once `ended` is true. The anchor is no part of the clip: the game keeps it beside the clips, as it keeps which row a strike plays. Its data (`assets/data/bursts.ron`, each sheet's `frames: (...)`, the numbers of the pack's `.json`) is converted to clips, not read as their RON form.
+
 Found by the 2026-10-20 comparison with Bevy 0.20, Godot 4.7, Unity 6
 and Unreal 5.8, and the 2D engines GameMaker, Defold and Construct 3.
 Each plays frame-by-frame sprite animation as a built-in:
