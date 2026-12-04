@@ -63,6 +63,14 @@ None (his choice to fix after is recorded above).
   see is unchanged.
 - A number in the PR: the instructions of a frame that interleaves the
   layers (a micro-benchmark, or the engine's bench), before and after.
+- **Either order with 3221:** a keyed `Over` item placed after the debug
+  view's gizmos (which rank above every keyed item: `Item::sort` gives a
+  gizmo `None`) walks every gizmo, since the layer's last item is one. If
+  3221 is done, nothing to do (3221 started that walk at the first
+  gizmo); if not, start that walk at the first gizmo here, with the
+  comparison-counting test showing at most one item compared for each of
+  1,000 keyed `Over` items placed after 100 gizmos, in the same order as
+  the walk.
 
 **Out (do not do):**
 - Splitting `items` into one list per layer if that changes `items()`'

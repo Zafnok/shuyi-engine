@@ -150,17 +150,6 @@ checked against `main` at `b5f697ce`:
   pictures, not a game's frames. **Confirmed.** No test counts it:
   `frame_alloc.rs` counts `Game::frame`, which builds the buffer and
   draws nothing.
-- **`GlyphBuffer::place`** (`crates/ui/src/frame/glyph_buffer.rs`, about
-  line 974) puts each item at `sort::draw_position` and `Vec::insert`s
-  it there. `draw_position` (`glyph_buffer/sort.rs`, about line 95)
-  walks back from the end over every item that is in the other layer
-  or ranks higher. An `Under` item added after many `Over` items, or
-  any keyed item added after the debug view's gizmos (which rank above
-  every keyed item), walks all of them, and the insert shifts them. A
-  frame that adds its items in that order costs time quadratic in its
-  items. **Confirmed, a worst case:** a frame that adds each layer's
-  items in their drawing order walks one item each. No allocation once
-  `items` has its capacity, so the count can't see it.
 
 Parked 3020 sets a budget of zero allocations in a steady frame on the
 GBA and the DS, measured by `shuyi bench`, and says that each frame
@@ -302,14 +291,16 @@ None.
   (`onebit.rs`, about line 1007) draw through `each_on_screen`. The
   reference raster may too. Additive: no break (grep `tickets/open`:
   no ticket plans the name).
-- **Placing an item walks only what it must** (from the retro of
-  2026-12-04): `GlyphBuffer` keeps, as items are placed, where each
-  layer's last keyed item is and where the gizmos start, and `place`
-  starts `draw_position`'s walk there. An item that ranks no lower than
-  its layer's last keyed item compares that one item. The order decided
-  is exactly today's: `draw_position`'s doc and ADR-0196 stay true, and
-  every painter reads `items()` as before. `sort.rs` counts the items a
-  placement compares in a `#[cfg(test)]` counter, for the guard below.
+- **Either order with 3292:** 3292 makes `GlyphBuffer::place` append
+  without walking when an item ranks no lower than its layer's last.
+  The debug view's gizmos rank above every keyed item
+  (`GlyphBuffer::sort` gives a gizmo `None`), so a keyed `Over` item
+  placed after them still walks every gizmo (found by the retro of
+  2026-12-04). If 3292 is done and that walk is still there, start it
+  at the first gizmo, with a test counting the items compared (at most
+  one per placement for 1,000 keyed `Over` items after 100 gizmos) and
+  the order unchanged; if 3292 is done and the walk is gone, nothing to
+  do. If 3292 isn't done, nothing to do here (3292 covers it).
 - **The log sink: no allocation a record, one write a frame:** the sink
   keeps one line buffer under its `Mutex`, cleared and written into
   with `write!` for each record (the message, the line and its end),
@@ -364,21 +355,21 @@ move needs nothing for it.
 - The native crash report's log lines: 3337 reads the faulted run's
   file as written, and a fault loses at most what the last frame
   buffered below an error.
+- `GlyphBuffer::place`'s walk past the other layer's items: 3292.
 - The parked 2360 (a tile-layer painter culled to the camera) rewrites
   the ground's painting; if it is unparked first, this ticket's pins are
   taken on its painter.
 
-**Estimated size:** about 2,550 lines (code 950, tests 1,400, docs 200):
+**Estimated size:** about 2,450 lines (code 900, tests 1,350, docs 200):
 the frame test, styles store and caps (about 900), the sprite skin and
-its test and slow motion (about 650), `each_on_screen` and `place`'s
-walk (about 250), the text fills and data text by key (about 450), the
-log sink (about 300).
+its test and slow motion (about 650), `each_on_screen` (about 150), the
+text fills and data text by key (about 450), the log sink (about 300).
 
 **Split:** past 1,000 lines, split off (1) the text fills (the labels'
 lookup, the plain fill's sink and `data_text_with`, with `parses.rs`'s
 tip) and (2) the log sink into a new ticket each, and keep the frame
-test, the styles store, the caps, the sprite skin, slow motion,
-`each_on_screen` and `place`'s walk here.
+test, the styles store, the caps, the sprite skin, slow motion and
+`each_on_screen` here.
 
 ## Implementation steps
 
@@ -425,12 +416,9 @@ test, the styles store, the caps, the sprite skin, slow motion,
    `crates/ui/src/frame/onebit/speed_tests.rs`, about line 1399, builds
    one) drawn 120 times through `onebit::render` after 60 to warm up,
    pinned like the others. Its banded parts allocate nothing.
-9. `place`'s walk from where its layer's items end, with the
-   comparison counter; the order test and the count test (*Tests
-   required*).
-10. The log sink's buffer and flush; its allocation test.
-11. Run the tests and pin the counts they measure.
-12. List in the completion notes what still allocates in a steady frame
+9. The log sink's buffer and flush; its allocation test.
+10. Run the tests and pin the counts they measure.
+11. List in the completion notes what still allocates in a steady frame
    and where (read with a breakpoint or a backtrace in the counter, or
    by bisecting the drawing), and the counts before and after.
 
@@ -465,13 +453,6 @@ test, the styles store, the caps, the sprite skin, slow motion,
       `on_screen` again (checked once, then put back).
 - [ ] `each_on_screen` gives the same parts in the same order as
       `on_screen` for every case of `crates/ui/src/frame/slice/tests.rs`.
-- [ ] Placing 1,000 default-keyed `Under` items after 1,000 `Over`
-      items, and 1,000 keyed `Over` items after 100 gizmos, compares at
-      most two items a placement (the `#[cfg(test)]` counter). The test
-      fails with the old walk put back (checked once).
-- [ ] `items()` is in the same order as the old `draw_position` puts it,
-      for random sequences of items, layers, keys and gizmos (the
-      property test below).
 - [ ] 100 warnings in one frame make no allocation but the crash notes'
       lines, and the log file holds them after the frame's flush; an
       error line is in the file before the frame ends.
@@ -498,10 +479,6 @@ test, the styles store, the caps, the sprite skin, slow motion,
   `set_glyph_style`s and `blit`s over a buffer leaves `glyph_styles()`
   equal to a model that keeps a `BTreeMap` and clears a rect with the
   old full-scan `retain`.
-- Property: in `glyph_buffer/sort.rs`'s tests, a random sequence of
-  placed items (rectangles, sprites, painted pictures and gizmos, both
-  layers, random keys) leaves `items()` equal to a model that inserts
-  each at the old full walk's position.
 - Unit: `each_on_screen` against `on_screen` (same parts, same order),
   for a sprite without a band and for each part of a half-step
   nine-slice, stretched and tiled.
