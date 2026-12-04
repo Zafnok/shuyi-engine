@@ -96,8 +96,12 @@ pub fn crate_docs(repo_root: &Path) -> Vec<String> {
         Ok(text) => text,
         Err(e) => return vec![format!("Cargo.toml: {e}")],
     };
+    let members = match workspace_members(&manifest) {
+        Ok(members) => members,
+        Err(e) => return vec![e],
+    };
     let mut libs = Vec::new();
-    for member in workspace_members(&manifest) {
+    for member in members {
         match member.strip_suffix("/*") {
             Some(dir) => {
                 let Ok(entries) = fs::read_dir(repo_root.join(dir)) else {
@@ -130,42 +134,41 @@ pub fn crate_docs(repo_root: &Path) -> Vec<String> {
     errors
 }
 
-/// The entries of the `members` array of a `[workspace]` manifest.
-fn workspace_members(manifest: &str) -> Vec<String> {
-    let Some(start) = manifest.find("members") else {
-        return Vec::new();
-    };
-    let rest = &manifest[start..];
-    let (Some(open), Some(close)) = (rest.find('['), rest.find(']')) else {
-        return Vec::new();
-    };
-    rest[open + 1..close]
-        .split(',')
-        .map(|entry| entry.trim().trim_matches('"').to_string())
-        .filter(|entry| !entry.is_empty())
-        .collect()
+/// The entries of `workspace.members` in the root manifest.
+fn workspace_members(manifest: &str) -> Result<Vec<String>, String> {
+    let table: toml::Table = toml::from_str(manifest).map_err(|e| format!("Cargo.toml: {e}"))?;
+    let members = table
+        .get("workspace")
+        .and_then(|workspace| workspace.get("members"))
+        .and_then(toml::Value::as_array)
+        .ok_or("Cargo.toml: no `workspace.members` array")?;
+    Ok(members
+        .iter()
+        .filter_map(toml::Value::as_str)
+        .map(str::to_string)
+        .collect())
 }
 
 /// The crate's own doc: the text of its `//!` lines, and of each inner
 /// attribute that gives it (`#![cfg_attr(feature = "x", doc = "…")]`,
 /// whose text rustdoc shows when the feature is on, as docs.rs builds it).
+/// Both at the top level only, unindented: an indented `//!` documents an
+/// inline module, not the crate.
 fn crate_doc(lib: &str) -> String {
     let mut doc = Vec::new();
     let mut attribute = String::new();
-    let mut depth = 0i32;
+    let mut scan = AttributeScan::default();
     for line in lib.lines() {
-        if depth > 0 || line.starts_with("#![") {
+        if scan.open() || line.starts_with("#![") {
             attribute.push_str(line);
             attribute.push('\n');
-            depth += bracket_depth(line);
-            if depth <= 0 {
-                depth = 0;
+            if scan.ends_with(line) {
                 if attribute.contains("doc =") || attribute.contains("doc=") {
                     doc.push(std::mem::take(&mut attribute));
                 }
                 attribute.clear();
             }
-        } else if let Some(text) = line.trim_start().strip_prefix("//!") {
+        } else if let Some(text) = line.strip_prefix("//!") {
             doc.push(text.to_string());
         }
     }
@@ -173,22 +176,22 @@ fn crate_doc(lib: &str) -> String {
 }
 
 /// The names of the modules a crate root declares `pub mod`, at the top
-/// level, leaving out those marked `#[doc(hidden)]`. A `cfg` changes
-/// nothing: rustdoc shows a module whatever builds it. Attributes, one
-/// line or several, and comments between them and the module are read.
+/// level, leaving out those marked `#[doc(hidden)]` whatever the build. A
+/// `cfg` changes nothing: rustdoc shows a module whatever builds it, and
+/// a `#[cfg_attr(.., doc(hidden))]` hides it in some builds only, so it is
+/// still asked for. Attributes, one line or several, and comments between
+/// them and the module are read.
 fn public_modules(lib: &str) -> Vec<String> {
     let mut modules = Vec::new();
     let mut hidden = false;
     let mut attribute = String::new();
-    let mut depth = 0i32;
+    let mut scan = AttributeScan::default();
     for line in lib.lines() {
-        if depth > 0 || line.starts_with("#[") {
+        if scan.open() || line.starts_with("#[") {
             attribute.push_str(line);
-            depth += bracket_depth(line);
-            if depth <= 0 {
-                depth = 0;
+            if scan.ends_with(line) {
                 let compact: String = attribute.split_whitespace().collect();
-                hidden |= compact.contains("doc(hidden)");
+                hidden |= compact.starts_with("#[doc(") && compact.contains("hidden");
                 attribute.clear();
             }
             continue;
@@ -211,15 +214,78 @@ fn public_modules(lib: &str) -> Vec<String> {
     modules
 }
 
-/// How many more `[` than `]` the line holds.
-fn bracket_depth(line: &str) -> i32 {
-    line.chars()
-        .map(|c| match c {
-            '[' => 1,
-            ']' => -1,
-            _ => 0,
-        })
-        .sum()
+/// Where an attribute's scan stands, line by line: its brackets still
+/// open, and the string it is in, if any. Brackets inside a string, plain
+/// or raw, are text, not the attribute's.
+#[derive(Default)]
+struct AttributeScan {
+    depth: i32,
+    string: InString,
+}
+
+/// The string an attribute's scan is in.
+#[derive(Default, Clone, Copy, PartialEq, Eq)]
+enum InString {
+    #[default]
+    No,
+    /// A plain string, whose backslash escapes the next character.
+    Plain,
+    /// A raw string, closed by `"` and this many `#`s.
+    Raw(usize),
+}
+
+impl AttributeScan {
+    /// Whether an attribute begun on an earlier line is still open.
+    fn open(&self) -> bool {
+        self.depth > 0 || self.string != InString::No
+    }
+
+    /// Reads one more line of the attribute; true when it closes there.
+    fn ends_with(&mut self, line: &str) -> bool {
+        let chars: Vec<char> = line.chars().collect();
+        let mut i = 0;
+        while i < chars.len() {
+            let c = chars[i];
+            match self.string {
+                InString::Plain => match c {
+                    '\\' => i += 1,
+                    '"' => self.string = InString::No,
+                    _ => {}
+                },
+                InString::Raw(hashes) => {
+                    if c == '"'
+                        && chars[i + 1..].iter().take_while(|&&h| h == '#').count() >= hashes
+                    {
+                        self.string = InString::No;
+                        i += hashes;
+                    }
+                }
+                InString::No => match c {
+                    '"' => self.string = InString::Plain,
+                    'r' if !chars[..i]
+                        .last()
+                        .is_some_and(|p| p.is_alphanumeric() || *p == '_') =>
+                    {
+                        let hashes = chars[i + 1..].iter().take_while(|&&h| h == '#').count();
+                        if chars.get(i + 1 + hashes) == Some(&'"') {
+                            self.string = InString::Raw(hashes);
+                            i += 1 + hashes;
+                        }
+                    }
+                    '[' => self.depth += 1,
+                    ']' => self.depth -= 1,
+                    _ => {}
+                },
+            }
+            i += 1;
+        }
+        if self.string == InString::No && self.depth <= 0 {
+            self.depth = 0;
+            true
+        } else {
+            false
+        }
+    }
 }
 
 /// Whether the crate doc names `module`: in backticks, alone (which an
@@ -401,6 +467,48 @@ mod tests {
         );
         assert_eq!(crate_docs(&root), vec![missed("after")]);
         let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_hidden_module_in_some_builds_only_is_still_asked_for() {
+        let root = crate_repo(
+            "cfg-hidden",
+            "//! A crate.\n\n#[cfg_attr(feature = \"internal\", doc(hidden))]\npub mod api;\n",
+        );
+        assert_eq!(crate_docs(&root), vec![missed("api")]);
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn brackets_in_an_attributes_string_are_text() {
+        let root = crate_repo(
+            "strings",
+            "//! A crate.\n#![cfg_attr(feature = \"x\", doc = r#\"names `[` and \"[`raw`]\"\"#)]\n\n\
+             /// Its doc.\n#[doc = \"Matches `[` characters \\\" [.\"]\npub mod first;\n#[doc(alias = \"]\")]\npub mod second;\npub mod raw;\n",
+        );
+        assert_eq!(crate_docs(&root), vec![missed("first"), missed("second")]);
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn an_inline_modules_doc_is_not_the_crates() {
+        let root = crate_repo(
+            "nested",
+            "//! A crate: `outer`.\n\npub mod outer {\n    //! `missing`\n}\npub mod missing {}\n",
+        );
+        assert_eq!(crate_docs(&root), vec![missed("missing")]);
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn workspace_members_are_read_as_toml() {
+        let manifest =
+            "[workspace]\nmembers = [\n    \"crates/a\", # Libraries\n    \"crates/b\",\n]\n";
+        assert_eq!(
+            workspace_members(manifest),
+            Ok(vec!["crates/a".to_string(), "crates/b".to_string()])
+        );
+        assert!(workspace_members("[package]\nname = \"x\"\n").is_err());
     }
 
     #[test]

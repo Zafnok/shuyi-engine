@@ -96,7 +96,12 @@ and `shuyi-core` name their feature kits' modules. Unit tests: a doc
 that names its modules (a link, a path and a `cfg_attr` doc), one that
 misses one, a `#[doc(hidden)]` module (one-line and multi-line
 attribute, a comment between), a module behind a multi-line `cfg` and an
-inline `pub mod prelude { … }`, and the real workspace.
+inline `pub mod prelude { … }`, and the real workspace. After
+CodeRabbit's review: `members` is read as TOML (a comment between
+entries); only unindented `//!` lines count (an inline module's own
+`//!` is not the crate's); a `#[cfg_attr(.., doc(hidden))]` module is
+still asked for, being shown in other builds; and brackets inside an
+attribute's strings, plain or raw, are text. Each has its unit test.
 
 The check found 56 misses, more than the ticket's list: besides those
 named, `shuyi-assets`' `nine_slice`; most of `shuyi-cli`'s command modules
