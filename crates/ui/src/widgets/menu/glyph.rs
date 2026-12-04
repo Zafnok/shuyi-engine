@@ -430,7 +430,7 @@ mod tests {
         paint(&c, &view, &mut buf, 1, 1);
         let rows = crate::toy::marked_rows(&buf);
         assert_eq!(rows, [(PanelKind::Menu, Rect::new(2, 3, 6, 1))]);
-        assert_eq!(crate::toy::marked_text(&buf)[0].1, "Stay");
+        assert_eq!(crate::toy::marked_text(&buf)[0].1, " Stay ");
         // The game's own menus paint their focus themselves.
         let mut given = GlyphBuffer::new(20, 6, blank);
         paint_with(&c, &view, &mut given, 1, 1, &look(&c));

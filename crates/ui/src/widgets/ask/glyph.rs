@@ -119,8 +119,8 @@ fn paint_looking<T>(
         let w = buf.text_cells(&shown);
         buf.hit_cells(Rect::new(x, y + 1, w, 1), view.widget, i);
         if answer.focused {
-            let w = buf.bar_label(x, y + 1, &answer.label, bg, bar);
-            focused = Some(Rect::new(x, y + 1, i32::from(w), 1));
+            buf.bar_label(x, y + 1, &answer.label, bg, bar);
+            focused = Some(Rect::new(x, y + 1, w, 1));
         } else {
             buf.print(x, y + 1, &shown, text, bg);
         }

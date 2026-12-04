@@ -136,8 +136,8 @@ fn paint_row<G: GameData>(
     };
     let label_x = x + LABEL_DX;
     if row.focused {
-        let w = buf.bar_label(label_x - 1, y, &row.label, bg, c(EngineColor::Focus));
-        let cells = Rect::new(label_x - 1, y, i32::from(w), 1);
+        buf.bar_label(label_x - 1, y, &row.label, bg, c(EngineColor::Focus));
+        let cells = Rect::new(label_x - 1, y, buf.text_cells(&row.label) + 2, 1);
         let focus = FocusRow::new(PanelKind::Profiles, cells, bg).with_enabled(row.enabled);
         ctx.focus_row(buf, &focus);
     } else {
@@ -344,7 +344,7 @@ mod tests {
             profile("Bo", false, true),
         ]);
         let buf = painted(&c, &v);
-        let bo = (PanelKind::Profiles, "Bo".to_owned());
+        let bo = (PanelKind::Profiles, " Bo ".to_owned());
         assert_eq!(crate::toy::marked_text(&buf), [bo]);
     }
 

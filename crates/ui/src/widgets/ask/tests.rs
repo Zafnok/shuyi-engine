@@ -192,25 +192,27 @@ fn the_widget_alone_snapshot() {
 #[test]
 fn the_focused_answer_is_handed_to_the_game() {
     let c = crate::toy::marked();
-    let view = Ask::yes_no("options.question.restore", "options.question.answers").view(&c);
+    let mut ask = two();
+    press(&mut ask, &[CursorRight]);
+    let view = ask.view(&c);
     let black = c.palette.engine(EngineColor::Background);
-    let mut buf = GlyphBuffer::with_spec(ConsoleSpec::text(60, 20), Cell::new('x', black, black));
+    let fresh = || GlyphBuffer::with_spec(ConsoleSpec::text(60, 20), Cell::new('x', black, black));
+    let mut buf = fresh();
     glyph::paint_in(&c, &view, &mut buf);
-    let focused = view
-        .answers
-        .iter()
-        .find(|a| a.focused)
-        .map(|a| a.label.clone());
+    let focused: Vec<_> = view.answers.iter().filter(|a| a.focused).collect();
+    assert_eq!(focused.len(), 1);
     let kind = crate::frame::draw::PanelKind::Question;
-    let marked: Vec<_> = crate::toy::marked_text(&buf);
-    assert_eq!(
-        marked,
-        focused.into_iter().map(|l| (kind, l)).collect::<Vec<_>>()
-    );
+    let answer = (kind, format!(" {} ", focused[0].label));
+    assert_eq!(crate::toy::marked_text(&buf), [answer]);
     // The palette's `paint` asks no one.
-    let mut plain = GlyphBuffer::with_spec(ConsoleSpec::text(60, 20), Cell::new('x', black, black));
+    let mut plain = fresh();
     glyph::paint(&c.palette, &view, &mut plain);
     assert_eq!(crate::toy::marked_rows(&plain), []);
+    // A question answered by its keys has no answers to focus.
+    let keys = Ask::yes_no("options.question.restore", "options.question.answers").view(&c);
+    let mut buf = fresh();
+    glyph::paint_in(&c, &keys, &mut buf);
+    assert_eq!(crate::toy::marked_rows(&buf), []);
 }
 
 #[test]

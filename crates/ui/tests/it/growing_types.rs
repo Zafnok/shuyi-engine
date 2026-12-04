@@ -4,7 +4,7 @@
 
 use shuyi_assets::image::{ImageInfo, ImageTable};
 use shuyi_ui::dialogue::SkipView;
-use shuyi_ui::frame::draw::PanelLook;
+use shuyi_ui::frame::draw::{FocusRow, PanelKind, PanelLook};
 use shuyi_ui::frame::{BoxStyle, Layer, Overlay, Paint, Rect, Rgb, Sprite};
 use shuyi_ui::grid::glyph::{CursorLook, FlashLook, RangeLook, ThreatLook};
 use shuyi_ui::grid::{GlyphSkin, GlyphStyle, Grid, Projection};
@@ -55,6 +55,21 @@ fn a_panel_look_is_built_with_new_and_its_with_methods() {
     assert_eq!(
         (LOOK.style, LOOK.border, LOOK.title, LOOK.text, LOOK.bg),
         (BoxStyle::Double, RED, RED, WHITE, BLUE)
+    );
+}
+
+#[test]
+fn a_focus_row_is_built_with_new_and_its_with_methods() {
+    const CELLS: Rect = Rect::new(2, 3, 7, 1);
+    const ROW: FocusRow = FocusRow::new(PanelKind::Menu, CELLS, BLUE);
+    assert_eq!(
+        (ROW.kind, ROW.cells, ROW.bg, ROW.enabled),
+        (PanelKind::Menu, CELLS, BLUE, true)
+    );
+    let off = ROW.with_enabled(false);
+    assert_eq!(
+        (off.kind, off.cells, off.bg, off.enabled),
+        (PanelKind::Menu, CELLS, BLUE, false)
     );
 }
 

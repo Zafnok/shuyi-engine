@@ -251,8 +251,7 @@ pub trait GameData: Debug + Sized + 'static {
     /// graphics tier and the clock. Returns whether it painted anything. By
     /// default it paints nothing and returns `false`, so a game that sets
     /// nothing keeps the engine's bar.
-    fn focus_row(ctx: &Ctx<Self>, buf: &mut GlyphBuffer, row: &FocusRow) -> bool {
-        let _ = (ctx, buf, row);
+    fn focus_row(_ctx: &Ctx<Self>, _buf: &mut GlyphBuffer, _row: &FocusRow) -> bool {
         false
     }
 }
@@ -639,10 +638,11 @@ impl<G: GameData> Ctx<G> {
         label: &str,
         (fg, bar): (Rgb, Rgb),
     ) -> u16 {
-        let w = buf.bar_label(x, y, label, fg, bar);
-        let row = FocusRow::new(kind, Rect::new(x, y, i32::from(w), 1), bg);
-        self.focus_row(buf, &row);
-        w
+        let written = buf.bar_label(x, y, label, fg, bar);
+        // The bar's whole width, a space each side: the buffer clips it.
+        let cells = Rect::new(x, y, buf.text_cells(label) + 2, 1);
+        self.focus_row(buf, &FocusRow::new(kind, cells, bg));
+        written
     }
 
     /// How the frame draws a key's name in styled text: as the game's key

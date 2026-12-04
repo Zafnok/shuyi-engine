@@ -817,7 +817,7 @@ mod tests {
         );
         paint(&ctx(), &v, &mut plain);
         paint(&crate::toy::marked(), &v, &mut marked);
-        let speed = (PanelKind::Options, "Speed".to_owned());
+        let speed = (PanelKind::Options, " Speed ".to_owned());
         assert_eq!(crate::toy::marked_text(&marked), [speed]);
         assert_eq!(crate::toy::marked_rows(&plain), []);
         // The hook added a picture: the cells are the engine's.

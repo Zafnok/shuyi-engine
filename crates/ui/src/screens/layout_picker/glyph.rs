@@ -374,14 +374,19 @@ mod tests {
     #[test]
     fn the_focused_layouts_title_is_handed_to_the_game() {
         let c = toy::marked();
-        let v = view(KeyRole::Bound, KeyRole::Unbound);
-        let focused = v.layouts.iter().filter(|l| l.focused).count();
-        let marked = toy::marked_text(&painted(&c, &v));
-        assert_eq!(marked.len(), focused);
-        for (kind, text) in marked {
-            assert_eq!(kind, PanelKind::LayoutPicker);
-            assert!(text.starts_with('►'), "{text}");
+        let mut v = view(KeyRole::Bound, KeyRole::Unbound);
+        let name = v.layouts.iter().find(|l| l.focused).map(|l| l.name.clone());
+        let title = (PanelKind::LayoutPicker, format!(" ► {} ", name.unwrap()));
+        assert_eq!(toy::marked_text(&painted(&c, &v)), [title]);
+        // A title too long for the border: the row stops at its last line.
+        for layout in &mut v.layouts {
+            layout.name = "Long".repeat(30);
         }
+        let rows = toy::marked_rows(&painted(&c, &v));
+        let x = (i32::from(PC.cols) - PANEL_W) / 2;
+        assert_eq!(rows.len(), 1);
+        let row = rows[0].1;
+        assert_eq!((row.x, row.w), (x + 2, PANEL_W - 4));
     }
 
     #[test]

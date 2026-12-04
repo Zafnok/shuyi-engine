@@ -230,7 +230,7 @@ fn the_focused_letter_is_handed_to_the_game() {
     let (r, col) = grid.focus;
     let letter = (
         crate::frame::draw::PanelKind::NameEntry,
-        grid.rows[r][col].clone(),
+        format!(" {} ", grid.rows[r][col]),
     );
     assert_eq!(crate::toy::marked_text(&buf), [letter]);
     // The palette's `paint_grid` asks no one.

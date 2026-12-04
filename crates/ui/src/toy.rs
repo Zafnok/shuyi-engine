@@ -630,11 +630,11 @@ pub fn framed() -> ToyCtx {
 }
 
 /// Each row [`marked_rows`] finds in `buf`: its kind and the text on its
-/// cells, trimmed.
+/// cells, all of them (a bar's spaces too).
 pub fn marked_text(buf: &GlyphBuffer) -> Vec<(PanelKind, String)> {
     let text = |r: Rect| {
         let cells = (r.x..r.x + r.w).map(|x| buf.get(x, r.y).map_or(' ', |c| c.glyph));
-        cells.collect::<String>().trim().to_owned()
+        cells.collect::<String>()
     };
     marked_rows(buf)
         .into_iter()
