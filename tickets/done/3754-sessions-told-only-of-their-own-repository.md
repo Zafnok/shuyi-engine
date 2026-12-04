@@ -209,10 +209,10 @@ Deviations:
 - **The fake runner is the tests' own,** keyed on the directory, as
   `api/tests.rs`'s `Fake` is private there and keyed on `head`/`base`;
   both implement `api::Runner`.
-- **3730 can't call xtask from `crates/cli`.** `peers::eligible` calls
-  nothing of xtask outside its file, and 3730's handoff now says it moves
-  the module into `crates/cli` (or a crate both use) and xtask calls it
-  there. 3730, 3731 and 3755 name this ticket in a **From 3754 (done)**
+- **3730 can't call xtask.** `peers::eligible` calls nothing of xtask
+  outside its file, and 3730's handoff now says it ports the rule into
+  its own code (Shuyi Crew after 3758), while the engine's command keeps
+  its own copy and runs no Crew binary. 3730, 3731 and 3755 name this ticket in a **From 3754 (done)**
   line, the form a clause takes once its ticket is done (`work-ticket`
   §5.6), and 3755's criterion no longer asks this ticket for a clause.
 
@@ -228,4 +228,5 @@ Guard: `the_32_sessions_of_2026_12_03_tell_only_open_engine_tickets` and
 is told again; the skill now runs the command instead of reading a list.
 Nick input: none (his decision of 2026-12-03 is the default, off).
 Coordinated: 3514 (#819 lands first; this branch merges main after it, adjacent lines in `tickets.rs`'s mod list, `main.rs`'s usage and `tickets_command`)
+Coordinated: 3756 (#825 adds a line under 3730's and 3731's headings; this ticket stays engine-only, its command and §2 run no Shuyi Crew binary)
 Follow-ups: none

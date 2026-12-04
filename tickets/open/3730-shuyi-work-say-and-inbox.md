@@ -65,8 +65,9 @@ included, leaves out the runs `peers::eligible` leaves out (another
 repository not listed in `shuyi.peers.repository`, an item done on
 `main`), and reads that setting for the repositories it may reach. The
 rule is `crates/xtask/src/tickets/peers.rs`, pure and calling nothing of
-xtask outside that file: this ticket moves it into `crates/cli` (or a
-crate both use), and `cargo xtask tickets peers` calls it there.
+xtask outside that file: this ticket ports it into its own code, wherever
+that lives (Shuyi Crew after 3758), and the engine's `cargo xtask tickets
+peers` keeps its own copy, as no engine gate may run a Crew binary.
 
 **Either order with 3708:** if 3708 is done, add rows to the `conduct`
 skill's journal-event table: an `overlap` with no `agree` pauses the
