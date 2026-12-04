@@ -5,10 +5,10 @@ type: bug
 milestone: After MVP
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
-status: in-progress
+status: done
 blocked_by: []
 nick_input: none
-completed:
+completed: 2026-12-04
 ---
 
 # 2876 — llms-full.txt lists the problem codes instead of holding each page, and warns when it nears its budget
@@ -110,21 +110,21 @@ None.
 
 ## Acceptance criteria
 
-- [ ] On `main` with this change (errors.sh and site-data run first),
+- [x] On `main` with this change (errors.sh and site-data run first),
       `llms-full.txt` is at least 35 000 bytes under its budget, more
       than the margin (room for a chapter and the small additions
       beside it).
-- [ ] Each problem code's title appears in `llms-full.txt`, linked to
+- [x] Each problem code's title appears in `llms-full.txt`, linked to
       its twin; no code's page body does.
-- [ ] Each problem code still has its twin and its `llms.txt` line.
-- [ ] `cargo xtask llms` warns, and passes, at `budget - margin + 1`
+- [x] Each problem code still has its twin and its `llms.txt` line.
+- [x] `cargo xtask llms` warns, and passes, at `budget - margin + 1`
       bytes and at exactly the budget; it says nothing at
       `budget - margin`; it fails at `budget + 1`.
-- [ ] The warning is a `::warning::` annotation on GitHub Actions.
-- [ ] ADR-0197 written; ADR-0090's status names it.
-- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
-- [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
-- [ ] All gates in the `run-gates` skill pass, and the PR's `site` job passes on top of `main`.
+- [x] The warning is a `::warning::` annotation on GitHub Actions.
+- [x] ADR-0197 written; ADR-0090's status names it.
+- [x] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [x] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
+- [x] All gates in the `run-gates` skill pass, and the PR's `site` job passes on top of `main`.
 
 ## Tests required
 
@@ -135,3 +135,33 @@ None.
 
 ## Completion notes
 
+Done on 2026-12-04.
+
+- **`crates/xtask/src/llms.rs`:** a section's `extra` now gives a
+  `Kind` (`Plain`, `Project`, `Lookup`) in place of the `project` bool,
+  as a fourth bool on `Page` and `Front` failed clippy's
+  `struct_excessive_bools`. `full_twins` builds the full file's twins
+  (moved out of `run`, which passed clippy's 100 lines), leaving out a
+  lookup section's pages and putting `lookup_list`'s list under its own
+  page. `FULL_MARGIN_BYTES` (20 000) beside the budget; `Env.margin`
+  and `Outcome.warnings`; `main.rs` hands the warnings to `report`,
+  which annotates them on GitHub Actions.
+- **`site/errors.sh`** sets `lookup = true` on the problem codes'
+  section, and `the_problem_codes_section_is_a_lookup` reads the script
+  for it.
+- **Measured** at 0839c3e5 plus this branch, after `site/errors.sh`,
+  `cargo xtask site-data` and `site/copy-shots.sh`, as the `site` job
+  runs them: 401 167 bytes before, 361 019 after, 38 981 under the
+  budget (#831's 144 bytes still fit). The 54 codes are 54 lines of the
+  list, about 5 400 bytes, in place of 46 469.
+- **Deviation:** none from the steps; the tests use a `with_lookup`
+  helper beside `with_project` rather than a new section in the shared
+  fixture, so the other tests' snapshots stay as they were.
+- **`docs/ROADMAP.md`:** `cargo xtask roadmap` also wrote the marks of
+  3282 and 1142 and the list *Left before the release*, stale on `main`
+  since their PRs merged, which the ticket lint fails every PR on.
+
+Guard: `the_full_file_near_its_budget_warns` (the margin's warning at each edge) and the `::warning::` annotation on the PR when `llms-full.txt` comes within `FULL_MARGIN_BYTES` of its budget; two PRs merged beside each other can still pass it together, which no check before the merge stops (decision of 2026-11-28), and 3580 reports a red `main`.
+Book: none, the book names `llms-full.txt` only as a file a game's agent reads (`tools-for-agents.md`), not what it holds; `site/README.md` and ADR-0197 say what changed.
+Skills: none, no schema, template, format or problem code changed; the codes' pages are the same, only their place in `llms-full.txt` moved.
+Follow-ups: none

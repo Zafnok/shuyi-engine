@@ -209,27 +209,10 @@ pub fn run(root: &Path, options: &Options, env: &Env) -> Outcome {
 
     let projects: Vec<&str> = pages
         .iter()
-        .filter(|page| page.is_section && page.project)
+        .filter(|page| page.is_section && page.kind == Kind::Project)
         .map(|page| page.folder.as_str())
         .collect();
-    let lookups: Vec<&str> = pages
-        .iter()
-        .filter(|page| page.is_section && page.lookup)
-        .map(|page| page.folder.as_str())
-        .collect();
-    // A twin's errors are named once, above: the full file's copy of it
-    // only leaves the passages out.
-    let in_full: Vec<String> = listed
-        .iter()
-        .filter(|page| for_agents(page, &projects) && !looked_up(page, &lookups))
-        .map(|page| {
-            let mut text = twin(page, &site, &snippets, &NOT_FOR_AGENTS).0;
-            if page.is_section && page.lookup {
-                text.push_str(&lookup_list(page, &listed, &facts.base));
-            }
-            text
-        })
-        .collect();
+    let in_full = full_twins(&pages, &listed, &projects, &site, &snippets);
     let full = full_text(&facts, &in_full);
     // A twin's error is already named at its twin; the full file has only
     // its own start to add.
@@ -288,6 +271,36 @@ fn for_agents(page: &Page, projects: &[&str]) -> bool {
         .as_deref()
         .is_some_and(|to| NOT_FOR_AGENTS.contains(&to));
     !in_project && !for_newcomer
+}
+
+/// The twins `llms-full.txt` holds, in `listed`'s order: each page's for
+/// an agent ([`for_agents`]), without the passages for newcomers, and a
+/// lookup section's own page with the list of its pages in place of them
+/// ([`lookup_list`]). A twin's errors are named once, at its twin: these
+/// copies only leave the passages out.
+fn full_twins(
+    pages: &[Page],
+    listed: &[&Page],
+    projects: &[&str],
+    site: &Site,
+    snippets: &Path,
+) -> Vec<String> {
+    let lookups: Vec<&str> = pages
+        .iter()
+        .filter(|page| page.is_section && page.kind == Kind::Lookup)
+        .map(|page| page.folder.as_str())
+        .collect();
+    listed
+        .iter()
+        .filter(|page| for_agents(page, projects) && !looked_up(page, &lookups))
+        .map(|page| {
+            let mut text = twin(page, site, snippets, &NOT_FOR_AGENTS).0;
+            if page.is_section && page.kind == Kind::Lookup {
+                text.push_str(&lookup_list(page, listed, site.base));
+            }
+            text
+        })
+        .collect()
 }
 
 /// Whether `page` is one of a `lookups` section's pages, which
@@ -456,11 +469,8 @@ struct Page {
     title: String,
     description: Option<String>,
     weight: i64,
-    /// A section's `extra.project`: it is one of the book's projects.
-    project: bool,
-    /// A section's `extra.lookup`: its pages are read one at a time, by
-    /// name ([`lookup_list`]).
-    lookup: bool,
+    /// A section's kind, from its `extra`.
+    kind: Kind,
     /// `extra.newcomer`: the newcomer the whole page is written for.
     newcomer: Option<String>,
     /// `extra.step`: it is a step of one of the book's projects.
@@ -570,8 +580,7 @@ fn page(source: &str, shown: &str, text: &str) -> Result<Option<Page>, String> {
         title: front.title,
         description: front.description,
         weight: front.weight,
-        project: front.project,
-        lookup: front.lookup,
+        kind: front.kind,
         newcomer: front.newcomer,
         step: front.step,
         rust: front.rust,
@@ -597,6 +606,20 @@ fn nearest(sections: &BTreeSet<String>, mut folder: &str) -> Option<String> {
     }
 }
 
+/// What a section is, as its `_index.md`'s `extra` says; a page's is
+/// [`Kind::Plain`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Kind {
+    /// A section of the book or of Learn.
+    Plain,
+    /// `extra.project = true`: one of the book's projects, left out of
+    /// `llms-full.txt` ([`NOT_FOR_AGENTS`]).
+    Project,
+    /// `extra.lookup = true`: its pages are each read on their own, by
+    /// name, so `llms-full.txt` lists them ([`lookup_list`], ticket 2876).
+    Lookup,
+}
+
 /// What a page's front matter gives.
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Front {
@@ -604,10 +627,8 @@ struct Front {
     description: Option<String>,
     weight: i64,
     draft: bool,
-    /// `extra.project`.
-    project: bool,
-    /// `extra.lookup`.
-    lookup: bool,
+    /// `extra.project`, or else `extra.lookup`.
+    kind: Kind,
     /// `extra.newcomer`.
     newcomer: Option<String>,
     /// Whether it has `extra.step`.
@@ -669,6 +690,12 @@ fn front_matter(shown: &str, text: &str) -> Result<Front, String> {
         .and_then(toml::Value::as_str)
         .ok_or_else(|| format!("{shown}:1: no `title` in its front matter"))?;
     let extra = table.get("extra").and_then(toml::Value::as_table);
+    let flag = |key: &str| {
+        extra
+            .and_then(|extra| extra.get(key))
+            .and_then(toml::Value::as_bool)
+            .unwrap_or(false)
+    };
     Ok(Front {
         title: title.to_owned(),
         description: table
@@ -683,14 +710,13 @@ fn front_matter(shown: &str, text: &str) -> Result<Front, String> {
             .get("draft")
             .and_then(toml::Value::as_bool)
             .unwrap_or(false),
-        project: extra
-            .and_then(|extra| extra.get("project"))
-            .and_then(toml::Value::as_bool)
-            .unwrap_or(false),
-        lookup: extra
-            .and_then(|extra| extra.get("lookup"))
-            .and_then(toml::Value::as_bool)
-            .unwrap_or(false),
+        kind: if flag("project") {
+            Kind::Project
+        } else if flag("lookup") {
+            Kind::Lookup
+        } else {
+            Kind::Plain
+        },
         newcomer: extra
             .and_then(|extra| extra.get("newcomer"))
             .and_then(toml::Value::as_str)

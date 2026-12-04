@@ -213,17 +213,18 @@ fn options_full_only_take_out_and_no_public() {
 
 #[test]
 fn the_front_matter_gives_each_key() {
-    let text = "+++\ntitle = \"A\"\ndescription = \"B\"\nweight = 30\ndraft = true\n\n[extra]\nchapter = 3\nproject = true\nlookup = true\nnewcomer = \"rust\"\n+++\n\nBody\n";
+    let text = "+++\ntitle = \"A\"\ndescription = \"B\"\nweight = 30\ndraft = true\n\n[extra]\nchapter = 3\nproject = true\nnewcomer = \"rust\"\n+++\n\nBody\n";
     let front = front_matter("a.md", text).unwrap();
     assert_eq!(front.title, "A");
     assert_eq!(front.description.as_deref(), Some("B"));
     assert_eq!(front.weight, 30);
     assert!(front.draft);
-    assert!(front.project);
-    assert!(front.lookup);
+    assert_eq!(front.kind, Kind::Project);
     assert_eq!(front.newcomer.as_deref(), Some("rust"));
     assert_eq!(&text[front.body..], "\nBody\n");
-    assert_eq!(front.body_line, 13);
+    assert_eq!(front.body_line, 12);
+    let lookup = front_matter("a.md", "+++\ntitle = \"A\"\n[extra]\nlookup = true\n+++\n").unwrap();
+    assert_eq!(lookup.kind, Kind::Lookup);
 }
 
 #[test]
@@ -234,11 +235,10 @@ fn the_front_matter_has_defaults_but_a_title() {
             front.description,
             front.weight,
             front.draft,
-            front.project,
-            front.lookup,
+            front.kind,
             front.newcomer
         ),
-        (None, 0, false, false, false, None)
+        (None, 0, false, Kind::Plain, None)
     );
     let e = front_matter("a.md", "+++\nweight = 1\n+++\n").unwrap_err();
     assert!(e.starts_with("a.md:1: no `title`"), "{e}");
@@ -1225,7 +1225,11 @@ fn the_problem_codes_section_is_a_lookup() {
         .nth(1)
         .expect("site/errors.sh writes the section's front matter");
     let front = front_matter("site/errors.sh", &format!("+++{front}+++\n")).unwrap();
-    assert!(front.lookup, "site/errors.sh's section has no `extra.lookup = true`");
+    assert_eq!(
+        front.kind,
+        Kind::Lookup,
+        "site/errors.sh's section has no `extra.lookup = true`"
+    );
 }
 
 #[test]
