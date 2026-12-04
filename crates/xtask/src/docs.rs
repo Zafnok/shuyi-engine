@@ -384,7 +384,7 @@ fn skip_text(c: &[char], i: usize) -> Option<usize> {
 }
 
 /// Whether the crate doc names `module`: in backticks, alone (which an
-/// intra-doc link [`name`] holds) or as the start of a path (`name::Item`).
+/// intra-doc link holds) or as the start of a path (`name::Item`).
 fn names(doc: &str, module: &str) -> bool {
     doc.contains(&format!("`{module}`")) || doc.contains(&format!("`{module}::"))
 }
