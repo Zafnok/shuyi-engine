@@ -464,7 +464,9 @@ more, `/favicon.ico` aside). In order:
    `FAIL`, a console error, a page error, a failed request or no `done`
    fails it. Only `net.js` has cases so far; a plugin gets its own when a
    ticket changes it. Plain JS, with no npm and no framework. The job runs
-   `js_coverage.py`'s `unittest`s first (`test_js_coverage.py`).
+   the checker's `unittest`s first: `test_js_coverage.py` (V8's ranges to
+   lines, and lcov) and `test_check.py` (no request leaves the folders the
+   page is served from).
 3. `check.py boot` on every example `pages.yml` publishes (each one whose
    `shuyi.ron` has a `web` part), built with `cargo shuyi web --release`:
    five seconds of frames, then it fails on a console error, a page error,

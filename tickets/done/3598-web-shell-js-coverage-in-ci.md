@@ -220,10 +220,15 @@ Deviations:
 - `window.location` isn't stubbed: a page can't replace it, so the hash
   and query case sets the page's real one with `history.replaceState`,
   which the browser percent-encodes as it would for a player.
-- The unit tests are `tools/web-check/test_js_coverage.py`, testing the
-  new `js_coverage.py` (standard library only, so they run without
-  Playwright), not `test_check.py`: the conversion lives apart from
-  `check.py`, which imports Playwright.
+- The conversion's unit tests are `tools/web-check/test_js_coverage.py`,
+  testing the new `js_coverage.py` (standard library only, so they run
+  without Playwright), not `test_check.py`: the conversion lives apart
+  from `check.py`, which imports Playwright. `test_check.py` holds the
+  server's: CodeRabbit found that `/js-tests/` joined the decoded path to
+  the page's folder as it came, so `..` (or `%2e%2e`) left it. Both
+  folders now go through the standard handler's own path cleaning, and
+  the test asks for each such path (it failed, on every one, against the
+  first version).
 - A line counts as code unless blank, only a comment, or only
   punctuation (`}`, `});`), and its count is the highest of its
   characters: V8 gives a closing `}` the count of the range it ends, 0

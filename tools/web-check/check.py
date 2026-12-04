@@ -222,12 +222,20 @@ def ignored(url: str) -> bool:
 
 
 class JsTestsHandler(Handler):
-    """`Handler`, with `JS_TESTS` at `/js-tests/`."""
+    """`Handler`, with `JS_TESTS` at `/js-tests/`.
+
+    Both folders' paths go through the standard handler's own, which drops
+    a query, a fragment and every `..`, so no request leaves its folder.
+    """
 
     def translate_path(self, path: str) -> str:
         if path.startswith("/js-tests/"):
-            rest = path[len("/js-tests/") :].split("?")[0].split("#")[0]
-            return str(JS_TESTS / (urllib.parse.unquote(rest) or "index.html"))
+            shell = self.directory
+            self.directory = str(JS_TESTS)
+            try:
+                return super().translate_path(path[len("/js-tests") :])
+            finally:
+                self.directory = shell
         return super().translate_path(path)
 
 
