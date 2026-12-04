@@ -197,7 +197,7 @@ BackdropScale::Half)`. Mark the window's cells see-through
 whole, its cells, glyphs and sprites each at half size, nearest pixel.
 `set_backdrop` takes a whole zoom (1 to 4) instead. A frame has one
 backdrop, and its scene's own backdrop isn't drawn. The one-bit target
-draws a half-size backdrop at 1:1 for now (engine ticket 3290).
+draws a half-size backdrop at 1:1, from the same origin.
 
 ## A screen that answers the one below
 

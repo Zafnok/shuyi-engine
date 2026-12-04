@@ -25,18 +25,18 @@ pub enum BackdropScale {
     Times(u8),
     /// Half size: each scene pixel is half a console pixel, so a scene
     /// twice the window's size shows whole. Nearest pixel, no smoothing:
-    /// every renderer shows the top-left pixel of each 2 × 2 block of the
-    /// scene drawn at [`Times(1)`](Self::Times) over a window twice the
-    /// size.
+    /// the raster and the window show the top-left pixel of each 2 × 2
+    /// block of the scene drawn at [`Times(1)`](Self::Times) over a window
+    /// twice the size. The one-bit renderer draws it at 1:1 from the same
+    /// origin instead ([`zoom`](Backdrop::zoom) 1).
     Half,
 }
 
 impl BackdropScale {
     /// The same scale with a zoom held within 1 to [`MAX_ZOOM`].
-    const fn clamped(self) -> Self {
+    fn clamped(self) -> Self {
         match self {
-            Self::Times(zoom) if zoom < 1 => Self::Times(1),
-            Self::Times(zoom) if zoom > MAX_ZOOM => Self::Times(MAX_ZOOM),
+            Self::Times(zoom) => Self::Times(zoom.clamp(1, MAX_ZOOM)),
             other => other,
         }
     }
@@ -135,15 +135,16 @@ impl Backdrop {
     /// window pixels: the origin times the scene pixel's size in window
     /// pixels (`zoom × scale`, or `scale / 2` at
     /// [`Half`](BackdropScale::Half)), rounded to whole window pixels (half
-    /// a pixel away from zero) so that glyphs stay sharp. Every renderer
-    /// places the scene with this.
+    /// a pixel away from zero) so that glyphs stay sharp. The raster and
+    /// the window place the scene with this; the one-bit renderer, which
+    /// draws a half-size scene at 1:1, with its whole zoom's placing.
     pub fn scene_offset(&self, scale: u32) -> (i64, i64) {
         self.offset_at(self.scale.per_px(), scale)
     }
 
     /// [`scene_offset`](Self::scene_offset) as if the scene were drawn at
     /// its whole [`zoom`](Self::zoom): where a renderer that draws no
-    /// [`Half`](BackdropScale::Half) places it (the one-bit renderer, 3290).
+    /// [`Half`](BackdropScale::Half) places it (the one-bit renderer).
     pub(crate) fn whole_offset(&self, scale: u32) -> (i64, i64) {
         self.offset_at(f32::from(self.zoom()), scale)
     }

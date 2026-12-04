@@ -15,8 +15,7 @@
 //!
 //! The order: the white ground; a backdrop's scene in its window,
 //! drawn the same way (one at [half size](crate::frame::BackdropScale::Half)
-//! at its whole zoom, 1:1, from the same origin: ticket 3290 draws it
-//! half); then the cell backgrounds, `Under`
+//! at its whole zoom, 1:1, from the same origin); then the cell backgrounds, `Under`
 //! items, the white edges of [edged](Shade::edged) glyphs, the glyphs (each
 //! half of a wide one in its own cell: the font's one-bit atlas keeps the
 //! halves as two cells),
@@ -610,7 +609,7 @@ fn draw<I: Images, S: Shades>(
         let window = place.screen(backdrop.clip_px());
         let clip = region.within(window);
         if !clip.is_empty() {
-            // A half-size backdrop is drawn at 1:1 here (3290).
+            // A half-size backdrop is drawn at 1:1 here.
             let (dx, dy) = backdrop.whole_offset(1);
             let mut scene = Target {
                 frame: &mut *out,

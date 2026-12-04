@@ -779,18 +779,26 @@ enum Opaque {
 }
 
 /// macroquad's own shader (`quad_gl.rs`, GLSL 100, which the desktop and
-/// the web both take), but every pixel opaque and none blended: a texture
+/// the web both take), but every pixel opaque and none blended, and its
+/// texture coordinates in high precision where the GPU has it in a
+/// fragment shader (else medium, never macroquad's low): a texel centre of
+/// a target over a thousand pixels wide needs more than low's 2⁻⁸. A texture
 /// drawn with it replaces what is beneath, as the raster copies a
 /// backdrop's window in. `None`, logged, if the driver refuses it: the
 /// target is then drawn blended.
 fn opaque_material() -> Option<Material> {
     const VERTEX: &str = r"#version 100
+    #ifdef GL_FRAGMENT_PRECISION_HIGH
+    precision highp float;
+    #else
+    precision mediump float;
+    #endif
     attribute vec3 position;
     attribute vec2 texcoord;
     attribute vec4 color0;
 
-    varying lowp vec2 uv;
-    varying lowp vec4 color;
+    varying vec2 uv;
+    varying vec4 color;
 
     uniform mat4 Model;
     uniform mat4 Projection;
@@ -801,8 +809,13 @@ fn opaque_material() -> Option<Material> {
         uv = texcoord;
     }";
     const FRAGMENT: &str = r"#version 100
-    varying lowp vec4 color;
-    varying lowp vec2 uv;
+    #ifdef GL_FRAGMENT_PRECISION_HIGH
+    precision highp float;
+    #else
+    precision mediump float;
+    #endif
+    varying vec4 color;
+    varying vec2 uv;
 
     uniform sampler2D Texture;
 

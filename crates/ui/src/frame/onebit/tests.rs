@@ -806,8 +806,8 @@ fn a_backdrop_shows_behind_see_through_cells() {
     );
 }
 
-/// Until 3290 draws it half, a half-size backdrop is drawn as at zoom 1,
-/// from the same scene pixel, by both renderers.
+/// A half-size backdrop is drawn as at zoom 1, from the same scene pixel,
+/// by both renderers.
 #[test]
 fn a_half_size_backdrop_is_drawn_1_to_1_from_its_origin() {
     let mut scene = buf(4, 2);

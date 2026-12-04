@@ -519,6 +519,11 @@ mod tests {
         );
         assert!(snapshot.ends_with("--- overlays ---\nover  0,0 3x2  text\n"));
         assert!(!plain.contains("backdrop"));
+        // At half size the line says so where it says the zoom.
+        let half = crate::frame::BackdropScale::Half;
+        b.set_backdrop_scaled(scene, Rect::new(1, 0, 5, 2), (2.0, 0.0), half);
+        let snapshot = b.to_snapshot(&p);
+        assert!(snapshot.contains("--- backdrop: clip 1,0 2x2  origin 2.0,0.0  zoom half ---\n"));
     }
 
     #[test]

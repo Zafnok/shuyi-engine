@@ -72,9 +72,10 @@ None.
   build (`cargo xtask playdate --bench`) still fits its stack.
 - `render_changed` still equals `render` (the existing property test
   covers a `Half` backdrop).
-- The 1:1 stand-in, its test, and the doc lines naming 3290 in
-  `onebit.rs`, `backdrop.rs` (`whole_offset`) and the `shuyi-screen`
-  skill go.
+- The 1:1 stand-in and its test go, and the doc lines that describe it
+  change: `onebit.rs`'s module doc, `BackdropScale::Half`'s and
+  `Backdrop::scene_offset`'s docs, `whole_offset` (`backdrop.rs`), and
+  the `shuyi-screen` skill's *A frame shown small*.
 
 **Out (do not do):**
 - The raster's and the window's half size: 3287, done.
@@ -92,7 +93,7 @@ None.
 3. `render_changed`: a `Half` backdrop's window is marked as today; the
    result equals `render`.
 4. Remove the 1:1 stand-in and `Backdrop::whole_offset` if nothing else
-   uses it; the skill's sentence about the one-bit target.
+   uses it; the docs and the skill's sentence about the one-bit target.
 
 ## Acceptance criteria
 
