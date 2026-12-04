@@ -730,9 +730,13 @@ the shape of <https://llmstxt.org/>:
   written whole for a newcomer to programming, to making games or to Rust
   (`extra.newcomer`), nor the passages marked for one: an agent has the
   chapters, the API docs and the steps' sources. It keeps the passages for a
-  newcomer to Shuyi. It is one file, which fails above
-  `FULL_BUDGET_BYTES` (400 000 bytes, about 100 000 tokens). Raising it is
-  a change in a PR, on purpose;
+  newcomer to Shuyi. A section whose `_index.md` has `extra.lookup =
+  true`, the problem codes' (`errors.sh` sets it), keeps its own page and
+  lists its pages under it, each title linked to its twin, since each is
+  read on its own, by name (ADR-0197). It is one file, which fails above
+  `FULL_BUDGET_BYTES` (400 000 bytes, about 100 000 tokens) and warns, on
+  the PR, within `FULL_MARGIN_BYTES` (20 000) of it. Raising it is a
+  change in a PR, on purpose;
 - the contract's schemas, `crates/cli/schemas/`, at
   `/contract/schemas/v<N>/`, with an `index.md`.
 
