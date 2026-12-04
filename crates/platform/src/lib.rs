@@ -3,13 +3,13 @@
 //! frame of a game each time the backend's own loop calls
 //! [`App::frame`] with its clock.
 //!
-//! - [`Platform`]: the display a [`Frame`] is presented on, the player's
-//!   input, the system's events ([`SystemEvent`]), the game's
+//! - [`Platform`] ([`platform`]): the display a [`Frame`] is presented on,
+//!   the player's input, the system's events ([`SystemEvent`]), the game's
 //!   [`Storage`], the sound device ([`Audio`]) and the system keyboard
-//!   ([`TextInput`]);
+//!   ([`TextInput`], [`text_input`]);
 //! - [`audio::player`]: the rules of playing a game's sounds and music, which
 //!   every backend shares over its small [`Backend`](audio::player::Backend);
-//! - [`App`]: the game's screens and input state ([`shuyi_ui::Game`]), its
+//! - [`App`] ([`app`]): the game's screens and input state ([`shuyi_ui::Game`]), its
 //!   fixed simulation steps ([`tick`]), suspend and resume, and the
 //!   loading phase ([`Start`], [`Card`]);
 //! - [`BasicGame`] ([`basic`]): a game on the short path, described once
@@ -23,6 +23,8 @@
 //!   feature);
 //! - [`player_files`]: where a file the game offered the player went, and
 //!   the file the player picked ([`ChosenFile`]), as the system's events;
+//! - [`dropped`]: the files the player dropped on the game's window or
+//!   canvas, as a backend hands them over;
 //! - [`crash`]: the report a backend's panic hook writes through the
 //!   game's storage, and the last crash the game hears of at its next
 //!   start ([`Setup::last_crash`]);

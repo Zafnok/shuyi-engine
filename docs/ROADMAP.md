@@ -1180,7 +1180,7 @@ checks that would have caught them.
 | 3426 (done) | The MCP `new` tool lists the wizard's questions |
 | 3427 | The MCP server's docs and descriptions say what its tools take, and tests keep the docs' lists of operations in step |
 | 3428 | The skill pack catches up on the formats, the audio manifest, the log file, a target's scale and the bots' seed |
-| 3533 | Each crate's doc names every `pub mod`, checked by `cargo xtask check-docs` |
+| 3533 (done) | Each crate's doc names every `pub mod`, checked by `cargo xtask check-docs` |
 
 And so it doesn't drift again, the checks and the process the gaps
 showed were missing:
