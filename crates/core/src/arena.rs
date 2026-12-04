@@ -264,16 +264,18 @@ impl<T> Arena<T> {
     /// the first, so the next inserts fill them from the first.
     pub fn clear(&mut self) {
         for (index, slot) in self.slots.iter_mut().enumerate().rev() {
-            if slot.value.take().is_none() {
+            let Some(value) = slot.value.take() else {
                 continue;
-            }
+            };
+            // The books first, the value's drop last: a drop that panics
+            // leaves an arena that still agrees with itself.
+            self.len -= 1;
             if let Some(next) = slot.generation.checked_add(1) {
                 slot.generation = next;
-                // An index of a slot: it fits, as `insert` made it.
-                self.free.push(u32::try_from(index).unwrap_or(u32::MAX));
+                self.free.push(slot_index(index));
             }
+            drop(value);
         }
-        self.len = 0;
     }
 
     /// Each value with its id, in id order.
