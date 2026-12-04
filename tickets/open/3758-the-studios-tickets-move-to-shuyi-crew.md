@@ -37,17 +37,17 @@ tickets may have changed since.
 | Ticket | What | Cut out of it, or changed, on the way |
 | ------ | ---- | ------------------------------------- |
 | 3701 | the pure planner | crate `shuyi-crew-plan`; its engine blockers 3568 (done) and 3569 dropped; it reads conflicts through the engine's `tickets conflicts` command when the host offers it |
-| 3703 | live state, claims, watcher | the pre-commit claim hook in the engine's `scripts/git-hooks/` is cut (it would make the engine run Shuyi Crew); the playtest history's move goes to 3707; its blocker 3572 becomes a note: Shuyi Crew may read the engine's claims through a command later |
-| 3704 | `land`, a local merge queue | its checks and regeneration steps come from the host's config; blocker 3564 (done) dropped |
+| 3703 | live state, claims, watcher | the pre-commit claim hook in the engine's `scripts/git-hooks/` is cut (it would make the engine run Shuyi Crew); the playtest history's move goes to 3707; its blocker 3572 becomes a note: Shuyi Crew may read the engine's claims through a command later; its state moves to Shuyi Crew's own places (*In*: `refs/shuyi-crew/claims/res/<h>`, `<git common dir>/shuyi-crew/journal.jsonl`) |
+| 3704 | `land`, a local merge queue | its checks and regeneration steps come from the host's config; blocker 3564 (done) dropped; its land ref is `refs/shuyi-crew/land` |
 | 3705 | `status`, the charter, the refusal | `shuyi://status` in the engine's MCP is cut: the mod shows status; blocker 3516 becomes `engine#3516` |
 | 3706 | context packs | engine sections come from engine commands (`shuyi docs`); blocker 3513 becomes `engine#3513` |
 | 3708 | the conductor | its step that edits the engine's `AGENTS.md` is cut |
-| 3709, 3710, 3712, 3715 | a project's items, design, questions by level, taste memory | the control level lives in `shuyi-crew.ron`, not the engine's `shuyi.ron`; `shuyi check` wiring becomes a later request to the engine |
+| 3709, 3710, 3712, 3715 | a project's items, design, questions by level, taste memory | the control level lives in `shuyi-crew.ron`, not the engine's `shuyi.ron` (3710's title and its `direction:` field change to match); every step, criterion and test of 3709 and 3710 that changes `shuyi new`, `shuyi check` or `shuyi.ron` is cut, and each copy gains a last step instead: "file the engine's half as a request (`AGENTS.md`, *Sibling repositories*) once this format is settled: `shuyi new` writes these folders and `shuyi-crew.ron` when asked, and `shuyi check` lints them". The engine has no ticket for it until then, as it never waits on Shuyi Crew |
 | 3714 | evidence per acceptance line, the validator | the engine-ticket check reads the engine's existing commands |
 | 3717 | the long-horizon eval with real agents | blockers 3716, 2525 and 3433 become `engine#` ids; it runs in Shuyi Crew's scheduled CI or locally, on the brief and grader of engine 3716; the engine's CI never runs it |
 | 3718 | Parked: the app | still parked: only Nick unparks it |
 | 3719 | a game's conductor | names `engine#3711`, `engine#3713` and `engine#3741`; its Shuyi half becomes a request later |
-| 3720, 3732, 3736, 3737, 3739, 3742 | stacked items, the loop, question trees, a goal to tickets, protocols checked, the loop learns | 3736 and 3737 name `engine#3735`; 3739 drops its blocker 3738 (a note says it may use the engine's invariants, `engine#3738`); 3742's blocker 3733 becomes Shuyi Crew's 0003 |
+| 3720, 3732, 3736, 3737, 3739, 3742 | stacked items, the loop, question trees, a goal to tickets, protocols checked, the loop learns | 3736 and 3737 name `engine#3735`; 3739 drops its blocker 3738 and its use of 3738's `check_invariant` (in `shuyi-core`, an engine crate Shuyi Crew may not depend on): its harness searches the interleavings itself, in its own crate, or with an outside crate whose license passes ADR-0002 §8 (checked and named in the ticket); 3742's blocker 3733 becomes Shuyi Crew's 0003 |
 | 3721 | research: harness plugins and mods | the mod's research, `nick_input: sign-off` kept |
 | 3730 | say, reply, inbox | its step that replaces the `work-ticket` skill's §2–§3 is cut: the engine's skill stays the protocol, and may say "if Shuyi Crew is installed" |
 | 3731 | hooks deliver messages | the hooks ship in the mod, never in the engine's tracked `.claude/settings.json` |
@@ -98,7 +98,17 @@ None.
   `crates/work` reads `crates/shuyi-crew-plan`; an engine ticket is
   `engine#NNNN`." Each file's text is unchanged but for that note, its
   `blocked_by` (engine ids as `engine#NNNN`, or dropped as the table
-  says) and the cuts in the table.
+  says), the cuts in the table, and two changes made in every copy:
+  - **State:** each `refs/shuyi/…` becomes `refs/shuyi-crew/…`, and each
+    `<git common dir>/shuyi/…` becomes `<git common dir>/shuyi-crew/…`
+    (3703, 3704, 3709 and 3730 have them), so Shuyi Crew never writes
+    the engine's state (the ADR of 3756);
+  - **Checks:** a criterion or test that names an engine-only gate
+    (`cargo xtask check-layers`, `tools/layers.ron`, the book, the skill
+    pack, the `run-gates` skill, the engine's golden tables) is
+    rewritten to the Shuyi Crew check that holds the same property (the
+    planner's purity: 3757's clippy bans on `shuyi-crew-plan`; the
+    rest: Shuyi Crew's CI), or dropped with a line saying why.
 - In the engine, after that PR has merged:
   - the moved files and 3702 deleted from `tickets/open/`;
   - each moved id in `tools/moved-tickets.ron` as `"NNNN": "crew"`
@@ -141,12 +151,19 @@ ticket edits and the new ticket; the deleted files are not counted).
 1. Clone `ibasho-corp/shuyi-crew` into the session's scratchpad. For
    each moved ticket, copy the file from this branch (the current text,
    not the 2026-12-03 one) and apply the header note, the `blocked_by`
-   changes and the cuts from the table. Open the PR there, titled
-   "Tickets 3701–3752: the studio's tickets move here from Shuyi
-   Engine"; once its CI passes, merge it (a ticket-only PR in our own
-   repository) and note its link.
-2. Fill `tools/moved-tickets.ron`, then delete the moved files and 3702
-   from `tickets/open/`.
+   changes, the cuts from the table and the two changes in *In*. Open
+   the PR there, titled "Tickets 3701–3752: the studio's tickets move
+   here from Shuyi Engine", and write in its body the engine commit the
+   copies were taken from; once its CI passes, merge it (a ticket-only
+   PR in our own repository) and note its link. **The engine's copy
+   stays the truth until this ticket's engine PR merges;** from then on
+   Shuyi Crew's copy is.
+2. Before deleting, catch what changed meanwhile: `git diff <copied
+   commit> origin/main -- tickets/open/` for the moved files. Carry each
+   change into Shuyi Crew's copy by a second PR there, and do this
+   again after any merge of `main` into this branch, until the diff is
+   empty. Then fill `tools/moved-tickets.ron` and delete the moved files
+   and 3702 from `tickets/open/`.
 3. Run `cargo xtask ticket-lint`: 3756's rule now lists every open
    ticket that names a moved id bare. Rewrite each, starting with the
    list in *Context*. Rewrite 3707, 3711 and 3733 as *Context* says.
@@ -166,7 +183,13 @@ ticket edits and the new ticket; the deleted files are not counted).
       the header note; the PR's link is in the completion notes.
 - [ ] No moved id, and not 3702, has a file in the engine's `tickets/`.
 - [ ] `tools/moved-tickets.ron` lists every moved id and 3702.
-- [ ] The step 6 script's output shows both sides agree.
+- [ ] The step 6 script's output shows both sides agree, and step
+      2's diff from the copied commit to this PR's base is empty
+      (command and output in the completion notes).
+- [ ] No moved copy in Shuyi Crew names `refs/shuyi/` or
+      `<git common dir>/shuyi/`, nor `shuyi new`, `shuyi.ron`,
+      `check-layers` or `shuyi-core` as its own work (a grep over its
+      `tickets/open/`, output in the completion notes).
 - [ ] `cargo xtask ticket-lint` passes, with 3756's bare-moved-id rule
       over every open ticket.
 - [ ] 3707, 3711 and 3733 no longer have a moved id in `blocked_by`,

@@ -111,6 +111,10 @@ None. The decision is recorded.
     `.claude/settings.json` (an `enabledPlugins` or
     `extraKnownMarketplaces` entry is allowed: enabling a plugin is
     each user's choice, and the mod fails open, 3757);
+  - in the skills (`.claude/skills/`, `skills/`), a line naming
+    `shuyi-crew` or `shuyi-studio` that doesn't also say "if installed"
+    (or "if Shuyi Crew is installed"), so no required skill step runs
+    them;
   - a `crates/work` folder, or a package or dependency named
     `shuyi-work` (ADR-0187's name), `shuyi-crew` or `shuyi-crew-plan`
     in any `Cargo.toml` of the workspace.
@@ -157,7 +161,9 @@ unticked with "(not done: moved to NNNN)".
    `GAME_PREFIX`; refuse it in `check_blocked_by_exists`; accept it in
    `names_a_ticket`. Add the bare-moved-id check over open tickets'
    text and `blocked_by`, matching a four-digit id at word boundaries
-   and skipping one written `crew#NNNN`.
+   and skipping one written right after a `#` (`crew#3701`,
+   `game#3701`, `engine#3701`, a PR's `#3701`): only a bare id is
+   checked.
 5. Add `"crew#"` to `PLAIN` in `crates/xtask/src/links.rs`.
 6. Write the guard as a small check, for example `cargo xtask
    check-siblings` (`crates/xtask/src/siblings.rs`), and call it from
@@ -182,14 +188,17 @@ unticked with "(not done: moved to NNNN)".
 - [ ] With `"3701": "crew"` in a test's moved list, the lint fails an
       open ticket whose text says "after 3701" or whose `blocked_by`
       holds `"3701"`, and its message names `crew#3701`; it passes the
-      same ticket written with `crew#3701`, and a done ticket that says
-      "3701" (unit tests).
+      same ticket written with `crew#3701`, an open ticket that says
+      `game#3701` or `#3701`, and a done ticket that says "3701" (unit
+      tests).
 - [ ] "(not done: moved to crew#3701)" passes `check_not_done_targets`
       (unit test).
 - [ ] The guard passes on this branch, and fails on each planted case
       in its tests: `shuyi-crew` in a workflow file, in a git hook, in
-      `.claude/settings.json`'s `hooks`, and a `crates/work/Cargo.toml`;
-      an `enabledPlugins` entry for `shuyi-studio` passes.
+      `.claude/settings.json`'s `hooks`, a skill step "run
+      `shuyi-crew status`", and a `crates/work/Cargo.toml`; an
+      `enabledPlugins` entry for `shuyi-studio` and a skill line "if
+      Shuyi Crew is installed, run `shuyi-crew status`" pass.
 - [ ] `cargo xtask gates --fast` runs the guard.
 - [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
 - [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
