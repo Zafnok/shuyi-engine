@@ -66,8 +66,12 @@ None.
   12 hex digits: `sound-footprint-3fa9c1d20b7e`. A gate that runs tests
   gives one key per failed test (`test … FAILED`), so a run that fails A
   and one that fails A and B share A's key, and B is claimed apart. Any
-  other gate gives one key per `error` line the same way, so an error
-  seen alone and beside another is one key in both.
+  other gate gives one key per diagnostic the same way: an `error` line
+  with its location (the `--> file` line under it, or the path the line
+  names, relative to the repository), or a `cargo fmt --check` diff's
+  file (`Diff in <file>`). An output with neither is one key of its whole
+  normalised text. A diagnostic seen alone and beside another is one key
+  in both.
   Two sessions that see the same failure compute the same keys. `cargo
   xtask fix key <gate> [--from <file>]` prints them, each with the
   normalised lines it came from, and `claim`, `who` and `wait` take
@@ -194,8 +198,9 @@ docs 150), counted from the steps and doubled.
 ## Tests required
 
 - Unit: the key's normalising (paths, ids, times, line numbers) and its
-  stability, and two `error: test failed` outputs of different tests
-  giving two keys; the record's round trip; staleness at its edges (2
+  stability, two `error: test failed` outputs of different tests giving
+  two keys, one error giving one key alone and beside another, and a
+  `fmt` diff's key from its file; the record's round trip; staleness at its edges (2
   hours since the last renewal, a PR open, closed, merged); a takeover
   refused when a renewal landed first.
 - Unit: each command against the `Fake` runner of
