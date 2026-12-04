@@ -160,6 +160,21 @@ fn check_binary_rows(rows: &mut Rows) {
     rows.format(&SfxDefRon, "sfx/coin.sfx.ron", coin, None);
 }
 
+/// Checks the row of the animation set, beside its picture.
+fn check_animation_row(rows: &mut Rows) {
+    let animations = super::builtin_tests::ANIMATIONS;
+    let water = bundle(vec![
+        ("anim/water.ron", animations.into()),
+        ("anim/water.png", png_header(32, 32)),
+    ]);
+    rows.format(
+        &AnimationSetRon,
+        "anim/water.ron",
+        animations.as_bytes(),
+        Some(water),
+    );
+}
+
 /// Checks every row of `formats.ron` but the guard's, and returns them.
 fn check_rows() -> Rows {
     let mut rows = Rows {
@@ -216,17 +231,7 @@ fn check_rows() -> Rows {
     let sprites = crate::atlas::tests::sprites();
     let spec = sprites.bytes("sprites/atlas.ron").unwrap_or_default();
     rows.format(&AtlasRon::new(), "sprites/atlas.ron", &spec, Some(sprites));
-    let animations = super::builtin_tests::ANIMATIONS;
-    let water = bundle(vec![
-        ("anim/water.ron", animations.into()),
-        ("anim/water.png", png_header(32, 32)),
-    ]);
-    rows.format(
-        &AnimationSetRon,
-        "anim/water.ron",
-        animations.as_bytes(),
-        Some(water),
-    );
+    check_animation_row(&mut rows);
     rows.format(&map_text(), "maps/field.map", MAP.as_bytes(), None);
     rows.format(
         &terrain_tiles(),

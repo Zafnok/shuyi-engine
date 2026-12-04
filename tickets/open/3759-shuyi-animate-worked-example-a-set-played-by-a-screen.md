@@ -2,7 +2,7 @@
 id: "3759"
 title: "The shuyi-animate skill's worked example: a new game reads an animation set beside its picture and a screen plays a clip by frame_at"
 type: feature
-milestone: MVP
+milestone: After MVP
 tier: 1
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
