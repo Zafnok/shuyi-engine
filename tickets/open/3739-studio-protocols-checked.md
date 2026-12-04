@@ -14,6 +14,9 @@ completed:
 
 # 3739 — The studio's protocols, checked over every order of events
 
+> **Moving to Shuyi Crew** (`ibasho-corp/shuyi-crew`) with 3758
+> (`docs/decisions.md`, 2026-12-03). Don't start it in the engine.
+
 ## Context
 
 Nick's second pick in ticket 2925 (`docs/decisions.md`, 2026-12-03):

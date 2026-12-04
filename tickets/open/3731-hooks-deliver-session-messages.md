@@ -14,6 +14,9 @@ completed:
 
 # 3731 — Hooks deliver the messages between runs
 
+> **Moving to Shuyi Crew** (`ibasho-corp/shuyi-crew`) with 3758
+> (`docs/decisions.md`, 2026-12-03). Don't start it in the engine.
+
 ## Context
 
 3730 puts the messages between runs in the journal and makes them hold
