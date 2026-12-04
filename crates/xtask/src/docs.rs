@@ -160,9 +160,7 @@ fn crate_doc(lib: &str) -> String {
     let mut scan = AttributeScan::default();
     for line in lib.lines() {
         if scan.open() || line.starts_with("#![") {
-            attribute.push_str(line);
-            attribute.push('\n');
-            if scan.ends_with(line) {
+            if scan.ends_with(line, &mut attribute) {
                 if attribute.contains("doc =") || attribute.contains("doc=") {
                     doc.push(std::mem::take(&mut attribute));
                 }
@@ -188,8 +186,7 @@ fn public_modules(lib: &str) -> Vec<String> {
     let mut scan = AttributeScan::default();
     for line in lib.lines() {
         if scan.open() || line.starts_with("#[") {
-            attribute.push_str(line);
-            if scan.ends_with(line) {
+            if scan.ends_with(line, &mut attribute) {
                 let compact: String = attribute.split_whitespace().collect();
                 hidden |= compact
                     .strip_prefix("#[doc(")
@@ -243,10 +240,13 @@ impl AttributeScan {
         self.depth > 0 || self.string != InString::No
     }
 
-    /// Reads one more line of the attribute; true when it closes there.
-    fn ends_with(&mut self, line: &str) -> bool {
+    /// Reads one more line of the attribute, adds its code to `code` (the
+    /// line up to a `//` comment outside a string, strings kept whole), and
+    /// says whether the attribute closes there.
+    fn ends_with(&mut self, line: &str, code: &mut String) -> bool {
         let chars: Vec<char> = line.chars().collect();
         let mut i = 0;
+        let mut end = chars.len();
         while i < chars.len() {
             let c = chars[i];
             match self.string {
@@ -264,6 +264,10 @@ impl AttributeScan {
                     }
                 }
                 InString::No => match c {
+                    '/' if chars.get(i + 1) == Some(&'/') => {
+                        end = i;
+                        break;
+                    }
                     '"' => self.string = InString::Plain,
                     'r' if !chars[..i]
                         .last()
@@ -282,6 +286,8 @@ impl AttributeScan {
             }
             i += 1;
         }
+        code.extend(&chars[..end]);
+        code.push('\n');
         if self.string == InString::No && self.depth <= 0 {
             self.depth = 0;
             true
@@ -479,6 +485,13 @@ mod tests {
             "//! A crate.\n\n#[cfg_attr(feature = \"internal\", doc(hidden))]\npub mod api;\n",
         );
         assert_eq!(crate_docs(&root), vec![missed("api")]);
+        let _ = fs::remove_dir_all(&root);
+        let root = crate_repo(
+            "comment-hidden",
+            "//! A crate.\n\n#[doc(hidden)] // Internal [helper \"\npub mod helper;\n\
+             #[doc = \"see http://x\"] // a note\npub mod shown;\n",
+        );
+        assert_eq!(crate_docs(&root), vec![missed("shown")]);
         let _ = fs::remove_dir_all(&root);
         let root = crate_repo(
             "alias-hidden",
