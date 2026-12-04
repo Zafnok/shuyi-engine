@@ -23,6 +23,19 @@ request (a status of 400 or more counts, `/favicon.ico` aside).
                                         click, after the site adds the
                                         frame, shows it late, or
                                         fullscreens it
+    check.py js-tests <dir>             the shell's JS tests (ticket 3598),
+                                        `js-tests/index.html` served beside
+                                        the shell's files in <dir>
+                                        (`crates/cli/web`): fails on a
+                                        `js-test: FAIL`, a console error, a
+                                        page error, a failed request, or no
+                                        `js-test: done`
+
+`boot` and `js-tests` take `--coverage <file>`: the shell's plugins' line
+coverage, as V8 measures it, merged into that lcov file (`js-tests` writes
+`target/web-check/js-coverage.lcov` unless given). A script counts when
+its name and its text are those of a file of `crates/cli/web/`, which the
+lcov names from the repository's root (`js_coverage.py`).
 
 Each run saves the canvas (`page.png`) and the console (`console.txt`) in
 `--out` (`target/web-check/<mode>` unless given). The exit code is 0 when the
@@ -38,10 +51,20 @@ import http.server
 import sys
 import threading
 import time
+import urllib.parse
 from dataclasses import dataclass, field
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
-from playwright.sync_api import Browser, ConsoleMessage, Page, Request, Response, sync_playwright
+from playwright.sync_api import Browser, BrowserContext, CDPSession, ConsoleMessage, Page, Request, Response, sync_playwright
+
+import js_coverage
+
+# The repository, and the web shell's files in it.
+ROOT = Path(__file__).resolve().parents[2]
+SHELL = ROOT / "crates" / "cli" / "web"
+
+# Where `js-tests` writes its coverage unless given.
+JS_COVERAGE = Path("target/web-check/js-coverage.lcov")
 
 # Console errors that don't fail a page: the exact text, and why. Empty to
 # start; a new error is fixed, or added here with its reason.
@@ -52,6 +75,14 @@ DONE = "shuyi-capture: done"
 
 # How long `capture` waits for `DONE`, in seconds.
 CAPTURE_TIMEOUT = 120
+
+# What the JS tests log: a case passed, a case failed, and the end.
+JS_OK = "js-test: ok "
+JS_FAIL = "js-test: FAIL "
+JS_DONE = "js-test: done"
+
+# The JS tests' page, served at `/js-tests/` beside the shell's files.
+JS_TESTS = Path(__file__).resolve().parent / "js-tests"
 
 # Hello, Grid's window (`WINDOW` in `examples/hello-grid/src/main.rs`).
 DEFAULT_SIZE = "784x784"
@@ -190,9 +221,27 @@ def ignored(url: str) -> bool:
     return url.split("?")[0].endswith("/favicon.ico")
 
 
-def serve(folder: Path) -> http.server.ThreadingHTTPServer:
+class JsTestsHandler(Handler):
+    """`Handler`, with `JS_TESTS` at `/js-tests/`.
+
+    Both folders' paths go through the standard handler's own, which drops
+    a query, a fragment and every `..`, so no request leaves its folder.
+    """
+
+    def translate_path(self, path: str) -> str:
+        if path.startswith("/js-tests/"):
+            shell = self.directory
+            self.directory = str(JS_TESTS)
+            try:
+                return super().translate_path(path[len("/js-tests") :])
+            finally:
+                self.directory = shell
+        return super().translate_path(path)
+
+
+def serve(folder: Path, handler_class: type[Handler] = Handler) -> http.server.ThreadingHTTPServer:
     """A server of `folder` on a free port of 127.0.0.1, already running."""
-    handler = functools.partial(Handler, directory=str(folder))
+    handler = functools.partial(handler_class, directory=str(folder))
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     return server
@@ -232,10 +281,70 @@ def colours(browser: Browser, png: bytes) -> int:
         page.close()
 
 
+def start_coverage(context: BrowserContext, page: Page) -> CDPSession:
+    """Starts V8's precise coverage of `page`, before it loads a script."""
+    cdp = context.new_cdp_session(page)
+    cdp.send("Profiler.enable")
+    cdp.send("Profiler.startPreciseCoverage", {"callCount": True, "detailed": True})
+    return cdp
+
+
+def shell_file(url: str, origin: str, folder: Path) -> Path | None:
+    """The file of `SHELL` the script at `url` is, or None.
+
+    It is when the checker's own server (`origin`) served it from
+    `folder`'s root, under the name of a file of `SHELL`, with that file's
+    bytes: a script of another origin, a game's own script, or a plugin
+    changed from the shell's, isn't, as its lines aren't the shell's.
+    """
+    parts = urllib.parse.urlsplit(url)
+    if f"{parts.scheme}://{parts.netloc}" != origin:
+        return None
+    path = PurePosixPath(urllib.parse.unquote(parts.path))
+    if path.suffix != ".js" or len(path.parts) != 2:
+        return None
+    served, shell = folder / path.name, SHELL / path.name
+    if not (served.is_file() and shell.is_file()):
+        return None
+    if served.read_bytes() != shell.read_bytes():
+        print(f"coverage: {served} isn't {shell}'s text, so it is left out")
+        return None
+    return shell
+
+
+def take_coverage(cdp: CDPSession, folder: Path, origin: str) -> js_coverage.Coverage:
+    """The line hits of each shell plugin the page loaded from `folder` at `origin`.
+
+    Each script is the shell's file `shell_file` names, and V8's record of
+    it must span that file's whole text, or it is left out.
+    """
+    coverage: js_coverage.Coverage = {}
+    for script in cdp.send("Profiler.takePreciseCoverage")["result"]:
+        shell = shell_file(script["url"], origin, folder)
+        if shell is None:
+            continue
+        source = shell.read_bytes().decode("utf-8")
+        if not js_coverage.spans(source, script["functions"]):
+            print(f"coverage: what ran at {script['url']} isn't {shell}'s length, so it is left out")
+            continue
+        name = shell.relative_to(ROOT).as_posix()
+        js_coverage.add(coverage, name, js_coverage.line_hits(source, script["functions"]))
+    return coverage
+
+
 def check(
-    browser: Browser, mode: str, folder: Path, viewport: tuple[int, int], seconds: float, out: Path
+    browser: Browser,
+    mode: str,
+    folder: Path,
+    viewport: tuple[int, int],
+    seconds: float,
+    out: Path,
+    coverage: Path | None = None,
 ) -> tuple[list[str], Record]:
-    """Opens `folder`'s page as `mode` says: why it fails, if it does, and its record."""
+    """Opens `folder`'s page as `mode` says: why it fails, if it does, and its record.
+
+    With `coverage`, the shell's plugins' line hits are merged into that file.
+    """
     record = Record()
     server = serve(folder)
     context = browser.new_context(
@@ -248,10 +357,13 @@ def check(
         page.on("pageerror", record.on_page_error)
         page.on("requestfailed", record.on_request_failed)
         page.on("response", record.on_response)
+        cdp = start_coverage(context, page) if coverage else None
         host, port = server.server_address[:2]
         page.goto(f"http://{host}:{port}/index.html", wait_until="load")
         failures = run(page, mode, record, seconds)
         failures = record.failures() + failures
+        if cdp is not None and coverage is not None:
+            js_coverage.merge_into(coverage, take_coverage(cdp, folder, f"http://{host}:{port}"))
         png = save(page, record, out)
         if mode == "boot" and png is not None and colours(browser, png) < 2:
             failures.append("the canvas is one colour")
@@ -338,6 +450,48 @@ def framed(browser: Browser, folder: Path, seconds: float) -> list[str]:
     return failures
 
 
+def js_tests(browser: Browser, folder: Path, out: Path, coverage: Path) -> tuple[list[str], Record]:
+    """Runs the JS tests over the shell's files in `folder`: why they fail, if they do.
+
+    Each case's line is printed; the plugins' line hits are merged into
+    `coverage`.
+    """
+    record = Record()
+    server = serve(folder, JsTestsHandler)
+    context = browser.new_context()
+    try:
+        page = context.new_page()
+        page.on("console", record.on_console)
+        page.on("pageerror", record.on_page_error)
+        page.on("requestfailed", record.on_request_failed)
+        page.on("response", record.on_response)
+        cdp = start_coverage(context, page)
+        host, port = server.server_address[:2]
+        page.goto(f"http://{host}:{port}/js-tests/index.html", wait_until="load")
+        failures = []
+        deadline = time.monotonic() + CAPTURE_TIMEOUT
+        while not record.has(JS_DONE) and not record.page_errors:
+            if time.monotonic() > deadline:
+                break
+            page.wait_for_timeout(250)
+        cases = [text for _, text in record.console if text.startswith((JS_OK, JS_FAIL))]
+        for case in cases:
+            print(case)
+        failures += [case for case in cases if case.startswith(JS_FAIL)]
+        if not any(case.startswith(JS_OK) for case in cases):
+            failures.append("no case passed")
+        if not record.has(JS_DONE):
+            failures.append(f"no {JS_DONE!r}")
+        js_coverage.merge_into(coverage, take_coverage(cdp, folder, f"http://{host}:{port}"))
+        out.mkdir(parents=True, exist_ok=True)
+        (out / "console.txt").write_text(record.text(), encoding="utf-8", newline="\n")
+        return record.failures() + failures, record
+    finally:
+        context.close()
+        server.shutdown()
+        server.server_close()
+
+
 def report(name: str, failures: list[str], out: Path) -> bool:
     """Prints whether the page passed and why not, and gives whether it did."""
     if not failures:
@@ -365,16 +519,19 @@ def fixtures(browser: Browser, out: Path) -> bool:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("mode", choices=["boot", "capture", "fixtures", "frame"])
+    parser.add_argument("mode", choices=["boot", "capture", "fixtures", "frame", "js-tests"])
     parser.add_argument("dir", nargs="?", type=Path, help="the folder of the page (index.html)")
     parser.add_argument("--seconds", type=float, default=5, help="how long boot runs (5 unless given)")
     parser.add_argument("--size", type=size, default=size(DEFAULT_SIZE), help=f"the page's size, WxH ({DEFAULT_SIZE} unless given)")
     parser.add_argument("--out", type=Path, help="where page.png and console.txt go")
+    parser.add_argument("--coverage", type=Path, help="the lcov file boot and js-tests merge the plugins' coverage into")
     args = parser.parse_args()
     # The capture lines have `×` in them, whatever the terminal's code page.
     sys.stdout.reconfigure(encoding="utf-8")
     if (args.dir is None) != (args.mode == "fixtures"):
-        parser.error("boot and capture take a folder; fixtures takes none")
+        parser.error("boot, capture, frame and js-tests take a folder; fixtures takes none")
+    if args.coverage is not None and args.mode not in ("boot", "js-tests"):
+        parser.error("only boot and js-tests take --coverage")
     out = args.out or Path("target/web-check") / args.mode
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(args=CHROMIUM_ARGS)
@@ -385,7 +542,12 @@ def main() -> int:
             if args.mode == "frame":
                 failures = framed(browser, args.dir, min(args.seconds, 2))
                 return 0 if report(f"frame {args.dir}", failures, out) else 1
-            failures, record = check(browser, args.mode, args.dir, args.size, args.seconds, out)
+            if args.mode == "js-tests":
+                coverage = args.coverage or JS_COVERAGE
+                failures, _ = js_tests(browser, args.dir, out, coverage)
+                print(f"coverage: {coverage}")
+                return 0 if report(f"js-tests {args.dir}", failures, out) else 1
+            failures, record = check(browser, args.mode, args.dir, args.size, args.seconds, out, args.coverage)
             for _, text in record.console:
                 if "shuyi-capture: " in text:
                     print(text)

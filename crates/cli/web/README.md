@@ -455,20 +455,32 @@ more, `/favicon.ico` aside). In order:
 1. `check.py fixtures`: the three pages in `tools/web-check/fixtures/`
    must fail, naming a console error, a missing `.wasm` and a canvas of
    one colour.
-2. `check.py boot` on every example `pages.yml` publishes (each one whose
+2. `check.py js-tests crates/cli/web` (ticket 3598): the shell's JS tests,
+   [`tools/web-check/js-tests/index.html`](../../../tools/web-check/js-tests/index.html),
+   served at `/js-tests/` beside this folder's files. The page loads each
+   plugin under test over stubs of what it calls (`miniquad_add_plugin`,
+   `wasm_memory`, a fake `WebSocket`) and logs a line a case, `js-test: ok
+   <name>` or `js-test: FAIL <name>: <why>`, then `js-test: done`. A
+   `FAIL`, a console error, a page error, a failed request or no `done`
+   fails it. Only `net.js` has cases so far; a plugin gets its own when a
+   ticket changes it. Plain JS, with no npm and no framework. The job runs
+   the checker's `unittest`s first: `test_js_coverage.py` (V8's ranges to
+   lines, and lcov) and `test_check.py` (no request leaves the folders the
+   page is served from).
+3. `check.py boot` on every example `pages.yml` publishes (each one whose
    `shuyi.ron` has a `web` part), built with `cargo shuyi web --release`:
    five seconds of frames, then it fails on a console error, a page error,
    a failed request, or a canvas of one colour.
-3. The same page with `var register_plugin;` taken out must fail (the
+4. The same page with `var register_plugin;` taken out must fail (the
    error game ticket 0225 fixed).
-4. `check.py frame` on Hello, Grid's page (ticket 3505): a site on
+5. `check.py frame` on Hello, Grid's page (ticket 3505): a site on
    another origin adds it in a frame (shown at once, or late) and
    fullscreens the frame, and in each case a key pressed with no click
    must reach the canvas. A copy that takes no focus on the fullscreen's
    resize must fail. Headless Chromium gives its pages focus, so the frame
    shown late passes there even without the fix; that case was checked by
    hand in Chrome and Edge (the ticket's Completion notes).
-5. `check.py capture` on Hello, Grid's capture build (`cargo shuyi web
+6. `check.py capture` on Hello, Grid's capture build (`cargo shuyi web
    --release --capture`, its `capture/frames.ron` beside the page as
    `capture.ron`) and on the render card (`shuyi-app`'s `render_card`
    example built for `wasm32-unknown-unknown` with `capture`, beside this
@@ -482,6 +494,21 @@ more, `/favicon.ico` aside). In order:
 
 Each page's canvas (`page.png`) and console (`console.txt`) are uploaded
 as the job's artifact, and the consoles are in its summary.
+
+**JS coverage.** `js-tests`, and `boot` with `--coverage <file>`, measure
+the plugins' lines as V8 runs them: precise block coverage over Chromium's
+DevTools protocol (`Profiler.startPreciseCoverage` with `callCount` and
+`detailed`, read back with `takePreciseCoverage`; Playwright for Python
+has no `page.coverage`). [`js_coverage.py`](../../../tools/web-check/js_coverage.py)
+turns V8's ranges, which count UTF-16 units, into a count a line, and
+merges each run into one lcov file, its paths from the repository's root
+(`crates/cli/web/net.js`). A script counts only when its name and its
+bytes are those of a file of this folder. The job writes
+`target/web-check/js-coverage.lcov` from `js-tests`, the examples' boots
+and the packed export's, and hands it to the `coverage` job, whose
+SonarCloud scan reads it (`sonar.javascript.lcov.reportPaths`). The two
+vendored files are left out of the measure (`sonar.coverage.exclusions`);
+no file of ours is.
 
 What the runner needed: no GPU, so Chromium draws WebGL with SwiftShader
 (`--use-angle=swiftshader --enable-unsafe-swiftshader`, always, so a
@@ -499,10 +526,15 @@ python3 -m venv .venv
 .venv/bin/pip install --require-hashes -r tools/web-check/requirements.txt
 .venv/bin/python -m playwright install chromium
 .venv/bin/python tools/web-check/check.py boot examples/hello-grid/dist/web
+.venv/bin/python tools/web-check/check.py js-tests crates/cli/web
+.venv/bin/python -m unittest discover -s tools/web-check -p "test_*.py"
 ```
 
 (`.venv\Scripts\` on Windows.) `--out <dir>` says where `page.png` and
-`console.txt` go (`target/web-check/<mode>` unless given), `--seconds N`
+`console.txt` go (`target/web-check/<mode>` unless given), `--coverage
+<file>` the lcov file `boot` and `js-tests` merge into
+(`target/web-check/js-coverage.lcov` for `js-tests` unless given; delete
+it to start over), `--seconds N`
 how long `boot` runs, `--size WxH` the page's size (`784x784`, Hello,
 Grid's window, unless given). `tools/web-check/requirements.txt` is made
 from `requirements.in` by hand with `pip-compile --generate-hashes

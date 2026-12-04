@@ -433,7 +433,9 @@ jobs:
   # opens on 127.0.0.1 (tools/web-check/check.py, with Playwright for
   # Python), WebGL drawn by SwiftShader (no GPU runner). A console error, a
   # page error, a failed request or a canvas of one colour fails it. First
-  # the checker's own fixtures, which must fail; then every example
+  # the checker's own fixtures, which must fail; then the shell's JS tests
+  # (3598), whose coverage, with the examples' boots', goes to the
+  # `coverage` job's SonarCloud scan; then every example
   # pages.yml publishes, booted; then a copy of Hello, Grid's page without
   # `var register_plugin;` (game ticket 0225), which must fail; then
   # Hello, Grid's page in another site's frame, which must take the keys
@@ -462,6 +464,14 @@ jobs:
       - name: The checker's fixtures fail
         run: |
           "$RUNNER_TEMP/web-check/bin/python" tools/web-check/check.py fixtures --out target/web-check/fixtures
+      # Ticket 3598: the shell's plugins tested in the page, their lines
+      # measured by V8, as lcov for SonarCloud.
+      - name: The shell's JS tests
+        run: |
+          "$RUNNER_TEMP/web-check/bin/python" -m unittest discover -s tools/web-check -p "test_*.py"
+          rm -f target/web-check/js-coverage.lcov
+          "$RUNNER_TEMP/web-check/bin/python" tools/web-check/check.py js-tests crates/cli/web \
+            --coverage target/web-check/js-coverage.lcov --out target/web-check/js-tests
       # As pages.yml builds them: every example whose shuyi.ron has a
       # `web` section.
       - name: Every example's web build boots
@@ -475,7 +485,7 @@ jobs:
             mkdir -p "target/web/$name"
             cp -r "$dir/dist/web/." "target/web/$name/"
             "$RUNNER_TEMP/web-check/bin/python" tools/web-check/check.py boot "target/web/$name" \
-              --out "target/web-check/boot-$name"
+              --out "target/web-check/boot-$name" --coverage target/web-check/js-coverage.lcov
           done
       # As pages.yml builds them: every step of the book's project (ticket
       # 2803), its code in site/tutorial/, from its copy with its exercises'
@@ -534,7 +544,7 @@ jobs:
           page=$(ls -d examples/hello-grid/dist/export/web-packed/hello-grid-*-web)
           test -f "$page/hello-grid.pack"
           "$RUNNER_TEMP/web-check/bin/python" tools/web-check/check.py boot "$page" \
-            --out target/web-check/boot-hello-grid-packed
+            --out target/web-check/boot-hello-grid-packed --coverage target/web-check/js-coverage.lcov
           if grep -qF 'bake it again' target/web-check/boot-hello-grid-packed/console.txt; then
             cat target/web-check/boot-hello-grid-packed/console.txt
             echo "::error::the packed page didn't read its pack"
@@ -577,6 +587,13 @@ jobs:
         with:
           name: web-render
           path: target/web-check/
+          if-no-files-found: ignore
+      # For the `coverage` job's scan (3598).
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: js-coverage
+          path: target/web-check/js-coverage.lcov
           if-no-files-found: ignore
 
   # A real MCP client checks `shuyi mcp` (ticket 3462): the official Python
@@ -1747,11 +1764,14 @@ jobs:
 
   # Coverage without the platform backend, a Clippy report, and the
   # SonarCloud scan (ticket 2007, ADR-0017; copied from the game's job).
-  # The scan is skipped where the secret is absent, as on a fork's PR.
+  # The scan is skipped where the secret is absent, as on a fork's PR. It
+  # reads the web shell's JS coverage from `web-render` too (3598), so it
+  # waits for that job, and still runs when it failed: the scan then counts
+  # the JS as `web-render` measured it, or not at all.
   coverage:
     name: coverage
-    needs: changes
-    if: needs.changes.outputs.code == 'true'
+    needs: [changes, web-render]
+    if: ${{ !cancelled() && needs.changes.outputs.code == 'true' }}
     runs-on: ubuntu-latest
     env:
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
@@ -1773,6 +1793,12 @@ jobs:
       - name: Generate Clippy report for SonarCloud
         run: cargo clippy --workspace --all-targets --locked --message-format=json > clippy.json
         continue-on-error: true
+      - name: The web shell's JS coverage
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true
+        with:
+          name: js-coverage
+          path: target/web-check/
       - name: SonarCloud scan
         if: ${{ env.SONAR_TOKEN != '' }}
         uses: SonarSource/sonarqube-scan-action@59202af334b4ba7b5db01b701b8e79f8b3bef0f4 # v8.5.0
