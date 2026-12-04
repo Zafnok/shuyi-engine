@@ -1889,7 +1889,8 @@ mod tests {
         assert!(js.contains("enqueue(socket, new Uint8Array(event.data), BINARY)"));
         assert_eq!(js.matches("socket.queue.push(").count(), 1);
         assert_eq!(js.matches("socket.queued += ").count(), 1);
-        assert!(js.contains("if (socket.queued + bytes.length > MAX_QUEUED) {"));
+        assert!(js.contains("if (socket.queued + cost > MAX_QUEUED) {"));
+        assert!(js.contains("var MESSAGE_COST = 64;"));
         assert!(js.contains(r#"ws.binaryType = "arraybuffer";"#));
         assert_eq!(
             number_after(js, "var TEXT = "),

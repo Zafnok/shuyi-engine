@@ -370,15 +370,25 @@ fn check_url(url: &str) -> Result<(), String> {
         ));
     }
     let authority = rest.split(['/', '?']).next().unwrap_or_default();
-    // A user before an `@`, and a port after the host's last `:` (an IPv6
-    // address is in brackets).
-    let host = authority.rsplit('@').next().unwrap_or_default();
-    let host = match host.rfind(':') {
-        Some(colon) if !host[colon..].contains(']') => &host[..colon],
-        _ => host,
+    // A user before an `@`, then the host, and a port after the host's
+    // last `:` (an IPv6 address is in brackets, with `:`s of its own).
+    let host_port = authority.rsplit('@').next().unwrap_or_default();
+    let (host, port) = match host_port.rfind(':') {
+        Some(colon) if !host_port[colon..].contains(']') => {
+            (&host_port[..colon], Some(&host_port[colon + 1..]))
+        }
+        _ => (host_port, None),
     };
     if host.is_empty() || host == "[]" {
         return Err(format!("{url} names no host"));
+    }
+    // An empty port means the scheme's own, as a URL may write it.
+    if let Some(port) = port.filter(|port| !port.is_empty())
+        && (!port.bytes().all(|b| b.is_ascii_digit()) || port.parse::<u16>().is_err())
+    {
+        return Err(format!(
+            "{url} has a port that isn't a number from 0 to 65535"
+        ));
     }
     Ok(())
 }
@@ -620,6 +630,9 @@ mod tests {
             "ws://u@h",
             "ws://[::1]",
             "ws://[::1]:80/",
+            "ws://h:65535",
+            "ws://h:/",
+            "ws://[::1]:7000",
         ] {
             assert_eq!(check_url(url), Ok(()), "{url}");
         }
@@ -632,6 +645,10 @@ mod tests {
             "h",
             "wss://h/#room",
             "ws://h#",
+            "ws://h:65536",
+            "ws://h:bad",
+            "ws://h:+80",
+            "ws://[::1]:99999",
         ] {
             assert!(check_url(url).is_err(), "{url}");
         }

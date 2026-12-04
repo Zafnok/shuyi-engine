@@ -348,8 +348,9 @@ version of the crate and update this note. It comes in Dependabot's
   are `unsafe fn`, each called by one safe function.
 - Received messages, text and binary, wait in each socket's one queue
   until the game takes them, a frame at a time; past 64 MiB waiting, of
-  both kinds together, the socket is closed with code 1009 and a reason
-  that says so. A `shuyi-cli` test holds every message to the one
+  both kinds together and 64 bytes more for each message (so empty ones
+  can't pile up), the socket is closed: `shuyi_net_close_code` reads
+  1009, and `shuyi_net_close_reason` says why. A `shuyi-cli` test holds every message to the one
   `enqueue` that checks the cap.
 - How a socket closed: `shuyi_net_close_code` is -1 until the browser's
   close event, 0 when it closed before it ever opened (a refused or failed

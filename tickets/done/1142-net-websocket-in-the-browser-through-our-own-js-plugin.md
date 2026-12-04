@@ -178,10 +178,11 @@ None.
   not closed, 0 closed before it opened, else the close event's code),
   `shuyi_net_close_reason`, `shuyi_net_query_len` and `shuyi_net_query`.
   Every received message goes through one `enqueue`, the only place that
-  checks `MAX_QUEUED`, so text and binary share the 64 MiB cap; past it
+  checks `MAX_QUEUED`, so text and binary share the 64 MiB cap (each
+  message costing 64 bytes beside its own); past it
   the socket closes with 1009 and a reason that says so. All our own
   code, from MDN's pages, so no license header or `THIRD_PARTY_ASSETS.md`
-  line. The file grows from 6,504 to 11,557 bytes (+5,053), in every web
+  line. The file grows from 6,504 to 11,802 bytes (+5,298), in every web
   build.
 - **`web_socket.rs`**: the extern block and `WebSocket` stay wasm32's,
   each import behind the feature that calls it (`link` the text send and
@@ -205,8 +206,9 @@ None.
 - **`server_param`** and **`page_server`** in `shuyi_app::net`, and
   **`shuyi::net::page_server()`** at the front door: the first `server`
   parameter, percent-decoded (`+` as a space, as a browser reads a
-  query), taken only as a `ws://` or `wss://` URL with a host, no
-  fragment (the browser refuses one) and no space or control character, of at most `MAX_SERVER_PARAM` (256) bytes
+  query), taken only as a `ws://` or `wss://` URL with a host, a port
+  (if any) from 0 to 65535, no fragment (the browser refuses one) and no
+  space or control character, of at most `MAX_SERVER_PARAM` (256) bytes
   decoded; anything else is `None`, and the first passed over is logged
   as a warning (target `net`).
 - **`ws-echo`**: `crates/app/examples/ws-echo.rs`, every connection
@@ -221,9 +223,12 @@ None.
   on the closed port read `Refused` at frame 2; one on
   `ws://10.255.255.1:7000`, which never answers, read `TimedOut` after
   the 5-second timeout. In the pane, the shipped `net.js` run against a
-  fake `WebSocket`: 40 MiB of text and 24 MiB of binary queued and
-  stayed open; 40 and 25 closed the socket with code 1009; a close
-  before the open read 0.
+  fake `WebSocket`: a close before the open read 0. After the review
+  charged each waiting message 64 bytes beside its own (as the native
+  client does, so empty ones can't pile up), the same run on its final
+  `net.js`: 40 MiB of text and 23 MiB of binary stayed open; 40 and 24
+  closed the socket, with `shuyi_net_close_code` 1009 and its reason;
+  1,048,576 empty messages fit, and the next closed it.
 - **Rule 13, the sizes** (snake's release web build, `cargo shuyi web
   --release`, 2026-12-03; wasm-opt failed locally, so both before it):
   without `net` 3,608,098 bytes; with `shuyi/net` and a call to
@@ -250,11 +255,11 @@ None.
   0053; the game turns on no `net`, so nothing in it changes.
 
 Behaviour: shuyi-app, shuyi: on the web, `WsClient::connect` and `shuyi::net::connect` now dial the browser's WebSocket instead of returning `ConnectError::Unsupported`.
-Behaviour: shuyi-cli: every web build's `net.js` is plugin version 2, larger by 5,053 bytes.
+Behaviour: shuyi-cli: every web build's `net.js` is plugin version 2, larger by 5,298 bytes.
 No break: the public API only gains `shuyi_app::net::{server_param, page_server, MAX_SERVER_PARAM}` and `shuyi::net::page_server`.
 Book: none, the book's chapter on online play is 2854's, which covers `connect` and `page_server` on both targets.
 Skills: none, the skill pack's teaching of online play and `shuyi::net` is 2855's.
-Size: 1,564 counted lines, finished and tested before the count passed 1,500, with no **Split:** point in the ticket; about 600 of them are the unit tests the ticket lists (the client over a fake socket, the plugin's readers, `server_param`), and the four parts (the plugin, its Rust side, the client, the reader) only work together in a browser.
+Size: 1,629 counted lines, finished and tested before the count passed 1,500, with no **Split:** point in the ticket; about 600 of them are the unit tests the ticket lists (the client over a fake socket, the plugin's readers, `server_param`), and the four parts (the plugin, its Rust side, the client, the reader) only work together in a browser.
 - **SonarCloud's quality gate fails this PR** at 27.7% coverage on new
   code: CI measures no JS coverage, so `net.js`'s 73 new lines count as
   uncovered, and this PR's new Rust is almost all in `crates/app`, which

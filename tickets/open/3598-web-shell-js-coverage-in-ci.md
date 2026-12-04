@@ -60,9 +60,13 @@ None.
   Plain JS in the page, with no npm and no test framework. First,
   `net.js`'s cases:
   - text and binary messages, in order, with their kinds (`shuyi_net_next_kind`);
-  - the one 64 MiB cap over both kinds: 40 MiB of text and 24 MiB of
-    binary stay open, and 40 and 25 close the socket with code 1009 and
-    the overflow reason;
+  - the one 64 MiB cap over both kinds, each message costing 64 bytes
+    beside its own: 40 MiB of text and 23 MiB of binary stay open, and 40
+    and 24 close the socket. Read the plugin's own record of it,
+    `shuyi_net_close_code` 1009 and `shuyi_net_close_reason`'s text: the
+    socket's `close()` itself is called with no code (a page may not
+    send 1009);
+  - many empty messages reach the cap by their cost alone;
   - the close codes: -1 while open, 0 for a close before the open, else
     the event's code and reason (`shuyi_net_close_reason`);
   - `shuyi_net_send_bytes` copies its bytes, and refuses while the socket

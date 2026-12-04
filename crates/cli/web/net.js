@@ -26,6 +26,11 @@
     // text and binary counted together.
     var MAX_QUEUED = 64 * 1024 * 1024;
 
+    // What each message waiting costs against MAX_QUEUED beside its bytes,
+    // so empty messages can't pile up for nothing (as the native client
+    // counts them).
+    var MESSAGE_COST = 64;
+
     // The states Rust reads (`shuyi_net_state`).
     var CONNECTING = 0;
     var OPEN = 1;
@@ -85,7 +90,8 @@
         if (socket.dropped) {
             return;
         }
-        if (socket.queued + bytes.length > MAX_QUEUED) {
+        var cost = bytes.length + MESSAGE_COST;
+        if (socket.queued + cost > MAX_QUEUED) {
             console.warn("shuyi_net: " + OVERFLOW_REASON + ", so the socket is closed");
             socket.dropped = true;
             socket.queue = [];
@@ -96,7 +102,7 @@
             return;
         }
         socket.queue.push({ bytes: bytes, kind: kind });
-        socket.queued += bytes.length;
+        socket.queued += cost;
     }
 
     // The socket of `id` that is open for sending, or undefined.
@@ -238,7 +244,7 @@
             }
             give(bytes, buffer, capacity);
             socket.queue.shift();
-            socket.queued -= bytes.length;
+            socket.queued -= bytes.length + MESSAGE_COST;
             return bytes.length;
         };
         // How the socket closed: NOT_CLOSED while it hasn't (or for an id
