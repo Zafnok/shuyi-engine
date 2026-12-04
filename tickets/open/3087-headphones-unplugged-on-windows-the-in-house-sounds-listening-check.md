@@ -5,7 +5,7 @@ type: feature
 milestone: "Engine: in-house platform"
 model: sonnet-5 / gpt-6.1-terra
 effort: low
-status: todo
+status: in-progress
 blocked_by: ["3031"]
 nick_input: sign-off
 completed:
@@ -64,6 +64,10 @@ again.
 ## Tests required
 
 - Manual: the sign-off.
+
+## Progress
+
+- Step 1: done. The game (main 8ba7b689) doesn't build against the engine's main (0839c3e5: `HurryClock::new` and others moved), so it is built at its own pin, 81ff016f, which has `in-house-sound` and the `quad-alsa-sys` patch; `cpal` and `shuyi-sound-out` are in its tree. Next: Nick's check (step 2).
 
 ## Completion notes
 
