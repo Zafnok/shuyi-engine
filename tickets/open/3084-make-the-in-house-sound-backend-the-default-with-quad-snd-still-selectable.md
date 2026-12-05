@@ -180,14 +180,16 @@ quad-alsa-sys = { git = "https://github.com/ibasho-corp/shuyi-engine", rev = "<t
 
 What to listen for, on Windows first: music and effects at their volumes and in
 time with what's on screen; a crossfade and a fade-out; a loop that comes round
-without a click; voice clips and the music ducking under them; pausing the game
-holding the music where it stopped (it was muted and ran on before); unplugging
-and replugging headphones (the music comes back within a second); alt-tab and the
-window's suspend; no crackle on a busy machine. A Mac needs macOS 14.2 or later
+without a click; voice clips and the music ducking under them; a sound the game
+pauses by its handle resuming where it stopped; unplugging and replugging
+headphones (the music comes back within a second); a system suspend holding
+everything and giving it back; no crackle on a busy machine. Another window in
+front, with the game paused and muted, still runs the music on silently: 3358
+holds it, so that isn't a failure of this pin. A Mac needs macOS 14.2 or later
 (ADR-0142). Going back is `default-features = false` on both lines, with
 `shuyi`'s default list written out.
 
-Behaviour: shuyi, shuyi-app: a game's sound plays through the in-house mixer and CPAL's output by default, in place of quad-snd: sounds and music held by a pause or a suspend are paused, not muted and running on, and a loop region, a rate and a lost device are honoured as the in-house backend does.
+Behaviour: shuyi, shuyi-app: a game's sound plays through the in-house mixer and CPAL's output by default, in place of quad-snd: sounds the game pauses by their handle, and everything a system suspend holds, are paused, not muted and running on; a loop region, a rate and a lost device are honoured as the in-house backend does. A game paused and muted without focus still runs its music on silently until 3358.
 Behaviour: shuyi, shuyi-app: every build of a game with the default features needs its root `Cargo.toml`'s `[patch.crates-io] quad-alsa-sys` from the engine, which `shuyi new` writes; a game made before adds the line.
 Behaviour: shuyi-app: a macOS game on the default features may not start before macOS 14.2 (CPAL's floor, ADR-0142).
 Behaviour: shuyi, shuyi-app: a stripped release game is about 450 KB bigger on the default features (Snake on Windows: +459,264 bytes).
