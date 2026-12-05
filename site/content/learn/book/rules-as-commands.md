@@ -302,7 +302,9 @@ ones too, and the free list, so an agent sees which ids come next. With the core
 core's timers, tweens, bags and story state do, so a state holding them derives
 `JsonSchema` whole. An id is one 64-bit integer there, the generation in the high half:
 a reader in JavaScript keeps it as a `BigInt`, since a plain number rounds it once the
-generation is large.
+generation is large. `JSON.parse` alone already rounds it before a `BigInt` sees it: read
+the number's own digits (a reviver's `context.source`, or a JSON parser that keeps
+integers whole), then make the `BigInt` from them.
 
 ## A rules crate of their own
 

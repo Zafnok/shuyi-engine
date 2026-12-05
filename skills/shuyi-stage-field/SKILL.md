@@ -92,7 +92,9 @@ shape the engine's simulation will take:
    slots and generations included: with `shuyi-core/schema` on, `Arena<T>`
    and `Id<T>` have a JSON Schema, so the state derives `JsonSchema` with
    its arena in it. An id is a 64-bit integer there; JavaScript reads it
-   as a `BigInt`, never a plain number.
+   as a `BigInt` made from the number's digits (a `JSON.parse` reviver's
+   `context.source`, or a parser that keeps integers whole), never a
+   plain number: `JSON.parse` alone rounds it first.
 5. **Read input from the step.** The rules read the `TickInput` each
    step gets, never the frame's actions, so a test, a bot or a replay
    can give the same input without a screen. It names actions by

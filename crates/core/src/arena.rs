@@ -26,7 +26,8 @@
 //!   arena hands out next. Under the `schema` feature, [`Arena`] and [`Id`]
 //!   describe that form as a JSON Schema, so a state holding an arena goes
 //!   to `Scene::with_data`. An id is a `u64` there: a reader keeps it as a
-//!   64-bit integer (a `BigInt` in JavaScript), not a double.
+//!   64-bit integer (in JavaScript, a `BigInt` made from the number's
+//!   digits, since `JSON.parse` alone rounds it first), not a double.
 //!
 //! ```
 //! use shuyi_core::{Arena, Id};
@@ -167,8 +168,10 @@ impl<'de, T> Deserialize<'de> for Id<T> {
 #[cfg(feature = "schema")]
 const ID_DESCRIPTION: &str = "An arena's id: one unsigned 64-bit integer, the slot's \
     generation in the high 32 bits and its index in the low 32. Read it as a 64-bit \
-    integer (a BigInt in JavaScript), never as a double: a double rounds it once the \
-    generation reaches 2^21.";
+    integer, never as a double: a double rounds it once the generation reaches 2^21. \
+    In JavaScript, make a BigInt from the number's digits (a JSON.parse reviver's \
+    context.source, or a parser that keeps integers whole): JSON.parse alone rounds it \
+    first.";
 
 #[cfg(feature = "schema")]
 // One schema for every `T`, by the default `schema_id` (its name): the
