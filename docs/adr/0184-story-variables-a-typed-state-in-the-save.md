@@ -1,6 +1,6 @@
 # ADR-0184: Story variables: a typed state the game keeps in its save, declared, set and tested in `.dlg`
 
-- **Status:** Accepted
+- **Status:** Accepted; §1 extended by ADR-0201 (`StoryState::reconcile` after a load: a retyped value reset, an undeclared one dropped, what changed returned)
 - **Date:** 2026-11-30
 - **Related tickets:** 2140 (this), 2141 (event sequences and quests over
   it), 2202 (Yarn Spinner and Ink map onto it), 2721 (`VnState` keeps one),

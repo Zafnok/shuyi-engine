@@ -119,10 +119,10 @@ type each concept keeps is technical.
     they are (a frame's `dt` for a skin's in-between, say) and why;
   - a fraction in `0..=1` or `-1..=1` (noise samples, `Angle::UNIT`'s
     table values), against ADR-0191's `Fixed<F>`.
-- **Either order with 2172:** both amend ADR-0191 and edit its `Status:`
-  line. If 2172 is done, name this ticket's ADR on that line beside
-  2172's, and `Fixed<16>` already compiles under 2172's `F <= 30` check;
-  if not, nothing to do (2172 names its ADR beside this one's).
+- **From 2172 (done):** ADR-0199 amends ADR-0191, and ADR-0191's
+  `Status:` line names it. This ticket's ADR is named on that line
+  beside ADR-0199, and its `Fixed<16>` compiles under 2172's `F <= 30`
+  check (`Fixed::VALID`).
 - **One picture rectangle**: `AtlasRect` goes, and its users take
   `ImageRect` (or the reverse, as the ADR says). The font atlas's and
   the proportional font's RON files read the same keys, so no file

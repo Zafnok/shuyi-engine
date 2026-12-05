@@ -238,7 +238,8 @@ fn under_crates(member: &Member) -> bool {
 }
 
 /// The modules of `graph`: the crates under `crates/` that are neither
-/// default crates, nor backends, nor the front door and this tool.
+/// default crates, nor backends, nor the front door and this tool, nor a
+/// tool of the repository ([`crate::layers::TOOLS`]).
 fn modules_of<'a>(graph: &'a Graph, backends: &BTreeSet<String>) -> BTreeMap<&'a str, &'a Member> {
     graph
         .members
@@ -247,6 +248,7 @@ fn modules_of<'a>(graph: &'a Graph, backends: &BTreeSet<String>) -> BTreeMap<&'a
             under_crates(member)
                 && !DEFAULT_CRATES.contains(&name.as_str())
                 && !NOT_MODULES.contains(&name.as_str())
+                && !crate::layers::TOOLS.contains(&name.as_str())
                 && !backends.contains(name.as_str())
         })
         .map(|(name, member)| (name.as_str(), member))

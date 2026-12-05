@@ -6,10 +6,10 @@ milestone: MVP
 tier: 1
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: todo
+status: done
 blocked_by: []
 nick_input: none
-completed:
+completed: 2026-12-04
 ---
 
 # 2172 — A speed slowed by friction stops in both directions
@@ -163,41 +163,41 @@ None.
 
 ## Acceptance criteria
 
-- [ ] Each of `mul_toward_zero` and `div_toward_zero` equals the exact
+- [x] Each of `mul_toward_zero` and `div_toward_zero` equals the exact
       result rounded toward zero and clamped into `i32` (against
       `i128`), saturated results included (property test, 10,000 cases,
       `F` = 8 and 12).
-- [ ] `(-a).mul_toward_zero(b) == -(a.mul_toward_zero(b))` and the same
+- [x] `(-a).mul_toward_zero(b) == -(a.mul_toward_zero(b))` and the same
       for `div_toward_zero`, for every `a` other than `MIN` whose exact
       result fits `i32` both ways (a saturated pair is `MAX` and `MIN`,
       which `-` can't mirror; the test above covers it) (property
       test, `F` = 8 and 12).
-- [ ] A speed of −1 raw and one of +1 raw, each slowed by 15/16 with
+- [x] A speed of −1 raw and one of +1 raw, each slowed by 15/16 with
       `mul_toward_zero`, are both 0 after one step; a speed of
       ±1,000 px a step slowed by 15/16 reaches 0 in both directions in
       the same number of steps (unit test).
-- [ ] For each of the 256 angles and lengths 1, 100 and 10,000 px,
+- [x] For each of the 256 angles and lengths 1, 100 and 10,000 px,
       `from_angle(-a, len)` is `from_angle(a, len)` with y negated, and
       `sin_fx(-a) == -sin_fx(a)` (test).
-- [ ] `(-v).normalize(len) == -(v.normalize(len))` for every `v` with
+- [x] `(-v).normalize(len) == -(v.normalize(len))` for every `v` with
       neither part `Fx::MIN`; the zero vector gives the zero vector, and
       for every other `v` the result's length is within 2 raw units of
       `len`'s absolute value (property test).
-- [ ] `Fixed::<31>::ONE` and `Fixed::<31>::from_raw(1)` fail to compile
+- [x] `Fixed::<31>::ONE` and `Fixed::<31>::from_raw(1)` fail to compile
       (a `compile_fail` doctest); `Fixed::<30>` compiles.
-- [ ] `FxVec2` implements neither `PartialOrd` nor `Ord`, or its docs
+- [x] `FxVec2` implements neither `PartialOrd` nor `Ord`, or its docs
       say why it keeps them.
-- [ ] The new ADR amends ADR-0191 §2 and §4, and ADR-0191's `Status:`
+- [x] The new ADR amends ADR-0191 §2 and §4, and ADR-0191's `Status:`
       line names it.
-- [ ] `fx.ron` holds the new products' rows and passes in CI's `test`
+- [x] `fx.ron` holds the new products' rows and passes in CI's `test`
       and `determinism` jobs.
-- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
-- [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
-- [ ] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).
-- [ ] The completion notes have a `Breaking:` line for `FxVec2`'s
+- [x] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [x] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
+- [x] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).
+- [x] The completion notes have a `Breaking:` line for `FxVec2`'s
       dropped `Ord` (CI's `api` job), and a `Behaviour:` line for the
       moved values of `sin_fx`, `cos_fx`, `from_angle` and `normalize`.
-- [ ] All gates in the `run-gates` skill pass.
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -208,3 +208,96 @@ None.
 - Golden: `fx.ron` on x64, ARM64 and wasm32.
 
 ## Completion notes
+
+What was done:
+
+- `crates/core/src/fx.rs`: `Fixed::mul_toward_zero` and
+  `Fixed::div_toward_zero` (in `i64`, Rust's `/`, saturating); the docs
+  of `*`, `/`, `saturating_mul`, `saturating_div` and the module's
+  *Rounding and saturation* send a speed slowed by a factor to them. A
+  private `VALID` (`assert!(F <= 30, …)`) is evaluated by `ZERO`, `ONE`,
+  `MIN`, `MAX`, `Default`, `from_raw`, `from_int`, `from_ratio` and
+  `convert` (into its target), through one private `checked_f`; four
+  `compile_fail,E0080` doctests (`ONE`, `from_raw(1)`, `convert::<31>()`
+  and `default()`) and a doctest of `Fixed<30>` hold it. A value
+  deserialized from a file isn't checked.
+- `crates/core/src/angle.rs`: `sin_fx` and `cos_fx` are the table `/ 256`.
+  `crates/core/src/fx/vec2.rs`: `along` (`from_angle`) and `scaled`
+  (`normalize`) divide toward zero; `FxVec2::scale_toward_zero`; no
+  `PartialOrd` or `Ord`, and its docs say why.
+- Tests: the products toward zero against `i128` and their mirror
+  (property, 10,000 cases, `F` = 8 and 12); friction from ±1 raw and
+  ±1,000 px, and `*`'s creep kept as the floor's documented behaviour;
+  `Fixed<30>` at its edges; the sine and `from_angle` mirrored over the
+  256 angles at 1, 100 and 10,000 px (and across the half turn);
+  `normalize`'s mirror, both ways, and its bound for a negative `len`.
+- `crates/core/tests/golden/fx.ron`: 81 new rows (`fx i j toward zero
+  * /`), and 205 rows moved: the `angle` rows below 0 (the sine of step
+  255 is −6, not −7) and the `vec` rows whose small negative part now
+  normalizes to 0 px, not −1. Each read against the rule. Natively on
+  x64 here, and on wasm32 under wasmtime 49.0.3 here (`shuyi-core`'s
+  `golden`, `fx` and `angle` tests); ARM64 in CI.
+- ADR-0199 amends ADR-0191 §1, §2 and §4, and ADR-0191's `Status:` line
+  names it. Its *Alternatives considered* weighs `*` toward zero, and
+  rounding to the nearest.
+- The book's *Positions and angles* says which product slows a speed and
+  that directions mirror; its `fixed-point` snippet slows a speed going
+  up to 0 with `scale_toward_zero`.
+
+Deviations:
+
+- The ticket's §1 amendment wasn't named in its scope (it lists §2 and
+  §4); ADR-0199 also amends §1, where `F` from 0 to 30 is now checked.
+- `VALID` is evaluated through one private `const fn checked_f`, which
+  the four constants and three constructors call, rather than in each
+  body. `convert` and `Default` (now written by hand, as `ZERO`) go
+  through it too, past the ticket's list: the review found `convert`
+  made a `Fixed<31>` unchecked.
+- The mirrors of `from_angle` and `normalize` hold for every `len` but
+  `Fx::MIN`, where a part of 2^31 raw saturates at `MAX` one way and is
+  `MIN` the other; the docs, ADR-0199 and a test say so.
+
+Clauses: 1119, 1122 and 2173 were open, so each "if not" branch held
+here (nothing to do in this PR); their clauses now say what holds.
+
+Searched the game (2026-12-04): `gh search code --repo
+ibasho-corp/visions-of-shuyi` for `FxVec2`, `sin_fx`, `from_angle`,
+`shuyi_core::Fx` and `mul_toward_zero`: no hits. The game pins
+`81ff016f`, before the numeric core.
+
+Breaking: shuyi-core: `FxVec2`: no longer implements `PartialOrd` or `Ord`; a game that sorts vectors or keys a `BTreeMap` by one picks the order it means
+
+```migration
+since: 0.1.0
+what: FxVec2 has no order; sort or key by the order you mean.
+old: impl Ord for FxVec2
+new: no PartialOrd or Ord on FxVec2
+before: |
+  points.sort();
+after: |
+  points.sort_by_key(|p| (p.x, p.y));
+find: ["points.sort()"]
+```
+
+Breaking: shuyi-core: `fx.ron` "angle NNN" and "vec I J length normalize angle" rows: `Angle::sin_fx`, `cos_fx`, `FxVec2::from_angle` and `normalize` round toward zero, so their values below 0 moved by a raw unit; a game's own golden table that holds them is re-blessed
+
+```migration
+since: 0.1.0
+what: The Fx sine, from_angle and normalize round toward zero; re-bless a golden table that holds them.
+old: Angle::sin_fx() == Fx::from_raw(sin() >> 8)
+new: Angle::sin_fx() == Fx::from_raw(sin() / 256)
+before: |
+  assert_eq!(Angle::new(255).sin_fx().raw(), -7);
+after: |
+  assert_eq!(Angle::new(255).sin_fx().raw(), -6);
+find: ["sin_fx().raw(), -7"]
+```
+
+Behaviour: shuyi-core: `Angle::sin_fx` and `cos_fx`, `FxVec2::from_angle` and `FxVec2::normalize` round toward zero, not down: a value below 0 that isn't whole is one raw unit nearer 0 than before, so a direction and its mirror are mirrors to the bit
+Behaviour: shuyi-core: `Fixed<F>` with `F` past 30 fails to compile (E0080) as soon as a constant, `Default`, `from_raw`, `from_int`, `from_ratio` or a `convert` into it is used
+
+Book: `site/content/learn/book/rules-as-commands.md`, *Positions and angles*, and its `fixed-point` snippet in `site/snippets/src/rules.rs`.
+Skills: none, no schema, template, format or problem code changed, and the skill pack says nothing of `Fx`'s rounding.
+Guides: none, no direction, module or move is added.
+
+Follow-ups: none

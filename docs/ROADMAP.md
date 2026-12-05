@@ -42,7 +42,7 @@ Nick's Chapter 1 playtest (game ticket 0804):
 ## Phase 2: the MVP, parity with the game
 
 <!-- Left before the release: written by cargo xtask roadmap from tickets/; do not edit. -->
-*27 tickets are left before the first release (2005).*
+*26 tickets are left before the first release (2005).*
 
 | Ticket | What | Ready |
 | --- | --- | --- |
@@ -574,7 +574,7 @@ tickets above and the amendments to open tickets its PR lists:
 | 3294 | The screen that holds a stage is an engine type, and the perspectives job runs only on code |
 | 3295 | Pause on focus loss names its screens by type, not a string |
 | 3762 | Turn games hand replay, playtest and checks to `BasicTools`; no `impl GameTools` in the grid template or the book |
-| 2174 | A loaded story is reconciled with its declarations |
+| 2174 (done) | A loaded story is reconciled with its declarations |
 | 2175 | An `Arena<T>` goes in a scene's data: every shuyi-core type with serde describes its shape |
 | 2642 | An idle native WebSocket link costs no periodic wakeups |
 | 2878 | The tutorial keeps a save it can read but can't use |

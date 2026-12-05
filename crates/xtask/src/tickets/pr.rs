@@ -200,6 +200,16 @@ fn id_list(list: &str) -> Option<Vec<String>> {
     (!ids.is_empty()).then_some(ids)
 }
 
+/// The error of a ticket's work PR whose ticket isn't in `tickets/done/`
+/// yet: the one check a work-in-progress push skips (`--wip`, ticket 3741).
+pub fn not_done(id: &str) -> String {
+    format!(
+        "the PR is for ticket `{id}`, which is not in tickets/done/ (a ticket's work PR must \
+         move it to done/; a PR that only writes or edits tickets is titled `Ticket {id}: …`; \
+         a work-in-progress push: `SHUYI_WIP_PUSH=1 git push`)"
+    )
+}
+
 /// The errors of a PR of `kind`, given every ticket and the files it
 /// `changed` (read only for a ticket-only PR and a post's).
 pub(super) fn check_pr(tickets: &[Ticket], kind: &PrKind, changed: &[String]) -> Vec<String> {
@@ -209,11 +219,7 @@ pub(super) fn check_pr(tickets: &[Ticket], kind: &PrKind, changed: &[String]) ->
             None => vec![format!(
                 "the PR is for ticket `{id}`, but no ticket with that id exists"
             )],
-            Some(t) if t.folder != Folder::Done => vec![format!(
-                "the PR is for ticket `{id}`, which is not in tickets/done/ (a ticket's \
-                 work PR must move it to done/; a PR that only writes or edits tickets is \
-                 titled `Ticket {id}: …`)"
-            )],
+            Some(t) if t.folder != Folder::Done => vec![not_done(id)],
             Some(_) => Vec::new(),
         },
         PrKind::TicketsOnly(ids) => {

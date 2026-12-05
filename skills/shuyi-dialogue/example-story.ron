@@ -11,6 +11,18 @@ Example(
         Write(to: "crates/game/files/talk.dlg", from: "example/shop.dlg"),
         Write(to: "crates/game/src/stages.rs", from: "example/stages.rs"),
         Write(to: "crates/game/src/stages/talk.rs", from: "example/talk.rs"),
+        // A test that loads an older save, and RON to read its text.
+        Write(to: "crates/game/tests/old_save.rs", from: "example/old_save.rs"),
+        Edit(
+            file: "Cargo.toml",
+            find: "\n\n[workspace.lints.rust]\n",
+            replace: "\n# The saves' text.\nron = \"0.12\"\n\n[workspace.lints.rust]\n",
+        ),
+        Edit(
+            file: "crates/game/Cargo.toml",
+            find: "[dev-dependencies]\n",
+            replace: "[dev-dependencies]\n# An older save's text, read in tests/old_save.rs.\nron.workspace = true\n",
+        ),
         Edit(
             file: "crates/game/files/en.ron",
             find: "    \"title.help\": \"{Cancel} leave\",\n",
@@ -44,5 +56,9 @@ Example(
         ]),
         Edit(file: "crates/game/files/talk.dlg", find: "@set $festival_done = 1", replace: "@set $festival_done = true"),
         Shuyi(args: ["check"], expect: [Is("/result/errors", "[]")]),
+        // An older save, loaded and reconciled with the declarations: a
+        // value of another type reset, a cut variable dropped, a new one
+        // added (`old_save_is_reconciled`).
+        Cargo(args: ["test", "--test", "old_save"]),
     ],
 )
