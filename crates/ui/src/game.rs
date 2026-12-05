@@ -993,6 +993,19 @@ impl<G: GameData> Game<G> {
         }
     }
 
+    /// Lets text boxes take only the characters `drawn` holds (the font
+    /// atlas's, [`Ctx::font_chars`]; `None` for every one). The frame is
+    /// drawn again if that changed them, so the cells a grid leaves out,
+    /// and its hit areas, are gone before the next click. The platform
+    /// calls it once the game has loaded, with its look's atlas, and again
+    /// after its files change.
+    pub fn set_font_chars(&mut self, drawn: Option<alloc::collections::BTreeSet<char>>) {
+        if self.ctx.font_chars != drawn {
+            self.ctx.font_chars = drawn;
+            self.redraw();
+        }
+    }
+
     /// Prints the characters `widths` has wide in two cells, as the font
     /// atlas the frame is drawn with has them ([`CellWidths::of`]), in the
     /// language text is shown in ([`Ctx::widths`], which the frame's

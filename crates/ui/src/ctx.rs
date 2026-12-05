@@ -495,8 +495,9 @@ pub struct Ctx<G: GameData> {
     /// letter that would show as the atlas's fallback glyph: `None`, the
     /// default, draws every one. The platform's `App` fills it from its
     /// look's font atlas once the game has loaded, and again when its
-    /// files change ([`FontAtlasDef::drawn`]); a test that needs a font
-    /// sets it.
+    /// files change ([`FontAtlasDef::drawn`]), through
+    /// [`Game::set_font_chars`](crate::Game::set_font_chars), which draws
+    /// the frame again; a test that needs a font sets it.
     ///
     /// [`FontAtlasDef::drawn`]: shuyi_assets::font::FontAtlasDef::drawn
     pub font_chars: Option<BTreeSet<char>>,

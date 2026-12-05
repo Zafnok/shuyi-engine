@@ -440,7 +440,10 @@ Deviations:
   is on before the player types, and the frames that keep it open after
   a refused name or Back from the leave question; a frame the
   debug pause holds keeps the last frame's typing mark, and a restart
-  clears it with the stack; the grid's focus is kept inside
+  clears it with the stack; `App` sets the drawn characters through
+  `Game::set_font_chars`, which draws the frame again when they change,
+  so a grid's hit areas follow a reloaded atlas before the next click;
+  the grid's focus is kept inside
   its rows when the font leaves cells out, in the view and the keys
   alike (CodeRabbit's review).
 
@@ -466,7 +469,7 @@ Deviations:
   (`crates/app/src/ime.rs`). Other backends get it from `Frame::typing`
   when they gain an IME (3329 on winit).
 
-Size: 1,593 counted lines, not split: part 4 (the IME) was finished and tested before the size was measured (work-ticket §3 keeps finished work), and the rest is the review's fixes to this PR's own code, which land with it.
+Size: 1,648 counted lines, not split: part 4 (the IME) was finished and tested before the size was measured (work-ticket §3 keeps finished work), and the rest is the review's fixes to this PR's own code, which land with it.
 
 Coordinated: no peers (`cargo xtask tickets peers` listed none to tell).
 

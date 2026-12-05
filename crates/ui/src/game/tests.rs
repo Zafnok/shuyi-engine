@@ -1431,3 +1431,44 @@ fn a_held_frame_keeps_the_typing_mark_and_a_restart_clears_it() {
     assert!(!game.frame(&[], 0.0).typing, "restarted: the box is gone");
     assert_eq!(game.screens(), ["home"]);
 }
+
+/// A screen that prints whether the font draws `é`, and counts its draws.
+struct DrawsE(Rc<core::cell::Cell<u32>>);
+
+impl Screen<Toy> for DrawsE {
+    fn name(&self) -> &'static str {
+        "draws e"
+    }
+    fn update(&mut self, _: &mut ToyCtx, _: &FrameInput<Action>) -> Transition<Toy> {
+        Transition::None
+    }
+    fn draw(&self, ctx: &ToyCtx, buf: &mut GlyphBuffer) {
+        self.0.set(self.0.get() + 1);
+        let mark = if ctx.font_draws('é') { "yes" } else { "no" };
+        let white = crate::frame::color::Rgb::new(255, 255, 255);
+        buf.print(0, 0, mark, white, white);
+    }
+}
+
+/// Ticket 2346: a new set of drawn characters draws the frame again at
+/// once (a grid's cells and hit areas follow it before the next click);
+/// the same set draws nothing.
+#[test]
+fn a_new_set_of_drawn_characters_draws_the_frame_again() {
+    let draws = Rc::new(core::cell::Cell::new(0));
+    let screen = Box::new(DrawsE(Rc::clone(&draws)));
+    let mut game = Game::new(ctx(), screen, GameHooks::default());
+    game.frame(&[], 0.0);
+    let shown = |game: &Game<Toy>| game.buffer().get(0, 0).map(|c| c.glyph);
+    assert_eq!(shown(&game), Some('y'));
+    let ascii: alloc::collections::BTreeSet<char> = (' '..='~').collect();
+    let before = draws.get();
+    game.set_font_chars(Some(ascii.clone()));
+    assert_eq!(game.ctx().font_chars, Some(ascii.clone()));
+    assert_eq!(shown(&game), Some('n'), "drawn again, no frame needed");
+    assert_eq!(draws.get(), before + 1);
+    game.set_font_chars(Some(ascii));
+    assert_eq!(draws.get(), before + 1, "the same set draws nothing");
+    game.set_font_chars(None);
+    assert_eq!(shown(&game), Some('y'));
+}

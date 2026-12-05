@@ -1728,8 +1728,8 @@ fn use_look_widths<G: GameData>(game: &mut Game<G>, look: Option<LookOf<G>>) {
         let font = look(&game.ctx().game).font;
         let widths = CellWidths::of(font);
         let drawn = font.drawn().collect();
-        game.ctx_mut().font_chars = Some(drawn);
         game.set_widths(widths);
+        game.set_font_chars(Some(drawn));
     }
 }
 
