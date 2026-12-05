@@ -67,8 +67,8 @@ Nick's Chapter 1 playtest (game ticket 0804):
 | 3901 | Before the first release, shuyi-ui's growable types are under ADR-0039: its `open` types moved or argued | ready |
 | 3902 | Before the first release, shuyi-assets' growable types are under ADR-0039: its `open` types moved or argued | ready |
 | 3905 | Every push to `main` gets a CI verdict: runs on `main` are never cancelled | ready |
-| 3906 | The bot on `main` writes the roadmap's done marks and its list *Left before the release*, and a PR only warns about them | ready |
 | 3907 | The first release ships no `#[deprecated]` item: `api-text --check` fails one in a crate never released, and the spelling check says to rename with a `Breaking:` line | ready |
+| 3916 | The indexes bot's first runs after 3906 are checked on `main`: a merge, a dispatch whose pushes run out, and the daily run | ready |
 | 2847 | Agent-written code has a provenance policy, and a PR that adds license text outside a notice file fails | after 3529 |
 | 3904 | Before the first release, shuyi-core's and the small crates' growable types are under ADR-0039, and the `open` kind is gone | after 3901, 3902 |
 <!-- End of the list. -->
@@ -280,7 +280,7 @@ These tickets, in order:
 | 3761 | A file an MCP tool writes stays inside the project, and a tool that replaces a file is marked destructive |
 | 2877 | The skill pack, the preludes, the module list, the MCP tools and the glossary teach what 1.0 ships; an API change asks for a `Skills:` line |
 | 3905 | Every push to `main` gets a CI verdict: runs on `main` are never cancelled |
-| 3906 | The bot on `main` writes the roadmap's done marks and its list *Left before the release*, and a PR only warns about them |
+| 3906 (done) | The bot on `main` writes the roadmap's done marks and its list *Left before the release*, and a PR only warns about them |
 | 3580 | A red `main` opens an issue, and the next session fixes `main` before its own ticket |
 | 2005 | The first release on crates.io, and the game on versions |
 

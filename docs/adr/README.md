@@ -202,7 +202,7 @@ change the ADR's own file.
 | [0179](0179-macos-sound-evidence-a-loopback-device-of-our-own-on-the-runner.md) | macOS's sound evidence: a loopback device of our own on the runner, recorded through its input | Accepted |
 | [0180](0180-a-games-own-tables-in-json-and-csv.md) | A game's own tables in JSON and CSV: `Json<T>` and `Csv<T, R>` beside `Ron<T>`, behind features, never for the engine's kinds | Accepted; extends ADR-0019 §7 |
 | [0181](0181-lossless-where-pixels-must-be-exact.md) | Lossless where pixels must be exact | Accepted; amends ADR-0007 §5 |
-| [0182](0182-the-adr-index-written-by-a-bot-on-main.md) | The ADR index is written by a bot on main from the ADR files, and no PR edits its table | Accepted |
+| [0182](0182-the-adr-index-written-by-a-bot-on-main.md) | The ADR index is written by a bot on main from the ADR files, and no PR edits its table | Accepted; §3 and §5 amended by ADR-0200 (the bot writes the roadmap's done marks and list too) |
 | [0183](0183-pilots-for-tick-games.md) | Pilots for tick games, one a seat, planning on clones | Accepted; extends ADR-0148 and ADR-0027 |
 | [0184](0184-story-variables-a-typed-state-in-the-save.md) | Story variables: a typed state the game keeps in its save, declared, set and tested in `.dlg` | Accepted; §1 extended by ADR-0201 (`StoryState::reconcile` after a load: a retyped value reset, an undeclared one dropped, what changed returned) |
 | [0185](0185-shuyi-procgen-roguelikes-and-noise-in-integers.md) | Roguelikes are served by shuyi-procgen, a module whose noise is in integers and whose seeds are frozen | Accepted; §3 amended by ADR-0198 (a sample is a `Fixed<16>`, and `noise::ONE` is gone; its bits are the same) |
@@ -220,6 +220,7 @@ change the ADR's own file.
 | [0197](0197-llms-full-txt-lists-the-pages-read-by-name-and-warns-near-its-budget.md) | llms-full.txt lists the pages read by name, the problem codes, and warns within a margin of its budget | Accepted; amends ADR-0090 §5 |
 | [0198](0198-one-type-per-concept-picture-rects-clip-clock-fractions.md) | One type per concept before 1.0: `ImageRect` for a picture's pixels, `PxRect` an alias of the frame's `Rect`, `Ctx::clock_ms` for a clip, and `Fixed<16>` for a fraction | Accepted |
 | [0199](0199-fx-products-and-directions-that-round-toward-zero.md) | `Fx` products that round toward zero beside the floor, directions that mirror, and `F` held at 30 or less | Accepted |
+| [0200](0200-the-roadmaps-marks-and-list-written-by-the-bot.md) | The roadmap's done marks and its list *Left before the release* are written by the adr-index bot on main, and a PR only warns about them | Accepted |
 | [0201](0201-a-loaded-story-is-reconciled-with-its-declarations.md) | A loaded story is reconciled with its declarations | Accepted |
 | [0202](0202-a-backend-is-read-against-the-systems-documentation-of-what-its-library-calls.md) | A backend is read against the system's documentation of what its library calls, its facts checked as data, and Windows' sound opens the endpoint itself when the default device refuses | Accepted; amends ADR-0021 §2 and ADR-0075's device watch |
 
