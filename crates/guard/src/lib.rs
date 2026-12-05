@@ -1,10 +1,10 @@
-//! `shuyi-guard`: the floor's guards as a check (ticket 3741).
+//! `shuyi-guard`: the floor's guards as a check.
 //!
 //! A harness's pre-tool hook hands it the tool call as JSON on stdin
 //! (Claude Code's and Codex's `PreToolUse`, Cursor's
 //! `beforeShellExecution`). It splits the shell command into its simple
-//! commands ([`bash`], [`powershell`]), parses each one's program, global
-//! options and subcommand, and refuses ([`rules`]):
+//! commands ([`bash`], [`powershell`], as [`words`]), parses each one's
+//! program, global options and subcommand, and refuses ([`rules`]):
 //!
 //! - a forced push, to any branch: `--force`, `-f`, `+refspec`,
 //!   `--force-with-lease`, `--mirror`;

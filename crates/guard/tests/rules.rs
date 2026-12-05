@@ -74,9 +74,10 @@ fn payload(tool: &str, command: &str, cwd: &Path) -> String {
 }
 
 fn verdict_in(world: &Fake, tool: &str, command: &str, cwd: &Path) -> Result<(), String> {
-    let call: Call = read_call(&payload(tool, command, cwd))
-        .unwrap()
-        .expect("a shell call");
+    let call: Call = match read_call(&payload(tool, command, cwd)) {
+        Ok(Some(call)) => call,
+        other => panic!("`{command}` isn't read as a shell call: {other:?}"),
+    };
     judge(&call, world, cwd)
 }
 

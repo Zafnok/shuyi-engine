@@ -214,10 +214,12 @@ that changes more than resolving its parents needs (ticket 2065).
   (`.claude/settings.json`), Codex (`.codex/config.toml`, once the
   project is trusted) and Cursor (`.cursor/hooks.json`) run it through
   `scripts/guard-hook.sh`, which refuses the command too when the guard
-  can't build or run. Any other harness, or one with its hooks switched
-  off, has no command guard: only the pre-push hook's refusal of a forced
-  update holds there, and `--no-verify` skips even that, so keep those
-  rules by hand.
+  can't build or run. Not covered: a bare MCP client or any harness
+  without a pre-tool hook that can refuse a shell call, and a session
+  with its hooks off (Claude Code's `disableAllHooks` or `--bare`,
+  Codex's `[features] hooks = false` or an untrusted project). There
+  only the pre-push hook's refusal of a forced update holds, and
+  `--no-verify` skips even that: keep those rules by hand.
 - Never run mutation testing on Nick's machine (CI runs it).
 - The pinned Rust (`rust-toolchain.toml`) moves with the `bump-rust` skill.
 - The web build uses macroquad's own loader, not `wasm-bindgen`

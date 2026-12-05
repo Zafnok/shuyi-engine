@@ -1,15 +1,15 @@
 ---
 id: "3741"
-title: "The floor's guards as checks: a hook refuses destructive git and shell commands in every session, a PR can't loosen the engine's own gates without its ticket saying so, and a worker can't end its turn on an archived ticket the lint fails"
+title: "The floor's guards as checks: a hook refuses destructive git and shell commands in every session, and git refuses a forced push"
 type: infra
 milestone: "Engine: studio"
 tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: in-progress
+status: done
 blocked_by: []
 nick_input: none
-completed:
+completed: 2026-12-04
 ---
 
 # 3741 — The floor's guards, as checks
@@ -55,7 +55,8 @@ None.
   guard is not reached through it: the engine's hook runs `cargo run
   -q -p shuyi-guard`, and a game's runs `shuyi-guard` from the path,
   installed once per machine from the engine's git at the game's
-  pinned revision (`cargo shuyi doctor` and `shuyi new` give the line).
+  pinned revision (`cargo shuyi doctor` and `shuyi new` give the line:
+  moved to 3765).
   It reads a hook's tool-call input
   (JSON on stdin) and splits a Bash or PowerShell command into its
   parts (`;`, `&&`, `||`, pipes, subshells). It parses each part's
@@ -105,7 +106,7 @@ None.
   push on a `t<NNNN>-` branch whose ticket is still open gets its own
   path: an environment variable the pre-push hook reads, which skips
   only the ticket's not-yet-done check and still runs every other gate.
-- **A PR can't loosen the engine's own gates.** A check in `cargo xtask
+- **Moved to 3764:** **A PR can't loosen the engine's own gates.** A check in `cargo xtask
   gates --fast` and in CI fails a PR that changes the engine's gate
   configuration, unless the PR's ticket names the change in its Scope:
   - `crates/xtask/src/gates.rs` thresholds;
@@ -115,7 +116,7 @@ None.
   - the lint levels in `Cargo.toml`.
 
   A change that only tightens passes.
-- **A worker's stop.** A `Stop` hook runs on a session whose branch's
+- **Moved to 3764:** **A worker's stop.** A `Stop` hook runs on a session whose branch's
   ticket is in `tickets/done/`. It runs the ticket lint on that one
   ticket (completion notes, `Guard:`, `Follow-ups:`, no `## Progress`,
   unticked boxes' destinations). On failure it blocks the stop once,
@@ -146,21 +147,22 @@ docs 100).
 
 ## Acceptance criteria
 
-- [ ] `git -C sub push -f`, `git push origin +main` and `git push
+- [x] `git -C sub push -f`, `git push origin +main` and `git push
       --force` are refused. `git commit -m "never push --force"` and
       `git stash apply 1a2b3c` pass.
-- [ ] `git stash pop` and `git commit --no-verify` are refused, in Bash
+- [x] `git stash pop` and `git commit --no-verify` are refused, in Bash
       and in PowerShell.
-- [ ] Input that doesn't parse is refused, not passed.
-- [ ] A work-in-progress push on an open ticket's branch works without
+- [x] Input that doesn't parse is refused, not passed.
+- [x] A work-in-progress push on an open ticket's branch works without
       `--no-verify`, and still runs the other gates.
-- [ ] A PR raising a threshold in `gates.rs` fails the check unless its
-      ticket names the change; a PR lowering it passes.
-- [ ] The `Stop` hook blocks once on a done ticket with no `Follow-ups:`
-      line, and lets the second stop through.
-- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
-- [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
-- [ ] All gates in the `run-gates` skill pass.
+- [ ] ~~A PR raising a threshold in `gates.rs` fails the check unless its
+      ticket names the change; a PR lowering it passes.~~ (not done:
+      moved to 3764)
+- [ ] ~~The `Stop` hook blocks once on a done ticket with no `Follow-ups:`
+      line, and lets the second stop through.~~ (not done: moved to 3764)
+- [x] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [x] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -168,18 +170,79 @@ docs 100).
 - Integration: the hook fed sample JSON payloads; the gate check over a
   fixture diff.
 
-## Progress
-
-- Steps 1–2: `crates/guard` (`shuyi-guard`): the Bash and PowerShell
-  splitters, the rules, failing closed; `scripts/guard-hook.sh`; tests of
-  each rule and of the hook (missing, unbuildable, crashing guard; a game
-  that doesn't compile). `layers::TOOLS` keeps it off the publish and API
-  lists.
-- Step 3: the hook in `.claude/settings.json`, `.codex/config.toml` and
-  `.cursor/hooks.json`; `scripts/git-hooks/forced-updates` and its test;
-  `SHUYI_WIP_PUSH=1` (`gates --fast --wip`, `ticket-lint --wip`);
-  `run-gates` and `AGENTS.md`. Size past 3,000 lines: steps 4–5 (the
-  gate-configuration check, the `Stop` hook) move to a new ticket.
-  Next: that ticket, then the notes and the archive.
-
 ## Completion notes
+
+**Done.** `shuyi-guard` (`crates/guard`), a binary crate with no engine
+dependency, reads a hook's tool call and splits a Bash or PowerShell
+command into its simple commands (`;`, `&&`, `||`, pipes, subshells,
+`$(…)`, backticks, PowerShell's blocks and method calls; here-docs and
+here-strings are data). It parses each command's program, git's global
+options (`-C`, `-c`, `--config-env`) and subcommand, and refuses a
+forced push, a rename of an open PR's branch (`gh`, the answer cached
+five minutes in `<git common dir>/shuyi/guard-prs.tsv`), a bare `git
+stash pop`/`drop`, `--no-verify`, any change to `core.hooksPath` (`git
+config`, `-c`, the `GIT_CONFIG_*` variables in Bash and PowerShell), and
+`git reset --hard`/`git clean -f` outside the system's temporary folder.
+It fails closed on what it can't read, and names the rule and the
+allowed form. `scripts/guard-hook.sh` runs it for Claude Code
+(`.claude/settings.json`, beside `pr-size`), Codex (`.codex/config.toml`)
+and Cursor (`.cursor/hooks.json`, `failClosed`), and exits 2 when the
+guard is missing (127), doesn't build (101) or crashes. The pre-push
+hook pipes its lines through `scripts/git-hooks/forced-updates` first,
+which refuses an update whose remote commit isn't an ancestor, and
+deleting `main`. `SHUYI_WIP_PUSH=1 git push` runs `gates --fast --wip`:
+the ticket lint drops only its not-done error for the branch's open
+ticket (`tickets::work_in_progress`), and `run-gates` no longer suggests
+`--no-verify`.
+
+**Deviations.**
+- 3731's `harnesses.ron` matrix doesn't exist (3731 moves to Shuyi
+  Crew, its hooks in the mod: 3758). Codex's and Cursor's hooks were
+  checked against their docs on 2026-12-04
+  (`learn.chatgpt.com/docs/hooks`: `[[hooks.PreToolUse]]` on `^Bash$`,
+  exit 2 refuses; `docs.grok.com/build/agents-window/hooks`:
+  `beforeShellExecution`, `{"permission": "deny"}`, exit 2).
+- Split for size: the gate-configuration check and the worker's `Stop`
+  hook (steps 4–5) were not yet written and moved to 3764 as text;
+  `cargo shuyi doctor` and `shuyi new` giving the install line moved to
+  3765. The title drops them.
+- The class, not only the listed forms (rule 14): `git stash clear`,
+  `--no-verify` on `merge`, `am`, `rebase`, `pull`, `cherry-pick` and
+  `revert`, `git push --mirror`, GitHub's rename (`gh api
+  …/branches/<b>/rename`), a git alias that hides a refused command
+  (read through `git config --get alias.<name>`, and refused when set),
+  `git config --edit` and removing git's `core` section, and the
+  wrappers that run a command (`bash -c`, `pwsh -Command`, `eval`,
+  `Invoke-Expression`, `Start-Process`, `env`, `xargs`, `nice`,
+  `timeout`).
+- Setting `core.hooksPath` to `scripts/git-hooks`, `AGENTS.md`'s own
+  setup line, passes; any other value or an unset is refused.
+- `shuyi-guard` is named `shuyi-*` but is no shipped engine crate:
+  `layers::TOOLS` keeps it off `check-publish`'s list and the API
+  catalog, and `check-layers` still reads its `tools/layers.ron` line.
+- The guard builds in `target/guard`, its own target folder: a build of
+  the engine holding `target/`'s lock never stalls the hook into its
+  timeout.
+
+**For Nick.** Every shell command an agent runs in this repository now
+passes the guard first (about a quarter of a second once built; the
+first build in a new worktree takes a few seconds). What it can't cover:
+a script file the command runs (`bash x.sh`) isn't read; a harness's
+own timeout (300 s) lets the call run; Codex runs a project's hooks only
+once the project is trusted (`/hooks`). If the guard's own code is
+broken, every shell command is refused until it is fixed with the
+editor's tools, which the guard doesn't watch.
+
+Coordinated: 3735, 3087 and 3291 told (`local_238a4afd-…`,
+`local_79c59a48-…`, `local_1772649c-…`); no overlap answered.
+
+Size: 3,788 counted lines, the command guard (the two shells' splitters,
+the rules and their tests) is finished and tested past the split point;
+what wasn't written moved to 3764 and 3765.
+
+Book: none, no public item of a game changes: `shuyi-guard` is a tool of
+this repository, never a game's dependency.
+
+Skills: none, no schema, template, format or problem code changed.
+
+Follow-ups: 3764, 3765

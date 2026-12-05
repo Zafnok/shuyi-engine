@@ -2,7 +2,7 @@
 //! commands: `;`, `&&`, `||`, `|`, `&`, newlines, subshells, `$(…)` and
 //! backticks (whose commands run too), quotes, redirections and here-docs
 //! (whose bodies are data). What it can't read is an error: the guard then
-//! refuses, never passes (ticket 3741).
+//! refuses, never passes.
 
 use crate::words::{Cmd, Item, Part, Word, is_name};
 

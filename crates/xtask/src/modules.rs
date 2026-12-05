@@ -59,9 +59,16 @@ pub const DEFAULT_CRATES: [&str; 9] = [
 ];
 
 /// The members under `crates/` that are neither default crates nor
-/// modules: the front door, this tool, and what only the sound replacement
+/// modules: the front door, this tool, the command guard (a tool of the
+/// repository, [`crate::layers::TOOLS`]), and what only the sound replacement
 /// uses until a backend does (ADR-0066, ADR-0068).
-const NOT_MODULES: [&str; 4] = ["shuyi", "xtask", "shuyi-sound", "shuyi-sound-out"];
+const NOT_MODULES: [&str; 5] = [
+    "shuyi",
+    "xtask",
+    "shuyi-sound",
+    "shuyi-sound-out",
+    "shuyi-guard",
+];
 
 /// The heading of the catalog's table of backends, which answer no concern
 /// and are no feature of the front door.

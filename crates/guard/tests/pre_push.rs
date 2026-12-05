@@ -4,9 +4,8 @@
 
 mod common;
 
-use std::io::Write;
 use std::path::Path;
-use std::process::{Command, Stdio};
+use std::process::Command;
 
 const NONE: &str = "0000000000000000000000000000000000000000";
 
@@ -16,7 +15,7 @@ fn git(dir: &Path, args: &[&str]) -> String {
         .args(args)
         .current_dir(dir)
         .output()
-        .unwrap();
+        .unwrap_or_else(|e| panic!("git doesn't run: {e}"));
     assert!(
         output.status.success(),
         "git {args:?}: {}",
@@ -27,20 +26,12 @@ fn git(dir: &Path, args: &[&str]) -> String {
 
 /// `forced-updates` fed `lines` in `repo`: its exit code and stderr.
 fn check(repo: &Path, lines: &str) -> (i32, String) {
-    let mut child = Command::new(common::sh())
-        .arg(common::root().join("scripts/git-hooks/forced-updates"))
-        .current_dir(repo)
-        .stdin(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .unwrap();
-    child
-        .stdin
-        .take()
-        .unwrap()
-        .write_all(lines.as_bytes())
-        .unwrap();
-    let output = child.wait_with_output().unwrap();
+    let output = common::run(
+        Command::new(common::sh())
+            .arg(common::root().join("scripts/git-hooks/forced-updates"))
+            .current_dir(repo),
+        lines,
+    );
     (
         output.status.code().unwrap_or(-1),
         String::from_utf8_lossy(&output.stderr).into_owned(),

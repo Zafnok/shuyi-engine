@@ -1,6 +1,6 @@
 //! `shuyi-guard`: reads a harness hook's tool call on stdin and exits 2,
-//! the blocking code, with why on stderr, when the floor refuses it
-//! (ticket 3741). Cursor's hook gets its answer as JSON on stdout too.
+//! the blocking code, with why on stderr, when the floor refuses it.
+//! Cursor's hook gets its answer as JSON on stdout too.
 
 use std::io::{Read, Write};
 use std::process::ExitCode;

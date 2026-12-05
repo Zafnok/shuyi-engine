@@ -2327,7 +2327,7 @@ README.md
         };
         let mut wip = report();
         work_in_progress(&root, "t2106-x", &mut wip);
-        assert_eq!(wip.errors, [other.clone()]);
+        assert_eq!(wip.errors, std::slice::from_ref(&other));
         assert!(wip.warnings[0].contains("--wip"), "{:?}", wip.warnings);
         // Another ticket's branch, or a ticket not in open/, keeps the error.
         for branch in ["t2107-y", "claude/x-1a2b"] {

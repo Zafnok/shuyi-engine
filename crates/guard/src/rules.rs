@@ -1,4 +1,4 @@
-//! The floor's rules over the commands a splitter read (ticket 3741). Each
+//! The floor's rules over the commands a splitter read. Each
 //! command's program, global options and subcommand are parsed, never its
 //! text searched: a commit message that mentions `push --force` is a
 //! message, and `git -C x push -f` is a forced push.
@@ -49,7 +49,7 @@ const RENAME: &str = "keep the branch's name: renaming an open PR's branch close
     on GitHub (work-ticket §2). Rename a branch before its first push";
 const STASH: &str = "the stash is shared by every worktree and session: `git stash push -u \
     -m <tag>`, then `git stash apply <sha>` of your own entry (`git stash list \
-    --format='%H %gs'`), and `git stash drop stash@{n}` after finding its n by the tag; or \
+    --format='%H %gs'`), and `git stash drop stash@{<index>}` after finding its index by the tag; or \
     a work-in-progress commit";
 const NO_VERIFY: &str = "let the hooks run. A work-in-progress push on an open ticket's \
     branch: `SHUYI_WIP_PUSH=1 git push`, which skips only the ticket's not-yet-done check \

@@ -3,7 +3,7 @@
 //! any other), quotes and here-strings, `&` the call operator, redirections,
 //! `--%`, a method's call (`[Environment]::SetEnvironmentVariable(…)`) and
 //! an assignment (`$env:NAME = …`). What it can't read is an error: the
-//! guard then refuses (ticket 3741).
+//! guard then refuses.
 
 use crate::words::{Cmd, Item, Part, Word};
 

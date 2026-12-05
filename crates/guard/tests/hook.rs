@@ -4,9 +4,8 @@
 
 mod common;
 
-use std::io::Write;
 use std::path::Path;
-use std::process::{Command, Output, Stdio};
+use std::process::{Command, Output};
 
 const GUARD: &str = env!("CARGO_BIN_EXE_shuyi-guard");
 
@@ -21,20 +20,7 @@ fn payload(command: &str, cwd: &Path) -> String {
 }
 
 fn run(mut command: Command, input: &str, cwd: &Path) -> Output {
-    let mut child = command
-        .current_dir(cwd)
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .expect("it starts");
-    child
-        .stdin
-        .take()
-        .unwrap()
-        .write_all(input.as_bytes())
-        .unwrap();
-    child.wait_with_output().unwrap()
+    common::run(command.current_dir(cwd), input)
 }
 
 fn hook(guard: &[&str], input: &str) -> Output {
