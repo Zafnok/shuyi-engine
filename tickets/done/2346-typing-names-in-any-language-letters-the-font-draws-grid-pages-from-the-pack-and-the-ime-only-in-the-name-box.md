@@ -472,7 +472,7 @@ Deviations:
   (`crates/app/src/ime.rs`). Other backends get it from `Frame::typing`
   when they gain an IME (3329 on winit).
 
-Size: 1,670 counted lines, not split: part 4 (the IME) was finished and tested before the size was measured (work-ticket §3 keeps finished work), and the rest is the review's fixes to this PR's own code, which land with it.
+Size: 1,680 counted lines, not split: part 4 (the IME) was finished and tested before the size was measured (work-ticket §3 keeps finished work), and the rest is the review's fixes to this PR's own code, which land with it.
 
 Coordinated: no peers (`cargo xtask tickets peers` listed none to tell).
 

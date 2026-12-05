@@ -274,6 +274,13 @@ fn a_focus_the_font_left_out_keeps_to_the_rows_left_in_view_and_keys() {
     e.handle(CursorLeft, &mut c);
     assert_eq!(e.focus(), (3, 3));
     assert_eq!(e.view(&c, "Name").rows[3][3], "Delete");
+    // A focus on a row past the rows left in keeps to the last row.
+    let mut c = ctx();
+    let mut e = NameEntry::new("", PROFILE);
+    e.handle(CursorUp, &mut c);
+    assert_eq!(e.focus(), (5, 0), "the bottom row of six");
+    c.font_chars = Some(('A'..='Z').chain('0'..='9').chain(" -'".chars()).collect());
+    assert_eq!(e.view(&c, "Name").focus, (3, 0), "the bottom row of four");
 }
 
 #[test]

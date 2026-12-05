@@ -225,6 +225,9 @@ mod tests {
             problems(&[rows(&[])], &CellWidths::NARROW),
             ["name_grid page 1 has 0 rows: it needs 1 to 6"]
         );
+        // Six, the most, are fine.
+        let six = rows(&["a", "b", "c", "d", "e", "f"]);
+        assert_eq!(problems(&[six], &CellWidths::NARROW), NONE);
     }
 
     #[test]
