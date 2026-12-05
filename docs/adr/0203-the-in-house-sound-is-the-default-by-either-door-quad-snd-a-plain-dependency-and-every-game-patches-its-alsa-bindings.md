@@ -1,8 +1,15 @@
 # ADR-0203: The in-house sound is the default by either door, quad-snd stays a plain dependency, and every game patches its ALSA bindings
 
-- **Status:** Accepted; amends ADR-0068 §8 (quad-snd stays a plain dependency until 3079) and ADR-0142 (every game carries the patch, not only one that turns `in-house-sound` on)
+- **Status:** Accepted
 - **Date:** 2026-12-05
 - **Related tickets:** 3084 (this), 3079, 3031, 3032, 2084
+- **Amends:** ADR-0068 §8 (quad-snd stays a plain dependency until 3079);
+  ADR-0142 (every game carries the patch, not only one that turns
+  `in-house-sound` on)
+- **Governs:** `crates/app/Cargo.toml`, `crates/shuyi/Cargo.toml`,
+  `templates/shuyi-default/base/Cargo.toml.tmpl`,
+  `crates/cli/src/contract/new.rs`, `crates/xtask/src/tries.rs`,
+  `crates/xtask/src/compile_messages.rs`, `crates/xtask/src/docs_rs.rs`
 
 ## Context
 
