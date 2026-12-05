@@ -2555,6 +2555,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "shuyi-guard"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+]
+
+[[package]]
 name = "shuyi-net"
 version = "0.1.0"
 dependencies = [

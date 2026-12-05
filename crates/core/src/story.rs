@@ -6,8 +6,8 @@
 //! - [`StoryDecls`]: each variable's name and default, whose type is the
 //!   variable's: built in code or read from a dialogue file's `@var` lines.
 //! - [`StoryState`]: each variable's value. A game keeps it in its own save
-//!   type; [`StoryState::complete`] adds the defaults of variables declared
-//!   since the save was written.
+//!   type; after loading, [`StoryState::reconcile`] makes it match the
+//!   declarations and says what changed ([`Reconciled`]).
 //! - [`Change`]: one value set, which a turn game sends as a command
 //!   ([`StoryState::changes_since`], [`StoryState::apply`]).
 //! - [`Expr`] and [`Test`]: a few operators a writer reads at a glance
@@ -382,12 +382,73 @@ impl StoryState {
     /// Adds the default of each variable of `decls` the state lacks (one
     /// declared after the save was written), and changes no other value:
     /// a new variable needs no new save version.
+    ///
+    /// After loading a save, call [`Self::reconcile`] instead: it also
+    /// resets a value whose type the declarations changed, and drops a
+    /// variable no longer declared.
     pub fn complete(&mut self, decls: &StoryDecls) {
         for (name, default) in &decls.vars {
             if !self.vars.contains_key(name) {
                 self.vars.insert(name.clone(), default.clone());
             }
         }
+    }
+
+    /// Makes the state match `decls`, as a game does after loading a save
+    /// written by an older build, and says what changed:
+    ///
+    /// - each declared variable the state lacks is added at its default
+    ///   ([`Reconciled::added`]), as [`Self::complete`] does;
+    /// - each value of another type than its declaration's (`$keys` was a
+    ///   true-or-false, now a number) is reset to the declared default
+    ///   ([`Reconciled::reset`]);
+    /// - each variable `decls` doesn't declare is dropped
+    ///   ([`Reconciled::dropped`]).
+    ///
+    /// Every other value is kept. A state that already matches is left as
+    /// it is, and the result is empty. Carrying a value across a type
+    /// change, or a renamed variable, is the game's own code, under a new
+    /// `SaveFormat::VERSION`.
+    ///
+    /// ```
+    /// use shuyi_core::story::{StoryDecls, StoryState, Value, VarName};
+    ///
+    /// // A save from before `$keys` became a number and `$door` was cut.
+    /// let mut story = StoryState::new();
+    /// story.set(VarName::new("$keys").unwrap(), Value::Bool(false));
+    /// story.set(VarName::new("$door").unwrap(), Value::Bool(true));
+    ///
+    /// let decls = StoryDecls::new().int("$keys", 0).bool("$met", false);
+    /// let changed = story.reconcile(&decls);
+    /// assert_eq!(story, decls.start());
+    /// assert_eq!(changed.added, [VarName::new("$met").unwrap()]);
+    /// assert_eq!(changed.reset, [VarName::new("$keys").unwrap()]);
+    /// assert_eq!(changed.dropped, [VarName::new("$door").unwrap()]);
+    /// assert!(story.reconcile(&decls).is_empty());
+    /// ```
+    pub fn reconcile(&mut self, decls: &StoryDecls) -> Reconciled {
+        let mut changed = Reconciled::default();
+        self.vars.retain(|name, _| {
+            let declared = decls.vars.contains_key(name);
+            if !declared {
+                changed.dropped.push(name.clone());
+            }
+            declared
+        });
+        for (name, default) in &decls.vars {
+            match self.vars.get_mut(name) {
+                None => {
+                    self.vars.insert(name.clone(), default.clone());
+                    changed.added.push(name.clone());
+                }
+                Some(value) if value.kind() != default.kind() => {
+                    *value = default.clone();
+                    changed.reset.push(name.clone());
+                }
+                Some(_) => {}
+            }
+        }
+        changed
     }
 
     /// The values set since `before`: each variable this state has that
@@ -408,6 +469,57 @@ impl StoryState {
         for change in changes {
             self.set(change.name.clone(), change.value.clone());
         }
+    }
+}
+
+/// What [`StoryState::reconcile`] changed, each list in name order: a game
+/// logs it after loading a save.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct Reconciled {
+    /// Variables the state lacked, added at their defaults.
+    pub added: Vec<VarName>,
+    /// Variables whose value was of another type than declared, reset to
+    /// their defaults.
+    pub reset: Vec<VarName>,
+    /// Variables no longer declared, taken out.
+    pub dropped: Vec<VarName>,
+}
+
+impl Reconciled {
+    /// Whether nothing changed: the state matched its declarations.
+    pub fn is_empty(&self) -> bool {
+        self.added.is_empty() && self.reset.is_empty() && self.dropped.is_empty()
+    }
+}
+
+impl fmt::Display for Reconciled {
+    /// `added $a, $b; reset $c; dropped $d`, leaving out an empty list;
+    /// `nothing changed` when all are.
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        if self.is_empty() {
+            return f.write_str("nothing changed");
+        }
+        let mut first = true;
+        for (what, names) in [
+            ("added", &self.added),
+            ("reset", &self.reset),
+            ("dropped", &self.dropped),
+        ] {
+            if names.is_empty() {
+                continue;
+            }
+            if !first {
+                f.write_str("; ")?;
+            }
+            first = false;
+            f.write_str(what)?;
+            for (i, name) in names.iter().enumerate() {
+                f.write_str(if i == 0 { " " } else { ", " })?;
+                f.write_str(name.as_str())?;
+            }
+        }
+        Ok(())
     }
 }
 
