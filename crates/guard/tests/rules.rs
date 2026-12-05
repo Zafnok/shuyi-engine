@@ -291,6 +291,24 @@ fn discarding_work_needs_a_scratch_folder() {
     );
     passes("Bash", "git reset --soft HEAD~1");
     passes("Bash", "git clean -n");
+    // A variable the command line sets is read as it sets it, never as
+    // the guard's own: `TEMP` set to a worktree isn't scratch.
+    for command in [
+        "TEMP=/work/engine; cd \"$TEMP\" && git reset --hard",
+        "export TEMP=/work/engine && cd \"$TEMP\" && git clean -f",
+        "for TEMP in /work/engine; do cd \"$TEMP\" && git reset --hard; done",
+    ] {
+        assert!(
+            verdict_in(&world(), "Bash", command, &repo()).is_err(),
+            "{command}"
+        );
+    }
+    // In PowerShell, `$TEMP` is a variable of its own; `$env:TEMP` the
+    // environment's.
+    let ps = |command: &str| verdict_in(&world(), "PowerShell", command, &repo());
+    assert!(ps("cd $TEMP && git reset --hard").is_err());
+    assert_eq!(ps("cd $env:TEMP && git reset --hard"), Ok(()));
+    assert!(ps("$env:TEMP = 'D:/work'; cd $env:TEMP && git reset --hard").is_err());
 }
 
 #[test]
@@ -374,6 +392,12 @@ fn what_cant_be_read_is_refused() {
         assert!(message.contains("can't read"), "{message}");
     }
     refused("PowerShell", "git push \"unclosed");
+    // What only seems to be data: a substitution inside arithmetic, a
+    // here-doc whose delimiter goes on to the next line, `--%` up to a pipe.
+    refused("Bash", "echo $(( $(git stash clear)0 ))");
+    passes("Bash", "echo $((1 + 2)) && (( x = 3 ))");
+    refused("Bash", "cat <<E\\\nOF\ndata\nEOF\ngit stash clear");
+    refused("PowerShell", "git --% status | git stash clear");
     refused("Bash", "$GIT push -f");
     refused("Bash", "eval \"$CMD\"");
     refused("Bash", "git push origin $REF");

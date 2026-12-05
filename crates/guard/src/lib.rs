@@ -133,7 +133,7 @@ pub fn judge(call: &Call, world: &dyn World, fallback_cwd: &Path) -> Result<(), 
             what: format!("a command it can't read ({why}), so it refuses it"),
             allowed: rules::PARSE,
         })?;
-        let mut walk = rules::Walk::new(world, cwd.clone());
+        let mut walk = rules::Walk::new(world, cwd.clone(), powershell);
         walk.items(&items)?;
         walk.finish()
     };

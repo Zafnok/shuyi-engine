@@ -400,8 +400,11 @@ impl Lexer {
 
     /// `((…))` or `$((…))`, at its first `(`: arithmetic, which runs no
     /// command the guard looks for.
+    /// Its `$(…)` and backticks run before the sum: they are read as a
+    /// here-doc's body's are.
     fn skip_arithmetic(&mut self) -> Result<(), String> {
         let mut depth = 0usize;
+        let start = self.pos;
         loop {
             match self.bump() {
                 None => return Err("a `((` is never closed".into()),
@@ -409,12 +412,17 @@ impl Lexer {
                 Some(')') => {
                     depth -= 1;
                     if depth == 0 {
-                        return Ok(());
+                        break;
                     }
                 }
                 Some(_) => {}
             }
         }
+        let inner: String = self.chars[start + 2..self.pos - 2].iter().collect();
+        if inner.contains("$(") || inner.contains('`') {
+            self.scan(&inner)?;
+        }
+        Ok(())
     }
 
     /// `` `…` ``, at its first backtick: its commands.
@@ -528,6 +536,8 @@ fn unquote(raw: &[char]) -> String {
                         '"' => break,
                         '\\' => match chars.next() {
                             Some(next @ ('$' | '`' | '"' | '\\')) => out.push(next),
+                            // A line's continuation is no character.
+                            Some('\n') => {}
                             Some(next) => {
                                 out.push('\\');
                                 out.push(next);
@@ -538,7 +548,7 @@ fn unquote(raw: &[char]) -> String {
                     }
                 }
             }
-            '\\' => out.extend(chars.next()),
+            '\\' => out.extend(chars.next().filter(|next| *next != '\n')),
             _ => out.push(c),
         }
     }

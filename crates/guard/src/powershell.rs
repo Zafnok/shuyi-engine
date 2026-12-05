@@ -230,9 +230,10 @@ impl Lexer {
     /// ends (a non-breaking space).
     fn stop_parsing(&mut self, cmd: &mut Cmd) {
         self.pos += 3;
-        while self.peek().is_some_and(|c| c != '\n') {
+        // It holds to the line's end or a pipe, where `list` goes on.
+        while self.peek().is_some_and(|c| c != '\n' && c != '|') {
             let start = self.pos;
-            while self.peek().is_some_and(|c| !c.is_whitespace()) {
+            while self.peek().is_some_and(|c| !c.is_whitespace() && c != '|') {
                 self.pos += 1;
             }
             let text: String = self.chars[start..self.pos].iter().collect();
@@ -565,6 +566,10 @@ mod tests {
         assert_eq!(
             commands("git --%\u{a0}push\u{a0}-f\ngit status"),
             [vec!["git", "push", "-f"], vec!["git", "status"]]
+        );
+        assert_eq!(
+            commands("git --% status | git stash clear"),
+            [vec!["git", "status"], vec!["git", "stash", "clear"]]
         );
     }
 

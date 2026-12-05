@@ -91,11 +91,14 @@ pub struct Walk<'a> {
     /// in the same command line, to be read.
     count: u32,
     depth: u8,
+    /// Whether the commands are PowerShell's, where `$NAME` is a variable
+    /// of its own and only `$env:NAME` the environment.
+    powershell: bool,
 }
 
 impl<'a> Walk<'a> {
     /// A walk from `cwd`, asking `world`.
-    pub fn new(world: &'a dyn World, cwd: PathBuf) -> Self {
+    pub fn new(world: &'a dyn World, cwd: PathBuf, powershell: bool) -> Self {
         Self {
             world,
             place: Place::Known(cwd),
@@ -104,6 +107,7 @@ impl<'a> Walk<'a> {
             env: BTreeMap::new(),
             count: 0,
             depth: 0,
+            powershell,
         }
     }
 
@@ -170,7 +174,9 @@ impl<'a> Walk<'a> {
         }
         .map_err(|why| refuse(format!("a script it can't read ({why})"), PARSE))?;
         self.depth += 1;
+        let shell = std::mem::replace(&mut self.powershell, powershell);
         let found = self.items(&items);
+        self.powershell = shell;
         self.depth -= 1;
         found
     }
@@ -275,6 +281,17 @@ impl<'a> Walk<'a> {
                         let mut rest = Word::text(value);
                         rest.parts.extend(word.parts[1..].iter().cloned());
                         self.assign(key, &rest)?;
+                    }
+                }
+                Ok(())
+            }
+            // Commands that set the variables they name to what only the
+            // run knows: a path through one is unknown after them.
+            "for" | "select" | "read" | "mapfile" | "readarray" | "getopts" | "unset"
+            | "printf" => {
+                for name in args.iter().filter_map(Word::literal) {
+                    if crate::words::is_name(&name) {
+                        self.env.insert(name.to_ascii_uppercase(), None);
                     }
                 }
                 Ok(())
@@ -499,31 +516,47 @@ impl<'a> Walk<'a> {
         Ok(())
     }
 
+    /// A variable's value in a path, when it is known: one of the few the
+    /// guard reads from its own environment, unless this command line set
+    /// it (then its value here, or unknown). In PowerShell only `$env:`
+    /// names are the environment's. Which folders are scratch is never
+    /// read from here, so setting `TEMP` can't make a worktree scratch.
+    fn variable(&self, name: &str) -> Option<String> {
+        const READ: [&str; 6] = [
+            "TEMP",
+            "TMP",
+            "TMPDIR",
+            "HOME",
+            "USERPROFILE",
+            "LOCALAPPDATA",
+        ];
+        let env = name
+            .get(..4)
+            .filter(|prefix| prefix.eq_ignore_ascii_case("env:"))
+            .map(|_| &name[4..]);
+        let bare = match env {
+            Some(bare) => bare,
+            None if self.powershell => return None,
+            None => name,
+        };
+        let upper = bare.to_ascii_uppercase();
+        if let Some(set) = self.env.get(&upper) {
+            return set.clone();
+        }
+        READ.contains(&upper.as_str())
+            .then(|| self.world.var(&upper))
+            .flatten()
+    }
+
     fn resolve(&self, word: &Word) -> Place {
         let mut text = String::new();
         for part in &word.parts {
             match part {
                 Part::Text(t) => text.push_str(t),
-                Part::Var(name) => {
-                    let bare = name
-                        .strip_prefix("env:")
-                        .or_else(|| name.strip_prefix("Env:"))
-                        .unwrap_or(name);
-                    let known = [
-                        "TEMP",
-                        "TMP",
-                        "TMPDIR",
-                        "HOME",
-                        "USERPROFILE",
-                        "LOCALAPPDATA",
-                    ]
-                    .iter()
-                    .find(|n| n.eq_ignore_ascii_case(bare));
-                    match known.and_then(|n| self.world.var(n)) {
-                        Some(value) => text.push_str(&value),
-                        None => return Place::Unknown(word.shown()),
-                    }
-                }
+                Part::Var(name) => match self.variable(name) {
+                    Some(value) => text.push_str(&value),
+                    None => return Place::Unknown(word.shown()),
+                },
                 Part::Sub => return Place::Unknown(word.shown()),
             }
         }
