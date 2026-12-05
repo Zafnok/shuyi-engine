@@ -113,10 +113,11 @@ so discipline here is the whole quality system.
   said, in one sentence. `already open as #N` is no conflict: the ticket
   is being worked in PR #N, so never start a second branch for it.
   Pick another ready ticket and say so; for a ticket the user named,
-  ask whether to continue PR #N or leave it. To continue it, first drop
-  what §0 wrote to the ticket here (`git restore` it: the PR's branch
-  has its own version, and §0 is redone there if it still needs it),
-  then check out its branch (`gh pr checkout <N>`) and skip §2's new
+  ask whether to continue PR #N or leave it. To continue it, first leave
+  the ticket file here as it was: the PR's branch has its own version,
+  and §0 is redone there if it still needs it. If the file has
+  uncommitted changes, ask the user before discarding any of them. Then
+  check out its branch (`gh pr checkout <N>`) and skip §2's new
   branch. Resume as §0.5 says from the ticket's `## Progress`; a ticket
   already in `tickets/done/` has none, as it passed §5: read the PR's
   body, its CI and its review comments, and resume at §6. A warning

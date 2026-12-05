@@ -219,16 +219,22 @@ estimate (a `research` ticket).
    - a pair that conflicts and that no message named is a miss;
    - a pair a message named whose plan changed is a conflict avoided.
 
-   For `tickets conflicts`, count how many pairs it would have held apart
-   and how many of those conflicted, over the pairs whose two PRs are
+   For `tickets conflicts`, count two things, each with how many of its
+   pairs conflicted: the pairs it said `apart`, and those it marked
+   `trusted`, the only ones the `work-ticket` skill's §1 switches on.
+   Step 6's verdict reads the trusted count, the raw one beside it.
+   Count over the pairs whose two PRs are
    both among the 50 recorded in step 1: run it on each such pair's two
    tickets in a scratch clone at the earlier-opened PR's parent commit,
    with that clone's `origin/main` set to the same commit (`footprint`
    reads its co-change history from `origin/main`), so it reads the
    tickets and the repository as they stood when the work started, as
-   the messages did. When one of the two tickets isn't there yet at that
-   commit, run the pair at the later PR's parent instead, where both
-   are, and count it; the report names each such pair. 3571's
+   the messages did. A PR's parent commit is the first parent of its
+   first commit of its own. When one of the two tickets isn't there yet
+   at the earlier PR's parent, run the pair at the later PR's parent,
+   and count it. When neither holds both tickets (each came in with its
+   own PR), the pair isn't runnable and is left out of the count. The
+   report names each pair of either kind. 3571's
    `backtest` totals cover every PR merged in its window, not only those
    50, and read the tickets after the work, so they don't stand in for
    this count.
