@@ -1,5 +1,5 @@
-//! The renderer's render targets: the only code that holds one
-//! (ticket 3291). A target's texture is drawn into the window by
+//! The renderer's render targets: the only code that holds one. A
+//! target's texture is drawn into the window by
 //! [`Stretch::show`] alone, with the opaque material.
 //!
 //! macroquad's pipeline blends alpha as it blends colour, so a
@@ -141,7 +141,7 @@ impl Stretch {
     /// Draws the target's texture at `at` with `params`, on the camera set,
     /// as it is: every pixel opaque and none blended, so a see-through
     /// item drawn into the target shows the colour it blended to there,
-    /// whatever alpha it left (ticket 3291). The one draw of a target's
+    /// whatever alpha it left. The one draw of a target's
     /// texture. Nothing before a target is made.
     pub(super) fn show(&mut self, at: (f32, f32), params: DrawTextureParams) {
         let Some(target) = &self.target else {
