@@ -8,8 +8,8 @@ diff --git 06-levels/Cargo.toml 07-save/Cargo.toml
 +# What it keeps and its lines are written as RON.
 +ron = { version = "0.12", default-features = false, features = ["std"] }
  
- [workspace.lints.rust]
- unsafe_code = "forbid"
+ # The engine's sound and its old sound library each bring a crate that links
+ # the system's ALSA library, which Cargo allows once in a build, on every
 diff --git 06-levels/crates/game/Cargo.toml 07-save/crates/game/Cargo.toml
 --- 06-levels/crates/game/Cargo.toml
 +++ 07-save/crates/game/Cargo.toml

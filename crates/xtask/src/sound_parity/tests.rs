@@ -538,10 +538,11 @@ fn the_corpus_is_what_its_manifest_pins() {
     }
 }
 
-/// ADR-0068's fence: going back stays possible. 3084 takes out the default's
-/// check when it makes the new backend the default; 3079 takes out the rest.
+/// ADR-0068's fence: going back stays possible. 3084 took out the default's
+/// check when it made the new backend the default (ADR-0203); 3079 takes out
+/// the rest.
 #[test]
-fn quad_snd_stays_and_stays_the_default() {
+fn quad_snd_stays_selectable() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let table = |path: &str| -> toml::Table {
         let text = fs::read_to_string(root.join(path)).unwrap_or_else(|e| panic!("{path}: {e}"));
@@ -551,21 +552,45 @@ fn quad_snd_stays_and_stays_the_default() {
     let quad_snd = app["dependencies"].get("quad-snd");
     assert!(
         quad_snd.is_some_and(|dep| dep.get("optional").is_none()),
-        "only 3079 removes quad-snd or makes it optional (ADR-0068)"
+        "only 3079 removes quad-snd; an optional one comes back with no feature (ADR-0203)"
     );
     let has = |list: Option<&toml::Value>, name: &str| {
         list.and_then(toml::Value::as_array)
             .is_some_and(|items| items.iter().any(|item| item.as_str() == Some(name)))
     };
-    assert!(
-        !has(app["features"].get("default"), "in-house-sound"),
-        "only 3084 makes the new backend the default (ADR-0068)"
-    );
     let workspace = table("Cargo.toml");
     let macroquad = &workspace["workspace"]["dependencies"]["macroquad"];
     assert!(
         has(macroquad.get("features"), "audio"),
         "only 3079 removes macroquad's audio (ADR-0068)"
+    );
+}
+
+/// 3084's default reaches a game by either door: `shuyi-app`'s own default
+/// features, and `shuyi`'s, which name the backend's feature without one of
+/// their own (ADR-0203).
+#[test]
+fn the_in_house_sound_is_the_default_by_either_door() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let default = |path: &str| -> Vec<String> {
+        let text = fs::read_to_string(root.join(path)).unwrap_or_else(|e| panic!("{path}: {e}"));
+        let table: toml::Table = toml::from_str(&text).unwrap_or_else(|e| panic!("{path}: {e}"));
+        table["features"]["default"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|item| item.as_str().map(str::to_owned))
+            .collect()
+    };
+    assert!(default("crates/app/Cargo.toml").contains(&"in-house-sound".to_owned()));
+    let shuyi = default("crates/shuyi/Cargo.toml");
+    assert!(
+        shuyi.contains(&"shuyi-app?/in-house-sound".to_owned()),
+        "{shuyi:?}"
+    );
+    assert!(
+        !shuyi.iter().any(|feature| feature == "in-house-sound"),
+        "no feature of `shuyi` names a backend (ADR-0068 §8)"
     );
 }
 

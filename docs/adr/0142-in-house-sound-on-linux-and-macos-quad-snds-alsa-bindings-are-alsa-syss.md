@@ -2,7 +2,8 @@
 
 - **Status:** Accepted; amends ADR-0075; extends ADR-0066, ADR-0067 and ADR-0068. 3351
   settled its open question (decision of 2026-12-03): a Linux package keeps needing
-  `libasound.so.2`, and 3361 tells a player who lacks it
+  `libasound.so.2`, and 3361 tells a player who lacks it; amended by ADR-0203 (every game
+  carries the patch)
 - **Date:** 2026-11-23
 - **Related tickets:** 3032 (this), 3031, 3084, 3079, 3071, 3320, 3348, 3349, 3350, 3351
 - **Amends:** ADR-0075 (its held `alsa-sys`)

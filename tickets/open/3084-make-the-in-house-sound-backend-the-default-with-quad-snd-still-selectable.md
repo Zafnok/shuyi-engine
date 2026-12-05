@@ -5,7 +5,7 @@ type: infra
 milestone: "Engine: in-house platform"
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
-status: todo
+status: in-progress
 blocked_by: ["2573", "3032", "2397", "2234", "2275", "2378", "3087", "3365", "3088", "3089", "2044", "2046", "2047", "2049", "2050", "3320", "3351", "3348", "3350", "3360"]
 nick_input: none
 completed:
@@ -40,9 +40,10 @@ None.
 **In:**
 - Run the complete 2573 matrix for every required platform, with the new backend
   against quad-snd on the same corpus. Any mandatory cell not passed stops here.
-- Add `in-house-sound` to `shuyi-app`'s default features; a build on quad-snd says
-  `default-features = false`. No game needs to name either, so giving up leaves
-  nothing in a game's files. Every migrated consumer follows.
+- Add `in-house-sound` to `shuyi-app`'s default features, and name it in `shuyi`'s
+  (`"shuyi-app?/in-house-sound"`), whose dependency on `shuyi-app` has default
+  features off; a build on quad-snd turns the default features off. No game needs
+  to name either backend. Every migrated consumer follows ([ADR-0203](../../docs/adr/0203-the-in-house-sound-is-the-default-by-either-door-quad-snd-a-plain-dependency-and-every-game-patches-its-alsa-bindings.md)).
 - CI keeps recording quad-snd with every cell mandatory, beside the new default.
 - Take the default-features half of 2573's fence out of
   `crates/xtask/src/sound_parity/tests.rs`, and keep the half that holds quad-snd.
@@ -50,13 +51,14 @@ None.
   `Cargo.toml`'s `[patch.crates-io]` of `quad-alsa-sys`, quad-snd's bindings given
   `alsa-sys`'s under their name and without `links` ([ADR-0142](../../docs/adr/0142-in-house-sound-on-linux-and-macos-quad-snds-alsa-bindings-are-alsa-syss.md)), which
   Cargo reads only from the root of a build, so a default on would ask it of
-  every game while quad-snd is in the graph. Settle that first: make quad-snd
-  optional, the feature's other side, so a default build has one `links = "alsa"`, or
-  put the patch in `shuyi new`'s template and the game's `Cargo.toml` in this PR.
+  every game while quad-snd is in the graph. macroquad's `audio` keeps quad-snd in
+  every build until 3079, so the patch goes in `shuyi new`'s template, and the
+  game's handoff names the line its `Cargo.toml` adds (ADR-0203).
 - **No feature named for quad-snd** (Nick's no breaking runs after the MVP,
   2026-11-14): a feature added here and removed by 3079 would be a breaking
-  release. quad-snd becomes an optional dependency named with `dep:`, so it
-  makes no feature of its own, and going back is `default-features = false`.
+  release. quad-snd stays a plain dependency, which no feature names (an optional
+  one could only come back through a feature), and going back is
+  `default-features = false` (ADR-0203, amending ADR-0068 §8).
   **From 2084 (done):** follow the rule it wrote in ADR-0068 §8.
 - Hand the game's pin move to the
   game (`engine-change`), naming what to listen for.
@@ -92,5 +94,80 @@ effects when it lands).
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done,
-deviations, follow-up tickets created, notes for Nick.)*
+**What was done:**
+
+- `shuyi-app`'s default features gain `in-house-sound`, and `shuyi`'s default
+  names it as `"shuyi-app?/in-house-sound"`: `shuyi` depends on `shuyi-app` with
+  default features off, so `shuyi-app`'s default alone would have reached a game
+  only through its direct `shuyi-app` line with `link` on. No new feature name
+  (ADR-0068 §8). Going back: `shuyi`'s default features off with the rest named,
+  and `default-features = false` on a direct `shuyi-app`.
+- `shuyi-app`'s dev-dependency on itself now turns its default features off.
+  Without that, every example and test build had the in-house sound whatever the
+  command line said, and the quad-snd probe built with `--no-default-features`
+  would have recorded the in-house backend twice. CI's `sound-parity` job now
+  checks with `cargo tree` that a build without the default features doesn't reach
+  `shuyi-sound-out` and one with them does, and runs `shuyi-app`'s tests on
+  quad-snd; every quad-snd probe build there says `--no-default-features`.
+- `shuyi new` writes `[patch.crates-io] quad-alsa-sys` into a new game's root
+  `Cargo.toml`, from the engine's own source (its checkout's folder, or the same
+  commit or branch), and a test holds it to the engine's root.
+- The fence keeps quad-snd a plain dependency and macroquad's `audio`
+  (`quad_snd_stays_selectable`); a new test holds the default by either door.
+- `tools/sound-parity/footprint.ron` gains every line this PR adds, so giving up
+  puts quad-snd back as the default and takes the patch out of the template.
+- The book's project (`site/tutorial/`, ten games of their own) carries the same
+  patch: each step's root `Cargo.toml` and lock, recorded with `cargo xtask
+  tutorial-steps --record` and `--locks` (patches 02 and 07 changed context
+  only). The footprint covers their manifests, locks and those two patches.
+- ADR-0203; ADR-0068's and ADR-0142's status lines name it.
+
+**Deviations:**
+
+- The ticket was 34 days old. Its "make quad-snd an optional dependency named with
+  `dep:`" can't hold: an optional dependency comes back only through a feature,
+  which ADR-0068 §8 forbids, and macroquad's `audio` keeps quad-snd in every build
+  anyway. quad-snd stays a plain dependency (ADR-0203 amends §8), and the ticket's
+  scope says so.
+- "Add `in-house-sound` to `shuyi-app`'s default features" alone would not have
+  reached a game through `shuyi`: `shuyi`'s default names it too.
+- "The game's `Cargo.toml` in this PR": the game's manifest is the game's, so its
+  line is in the handoff below, and its pin PR adds it.
+- The patch's class is every workspace root in this repository that builds
+  `shuyi-app` with its default: the root, the template and the ten tutorial steps
+  (`tools/outside-module` turns `shuyi`'s default off, and the other roots don't
+  build the engine's backend). `check-devcontainers` found the tutorials.
+
+**Handoff to the game** (its `engine-change` skill). Moving the pin past this
+change switches Visions of Shuyi to the in-house sound, since its root names
+`shuyi` and `shuyi-app` with their default features. Its root `Cargo.toml` must
+add, at the same commit as the engine's crates (`cargo xtask engine-pin` should
+move it with them):
+
+```toml
+[patch.crates-io]
+quad-alsa-sys = { git = "https://github.com/ibasho-corp/shuyi-engine", rev = "<the pin>" }
+```
+
+What to listen for, on Windows first: music and effects at their volumes and in
+time with what's on screen; a crossfade and a fade-out; a loop that comes round
+without a click; voice clips and the music ducking under them; pausing the game
+holding the music where it stopped (it was muted and ran on before); unplugging
+and replugging headphones (the music comes back within a second); alt-tab and the
+window's suspend; no crackle on a busy machine. A Mac needs macOS 14.2 or later
+(ADR-0142). Going back is `default-features = false` on both lines, with
+`shuyi`'s default list written out.
+
+Behaviour: shuyi, shuyi-app: a game's sound plays through the in-house mixer and CPAL's output by default, in place of quad-snd: sounds and music held by a pause or a suspend are paused, not muted and running on, and a loop region, a rate and a lost device are honoured as the in-house backend does.
+Behaviour: shuyi, shuyi-app: every build of a game with the default features needs its root `Cargo.toml`'s `[patch.crates-io] quad-alsa-sys` from the engine, which `shuyi new` writes; a game made before adds the line.
+Behaviour: shuyi-app: a macOS game on the default features may not start before macOS 14.2 (CPAL's floor, ADR-0142).
+
+No break: no public item changed; the API check builds `shuyi-app` and `shuyi`
+without their default features, as before.
+
+Book: chapter 9, *Targets and export*, says how sound plays and how a game goes
+back to quad-snd; `docs/platform-backends.md` says the same for a backend.
+
+Nick input: none.
+
+Follow-ups: none

@@ -40,8 +40,13 @@ workspace = true
 # the Playdate, turns the default features off (ADR-0062). So are the
 # default engine's kits, `grid`, `dialogue`, `cinematic` and `bots`, on by
 # default (ADR-0173).
+#
+# The default also plays sound on the backend's in-house sound (`shuyi-app`'s
+# `in-house-sound`, ADR-0203): a game goes back to quad-snd by turning the
+# default features off and naming the rest. No feature here names a backend
+# (ADR-0068 §8).
 [features]
-default = ["std", "app", "system-languages", "grid", "dialogue", "cinematic", "bots"]
+default = ["std", "app", "system-languages", "grid", "dialogue", "cinematic", "bots", "shuyi-app?/in-house-sound"]
 std = ["shuyi-core/std", "shuyi-assets/std", "shuyi-ui/std", "shuyi-platform/std", "shuyi-procgen?/std"]
 app = ["std", "dep:shuyi-app"]
 # `system-languages`: the macroquad backend reads the system's preferred

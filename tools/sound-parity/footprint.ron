@@ -483,10 +483,12 @@ pub use crate::audio::Chosen as SoundProbeBackend;
         Replace(
             file: "crates/app/Cargo.toml",
             find: r##"# `in-house-sound`: the sound replacement's backend, over `shuyi-sound`'s mixer and
-# `shuyi-sound-out`, in quad-snd's place (ticket 3031, ADR-0068): the one switch. Off
-# by default. A game that turns it on needs the root Cargo.toml's patch of `quad-alsa-sys`
-# (ADR-0142). The name stays for good, and does nothing once it is the only
-# backend (ADR-0068); no feature is ever named for quad-snd.
+# `shuyi-sound-out`, in quad-snd's place (ticket 3031, ADR-0068): the one switch. On
+# by default (ticket 3084, ADR-0203); a build on quad-snd turns the default features
+# off. Every build needs the root Cargo.toml's patch of `quad-alsa-sys` while quad-snd
+# is in the graph (ADR-0142), which `shuyi new` writes. The name stays for good, and
+# does nothing once it is the only backend (ADR-0068); no feature is ever named for
+# quad-snd.
 in-house-sound = ["dep:shuyi-sound", "dep:shuyi-sound-out"]
 "##,
             // Ticket 2091: the name stays, doing nothing, so a game that turned it
@@ -502,6 +504,409 @@ in-house-sound = []
             find: r##"# The `in-house-sound` feature's mixer, adapters and output.
 shuyi-sound = { workspace = true, features = ["default", "wav", "vorbis", "flac", "mp3"], optional = true }
 shuyi-sound-out = { workspace = true, optional = true }
+"##,
+            with: "",
+        ),
+        // Ticket 3084: the in-house sound is the default, by either door, and every
+        // game patches `quad-alsa-sys` with the engine's (ADR-0203). Giving up puts
+        // quad-snd back as the default and takes the patch out of a new game.
+        Replace(
+            file: "crates/app/Cargo.toml",
+            find: r##"default = ["system-languages", "dialogue", "in-house-sound"]"##,
+            with: r##"default = ["system-languages", "dialogue"]"##,
+        ),
+        Replace(
+            file: "crates/app/Cargo.toml",
+            find: r##"# Not optional while it is selectable: only a feature turns an optional
+# dependency on, and none is named for quad-snd (ADR-0203). macroquad's
+# `audio` keeps it in every build until 3079 either way.
+"##,
+            with: "",
+        ),
+        Replace(
+            file: "crates/app/Cargo.toml",
+            find: r##"# clippy and the tests. Without the default features, so a build with them
+# off, the sound probe's on quad-snd, stays off them (ADR-0203).
+"##,
+            with: r##"# clippy and the tests, without the default features, so a build with them
+# off stays off them.
+"##,
+        ),
+        Replace(
+            file: "crates/shuyi/Cargo.toml",
+            find: r##"#
+# The default also plays sound on the backend's in-house sound (`shuyi-app`'s
+# `in-house-sound`, ADR-0203): a game goes back to quad-snd by turning the
+# default features off and naming the rest. No feature here names a backend
+# (ADR-0068 §8).
+[features]
+default = ["std", "app", "system-languages", "grid", "dialogue", "cinematic", "bots", "shuyi-app?/in-house-sound"]"##,
+            with: r##"[features]
+default = ["std", "app", "system-languages", "grid", "dialogue", "cinematic", "bots"]"##,
+        ),
+        Replace(
+            file: "templates/shuyi-default/base/Cargo.toml.tmpl",
+            find: r##"
+# The engine's sound and its old sound library each bring a crate that links
+# the system's ALSA library, which Cargo allows once in a build, on every
+# system. Until the old library leaves the engine, the engine gives it the
+# same bindings under its name, and Cargo reads that from here alone.
+[patch.crates-io]
+quad-alsa-sys = "{{engine.quad-alsa-sys}}"
+"##,
+            with: "",
+        ),
+        Replace(
+            file: "crates/cli/src/contract/new.rs",
+            find: r##"            .chain([(
+                "quad-alsa-sys".to_owned(),
+                source(engine, root, QUAD_ALSA_SYS),
+            )])
+"##,
+            with: "",
+        ),
+        Replace(
+            file: "crates/cli/src/contract/new.rs",
+            find: r##"/// The folder of the engine's `quad-alsa-sys`, which the game's root
+/// patches in while quad-snd and CPAL share a build (ADR-0142, ADR-0203).
+const QUAD_ALSA_SYS: &str = "tools/sound-parity/quad-alsa-sys-held";
+
+"##,
+            with: "",
+        ),
+        Replace(
+            file: "site/tutorial/01-new/Cargo.toml",
+            find: r##"
+# The engine's sound and its old sound library each bring a crate that links
+# the system's ALSA library, which Cargo allows once in a build, on every
+# system. Until the old library leaves the engine, the engine gives it the
+# same bindings under its name, and Cargo reads that from here alone.
+[patch.crates-io]
+quad-alsa-sys = { path = "../../../tools/sound-parity/quad-alsa-sys-held" }
+"##,
+            with: "",
+        ),
+        Replace(
+            file: "site/tutorial/02-board/Cargo.toml",
+            find: r##"
+# The engine's sound and its old sound library each bring a crate that links
+# the system's ALSA library, which Cargo allows once in a build, on every
+# system. Until the old library leaves the engine, the engine gives it the
+# same bindings under its name, and Cargo reads that from here alone.
+[patch.crates-io]
+quad-alsa-sys = { path = "../../../tools/sound-parity/quad-alsa-sys-held" }
+"##,
+            with: "",
+        ),
+        Replace(
+            file: "site/tutorial/03-walk/Cargo.toml",
+            find: r##"
+# The engine's sound and its old sound library each bring a crate that links
+# the system's ALSA library, which Cargo allows once in a build, on every
+# system. Until the old library leaves the engine, the engine gives it the
+# same bindings under its name, and Cargo reads that from here alone.
+[patch.crates-io]
+quad-alsa-sys = { path = "../../../tools/sound-parity/quad-alsa-sys-held" }
+"##,
+            with: "",
+        ),
+        Replace(
+            file: "site/tutorial/04-push/Cargo.toml",
+            find: r##"
+# The engine's sound and its old sound library each bring a crate that links
+# the system's ALSA library, which Cargo allows once in a build, on every
+# system. Until the old library leaves the engine, the engine gives it the
+# same bindings under its name, and Cargo reads that from here alone.
+[patch.crates-io]
+quad-alsa-sys = { path = "../../../tools/sound-parity/quad-alsa-sys-held" }
+"##,
+            with: "",
+        ),
+        Replace(
+            file: "site/tutorial/05-undo/Cargo.toml",
+            find: r##"
+# The engine's sound and its old sound library each bring a crate that links
+# the system's ALSA library, which Cargo allows once in a build, on every
+# system. Until the old library leaves the engine, the engine gives it the
+# same bindings under its name, and Cargo reads that from here alone.
+[patch.crates-io]
+quad-alsa-sys = { path = "../../../tools/sound-parity/quad-alsa-sys-held" }
+"##,
+            with: "",
+        ),
+        Replace(
+            file: "site/tutorial/06-levels/Cargo.toml",
+            find: r##"
+# The engine's sound and its old sound library each bring a crate that links
+# the system's ALSA library, which Cargo allows once in a build, on every
+# system. Until the old library leaves the engine, the engine gives it the
+# same bindings under its name, and Cargo reads that from here alone.
+[patch.crates-io]
+quad-alsa-sys = { path = "../../../tools/sound-parity/quad-alsa-sys-held" }
+"##,
+            with: "",
+        ),
+        Replace(
+            file: "site/tutorial/07-save/Cargo.toml",
+            find: r##"
+# The engine's sound and its old sound library each bring a crate that links
+# the system's ALSA library, which Cargo allows once in a build, on every
+# system. Until the old library leaves the engine, the engine gives it the
+# same bindings under its name, and Cargo reads that from here alone.
+[patch.crates-io]
+quad-alsa-sys = { path = "../../../tools/sound-parity/quad-alsa-sys-held" }
+"##,
+            with: "",
+        ),
+        Replace(
+            file: "site/tutorial/08-polish/Cargo.toml",
+            find: r##"
+# The engine's sound and its old sound library each bring a crate that links
+# the system's ALSA library, which Cargo allows once in a build, on every
+# system. Until the old library leaves the engine, the engine gives it the
+# same bindings under its name, and Cargo reads that from here alone.
+[patch.crates-io]
+quad-alsa-sys = { path = "../../../tools/sound-parity/quad-alsa-sys-held" }
+"##,
+            with: "",
+        ),
+        Replace(
+            file: "site/tutorial/09-test/Cargo.toml",
+            find: r##"
+# The engine's sound and its old sound library each bring a crate that links
+# the system's ALSA library, which Cargo allows once in a build, on every
+# system. Until the old library leaves the engine, the engine gives it the
+# same bindings under its name, and Cargo reads that from here alone.
+[patch.crates-io]
+quad-alsa-sys = { path = "../../../tools/sound-parity/quad-alsa-sys-held" }
+"##,
+            with: "",
+        ),
+        Replace(
+            file: "site/tutorial/10-ship/Cargo.toml",
+            find: r##"
+# The engine's sound and its old sound library each bring a crate that links
+# the system's ALSA library, which Cargo allows once in a build, on every
+# system. Until the old library leaves the engine, the engine gives it the
+# same bindings under its name, and Cargo reads that from here alone.
+[patch.crates-io]
+quad-alsa-sys = { path = "../../../tools/sound-parity/quad-alsa-sys-held" }
+"##,
+            with: "",
+        ),
+        // The book's project, a game of its own: its patches' context, and its locks
+        // (`site/tutorial-steps`).
+        Replace(
+            file: "site/tutorial-steps/patches/02-board.patch",
+            find: r##" # The engine's sound and its old sound library each bring a crate that links
+ # the system's ALSA library, which Cargo allows once in a build, on every
+"##,
+            with: r##" [workspace.lints.rust]
+ unsafe_code = "forbid"
+"##,
+        ),
+        Replace(
+            file: "site/tutorial-steps/patches/07-save.patch",
+            find: r##" # The engine's sound and its old sound library each bring a crate that links
+ # the system's ALSA library, which Cargo allows once in a build, on every
+"##,
+            with: r##" [workspace.lints.rust]
+ unsafe_code = "forbid"
+"##,
+        ),
+        Cut(
+            file: "site/tutorial/01-new/Cargo.lock",
+            from: "[[package]]\nname = \"shuyi-sound\"",
+            to: "[[package]]\nname = \"shuyi-ui\"",
+        ),
+        Replace(
+            file: "site/tutorial/01-new/Cargo.lock",
+            find: " \"shuyi-platform\",\n \"shuyi-sound\",\n \"shuyi-sound-out\",\n",
+            with: " \"shuyi-platform\",\n",
+        ),
+        Cut(
+            file: "site/tutorial/02-board/Cargo.lock",
+            from: "[[package]]\nname = \"shuyi-sound\"",
+            to: "[[package]]\nname = \"shuyi-ui\"",
+        ),
+        Replace(
+            file: "site/tutorial/02-board/Cargo.lock",
+            find: " \"shuyi-platform\",\n \"shuyi-sound\",\n \"shuyi-sound-out\",\n",
+            with: " \"shuyi-platform\",\n",
+        ),
+        Cut(
+            file: "site/tutorial/03-walk/Cargo.lock",
+            from: "[[package]]\nname = \"shuyi-sound\"",
+            to: "[[package]]\nname = \"shuyi-ui\"",
+        ),
+        Replace(
+            file: "site/tutorial/03-walk/Cargo.lock",
+            find: " \"shuyi-platform\",\n \"shuyi-sound\",\n \"shuyi-sound-out\",\n",
+            with: " \"shuyi-platform\",\n",
+        ),
+        Cut(
+            file: "site/tutorial/04-push/Cargo.lock",
+            from: "[[package]]\nname = \"shuyi-sound\"",
+            to: "[[package]]\nname = \"shuyi-ui\"",
+        ),
+        Replace(
+            file: "site/tutorial/04-push/Cargo.lock",
+            find: " \"shuyi-platform\",\n \"shuyi-sound\",\n \"shuyi-sound-out\",\n",
+            with: " \"shuyi-platform\",\n",
+        ),
+        Cut(
+            file: "site/tutorial/05-undo/Cargo.lock",
+            from: "[[package]]\nname = \"shuyi-sound\"",
+            to: "[[package]]\nname = \"shuyi-ui\"",
+        ),
+        Replace(
+            file: "site/tutorial/05-undo/Cargo.lock",
+            find: " \"shuyi-platform\",\n \"shuyi-sound\",\n \"shuyi-sound-out\",\n",
+            with: " \"shuyi-platform\",\n",
+        ),
+        Cut(
+            file: "site/tutorial/06-levels/Cargo.lock",
+            from: "[[package]]\nname = \"shuyi-sound\"",
+            to: "[[package]]\nname = \"shuyi-ui\"",
+        ),
+        Replace(
+            file: "site/tutorial/06-levels/Cargo.lock",
+            find: " \"shuyi-platform\",\n \"shuyi-sound\",\n \"shuyi-sound-out\",\n",
+            with: " \"shuyi-platform\",\n",
+        ),
+        Cut(
+            file: "site/tutorial/07-save/Cargo.lock",
+            from: "[[package]]\nname = \"shuyi-sound\"",
+            to: "[[package]]\nname = \"shuyi-ui\"",
+        ),
+        Replace(
+            file: "site/tutorial/07-save/Cargo.lock",
+            find: " \"shuyi-platform\",\n \"shuyi-sound\",\n \"shuyi-sound-out\",\n",
+            with: " \"shuyi-platform\",\n",
+        ),
+        Cut(
+            file: "site/tutorial/08-polish/Cargo.lock",
+            from: "[[package]]\nname = \"shuyi-sound\"",
+            to: "[[package]]\nname = \"shuyi-ui\"",
+        ),
+        Replace(
+            file: "site/tutorial/08-polish/Cargo.lock",
+            find: " \"shuyi-platform\",\n \"shuyi-sound\",\n \"shuyi-sound-out\",\n",
+            with: " \"shuyi-platform\",\n",
+        ),
+        Cut(
+            file: "site/tutorial/09-test/Cargo.lock",
+            from: "[[package]]\nname = \"shuyi-sound\"",
+            to: "[[package]]\nname = \"shuyi-ui\"",
+        ),
+        Replace(
+            file: "site/tutorial/09-test/Cargo.lock",
+            find: " \"shuyi-platform\",\n \"shuyi-sound\",\n \"shuyi-sound-out\",\n",
+            with: " \"shuyi-platform\",\n",
+        ),
+        Cut(
+            file: "site/tutorial/10-ship/Cargo.lock",
+            from: "[[package]]\nname = \"shuyi-sound\"",
+            to: "[[package]]\nname = \"shuyi-ui\"",
+        ),
+        Replace(
+            file: "site/tutorial/10-ship/Cargo.lock",
+            find: " \"shuyi-platform\",\n \"shuyi-sound\",\n \"shuyi-sound-out\",\n",
+            with: " \"shuyi-platform\",\n",
+        ),
+        Cut(
+            file: "site/tutorial-steps/locks/01-new/Cargo.lock",
+            from: "[[package]]\nname = \"shuyi-sound\"",
+            to: "[[package]]\nname = \"shuyi-ui\"",
+        ),
+        Replace(
+            file: "site/tutorial-steps/locks/01-new/Cargo.lock",
+            find: " \"shuyi-platform\",\n \"shuyi-sound\",\n \"shuyi-sound-out\",\n",
+            with: " \"shuyi-platform\",\n",
+        ),
+        Cut(
+            file: "site/tutorial-steps/locks/02-board/Cargo.lock",
+            from: "[[package]]\nname = \"shuyi-sound\"",
+            to: "[[package]]\nname = \"shuyi-ui\"",
+        ),
+        Replace(
+            file: "site/tutorial-steps/locks/02-board/Cargo.lock",
+            find: " \"shuyi-platform\",\n \"shuyi-sound\",\n \"shuyi-sound-out\",\n",
+            with: " \"shuyi-platform\",\n",
+        ),
+        Cut(
+            file: "site/tutorial-steps/locks/07-save/Cargo.lock",
+            from: "[[package]]\nname = \"shuyi-sound\"",
+            to: "[[package]]\nname = \"shuyi-ui\"",
+        ),
+        Replace(
+            file: "site/tutorial-steps/locks/07-save/Cargo.lock",
+            find: " \"shuyi-platform\",\n \"shuyi-sound\",\n \"shuyi-sound-out\",\n",
+            with: " \"shuyi-platform\",\n",
+        ),
+        Replace(
+            file: "docs/platform-backends.md",
+            find: r##"
+**Which sound `shuyi-app` plays through** (ADR-0068, ADR-0203): its
+`in-house-sound` feature, on by default in `shuyi-app` and in `shuyi`, is
+`shuyi-sound`'s mixer on `shuyi-sound-out`. With the default features off it is
+quad-snd, which CI's `sound-parity` job still records with every cell mandatory,
+until 3079 removes it. No feature is named for quad-snd. While both are in the
+engine, every build's root patches `quad-alsa-sys` (ADR-0142), as the engine's
+root and a game from `shuyi new` do.
+"##,
+            with: "",
+        ),
+        Replace(
+            file: "crates/cli/src/contract/new/tests.rs",
+            find: r##"
+/// A new game patches quad-snd's ALSA bindings with the engine's, from the
+/// engine it builds with, as the engine's own root does (ADR-0142, ADR-0203):
+/// the in-house sound is its default, and Cargo reads a patch from the
+/// game's root alone.
+#[test]
+fn a_new_game_patches_quad_snds_alsa_bindings_from_its_engine() {
+    let template = built_in();
+    let cwd = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let engine_root: toml_edit::DocumentMut = fs::read_to_string(cwd.join("Cargo.toml"))
+        .unwrap()
+        .parse()
+        .unwrap();
+    let held = engine_root["patch"]["crates-io"]["quad-alsa-sys"]["path"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    for engine in [
+        Engine::Main,
+        Engine::Rev {
+            rev: "abc1234".to_owned(),
+        },
+        Engine::Path {
+            path: ".".to_owned(),
+        },
+    ] {
+        let mut input = NewInput::new("g");
+        input.engine = engine.clone();
+        let (plan, _) = plan(&cwd, &template, &input, "Moon Garden", "moon-garden")
+            .unwrap_or_else(|(_, e)| panic!("{e}"));
+        let text = String::from_utf8_lossy(&plan.files[Path::new("Cargo.toml")]);
+        let manifest: toml_edit::DocumentMut = text.parse().unwrap_or_else(|e| panic!("{e}"));
+        let patched = &manifest["patch"]["crates-io"]["quad-alsa-sys"];
+        let shuyi = &manifest["workspace"]["dependencies"]["shuyi"];
+        if let Engine::Path { .. } = &engine {
+            let folder = patched["path"].as_str().unwrap();
+            assert!(folder.ends_with(&format!("/{held}")), "{folder}");
+        } else {
+            for key in ["git", "rev", "branch"] {
+                let value = |item: &toml_edit::Item| {
+                    item.get(key).and_then(|v| v.as_str().map(str::to_owned))
+                };
+                assert_eq!(value(patched), value(shuyi), "{key}");
+            }
+            assert!(patched.get("git").is_some(), "{text}");
+        }
+    }
+}
 "##,
             with: "",
         ),

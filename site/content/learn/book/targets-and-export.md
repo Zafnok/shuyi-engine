@@ -25,6 +25,14 @@ The profiles are the engine's
 (Windows, Linux and macOS), `web` and `steam-deck` on the macroquad backend, and `playdate`
 for its own backend, with phones and the Switch planned.
 
+On the macroquad backend, sound plays through the engine's own mixer and its output on each
+system. The engine's old sound library, quad-snd, is still there until it leaves the engine: a
+game goes back to it by turning `shuyi`'s default features off and naming the rest
+(`default-features = false, features = ["std", "app", "system-languages", "grid", "dialogue",
+"cinematic", "bots"]`), and `default-features = false` on `shuyi-app` where it names it. While
+both are in the engine, a game's root `Cargo.toml` keeps the `[patch.crates-io]` line of
+`quad-alsa-sys` that `shuyi new` wrote, which lets the two share a build.
+
 **Exporting** means making the package a player downloads. The order to work in is: list your
 targets, check against them, and export.
 
