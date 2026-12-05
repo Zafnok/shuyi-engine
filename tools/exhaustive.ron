@@ -363,6 +363,12 @@
                 "shuyi_cli::project::AllowedUpload", "shuyi_cli::project::CopyOut", "shuyi_cli::refs::Created",
                 "shuyi_cli::refs::Ref", "shuyi_cli::template::Answers",
                 "shuyi_cli::toy::ToyTools",
+                // A concern's id and its answer's id, the pair a module's metadata
+                // names (ADR-0041): another field would make another type.
+                "shuyi_cli::catalog::Answered",
+                // A skill is a folder: its name and every file in it, by path. What
+                // it says of itself is in those files (its SKILL.md), not here.
+                "shuyi_cli::skills::Skill",
             ],
             closed: [
                 // RFC 6902's operations the scene's patch uses: add, remove, replace.
@@ -382,41 +388,6 @@
                 "shuyi_cli::mcp::host::InProcess", "shuyi_cli::mcp::server::Server", "shuyi_cli::prelude::BasicTools",
                 "shuyi_cli::prelude::Headless", "shuyi_cli::prelude::Importers", "shuyi_cli::prelude::Painter",
                 "shuyi_cli::toy::link::LinkHost",
-            ],
-            open: [
-                "shuyi_cli::catalog::Answered", "shuyi_cli::catalog::Catalog",
-                "shuyi_cli::catalog::Choice", "shuyi_cli::catalog::Concerns", "shuyi_cli::catalog::ModuleCrate",
-                "shuyi_cli::catalog::SkillCopy",
-               
-               
-               
-               
-               
-                "shuyi_cli::export::ExportCx",
-                "shuyi_cli::export::RunCx", "shuyi_cli::export::archive::Entry",
-                "shuyi_cli::export::disclosure::BuildInputs", "shuyi_cli::export::disclosure::ExposedEntry",
-                "shuyi_cli::export::disclosure::ExposedFile", "shuyi_cli::export::disclosure::ExposureReport",
-                "shuyi_cli::export::disclosure::FileKind", "shuyi_cli::export::disclosure::Finding",
-                "shuyi_cli::export::disclosure::FindingKind", "shuyi_cli::export::identity::Identity",
-                "shuyi_cli::export::live_link::Node", "shuyi_cli::export::live_link::Unwanted",
-                "shuyi_cli::export::live_link::Violation", "shuyi_cli::export::playdate::Dirs",
-                "shuyi_cli::export::playdate::Step", "shuyi_cli::export::playdate::Tools",
-                "shuyi_cli::export::playdate::audio::Job", "shuyi_cli::font_atlas::Atlas",
-                "shuyi_cli::font_atlas::BitmapFont", "shuyi_cli::font_atlas::WideFont", "shuyi_cli::frame_png::Options",
-                "shuyi_cli::game::Searched", "shuyi_cli::lang_status::Options",
-                "shuyi_cli::mcp::FramePngCell",
-                "shuyi_cli::mcp::StartOption",
-                "shuyi_cli::mcp::host::Reply", "shuyi_cli::mcp::host::Request", "shuyi_cli::mcp::install::Agent",
-                "shuyi_cli::mcp::install::Machine",
-                "shuyi_cli::mcp::install::Planned", "shuyi_cli::notices::Build", "shuyi_cli::notices::EngineFile",
-                "shuyi_cli::project::CheckKeys", "shuyi_cli::project::CheckText", "shuyi_cli::project::Credited",
-                "shuyi_cli::project::FontAtlas", "shuyi_cli::project::GameProgram", "shuyi_cli::project::GlyphTile",
-                "shuyi_cli::project::GlyphTiles", "shuyi_cli::project::TargetSetting", "shuyi_cli::project::Web",
-                "shuyi_cli::skills::Against", "shuyi_cli::skills::Frontmatter", "shuyi_cli::skills::Pack",
-                "shuyi_cli::skills::Skill", "shuyi_cli::template::Answer",
-                "shuyi_cli::template::Applied",
-                "shuyi_cli::template::Question", "shuyi_cli::template::Template",
-                "shuyi_cli::web::Options",
             ],
         ),
         "shuyi-sound": (

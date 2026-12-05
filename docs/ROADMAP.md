@@ -65,13 +65,12 @@ Nick's Chapter 1 playtest (game ticket 0804):
 | 3761 | A file an MCP tool writes stays inside the project, and a tool that replaces a file is marked destructive | ready |
 | 3901 | Before the first release, shuyi-ui's growable types are under ADR-0039: its `open` types moved or argued | ready |
 | 3902 | Before the first release, shuyi-assets' growable types are under ADR-0039: its `open` types moved or argued | ready |
-| 3903 | Before the first release, shuyi-cli's growable types outside the contract are under ADR-0039: its `open` types moved or argued | ready |
 | 3905 | Every push to `main` gets a CI verdict: runs on `main` are never cancelled | ready |
 | 3906 | The bot on `main` writes the roadmap's done marks and its list *Left before the release*, and a PR only warns about them | ready |
 | 3907 | The first release ships no `#[deprecated]` item: `api-text --check` fails one in a crate never released, and the spelling check says to rename with a `Breaking:` line | ready |
 | 2359 | Animated tiles and unit frames as data in the grid kit: terrain pictures that move by the screen's clock, and idle and walk clips | after 2173 |
 | 2847 | Agent-written code has a provenance policy, and a PR that adds license text outside a notice file fails | after 3529 |
-| 3904 | Before the first release, shuyi-core's and the small crates' growable types are under ADR-0039, and the `open` kind is gone | after 3901, 3902, 3903 |
+| 3904 | Before the first release, shuyi-core's and the small crates' growable types are under ADR-0039, and the `open` kind is gone | after 3901, 3902 |
 <!-- End of the list. -->
 
 The engine does everything the game needs today, from this repository,

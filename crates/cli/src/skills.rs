@@ -189,6 +189,7 @@ fn unlinked_examples(text: &str, path: &str) -> String {
 
 /// A skill pack: its skills, by name.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Pack {
     /// Its skills, in name order.
     pub skills: Vec<Skill>,
@@ -197,6 +198,16 @@ pub struct Pack {
 }
 
 impl Pack {
+    /// A pack of `skills`, in the order given, with no folder that isn't
+    /// a skill.
+    #[must_use]
+    pub fn new(skills: Vec<Skill>) -> Self {
+        Self {
+            skills,
+            not_skills: Vec::new(),
+        }
+    }
+
     /// The pack in folder `dir`: each folder in it with its files (a file
     /// beside them, a README, is no skill). A missing folder is an empty
     /// pack.
@@ -292,6 +303,7 @@ fn shown(path: &Path) -> String {
 /// and no others.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
+#[non_exhaustive]
 pub struct Frontmatter {
     /// Its name: its folder's.
     pub name: String,
@@ -372,6 +384,7 @@ impl fmt::Display for Problem {
 
 /// What `check` checks against, besides the pack.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Against {
     /// The `shuyi` commands a skill may name: the contract's operations,
     /// the MCP session's tools and the other commands.

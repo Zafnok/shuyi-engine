@@ -58,6 +58,7 @@ impl Part {
 
 /// What to narrow the report to.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Options {
     /// Only this part (`--only ui|data|dialogue`).
     pub only: Option<Part>,

@@ -277,6 +277,7 @@ impl ExportError {
 
 /// What an exporter works from.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct ExportCx {
     /// The target.
     pub target: String,
@@ -352,6 +353,7 @@ impl EditionBuild {
 }
 
 /// What a run step works from.
+#[non_exhaustive]
 pub struct RunCx<'a> {
     /// The export's folder.
     pub out: &'a Path,
