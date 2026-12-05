@@ -270,6 +270,82 @@ fn a_save_reads_back_with_the_same_hash_and_completes() {
     assert_eq!(story.vars.len(), save.story.vars.len() + 1);
 }
 
+fn names(list: &[&str]) -> Vec<VarName> {
+    list.iter().map(|n| name(n)).collect()
+}
+
+#[test]
+fn a_value_of_another_type_is_reset_to_its_default() {
+    let mut story = StoryState::new();
+    story.set(name("$keys"), Value::Bool(false));
+    let decls = StoryDecls::new().int("$keys", 0);
+    let changed = story.reconcile(&decls);
+    assert_eq!(story.get("$keys"), Some(&Value::Int(0)));
+    assert_eq!(changed.reset, names(&["$keys"]));
+    assert!(changed.added.is_empty() && changed.dropped.is_empty());
+    assert!(!changed.is_empty());
+    assert_eq!(changed.to_string(), "reset $keys");
+}
+
+#[test]
+fn a_variable_no_longer_declared_is_dropped() {
+    let mut story = decls().start();
+    story.set(name("$gone"), Value::Int(4));
+    let changed = story.reconcile(&decls());
+    assert_eq!(story, decls().start());
+    assert_eq!(changed.dropped, names(&["$gone"]));
+    assert!(changed.added.is_empty() && changed.reset.is_empty());
+    assert_eq!(changed.to_string(), "dropped $gone");
+}
+
+#[test]
+fn a_missing_variable_is_added_at_its_default() {
+    let mut story = decls().start();
+    story.vars.remove("$road");
+    let changed = story.reconcile(&decls());
+    assert_eq!(story, decls().start());
+    assert_eq!(changed.added, names(&["$road"]));
+    assert!(changed.reset.is_empty() && changed.dropped.is_empty());
+    assert_eq!(changed.to_string(), "added $road");
+}
+
+#[test]
+fn all_three_at_once_keep_every_other_value_and_name_in_order() {
+    let mut story = StoryState::new();
+    story.set(name("$gold"), Value::Int(-7));
+    story.set(name("$road"), Value::Int(2));
+    story.set(name("$met"), Value::Text("yes".into()));
+    story.set(name("$zed"), Value::Bool(true));
+    story.set(name("$apple"), Value::Int(1));
+    let changed = story.reconcile(&decls());
+    assert_eq!(story.get("$gold"), Some(&Value::Int(-7)));
+    assert_eq!(story.get("$road"), Some(&Value::Text("north".into())));
+    assert_eq!(story.get("$met"), Some(&Value::Bool(true)));
+    assert_eq!(story.get("$paid"), Some(&Value::Bool(false)));
+    assert_eq!(story.vars.len(), decls().vars.len());
+    assert_eq!(changed.added, names(&["$paid"]));
+    assert_eq!(changed.reset, names(&["$met", "$road"]));
+    assert_eq!(changed.dropped, names(&["$apple", "$zed"]));
+    assert_eq!(
+        changed.to_string(),
+        "added $paid; reset $met, $road; dropped $apple, $zed"
+    );
+}
+
+#[test]
+fn a_state_that_matches_is_left_as_it_is() {
+    let mut story = decls().start();
+    story.set(name("$gold"), Value::Int(12));
+    let before = story.clone();
+    let hash = state_hash(&story).unwrap();
+    let changed = story.reconcile(&decls());
+    assert!(changed.is_empty());
+    assert_eq!(changed, Reconciled::default());
+    assert_eq!(changed.to_string(), "nothing changed");
+    assert_eq!(story, before);
+    assert_eq!(state_hash(&story).unwrap(), hash);
+}
+
 #[test]
 fn a_bad_name_in_a_save_is_refused() {
     let read: Result<StoryState, _> = ron::from_str("{\"gold\": Int(1)}");
@@ -364,6 +440,30 @@ proptest! {
         let mut replayed = before.clone();
         replayed.apply(&after.changes_since(&before));
         prop_assert_eq!(replayed, after);
+    }
+
+    #[test]
+    fn reconcile_leaves_the_declared_names_of_their_kinds(
+        vars in prop::collection::btree_map(arb_name(), arb_value(), 0..8),
+        declared in prop::collection::btree_map(arb_name(), arb_value(), 0..8),
+    ) {
+        let decls = StoryDecls { vars: declared };
+        let mut story = StoryState { vars: vars.clone() };
+        let changed = story.reconcile(&decls);
+        let names: Vec<&VarName> = story.vars.keys().collect();
+        let want: Vec<&VarName> = decls.vars.keys().collect();
+        prop_assert_eq!(names, want);
+        for (name, value) in &story.vars {
+            prop_assert_eq!(Some(value.kind()), decls.kind(name.as_str()));
+            // A value of its declared kind is kept.
+            if let Some(old) = vars.get(name).filter(|old| old.kind() == value.kind()) {
+                prop_assert_eq!(old, value);
+            }
+        }
+        for list in [&changed.added, &changed.reset, &changed.dropped] {
+            prop_assert!(list.windows(2).all(|w| w[0] < w[1]));
+        }
+        prop_assert!(story.reconcile(&decls).is_empty());
     }
 }
 
