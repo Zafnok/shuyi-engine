@@ -455,9 +455,7 @@ fn palette(base: u8) -> PaletteDef {
     let map = grid::MAP_PALETTE
         .iter()
         .map(|&(name, rgb)| (name.to_owned(), rgb));
-    PaletteDef {
-        colors: engine.chain(map).collect(),
-    }
+    PaletteDef::new(engine.chain(map).collect())
 }
 
 /// The size of [`CARD`].

@@ -277,7 +277,9 @@ Add the input since the last call, in the order it happened:
   key's `Down`;
 - controller buttons by position: read every pad's state, with the
   platform's own number for the pad (`PadId`, stable while it is plugged
-  in; 0 on a device with one pad), as a `PadState::new(buttons)` with
+  in; 0 on a device with one pad; a pad that comes back may have its old
+  number or a new one, and `shuyi-app`'s gilrs gives either, as
+  `tools/platform-facts.ron` says), as a `PadState::new(buttons)` with
   `with_left_stick` and `with_right_stick`, and give it to
   `shuyi_ui::input::Pads`, then `RawInputEvent::from_pads`. It holds the
   rules (sticks as directions, the Switch-style swap) and gives each

@@ -1219,7 +1219,7 @@ fn pad_changes_become_events_of_each_pad_with_its_id() {
 /// nothing and forgets a part notch.
 #[test]
 fn crank_notches_become_presses_and_releases_of_the_crank_buttons() {
-    let mut crank = crate::input::Crank::new(shuyi_assets::keymap::CrankDef { notch_degrees: 30 });
+    let mut crank = crate::input::Crank::new(shuyi_assets::keymap::CrankDef::new(30));
     let kind = PadKind::Playdate;
     // Ticket 2412: the crank's pad comes with each event.
     let pad = 2;
