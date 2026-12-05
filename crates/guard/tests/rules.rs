@@ -309,6 +309,12 @@ fn discarding_work_needs_a_scratch_folder() {
         "(TEMP=/work/engine); cd \"$TEMP\" && git reset --hard",
         "cd \"${TEMP%/*}/../work\" && git reset --hard",
         "cd \"$temp\" && git reset --hard",
+        // A write through another name: an array's element, a nameref,
+        // arithmetic, `let`.
+        "TEMP[0]=/work/engine; cd \"$TEMP\" && git reset --hard",
+        "declare -n r=TEMP; r=/work/engine; cd \"$TEMP\" && git reset --hard",
+        "(( TEMP = 0 )); cd \"$TEMP\" && git reset --hard",
+        "let TEMP=0; cd \"$TEMP\" && git reset --hard",
     ] {
         assert!(
             verdict_in(&world(), "Bash", command, &repo()).is_err(),

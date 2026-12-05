@@ -292,7 +292,8 @@ impl<'a> Walk<'a> {
             // Commands that set the variables they name to what only the
             // run knows: a path through one is unknown after them.
             "for" | "select" | "read" | "mapfile" | "readarray" | "getopts" | "unset"
-            | "printf" => {
+            | "printf" | "let" => {
+                self.touched.insert(name.clone());
                 for name in args.iter().filter_map(Word::literal) {
                     if crate::words::is_name(&name) {
                         self.touched.insert(name.to_ascii_lowercase());
@@ -523,9 +524,8 @@ impl<'a> Walk<'a> {
 
     /// A variable's value in a path, when it is known: one of the few the
     /// guard reads from its own environment, and only while this command
-    /// line hasn't set it in any way (any case, scope, condition, append or
-    /// prefix: such a value is never followed, as the shell's rules for it
-    /// are many). In Bash the name is as written (`$TEMP`, never `$temp`);
+    /// line has set no variable at all, in any way (a value the line gives
+    /// is never followed: the shell's rules for it are many). In Bash the name is as written (`$TEMP`, never `$temp`);
     /// in PowerShell only `$env:` names, in any case. Which folders are
     /// scratch is never read from here, so setting `TEMP` can't make a
     /// worktree scratch.
@@ -547,7 +547,10 @@ impl<'a> Walk<'a> {
             None if self.powershell => return None,
             None => name.to_owned(),
         };
-        if self.touched.contains(&upper.to_ascii_lowercase()) || !READ.contains(&upper.as_str()) {
+        // Once the line sets any variable at all, none is followed: a
+        // write can reach a name by another one (a nameref, an array's
+        // element, arithmetic), and the guard doesn't model them.
+        if !self.touched.is_empty() || !READ.contains(&upper.as_str()) {
             return None;
         }
         self.world.var(&upper)

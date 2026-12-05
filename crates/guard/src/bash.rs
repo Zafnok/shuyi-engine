@@ -209,15 +209,21 @@ impl Lexer {
                 Some(keyword) if KEYWORDS.contains(&keyword) => return,
                 _ => {}
             }
+            // `NAME=`, `NAME+=` and an array's element, `NAME[i]=`.
             if let Some(Part::Text(first)) = word.parts.first()
                 && let Some((name, value)) = first.split_once('=')
-                && is_name(name.trim_end_matches('+'))
             {
-                let mut rest = Word::text(value);
-                rest.parts.extend(word.parts[1..].iter().cloned());
-                cmd.assigns
-                    .push((name.trim_end_matches('+').to_owned(), rest));
-                return;
+                let name = name.trim_end_matches('+');
+                let name = name
+                    .strip_suffix(']')
+                    .and_then(|n| n.split_once('['))
+                    .map_or(name, |(base, _)| base);
+                if is_name(name) {
+                    let mut rest = Word::text(value);
+                    rest.parts.extend(word.parts[1..].iter().cloned());
+                    cmd.assigns.push((name.to_owned(), rest));
+                    return;
+                }
             }
         }
         cmd.words.push(word);
@@ -423,6 +429,14 @@ impl Lexer {
         let inner: String = self.chars[start + 2..self.pos - 2].iter().collect();
         if inner.contains("$(") || inner.contains('`') {
             self.scan(&inner)?;
+        }
+        // Arithmetic can set a variable (`(( TEMP = 1 ))`): the rules read
+        // it as a `let`.
+        if inner.contains('=') {
+            self.out.push(Item::Cmd(Cmd {
+                words: vec![Word::text("let"), Word::text(&inner)],
+                ..Cmd::default()
+            }));
         }
         Ok(())
     }
