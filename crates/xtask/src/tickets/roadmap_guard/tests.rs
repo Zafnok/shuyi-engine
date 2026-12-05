@@ -60,6 +60,15 @@ fn a_reworded_row_that_drops_its_mark_fails() {
     // The marked row kept, a new unmarked row of the same ticket beside it.
     let added = roadmap(LIST, &format!("{ROWS}| 2100 | A again |\n"));
     assert_eq!(compare(&base, &added), Vec::<String>::new());
+    // The marked row reworded with its mark, and a new unmarked row.
+    let both = roadmap(
+        LIST,
+        &format!(
+            "{}| 2100 | Another reference |\n",
+            ROWS.replace("| A |", "| A, reworded |")
+        ),
+    );
+    assert_eq!(compare(&base, &both), Vec::<String>::new());
 }
 
 #[test]
@@ -165,6 +174,44 @@ fn roadmap_warnings(report: &Report) -> Vec<&str> {
         .map(String::as_str)
         .filter(|w| w.starts_with(ROADMAP))
         .collect()
+}
+
+/// A PR that deletes a listed ticket (and takes it out of the release's
+/// `blocked_by`) can't take its row out of the list, which is the bot's:
+/// the lint warns that the list is stale, and doesn't fail on the row.
+#[test]
+fn deleting_a_listed_ticket_only_warns() {
+    let root = temp("deleted");
+    let write = |id: &str, blocked_by: &str| {
+        fs::write(
+            root.join(format!("tickets/open/{id}-x.md")),
+            ticket(id, "todo", blocked_by),
+        )
+        .unwrap();
+    };
+    write("2005", "[\"2100\", \"2101\"]");
+    write("2100", "[]");
+    write("2101", "[]");
+    fs::write(
+        root.join(ROADMAP),
+        "# Roadmap\n\n## Phase 2: the MVP, parity with the game\n",
+    )
+    .unwrap();
+    release::run(&root).unwrap();
+    let before = fs::read_to_string(root.join(ROADMAP)).unwrap();
+    assert!(
+        before.contains("| 2101 | Ticket 2101 | ready |"),
+        "{before}"
+    );
+
+    fs::remove_file(root.join("tickets/open/2101-x.md")).unwrap();
+    write("2005", "[\"2100\"]");
+    let report = lint(&root);
+    assert_eq!(report.errors, Vec::<String>::new());
+    let warned = roadmap_warnings(&report);
+    assert_eq!(warned.len(), 1, "{warned:?}");
+    assert!(warned[0].contains("the list"), "{warned:?}");
+    let _ = fs::remove_dir_all(&root);
 }
 
 /// Branches A and B each move one listed ticket to `done/` from the same

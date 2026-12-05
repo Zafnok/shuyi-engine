@@ -71,7 +71,7 @@ two days before: a bot on `main` writes the table after each merge.
    only warn on a stale list or mark, on a PR, on `main` and locally; only
    `roadmap --check`, which only the bot runs, fails on them. What only a
    PR's own diff makes stays an error everywhere (`release::check_errors`):
-   a row naming a ticket in neither folder, the list's markers broken, and
+   a row outside the list naming a ticket in neither folder (a listed ticket a PR deletes is the bot's to drop), the list's markers broken, and
    `check_blockers`.
 5. **What no bot can settle stays red.** `check_blockers` can still break
    on `main` from two PRs: one adds ticket X to 2005's chain, the other

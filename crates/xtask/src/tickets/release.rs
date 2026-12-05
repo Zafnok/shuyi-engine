@@ -316,8 +316,19 @@ pub(super) fn check_errors(repo_root: &Path, tickets: &[Ticket]) -> Vec<String> 
     if let Err(e) = block_span(&roadmap.replace("\r\n", "\n")) {
         errors.push(e);
     }
-    errors.extend(marks::unknown_rows(&roadmap, tickets));
+    let list = list_lines(&roadmap);
+    errors.extend(marks::unknown_rows(&roadmap, tickets, list.as_ref()));
     errors
+}
+
+/// The lines of `roadmap`, counted from 1, from the list's start marker to
+/// its end marker, or `None` without a whole list. Its rows are the bot's:
+/// the lint leaves them to the list's own line.
+fn list_lines(roadmap: &str) -> Option<std::ops::RangeInclusive<usize>> {
+    let text = roadmap.replace("\r\n", "\n");
+    let (start, end) = block_span(&text).ok().flatten()?;
+    let line = |at: usize| text[..at].matches('\n').count() + 1;
+    Some(line(start)..=line(end))
 }
 
 /// What only a merge makes stale, and the adr-index bot writes on `main`
@@ -327,17 +338,12 @@ pub(super) fn check_errors(repo_root: &Path, tickets: &[Ticket]) -> Vec<String> 
 /// list's own line: the bot drops a done ticket's row from it.
 pub(super) fn check_fresh(repo_root: &Path, tickets: &[Ticket]) -> Vec<String> {
     let roadmap = read_roadmap(repo_root);
-    let text = roadmap.replace("\r\n", "\n");
-    let span = block_span(&text);
+    let broken = block_span(&roadmap.replace("\r\n", "\n")).is_err();
     let mut stale: Vec<String> = check_roadmap(&roadmap, tickets)
-        .filter(|_| span.is_ok())
+        .filter(|_| !broken)
         .into_iter()
         .collect();
-    let line = |at: usize| text[..at].matches('\n').count() + 1;
-    let list = span
-        .ok()
-        .flatten()
-        .map(|(start, end)| line(start)..=line(end));
+    let list = list_lines(&roadmap);
     stale.extend(marks::stale_marks(&roadmap, tickets, list.as_ref()));
     stale
 }

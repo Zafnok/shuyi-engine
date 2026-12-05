@@ -76,6 +76,19 @@ pub(super) fn compare(base: &str, head: &str) -> Vec<String> {
         }
         was.entry(row.key.as_str()).or_default().push(row.marked);
     }
+    // A new marked row of the id takes a gone marked row first: the
+    // rewording kept its mark, and an unmarked row beside it is new. The
+    // text alone can't tell which new row a gone row became, so a PR that
+    // drops one row's mark while marking another new row of the same
+    // ticket passes: the ticket's marked rows stay as many.
+    for row in &head_rows {
+        if row.marked
+            && !was.contains_key(row.key.as_str())
+            && let Some(left) = gone_marked.get_mut(row.id)
+        {
+            *left = left.saturating_sub(1);
+        }
+    }
     for row in &head_rows {
         let (number, id) = (row.number, row.id);
         let matched = was.get(row.key.as_str());

@@ -228,7 +228,7 @@ What was done:
 
 - `release.rs`: `check` is split. `check_errors` holds what a PR's own
   diff breaks (`check_blockers`, the list's markers broken, a row naming
-  a ticket in neither folder); `check_fresh` holds what only a merge
+  a ticket in neither folder, outside the list); `check_fresh` holds what only a merge
   makes stale (the list, the `(done)` marks). The ticket lint reports
   the first as errors and the second as warnings (`release::lint`), each
   warning saying the adr-index bot writes it on `main` after the merge.

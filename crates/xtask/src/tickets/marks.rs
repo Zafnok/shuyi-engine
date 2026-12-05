@@ -170,9 +170,17 @@ pub(super) fn stale_marks(
 
 /// One error for each ticket row whose id is in neither folder, naming its
 /// line: a PR wrote it, and no bot can tell which ticket it meant.
-pub(super) fn unknown_rows(roadmap: &str, tickets: &[Ticket]) -> Vec<String> {
+/// The lines in `skip` (the list *Left before the release*, which the bot
+/// writes: a PR that deletes a listed ticket can't take its row out) are
+/// left out.
+pub(super) fn unknown_rows(
+    roadmap: &str,
+    tickets: &[Ticket],
+    skip: Option<&std::ops::RangeInclusive<usize>>,
+) -> Vec<String> {
     let states = states(tickets);
     table_lines(roadmap)
+        .filter(|(number, _)| !skip.is_some_and(|lines| lines.contains(number)))
         .filter_map(|(number, line)| {
             let row = row(line)?;
             (!states.contains_key(row.id)).then(|| {
@@ -282,13 +290,16 @@ mod tests {
                 .iter()
                 .all(|e| e.contains("the adr-index bot writes it on `main`"))
         );
-        assert_eq!(unknown_rows(ROADMAP_TEXT, &tickets()), Vec::<String>::new());
+        assert_eq!(
+            unknown_rows(ROADMAP_TEXT, &tickets(), None),
+            Vec::<String>::new()
+        );
     }
 
     #[test]
     fn a_row_in_neither_folder_fails_and_is_left_alone() {
         let text = "| 9999 | Gone |\n";
-        let errors = unknown_rows(text, &tickets());
+        let errors = unknown_rows(text, &tickets(), None);
         assert_eq!(errors.len(), 1, "{errors:?}");
         assert_eq!(stale_marks(text, &tickets(), None), Vec::<String>::new());
         assert!(errors[0].contains(":1: the row of 9999"), "{errors:?}");
@@ -305,7 +316,7 @@ mod tests {
                  {BOT_WRITES}"
             )]
         );
-        assert_eq!(unknown_rows(text, &tickets()), Vec::<String>::new());
+        assert_eq!(unknown_rows(text, &tickets(), None), Vec::<String>::new());
         assert_eq!(
             marked(text, &tickets()),
             text.replace("| 2100 | out |", "| 2100 (done) | out |")
