@@ -105,17 +105,18 @@ impl Angle {
         )
     }
 
-    /// Its sine as an [`Fx`]: the table's 1/65,536 shifted to 1/256,
-    /// rounding toward negative infinity.
+    /// Its sine as an [`Fx`]: the table's 1/65,536 divided down to 1/256,
+    /// rounding toward zero, so that `(-a).sin_fx()` is `-(a.sin_fx())`
+    /// as the table's is (ADR-0199).
     #[must_use]
     pub const fn sin_fx(self) -> Fx {
-        Fx::from_raw(self.sin() >> 8)
+        Fx::from_raw(self.sin() / 256)
     }
 
     /// Its cosine as an [`Fx`], rounded as [`sin_fx`](Self::sin_fx).
     #[must_use]
     pub const fn cos_fx(self) -> Fx {
-        Fx::from_raw(self.cos() >> 8)
+        Fx::from_raw(self.cos() / 256)
     }
 
     /// The angle of the point `(x, y)` from the origin, clockwise on the

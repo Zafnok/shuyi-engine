@@ -269,12 +269,18 @@ An `Fx` is a whole number underneath: 1.5 px is stored as 384, which is 1.5 × 2
 Adding two is adding the whole numbers, so every machine gets the same answer.
 {% end %}
 
-Products and quotients round down, toward the smaller number, and a result too big to
-hold stops at the largest one instead of jumping to the other end. A length or a
+`*` and `/` round down, toward the smaller number, so a position just left of 0 is in
+pixel −1, and a result too big to hold stops at the largest one instead of jumping to
+the other end. To slow a speed by a factor (friction, drag, letting go), use
+`mul_toward_zero`, or `scale_toward_zero` on an `FxVec2`: they round toward 0, so a
+speed going left stops as one going right does. With `*`, a speed of −1/256 px slowed
+by 15/16 rounds down to −1/256 again, and creeps left for ever. A length or a
 distance is worked in wider numbers, so it never overflows: it is the true length rounded
 down to a 256th of a pixel, and only past about 8 million pixels does it stop at the
 largest `Fx`. `Angle::atan2` gives the angle of a
-point, and `sin_fx` and `cos_fx` the way back. A screen draws an `Fx` at
+point (to the nearest of its 256 steps), and `sin_fx` and `cos_fx` the way back.
+`sin_fx`, `cos_fx` and `FxVec2::from_angle` round toward 0, so a shot fired at an angle
+and one at its mirror fly as mirrors. A screen draws an `Fx` at
 `floor_px()`, the pixel it is in. ADR-0191 has the details.
 
 ## Many things at once

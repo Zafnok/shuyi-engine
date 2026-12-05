@@ -67,11 +67,10 @@ None (technical). Scheduling: see above.
   (`crates/core/tests/golden/tick.ron`) is regenerated in this PR, and
   the Completion notes say so (a `Breaking:` line if 2137's table was
   public by then, ADR-0038).
-- **Either order with 2172:** if 2172 is done, the dot's inertia slows
-  its velocity with `FxVec2::scale_toward_zero` (2172), not `*`, and the
-  unit test checks it stops when let go moving left and moving up; if
-  not, slow it with `*` and nothing more (2172 moves it onto
-  `scale_toward_zero`, re-blesses `tick.ron` and adds that test).
+- **From 2172 (done):** the dot's inertia slows its velocity with
+  `FxVec2::scale_toward_zero`, not `*` (which floors, so a speed of −1
+  raw never stops; ADR-0199), and a unit test checks it stops when let
+  go moving left and moving up.
 - **The skill pack. From 1134 (done):**
   `skills/shuyi-stage-field/SKILL.md` lists 1119 in its `waits_for`,
   and `check-skills` fails once this ticket is in `done/`: drop 1119
