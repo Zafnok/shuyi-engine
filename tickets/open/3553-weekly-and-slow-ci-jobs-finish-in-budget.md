@@ -1,6 +1,6 @@
 ---
 id: "3553"
-title: "CI's weekly and slow jobs finish and stay in budget: the full mutation run, coverage outages, eval, fast gates' times, and `crash --symbols` off by default"
+title: "CI's weekly and slow jobs finish and stay in budget: the full mutation run, eval, fast gates' times, and `crash --symbols` off by default"
 type: infra
 milestone: After MVP
 model: sonnet-5 / gpt-6.1-terra
@@ -39,17 +39,10 @@ again on 2026-11-28 at `b5f697ce`:
   - the mutants step has `continue-on-error: true`, and nothing reads
     the shards' `mutants.out` afterwards: a missed mutant is seen by no
     one.
-- **Coverage turned `main` red for reasons outside the code.**
-  - CI run 46180238562 (2026-11-28): `coverage`'s `SonarCloud scan`
-    step failed (`sonar-scanner … failed with exit code 3`, a SonarCloud
-    API error) and `ci-result` failed with it.
-  - CI run 45478652526 (2026-11-24, #556's push): `Generate coverage
-    report` failed with `…/target/llvm-cov-target/shuyi-engine-11335-
-    11256355304105192035_0.profraw: invalid instrumentation profile data
-    (file header is corrupt)`, then `error: no profile can be merged`.
-    One process's profile was cut short, and it lost the whole report.
-  The job (`ci.yml:1433`) is one step for tests and report, and the scan
-  step has no `continue-on-error`.
+- **Coverage turned `main` red for reasons outside the code** (a
+  corrupt `.profraw`, a SonarCloud outage). That part moved to 3910 (the
+  retro of PRs #720–#830, 2026-12-04, saw it twice more on `main`),
+  which this ticket no longer touches.
 - **`eval` runs on every code change.** The `eval` job (`ci.yml:937`,
   ticket 3421, #555) reads `needs.changes.outputs.code`. It took 8
   minutes when it landed and 14–20 minutes in the runs of 2026-11-28
@@ -81,8 +74,8 @@ again on 2026-11-28 at `b5f697ce`:
   This follows AGENTS.md rule 13 and ADR-0049's dependency count.
 
 Nick's decision of 2026-11-28: `main` gets no required checks day to
-day, and `cancel-in-progress` stays as it is. Nothing here changes
-either.
+day. Nothing here changes that, or the workflows' `concurrency`: 3905
+(the retro of 2026-12-04) makes every push to `main` finish its run.
 
 ## Nick input
 
@@ -98,11 +91,8 @@ None.
   `weekly-result` job that reads every shard's `mutants.out` and opens
   or updates one GitHub issue labelled `mutants` with each missed and
   timed-out mutant, as `security.yml` does for `advisory`.
-- **(b) An outage doesn't fail `coverage`.** The tests and the report are
-  two steps; a corrupt `.profraw` is deleted, named in a warning, and the
-  report merged again once. The SonarCloud scan may fail: it is
-  `continue-on-error`, and a following step writes a warning and a line
-  in the job summary when it did.
+- **(b)** moved to 3910: a corrupt `.profraw` or a SonarCloud outage
+  no longer fails `coverage`.
 - **(c) `eval` runs when its inputs change.** A new `changes.yml` output,
   `eval`: a game's inputs (the paths `builds_a_game` reads), `evals/`,
   `crates/xtask/src/eval.rs` and `crates/xtask/src/eval/`, the modules
@@ -123,8 +113,11 @@ None.
   `crash` operation's schema is the same.
 
 **Out (do not do):**
-- `cancel-in-progress`, required checks, or `main`'s runs (Nick,
-  2026-11-28).
+- Required checks (Nick, 2026-11-28), and the workflows'
+  `concurrency`: 3905.
+- The `coverage` job and the SonarCloud scan: 3910 (and 3909 for the
+  job graph). **Either order with 3910:** if 3910 is done, nothing to do;
+  if not, nothing to do either (3910 does it all).
 - Timeouts on the other workflows' jobs, the cache policy and the
   weekly CI budget: 3508. **Either order with 3508:** if 3508 is done,
   `check-workflows` already requires a timeout of 1 to 120 minutes on
@@ -151,8 +144,8 @@ None.
 - A check of PR bodies against the printed block.
 - A Windows PDB reader for `crash` (3441's *Out*).
 
-**Estimated size:** about 1,100 lines (code 450, tests 350, workflows
-and docs 300).
+**Estimated size:** about 1,000 lines (code 420, tests 320, workflows
+and docs 260).
 
 **Split:** past 900 lines, split off (e), steps 10–12 (the `symbols`
 feature), into a new ticket.
@@ -198,20 +191,8 @@ feature), into a new ticket.
    picks it up writes a ticket (`write-ticket`). With none, it closes an
    open one with a comment. The listing is a function (see the 2055
    clause), with a test over a fixture `outcomes.json`.
-4. **Coverage.** In `ci.yml`'s `coverage` job, `Generate coverage
-   report` becomes `cargo llvm-cov --no-report --workspace --exclude
-   shuyi-app --locked` and a step `cargo llvm-cov report --lcov
-   --output-path lcov.info`. If the report fails on a profile `llvm-
-   profdata` calls corrupt, the step deletes each such `.profraw`, writes
-   `::warning::coverage: dropped corrupt profile <file>` for each, and
-   runs the report once more; any other failure fails the step. The
-   flaky ledger's rule stands: a second sighting gets an entry in
-   `tools/flaky.ron` and a ticket (its header).
-5. **Sonar.** The `SonarCloud scan` step gets `id: sonar` and
-   `continue-on-error: true`; a step `if: steps.sonar.outcome ==
-   'failure'` writes `::warning::SonarCloud scan failed: …` and a line in
-   `$GITHUB_STEP_SUMMARY` with the run's link. The job's other steps
-   still fail it.
+4. (Coverage: moved to 3910.)
+5. (Sonar: moved to 3910.)
 6. **The `eval` output.** In `changes.yml`, an `eval` output beside
    `crates` and `sound` (the description, the outputs of `detect` and
    of `workflow_call`, `eval=false` set first, `eval=true` on other
@@ -237,7 +218,7 @@ feature), into a new ticket.
 8. **The skills.** `run-gates` (line 29): paste
    `target/gates/summary.md` into the PR's body as it is; `work-ticket`
    §6 the same. Run `pwsh -File scripts/sync-agent-skills.ps1 -Check`.
-9. **Docs for (a)–(c).** `changes.yml`'s header comment for `eval`; a
+9. **Docs for (a) and (c).** `changes.yml`'s header comment for `eval`; a
    line in `run-gates`' *Mutation testing* for the weekly run and its
    issue, and what a session does with a `mutants` issue (writes a
    ticket from it).
@@ -278,13 +259,6 @@ feature), into a new ticket.
       with none (the function's tests; one real run in the notes).
 - [ ] When `weekly-unmutated` fails, `weekly-result` fails and leaves
       the open `mutants` issue unchanged (the function's tests).
-- [ ] A coverage run with a truncated `.profraw` in
-      `target/llvm-cov-target/` passes with a warning naming the file
-      (shown on the branch by a step that truncates one, then removed);
-      any other report failure still fails.
-- [ ] A failed SonarCloud scan leaves `coverage` green with a warning
-      and a summary line (shown on the branch with a bad
-      `SONAR_HOST_URL`, then removed).
 - [ ] A pull request that changes only `site/`, `docs/` or
       `crates/xtask/src/tickets.rs` skips `eval`; one that changes
       `templates/`, `evals/`, `crates/core/` or
@@ -313,8 +287,7 @@ feature), into a new ticket.
   printed block.
 - Unit (`shuyi-cli`): `crash --symbols` without the feature; the
   existing symbol tests under the feature.
-- Integration: the dispatched weekly run, and the coverage and Sonar
-  checks on the branch (each in the notes).
+- Integration: the dispatched weekly run (in the notes).
 
 ## Completion notes
 

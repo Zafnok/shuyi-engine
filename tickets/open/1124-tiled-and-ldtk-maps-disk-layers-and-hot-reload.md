@@ -7,7 +7,7 @@ tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: high
 status: todo
-blocked_by: ["1119", "2231"]
+blocked_by: ["1119", "2231", "3807"]
 nick_input: none
 completed:
 ---
@@ -49,9 +49,19 @@ None.
   ADR-0019; `docs/formats.md` says how to write one), registered with
   `Formats::register_standard`, each with its id, extension (`.tmx`,
   `.ldtk`), limit and a property test that random bytes never panic it:
-  - Tiled: `tiled` with `default-features = false` (its TSX tilesets are
-    a `Format` of the tileset kind, or files the TMX format reads through
-    its `DecodeCx`);
+  - Tiled: `tiled` with `default-features = false` for the map's
+    layers and objects. **Every tileset is read by the engine's one
+    reader of a Tiled tileset, `shuyi_assets::tiled_tileset` (3807,
+    decided in the retro of PRs #720–#830, 2026-12-04; its Context says
+    why).** That covers an external `.tsx` read through the TMX format's
+    `DecodeCx` and a `<tileset>` embedded in the `.tmx` alike. What
+    the `TileMap` keeps of a tileset (image, tile size, columns, margin,
+    spacing, animations, tile properties) comes from that read, never
+    from the `tiled` crate's own tileset types. Add to that reader what
+    it lacks (each tile's custom properties, unless 2274 added them);
+    don't write a second one.
+    A test checks that the crate and the reader agree on each fixture's
+    tile count and tile size;
   - LDtk: the vendored generated types with their MIT notice in
     `THIRD_PARTY_ASSETS.md`.
   Both have fixtures made with each tool's free editor.
@@ -120,11 +130,8 @@ None.
   importer never drops it (2360 draws it). A frame's `duration` is its
   `ms`, and a frame's tile id past 65,535 is an error naming the tileset
   and the tile. LDtk has no tile animations; `docs/formats.md` says so.
-  **Either order with 3807:** if 3807 is done, the TSX tileset read it
-  made public (image, tile size, columns, margin, spacing, corners and
-  loops) is where tilesets are read: read them through it, or replace it
-  and move `Make::Tiled` and `Recipe::tiles` onto what replaces it; if
-  not, nothing to do (3807 adds what this ticket's read lacks).
+  The loops come from 3807's `Tileset::animations` (a blocker), turned
+  into the clips here.
 - **Tile properties.** Each tileset keeps its tiles' custom properties
   with their editor types, as an object's are kept (Tiled's per-tile
   properties; LDtk's per-tile custom data, a `string`), and the text

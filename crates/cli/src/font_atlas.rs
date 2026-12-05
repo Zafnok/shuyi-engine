@@ -193,6 +193,7 @@ pub const ONE_BIT_FILE: &str = "atlas_1bit.bin";
 /// A bitmap font: fixed cell size, each glyph an on/off pixel grid placed
 /// inside the cell (row-major, `cell_w × cell_h`).
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct BitmapFont {
     /// Cell width in pixels.
     pub cell_w: u32,
@@ -203,6 +204,17 @@ pub struct BitmapFont {
 }
 
 impl BitmapFont {
+    /// A font of cells `cell_w` pixels wide and `cell_h` high, with no
+    /// glyph yet.
+    #[must_use]
+    pub fn new(cell_w: u32, cell_h: u32) -> Self {
+        Self {
+            cell_w,
+            cell_h,
+            glyphs: BTreeMap::new(),
+        }
+    }
+
     /// Adds `extra`'s glyphs. Fails if its cell size differs or it has a
     /// glyph this font already has: extra files add glyphs, they never
     /// change the font's own.
@@ -418,6 +430,7 @@ fn to_usize(v: i64) -> usize {
 /// The atlas: the glyph map, plus its picture (white where the glyph is
 /// set, transparent elsewhere).
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Atlas {
     /// Layout and glyph map.
     pub def: FontAtlasDef,
@@ -886,6 +899,7 @@ fn in_cells(
 
 /// A wide font `font-atlas` reads: the set it makes and its BDF file.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct WideFont {
     /// The wide set's name, the atlas's own word that a pack's `wide_font`
     /// names; `None` for the unnamed set.
@@ -895,6 +909,13 @@ pub struct WideFont {
 }
 
 impl WideFont {
+    /// The wide font in BDF file `path`, making the wide set named `set`
+    /// (`None` for the unnamed set).
+    #[must_use]
+    pub fn new(set: Option<String>, path: PathBuf) -> Self {
+        Self { set, path }
+    }
+
     /// The wide font `--wide` names: `<set>=<font.bdf>`, or `<font.bdf>`
     /// for the unnamed set. A set's name holds no `/` or `\`, so a path
     /// with an `=` in a folder's name is still a path.
@@ -1555,10 +1576,7 @@ mod tests {
 
     /// The unnamed wide font at `path`.
     fn unnamed(path: &Path) -> WideFont {
-        WideFont {
-            set: None,
-            path: path.to_owned(),
-        }
+        WideFont::new(None, path.to_owned())
     }
 
     /// The fixture fonts' folder.
@@ -1569,6 +1587,25 @@ mod tests {
     /// `TINY` made 8 × 16, as narrow as the wide fixture is wide.
     fn narrow_8_by_16() -> BitmapFont {
         parse_bdf(&TINY.replace("FONTBOUNDINGBOX 4 4 0 -1", "FONTBOUNDINGBOX 8 16 0 -2")).unwrap()
+    }
+
+    #[test]
+    fn a_bitmap_font_starts_with_its_cell_and_no_glyph() {
+        let font = BitmapFont::new(8, 16);
+        assert_eq!((font.cell_w, font.cell_h), (8, 16));
+        assert!(font.glyphs.is_empty());
+    }
+
+    #[test]
+    fn a_wide_font_is_its_set_and_its_file() {
+        let named = WideFont::new(Some("ja".to_owned()), PathBuf::from("wide.bdf"));
+        assert_eq!(named.set.as_deref(), Some("ja"));
+        assert_eq!(named.path, Path::new("wide.bdf"));
+        assert_eq!(named, WideFont::parse("ja=wide.bdf"));
+        assert_eq!(
+            WideFont::new(None, "wide.bdf".into()),
+            WideFont::parse("wide.bdf")
+        );
     }
 
     #[test]
@@ -1849,10 +1886,8 @@ mod tests {
             .replace("ENDFONT", question);
         fs::write(&bdf, narrow).unwrap();
         let out = dir.join("out");
-        let set = |set: &str, file: &str| WideFont {
-            set: Some(set.to_owned()),
-            path: fixtures().join(file),
-        };
+        let set =
+            |set: &str, file: &str| WideFont::new(Some(set.to_owned()), fixtures().join(file));
         let lang = packs(&[
             ("ja", r#", wide_font: Some("ja")"#, "直"),
             ("zh-Hans", r#", wide_font: Some("zh-Hans")"#, "直简"),

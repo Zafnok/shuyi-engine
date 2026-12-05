@@ -60,7 +60,7 @@ use std::process::Command;
 
 use crate::contract;
 use crate::docs_rules::{waived, ways};
-use crate::layers::is_engine;
+use crate::layers::{is_engine, is_shipped};
 use crate::tickets::{Pr, PrKind, breaking_lines};
 
 /// The features a crate's public API is checked with. There is no "each
@@ -111,7 +111,7 @@ pub struct ApiCrate {
     pub features: Features,
 }
 
-/// Every engine crate (a workspace member [`is_engine`] names), the one
+/// Every engine crate (a workspace member [`is_shipped`] names), the one
 /// catalog of what a game can build on: [`check_catalog`] fails a run on a
 /// member left out. Not `xtask` (never shipped), the examples or the book.
 /// Not read from `publish`: every crate is unpublished before the first
@@ -854,7 +854,7 @@ pub fn check_catalog(members: &HashSet<String>, catalog: &[ApiCrate]) -> Result<
     let mut unlisted: Vec<&str> = members
         .iter()
         .map(String::as_str)
-        .filter(|name| is_engine(name) && !catalog.iter().any(|c| c.name == *name))
+        .filter(|name| is_shipped(name) && !catalog.iter().any(|c| c.name == *name))
         .collect();
     unlisted.sort_unstable();
     let gone: Vec<&str> = catalog

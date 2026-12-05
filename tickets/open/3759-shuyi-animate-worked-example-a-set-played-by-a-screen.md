@@ -64,6 +64,10 @@ None.
   with an emitter (an `EmitterDef` file beside the set, drawn by
   `particles_at`), as 2103's Scope planned for an example that existed;
   if not, nothing to do (2103 adds the step to this example).
+- **Either order with 2173:** if 2173 is done, the stage draws
+  `frame_at`'s rectangle through 2173's conversion and reads 2173's
+  clock, with no unit conversion; if not, nothing to do (2173 moves this
+  example's stage when it lands).
 
 **Out (do not do):**
 - Particles in the example, unless 2103 is done (the **Either order**

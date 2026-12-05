@@ -305,6 +305,7 @@ impl AppPart {
 /// How a game shows its frame on one target.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
+#[non_exhaustive]
 pub struct TargetSetting {
     /// Its frame's width and height, in logical pixels.
     pub frame: (u16, u16),
@@ -325,6 +326,7 @@ pub type Scale = shuyi_ui::frame::console::ScaleMode;
 /// runs it with `cargo run` for the commands that need the game.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields, default)]
+#[non_exhaustive]
 pub struct GameProgram {
     /// Its package.
     pub package: String,
@@ -376,6 +378,7 @@ impl GameProgram {
 /// What `check-keys` scans and lets through.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields, default)]
+#[non_exhaustive]
 pub struct CheckKeys {
     /// Rust source folders scanned (tests left out).
     pub rust: Vec<String>,
@@ -403,6 +406,7 @@ pub struct CheckKeys {
 /// What `check-text` scans and lets through.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields, default)]
+#[non_exhaustive]
 pub struct CheckText {
     /// The screens' Rust source folder.
     pub dir: String,
@@ -426,6 +430,7 @@ pub struct CheckText {
 /// `font-atlas`'s rules.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields, default)]
+#[non_exhaustive]
 pub struct FontAtlas {
     /// The glyphs an atlas must have, in any order.
     pub required_glyphs: String,
@@ -444,6 +449,7 @@ pub struct FontAtlas {
 /// ([`crate::glyph_tiles`]).
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields, default)]
+#[non_exhaustive]
 pub struct GlyphTiles {
     /// The folder holding the font atlas (`atlas.png` and `atlas.ron`).
     pub font: String,
@@ -462,6 +468,7 @@ pub struct GlyphTiles {
 /// One tile of a [`GlyphTiles`].
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
+#[non_exhaustive]
 pub struct GlyphTile {
     /// Its glyphs, side by side and centred.
     pub glyphs: String,
@@ -580,6 +587,7 @@ pub struct RevealCapture {
 /// The web build.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields, default)]
+#[non_exhaustive]
 pub struct Web {
     /// The game's binary's package.
     pub package: String,
@@ -858,6 +866,7 @@ pub struct AllowedUpload {
 /// writes the pin.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields, default)]
+#[non_exhaustive]
 pub struct Credited {
     /// The credits file, in the project's root.
     pub file: String,

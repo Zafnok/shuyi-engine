@@ -45,6 +45,7 @@ pub const ICNS_ENTRIES: [(&[u8; 4], u32); 8] = [
 
 /// Who the game is, as its packages say it.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Identity {
     /// The name players see.
     pub name: String,

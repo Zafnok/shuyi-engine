@@ -334,7 +334,10 @@ story variable and its default, `@set $paid = true` sets it as the scene reaches
 line, and `@if $paid` tests it there, so a reply's reaction can change what is said
 after the choice. Your game keeps the story in its own save as a `StoryState`, plays a
 scene over it with `DialoguePlayer::with_story`, and takes back what the scene set with
-`story_changes()`. In the preview, each true-or-false variable a scene's tests read has
+`story_changes()`. After loading a save, `story.reconcile(&decls)` brings it in line
+with today's `@var` lines: a new variable at its default, a value whose type changed
+reset to its default, a variable no longer declared gone, and what changed returned for
+your log. In the preview, each true-or-false variable a scene's tests read has
 a switch, at its default first. The `shuyi-dialogue` skill has the whole format.
 
 The format's own checks are yours to add to. `parsed.walk(|at| …)` visits every step of

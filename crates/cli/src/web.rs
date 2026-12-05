@@ -124,6 +124,7 @@ pub(crate) const TARGET: &str = "wasm32-unknown-unknown";
 
 /// Parsed `web` arguments.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Options {
     /// Whether to build with `--release` (and run `wasm-opt` afterwards).
     pub release: bool,

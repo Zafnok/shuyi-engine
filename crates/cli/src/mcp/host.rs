@@ -44,6 +44,7 @@ pub const REPLY: &str = "shuyi-mcp-reply ";
 /// What the server asks the host: the tool of `op`, with its input.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+#[non_exhaustive]
 pub struct Request {
     /// The operation, or the session tool.
     pub op: Op,
@@ -55,6 +56,7 @@ pub struct Request {
 /// What the host answers.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+#[non_exhaustive]
 pub struct Reply {
     /// The answer, an [`Answer`] as JSON.
     #[serde(default, skip_serializing_if = "Option::is_none")]

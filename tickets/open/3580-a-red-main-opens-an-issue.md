@@ -2,7 +2,8 @@
 id: "3580"
 title: A red main opens an issue, and the next session fixes main before its own ticket
 type: infra
-milestone: After MVP
+milestone: MVP
+tier: 1
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
 status: todo
@@ -33,6 +34,26 @@ job's claim (`cargo xtask fix who <key>`), and the rule in §1 is "claim
 it or wait on its owner" (`cargo xtask fix claim`, `fix wait`), not "fix
 `main` first"; if not, nothing to do (3755 adds both).
 
+The retro of PRs #720–#830 (2026-12-04) found `main` red for about 27%
+of the window, in six stretches. Nobody reported any of them until a
+later PR tripped over it. Four came from two green PRs merged close
+together, and two from a coverage flake (3910). This ticket joins the
+first release (2005) with that. Two tickets go with it:
+
+- 3905 gives every push to `main` a run of its own, so this ticket's
+  issue can name the first red commit.
+- 3906 moves the roadmap's generated parts to the bot on `main`, which
+  removes the cause of two of the four races.
+
+**Either order with 3905:** if 3905 is done, each commit on `main` has
+its own run. The issue names the first red commit (the oldest
+first-parent commit on `main` whose run failed after a green one). The
+workflow acts by commit order on `main`, not by the order runs finish:
+a green run closes the issue only for a commit newer than the red one.
+If not, runs on `main` cancel each other, and the issue names the
+commits since the last green run, as the Scope says. 3905 adds the
+first-red-commit naming and the commit-order rule when it lands.
+
 ## Nick input
 
 None.
@@ -44,7 +65,10 @@ None.
   on `main`: on a failure, it opens (or comments on) one issue labelled
   `main-red`, naming the run, its failed jobs and the commits since the
   last green run; on a success, it closes the issue with a comment
-  naming the run. Least permissions (`issues: write` only), pinned
+  naming the run. A bot's commit (`shuyi-bot`: the ADR index, and the
+  roadmap's marks after 3906) is named as the cause only when the merge
+  under it has a green run. When the merge's run failed too, or the
+  merge has no run, the issue names the merge. Least permissions (`issues: write` only), pinned
   actions, and a clean zizmor audit.
 - `work-ticket` §1: before choosing a ticket, `gh issue list --label
   main-red --state open`; when open, fix `main` first (one small PR,
@@ -54,6 +78,7 @@ None.
   has too is the issue's, not the PR's.
 
 **Out (do not do):**
+- The causes: the roadmap's race is 3906's, the coverage flake 3910's.
 - Any ruleset or setting (Nick's decision of 2026-11-28).
 - Reverting a merge automatically.
 

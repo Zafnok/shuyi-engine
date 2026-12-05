@@ -42,29 +42,35 @@ Nick's Chapter 1 playtest (game ticket 0804):
 ## Phase 2: the MVP, parity with the game
 
 <!-- Left before the release: written by cargo xtask roadmap from tickets/; do not edit. -->
-*19 tickets are left before the first release (2005).*
+*26 tickets are left before the first release (2005).*
 
 | Ticket | What | Ready |
 | --- | --- | --- |
 | 2035 | cargo xtask golden --breaks: a changed or removed golden value fails CI's determinism job without a Breaking: line naming its table | ready |
-| 2359 | Animated tiles and unit frames as data in the grid kit: terrain pictures that move by the screen's clock, and idle and walk clips | ready |
+| 2173 | One pixel rectangle and one clock for a clip, decided before animated tiles build on them: an ADR per concept, a clip's frame drawn as a sprite with no helper, and noise as `Fixed<16>` | ready |
 | 2786 | A cookbook of about 25 small tested examples, one task each, and shuyi-audio and shuyi-save skills in the pack | ready |
 | 2843 | The README is a front door, and the site has how-to pages and search | ready |
+| 2877 | The skill pack, the preludes, the module list, the MCP tools and the glossary teach what 1.0 ships, and a public API change asks for a `Skills:` line | ready |
 | 3284 | A module's debug entries and a short-path game's modules are made by closures, so they can carry what the game loaded | ready |
-| 3289 | Painted pictures and atlas sprites carry a sort key, so an atlas's units draw lower-on-screen in front | ready |
+| 3289 | Painted pictures and atlas sprites carry a sort key, and named bands put the engine's own marks over a game's units | ready |
 | 3292 | Adding an item to the frame doesn't scan the other layer's items: draw order appends in constant time | ready |
 | 3511 | The published minimum Rust trails the pinned toolchain, and CI's msrv job builds on it | ready |
 | 3512 | Security releases, advisories and yanks follow a written runbook | ready |
 | 3529 | Nick decides the project's legal stance: the EU Cyber Resilience Act, agent-written code, the starter code's license, the community files now, a trademark and the DCO | ready |
 | 3560 | Every file a crate builds in counts as code, in CI's path filter and in the local gates, and each local gate runs its CI job's steps | ready |
 | 3563 | Every open ticket has a tier: the ticket lint requires `tier: 0` to `3`, each open ticket gets one, and the roadmap counts the ready tickets by tier | ready |
+| 3580 | A red main opens an issue, and the next session fixes main before its own ticket | ready |
 | 3583 | The no-std gate's host tests run without std | ready |
 | 3591 | shuyi setup --yes runs a game's scripts/setup-linux.sh only when it is the engine's own, else the distribution's package manager | ready |
+| 3761 | A file an MCP tool writes stays inside the project, and a tool that replaces a file is marked destructive | ready |
 | 3901 | Before the first release, shuyi-ui's growable types are under ADR-0039: its `open` types moved or argued | ready |
 | 3902 | Before the first release, shuyi-assets' growable types are under ADR-0039: its `open` types moved or argued | ready |
-| 3903 | Before the first release, shuyi-cli's growable types outside the contract are under ADR-0039: its `open` types moved or argued | ready |
+| 3905 | Every push to `main` gets a CI verdict: runs on `main` are never cancelled | ready |
+| 3906 | The bot on `main` writes the roadmap's done marks and its list *Left before the release*, and a PR only warns about them | ready |
+| 3907 | The first release ships no `#[deprecated]` item: `api-text --check` fails one in a crate never released, and the spelling check says to rename with a `Breaking:` line | ready |
+| 2359 | Animated tiles and unit frames as data in the grid kit: terrain pictures that move by the screen's clock, and idle and walk clips | after 2173 |
 | 2847 | Agent-written code has a provenance policy, and a PR that adds license text outside a notice file fails | after 3529 |
-| 3904 | Before the first release, shuyi-core's and the small crates' growable types are under ADR-0039, and the `open` kind is gone | after 3901, 3902, 3903 |
+| 3904 | Before the first release, shuyi-core's and the small crates' growable types are under ADR-0039, and the `open` kind is gone | after 3901, 3902 |
 <!-- End of the list. -->
 
 The engine does everything the game needs today, from this repository,
@@ -266,7 +272,15 @@ These tickets, in order:
 | 3282 (done) | Draw order in the frame: sprites and overlays carry a sort key (z, y, order), and every painter draws each layer by it |
 | 2139 (done) | A game gets deterministic fixed-point numbers, vectors, rects, angles, square roots and an arena from shuyi-core |
 | 2231 (done) | Animation clips for any game: AnimationClip, frame_at and a RON file of clips |
+| 2173 | One pixel rectangle and one clock for a clip, and noise as `Fixed<16>`, before animated tiles build on them |
 | 2359 | Animated tiles and unit frames as data in the grid kit |
+| 2172 (done) | `Fx` products that round toward zero, so a speed slowed by friction stops both ways; directions that mirror; `F` at most 30 |
+| 3907 | The first release ships no `#[deprecated]` item, and `api-text --check` fails one |
+| 3761 | A file an MCP tool writes stays inside the project, and a tool that replaces a file is marked destructive |
+| 2877 | The skill pack, the preludes, the module list, the MCP tools and the glossary teach what 1.0 ships; an API change asks for a `Skills:` line |
+| 3905 | Every push to `main` gets a CI verdict: runs on `main` are never cancelled |
+| 3906 | The bot on `main` writes the roadmap's done marks and its list *Left before the release*, and a PR only warns about them |
+| 3580 | A red `main` opens an issue, and the next session fixes `main` before its own ticket |
 | 2005 | The first release on crates.io, and the game on versions |
 
 ## Phase 3: after the MVP
@@ -513,7 +527,7 @@ tickets above and the amendments to open tickets its PR lists:
 | ------ | ---- |
 | 2623 (done) | A room bounds its catch-ups per peer, and a client that keeps diverging or falls far behind says so and resyncs |
 | 2639 (done) | The fault network stalls and cuts links, the reliable channel included, and the room tests say what network they run on (split from 2623) |
-| 3553 | CI's weekly and slow jobs finish and stay in budget: the full mutation run, coverage outages, eval, fast gates' times, and `crash --symbols` off by default |
+| 3553 | CI's weekly and slow jobs finish and stay in budget: the full mutation run, eval, fast gates' times, and `crash --symbols` off by default |
 | 3555 | The worktree tooling keeps up with cargo and writes clean commits: a Rust bump checks the target layout, and mend-merges' split commits read cleanly |
 | 3554 (done) | A split keeps its finished work, and a done ticket's title says only what shipped, along with three skill fixes |
 | 3557 | The docs rules fire on every format's source, a waiver names its rule and its reason, and a change to the template's base reaches the book's project |
@@ -522,6 +536,48 @@ tickets above and the amendments to open tickets its PR lists:
 | 3463 (done) | The eval's checks exercise each task's rules, not only its first frame |
 
 2623 and 2639 (done) are on the networking track and come before 2616.
+
+### From the retro of PRs #720–#830
+
+A retro of PRs #720–#830 (2026-12-04) found these, besides the MVP
+tickets above and the amendments to open tickets its PR lists:
+- CI's critical path grew: the sound matrix ran on a third of PRs, and
+  coverage waits on the longest job;
+- a flake went untracked, and the sound gate's limits rise with each
+  new worst;
+- the ticket tools read ids, titles and sections in copies that
+  disagree, and their worth was never measured;
+- fixes guarded one instance of a class, and the release's list grew by
+  agents' choices;
+- small holes in the engine: a walker's wildcard, a plate cut off the
+  screen, a warning read as an error, a save written over.
+
+| Ticket | What |
+| ------ | ---- |
+| 3908 | The sound matrix runs only when sound can change, and its Linux leg records alongside the others |
+| 3909 | Coverage runs beside web-render again: the SonarCloud scan is a short job of its own |
+| 3910 | A corrupt `.profraw` or a SonarCloud outage no longer fails coverage |
+| 3915 | The ECS research harness builds with `--locked`, and only when what it builds changed |
+| 3363 | The macOS in-house sound's unowned gap is found, fixed and guarded |
+| 3364 | The in-house sound on Windows costs at most twice quad-snd's CPU, and a sound gate limit rises only with two sightings and a ticket |
+| 3911 | One reader of ticket ids, PR titles, branches and ticket sections in xtask, and check-docs on the shared Rust lexer |
+| 3912 | A fix of what an earlier change broke names its guard, whatever its type: a `fixes:` field the ticket lint reads |
+| 3913 | Only Nick's decision or a split of a listed ticket adds to 2005's `blocked_by`: each open blocker carries a `release:` reason |
+| 3914 | Research: the coordination tools show their worth over the 50 PRs after #830, and each that doesn't pay becomes advisory or is cut |
+| 3763 | A smoke run that never reaches the docs is a break; the grade skips what the host can't run; two runs |
+| 3814 | Every walk over a `.dlg` scene's steps names every kind of step |
+| 3815 | A warning from a game's check is a warning everywhere: printed as one, decided through one helper |
+| 3293 | Every engine box drawn with a title plate keeps the plate on the screen, guarded here for each panel kind |
+| 3294 | The screen that holds a stage is an engine type, and the perspectives job runs only on code |
+| 3295 | Pause on focus loss names its screens by type, not a string |
+| 3762 | Turn games hand replay, playtest and checks to `BasicTools`; no `impl GameTools` in the grid template or the book |
+| 2174 (done) | A loaded story is reconciled with its declarations |
+| 2175 | An `Arena<T>` goes in a scene's data: every shuyi-core type with serde describes its shape |
+| 2642 | An idle native WebSocket link costs no periodic wakeups |
+| 2878 | The tutorial keeps a save it can read but can't use |
+
+3571 (the conflict check's backtest) comes before 3569 and 3572; until
+it lands, `conflicts` is advice.
 
 ### Where a release publishes (Nick, 2026-11-18)
 

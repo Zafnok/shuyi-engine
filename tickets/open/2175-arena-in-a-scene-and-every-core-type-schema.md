@@ -1,0 +1,171 @@
+---
+id: "2175"
+title: "An Arena<T> goes in a scene's data: every shuyi-core type with serde describes its shape, and Arena::dump says what the tools' dump is"
+type: bug
+milestone: After MVP
+tier: 2
+model: sonnet-5 / gpt-6.1-terra
+effort: medium
+status: todo
+blocked_by: []
+nick_input: none
+completed:
+---
+
+# 2175 — An `Arena<T>` goes in a scene's data, and every shuyi-core type with serde describes its shape
+
+## Context
+
+Found by the retro of PRs #720–#830 (2026-12-04), reading #823 (2170,
+`shuyi_core::Arena<T>` and `Id<T>`, `crates/core/src/arena.rs`).
+
+- **An arena can't go in a scene.** The contract's `scene` answer takes a
+  game's data through `Scene::with_data<T: Serialize + JsonSchema>`
+  (`crates/cli/src/contract/session.rs:94`). The template's tools give it
+  the rules' state, with `shuyi-core/schema` turned on
+  (`templates/shuyi-default/stages/top-down-grid/crates/game/src/stages/top_down_grid/tools.rs:76`,
+  and `crates/rules/Cargo.toml.tmpl:20`). The `shuyi-stage-field` skill,
+  step 4, now tells a game to keep its things in an `Arena<T>`, "a field
+  of the state" (`skills/shuyi-stage-field/SKILL.md:84`). But
+  `arena.rs` implements no `JsonSchema`, under `schema` or otherwise. So
+  a state that holds an arena can't derive `JsonSchema`, and the game
+  can't hand it to `with_data`. ADR-0189 §5 says the tools read "a
+  stage's dump", and "an arena stage's dump is its serde form": that is
+  the path this closes.
+- **The class is wider than the arena.** A walk over `crates/core/src`
+  for files that derive or implement serde and never name `JsonSchema`
+  (`rg -l Serialize crates/core/src`, each file then searched for
+  `JsonSchema`) finds, besides `arena.rs`: `timer.rs` (`Countdown`
+  line 110, `Every` line 175), `history.rs` (`History`, line 26),
+  `rng/bag.rs` (`Bag`, line 20), `ease.rs` (`Family`, `Ease`, `Repeat`,
+  `Tween`: lines 157, 184, 434, 476), `tick.rs` (`SeatInput` line 72,
+  `Run` line 323, and the record around them), `character.rs`
+  (`CharacterId`, line 10), `story.rs` (`VarName`, `Value`,
+  `StoryDecls`, `StoryState`: lines 49, 110, 276, 351),
+  `story/expr.rs` (`Cmp`, `Expr`, `Test`: lines 23, 79, 401) and
+  `toy.rs` (the engine's test toy, line 47). `SimRng` (`rng.rs:221`),
+  `Fx`, `Angle` and the grid's types already derive it under `schema`.
+  So a game whose state holds a `Countdown`, a `Tween`, a `Bag` or a
+  `StoryState` can't use `with_data` either. No check notices: each type
+  was added without it.
+- **The last time:** no done ticket covers a missing `JsonSchema` in
+  shuyi-core (`rg -l JsonSchema tickets/done`: 2111, 2133, 2126, 2129,
+  2230, 2358, 2521, 2553, 2566 and 2582 each add schemas to their own
+  types). This is the first fix of the class, so it leaves a guard.
+- **Two names for "the dump".** `Arena::dump()` writes the live values,
+  one line each (`arena.rs:307-319`), as ADR-0003 §4's "a text dump for
+  tests and agents". ADR-0189 §5 uses "a stage's dump" for what the tools
+  read, and for an arena that is its serde form, free slots and
+  generations included ("an arena's free slot is a `generation` line like
+  any other"). The module's doc, the book (*Rules as commands*,
+  `site/content/learn/book/rules-as-commands.md:289`) and the skill call
+  `dump()` "the dump" and never say the tools read something else. A
+  reader of ADR-0189 who calls `dump()` gets no free slots.
+- **An id in JSON.** `Id<T>` saves as one `u64`, the generation in the
+  high 32 bits (ADR-0189 §3, shared with `shuyi-ecs`'s `Entity` and
+  2705's `UnitId`). A reader that keeps JSON numbers as doubles
+  (JavaScript's `JSON.parse`) gets the id wrong once its generation
+  reaches 2^21. The free list reuses the last slot freed first, so a game
+  that adds and removes one shot each step brings one slot there in about
+  2,097,152 steps (under 10 hours at 60 steps a second, and sooner with
+  more shots). The encoding stays, because saves and ADR-0189 §3 fix it.
+  What changes is that the schema tells a reader to read it as a 64-bit
+  integer.
+- **The game:** pinned at `81ff016f`. `gh search code --repo
+  ibasho-corp/visions-of-shuyi 'Arena'` finds only its copy of the skill
+  pack and `Cargo.lock`. Every change here is additive, so the game moves
+  nothing.
+
+## Nick input
+
+None.
+
+## Scope
+
+**In:**
+- **`Arena<T>` and `Id<T>` implement `schemars::JsonSchema`** under
+  shuyi-core's `schema` feature, written by hand as their serde is:
+  - `Id<T>`: an integer, `format: "uint64"`, minimum 0, with a
+    description: the generation in the high 32 bits and the index in the
+    low 32, and that a reader keeps it as a 64-bit integer (a `BigInt` in
+    JavaScript), not a double;
+  - `Arena<T>` (`T: JsonSchema`): its saved form, an object with `slots`
+    (each a `generation` and a `value` that is `T` or null) and `free`
+    (slot indices).
+  - A unit test checks each schema against the value's JSON, and that a
+    state holding an `Arena` goes through `Scene::with_data` (in
+    `shuyi-cli`'s tests, where `Scene` lives).
+- **Every other public type of shuyi-core that derives or implements
+  serde** derives or implements `JsonSchema` under `schema`, as `SimRng`
+  does: the files the Context lists. A type that can't have a schema
+  (a serializer, a type that only borrows) goes in the guard's allow list
+  with why.
+- **The guard:** a test in `crates/core/tests/` (feature `schema`) reads
+  `crates/core/src/**/*.rs`. It fails on any `pub struct` or `pub enum`
+  that has a serde derive or impl and neither a `JsonSchema` derive (in
+  a `cfg_attr` too) nor an `impl … JsonSchema for` it, outside a short
+  allow list in the test where each entry says why. It is checked to
+  fail with `arena.rs`'s new impl taken out.
+- **The words.** `Arena::dump`'s rustdoc, the module's doc
+  (`arena.rs:21-22`), the book (`rules-as-commands.md:289`) and
+  `skills/shuyi-stage-field/SKILL.md` step 4 say that `dump()` lists the
+  live values for a test or a person, and that the stage's dump the tools
+  read (ADR-0189 §5, the `scene` answer's data) is the arena's serde
+  form, which keeps the free slots. The name `dump` stays: ADR-0003 §4
+  and 2170 chose it, and renaming it would break code for nothing.
+- New public items: none (trait impls). ADR-0039 has nothing to add.
+
+**Out (do not do):**
+- Changing `Id<T>`'s encoding, or writing 64-bit integers in the
+  contract's JSON as strings. Saves and ADR-0189 §3 fix the encoding,
+  `SimRng`'s `u64` state has the same limit in JSON, and both would be a
+  new ADR.
+- Schemas for crates other than shuyi-core.
+- `Arena::insert_at` and scenes for the arena (2169, parked).
+
+**Estimated size:** about 450 lines (code 180, tests 200, docs 70).
+
+## Implementation steps
+
+1. `crates/core/src/arena.rs`: the two `JsonSchema` impls under
+   `#[cfg(feature = "schema")]`, with unit tests.
+2. Each type the Context lists: `#[cfg_attr(feature = "schema",
+   derive(schemars::JsonSchema))]`, or an impl by hand where its serde is
+   by hand.
+3. The guard test with its allow list.
+4. A `shuyi-cli` test: a state of a struct holding an `Arena` and a
+   `Countdown` goes through `Scene::with_data`, and its `shape` names both.
+5. The words: the rustdoc, the book and the skill.
+
+## Acceptance criteria
+
+- [ ] A state holding an `Arena<T>` goes through `Scene::with_data`
+      (a test in `shuyi-cli`).
+- [ ] `Id<T>`'s schema is an integer of format `uint64` whose
+      description names the encoding (a unit test).
+- [ ] **Guard:** the test over `crates/core/src` fails when a public
+      serde type of shuyi-core has no `JsonSchema` and no allow-list
+      entry. It is checked to fail with the arena's impl removed.
+- [ ] `Arena::dump`'s rustdoc, the module doc, the book and the
+      `shuyi-stage-field` skill say what the tools' dump is.
+- [ ] `cargo xtask check-no-std` and the `thumbv7em-none-eabihf` build of
+      shuyi-core pass, with `schema` off.
+- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
+- [ ] All gates in the `run-gates` skill pass.
+
+## Tests required
+
+- Unit: the two schemas, each checked against a value's JSON.
+- Integration: the guard over `crates/core/src`; `Scene::with_data` of a
+  state holding an arena and a countdown.
+
+## Completion notes
+
+*(Filled in by the session that completes the ticket: what was done,
+deviations, notes for Nick, and always a `Follow-ups:` line naming the
+tickets it leaves or saying `Follow-ups: none`. A `bug` adds a `Guard:`
+line: what now fails if the problem comes back, or `Guard: none, <why>`.
+A criterion that wasn't done stays unticked, `- [ ] ~~…~~ (not done:
+moved to NNNN)` or `(not done: dropped, <why>)`, and the title and the
+heading drop what it moved out.)*

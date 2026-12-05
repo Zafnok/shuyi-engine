@@ -445,6 +445,14 @@ mod tests {
         let far = FxVec2::from_px(3000, 4000);
         assert_eq!(far.length(), Fx::from_px(5000));
         assert_eq!(far.angle(), Angle::new(38));
+        // Let go, it slows by 15/16 a step, and stops going up as it would
+        // going down: `scale_toward_zero`, never `*`, for friction.
+        let friction = Fx::from_ratio(15, 16);
+        let mut up = FxVec2::new(Fx::ZERO, -speed);
+        for _ in 0..200 {
+            up = up.scale_toward_zero(friction);
+        }
+        assert_eq!(up, FxVec2::ZERO);
     }
     // ANCHOR_END: fixed-point
 

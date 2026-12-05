@@ -311,6 +311,18 @@ pub fn is_engine(name: &str) -> bool {
     name == "shuyi" || name.starts_with("shuyi-")
 }
 
+/// The `shuyi-*` members that are tools of this repository and of a game's
+/// machine, installed from git: never published, never a game's
+/// dependency, so no part of the API a game builds on. Their layers are
+/// still checked. `shuyi-guard`, the floor's command guard (ticket 3741).
+pub const TOOLS: &[&str] = &["shuyi-guard"];
+
+/// Whether `name` is an engine crate a game builds on and the engine
+/// publishes: [`is_engine`], and not one of [`TOOLS`].
+pub fn is_shipped(name: &str) -> bool {
+    is_engine(name) && !TOOLS.contains(&name)
+}
+
 /// Whether `name` is one of `devices` (a trailing `*` is a prefix).
 pub fn is_device(name: &str, devices: &[String]) -> bool {
     devices.iter().any(|device| match device.strip_suffix('*') {

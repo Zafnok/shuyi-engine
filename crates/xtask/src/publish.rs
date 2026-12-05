@@ -1,7 +1,7 @@
 //! `cargo xtask check-publish`: the engine crates are the publish list,
 //! and their manifests can be packaged together (ticket 3510, ADR-0152).
 //!
-//! A workspace member is published when [`is_engine`] names it,
+//! A workspace member is published when [`is_shipped`] names it,
 //! and only then. The check reads the root `Cargo.toml` and each member's,
 //! found through `cargo metadata`, and fails:
 //!
@@ -29,7 +29,7 @@ use std::process::Command;
 
 use serde::Deserialize;
 
-use crate::layers::{Kind, is_engine};
+use crate::layers::{Kind, is_shipped};
 
 #[cfg(test)]
 mod tests;
@@ -237,7 +237,7 @@ pub fn check(workspace: &Workspace) -> Vec<String> {
         .members
         .keys()
         .map(String::as_str)
-        .filter(|name| is_engine(name))
+        .filter(|name| is_shipped(name))
         .collect();
     let mut errors = Vec::new();
     let mut depended_on = BTreeSet::new();
@@ -329,7 +329,7 @@ fn check_entries(workspace: &Workspace, depended_on: &BTreeSet<&str>) -> Vec<Str
         }
     }
     for (name, entry) in &workspace.entries {
-        if !is_engine(name) || !workspace.members.contains_key(name) {
+        if !is_shipped(name) || !workspace.members.contains_key(name) {
             continue;
         }
         match entry {
@@ -367,14 +367,14 @@ pub fn order(workspace: &Workspace) -> Result<Vec<String>, Vec<String>> {
     let deps: BTreeMap<&str, BTreeSet<&str>> = workspace
         .members
         .iter()
-        .filter(|(name, _)| is_engine(name))
+        .filter(|(name, _)| is_shipped(name))
         .map(|(name, manifest)| {
             let on = manifest
                 .deps
                 .iter()
                 .filter(|d| d.kind != Kind::Dev && d.name != *name)
                 .map(|d| d.name.as_str())
-                .filter(|d| is_engine(d) && workspace.members.contains_key(*d))
+                .filter(|d| is_shipped(d) && workspace.members.contains_key(*d))
                 .collect();
             (name.as_str(), on)
         })

@@ -5,13 +5,16 @@
 //! them, the contract's checked-in schemas, `docs/contract.md` and the
 //! README against the contract, the skill pack against `check-skills`, and
 //! the games of several perspectives (`perspectives`), and the render
-//! card's sorted sprites as `frame-png` paints them (`draw_order`).
+//! card's sorted sprites as `frame-png` paints them (`draw_order`), and
+//! the tool types a game builds, built as a game builds them
+//! (`growing_types`).
 
 mod binary;
 mod docs;
 mod doctor;
 mod draw_order;
 mod exported;
+mod growing_types;
 mod leaks;
 mod mcp;
 mod modules;

@@ -118,6 +118,7 @@ pub fn build_flags(build: &[String]) -> Result<Vec<String>, ExportError> {
 
 /// One package of a resolved build.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Node {
     /// Its depth: 0 for the package built.
     pub depth: usize,
@@ -168,6 +169,7 @@ pub fn parse(text: &str) -> Result<Vec<Node>, String> {
 /// A debug feature turned on in a build: the package, the feature and how
 /// it was reached.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Violation {
     /// The package whose debug feature is on.
     pub package: String,
@@ -219,6 +221,7 @@ pub fn violations(nodes: &[Node]) -> Vec<Violation> {
 /// A feature an edition never has, turned on in its build: the package, the
 /// feature, and the packages from the one built to it.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Unwanted {
     /// The package whose feature is on.
     pub package: String,

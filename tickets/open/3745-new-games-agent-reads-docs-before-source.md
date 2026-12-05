@@ -78,6 +78,12 @@ reads in a new game.
 - Re-run the release smoke test's box pusher (the `release-smoke-test`
   skill) and record in the completion notes how many times the agent read
   the engine's source and how many `docs` calls it made.
+- **Either order with 3763:** 3763 makes a smoke run that never reaches
+  `llms.txt`, the MCP server or `docs` a break. If 3763 is done, the run
+  above is judged by its rule, and a run with no `docs` reach is filed
+  as the break §6 says, naming this ticket as the fix that didn't hold;
+  if not, nothing to do (record the counts as above, and 3763 makes the
+  next such run a break).
 
 **Out (do not do):**
 - 3486's hook, `.mcp.json` and docs subagent.
@@ -93,8 +99,10 @@ reads in a new game.
 2. Look at `docs`'s answer for a public item's name; add the item's
    signature line when it is missing (`crates/cli/src/docs*`), with a
    test.
-3. Run the smoke test once (no tickets needed from it but new misses),
-   and write the numbers in the notes.
+3. Run the smoke test (no tickets needed from it but new misses), and
+   write the numbers in the notes. Run it once if 3763 isn't done; if it
+   is, run it as 3763's rule says: two fresh sessions, or one with a
+   log line saying why only one ran.
 
 ## Acceptance criteria
 

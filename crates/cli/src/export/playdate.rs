@@ -186,6 +186,7 @@ fn find_tool(
 
 /// What the build needs from the machine.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Tools {
     /// The Playdate SDK.
     pub sdk: PathBuf,
@@ -271,6 +272,7 @@ fn with_flags(encoded: &str, flags: &[&str]) -> String {
 
 /// One thing the export does.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Step {
     /// Runs `program` with `args` and `envs`.
     Run {
@@ -384,6 +386,7 @@ fn profile_env(release: bool, rustflags: &str) -> Vec<(String, String)> {
 
 /// The folders of a build.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Dirs {
     /// What `pdc` packs.
     pub source: PathBuf,
