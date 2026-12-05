@@ -746,7 +746,7 @@ fn adrs_for(root: &Path, args: &[String]) -> ExitCode {
     }
     match adrs::adrs_for_repo(root, args) {
         Ok(text) => {
-            print!("{text}");
+            let _ = write!(std::io::stdout().lock(), "{text}");
             ExitCode::SUCCESS
         }
         Err(errors) => report("adrs-for", &errors, &[]),

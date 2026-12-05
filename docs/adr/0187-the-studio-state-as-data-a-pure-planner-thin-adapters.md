@@ -6,7 +6,7 @@
   3564–3573 (the engine's own ticket tools)
 - **Evidence:** [`docs/research/2923-studio-architecture.md`](../research/2923-studio-architecture.md)
 - **Governs:** `docs/research/2923-studio-architecture.md`,
-  `crates/xtask/src/tickets.rs`
+  `crates/xtask/src/tickets.rs`, `crates/xtask/src/ids.rs`, `crates/cli/src/refs.rs`
 
 ## Context
 

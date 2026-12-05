@@ -21,6 +21,7 @@ use std::fs;
 use std::path::Path;
 
 use crate::adrs;
+use crate::generated;
 use crate::ids::{ADR_DIR, ADR_INDEX, leading_number};
 use crate::merges::git;
 
@@ -87,15 +88,20 @@ fn write(root: &Path) -> Result<(), Vec<String>> {
 
 fn check(root: &Path) -> Result<(), Vec<String>> {
     let index = read_index(root)?;
-    let rows = rows(root)?;
-    let new = replace_block(&index, &render(&rows)).map_err(|e| vec![e])?;
-    if normalized(&new) == normalized(&index) {
+    let adrs = adrs::load(root)?;
+    let new = replace_block(&index, &render(&rows_of(&adrs))).map_err(|e| vec![e])?;
+    let mut errors = Vec::new();
+    if normalized(&new) != normalized(&index) {
+        errors.push(format!(
+            "{ADR_INDEX}: the table differs from the ADR files; the adr-index bot writes it on \
+             `main` (`cargo xtask adrs --write`)"
+        ));
+    }
+    errors.extend(adrs::stale_blocks(&adrs));
+    if errors.is_empty() {
         Ok(())
     } else {
-        Err(vec![format!(
-            "{ADR_INDEX}: the table differs from the ADR files; the adr-index bot writes it on \
-             `main` (`cargo xtask adr-index --write`)"
-        )])
+        Err(errors)
     }
 }
 
@@ -314,9 +320,7 @@ fn cell(text: &str) -> String {
 /// The text between [`START`]'s line and [`END`]'s, or `None` without
 /// both.
 fn block(index: &str) -> Option<&str> {
-    let start = index.find(START)? + START.len();
-    let end = start + index[start..].find(END)?;
-    Some(&index[start..end])
+    generated::block(index, START, END)
 }
 
 /// The lines of `index`, counted from 1, from [`START`]'s to [`END`]'s, or
@@ -333,13 +337,8 @@ pub fn block_lines(index: &str) -> Option<std::ops::RangeInclusive<usize>> {
 /// `index` with the block between the markers made `table`, the text
 /// around it kept byte for byte.
 pub fn replace_block(index: &str, table: &str) -> Result<String, String> {
-    let missing =
-        || format!("{ADR_INDEX}: no `{START}` line followed by a `{END}` line around the table");
-    let start = index.find(START).ok_or_else(missing)? + START.len();
-    let end = start + index[start..].find(END).ok_or_else(missing)?;
-    let newline = if index.contains("\r\n") { "\r\n" } else { "\n" };
-    let body = format!("\n\n{table}\n").replace('\n', newline);
-    Ok(format!("{}{body}{}", &index[..start], &index[end..]))
+    generated::replace_block(index, START, END, &format!("\n\n{table}\n"))
+        .map_err(|e| format!("{ADR_INDEX}: {e} around the table"))
 }
 
 /// `text` with CRLF read as LF, so a Windows checkout compares equal.

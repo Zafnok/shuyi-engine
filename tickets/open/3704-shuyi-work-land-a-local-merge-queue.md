@@ -80,8 +80,8 @@ None.
   its `versions.json` line, as ADR-0150's gate requires, and an item that
   doesn't keeps `main`'s (the steps the `work-ticket` skill does by hand:
   the constant, the `versions.json` entry, an ADR file and its links);
-  regenerate the indexes that have a generator (3514's marks, 3516's
-  index when they exist); re-bless `Ordinary` golden sets marked
+  regenerate the indexes that have a generator (3514's marks, the ADR
+  index and changed-by blocks of `cargo xtask adrs --write`); re-bless `Ordinary` golden sets marked
   `mechanical: true` (in `tools/resources.ron` for the engine) with
   their `regenerate` command; re-run the check of each `Semantic` set
   the item touches (ADR-0187 §3); run the item's checks (the engine:

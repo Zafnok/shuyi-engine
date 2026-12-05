@@ -127,11 +127,9 @@ fn bullets(text: &str) -> Vec<(String, String, usize)> {
                 out.push((name.to_owned(), value.to_owned(), i + 1));
                 open = true;
             }
-        } else if open
-            && (line.starts_with(' ') || line.starts_with('\t'))
-            && !line.trim().is_empty()
-        {
-            let last = out.last_mut().expect("an open bullet");
+        } else if let Some(last) = out.last_mut().filter(|_| {
+            open && (line.starts_with(' ') || line.starts_with('\t')) && !line.trim().is_empty()
+        }) {
             last.1.push(' ');
             last.1.push_str(line.trim());
         } else {
@@ -173,7 +171,7 @@ pub fn parse(name: &str, text: &str) -> Result<Adr, String> {
                             sections,
                             detail,
                             line,
-                        }))
+                        }));
                 }
                 Err(e) => adr.problems.push(at(line, &format!("`{bullet}:` {e}"))),
             }
@@ -492,20 +490,17 @@ pub fn with_block(text: &str, body: Option<&str>) -> String {
             .position(|l| l.trim() == END)
             .map(|e| b + e)
     });
-    let block: Vec<String> = body
-        .map(|body| {
-            std::iter::once(BEGIN.to_owned())
-                .chain(body.trim_matches('\n').split('\n').map(str::to_owned))
-                .chain(std::iter::once(END.to_owned()))
-                .collect()
-        })
-        .unwrap_or_default();
-    let (from, to) = match (begin, end) {
-        (Some(b), Some(e)) => (b, e + 1),
-        _ => {
-            let at = after_bullets(&lines);
-            (at, at)
-        }
+    let block: Vec<String> = body.map_or_else(Vec::new, |body| {
+        std::iter::once(BEGIN.to_owned())
+            .chain(body.trim_matches('\n').split('\n').map(str::to_owned))
+            .chain(std::iter::once(END.to_owned()))
+            .collect()
+    });
+    let (from, to) = if let (Some(b), Some(e)) = (begin, end) {
+        (b, e + 1)
+    } else {
+        let at = after_bullets(&lines);
+        (at, at)
     };
     let mut out: Vec<String> = lines[..from].iter().map(|l| (*l).to_owned()).collect();
     out.extend(block);
@@ -603,9 +598,14 @@ pub fn untouched_blocks(root: &Path, base: &str) -> Vec<String> {
                 continue;
             }
         };
-        let block =
-            |text: &str| generated::block(text, BEGIN, END).map(|b| b.replace("\r\n", "\n"));
-        if block(&head) != block(&before) {
+        let kept = match (
+            generated::block(&head, BEGIN, END),
+            generated::block(&before, BEGIN, END),
+        ) {
+            (Some(now), Some(then)) => generated::same(now, then),
+            (now, then) => now.is_none() && then.is_none(),
+        };
+        if !kept {
             errors.push(format!("{path}: {BOT}"));
         }
     }

@@ -1,48 +1,43 @@
 //! A block of generated text between two marker lines, read, replaced and
 //! compared the same way everywhere (tickets 3513, 3516): CRLF read as LF,
-//! the file's own line endings kept when it is written.
+//! the file's own line endings kept when it is written. A marker counts
+//! only at the start of a line, so prose that quotes one is no block.
+
+/// Where `marker` starts a line in `text`, at or after `from`.
+fn find_line(text: &str, marker: &str, from: usize) -> Option<usize> {
+    let mut at = from;
+    loop {
+        let found = at + text[at..].find(marker)?;
+        if found == 0 || text.as_bytes()[found - 1] == b'\n' {
+            return Some(found);
+        }
+        at = found + marker.len();
+    }
+}
+
+/// Where the text between the markers starts and stops.
+fn span(text: &str, begin: &str, end: &str) -> Option<(usize, usize)> {
+    let start = find_line(text, begin, 0)? + begin.len();
+    Some((start, find_line(text, end, start)?))
+}
 
 /// The text between `begin` and `end`, or `None` without both, `end`
 /// after `begin`.
 pub fn block<'a>(text: &'a str, begin: &str, end: &str) -> Option<&'a str> {
-    let start = text.find(begin)? + begin.len();
-    let stop = start + text[start..].find(end)?;
-    Some(&text[start..stop])
+    span(text, begin, end).map(|(start, stop)| &text[start..stop])
 }
 
 /// `text` with the block between the markers made `body`, the text around
 /// it kept byte for byte and the file's line endings kept.
 pub fn replace_block(text: &str, begin: &str, end: &str, body: &str) -> Result<String, String> {
-    let missing = || format!("no `{begin}` line followed by a `{end}` line");
-    let start = text.find(begin).ok_or_else(missing)? + begin.len();
-    let stop = start + text[start..].find(end).ok_or_else(missing)?;
+    let (start, stop) = span(text, begin, end)
+        .ok_or_else(|| format!("no `{begin}` line followed by a `{end}` line"))?;
     let body = if text.contains("\r\n") {
         body.replace("\r\n", "\n").replace('\n', "\r\n")
     } else {
         body.to_owned()
     };
     Ok(format!("{}{body}{}", &text[..start], &text[stop..]))
-}
-
-/// An error naming `path` and `command` when the block in `text` isn't
-/// `body` (CRLF read as LF), or its markers are missing.
-pub fn check_block(
-    text: &str,
-    markers: (&str, &str),
-    body: &str,
-    path: &str,
-    command: &str,
-) -> Option<String> {
-    let (begin, end) = markers;
-    match block(text, begin, end) {
-        None => Some(format!(
-            "{path}: no `{begin}` line followed by a `{end}` line; run `{command}`"
-        )),
-        Some(found) if same(found, body) => None,
-        Some(_) => Some(format!(
-            "{path}: the generated block is stale; run `{command}`"
-        )),
-    }
 }
 
 /// Whether two texts are equal with CRLF read as LF.
@@ -56,8 +51,8 @@ pub fn block_lines(text: &str, begin: &str, end: &str) -> Vec<std::ops::RangeInc
     let line = |at: usize| text[..at].matches('\n').count() + 1;
     let mut ranges = Vec::new();
     let mut from = 0;
-    while let Some(start) = text[from..].find(begin).map(|at| from + at) {
-        let Some(stop) = text[start..].find(end).map(|at| start + at) else {
+    while let Some(start) = find_line(text, begin, from) {
+        let Some(stop) = find_line(text, end, start + begin.len()) else {
             break;
         };
         ranges.push(line(start)..=line(stop));
@@ -92,12 +87,17 @@ mod tests {
     }
 
     #[test]
-    fn check_passes_an_equal_block_and_names_the_command_otherwise() {
-        let text = format!("{B}\r\nx\r\n{E}\r\n");
-        assert_eq!(check_block(&text, (B, E), "\nx\n", "f.md", "run"), None);
-        let stale = check_block(&text, (B, E), "\ny\n", "f.md", "run").unwrap();
-        assert!(stale.contains("f.md") && stale.contains("`run`"), "{stale}");
-        assert!(check_block("none", (B, E), "", "f.md", "run").is_some());
+    fn a_marker_quoted_in_a_line_is_no_marker() {
+        let text = format!("Between `{B}` and `{E}`.\n{B}\nx\n{E}\n");
+        assert_eq!(block(&text, B, E), Some("\nx\n"));
+        assert_eq!(block_lines(&text, B, E), vec![2..=4]);
+        assert_eq!(block(&format!("say `{B}` and `{E}`\n"), B, E), None);
+    }
+
+    #[test]
+    fn same_reads_crlf_as_lf() {
+        assert!(same("a\r\nb\r\n", "a\nb\n"));
+        assert!(!same("a\n", "b\n"));
     }
 
     #[test]
