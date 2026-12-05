@@ -67,6 +67,11 @@ None (technical). Scheduling: see above.
   (`crates/core/tests/golden/tick.ron`) is regenerated in this PR, and
   the Completion notes say so (a `Breaking:` line if 2137's table was
   public by then, ADR-0038).
+- **Either order with 2172:** if 2172 is done, the dot's inertia slows
+  its velocity with `FxVec2::scale_toward_zero` (2172), not `*`, and the
+  unit test checks it stops when let go moving left and moving up; if
+  not, slow it with `*` and nothing more (2172 moves it onto
+  `scale_toward_zero`, re-blesses `tick.ron` and adds that test).
 - **The skill pack. From 1134 (done):**
   `skills/shuyi-stage-field/SKILL.md` lists 1119 in its `waits_for`,
   and `check-skills` fails once this ticket is in `done/`: drop 1119
@@ -75,6 +80,11 @@ None (technical). Scheduling: see above.
   `TickDriver`). If that empties the list, write the skill's worked
   example, `skills/shuyi-stage-field/example.ron`, which CI's `skills`
   job runs on a fresh `shuyi new` game.
+- **Either order with 2877:** if 2877 is done, the `shuyi-stage-field`
+  skill already teaches `Fx`, `FxVec2` and `Arena`: drop 1119 from its
+  `waits_for` and teach only the example sim's inertia; if not, teach
+  `Fx` and `Arena` here as the item above says, and 2877 then fixes only
+  what is left.
 - **Either order with 2604:** if 2604 is done, nothing to do (its
   `Crowd` keeps a `Vec<Bouncer>`, and its note says the arena is a `Vec`
   of slots that clones the same way); if not, nothing to do (2604 keeps

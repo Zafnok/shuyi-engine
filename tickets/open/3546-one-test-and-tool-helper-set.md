@@ -87,6 +87,38 @@ missed (each line checked at `b5f697ce`):
 That is about 600 lines saved, almost all of it test code, and about 150
 more from the four sets above.
 
+The retro of PRs #720–#830 (2026-12-04) found that the window added more
+copies after this ticket was written. Each line was checked at
+`0839c3e5`.
+
+- **git:**
+  - `crates/xtask/src/tickets/peers.rs:602`, a `fn git` over
+    `api::Runner` (#827);
+  - `ids.rs:740` `git_line`, `:783` `fetch_main` and the call at `:831`
+    (#781);
+  - `tickets/doubt.rs:850`, a batched `git grep` built with
+    `Command::new("git")` (#806).
+
+  `tickets/footprint.rs:723` (`tracked_files`) already calls the tickets
+  lint's `git`, so it is no copy.
+- **gh:**
+  - `game_green.rs:307` `gh_api` (#779);
+  - `ci_jobs.rs:307` `gh` (#775);
+  - `ids.rs:889` `gh_open_prs`;
+  - `tickets.rs:1391` `gh_listing`;
+  - `peers.rs:669` `read_prs`.
+
+  These are two readers of the open PRs: `ids::gh_open_prs`
+  (`gh pr list --state open`, used by `tickets conflicts`) and
+  `peers::read_prs`. The second reads
+  `repos/<slug>/pulls?state=all` with `--paginate`, every PR the
+  repository has had (over 830, nine pages), each time a session runs
+  `tickets peers`. The `work-ticket` skill runs it before the first edit
+  and again later.
+- **Two `repo_of` that mean different things:** `ids.rs:727` takes a
+  remote's URL and gives `<owner>/<repo>`, while `pr_size.rs:461` takes
+  a folder and gives its git top level.
+
 ## Nick input
 
 None.
@@ -136,9 +168,35 @@ None.
   escapes `"`, `\`, `\n` and every control character), used by
   `changelog.rs` and `guides.rs` in place of their `toml_string`.
 - **One ticket-id reader** beside `read_ticket_files`
-  (`crates/xtask/src/tickets.rs:276`): `ticket_ids(dir)` and
+  (`crates/xtask/src/tickets.rs:313`): `ticket_ids(dir)` and
   `ticket_file(dir, id)`. `guides.rs`, `site_data.rs` and `api.rs` use
   them.
+- **The window's copies (the retro of 2026-12-04):**
+  - The git calls of `peers.rs`, `ids.rs` and `doubt.rs` go through
+    `shuyi_cli::tools::git`. Peers keeps its `Runner` for its fakes,
+    through the one `Runner` above. `doubt`'s batched `git grep` keeps
+    its arguments.
+  - One `gh` runner, `shuyi_cli::tools::gh(dir, args)` over `Runner`,
+    for `game_green::gh_api`, `ci_jobs::gh`, `ids::gh_open_prs` and
+    `tickets::gh_listing`.
+  - **One reader of the open PRs:** `ids::gh_open_prs` takes a
+    `Runner` and a repository. `tickets peers` reads, for each
+    repository it lists (this one and each `shuyi.peers.repository`),
+    that repository's open PRs through it, run in that repository's
+    worktree root with `--repo <slug>`, as `read_prs` takes its slug
+    today. Then it reads each other PR a session names from that
+    session's repository: its `prNumber` with
+    `gh pr view <n> --repo <slug>`, or its branch with
+    `gh pr list --repo <slug> --state all --head <branch>`. It never
+    reads every PR, so `pulls?state=all` and `--paginate` go from
+    `peers.rs`. Every `peers/tests.rs` case gives the same answer on
+    fakes of the new calls.
+  - `pr_size::repo_of` becomes `toplevel`, and `ids::repo_of` keeps its
+    name.
+- **Either order with 3911:** if 3911 is done, `ticket_ids` and
+  `ticket_file` check a name with its `tickets::is_ticket_id`. If not,
+  use `is_four_digits` as it is (3911 renames it and moves its
+  callers).
 - **Behaviour:** none for a game. Only test and tool internals change.
 
 **Out (do not do):**
@@ -149,17 +207,19 @@ None.
 - Sharing `argv` across crates: it would need a test-support feature.
 - The flag parsers themselves: 3451.
 - `contract/run.rs`'s private `Ran` (a played session, not a process).
+- The readers of a ticket id from a PR title, a branch or a ticket's
+  sections, and `is_four_digits` itself: 3911.
 - Changing what 2028, 2035 and 3415 call: they plan work through
   `api.rs`'s `Runner`, which keeps its name and path (a `pub use`), so
   nothing in them changes.
 
-**Estimated size:** about 1,550 lines changed (about 1,100 removed, 450
+**Estimated size:** about 1,750 lines changed (about 1,200 removed, 550
 added).
 
-**Split:** past 900 lines, split off steps 3–6 (the git, cargo and
-catalog helpers, the runners, the front matter, the TOML escaper and
-the ticket ids) into a new ticket. Keep the scratch folders and argv
-here.
+**Split:** past 900 lines, split off steps 3–7 (the git, gh and cargo
+helpers and the catalog, the runners, the front matter, the TOML
+escaper, the ticket ids, and the open-PR reader) into a new ticket.
+Keep the scratch folders and argv here.
 
 ## Implementation steps
 
@@ -179,6 +239,10 @@ here.
    `corpus.rs` at it. Move `quoted` to one `pub(crate)` escaper and
    delete the two `toml_string`s. Add `ticket_ids` and `ticket_file` to
    `tickets.rs` and point the three readers at them.
+7. The window's copies: `tools::gh`, then `game_green`, `ci_jobs`,
+   `ids` and `gh_listing` on it. `gh_open_prs` takes a `Runner`. Then
+   `peers.rs` reads the open PRs through it and each other PR its
+   sessions name one by one, and `repo_of` is renamed in `pr_size.rs`.
 
 ## Acceptance criteria
 
@@ -198,6 +262,11 @@ here.
       `guides.rs` (tests).
 - [ ] `grep -rn "fn ticket_ids\|fn done_ticket" crates/xtask/src` finds
       only `tickets.rs`'s.
+- [ ] `rg -n 'Command::new\("gh"\)' crates/xtask/src` finds nothing:
+      the one `gh` call of xtask's runs is `shuyi_cli::tools::gh`
+      (`crates/cli/src/tools.rs`). `rg -n "state=all|--paginate" crates/xtask/src/tickets/peers.rs`
+      finds nothing, and the peers tests give the same answers.
+- [ ] `rg -n "fn repo_of" crates/xtask/src` finds one definition.
 - [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
 - [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
 - [ ] All gates in the `run-gates` skill pass.

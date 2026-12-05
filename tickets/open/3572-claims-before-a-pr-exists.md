@@ -7,7 +7,7 @@ tier: 2
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
 status: todo
-blocked_by: ["3564", "3569"]
+blocked_by: ["3564", "3569", "3571"]
 nick_input: none
 completed:
 ---
@@ -32,6 +32,10 @@ reads each one's owner, and `refs::delete(root, name, own)` leases on its
 commit. The pre-push hook skips a push to `refs/shuyi/*`, so a claim runs
 no gate. `next-id` names the owner from `origin`'s repository and the
 current branch (`ids::checkout_owner`), which a claim can reuse.
+
+**From the retro of PRs #720–#830 (2026-12-04):** a claimed ticket
+holds other tickets back through 3568's `apart`, whose priors nothing
+has measured yet. So this ticket waits for 3571's backtest.
 
 ## Nick input
 
@@ -63,6 +67,9 @@ None.
 
 **Out (do not do):**
 - Claims on files during a run: 3703.
+- Anything in Shuyi Crew: claims stay the engine's, in `crates/xtask`
+  (decision of 2026-12-03). Shuyi Crew may copy their logic (3758), and
+  nothing here waits on it.
 
 ## Implementation steps
 

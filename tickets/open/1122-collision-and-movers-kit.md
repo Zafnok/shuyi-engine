@@ -57,6 +57,16 @@ None.
   the `TopDown` perspective marker only (ADR-0009 §3, markers from
   1120), and a `compile_fail` doc test shows it can't be used with
   another one.
+- **Either order with 2172:** `Fx`'s `*` and `/` round toward negative
+  infinity (ADR-0191 §2), so a speed of −1 raw slowed by `*` never
+  reaches 0 while +1 raw does. If 2172 is done, the controller's
+  friction and deceleration slow each speed with `Fixed::mul_toward_zero`
+  or `FxVec2::scale_toward_zero` (2172), never `*`; if not, write them
+  with a private product that rounds toward zero in
+  `shuyi_core::controllers::top_down`, which 2172 then replaces with its
+  own. Either way, a property test checks that a speed slowed by
+  friction reaches 0 in the same number of steps going left as going
+  right, and going up as going down.
 - Property tests:
   - a mover never ends inside a solid tile or box whose layers it
     meets;
@@ -81,10 +91,11 @@ None.
   can't reach it) that builds a `TileCollision` from a named tile layer
   and a rule per tile id, tested on 1124's Tiled fixture. If 1124 isn't
   done, 1124 adds it.
-- **From 2231 (done):** the `movers` answer of the bodies concern in
-  `docs/modules.ron` (2003 wrote it parked) is this kit's movers and
-  2231's clips (`shuyi_assets::anim`). The clips are built: set it to
-  ready.
+- **Either order with 2877:** if 2877 is done, the `movers` answer of
+  the bodies concern in `docs/modules.ron` is this kit's movers alone
+  (2231's clips are under `flat`'s tickets): set it to ready; if not,
+  set it to ready, and 2877 names it "movers" and moves 2231 to
+  `flat`.
 - **Either order with 2122:** 2122 adds a second dot to 1119's tick
   example, patrolling a curve, beside the dot that walks this kit's
   room. If 2122 is done, keep that patrol and its snapshot as they are

@@ -69,17 +69,34 @@ None.
   person, who reads the script before running it.
 - `docs/contract.md`'s `doctor` section and the quick start's *Install
   Rust* say that setup runs only the engine's copy of the script.
-
-**Out (do not do):**
+- **No partial upgrade through pacman** (from the retro of PRs
+  #720–#830, 2026-12-04, reviewing #770). The MSYS2 steps run `pacman
+  -Sy --noconfirm --needed <packages>`
+  (`crates/cli/src/contract/doctor/install.rs:101` and `:105`): that
+  refreshes the package lists and installs against them without
+  upgrading what is installed, a partial upgrade that Arch's and MSYS2's
+  pacman don't support. The engine's own script already does it right
+  (`scripts/setup-linux.sh:67`, `pacman -Syu --needed --noconfirm`).
+  The Linux package-manager line this ticket makes setup run more often
+  has the opposite gap: `pacman -S --needed --noconfirm` with no
+  refresh at all (`crates/cli/src/contract/doctor/linux.rs:177`). Both
+  become `pacman -Syu --needed --noconfirm <packages>`. On MSYS2 a
+  `-Syu` that updated its core runtime may need a second run, as MSYS2's
+  own update steps say, so the MSYS2 step runs `-Syu --noconfirm`
+  twice and then installs; the work checks this on a fresh MSYS2 install
+  and writes down what it found. The tests that pin the command
+  (`install.rs:191`, `linux.rs`'s Arch rows) follow, and a test fails
+  any command `install` or `linux` gives that holds `-Sy ` without `u`
+  or a pacman `-S` with no `y`.
 - Hashes or signatures of scripts from other engine versions: a game
   made by an older `shuyi` whose script differs gets the package
   manager's line, which installs the same rows.
 - Any change to `scripts/setup-linux.sh` itself, to the dev containers,
-  or to the Windows and macOS steps.
+  or to the Windows and macOS steps beyond the pacman flags above.
 - A prompt that asks before running the script: `--yes` stays one
   answer for every step.
 
-**Estimated size:** about 400 lines (code 110, tests 200, docs 90).
+**Estimated size:** about 460 lines (code 130, tests 240, docs 90).
 
 ## Implementation steps
 
@@ -102,7 +119,10 @@ None.
    with the same `PATH` as `run`. `run_steps` calls it
    with the embedded template's script when a step's command is
    `linux::install_all`'s script line, and `run` for every other step.
-5. The docs the last line of **In** names.
+5. The docs the **In** bullet on `docs/contract.md` names.
+6. The pacman flags: `install.rs`'s two MSYS2 commands and `linux.rs`'s
+   Arch line, as the **In** bullet on partial upgrades says, with the
+   test that fails a `-Sy` without `u` or an `-S` without `y`.
 
 ## Acceptance criteria
 
@@ -120,6 +140,11 @@ None.
       copy runs LF bytes.
 - [ ] `docs/contract.md` and the quick start say setup runs only the
       engine's copy.
+- [ ] Every pacman command `setup --yes` may run (MSYS2's two, the Arch
+      line of `linux.rs:177`) runs `-Syu --needed --noconfirm`, and a
+      test fails a `-Sy` without `u` or an `-S` without `y` in any of
+      them. `doctor`'s help text for a person (`linux.rs:136`) may stay
+      `-S --needed`.
 - [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
 - [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
 - [ ] All gates in the `run-gates` skill pass.

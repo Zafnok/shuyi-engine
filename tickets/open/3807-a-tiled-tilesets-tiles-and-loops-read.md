@@ -57,13 +57,31 @@ ibasho-corp/visions-of-shuyi 'parse_tsx'` finds the game's own reader in
 The engine's `main` (`8f197ff7`) hasn't changed `corners/` since that
 pin.
 
-**Either order with 1124:** if 1124 is done, its tileset read (TSX
-image, tile size, columns, margin, spacing and its tiles' animations)
-is the public read here: add only what it lacks (each tile's corners,
-the `trans` colour, a `Tiled` recipe's tile per mix) and make
-`Make::Tiled` read through it; if not, this ticket makes the
-`corners::tsx` reader public with loops, and 1124 reads its tilesets
-through it or replaces it with what it builds.
+**One reader of a Tiled tileset, and it is this one** (decided in the
+retro of PRs #720–#830, 2026-12-04). Three readers of `.tsx` were
+lined up: the engine's private `corners::tsx` (#734, 561 lines), the
+`tiled` crate that 1124 and 2274 plan for maps, and the game's own
+`parse_tsx` (above). The engine's own reader stays and becomes the
+public one, because:
+
+- `corners` is a feature with no dependency and no `std`
+  (`crates/assets/Cargo.toml:74-80`), and the reader keeps to that
+  (`alloc` only). The `tiled` crate needs `std` (2274 plans its feature
+  as `tiled = ["std", "dep:tiled"]`).
+- It already reads both of Tiled's corner spellings (older `terrain=`
+  and Wang corner sets, tested equal by 2286), and since #734's review
+  it moves forward by slicing, so no input stalls it, under a property
+  test that reads any text (3587 caps a mutant that would).
+- The game is waiting on it now (game#1451), and its own `parse_tsx`
+  goes once this lands.
+
+So 1124 waits for this ticket (it is in 1124's `blocked_by`) and reads
+every tileset's facts through `shuyi_assets::tiled_tileset`, adding
+what a map needs (each tile's custom properties). Make the reader
+public and tested here, in a shape 1124 can grow: `Tileset` is
+`#[non_exhaustive]`, and `parse` reads one `<tileset>` element wherever
+it is, so the `<tileset>` embedded in a `.tmx` reads the same way as a
+`.tsx` file.
 
 ## Nick input
 
@@ -113,6 +131,9 @@ None.
 
 - [ ] A `.tsx` with two animated tiles reads their frames in order, with
       their ms; a stray or bad `<frame>` is an error naming its line.
+- [ ] The same tileset embedded in a `.tmx` (its `<tileset>` element
+      inside `<map>`) reads to the same `Tileset` as the `.tsx`, so 1124
+      reads both through it.
 - [ ] `Recipe::tiles` of a `Tiled` recipe gives, for each mix, the tile
       whose picture `sheet_reading` puts there.
 - [ ] `Recipe::from_make` makes the same sheet as `parse` of the same
