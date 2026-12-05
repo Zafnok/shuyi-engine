@@ -12,6 +12,10 @@ const RATE: u32 = 48_000;
 /// A stereo 16-bit WAV at `RATE` of `frames` frames, left counting up from 1, right
 /// counting down from -1.
 fn wav(frames: i16) -> Vec<u8> {
+    wav_at(RATE, frames)
+}
+
+fn wav_at(rate: u32, frames: i16) -> Vec<u8> {
     let bytes = u32::try_from(frames).unwrap_or(0) * 4;
     let mut w = Vec::new();
     w.extend_from_slice(b"RIFF");
@@ -20,8 +24,8 @@ fn wav(frames: i16) -> Vec<u8> {
     w.extend_from_slice(&16u32.to_le_bytes());
     w.extend_from_slice(&1u16.to_le_bytes());
     w.extend_from_slice(&2u16.to_le_bytes());
-    w.extend_from_slice(&RATE.to_le_bytes());
-    w.extend_from_slice(&(RATE * 4).to_le_bytes());
+    w.extend_from_slice(&rate.to_le_bytes());
+    w.extend_from_slice(&(rate * 4).to_le_bytes());
     w.extend_from_slice(&4u16.to_le_bytes());
     w.extend_from_slice(&16u16.to_le_bytes());
     w.extend_from_slice(b"data");
@@ -190,6 +194,46 @@ fn a_track_streams_from_the_ring_with_its_first_frames_ready() {
     // Decoded before the play was sent: nothing is late.
     assert_eq!(left(&mut side, 6), [1, 2, 3, 4, 0, 0]);
     assert_eq!(backend.length(&clip), None, "only an OGG file says");
+}
+
+/// A track the mix pulls far past what its ring holds, as an output with no device
+/// does catching up on the time without one, waits where it was and is heard again,
+/// its voice playing on: an underrun is a gap, never an end (ticket 3365). At another
+/// rate than the mix's, so that a stall lands between two frames too.
+#[test]
+fn a_track_run_dry_by_a_burst_of_the_mix_is_heard_again() {
+    let (mut backend, mut side) = backend();
+    let clip = stream(wav_at(44_100, 30_000));
+    let playing = backend.play(&clip, 1.0, true);
+    assert!(
+        left(&mut side, 480).iter().any(|s| *s != 0),
+        "heard at first"
+    );
+    // A third of a second at once: what a quiet output pulled at its first loss.
+    left(&mut side, 64 * 256);
+    let mut heard = 0;
+    until(&mut side, "the track was never heard again", |side| {
+        backend.tidy();
+        heard = if left(side, 480).iter().any(|s| *s != 0) {
+            heard + 1
+        } else {
+            0
+        };
+        std::thread::sleep(Duration::from_millis(5));
+        heard >= 40
+    });
+    let voice = playing.unwrap_or_else(|| panic!("played"));
+    assert!(
+        backend.engine().remote.is_playing(voice),
+        "its voice plays on"
+    );
+    let stalled = backend.engine().feedings.list.lock().map_or(0, |list| {
+        list.iter().map(|f| f.feeder.underrun_frames()).sum::<u64>()
+    });
+    assert!(
+        stalled > 0,
+        "the burst ran its ring dry: the case is the one meant"
+    );
 }
 
 #[test]

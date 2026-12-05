@@ -97,6 +97,7 @@ mod modules;
 mod no_std;
 mod paths;
 mod pins;
+mod platform_facts;
 mod pr_size;
 mod publish;
 mod rustdoc_index;

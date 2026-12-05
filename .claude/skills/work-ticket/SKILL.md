@@ -352,6 +352,15 @@ overlap shows while both can still change course, not at the merge
   *A request from the game*). Why: a ticket-only PR followed by a fix
   PR doubles the review and the CI for the same few lines (#305 and
   #313).
+- **A platform backend, or a device crate it is built on** (sound, the
+  GPU, the window, controllers): read what the library calls on each
+  system in that system's own documentation, not only the library's
+  (ADR-0202). Where the library leaves a behavior open, the system's pages
+  decide. Write each fact in `tools/platform-facts.ron` with its pages and
+  its guard: a test, a CI cell, or the vendor's own test as a sign-off.
+  `cargo xtask check-layers` fails a device crate that moved from the
+  version read. Why: the Windows sound was built from CPAL's documentation
+  alone, and went silent at a replug that Microsoft's page tests (3365).
 - **Adding a dependency or asset:** check its license against ADR-0002
   §8 *before* using it. Use `default-features = false` and only the
   features you need (traps: ADR-0004 §7). `cargo deny check` must pass,

@@ -261,6 +261,16 @@ jobs:
           python tools/sound-parity/capture.py windows --set-endpoint --dir target/sound-parity \
             --probe target/sound-parity/probe-old.exe --new-probe target/sound-parity/probe-new.exe --revision "$REVISION" \
             --take-device
+      # Headphones in and out where there are speakers too (ticket 3365): after the
+      # device-loss cell, which needs one endpoint, a second, and the default moved to
+      # it and back while the new backend streams music.
+      - name: A second render endpoint
+        shell: pwsh
+        run: tools/sound-parity/install-endpoint.ps1 -Endpoints 2
+      - name: Move the default endpoint while music streams
+        run: |
+          python tools/sound-parity/capture.py windows --dir target/sound-parity \
+            --new-probe target/sound-parity/probe-new.exe --move-device
       - name: Measure noisy timings again
         run: |
           dir=target/sound-parity

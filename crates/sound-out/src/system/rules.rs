@@ -8,6 +8,8 @@ use std::time::{Duration, Instant};
 
 use cpal::{BufferSize, ErrorKind, SupportedBufferSize};
 
+use crate::OutputError;
+
 /// Whether a stream asks for [`buffer_size`]'s frames rather than the system's own
 /// choice: on Linux, where ALSA's own choice through a sound server's plugin can be
 /// seconds of buffer.
@@ -172,6 +174,64 @@ impl Stall {
     }
 }
 
+/// Whether the system's default device is a device of its own that follows the
+/// default, beside the endpoints themselves, so that a stream that won't open on it
+/// can be opened on the endpoint that is the default now: WASAPI's in CPAL 0.18.
+/// ALSA's `default` is the only way to the sound server, and Core
+/// Audio's default is an endpoint already.
+pub(super) const ENDPOINT_ITSELF: bool = cfg!(windows);
+
+/// `first`, a stream opened on the system's default device, or where that refused and
+/// the default is a device of its own (`itself`, as [`ENDPOINT_ITSELF`]), one opened
+/// on the endpoint that is the default now, which `endpoint` opens if it finds one.
+/// With the stream comes why the default refused, when it did. On Windows the default
+/// device refused for seconds after a jack went in or out ("Cannot change thread mode
+/// after it is set"), while the endpoint itself opened at once. The
+/// error of both says both.
+pub(super) fn or_the_endpoint<T>(
+    first: Result<T, OutputError>,
+    itself: bool,
+    endpoint: impl FnOnce() -> Option<Result<T, OutputError>>,
+) -> Result<(T, Option<OutputError>), OutputError> {
+    let refused = match first {
+        Ok(playing) => return Ok((playing, None)),
+        Err(refused) if itself => refused,
+        Err(refused) => return Err(refused),
+    };
+    match endpoint() {
+        Some(Ok(playing)) => Ok((playing, Some(refused))),
+        Some(Err(again)) => Err(OutputError::Device(format!(
+            "{refused}; on the endpoint itself: {again}"
+        ))),
+        None => Err(refused),
+    }
+}
+
+/// How long after a stream that didn't open the next is tried: an endpoint coming up
+/// as a jack goes in was asked thirty times a second, and refused each for seconds.
+/// Well under the second a player has to be heard again.
+const RETRY: Duration = Duration::from_millis(100);
+
+/// When the next stream may be tried while there is none.
+#[derive(Debug, Clone, Copy, Default)]
+pub(super) struct Retry {
+    failed: Option<Instant>,
+}
+
+impl Retry {
+    /// Whether a stream may be tried at `now`: none failed, or [`RETRY`] has passed
+    /// since one did.
+    pub(super) fn due(&self, now: Instant) -> bool {
+        self.failed
+            .is_none_or(|failed| now.saturating_duration_since(failed) >= RETRY)
+    }
+
+    /// A stream was tried at `now`, and opened or didn't.
+    pub(super) const fn opened(&mut self, opened: bool, now: Instant) {
+        self.failed = if opened { None } else { Some(now) };
+    }
+}
+
 /// The audio thread's priority, raised on Windows alone: on Linux and macOS it is
 /// CPAL's own thread as CPAL makes it.
 #[cfg(not(windows))]
@@ -194,6 +254,51 @@ impl Raised {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// What the default device refused opens on the endpoint itself where there is one,
+    /// on a system whose default is a device of its own; a stream the default opened
+    /// is that one, and no endpoint is looked for.
+    #[test]
+    fn a_stream_the_default_refused_opens_on_the_endpoint_itself() {
+        let said = || OutputError::Device("Cannot change thread mode".to_owned());
+        let refused = || -> Result<u8, OutputError> { Err(said()) };
+        let unasked = || -> Option<Result<u8, OutputError>> { panic!("no endpoint is looked for") };
+        assert_eq!(or_the_endpoint(Ok(1), true, unasked), Ok((1, None)));
+        assert_eq!(
+            or_the_endpoint(refused(), true, || Some(Ok(2))),
+            Ok((2, Some(said())))
+        );
+        assert_eq!(
+            or_the_endpoint(refused(), true, || Some(Err(OutputError::NoDevice))),
+            Err(OutputError::Device(
+                concat!(
+                    "the sound device refused: Cannot change thread mode; ",
+                    "on the endpoint itself: no sound device"
+                )
+                .to_owned()
+            ))
+        );
+        assert_eq!(or_the_endpoint(refused(), true, || None), Err(said()));
+        assert_eq!(or_the_endpoint(refused(), false, unasked), Err(said()));
+    }
+
+    /// A stream that didn't open is tried again a tenth of a second later, not at the
+    /// quiet output's every turn; one that opened leaves the next free to try at once.
+    #[test]
+    fn a_stream_that_did_not_open_is_tried_again_after_a_while() {
+        let start = Instant::now();
+        let at = |ms| start + Duration::from_millis(ms);
+        let mut retry = Retry::default();
+        assert!(retry.due(at(0)), "nothing failed");
+        retry.opened(false, at(0));
+        assert!(!retry.due(at(20)));
+        assert!(!retry.due(at(99)));
+        assert!(retry.due(at(100)));
+        retry.opened(false, at(100));
+        assert!(!retry.due(at(150)));
+        retry.opened(true, at(150));
+        assert!(retry.due(at(150)), "it opened");
+    }
 
     /// Off Windows nothing raises the audio thread, and the output says so.
     #[cfg(not(windows))]
