@@ -87,7 +87,7 @@
                         "https://www.alsa-project.org/alsa-doc/alsa-lib/pcm.html",
                         "https://www.alsa-project.org/alsa-doc/alsa-lib/group___p_c_m___h_w___params.html",
                     ],
-                    relied_on: "The output asks for about 20 ms a callback inside the device's range, and for at most half of PULSE_LATENCY_MSEC under it, which played at each value CI tried.",
+                    relied_on: "The output asks for about 20 ms a callback, and for at most half of PULSE_LATENCY_MSEC under it, which played at each value CI tried; then it clamps the request to the device's range, so a device whose least period is longer than that half gets its least.",
                     guards: [
                         Test("a_fixed_buffer_is_20_ms_inside_the_devices_range"),
                         Test("under_pulse_latency_a_block_is_at_most_half_of_it"),
