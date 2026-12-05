@@ -3,6 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-11-29
 - **Related tickets:** 2161 (2112, 2150)
+- **Governs:** `crates/core/src/search/`, `crates/core/src/search.rs`
 
 ## Context
 

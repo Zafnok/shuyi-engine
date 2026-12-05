@@ -5,6 +5,8 @@
 - **Related tickets:** 3282 (this), 1120 (cameras and world layers, built
   on this key), 2392 (the render card), 3250 (the grid kit's piece
   painter, which adds its pieces in order and doesn't need this)
+- **Governs:** `crates/ui/src/frame/glyph_buffer/sort.rs`,
+  `crates/ui/src/frame/glyph_buffer.rs`
 
 ## Context
 

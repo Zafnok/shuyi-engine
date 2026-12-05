@@ -1,11 +1,12 @@
 # ADR-0183: Pilots for tick games, one a seat, planning on clones
 
-- **Status:** Accepted; extends ADR-0148 and ADR-0027
+- **Status:** Accepted
 - **Date:** 2026-11-30
 - **Related tickets:** 2164 (this), 2163 (reach in a tick game), 3009
   (bots think in slices)
 - **Extends:** ADR-0148 (its "a tick game has no bots or `playtest`
   yet"), ADR-0027 (bots think in work units)
+- **Governs:** `crates/core/src/bots/tick.rs`, `crates/core/src/tick.rs`
 
 ## Context
 

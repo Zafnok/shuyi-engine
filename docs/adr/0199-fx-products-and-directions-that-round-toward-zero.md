@@ -9,6 +9,7 @@
   §1 (`F` from 0 to 30 is checked when compiled), §2 (which products
   floor and which round toward zero; its claim about the mirror is
   corrected here) and §4 (the `Fx` sine and cosine round toward zero)
+- **Governs:** `crates/core/src/fx.rs`, `crates/core/src/fx/vec2.rs`
 
 ## Context
 

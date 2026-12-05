@@ -1,6 +1,6 @@
 # ADR-0139: Cue rules decided once, in `App`, before every backend: variants, volumes, gaps, copy caps and the voice rule
 
-- **Status:** Accepted; extends ADR-0004 §6, ADR-0024 §2 and ADR-0063
+- **Status:** Accepted
 - **Date:** 2026-11-23
 - **Related tickets:** 2345 (this one: the place, variants, volumes,
   gaps, drops), 3419 (`run` answers the drops), 2378 (part two: file lengths, copy caps, priority, the
@@ -10,6 +10,8 @@
 - **Extends:** ADR-0004 §6 (audio: cues by id), ADR-0024 §2 (the
   platform boundary's `Audio` trait), ADR-0063 (the audio player shared by
   every backend)
+- **Governs:** `crates/app/src/audio.rs`, `crates/app/src/audio/voice.rs`,
+  `crates/platform/src/`
 
 ## Context
 

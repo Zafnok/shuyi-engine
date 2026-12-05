@@ -6,6 +6,9 @@
   3565 (the bot), 3580 (the red `main` issue)
 - **Amends:** [ADR-0182](0182-the-adr-index-written-by-a-bot-on-main.md)
   §3 and §5 (the bot writes a second file, guarded the same way)
+- **Governs:** `.github/workflows/adr-index.yml`,
+  `crates/xtask/src/tickets/release.rs`,
+  `crates/xtask/src/tickets/marks.rs`, `docs/ROADMAP.md`
 
 ## Context
 

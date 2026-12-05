@@ -1,10 +1,12 @@
 # ADR-0145: The tactics order: one strike per piece first, and steps kept out of the rest
 
-- **Status:** Accepted; extends ADR-0044
+- **Status:** Accepted
 - **Extends:** [ADR-0044](0044-a-planners-candidate-order-ranked-groups-in-the-core-and-the-tactics-order-in-the-kit.md) §2
 - **Date:** 2026-11-24
 - **Related tickets:** 2148 (this), 2132 (the tactics order), game 0517,
   0523 and 1180
+- **Governs:** `crates/core/src/threat/order.rs`,
+  `crates/core/src/threat/order/`, `crates/core/src/threat.rs`
 
 ## Context
 

@@ -9,6 +9,7 @@
   the check reads) and
   [ADR-0170](0170-identifiers-spelled-the-us-way.md) §2 (a rename before
   the first release keeps no alias)
+- **Governs:** `tools/exhaustive.ron`, `crates/xtask/src/api/exhaustive.rs`
 
 ## Context
 

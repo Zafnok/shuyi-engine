@@ -3,6 +3,9 @@
 - **Status:** Accepted; builds on ADR-0070 and ADR-0096
 - **Date:** 2026-11-10
 - **Related tickets:** 3082, 3081, 3075, 3085
+- **Governs:** `crates/cli/src/export.rs`,
+  `crates/cli/src/export/identity.rs`,
+  `templates/shuyi-default/base/crates/game/src/lib.rs`
 
 ## Context
 

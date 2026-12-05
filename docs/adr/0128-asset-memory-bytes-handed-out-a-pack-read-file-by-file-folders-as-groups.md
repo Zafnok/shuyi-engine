@@ -1,6 +1,6 @@
 # ADR-0128: Asset memory: bytes handed out, not leaked; a pack read file by file; folders as groups; a load that counts and waits
 
-- **Status:** Accepted; extends ADR-0008 §6, ADR-0023 §3, ADR-0024 §6 and ADR-0097
+- **Status:** Accepted
 - **Date:** 2026-11-16
 - **Extends:** ADR-0023 §3 (a pack's layer), ADR-0024 §6 (the loading
   phase), ADR-0097 (a load in steps), ADR-0008 §6 (the budgets)
@@ -9,6 +9,9 @@
   the build tickets 2262, 2263, 2264 (parked), 3315, 3316, 3317 and 3318;
   2005 (the first release), 2207, 2220, 2222, 2228, 3008, 3009, 3010,
   3011, 3052; 2368 and 2909 (parked)
+- **Governs:** `crates/assets/src/pack.rs`, `crates/assets/src/bundle.rs`,
+  `crates/app/src/pack_file.rs`, `crates/app/src/audio.rs`,
+  `docs/research/2906-asset-memory.md`
 
 ## Context
 

@@ -1,10 +1,12 @@
 # ADR-0113: A game made without the skills' worked examples says so in each skill, and `check-skills` reads it
 
-- **Status:** Accepted; amends ADR-0043 §3
+- **Status:** Accepted
 - **Date:** 2026-11-13
 - **Related tickets:** 2597, 2502 (the wizard that will ask it)
 - **Amends:** ADR-0043 §3 (`check-skills` asks a worked example of each
   skill of the engine's pack that waits for nothing)
+- **Governs:** `crates/cli/src/skills.rs`,
+  `crates/cli/src/template/compose.rs`, `crates/xtask/src/skills.rs`
 
 ## Context
 

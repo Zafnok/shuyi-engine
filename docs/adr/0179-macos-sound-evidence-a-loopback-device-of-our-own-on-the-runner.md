@@ -4,6 +4,8 @@
 - **Date:** 2026-11-30
 - **Related tickets:** 3348 (this), 3360, 3032, 2573, 3084
 - **Extends:** ADR-0067, ADR-0075
+- **Governs:** `tools/sound-parity/`, `.github/workflows/sound-parity.yml`,
+  `crates/xtask/src/sound_parity.rs`
 
 ## Context
 

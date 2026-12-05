@@ -1,9 +1,11 @@
 # ADR-0194: A local run with no title reads a `t<NNNN>-` branch by its diff too
 
 - **Status:** Accepted
-- **Amends:** ADR-0092 §2
+- **Amends:** ADR-0092 §2 (a local run with no title reads a `t<NNNN>-`
+  branch whose diff only writes its open ticket as ticket-only)
 - **Date:** 2026-12-03
 - **Related tickets:** 3753 (this), 2051 (ADR-0092), 3564 (reservations tied to a branch)
+- **Governs:** `crates/xtask/src/tickets/pr.rs`
 
 ## Context
 

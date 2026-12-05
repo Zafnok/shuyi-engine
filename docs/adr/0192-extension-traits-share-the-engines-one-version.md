@@ -10,6 +10,7 @@
 - **Extends:** ADR-0009 §4 (*All crates share one workspace version
   until 1.0*: outside modules build against that one version), ADR-0040
   (the `Module` trait), ADR-0041 §2 (a module's metadata)
+- **Governs:** `tools/outside-module/`, `crates/xtask/src/api.rs`
 
 ## Context
 

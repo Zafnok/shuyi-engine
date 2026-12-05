@@ -1,6 +1,6 @@
 # ADR-0153: The debug pause: a step, slow motion, and the top screen's readout
 
-- **Status:** Accepted; extends ADR-0085
+- **Status:** Accepted
 - **Date:** 2026-11-26
 - **Extends:** ADR-0085 (the debug view)
 - **Related tickets:** 2316 (this), 2315 (the debug view), 2394 (sounds
@@ -8,6 +8,8 @@
   live link), 2123 (game speed, parked), 2367 (overlays that let the
   screen below run, parked), 2375 (the `log` channel), 2104 (animation
   state machines, parked), 2356 (the console), 2357 (rewind)
+- **Governs:** `crates/ui/src/debug.rs`, `crates/ui/src/game.rs`,
+  `crates/ui/src/input.rs`
 
 ## Context
 
