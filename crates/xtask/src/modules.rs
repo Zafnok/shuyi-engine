@@ -59,16 +59,9 @@ pub const DEFAULT_CRATES: [&str; 9] = [
 ];
 
 /// The members under `crates/` that are neither default crates nor
-/// modules: the front door, this tool, the command guard (a tool of the
-/// repository, [`crate::layers::TOOLS`]), and what only the sound replacement
+/// modules: the front door, this tool, and what only the sound replacement
 /// uses until a backend does (ADR-0066, ADR-0068).
-const NOT_MODULES: [&str; 5] = [
-    "shuyi",
-    "xtask",
-    "shuyi-sound",
-    "shuyi-sound-out",
-    "shuyi-guard",
-];
+const NOT_MODULES: [&str; 4] = ["shuyi", "xtask", "shuyi-sound", "shuyi-sound-out"];
 
 /// The heading of the catalog's table of backends, which answer no concern
 /// and are no feature of the front door.
@@ -245,7 +238,8 @@ fn under_crates(member: &Member) -> bool {
 }
 
 /// The modules of `graph`: the crates under `crates/` that are neither
-/// default crates, nor backends, nor the front door and this tool.
+/// default crates, nor backends, nor the front door and this tool, nor a
+/// tool of the repository ([`crate::layers::TOOLS`]).
 fn modules_of<'a>(graph: &'a Graph, backends: &BTreeSet<String>) -> BTreeMap<&'a str, &'a Member> {
     graph
         .members
@@ -254,6 +248,7 @@ fn modules_of<'a>(graph: &'a Graph, backends: &BTreeSet<String>) -> BTreeMap<&'a
             under_crates(member)
                 && !DEFAULT_CRATES.contains(&name.as_str())
                 && !NOT_MODULES.contains(&name.as_str())
+                && !crate::layers::TOOLS.contains(&name.as_str())
                 && !backends.contains(name.as_str())
         })
         .map(|(name, member)| (name.as_str(), member))
