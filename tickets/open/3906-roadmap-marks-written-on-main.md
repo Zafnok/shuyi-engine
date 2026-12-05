@@ -225,6 +225,7 @@ docs and skills 170), doubled from the steps.
 ## Progress
 
 - Steps 1-3 done: `release::check_errors`/`check_fresh` (the lint warns on stale), `roadmap --check`/`--untouched`, `check-docs` runs `roadmap_guard::untouched` beside the ADR index's (`adr_index::guard_with`); unit tests and the replay in `tickets/roadmap_guard/tests.rs` pass. Next: step 4, the workflow.
+- Step 4 done: `adr-index.yml` writes both files in one commit, skips its own push, has `tries`, `redispatch` and a daily schedule; actionlint and zizmor pass. Next: step 5, the skills and docs.
 
 ## Completion notes
 
