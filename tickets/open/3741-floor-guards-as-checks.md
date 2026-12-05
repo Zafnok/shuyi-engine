@@ -174,6 +174,12 @@ docs 100).
   splitters, the rules, failing closed; `scripts/guard-hook.sh`; tests of
   each rule and of the hook (missing, unbuildable, crashing guard; a game
   that doesn't compile). `layers::TOOLS` keeps it off the publish and API
-  lists. Next: step 3, the hook entries and the pre-push fallback.
+  lists.
+- Step 3: the hook in `.claude/settings.json`, `.codex/config.toml` and
+  `.cursor/hooks.json`; `scripts/git-hooks/forced-updates` and its test;
+  `SHUYI_WIP_PUSH=1` (`gates --fast --wip`, `ticket-lint --wip`);
+  `run-gates` and `AGENTS.md`. Size past 3,000 lines: steps 4–5 (the
+  gate-configuration check, the `Stop` hook) move to a new ticket.
+  Next: that ticket, then the notes and the archive.
 
 ## Completion notes

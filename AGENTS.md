@@ -189,9 +189,12 @@ that changes more than resolving its parents needs (ticket 2065).
   same list.
 - Set git's hooks once per clone: `git config core.hooksPath
   scripts/git-hooks` (`setup-linux.sh` does it on Linux). Its pre-push
-  hook runs `cargo xtask gates --fast` (fmt, typos, the ticket lint, the
-  engine lint) and `cargo xtask check-merges`, and refuses a push that
-  fails one; git runs it, whatever the harness. Its post-commit hook
+  hook refuses a forced update of any branch and the deletion of `main`
+  (ticket 3741), runs `cargo xtask gates --fast` (fmt, typos, the ticket
+  lint, the engine lint) and `cargo xtask check-merges`, and refuses a
+  push that fails one; git runs it, whatever the harness. A
+  work-in-progress push of an open ticket's branch is `SHUYI_WIP_PUSH=1
+  git push` (the `run-gates` skill), never `--no-verify`. Its post-commit hook
   splits a merge commit that carries changes of its own into the merge
   and a commit of those changes (`cargo xtask mend-merges`, ticket 3532),
   so a merge of `main` never needs a force-push or a new PR. Its
@@ -202,6 +205,19 @@ that changes more than resolving its parents needs (ticket 2065).
   other, idle worktrees (`cargo xtask trim-targets`, ADR-0121), never a
   worktree: `--fast` starts it in the background at most once a day, so
   a push never waits for it (ADR-0167).
+- The command guard, `shuyi-guard` (`crates/guard`, ticket 3741), reads
+  each shell command an agent runs, before it runs. It refuses a forced
+  push, a bare `git stash pop`, `drop` or `clear` of the stash every
+  worktree shares, a rename of an open PR's branch, `--no-verify`, a
+  change to `core.hooksPath`, and `git reset --hard` or `git clean -f`
+  outside a scratch folder, and says the allowed form. Claude Code
+  (`.claude/settings.json`), Codex (`.codex/config.toml`, once the
+  project is trusted) and Cursor (`.cursor/hooks.json`) run it through
+  `scripts/guard-hook.sh`, which refuses the command too when the guard
+  can't build or run. Any other harness, or one with its hooks switched
+  off, has no command guard: only the pre-push hook's refusal of a forced
+  update holds there, and `--no-verify` skips even that, so keep those
+  rules by hand.
 - Never run mutation testing on Nick's machine (CI runs it).
 - The pinned Rust (`rust-toolchain.toml`) moves with the `bump-rust` skill.
 - The web build uses macroquad's own loader, not `wasm-bindgen`

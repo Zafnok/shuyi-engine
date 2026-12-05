@@ -157,8 +157,12 @@ trim then finds less there.
 On a `tNNNN-…` branch the hook's ticket lint reads the ticket from the
 branch, as CI does: until the ticket is in `tickets/done/`, a push is
 refused. Archive the ticket first (the `work-ticket` skill, §5), or push
-a work-in-progress with `git push --no-verify` and run the gates before
-the PR.
+a work-in-progress with `SHUYI_WIP_PUSH=1 git push` (`$env:SHUYI_WIP_PUSH
+= '1'; git push` in PowerShell): every gate still runs, and the ticket
+lint skips only its check that the ticket is done (`gates --fast --wip`,
+ticket 3741), which CI keeps. Never `--no-verify`: the command guard
+refuses it, and it would skip the pre-push hook's refusal of a forced
+update too.
 
 What holds for every game on the engine is the shipped skill
 [`shuyi-gates`](../../../skills/shuyi-gates/SKILL.md): the gates a game
