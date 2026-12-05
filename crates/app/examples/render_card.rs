@@ -31,11 +31,13 @@ use std::sync::OnceLock;
 
 use image::ImageEncoder as _;
 use image::codecs::png::PngEncoder;
-use macroquad::prelude::{next_frame, screen_dpi_scale, screen_height, screen_width};
+use macroquad::prelude::{
+    next_frame, request_new_screen_size, screen_dpi_scale, screen_height, screen_width,
+};
 use shuyi_app::capture::{self, Report, read_window, window_layout};
 use shuyi_app::render::Renderer;
 use shuyi_app::{Window, open_window};
-use shuyi_ui::frame::console::{Layout, ScaleMode, place};
+use shuyi_ui::frame::console::{Layout, Placement, ScaleMode, place};
 use shuyi_ui::frame::raster::card::{self, RenderCard};
 use shuyi_ui::frame::raster::{self, Tolerance};
 
@@ -140,19 +142,18 @@ async fn capture_fraction(
     report: &mut Report,
 ) -> Result<(), String> {
     renderer.set_scale(ScaleMode::Fit);
-    for _ in 0..FRAMES_BEFORE {
-        renderer.draw(&card.buffer);
-        next_frame().await;
-    }
-    renderer.draw(&card.buffer);
-    let dpi = screen_dpi_scale();
-    let window = (
-        (screen_width() * dpi).round() as u32,
-        (screen_height() * dpi).round() as u32,
-    );
     let reference = card.painter().render(&card.buffer, 1);
     let frame = (reference.width, reference.height);
-    let placed = place(ScaleMode::Fit, frame, window);
+    let (mut window, mut placed) = draw_fitted(card, renderer, frame).await;
+    if placed.is_whole(frame) {
+        // A display scaled by a whole factor (2 on a Retina Mac) makes the
+        // window's 3.5 a whole scale in its pixels: ask for 3.875 times the
+        // card in the display's pixels, a fraction `Fit` doesn't snap.
+        let dpi = screen_dpi_scale();
+        let side = |px: u32| px as f32 * 31.0 / 8.0 / dpi;
+        request_new_screen_size(side(frame.0), side(frame.1));
+        (window, placed) = draw_fitted(card, renderer, frame).await;
+    }
     if placed.is_whole(frame) {
         return Err(format!(
             "the window, {} × {} pixels, fits the card at a whole scale",
@@ -176,6 +177,28 @@ async fn capture_fraction(
     )?;
     renderer.set_scale(ScaleMode::Integer);
     Ok(())
+}
+
+/// Draws the card at the renderer's scale for a few frames, then once
+/// more, not shown yet: the window's size in its physical pixels, and
+/// where `ScaleMode::Fit` places the `frame`-pixel card in it.
+#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)] // whole pixels of a window
+async fn draw_fitted(
+    card: &RenderCard,
+    renderer: &mut Renderer,
+    frame: (u32, u32),
+) -> ((u32, u32), Placement) {
+    for _ in 0..FRAMES_BEFORE {
+        renderer.draw(&card.buffer);
+        next_frame().await;
+    }
+    renderer.draw(&card.buffer);
+    let dpi = screen_dpi_scale();
+    let window = (
+        (screen_width() * dpi).round() as u32,
+        (screen_height() * dpi).round() as u32,
+    );
+    (window, place(ScaleMode::Fit, frame, window))
 }
 
 /// `reference`'s size: each pixel whose eight neighbours have its colour
