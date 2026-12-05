@@ -162,6 +162,11 @@ effects when it lands).
   (`tools/outside-module` turns `shuyi`'s default off, and the other roots don't
   build the engine's backend). `check-devcontainers` found the tutorials.
 
+**No clean split** past 1,000 counted lines: the default, the patch in every
+root that builds it (template, tutorials, the book's tries) and their footprint
+lines must land together, or `main` stops building a game or giving up stops
+working.
+
 **Handoff to the game** (its `engine-change` skill). Moving the pin past this
 change switches Visions of Shuyi to the in-house sound, since its root names
 `shuyi` and `shuyi-app` with their default features. Its root `Cargo.toml` must
@@ -195,5 +200,7 @@ Book: chapter 9, *Targets and export*, says how sound plays and how a game goes
 back to quad-snd; `docs/platform-backends.md` says the same for a backend.
 
 Nick input: none.
+
+Coordinated: 3901 (it edits site/content/learn/book/games-and-screens.md too; this PR changes one line there, the TOML example of a game that picks its kits, which gains `in-house-sound`; whoever lands second keeps both)
 
 Follow-ups: none
