@@ -46,11 +46,18 @@ pub const TARGETS: &[&str] = &["x86_64-unknown-linux-gnu"];
 
 /// Each feature a crate's copy leaves out, with why: its crate, the feature,
 /// the reason. The API check leaves out the same (`api/tests.rs`).
-pub const LEFT_OUT: &[(&str, &str, &str)] = &[(
-    "shuyi-app",
-    "in-house-sound",
-    "its optional dependencies bring CPAL beside quad-snd: only the root's patch allows both",
-)];
+pub const LEFT_OUT: &[(&str, &str, &str)] = &[
+    (
+        "shuyi-app",
+        "in-house-sound",
+        "its optional dependencies bring CPAL beside quad-snd: only the root's patch allows both",
+    ),
+    (
+        "shuyi",
+        "in-house-sound",
+        "it turns on `shuyi-app`'s, whose dependencies only the root's patch allows",
+    ),
+];
 
 /// The crate whose page is checked for a label, the page, and the feature.
 const LABELLED: (&str, &str, &str) = (

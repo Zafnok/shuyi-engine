@@ -40,10 +40,10 @@ None.
 **In:**
 - Run the complete 2573 matrix for every required platform, with the new backend
   against quad-snd on the same corpus. Any mandatory cell not passed stops here.
-- Add `in-house-sound` to `shuyi-app`'s default features, and name it in `shuyi`'s
-  (`"shuyi-app?/in-house-sound"`), whose dependency on `shuyi-app` has default
-  features off; a build on quad-snd turns the default features off. No game needs
-  to name either backend. Every migrated consumer follows ([ADR-0203](../../docs/adr/0203-the-in-house-sound-is-the-default-by-either-door-quad-snd-a-plain-dependency-and-every-game-patches-its-alsa-bindings.md)).
+- Add `in-house-sound` to `shuyi-app`'s default features, and give `shuyi`, whose
+  dependency on `shuyi-app` has default features off, a feature of the same name
+  in its default; a build on quad-snd turns the default features off. A game on
+  the defaults names neither backend. Every migrated consumer follows ([ADR-0203](../../docs/adr/0203-the-in-house-sound-is-the-default-by-either-door-quad-snd-a-plain-dependency-and-every-game-patches-its-alsa-bindings.md)).
 - CI keeps recording quad-snd with every cell mandatory, beside the new default.
 - Take the default-features half of 2573's fence out of
   `crates/xtask/src/sound_parity/tests.rs`, and keep the half that holds quad-snd.
@@ -96,12 +96,17 @@ effects when it lands).
 
 **What was done:**
 
-- `shuyi-app`'s default features gain `in-house-sound`, and `shuyi`'s default
-  names it as `"shuyi-app?/in-house-sound"`: `shuyi` depends on `shuyi-app` with
-  default features off, so `shuyi-app`'s default alone would have reached a game
-  only through its direct `shuyi-app` line with `link` on. No new feature name
-  (ADR-0068 §8). Going back: `shuyi`'s default features off with the rest named,
-  and `default-features = false` on a direct `shuyi-app`.
+- `shuyi-app`'s default features gain `in-house-sound`, and `shuyi` gains a
+  feature of that name, on by default, which turns `shuyi-app`'s on: `shuyi`
+  depends on `shuyi-app` with default features off, so `shuyi-app`'s default alone
+  would have reached a game only through its direct `shuyi-app` line with `link`
+  on. A game that picks its kits (the book's *Games and screens*) names it with
+  them; the example games do in their `window` feature, and the book's example
+  does. Its name is kept for good, as `shuyi-app`'s (ADR-0068 §8): giving up leaves
+  `in-house-sound = []`, which the API check and docs.rs then choose, and
+  `check-modules` counts it among the default engine's features. Going back:
+  `shuyi`'s default features off with the rest named, and `default-features =
+  false` on a direct `shuyi-app`.
 - `shuyi-app`'s dev-dependency on itself now turns its default features off.
   Without that, every example and test build had the in-house sound whatever the
   command line said, and the quad-snd probe built with `--no-default-features`
@@ -132,6 +137,10 @@ effects when it lands).
   already name the rest.
 - `tools/compile-budget.ron`: a new game's crates go from 189 to 229, the 40 of
   the in-house sound, named there.
+- **Size** (rule 13): the in-house sound adds 459,264 bytes to a stripped release
+  game, Snake on Windows GNU on 2026-12-05 (5,188,096 bytes on quad-snd, 5,647,360
+  on the default). The default is on, as ADR-0068 §5 decided; a game turns it
+  off with the default features.
 - CI's `sound-give-up` job resolves the book's games again after giving up, and
   checks their locks; the footprint puts back the template's golden hashes and
   the budget.
@@ -176,6 +185,8 @@ window's suspend; no crackle on a busy machine. A Mac needs macOS 14.2 or later
 Behaviour: shuyi, shuyi-app: a game's sound plays through the in-house mixer and CPAL's output by default, in place of quad-snd: sounds and music held by a pause or a suspend are paused, not muted and running on, and a loop region, a rate and a lost device are honoured as the in-house backend does.
 Behaviour: shuyi, shuyi-app: every build of a game with the default features needs its root `Cargo.toml`'s `[patch.crates-io] quad-alsa-sys` from the engine, which `shuyi new` writes; a game made before adds the line.
 Behaviour: shuyi-app: a macOS game on the default features may not start before macOS 14.2 (CPAL's floor, ADR-0142).
+Behaviour: shuyi, shuyi-app: a stripped release game is about 450 KB bigger on the default features (Snake on Windows: +459,264 bytes).
+Behaviour: shuyi: a game that turns the default features off plays on quad-snd unless it names `in-house-sound` with the kits it keeps.
 
 No break: no public item changed; the API check builds `shuyi-app` and `shuyi`
 without their default features, as before.

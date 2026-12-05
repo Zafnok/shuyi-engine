@@ -567,31 +567,35 @@ fn quad_snd_stays_selectable() {
 }
 
 /// 3084's default reaches a game by either door: `shuyi-app`'s own default
-/// features, and `shuyi`'s, which name the backend's feature without one of
-/// their own (ADR-0203).
+/// features, and `shuyi`'s `in-house-sound`, on by default, which turns that
+/// one on; and the example games, which pick their kits, name it (ADR-0203).
 #[test]
 fn the_in_house_sound_is_the_default_by_either_door() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let default = |path: &str| -> Vec<String> {
+    let feature = |path: &str, name: &str| -> Vec<String> {
         let text = fs::read_to_string(root.join(path)).unwrap_or_else(|e| panic!("{path}: {e}"));
         let table: toml::Table = toml::from_str(&text).unwrap_or_else(|e| panic!("{path}: {e}"));
-        table["features"]["default"]
-            .as_array()
+        table["features"]
+            .get(name)
+            .and_then(toml::Value::as_array)
             .into_iter()
             .flatten()
             .filter_map(|item| item.as_str().map(str::to_owned))
             .collect()
     };
-    assert!(default("crates/app/Cargo.toml").contains(&"in-house-sound".to_owned()));
-    let shuyi = default("crates/shuyi/Cargo.toml");
-    assert!(
-        shuyi.contains(&"shuyi-app?/in-house-sound".to_owned()),
-        "{shuyi:?}"
-    );
-    assert!(
-        !shuyi.iter().any(|feature| feature == "in-house-sound"),
-        "no feature of `shuyi` names a backend (ADR-0068 §8)"
-    );
+    let has = |list: &[String], item: &str| list.iter().any(|one| one == item);
+    assert!(has(
+        &feature("crates/app/Cargo.toml", "default"),
+        "in-house-sound"
+    ));
+    let shuyi = "crates/shuyi/Cargo.toml";
+    assert!(has(&feature(shuyi, "default"), "in-house-sound"));
+    let own = feature(shuyi, "in-house-sound");
+    assert!(has(&own, "shuyi-app?/in-house-sound"), "{own:?}");
+    for game in ["hello-grid", "snake", "trails"] {
+        let window = feature(&format!("examples/{game}/Cargo.toml"), "window");
+        assert!(has(&window, "shuyi/in-house-sound"), "{game}: {window:?}");
+    }
     // docs.rs builds the API check's list alone in both, as the default's backend
     // doesn't build outside this workspace.
     for path in ["crates/app/Cargo.toml", "crates/shuyi/Cargo.toml"] {
