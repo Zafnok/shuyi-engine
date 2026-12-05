@@ -247,9 +247,10 @@ it would embed. In a `.app` the pack is in `Contents/Resources`. On the web the 
 and the game's `.wasm` together, starts the game once the pack's index has arrived, and streams the
 rest to it in the order the bake laid it, so name the folders your first frame reads with
 `Bake::first` and let your load wait for them ([the pack](@/learn/book/assets-and-formats.md#the-pack)). Any web
-host serves it, even `python -m http.server`. Its sound plays from an HTTPS page or one on `localhost`
-only: the engine's sound in a browser needs what browsers give those pages alone, so a page opened over
-plain HTTP from another machine runs silent, and its log says why. `cargo run` and `cargo shuyi run` still embed the files,
+host serves it, even `python -m http.server`. On the default sound, it plays sound from an HTTPS page
+or one on `localhost` or a loopback address (`127.0.0.1`) only: the engine's sound in a browser needs
+what browsers give those pages alone, so a page opened over plain HTTP from another machine runs
+silent, and its log says why. `cargo run` and `cargo shuyi run` still embed the files,
 so you never need a pack to play. A player who copies the program without its pack sees why the game can't start.
 
 A game whose build needs a feature, or whose soundtrack ships as loose files, says so in the `export`

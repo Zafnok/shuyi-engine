@@ -192,7 +192,7 @@ holds it, so that isn't a failure of this pin. A Mac needs macOS 14.2 or later
 Behaviour: shuyi, shuyi-app: a game's sound plays through the in-house mixer and CPAL's output by default, in place of quad-snd: sounds the game pauses by their handle, and everything a system suspend holds, are paused, not muted and running on; a loop region, a rate and a lost device are honoured as the in-house backend does. A game paused and muted without focus still runs its music on silently until 3358.
 Behaviour: shuyi, shuyi-app: every build of a game with the default features needs its root `Cargo.toml`'s `[patch.crates-io] quad-alsa-sys` from the engine, which `shuyi new` writes; a game made before adds the line.
 Behaviour: shuyi-app: a macOS game on the default features may not start before macOS 14.2 (CPAL's floor, ADR-0142).
-Behaviour: shuyi, shuyi-app: a web build plays sound from an HTTPS page or one on `localhost` only (the in-house output is an `AudioWorklet`, which browsers give secure contexts alone); over plain HTTP from another host it runs silent and warns, where quad-snd played.
+Behaviour: shuyi, shuyi-app: a web build on the default features (`in-house-sound`) plays sound from an HTTPS page or one on `localhost` or a loopback address only (the in-house output is an `AudioWorklet`, which browsers give secure contexts alone); over plain HTTP from another host it runs silent and warns. A web build on quad-snd (the default features off) plays there as before.
 Behaviour: shuyi, shuyi-app: a stripped release game is about 450 KB bigger on the default features (Snake on Windows: +459,264 bytes).
 Behaviour: shuyi: a game that turns the default features off plays on quad-snd unless it names `in-house-sound` with the kits it keeps.
 
