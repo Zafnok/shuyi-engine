@@ -68,7 +68,7 @@ use crate::ron::{parse_ron, parse_ron_implicit_some};
 use places::UiValue;
 
 pub use formats::LangPackRon;
-pub use grid::{GridPage, MAX_PAGES, MAX_ROW_CHARS, MAX_ROWS};
+pub use grid::{GridPage, MAX_PAGES, MAX_ROW_CELLS, MAX_ROW_CHARS, MAX_ROWS};
 pub use lines::{LineEntry, LineText, Orphan};
 pub use matching::best_match;
 pub use places::{Overflow, Place, Places};
@@ -794,15 +794,15 @@ fn pack_from_files_in(
             "wide_font must not be empty: leave it out for no wide set of its own",
         ));
     }
-    if let Some(info) = &info {
-        for problem in grid::problems(&info.name_grid) {
-            errors.push(ContentError::new(info_file, problem));
-        }
-    }
     // The pack's limits count with its own widths (its punctuation's).
     let widths = info
         .as_ref()
         .map_or_else(|| rules.widths.clone(), |i| i.widths(rules.widths));
+    if let Some(info) = &info {
+        for problem in grid::problems(&info.name_grid, &widths) {
+            errors.push(ContentError::new(info_file, problem));
+        }
+    }
     let rules = &PackRules {
         widths: &widths,
         ..*rules

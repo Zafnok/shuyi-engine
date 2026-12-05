@@ -256,6 +256,27 @@ fn a_cell_the_font_doesnt_draw_is_left_out_and_an_empty_row_too() {
 }
 
 #[test]
+fn a_focus_the_font_left_out_keeps_to_the_rows_left_in_view_and_keys() {
+    let mut c = ctx();
+    let mut e = NameEntry::new("", PROFILE);
+    // On `z`, the last small letter.
+    e.handle(CursorUp, &mut c);
+    e.handle(CursorUp, &mut c);
+    e.handle(CursorUp, &mut c);
+    e.handle(CursorLeft, &mut c);
+    assert_eq!(e.focus(), (3, 12));
+    // The font loses the small letters: their two rows are left out.
+    c.font_chars = Some(('A'..='Z').chain('0'..='9').chain(" -'".chars()).collect());
+    let view = e.view(&c, "Name");
+    assert_eq!(view.rows.len(), 4);
+    assert_eq!(view.focus, (3, 4), "the bottom row's last cell: Done");
+    // The keys act where the view shows it.
+    e.handle(CursorLeft, &mut c);
+    assert_eq!(e.focus(), (3, 3));
+    assert_eq!(e.view(&c, "Name").rows[3][3], "Delete");
+}
+
+#[test]
 fn the_accented_page_snapshot() {
     let mut c = in_debug_lang();
     let mut e = on_page_cell(&mut c);

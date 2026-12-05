@@ -209,8 +209,8 @@ pub struct FrameOutput<'a, V> {
     /// Whether a text box took typed text this frame
     /// ([`Ctx::takes_text`]): a platform with an input method (IME) turns
     /// it on only while this holds, so the game's letter keys reach it in
-    /// play. A frame that didn't update its screens (held by the pace)
-    /// keeps the last one's.
+    /// play. A frame that didn't update its screens (held or skipped by
+    /// the pace) keeps the last one's, unless a restart replaced them.
     pub typing: bool,
 }
 
@@ -534,6 +534,8 @@ impl<G: GameData> Game<G> {
             return;
         };
         self.stack.clear_in(&mut self.ctx);
+        // The text box that took typed text is gone with its stack.
+        self.ctx.clear_taking_text();
         let root = first(&mut self.ctx);
         self.stack.push(root);
         self.stack.own_top(&mut self.ctx);
@@ -670,8 +672,6 @@ impl<G: GameData> Game<G> {
             return 0.0;
         };
         let events = kept.as_slice();
-        // A text box says again each frame that it takes typed text.
-        self.ctx.clear_taking_text();
         // A paused game's debug screens (on top) play, but its time stands
         // and its modules wait.
         let game_runs = pace == Pace::Step || !self.is_paused();
@@ -815,6 +815,11 @@ impl<G: GameData> Game<G> {
                 return None;
             }
         };
+        // A text box says again each frame its screens update that it
+        // takes typed text; a held frame keeps the last frame's answer.
+        if pace != Pace::Held {
+            self.ctx.clear_taking_text();
+        }
         let mut kept = core::mem::take(&mut self.slow_events);
         kept.extend_from_slice(events);
         Some((kept, dt, ticks))

@@ -579,7 +579,8 @@ What each one reads:
   `LangInfo::widths`), and `name_grid`, the pages of the letter grid a
   name is spelled on with no keyboard, in order (`[Latin, Accented]`, or
   a pack's own letters as `Rows(["あいうえお", …])`: at most 8 pages, a
-  `Rows` page 1 to 6 rows of 1 to 13 letters, `-` or `'`, none twice;
+  `Rows` page 1 to 6 rows of 1 to 13 letters, `-` or `'`, at most 40
+  cells drawn with a space either side of each, none twice;
   `LangInfo::name_grid`, `GridPage`; none, by default, for the one
   `Latin` page; `font::undrawn` fails `check` on a cell the atlas doesn't
   draw). Its wide characters must be in its set:

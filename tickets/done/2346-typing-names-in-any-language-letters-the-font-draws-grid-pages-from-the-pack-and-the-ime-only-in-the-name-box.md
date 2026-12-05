@@ -352,9 +352,10 @@ as `Rows` (wide glyphs are there: 2301, done).
       false on the grid, and false again after Done
       (`examples/hello-grid/tests/it/profiles.rs`).
 - [x] `shuyi-app`'s IME function turns the IME off on the first frame,
-      on with a position when typing starts, moves only the position
-      when the caret moves, turns it off when typing ends, and calls
-      nothing when nothing changed (unit test).
+      on with a position when typing starts, places it again each
+      typing frame (moved or not: a deviation below), turns it off when
+      typing ends, and calls nothing in play when nothing changed (unit
+      test).
 - [x] `shuyi-ui` still builds for `thumbv7em-none-eabihf`.
 - [x] All gates in the `run-gates` skill pass.
 
@@ -424,10 +425,26 @@ Done, all four parts in one PR:
 
 Deviations:
 
+- The IME's window is placed every frame while typing, not only when
+  the caret moves: miniquad 0.4.11's `WM_IME_STARTCOMPOSITION` puts it
+  back at the system's caret (`GetCaretPos`) when a composition starts,
+  and nothing tells the game (CodeRabbit's review). In play it still
+  calls nothing.
+- A `Rows` row is also refused past 40 cells drawn
+  (`MAX_ROW_CELLS`: each letter with a space either side, with the
+  pack's widths): 13 kana passed the 13-character rule but overflow the
+  46-cell box. 13 narrow letters (39) and 10 wide ones (40) fit, as the
+  ticket's Out planned (CodeRabbit's review).
+- A frame the debug pause holds keeps the last frame's typing mark, and
+  a restart clears it with the stack; the grid's focus is kept inside
+  its rows when the font leaves cells out, in the view and the keys
+  alike (CodeRabbit's review).
+
 - Step 5 of the Scope said part 4 goes to a follow-up past about 600
-  changed lines. The PR is 1,372 counted lines (`cargo xtask pr-size`),
-  but part 4 was finished and tested before it was measured, and
-  work-ticket §3 keeps finished work: it stays here, under CI's 1,500.
+  changed lines. The PR was 1,372 counted lines when opened, but part 4
+  was finished and tested before it was measured, and work-ticket §3
+  keeps finished work: it stays here. The review's fixes then took it
+  past 1,500 (the `Size:` line below).
 - `TextAt::key` is a borrowed `&str`, so every grid row is listed under
   the one key `name_grid`, not one key a row.
 - "The caret's window pixel from a `Layout`": since 2333 the window
@@ -444,6 +461,8 @@ Deviations:
   `the_first_frame_turns_the_ime_off_and_play_leaves_it_off`
   (`crates/app/src/ime.rs`). Other backends get it from `Frame::typing`
   when they gain an IME (3329 on winit).
+
+Size: 1,512 counted lines, not split: part 4 (the IME) was finished and tested before the size was measured (work-ticket §3 keeps finished work), and the rest is the review's fixes to this PR's own code, which land with it.
 
 Coordinated: no peers (`cargo xtask tickets peers` listed none to tell).
 

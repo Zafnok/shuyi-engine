@@ -23,37 +23,35 @@ pub(crate) enum ImeCall {
     Position(i32, i32),
 }
 
-/// What the backend last told the IME, from miniquad's default (on, at no
-/// place said).
+/// Whether the backend last turned the IME on, from miniquad's default
+/// (on).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct Ime {
     on: bool,
-    at: Option<(i32, i32)>,
 }
 
 impl Ime {
     /// The IME as miniquad leaves it: on.
     pub(crate) const fn new() -> Self {
-        Self { on: true, at: None }
+        Self { on: true }
     }
 
     /// The calls a frame needs: `typing` says whether a text box takes
     /// typed text, `at` where its window goes (the pixel under the caret),
-    /// if the frame said. Turns the IME on when typing starts (and places
-    /// it, if it can), moves it only when the place changes, turns it off
-    /// when typing ends, and calls nothing when nothing changed.
+    /// if the frame said. Turns the IME on when typing starts and off when
+    /// it ends, and in play calls nothing more. While typing it places the
+    /// window each frame the caret is known, moved or not: miniquad 0.4.11
+    /// puts it back at the system's caret when a composition starts
+    /// (`WM_IME_STARTCOMPOSITION`, from `GetCaretPos`), which no event
+    /// tells the game, so the next frame puts it under the name again.
     pub(crate) fn frame(&mut self, typing: bool, at: Option<(i32, i32)>) -> Vec<ImeCall> {
         let mut calls = Vec::new();
         if typing != self.on {
             self.on = typing;
             calls.push(ImeCall::Enable(typing));
-            if !typing {
-                self.at = None;
-            }
         }
-        if typing && let Some(at) = at.filter(|&at| self.at != Some(at)) {
-            self.at = Some(at);
-            calls.push(ImeCall::Position(at.0, at.1));
+        if typing && let Some((x, y)) = at {
+            calls.push(ImeCall::Position(x, y));
         }
         calls
     }
@@ -103,19 +101,20 @@ mod tests {
     }
 
     #[test]
-    fn typing_turns_it_on_at_the_caret_and_moves_only_the_place() {
+    fn typing_turns_it_on_at_the_caret_and_places_it_each_frame() {
         let mut ime = Ime::new();
         ime.frame(false, None);
         assert_eq!(
             ime.frame(true, Some((40, 80))),
             [Enable(true), Position(40, 80)]
         );
-        assert_eq!(ime.frame(true, Some((40, 80))), [], "nothing changed");
+        // Again at the same place: a composition started since may have
+        // moved it to the system's caret.
+        assert_eq!(ime.frame(true, Some((40, 80))), [Position(40, 80)]);
         assert_eq!(ime.frame(true, Some((48, 80))), [Position(48, 80)]);
         assert_eq!(ime.frame(true, None), [], "no caret said: it stays");
         assert_eq!(ime.frame(false, Some((48, 80))), [Enable(false)]);
-        assert_eq!(ime.frame(false, None), []);
-        // Typing again places it again, even at the same place.
+        assert_eq!(ime.frame(false, None), [], "nothing changed");
         assert_eq!(
             ime.frame(true, Some((48, 80))),
             [Enable(true), Position(48, 80)]
@@ -127,6 +126,7 @@ mod tests {
         let mut ime = Ime::new();
         ime.frame(false, None);
         assert_eq!(ime.frame(true, None), [Enable(true)]);
+        assert_eq!(ime.frame(true, None), []);
         assert_eq!(ime.frame(true, Some((3, 4))), [Position(3, 4)]);
     }
 

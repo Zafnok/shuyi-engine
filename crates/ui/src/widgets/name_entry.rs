@@ -329,7 +329,7 @@ impl NameEntry {
     /// The rows of the page shown, in `ctx` (its font leaves out what it
     /// doesn't draw).
     fn rows<G: GameData>(&self, ctx: &Ctx<G>) -> Vec<Vec<GridCell>> {
-        let page = &self.pages[self.page.min(self.pages.len() - 1)];
+        let page = &self.pages[self.page];
         page_grid(page, self.rules, self.pages.len() > 1, |c| {
             ctx.font_draws(c)
         })
@@ -366,9 +366,8 @@ impl NameEntry {
     /// closing one: that is the screen's.
     pub fn handle<G: GameData>(&mut self, action: G::Action, ctx: &mut Ctx<G>) -> NameEvent {
         let rows = self.rows(ctx);
-        // A focus past the rows (the font changed) keeps to their ends.
-        let row = self.at.0.min(rows.len() - 1);
-        let col = self.at.1.min(rows[row].len() - 1);
+        self.at = focus_in(self.at, &rows);
+        let (row, col) = self.at;
         let width = |r: usize| rows[r].len();
         let moved = match action.ui() {
             Some(UiAction::Left) => (row, (col + width(row) - 1) % width(row)),
@@ -476,18 +475,25 @@ impl NameEntry {
 
     /// What the grid shows, titled `title`, for a skin to paint.
     pub fn view<G: GameData>(&self, ctx: &Ctx<G>, title: &str) -> GridView {
+        let rows = self.rows(ctx);
         GridView {
             title: title.to_owned(),
             spelled: self.name.clone(),
-            rows: self
-                .rows(ctx)
+            rows: rows
                 .iter()
                 .map(|row| row.iter().map(|g| g.label(ctx)).collect())
                 .collect(),
-            focus: self.at,
+            focus: focus_in(self.at, &rows),
             widget: self.widget,
         }
     }
+}
+
+/// `at` kept inside `rows` (none empty): a focus past them, when a font
+/// change left cells out, keeps to the last row and that row's last cell.
+fn focus_in((row, col): (usize, usize), rows: &[Vec<GridCell>]) -> (usize, usize) {
+    let row = row.min(rows.len() - 1);
+    (row, col.min(rows[row].len() - 1))
 }
 
 /// The typing box.

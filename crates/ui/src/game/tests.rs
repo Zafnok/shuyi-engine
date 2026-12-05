@@ -1413,3 +1413,21 @@ fn a_frame_says_whether_a_text_box_took_text_in_it() {
     assert!(!game.frame(&[], 0.0).typing, "cleared once it closed");
     assert!(!game.ctx().is_taking_text());
 }
+
+/// A frame the debug pause holds updates no screen, and keeps the last
+/// frame's answer; a restart drops the text box with its stack.
+#[test]
+fn a_held_frame_keeps_the_typing_mark_and_a_restart_clears_it() {
+    let open = Rc::new(core::cell::Cell::new(true));
+    let screen = Box::new(TextBox(Rc::clone(&open)));
+    let mut c = ctx();
+    c.debug_tools = true;
+    let mut game = Game::new(c, screen, GameHooks::default());
+    assert!(game.frame(&[], 0.0).typing);
+    game.ctx_mut().debug_view.set_paused(true);
+    open.set(false);
+    assert!(game.frame(&[], 0.0).typing, "held: the box is still open");
+    game.ctx_mut().restart(|_| Box::new(Home::default()));
+    assert!(!game.frame(&[], 0.0).typing, "restarted: the box is gone");
+    assert_eq!(game.screens(), ["home"]);
+}
