@@ -262,8 +262,10 @@ What was done:
   span and each fenced `rust` block (pulldown-cmark, with the lexer the
   code check uses), each path on its page's line. A path passes as in
   code, or as a crate's root and one name its prelude re-exports, read
-  from the prelude's own `pub use` lines (`prelude_names`: no glob's
-  names, no domain module's). An `allowed` entry's `in` names a page as
+  from the prelude's own `pub use` lines (`prelude_names`: a `pub mod
+  prelude` at the crate's root only, so `shuyi-assets`' private stand-in
+  for `std`'s adds nothing; an alias as exported; no glob's names, no
+  domain module's). An `allowed` entry's `in` names a page as
   it names a file, and a page that names an entry counts as its use. It
   found 99 spans: about 30 rewritten to the path a game writes (a
   prelude's, `shuyi_core::<name>`, or the facade's `shuyi::…` for a

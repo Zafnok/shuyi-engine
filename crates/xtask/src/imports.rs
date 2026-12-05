@@ -72,6 +72,8 @@ pub struct Named {
     pub line: usize,
     /// The path, its segments joined by `::` (a glob ends in `*`).
     pub path: String,
+    /// The name a `use … as name` gives it, if one does.
+    pub alias: Option<String>,
 }
 
 /// Checks the repository at `root` and returns every error (empty means
@@ -237,20 +239,38 @@ fn root_and_prelude_name(path: &str, preludes: &PreludeNames) -> bool {
     }
 }
 
-/// The names the `pub mod prelude { … }` of a crate's root `text`
-/// re-exports by its own `pub use` lines: each leaf's last segment. A glob
-/// (`pub use shuyi_platform::prelude::*`) adds no name, and neither does a
-/// module inside the prelude (`prelude::grid`), whose names are not the
-/// crate root's.
+/// The names the `pub mod prelude { … }` at a crate's root `text`
+/// re-exports by its own `pub use` lines: each leaf's name as exported (its
+/// alias, after `as`). A private `mod prelude` (`shuyi-assets`' stand-in for
+/// `std`'s) or one inside another module is no prelude of the crate's. A
+/// glob (`pub use shuyi_platform::prelude::*`) adds no name, and neither
+/// does a module inside the prelude (`prelude::grid`), whose names are not
+/// the crate root's.
 pub fn prelude_names(text: &str) -> BTreeSet<String> {
     let toks = tokens(text);
     let mut names = BTreeSet::new();
     let ident = |i: usize, word: &str| matches!(toks.get(i), Some((Tok::Ident(w), _)) if w == word);
-    let Some(start) = (0..toks.len()).find(|&i| {
-        ident(i, "mod")
-            && ident(i + 1, "prelude")
-            && matches!(toks.get(i + 2), Some((Tok::Punct('{'), _)))
-    }) else {
+    let mut outer = 0_usize;
+    let mut start = None;
+    for (i, (tok, _)) in toks.iter().enumerate() {
+        match tok {
+            Tok::Punct('{') => outer += 1,
+            Tok::Punct('}') => outer = outer.saturating_sub(1),
+            Tok::Ident(word)
+                if word == "mod"
+                    && outer == 0
+                    && i > 0
+                    && ident(i - 1, "pub")
+                    && ident(i + 1, "prelude")
+                    && matches!(toks.get(i + 2), Some((Tok::Punct('{'), _))) =>
+            {
+                start = Some(i);
+                break;
+            }
+            _ => {}
+        }
+    }
+    let Some(start) = start else {
         return names;
     };
     let mut depth = 0_usize;
@@ -270,7 +290,10 @@ pub fn prelude_names(text: &str) -> BTreeSet<String> {
                 names.extend(
                     leaves
                         .into_iter()
-                        .filter_map(|leaf| leaf.path.rsplit("::").next().map(str::to_owned))
+                        .filter_map(|leaf| {
+                            leaf.alias
+                                .or_else(|| leaf.path.rsplit("::").next().map(str::to_owned))
+                        })
                         .filter(|name| name != "*"),
                 );
                 continue;
@@ -317,7 +340,7 @@ pub fn markdown_paths(text: &str, crates: &BTreeSet<String>) -> Vec<Named> {
                 if let Some((code, lines)) = block.take() {
                     found.extend(named_paths(&code, crates).into_iter().map(|n| Named {
                         line: lines.get(n.line - 1).copied().unwrap_or(n.line),
-                        path: n.path,
+                        ..n
                     }));
                 }
             }
@@ -326,7 +349,7 @@ pub fn markdown_paths(text: &str, crates: &BTreeSet<String>) -> Vec<Named> {
                 found.extend(
                     named_paths(&span, crates)
                         .into_iter()
-                        .map(|n| Named { line, path: n.path }),
+                        .map(|n| Named { line, ..n }),
                 );
             }
             _ => {}
@@ -458,6 +481,7 @@ pub fn named_paths(text: &str, crates: &BTreeSet<String>) -> Vec<Named> {
                 found.push(Named {
                     line,
                     path: segments.join("::"),
+                    alias: None,
                 });
             }
             _ => i += 1,
@@ -489,14 +513,19 @@ fn use_tree(toks: &[(Tok, usize)], mut i: usize, prefix: &[String], out: &mut Ve
                 }
                 i += 1;
                 if !matches!(toks.get(i), Some((Tok::Sep, _))) {
+                    // `as name`.
+                    let alias = match (toks.get(i), toks.get(i + 1)) {
+                        (Some((Tok::Ident(w), _)), Some((Tok::Ident(name), _))) if w == "as" => {
+                            i += 2;
+                            Some(name.clone())
+                        }
+                        _ => None,
+                    };
                     out.push(Named {
                         line: *line,
                         path: path.join("::"),
+                        alias,
                     });
-                    // `as name`.
-                    if matches!(toks.get(i), Some((Tok::Ident(w), _)) if w == "as") {
-                        i += 2;
-                    }
                     return i;
                 }
             }
@@ -505,6 +534,7 @@ fn use_tree(toks: &[(Tok, usize)], mut i: usize, prefix: &[String], out: &mut Ve
                 out.push(Named {
                     line: *line,
                     path: path.join("::"),
+                    alias: None,
                 });
                 return i + 1;
             }
@@ -593,8 +623,13 @@ mod tests {
                     }\n\
                     pub use y::After;\n";
         let names: Vec<String> = prelude_names(text).into_iter().collect();
-        assert_eq!(names, ["Bot", "play", "tick"]);
+        // `play as run` exports `run`.
+        assert_eq!(names, ["Bot", "run", "tick"]);
         assert!(prelude_names("pub mod other { pub use a::B; }").is_empty());
+        // A private prelude (`shuyi-assets`' stand-in for `std`'s), or one
+        // inside another module, is no prelude of the crate's.
+        assert!(prelude_names("mod prelude { pub use alloc::vec::Vec; }").is_empty());
+        assert!(prelude_names("pub mod a { pub mod prelude { pub use b::C; } }").is_empty());
     }
 
     #[test]

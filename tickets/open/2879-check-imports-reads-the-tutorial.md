@@ -51,7 +51,13 @@ None.
   `shuyi::prelude::grid::…`, `shuyi_cli::prelude::…`,
   `shuyi::prelude::test::…`) or allowed in `tools/imports.ron` with why,
   as the examples' are (a step's `in` is its folder, or
-  `site/tutorial` for all ten). Fix `01-new` and its files first, then
+  `site/tutorial` for all ten). Step 1 is held as the others are: the
+  entries scoped to the template's or the examples' files that step 1's
+  files name too gain `site/tutorial` in their `in` (today
+  `shuyi::platform::AppInfo`, whose `in` lists each `app_info.rs`
+  `cargo shuyi app-info` writes, and `shuyi::app`, whose `in` names the
+  template's `lib.rs`), or the code moves to a prelude's path. Fix
+  `01-new` and its files first, then
   each patch with `cargo xtask tutorial-steps --write` and, where a patch
   stops applying, `--record` (the `run-gates` skill, *The tutorial's
   steps*).
@@ -64,10 +70,12 @@ None.
 - Step 1 matching what `shuyi new` makes today: 2850.
 - Any change to what a step's game does.
 
-**Either order with 2850:** if 2850 is done, step 1 is the template's,
-whose imports pass check-imports already: fix steps 02–10; if not,
-nothing to do for step 1 beyond its imports (2850 then makes it the
-template's, which passes the check this ticket adds).
+**Either order with 2850:** if 2850 is done, step 1's files are copies
+of the template's, whose deep imports are allowed only at the
+template's paths: give those entries `site/tutorial` too, as the scope
+says, with steps 02–10; if not, do the same for step 1's files as they
+are, and 2850 then keeps them passing as it copies the template in
+(its clause with this ticket says so).
 
 ## Implementation steps
 
