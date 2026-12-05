@@ -68,10 +68,18 @@ fn toward_zero_mirrors<const F: u32>(a: i32, b: i32) {
     let fits = |v: i128| (-i128::from(i32::MAX)..=i128::from(i32::MAX)).contains(&v);
     let (x, y) = (Fixed::<F>::from_raw(a), Fixed::<F>::from_raw(b));
     if fits(toward_zero_mul::<F>(a, b)) {
-        assert_eq!((-x).mul_toward_zero(y), -(x.mul_toward_zero(y)), "{a} * {b}");
+        assert_eq!(
+            (-x).mul_toward_zero(y),
+            -(x.mul_toward_zero(y)),
+            "{a} * {b}"
+        );
     }
     if b != 0 && fits(toward_zero_div::<F>(a, b)) {
-        assert_eq!((-x).div_toward_zero(y), -(x.div_toward_zero(y)), "{a} / {b}");
+        assert_eq!(
+            (-x).div_toward_zero(y),
+            -(x.div_toward_zero(y)),
+            "{a} / {b}"
+        );
     }
 }
 
