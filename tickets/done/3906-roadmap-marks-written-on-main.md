@@ -304,8 +304,14 @@ Deviations:
   `blocked_by`).
 
 Notes for Nick: nothing to set up. The bot uses the `adr-index`
-environment's deploy key, as it did. Most merges now get a bot commit
-after them, on `main`, a few minutes later.
+environment's deploy key, as it did. Most merges are now followed on
+`main` by a bot commit, within a few minutes.
+
+Size: about 1,010 counted lines, under the 1,500 that needs a reason.
+It would split cleanly between the code (the lint's warnings and
+`roadmap --untouched`) and the workflow with its docs; it wasn't split,
+as the code alone would leave the marks stale on `main` with nothing to
+write them.
 
 Book: none, the change is in `xtask` and a workflow; no public API, no
 format a game reads.
