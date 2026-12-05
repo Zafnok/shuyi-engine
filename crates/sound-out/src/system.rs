@@ -1,5 +1,7 @@
 //! The system's output through CPAL, on its default device, written from CPAL's
-//! documentation (ADR-0066): WASAPI on Windows, ALSA on Linux, Core Audio on macOS. A
+//! documentation (ADR-0066) and read against each system's documentation of what CPAL
+//! calls there (ADR-0202, `tools/platform-facts.ron`): WASAPI on Windows, ALSA on
+//! Linux, Core Audio on macOS. A
 //! stream lives on a thread of this module's, which also watches for its device going
 //! away: CPAL's documentation leaves open whether a stream follows the default device,
 //! so it covers both ways, a stream rerouted and one lost, and a default that changed
@@ -33,7 +35,7 @@ mod rules;
 use rules::Raised;
 use rules::{
     ENDPOINT_ITSELF, FIXED_BUFFER, GIVE_UP, PASSING_BACKEND_ERRORS, PULSE_LATENCY, Retry, Stall,
-    Verdict, buffer_size, ends_the_stream, or_the_endpoint, pulse_latency,
+    Verdict, buffer_size, ends_the_stream, or_the_endpoint, plays_on, pulse_latency,
 };
 
 /// How often the thread looks at the default device: well under the second a player
@@ -178,10 +180,7 @@ fn build<T: SizedSample + DeviceSample + Send + 'static>(
         if kind == ErrorKind::Xrun {
             counted.xruns.fetch_add(1, Ordering::Relaxed);
         }
-        if matches!(
-            kind,
-            ErrorKind::Xrun | ErrorKind::DeviceChanged | ErrorKind::RealtimeDenied
-        ) {
+        if plays_on(kind) {
             return;
         }
         // Never waited for: this may be the audio thread.

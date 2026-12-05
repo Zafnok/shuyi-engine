@@ -65,10 +65,28 @@ pub(super) fn buffer_size(
 /// that did end stops calling back, and [`Stall`] builds it again.
 pub(super) const PASSING_BACKEND_ERRORS: bool = cfg!(target_os = "linux");
 
+/// Whether an error of `kind` is one a stream plays on through, counted at most and
+/// never built again for (ticket 3366, ADR-0202):
+///
+/// - an xrun, which the system recovers from under the stream: on Linux CPAL prepares
+///   ALSA's PCM again after `-EPIPE`, or resumes it after `-ESTRPIPE`, as ALSA's PCM
+///   interface says to, and on macOS it reports Core Audio's processor overload;
+/// - the default device changed under a stream that goes on: on macOS CPAL's default
+///   stream is Core Audio's default output unit, and CPAL says so when the default
+///   moves. Whether the stream follows, the output's watch decides, by the endpoint's
+///   id;
+/// - a priority refused, as the stream plays at the one it has.
+pub(super) const fn plays_on(kind: ErrorKind) -> bool {
+    matches!(
+        kind,
+        ErrorKind::Xrun | ErrorKind::DeviceChanged | ErrorKind::RealtimeDenied
+    )
+}
+
 /// Whether an error of `kind` ends a stream, so that it is built again at once: the
 /// device or the system is gone, the stream is no use, or the error is one the system
-/// couldn't name (`backend_passes`: unless such errors pass, as on Linux). A glitch, a
-/// reroute or a refused priority never reaches here.
+/// couldn't name (`backend_passes`: unless such errors pass, as on Linux). What
+/// [`plays_on`] never reaches here.
 pub(super) const fn ends_the_stream(kind: ErrorKind, backend_passes: bool) -> bool {
     !matches!(kind, ErrorKind::BackendError if backend_passes)
 }
@@ -177,8 +195,9 @@ impl Stall {
 /// Whether the system's default device is a device of its own that follows the
 /// default, beside the endpoints themselves, so that a stream that won't open on it
 /// can be opened on the endpoint that is the default now: WASAPI's in CPAL 0.18.
-/// ALSA's `default` is the only way to the sound server, and Core
-/// Audio's default is an endpoint already.
+/// ALSA's `default` is the only way to the sound server. Core Audio's is a device of
+/// its own too, the default output unit, but nothing refuses it as WASAPI's default
+/// was refused, and the watch moves its stream by the endpoint's id (ticket 3366).
 pub(super) const ENDPOINT_ITSELF: bool = cfg!(windows);
 
 /// `first`, a stream opened on the system's default device, or where that refused and
@@ -305,6 +324,30 @@ mod tests {
     #[test]
     fn the_audio_thread_is_not_raised_off_windows() {
         assert!(!Raised::current().is_raised());
+    }
+
+    /// A stream plays on through an xrun, a default that changed under it and a
+    /// priority refused, on every system: ALSA's xrun is recovered under it, and Core
+    /// Audio's default output unit tells of a move it goes on through. Every error that
+    /// says the device or the stream is gone, it doesn't.
+    #[test]
+    fn a_glitch_or_a_reroute_plays_on() {
+        for kind in [
+            ErrorKind::Xrun,
+            ErrorKind::DeviceChanged,
+            ErrorKind::RealtimeDenied,
+        ] {
+            assert!(plays_on(kind), "{kind:?}");
+        }
+        for kind in [
+            ErrorKind::DeviceNotAvailable,
+            ErrorKind::HostUnavailable,
+            ErrorKind::StreamInvalidated,
+            ErrorKind::BackendError,
+            ErrorKind::Other,
+        ] {
+            assert!(!plays_on(kind), "{kind:?}");
+        }
     }
 
     /// Every error ends a stream on Windows and macOS; on Linux an unnamed one passes.
