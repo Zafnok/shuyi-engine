@@ -86,9 +86,16 @@ of a raw unit) toward zero. Then:
 
 - `sin_fx(-a) == -sin_fx(a)` and `cos_fx(-a) == cos_fx(a)`;
 - `from_angle(-a, len)` is `from_angle(a, len)` with y negated (and
-  `from_angle(HALF - a, len)` with x negated);
+  `from_angle(HALF - a, len)` with x negated), for every `len` but
+  `Fx::MIN`;
 - `(-v).normalize(len) == -(v.normalize(len))` for every `v` with
-  neither part `Fx::MIN`, which `-` can't mirror.
+  neither part `Fx::MIN` and every `len` but `Fx::MIN`.
+
+Each holds where the results fit `i32`. At `len = Fx::MIN` a part of
+2^31 raw saturates at `Fx::MAX` one way and is `Fx::MIN` the other, and
+`-` can't take one to the other: `from_angle(Angle::new(192), Fx::MIN)`
+points down at `Fx::MAX`, while its mirror is `Fx::MIN`. The
+saturation stays (ADR-0191 §2); the docs and a test name the case.
 
 `normalize` keeps ADR-0191 §3's bound: the result's length is within 2
 raw units of `len`'s absolute value. `sin` and `cos` in 1/65,536 don't
@@ -98,10 +105,13 @@ change; `atan2` still finds each of the 256 angles back from
 ### 3. `F` at most 30, checked when compiled
 
 `Fixed<F>` has a private associated constant `VALID: () = assert!(F <=
-30, …)`. Each constant (`ZERO`, `ONE`, `MIN`, `MAX`) and `from_raw`,
-`from_int` and `from_ratio` evaluate it, so `Fixed::<31>` fails to
-compile (error E0080) as soon as one is made; a `compile_fail` doctest
-holds it, and a unit test works `Fixed<30>` at its edges.
+30, …)`. Each constant (`ZERO`, `ONE`, `MIN`, `MAX`), `Default`,
+`from_raw`, `from_int`, `from_ratio` and `convert` (of the type it
+converts into) evaluate it, so a `Fixed::<31>` made in code fails to
+compile (error E0080); `compile_fail` doctests hold each way in, and a
+unit test works `Fixed<30>` at its edges. A value deserialized from a
+file isn't checked: serde builds it from its raw `i32`, and nothing in
+the engine reads a `Fixed<31>`.
 
 ### 4. `FxVec2` has no order
 

@@ -108,8 +108,11 @@ impl FxVec2 {
     /// for a negative `len`); zero stays zero. Each part is
     /// `part · len / length`, the length worked to 1/2^32 of a raw unit,
     /// and rounded toward zero, so `(-v).normalize(len)` is
-    /// `-(v.normalize(len))`: the result's length is within 2 raw units of
-    /// `len`'s absolute value.
+    /// `-(v.normalize(len))` wherever both fit: for every `v` with neither
+    /// part [`Fx::MIN`] and every `len` but [`Fx::MIN`], whose part of 2^31
+    /// raw saturates at [`Fx::MAX`] one way and stays [`Fx::MIN`] the
+    /// other. The result's length is within 2 raw units of `len`'s
+    /// absolute value.
     #[must_use]
     pub const fn normalize(self, len: Fx) -> Self {
         let squared = self.length_squared();
@@ -131,7 +134,9 @@ impl FxVec2 {
     /// The vector of length `len` at `angle`: `len` times its cosine and
     /// its sine (in 1/65,536), rounded toward zero, so that
     /// `from_angle(-angle, len)` is `from_angle(angle, len)` with y
-    /// negated.
+    /// negated, for every `len` but [`Fx::MIN`] (a part of 2^31 raw
+    /// saturates at [`Fx::MAX`], which `-` doesn't take back to
+    /// [`Fx::MIN`]).
     #[must_use]
     pub const fn from_angle(angle: Angle, len: Fx) -> Self {
         FxVec2::new(along(angle.cos(), len), along(angle.sin(), len))

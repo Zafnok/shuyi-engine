@@ -215,9 +215,11 @@ What was done:
   of `*`, `/`, `saturating_mul`, `saturating_div` and the module's
   *Rounding and saturation* send a speed slowed by a factor to them. A
   private `VALID` (`assert!(F <= 30, …)`) is evaluated by `ZERO`, `ONE`,
-  `MIN`, `MAX`, `from_raw`, `from_int` and `from_ratio`, through one
-  private `checked_f`; two `compile_fail,E0080` doctests (`ONE` and
-  `from_raw(1)` at `F` = 31) and a doctest of `Fixed<30>` hold it.
+  `MIN`, `MAX`, `Default`, `from_raw`, `from_int`, `from_ratio` and
+  `convert` (into its target), through one private `checked_f`; four
+  `compile_fail,E0080` doctests (`ONE`, `from_raw(1)`, `convert::<31>()`
+  and `default()`) and a doctest of `Fixed<30>` hold it. A value
+  deserialized from a file isn't checked.
 - `crates/core/src/angle.rs`: `sin_fx` and `cos_fx` are the table `/ 256`.
   `crates/core/src/fx/vec2.rs`: `along` (`from_angle`) and `scaled`
   (`normalize`) divide toward zero; `FxVec2::scale_toward_zero`; no
@@ -247,7 +249,12 @@ Deviations:
   §4); ADR-0199 also amends §1, where `F` from 0 to 30 is now checked.
 - `VALID` is evaluated through one private `const fn checked_f`, which
   the four constants and three constructors call, rather than in each
-  body.
+  body. `convert` and `Default` (now written by hand, as `ZERO`) go
+  through it too, past the ticket's list: the review found `convert`
+  made a `Fixed<31>` unchecked.
+- The mirrors of `from_angle` and `normalize` hold for every `len` but
+  `Fx::MIN`, where a part of 2^31 raw saturates at `MAX` one way and is
+  `MIN` the other; the docs, ADR-0199 and a test say so.
 
 Clauses: 1119, 1122 and 2173 were open, so each "if not" branch held
 here (nothing to do in this PR); their clauses now say what holds.
@@ -286,7 +293,7 @@ find: ["sin_fx().raw(), -7"]
 ```
 
 Behaviour: shuyi-core: `Angle::sin_fx` and `cos_fx`, `FxVec2::from_angle` and `FxVec2::normalize` round toward zero, not down: a value below 0 that isn't whole is one raw unit nearer 0 than before, so a direction and its mirror are mirrors to the bit
-Behaviour: shuyi-core: `Fixed<F>` with `F` past 30 fails to compile (E0080) as soon as a constant or `from_raw`, `from_int` or `from_ratio` is used
+Behaviour: shuyi-core: `Fixed<F>` with `F` past 30 fails to compile (E0080) as soon as a constant, `Default`, `from_raw`, `from_int`, `from_ratio` or a `convert` into it is used
 
 Book: `site/content/learn/book/rules-as-commands.md`, *Positions and angles*, and its `fixed-point` snippet in `site/snippets/src/rules.rs`.
 Skills: none, no schema, template, format or problem code changed, and the skill pack says nothing of `Fx`'s rounding.

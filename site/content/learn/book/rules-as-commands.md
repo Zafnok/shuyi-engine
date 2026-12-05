@@ -278,8 +278,9 @@ by 15/16 rounds down to −1/256 again, and creeps left for ever. A length or a
 distance is worked in wider numbers, so it never overflows: it is the true length rounded
 down to a 256th of a pixel, and only past about 8 million pixels does it stop at the
 largest `Fx`. `Angle::atan2` gives the angle of a
-point, and `sin_fx` and `cos_fx` the way back; they and `FxVec2::from_angle` round
-toward 0 too, so a shot fired at an angle and one at its mirror fly as mirrors. A screen draws an `Fx` at
+point (to the nearest of its 256 steps), and `sin_fx` and `cos_fx` the way back.
+`sin_fx`, `cos_fx` and `FxVec2::from_angle` round toward 0, so a shot fired at an angle
+and one at its mirror fly as mirrors. A screen draws an `Fx` at
 `floor_px()`, the pixel it is in. ADR-0191 has the details.
 
 ## Many things at once

@@ -405,9 +405,20 @@ fn hand_worked_vectors() {
         FxVec2::from_px(0, -1)
     );
     assert_eq!(FxVec2::ZERO.normalize(Fx::ONE), FxVec2::ZERO);
-    // −1 scaled to `MIN` is 2^31 raw: past `MAX`.
+    // −1 scaled to `MIN` is 2^31 raw: past `MAX`. So `len` = `MIN` is the
+    // one length whose mirror doesn't hold: the other way stays at `MIN`.
     let left = FxVec2::new(Fx::from_raw(-1), Fx::ZERO);
     assert_eq!(left.normalize(Fx::MIN), FxVec2::new(Fx::MAX, Fx::ZERO));
+    assert_eq!((-left).normalize(Fx::MIN), FxVec2::new(Fx::MIN, Fx::ZERO));
+    assert_ne!((-left).normalize(Fx::MIN), -left.normalize(Fx::MIN));
+    // And `from_angle` at `MIN`: up saturates, down doesn't.
+    let up = Angle::new(192);
+    assert_eq!(FxVec2::from_angle(up, Fx::MIN).y, Fx::MAX);
+    assert_eq!(FxVec2::from_angle(-up, Fx::MIN).y, Fx::MIN);
+    assert_ne!(
+        FxVec2::from_angle(-up, Fx::MIN).y,
+        -FxVec2::from_angle(up, Fx::MIN).y
+    );
     assert_eq!(
         FxVec2::new(Fx::from_raw(1), Fx::from_raw(1))
             .normalize(Fx::from_raw(256))

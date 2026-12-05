@@ -61,7 +61,10 @@ pub use vec2::FxVec2;
 /// ([module docs](self) for its rounding and saturation). It serializes as
 /// its raw `i32`. Its `min`, `max` and `clamp` are `Ord`'s.
 ///
-/// `F` past 30 doesn't compile once a constant or a constructor is used:
+/// `F` past 30 doesn't compile once a constant, `Default`, [`from_raw`](Self::from_raw),
+/// [`from_int`](Self::from_int), [`from_ratio`](Self::from_ratio) or a
+/// [`convert`](Self::convert) into it is used (a value deserialized from a
+/// file isn't checked):
 /// its [`ONE`](Self::ONE) would be `1 << 31`, which is `i32::MIN`, and its
 /// square root would overflow.
 ///
@@ -83,9 +86,19 @@ pub use vec2::FxVec2;
 ///
 /// let unit = Fixed::<31>::from_raw(1); // error: F is past 30
 /// ```
-#[derive(
-    Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize,
-)]
+///
+/// ```compile_fail,E0080
+/// use shuyi_core::Fx;
+///
+/// let wide = Fx::ONE.convert::<31>(); // error: F is past 30
+/// ```
+///
+/// ```compile_fail,E0080
+/// use shuyi_core::Fixed;
+///
+/// let zero = Fixed::<31>::default(); // error: F is past 30
+/// ```
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(transparent)]
 #[repr(transparent)]
@@ -125,10 +138,11 @@ pub(crate) const fn floor_div(n: i64, d: i64) -> i64 {
 }
 
 impl<const F: u32> Fixed<F> {
-    /// Fails to compile past 30 fraction bits; every constant and
-    /// [`from_raw`](Self::from_raw), [`from_int`](Self::from_int) and
-    /// [`from_ratio`](Self::from_ratio) evaluate it, so a `Fixed<31>` fails
-    /// as soon as one is made.
+    /// Fails to compile past 30 fraction bits. Every constant, `Default`,
+    /// [`from_raw`](Self::from_raw), [`from_int`](Self::from_int),
+    /// [`from_ratio`](Self::from_ratio) and [`convert`](Self::convert) (of
+    /// the type it converts into) evaluate it, so a `Fixed<31>` made in
+    /// code fails to compile; one deserialized from a file isn't checked.
     const VALID: () = assert!(F <= 30, "Fixed<F> holds 0 to 30 fraction bits");
 
     /// 0.
@@ -208,9 +222,9 @@ impl<const F: u32> Fixed<F> {
     #[must_use]
     pub const fn convert<const G: u32>(self) -> Fixed<G> {
         if G >= F {
-            Fixed(saturate((self.0 as i64) << (G - F)))
+            Fixed::<G>::checked_f(saturate((self.0 as i64) << (G - F)))
         } else {
-            Fixed(self.0 >> (F - G))
+            Fixed::<G>::checked_f(self.0 >> (F - G))
         }
     }
 
@@ -324,6 +338,13 @@ impl Fixed<8> {
     #[must_use]
     pub const fn floor_px(self) -> i32 {
         self.0 >> 8
+    }
+}
+
+/// [`ZERO`](Fixed::ZERO), which checks `F` as every constant does.
+impl<const F: u32> Default for Fixed<F> {
+    fn default() -> Self {
+        Self::ZERO
     }
 }
 
