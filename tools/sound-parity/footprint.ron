@@ -255,6 +255,14 @@ text = \"hands a mix to the system: CPAL on Windows, a Web Audio worklet in the 
             with: r##"shuyi = { version = "0.1", default-features = false, features = ["std", "app", "system-languages", "dialogue"] }
 "##,
         ),
+        // The web's sound needs a secure context, quad-snd's didn't.
+        Replace(
+            file: "site/content/learn/book/targets-and-export.md",
+            find: r##" Its sound plays from an HTTPS page or one on `localhost`
+only: the engine's sound in a browser needs what browsers give those pages alone, so a page opened over
+plain HTTP from another machine runs silent, and its log says why."##,
+            with: "",
+        ),
         // Ticket 3084: `shuyi`'s kept name is chosen by the API check and docs.rs's
         // list, as `shuyi-app`'s is (ADR-0068 §8).
         Replace(

@@ -161,6 +161,16 @@ fn a_copy_of_the_books_game_keeps_the_roots_patches_from_its_root() {
         manifest.contains("unsafe_code = \"forbid\""),
         "the section after it stays as it is: {manifest}"
     );
+    // A root whose path holds a quote or a backslash still makes valid TOML.
+    let odd = root_patches(
+        "[patch.crates-io]\nsome-sys = { path = \"tools/held\" }\n",
+        "/tmp/engine\"copy\\x",
+    );
+    let parsed: toml::Table = toml::from_str(&odd).unwrap_or_else(|e| panic!("{e}\n{odd}"));
+    assert_eq!(
+        parsed["patch"]["crates-io"]["some-sys"]["path"].as_str(),
+        Some("/tmp/engine\"copy\\x/tools/held")
+    );
 }
 
 #[test]
