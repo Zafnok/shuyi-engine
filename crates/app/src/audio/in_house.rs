@@ -971,7 +971,7 @@ impl InHouse {
     }
 
     /// Each track being fed now, as [`stream_stats`](Self::stream_stats) says them,
-    /// with the tracks playing: a probe's state at a step (ticket 3365).
+    /// with the tracks playing: a probe's state at a step.
     #[cfg(all(feature = "sound-probe", not(target_arch = "wasm32")))]
     pub fn streams_now(&mut self) -> (usize, Vec<(String, u64, Option<usize>)>) {
         self.tidy();
@@ -982,8 +982,8 @@ impl InHouse {
 
     /// The loudest sample the mix gave the output since the last ask, of full scale's
     /// 32,767: nothing while it was silent, whatever the device did with it. Beside
-    /// what was heard, it says whether a silence was the mix's or below it (ticket
-    /// 3365). For the probe's log.
+    /// what was heard, it says whether a silence was the mix's or below it.
+    /// For the probe's log.
     #[cfg(all(feature = "sound-probe", not(target_arch = "wasm32")))]
     pub fn take_mix_peak(&self) -> u32 {
         self.engine

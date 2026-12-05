@@ -176,8 +176,8 @@ impl Stall {
 
 /// Whether the system's default device is a device of its own that follows the
 /// default, beside the endpoints themselves, so that a stream that won't open on it
-/// can be opened on the endpoint that is the default now: WASAPI's in CPAL 0.18
-/// (ticket 3365). ALSA's `default` is the only way to the sound server, and Core
+/// can be opened on the endpoint that is the default now: WASAPI's in CPAL 0.18.
+/// ALSA's `default` is the only way to the sound server, and Core
 /// Audio's default is an endpoint already.
 pub(super) const ENDPOINT_ITSELF: bool = cfg!(windows);
 
@@ -186,7 +186,7 @@ pub(super) const ENDPOINT_ITSELF: bool = cfg!(windows);
 /// on the endpoint that is the default now, which `endpoint` opens if it finds one.
 /// With the stream comes why the default refused, when it did. On Windows the default
 /// device refused for seconds after a jack went in or out ("Cannot change thread mode
-/// after it is set"), while the endpoint itself opened at once (ticket 3365). The
+/// after it is set"), while the endpoint itself opened at once. The
 /// error of both says both.
 pub(super) fn or_the_endpoint<T>(
     first: Result<T, OutputError>,
@@ -208,8 +208,8 @@ pub(super) fn or_the_endpoint<T>(
 }
 
 /// How long after a stream that didn't open the next is tried: an endpoint coming up
-/// as a jack goes in was asked thirty times a second, and refused each for seconds
-/// (ticket 3365). Well under the second a player has to be heard again.
+/// as a jack goes in was asked thirty times a second, and refused each for seconds.
+/// Well under the second a player has to be heard again.
 const RETRY: Duration = Duration::from_millis(100);
 
 /// When the next stream may be tried while there is none.
@@ -257,7 +257,7 @@ mod tests {
 
     /// What the default device refused opens on the endpoint itself where there is one,
     /// on a system whose default is a device of its own; a stream the default opened
-    /// is that one, and no endpoint is looked for (ticket 3365).
+    /// is that one, and no endpoint is looked for.
     #[test]
     fn a_stream_the_default_refused_opens_on_the_endpoint_itself() {
         let said = || OutputError::Device("Cannot change thread mode".to_owned());

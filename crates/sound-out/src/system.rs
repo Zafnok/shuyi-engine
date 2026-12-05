@@ -562,6 +562,7 @@ fn run(
             }
             Err(RecvTimeoutError::Timeout) => {}
         }
+        let had_stream = current.is_some();
         let moved = current
             .as_ref()
             .is_some_and(|(_, device)| !is_default(host, device));
@@ -615,6 +616,10 @@ fn run(
             }
         }
         if current.is_none() && !held {
+            // A stream that played up to this look owes nothing before it.
+            if had_stream {
+                quiet.idle(Instant::now());
+            }
             quiet.run(Instant::now(), callback);
         } else {
             quiet.idle(Instant::now());
@@ -626,7 +631,7 @@ fn run(
 /// when it should and the game's commands don't pile up. It owes the mix only the time
 /// with no stream: while a stream plays, or the output is held, its clock waits
 /// ([`idle`](Self::idle)), so a stream lost minutes in isn't pulled through at once,
-/// faster than a worker feeds a track's ring (ticket 3365).
+/// faster than a worker feeds a track's ring.
 struct Quiet {
     block: Vec<i16>,
     frames: u32,
@@ -707,7 +712,7 @@ mod tests {
 
     /// A quiet output owes the mix the time since its stream went, not the time since
     /// the output opened: a stream lost long after the start isn't made up for at
-    /// once, which ran a track's ring dry (ticket 3365).
+    /// once, which ran a track's ring dry.
     #[test]
     fn a_quiet_output_mixes_only_the_time_with_no_stream() {
         let blocks = Arc::new(AtomicU32::new(0));

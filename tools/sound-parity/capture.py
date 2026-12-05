@@ -1284,7 +1284,9 @@ def sounding(s16: bytes) -> bool:
 def move_and_listen(wasapi: object, to: str, base: Path, n: int) -> dict[str, object]:
     """Moves the default render endpoint to `to` and records it: when the probe's sound
     is first there, on the wall clock from the system naming `to` the default, and
-    whether it still sounds at the end of [`MOVE_RECORD_S`]."""
+    whether it still sounds in the last `MOVE_KEPT_S` of `MOVE_RECORD_S`, on the wall
+    clock too. A loopback gets no packet while nothing renders, so the bytes recorded
+    can't say when sound stopped: the time sound last arrived does."""
     result: dict[str, object] = {"to": to}
     wasapi.set_default(to)
     deadline = time.monotonic() + 5
@@ -1295,17 +1297,26 @@ def move_and_listen(wasapi: object, to: str, base: Path, n: int) -> dict[str, ob
     moved = time.monotonic()
     recording = wasapi.Loopback(base / f"device-move-{n}.pcm")
     heard = None
+    last_sound = None
+    seen = 0
     while time.monotonic() < moved + MOVE_RECORD_S:
         time.sleep(0.01)
-        if heard is None and any(any(chunk) for chunk in list(recording.chunks)):
-            heard = time.monotonic() - moved
+        chunks = list(recording.chunks)
+        new, seen = chunks[seen:], len(chunks)
+        if recording.form and sounding(wasapi.to_s16(b"".join(new), recording.form)):
+            last_sound = time.monotonic() - moved
+            if heard is None:
+                heard = last_sound
     recording.stop()
-    form = recording.form
-    tail = int(MOVE_KEPT_S * form.rate) * form.frame_bytes if form else 0
-    last = b"".join(recording.chunks)[-tail:] if tail else b""
     result["heard_ms"] = None if heard is None else heard * 1000
-    result["kept"] = bool(form) and sounding(wasapi.to_s16(last, form))
+    result["kept"] = kept(last_sound)
     return result
+
+
+def kept(last_sound: float | None) -> bool:
+    """Whether sound last arrived, in seconds from the move, within the last
+    `MOVE_KEPT_S` of `MOVE_RECORD_S`: heard, then silent, isn't kept."""
+    return last_sound is not None and last_sound >= MOVE_RECORD_S - MOVE_KEPT_S
 
 
 def write_device_move(player: Windows, base: Path) -> None:
@@ -1362,6 +1373,9 @@ def write_device_move(player: Windows, base: Path) -> None:
         except subprocess.TimeoutExpired:
             process.kill()
             process.wait()
+            report.setdefault("error", f"the probe didn't end in {TIMEOUT} s")
+        if process.returncode != 0:
+            report.setdefault("error", f"the probe exited with {process.returncode}")
         reader.join(5)
         # The probe's own account: each step's state, and what its output went through.
         report["states"] = [json.loads(line) for line in said if '"state"' in line]

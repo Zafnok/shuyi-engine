@@ -351,7 +351,9 @@
     // How long a new backend may take to be heard on the endpoint the system's default
     // moved to while streamed music plays, in milliseconds, on the wall clock from the
     // default naming it (ticket 3365): `capture.py` moves it to a second virtual
-    // endpoint and back. The second a player has whose headphones went in or out.
+    // endpoint and back. The second a player has whose headphones went in or out: a
+    // requirement, as `device_loss_ms`' Windows one is, not a calibration. No run has
+    // measured the move yet; the first CI runs of this cell name their times here.
     device_move_ms: {
         "windows-in-house": 1000,
     },

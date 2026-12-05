@@ -113,7 +113,7 @@ pub fn run(repo_root: &Path, devices: &[String]) -> Vec<String> {
     let (open, done) = (tickets("open"), tickets("done"));
     let named = |files: &[String], id: &str| files.iter().any(|f| f.starts_with(&format!("{id}-")));
     let guarded = |guard: &Guard| match guard {
-        Guard::Test(name) => sources.contains(&format!("fn {name}(")),
+        Guard::Test(name) => is_test(&sources, name),
         Guard::Cell(name) => sources.contains(&format!("\"{name}\"")),
         Guard::SignOff(id) => named(&open, id) || named(&done, id),
     };
@@ -149,6 +149,23 @@ pub fn locked(text: &str) -> Result<BTreeMap<String, Vec<String>>, String> {
             .push(package.version);
     }
     Ok(locked)
+}
+
+/// Whether `sources` declare a test named `name`: a line that starts `fn name(`,
+/// under attributes of which one is `#[test]`. A function of that name that isn't a
+/// test, or a test whose attribute went, isn't one; a name in a comment or a string
+/// isn't either, as its line doesn't start with `fn`.
+pub fn is_test(sources: &str, name: &str) -> bool {
+    let declared = format!("fn {name}(");
+    let lines: Vec<&str> = sources.lines().map(str::trim).collect();
+    lines.iter().enumerate().any(|(at, line)| {
+        line.starts_with(&declared)
+            && lines[..at]
+                .iter()
+                .rev()
+                .take_while(|above| above.starts_with("#["))
+                .any(|above| *above == "#[test]")
+    })
 }
 
 /// Every `.rs` file under `dir`, read and joined: where a test's function is looked for.
@@ -221,9 +238,11 @@ fn check_entry(name: &str, entry: &Entry, facts: &Facts, repo: &Repo<'_>) -> Vec
             }
         }
         Entry::Through(other) => {
-            if !matches!(facts.crates.get(other), Some(Entry::Read { .. })) {
+            let read = matches!(facts.crates.get(other), Some(Entry::Read { .. }));
+            if !read || !repo.locked.contains_key(other) {
                 problems.push(format!(
-                    "{name} in {FACTS} is reached through {other}, which isn't read there"
+                    "{name} in {FACTS} is reached through {other}, which isn't read there \
+                     and locked"
                 ));
             }
         }
@@ -409,6 +428,41 @@ mod tests {
                 .iter()
                 .any(|p| p.starts_with("quad-snd") && p.contains("3999"))
         );
+    }
+
+    /// A crate reached through another holds while that one is read and locked: an
+    /// entry left of a crate gone from the lock is no facts for what stays.
+    #[test]
+    fn a_crate_reached_through_one_gone_from_the_lock_fails() {
+        let crates = vec![
+            ("cpal", read("0.18.2", vec![fact(guarded())])),
+            ("alsa", Entry::Through("cpal".to_owned())),
+        ];
+        let found = problems(crates, &[("alsa", "0.11.0")]);
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(
+            found[0].starts_with("alsa") && found[0].contains("cpal"),
+            "{found:?}"
+        );
+    }
+
+    /// A test is a function under `#[test]`: not another function of its name, not
+    /// one whose attribute went, not the name in a comment or a string.
+    #[test]
+    fn a_test_guard_is_a_function_under_a_test_attribute() {
+        let sources = "pub fn run() {}\n\
+                       /// says fn held() in a comment\n\
+                       #[test]\n\
+                       #[cfg(windows)]\n\
+                       fn held() {}\n\
+                       #[allow(dead_code)]\n\
+                       fn untested() {}\n\
+                       const NAMED: &str = \"fn named()\";\n";
+        assert!(is_test(sources, "held"));
+        assert!(!is_test(sources, "run"), "a function, not a test");
+        assert!(!is_test(sources, "untested"), "its attribute isn't #[test]");
+        assert!(!is_test(sources, "named"), "a string");
+        assert!(!is_test(sources, "gone"));
     }
 
     /// A backend given up takes its crates out of the lock: their entries say nothing.

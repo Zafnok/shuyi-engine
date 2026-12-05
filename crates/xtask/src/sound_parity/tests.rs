@@ -982,7 +982,7 @@ fn a_backend_must_come_back_when_its_device_does() {
 fn streamed_music_must_be_heard_on_each_endpoint_the_default_moves_to() {
     let budget = new_backend_budget();
     let report = |name: &str, text: &str| {
-        let dir = empty_folder(name);
+        let dir = empty_folder(&format!("device-move-{name}"));
         fs::write(dir.join("device-move.json"), text).unwrap_or_else(|e| panic!("{e}"));
         let cell = device_move_cell("new", &dir, &budget).unwrap_or_else(|| panic!("a limit"));
         cell["status"].as_str().unwrap_or("").to_owned()
@@ -1030,7 +1030,7 @@ fn streamed_music_must_be_heard_on_each_endpoint_the_default_moves_to() {
         "failed"
     );
     assert_eq!(report("missing", ""), "failed");
-    assert!(device_move_cell("another", &empty_folder("other"), &budget).is_none());
+    assert!(device_move_cell("another", &empty_folder("device-move-other"), &budget).is_none());
 }
 
 /// A device-loss time counts only on a clock that saw the moment it counts from: a
