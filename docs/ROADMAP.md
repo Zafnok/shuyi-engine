@@ -276,7 +276,7 @@ These tickets, in order:
 | 2231 (done) | Animation clips for any game: AnimationClip, frame_at and a RON file of clips |
 | 2173 (done) | One pixel rectangle and one clock for a clip, and noise as `Fixed<16>`, before animated tiles build on them |
 | 2359 | Animated tiles and unit frames as data in the grid kit |
-| 2172 | `Fx` products that round toward zero, so a speed slowed by friction stops both ways; directions that mirror; `F` at most 30 |
+| 2172 (done) | `Fx` products that round toward zero, so a speed slowed by friction stops both ways; directions that mirror; `F` at most 30 |
 | 2176 | An angle's sine and cosine are `Fixed<16>`, the fraction type of ADR-0198 |
 | 3907 | The first release ships no `#[deprecated]` item, and `api-text --check` fails one |
 | 3761 | A file an MCP tool writes stays inside the project, and a tool that replaces a file is marked destructive |

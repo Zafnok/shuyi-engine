@@ -129,11 +129,10 @@ None.
   unit test checks that the dot stops when let go moving left and moving
   up; if not, nothing to do (1119 uses `scale_toward_zero` for its
   inertia).
-- **From 2173 (done):** ADR-0191's `Status:` line names ADR-0198 (§7
-  amended); name this ticket's ADR on that line beside it. Noise samples
-  are `Fixed<16>` (`crates/procgen/src/noise.rs`), which must keep
-  compiling under `VALID`. `Angle::sin` and `cos` move to `Fixed<16>` in
-  2176, which waits for this ticket.
+- **Either order with 2173:** both amend ADR-0191 and edit its
+  `Status:` line. If 2173 is done, name this ticket's ADR on that line
+  beside 2173's, and keep its `Fixed<16>` noise compiling under `VALID`;
+  if not, nothing to do (2173 names its ADR beside this one's).
 - ADR-0039: the new functions are on types that are already exhaustive
   and listed `plain` in `tools/exhaustive.ron`; nothing new is listed.
 
