@@ -204,20 +204,22 @@ change the ADR's own file.
 | [0181](0181-lossless-where-pixels-must-be-exact.md) | Lossless where pixels must be exact | Accepted; amends ADR-0007 §5 |
 | [0182](0182-the-adr-index-written-by-a-bot-on-main.md) | The ADR index is written by a bot on main from the ADR files, and no PR edits its table | Accepted |
 | [0183](0183-pilots-for-tick-games.md) | Pilots for tick games, one a seat, planning on clones | Accepted; extends ADR-0148 and ADR-0027 |
-| [0184](0184-story-variables-a-typed-state-in-the-save.md) | Story variables: a typed state the game keeps in its save, declared, set and tested in `.dlg` | Accepted |
+| [0184](0184-story-variables-a-typed-state-in-the-save.md) | Story variables: a typed state the game keeps in its save, declared, set and tested in `.dlg` | Accepted; §1 extended by ADR-0201 (`StoryState::reconcile` after a load: a retyped value reset, an undeclared one dropped, what changed returned) |
 | [0185](0185-shuyi-procgen-roguelikes-and-noise-in-integers.md) | Roguelikes are served by shuyi-procgen, a module whose noise is in integers and whose seeds are frozen | Accepted |
 | [0186](0186-several-stages-in-one-new-game-a-flow-that-holds-the-stage-moves-and-a-door.md) | Several stages in one new game: a flow screen that holds the stage, declared moves, and a door | Accepted; extends ADR-0013 §4 and ADR-0042 §1 and §2 |
 | [0187](0187-the-studio-state-as-data-a-pure-planner-thin-adapters.md) | The studio: state as data, a pure planner, and thin harness adapters | Accepted |
 | [0188](0188-short-ci-checks-are-steps-of-a-host-job-held-by-a-ledger-of-job-times.md) | Short CI checks are steps of a host job, held by a ledger of job times | Accepted |
 | [0189](0189-an-opt-in-ecs-of-our-own-beside-the-arena.md) | An opt-in ECS of our own beside the arena: `shuyi-ecs` with sparse sets, kits tied to no store, and tools that read the dump | Accepted |
 | [0190](0190-the-live-link-for-the-web-page-and-the-lan.md) | The live link for the web page and the LAN: the page dials out over a WebSocket to a bridge in shuyi, and a device listens on every interface behind its token | Accepted |
-| [0191](0191-the-numeric-core-fixed-point-vectors-rects-and-angles.md) | The numeric core: `Fixed<F>` with `Fx = Fixed<8>`, wide squares and lengths, one angle and one sine table, and `atan2` by CORDIC | Accepted |
+| [0191](0191-the-numeric-core-fixed-point-vectors-rects-and-angles.md) | The numeric core: `Fixed<F>` with `Fx = Fixed<8>`, wide squares and lengths, one angle and one sine table, and `atan2` by CORDIC | Accepted; §1, §2 and §4 amended by ADR-0199 (speeds slowed by a factor use products that round toward zero, beside the floor of `*` and `/`; the `Fx` sine, `from_angle` and `normalize` round toward zero and mirror; `F` past 30 fails to compile; `FxVec2` has no order) |
 | [0192](0192-extension-traits-share-the-engines-one-version.md) | The extension traits share the engine's one version, and an outside module states the engine versions it builds with | Accepted |
 | [0193](0193-a-linux-package-starts-through-a-launcher.md) | A Linux package starts through a launcher that names a missing library | Accepted |
 | [0194](0194-a-local-run-reads-a-ticket-branch-by-its-diff.md) | A local run with no title reads a `t<NNNN>-` branch by its diff too | Accepted |
 | [0195](0195-every-exhaustive-type-moved-or-argued-before-release.md) | Before a crate's first release, every exhaustive type is under ADR-0039 or argued, and no rename keeps an alias | Accepted |
 | [0196](0196-a-frame-keeps-its-items-in-draw-order-by-sort-key.md) | A frame keeps its items in draw order, by a sort key on each sprite and rectangle | Accepted |
 | [0197](0197-llms-full-txt-lists-the-pages-read-by-name-and-warns-near-its-budget.md) | llms-full.txt lists the pages read by name, the problem codes, and warns within a margin of its budget | Accepted; amends ADR-0090 §5 |
+| [0199](0199-fx-products-and-directions-that-round-toward-zero.md) | `Fx` products that round toward zero beside the floor, directions that mirror, and `F` held at 30 or less | Accepted |
+| [0201](0201-a-loaded-story-is-reconciled-with-its-declarations.md) | A loaded story is reconciled with its declarations | Accepted |
 
 <!-- /adr-index -->
 
