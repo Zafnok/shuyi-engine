@@ -45,6 +45,24 @@ fn a_rows_text_edited_with_its_bases_mark_passes() {
 }
 
 #[test]
+fn a_reworded_row_that_drops_its_mark_fails() {
+    let base = roadmap(LIST, ROWS);
+    let head = roadmap(
+        LIST,
+        &ROWS.replace("| 2100 (done) | A |", "| 2100 | A, reworded |"),
+    );
+    let errors = compare(&base, &head);
+    assert_eq!(errors.len(), 1, "{errors:?}");
+    assert!(
+        errors[0].starts_with("docs/ROADMAP.md:15: the row of 2100 was rewritten without"),
+        "{errors:?}"
+    );
+    // The marked row kept, a new unmarked row of the same ticket beside it.
+    let added = roadmap(LIST, &format!("{ROWS}| 2100 | A again |\n"));
+    assert_eq!(compare(&base, &added), Vec::<String>::new());
+}
+
+#[test]
 fn a_changed_mark_fails_naming_the_bot() {
     let base = roadmap(LIST, ROWS);
     let marked = roadmap(LIST, &ROWS.replace("| 2101 |", "| 2101 (done) |"));
@@ -222,5 +240,12 @@ fn two_parallel_prs_finishing_listed_tickets_leave_main_green() {
 
     // A PR that wrote the marks itself fails against the base before them.
     assert_eq!(untouched(&root, "main").len(), 3);
+
+    // Broken markers hide the list from the freshness check: the bot's
+    // `--check` fails on them all the same.
+    fs::write(root.join(ROADMAP), written.replace(END, "")).unwrap();
+    let broken = release::check(&root).unwrap();
+    assert_eq!(broken.len(), 1, "{broken:?}");
+    assert!(broken[0].contains("incomplete"), "{broken:?}");
     let _ = fs::remove_dir_all(&root);
 }

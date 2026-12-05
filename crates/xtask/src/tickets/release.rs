@@ -351,10 +351,17 @@ pub(super) fn lint(repo_root: &Path, tickets: &[Ticket], report: &mut Report) {
 }
 
 /// `cargo xtask roadmap --check`: the lines of [`check_fresh`], read from
-/// `repo_root`; the bot's run's last step.
+/// `repo_root`, and the list's markers broken, which [`check_fresh`] leaves
+/// to [`check_errors`] and which would otherwise hide a stale list; the
+/// bot's run's last step.
 pub fn check(repo_root: &Path) -> Result<Vec<String>, String> {
     let tickets = read_tickets(repo_root)?;
-    Ok(check_fresh(repo_root, &tickets))
+    let mut errors: Vec<String> = block_span(&read_roadmap(repo_root).replace("\r\n", "\n"))
+        .err()
+        .into_iter()
+        .collect();
+    errors.extend(check_fresh(repo_root, &tickets));
+    Ok(errors)
 }
 
 /// Every ticket of `tickets/open` and `tickets/done` under `repo_root`.

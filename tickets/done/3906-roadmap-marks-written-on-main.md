@@ -240,7 +240,9 @@ What was done:
   new row written `NNNN (done)` when the base marks no row of NNNN. A new
   unmarked row passes, and so do a base with no list and a base with no
   file. Rows are matched across the two sides by their line without the
-  mark, so a row whose text a PR rewords keeps passing.
+  mark, so a row whose text a PR rewords keeps passing with its base's
+  mark, and fails when the rewording drops a `(done)` the base's row had.
+  `roadmap --check` fails on broken list markers too.
 - `check-docs` runs it beside `adr-index --untouched` through
   `adr_index::guard_with`, against the base `guard_base` chooses, so a
   base that can't be chosen is reported once. It reads the base with

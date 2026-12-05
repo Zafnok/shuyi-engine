@@ -56,9 +56,11 @@ two days before: a bot on `main` writes the table after each merge.
 3. **A PR leaves them alone.** `cargo xtask roadmap --untouched <base>`
    (`crates/xtask/src/tickets/roadmap_guard.rs`) fails when the list's
    block differs from the base's, when a row the base has (matched by its
-   line without the mark) has another mark, or when a new row is written
-   `NNNN (done)` while the base marks no row of NNNN. A new row written
-   with no mark passes, and so does a base with no list or no file.
+   line without the mark) has another mark, when a marked row is rewritten
+   without its mark, or when a new row is written `NNNN (done)` while the
+   base marks no row of NNNN. A new row written with no mark passes, and
+   so does a base with no list or no file. `roadmap --check` also fails on
+   the list's markers broken, which would hide a stale list.
    `check-docs` runs it beside `adr-index --untouched`, against the base
    `adr_index::guard_base` chooses (ADR-0182 §5), through
    `adr_index::guard_with`, so a base that can't be chosen is reported

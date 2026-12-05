@@ -59,17 +59,40 @@ pub(super) fn compare(base: &str, head: &str) -> Vec<String> {
     }
 
     // A row is matched across the two sides by its line without its mark.
-    let mut was: HashMap<String, Vec<bool>> = HashMap::new();
+    let base_rows = marks::marks(&base);
+    let head_rows = marks::marks(&head);
+    let head_keys: HashSet<&str> = head_rows.iter().map(|r| r.key.as_str()).collect();
+    let mut was: HashMap<&str, Vec<bool>> = HashMap::new();
     let mut marked_ids: HashSet<&str> = HashSet::new();
-    for row in marks::marks(&base) {
+    // For each id, the marked rows of the base the head no longer has: a
+    // reworded row, which keeps its mark.
+    let mut gone_marked: HashMap<&str, usize> = HashMap::new();
+    for row in &base_rows {
         if row.marked {
             marked_ids.insert(row.id);
+            if !head_keys.contains(row.key.as_str()) {
+                *gone_marked.entry(row.id).or_default() += 1;
+            }
         }
-        was.entry(row.key).or_default().push(row.marked);
+        was.entry(row.key.as_str()).or_default().push(row.marked);
     }
-    for row in marks::marks(&head) {
+    for row in &head_rows {
         let (number, id) = (row.number, row.id);
-        match was.get(&row.key) {
+        let matched = was.get(row.key.as_str());
+        // A new unmarked row of an id whose marked row went is that row
+        // reworded, one for one; past them, a new row of its own.
+        let reworded_unmarked = matched.is_none()
+            && !row.marked
+            && gone_marked
+                .get_mut(id)
+                .filter(|left| **left > 0)
+                .map(|left| *left -= 1)
+                .is_some();
+        match matched {
+            None if reworded_unmarked => errors.push(format!(
+                "{ROADMAP}:{number}: the row of {id} was rewritten without the mark `(done)` \
+                 its base's row has; keep `{id} (done)`, as {BOT}"
+            )),
             Some(marks) if !marks.contains(&row.marked) => errors.push(if row.marked {
                 format!(
                     "{ROADMAP}:{number}: the row of {id} is marked `{id} (done)`, and the \
