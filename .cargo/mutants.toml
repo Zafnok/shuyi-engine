@@ -135,6 +135,11 @@ exclude_re = [
     # the answer is `cached` and `remembered`, tested on their own.
     "replace ask_gh -> ",
     "guard/src/lib.rs.* in ask_gh$",
+    # Off Windows `cfg!(windows)` is false: `shuyi-guard`'s `native` keeps
+    # Git Bash's `/c/…` as it is there, its only viable mutant of that kind.
+    # The `true` mutant is caught (`a_drive_is_a_drive_on_windows`), and
+    # Windows' test run holds the drive's side (ticket 3741).
+    'guard/src/rules\.rs.*replace match guard cfg!\(windows\) with false in native',
     # Hello, Grid has no voices: `OnlyClip` has one value, which is its
     # default, and no split variants, so `voice_variant`'s and `split`'s
     # only mutants are the same functions.
