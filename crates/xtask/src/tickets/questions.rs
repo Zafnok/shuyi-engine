@@ -88,13 +88,12 @@ struct Question {
 /// when the body has no section. A heading inside a fenced block is
 /// quoted, not a section. `first_line` is the body's first line.
 fn section(body: &str, first_line: usize) -> Option<(usize, Vec<(usize, String)>)> {
-    let mut fenced = false;
+    let mut fence: Option<(char, usize)> = None;
     let mut heading = None;
     let mut lines: Vec<(usize, String)> = Vec::new();
     for (n, line) in body.lines().enumerate() {
-        if line.trim_start().starts_with("```") {
-            fenced = !fenced;
-        }
+        fence = next_fence(fence, line);
+        let fenced = fence.is_some();
         if heading.is_none() {
             if !fenced && line.trim_end().eq_ignore_ascii_case(HEADING) {
                 heading = Some(first_line + n);
@@ -116,6 +115,26 @@ fn section(body: &str, first_line: usize) -> Option<(usize, Vec<(usize, String)>
         }
     }
     heading.map(|at| (at, lines))
+}
+
+/// The fence open after `line`, given the one open before it: a run of
+/// three or more `` ` `` or `~` opens one, and only a run of the same
+/// character, at least as long, with nothing after it, closes it, as
+/// Markdown reads them. The closing line itself counts as outside.
+fn next_fence(open: Option<(char, usize)>, line: &str) -> Option<(char, usize)> {
+    let text = line.trim_start();
+    let Some(marker) = text.chars().next().filter(|c| matches!(c, '`' | '~')) else {
+        return open;
+    };
+    let run = text.chars().take_while(|&c| c == marker).count();
+    if run < 3 {
+        return open;
+    }
+    match open {
+        None => Some((marker, run)),
+        Some((c, len)) if c == marker && run >= len && text[run..].trim().is_empty() => None,
+        Some(_) => open,
+    }
 }
 
 /// The shape every line of the section has, for the messages.
@@ -483,8 +502,21 @@ mod tests {
             check(Folder::Done, None, "# x\n\n## Scope\n", 1),
             (vec![], vec![])
         );
-        let quoted = "# x\n\n```text\n## Open questions\n- nonsense\n```\n";
-        assert_eq!(check(Folder::Done, None, quoted, 1), (vec![], vec![]));
+        for quoted in [
+            "# x\n\n```text\n## Open questions\n- nonsense\n```\n",
+            "# x\n\n~~~\n## Open questions\n- nonsense\n~~~\n",
+            // A shorter or other run inside a fence doesn't close it.
+            "# x\n\n````\n```\n## Open questions\n~~~\n````\n",
+        ] {
+            assert_eq!(
+                check(Folder::Done, None, quoted, 1),
+                (vec![], vec![]),
+                "{quoted}"
+            );
+        }
+        // After the fence closes, the heading is read again.
+        let after = "# x\n\n~~~\n~~~\n## Open questions\n";
+        assert_eq!(check(Folder::Done, None, after, 1).0.len(), 1);
     }
 
     #[test]
