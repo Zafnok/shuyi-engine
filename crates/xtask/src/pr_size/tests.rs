@@ -78,6 +78,11 @@ fn each_file_is_its_kind() {
                 "examples/hello-grid/src/app_info.rs",
                 left(LeftOut::Generated)
             ),
+            (
+                "crates/xtask/tests/fixtures/conflict-pairs.ron",
+                left(LeftOut::Generated)
+            ),
+            ("tools/conflict-precision.ron", left(LeftOut::Generated)),
             ("tickets/open/2999-x.md", Kind::Tickets),
             ("crates/ui/src/new.rs", Kind::Code),
         ]

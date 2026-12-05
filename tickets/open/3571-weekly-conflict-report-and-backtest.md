@@ -205,3 +205,7 @@ and registry backtests (step 5) and the switching rule built on them
 - Backtest: the two fixture tests.
 
 ## Completion notes
+
+## Progress
+
+- Steps 2–5, 7 and 9's code: `conflict-report` replays 1,496 pairs, writes the fixture and `tools/conflict-precision.ron`; the backtest and trust tests pass. Next: the skill's switching rule, the split ticket, docs, notes.
