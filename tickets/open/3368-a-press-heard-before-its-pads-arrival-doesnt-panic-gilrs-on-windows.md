@@ -85,7 +85,7 @@ None.
 
 ## Tests required
 
-- Unit: a reading's event for a pad gilrs hasn't made yet doesn't panic, and two pads whose events come as readings, then the second's `Connected`, then the first's, are both listed.
+- Unit: a reading's event for a pad gilrs hasn't made yet doesn't panic, and two pads whose events come as readings, then the second's `Connected`, then the first's, are both listed; and a button pressed before its pad's `Connected` and held through it is listed held after it (gilrs makes a known slot's state afresh at `Connected`).
 
 ## Completion notes
 
