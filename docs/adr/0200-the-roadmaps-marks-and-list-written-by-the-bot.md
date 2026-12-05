@@ -59,7 +59,13 @@ two days before: a bot on `main` writes the table after each merge.
    line without the mark) has another mark, when a marked row is rewritten
    without its mark, or when a new row is written `NNNN (done)` while the
    base marks no row of NNNN. A new row written with no mark passes, and
-   so does a base with no list or no file. `roadmap --check` also fails on
+   so does a base with no list or no file. A row is known only by its
+   line, so a rewritten row is matched to a gone row of its ticket, marked
+   rows first: a PR that drops one row's mark while adding another marked
+   row of the same done ticket passes, as it keeps the ticket's marked rows
+   as many, and the lint warns on the unmarked one until the bot's run
+   marks it. A new marked row of a ticket the base already marks done
+   passes too: its mark is the one the bot writes. `roadmap --check` also fails on
    the list's markers broken, which would hide a stale list.
    `check-docs` runs it beside `adr-index --untouched`, against the base
    `adr_index::guard_base` chooses (ADR-0182 §5), through
