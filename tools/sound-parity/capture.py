@@ -1301,12 +1301,15 @@ def move_and_listen(wasapi: object, to: str, base: Path, n: int) -> dict[str, ob
     seen = 0
     while time.monotonic() < moved + MOVE_RECORD_S:
         time.sleep(0.01)
-        chunks = list(recording.chunks)
-        new, seen = chunks[seen:], len(chunks)
-        if recording.form and sounding(wasapi.to_s16(b"".join(new), recording.form)):
-            last_sound = time.monotonic() - moved
-            if heard is None:
-                heard = last_sound
+        # Each chunk with the time the recorder read it, not this look's: a late look
+        # doesn't move old sound into the last half second.
+        stamped = list(zip(recording.chunks, recording.arrivals))
+        for chunk, arrived in stamped[seen:]:
+            if recording.form and sounding(wasapi.to_s16(chunk, recording.form)):
+                last_sound = arrived - moved
+                if heard is None:
+                    heard = last_sound
+        seen = len(stamped)
     recording.stop()
     result["heard_ms"] = None if heard is None else heard * 1000
     result["kept"] = kept(last_sound)

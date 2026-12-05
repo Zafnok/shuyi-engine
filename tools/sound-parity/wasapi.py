@@ -329,6 +329,9 @@ class Loopback:
         self.ready = threading.Event()
         self.thread = threading.Thread(target=self.pump, daemon=True)
         self.chunks: list[bytes] = []
+        # When each chunk was read, on the monotonic clock, as it was read: a reader
+        # of `chunks` that looks late still knows when each came (ticket 3365).
+        self.arrivals: list[float] = []
         self.thread.start()
         self.ready.wait(10)
         if self.failure is not None:
@@ -377,11 +380,13 @@ class Loopback:
             None,
         )
         size = frames.value * self.form.frame_bytes
+        arrived = time.monotonic()
         if flags.value & BUFFER_SILENT:
             self.chunks.append(bytes(size))
             self.silences.append((self.frames, frames.value))
         else:
             self.chunks.append(ctypes.string_at(data, size))
+        self.arrivals.append(arrived)
         # The first packet after a start says so, and means nothing was lost.
         if flags.value & BUFFER_DISCONTINUITY and self.frames > 0:
             lost = position.value - self.position if self.position is not None else 0
