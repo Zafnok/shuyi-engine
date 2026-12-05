@@ -163,8 +163,9 @@ No new public type (ADR-0039) and no new dependency.
 3. The profiles screen:
    - `Naming` gains `asked: bool`: the system keyboard was asked for
      this box and hasn't answered;
-   - `open_name` takes `ctx: &mut Ctx<G>` (2346 gives it `&Ctx<G>`;
-     its callers `confirm` and `act` have a `&mut`). When `pad`, it
+   - `open_name` takes `ctx: &mut Ctx<G>` (**from 2346 (done):** it
+     already does, and marks the typing box's opening frame with
+     `ctx.takes_text()`). When `pad`, it
      takes the prompt as an owned `String` first (the ask borrows
      `ctx` mutably), then sets `asked` from `ctx.system_keyboard.ask`;
    - `update`, before the typing branch: while `asked`, take the

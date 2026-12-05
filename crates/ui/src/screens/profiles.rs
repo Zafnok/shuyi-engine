@@ -438,13 +438,16 @@ impl<G: GameData> ProfilesScreen<G> {
 
     /// Opens the name box for `purpose`, starting from `name`: the letter
     /// grid if a controller button opened it (`pad`), on the pages of
-    /// `ctx`'s language ([`Ctx::name_grid`]), else the typing box. It plays
-    /// nothing: the key that opened it did.
-    fn open_name(&mut self, ctx: &Ctx<G>, purpose: NamePurpose, name: &str, pad: bool) {
+    /// `ctx`'s language ([`Ctx::name_grid`]), else the typing box, which
+    /// takes typed text from this frame ([`Ctx::takes_text`]: the IME is
+    /// on by the time the player types). It plays nothing: the key that
+    /// opened it did.
+    fn open_name(&mut self, ctx: &mut Ctx<G>, purpose: NamePurpose, name: &str, pad: bool) {
         let input = if pad {
             let grid = NameEntry::new(name, NAME_RULES).with_pages(ctx.name_grid().to_vec());
             NameInput::Grid(grid.keyed(GRID_WIDGET))
         } else {
+            ctx.takes_text();
             NameInput::Typing(NameBox::new(name, NAME_RULES))
         };
         self.naming = Some(Naming {

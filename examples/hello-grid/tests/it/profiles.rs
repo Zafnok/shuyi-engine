@@ -73,8 +73,7 @@ fn the_typing_box_takes_text_and_shows_where_the_grid_and_the_title_dont() {
     h.steps(1);
     assert!(!h.typing(), "the title takes no text");
     h.keys("Down Down Enter Down Enter");
-    h.steps(1);
-    assert!(h.typing(), "the typing box takes it");
+    assert!(h.typing(), "from the frame that opens it");
     h.type_text("Kai");
     assert!(h.typing());
     assert_eq!(caret(&h), Some(('i', '_')), "the cell after the name");

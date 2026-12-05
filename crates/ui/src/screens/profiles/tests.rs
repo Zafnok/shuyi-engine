@@ -258,6 +258,24 @@ fn on_the_keyboard_add_types_the_name_and_uses_the_new_profile() {
     assert_eq!(c.profiles().current(), id_of(&c, "Kai"));
 }
 
+/// Ticket 2346: the frame that opens the typing box already takes typed
+/// text, so the IME is on before the player types; the grid takes none.
+#[test]
+fn the_typing_box_takes_text_from_the_frame_that_opens_it_and_the_grid_none() {
+    let mut c = three();
+    let mut s = ProfilesScreen::new(&c);
+    press(&mut s, &mut c, &[CursorUp]);
+    assert!(!c.is_taking_text());
+    press(&mut s, &mut c, &[Confirm]);
+    assert_eq!(s.naming(), Some(NamePurpose::Add));
+    assert!(c.is_taking_text(), "the opening frame");
+    let mut c = three();
+    let mut s = ProfilesScreen::new(&c);
+    pad(&mut s, &mut c, &[CursorUp, Confirm]);
+    assert_eq!(s.naming(), Some(NamePurpose::Add));
+    assert!(!c.is_taking_text(), "the grid spells with the cursor");
+}
+
 #[test]
 fn renaming_to_another_profiles_name_is_refused_and_the_box_stays() {
     let mut c = three();

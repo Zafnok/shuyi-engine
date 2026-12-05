@@ -435,8 +435,10 @@ Deviations:
   pack's widths): 13 kana passed the 13-character rule but overflow the
   46-cell box. 13 narrow letters (39) and 10 wide ones (40) fit, as the
   ticket's Out planned (CodeRabbit's review).
-- A frame the debug pause holds keeps the last frame's typing mark, and
-  a restart clears it with the stack; the grid's focus is kept inside
+- The typing box marks the frame that opens it too (`open_name` takes
+  `&mut Ctx`), so the IME is on before the player types; a frame the
+  debug pause holds keeps the last frame's typing mark, and a restart
+  clears it with the stack; the grid's focus is kept inside
   its rows when the font leaves cells out, in the view and the keys
   alike (CodeRabbit's review).
 
@@ -462,7 +464,7 @@ Deviations:
   (`crates/app/src/ime.rs`). Other backends get it from `Frame::typing`
   when they gain an IME (3329 on winit).
 
-Size: 1,512 counted lines, not split: part 4 (the IME) was finished and tested before the size was measured (work-ticket §3 keeps finished work), and the rest is the review's fixes to this PR's own code, which land with it.
+Size: 1,532 counted lines, not split: part 4 (the IME) was finished and tested before the size was measured (work-ticket §3 keeps finished work), and the rest is the review's fixes to this PR's own code, which land with it.
 
 Coordinated: no peers (`cargo xtask tickets peers` listed none to tell).
 
