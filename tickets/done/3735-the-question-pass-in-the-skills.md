@@ -229,6 +229,7 @@ code changed: only the repository's own `.claude/skills/`.
 No break: the xtask is not published, and no ticket on `main` has the
 section (the lint passes over `tickets/`).
 Nick input: none.
-Coordinated: 3087 (told on starting; no overlap); 3291 (told on starting; no overlap).
+Coordinated: 3087 (told on starting; no overlap: the section is optional, so its new 3365 needs none); 3291 (told on starting; no overlap).
+Coordinated: 3741 (both edit `crates/xtask/src/tickets.rs`; this PR, further along, lands first, and 3741 merges after it).
 
 Follow-ups: none
