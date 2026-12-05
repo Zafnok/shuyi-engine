@@ -1414,6 +1414,22 @@ fn a_frame_says_whether_a_text_box_took_text_in_it() {
     assert!(!game.ctx().is_taking_text());
 }
 
+/// An action played from outside a frame (`Game::act`) clears the mark
+/// before the screens update, as a frame does.
+#[test]
+fn an_action_played_outside_a_frame_clears_the_typing_mark_first() {
+    let open = Rc::new(core::cell::Cell::new(true));
+    let screen = Box::new(TextBox(Rc::clone(&open)));
+    let mut game = Game::new(ctx(), screen, GameHooks::default());
+    assert!(game.frame(&[], 0.0).typing);
+    open.set(false);
+    game.act(Action::Confirm);
+    assert!(!game.ctx().is_taking_text(), "the box closed");
+    open.set(true);
+    game.act(Action::Confirm);
+    assert!(game.ctx().is_taking_text());
+}
+
 /// A frame the debug pause holds updates no screen, and keeps the last
 /// frame's answer; a restart drops the text box with its stack.
 #[test]

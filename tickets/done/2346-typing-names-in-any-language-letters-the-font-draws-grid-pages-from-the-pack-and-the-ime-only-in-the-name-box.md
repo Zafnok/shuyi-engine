@@ -443,6 +443,9 @@ Deviations:
   clears it with the stack; `App` sets the drawn characters through
   `Game::set_font_chars`, which draws the frame again when they change,
   so a grid's hit areas follow a reloaded atlas before the next click;
+  `Game::act` clears the typing mark before the screens update, as a
+  frame does; `shuyi-app` keeps the IME off while its renderer shows
+  errors in the game's place;
   the grid's focus is kept inside
   its rows when the font leaves cells out, in the view and the keys
   alike (CodeRabbit's review).
@@ -469,7 +472,7 @@ Deviations:
   (`crates/app/src/ime.rs`). Other backends get it from `Frame::typing`
   when they gain an IME (3329 on winit).
 
-Size: 1,648 counted lines, not split: part 4 (the IME) was finished and tested before the size was measured (work-ticket §3 keeps finished work), and the rest is the review's fixes to this PR's own code, which land with it.
+Size: 1,670 counted lines, not split: part 4 (the IME) was finished and tested before the size was measured (work-ticket §3 keeps finished work), and the rest is the review's fixes to this PR's own code, which land with it.
 
 Coordinated: no peers (`cargo xtask tickets peers` listed none to tell).
 

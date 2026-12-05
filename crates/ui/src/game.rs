@@ -945,6 +945,8 @@ impl<G: GameData> Game<G> {
         let held = self.held();
         let from_pad = matches!(self.ctx.device, Device::Pad(_));
         let input = FrameInput::new(vec![action], 0.0, held).with_pad(from_pad);
+        // As in a frame: a text box says again that it takes typed text.
+        self.ctx.clear_taking_text();
         self.quit = self.stack.update(&mut self.ctx, &input);
         self.sync_keymap();
         self.redraw();

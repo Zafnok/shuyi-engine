@@ -370,7 +370,8 @@ impl Macroquad {
 
     /// Turns the IME on while a game frame's text box takes typed text
     /// and off otherwise, its window under the frame's text caret
-    /// ([`Ime::frame`]). On Windows; elsewhere miniquad 0.4.11 does
+    /// ([`Ime::frame`]), and off while the renderer shows its errors in
+    /// the game's place. On Windows; elsewhere miniquad 0.4.11 does
     /// nothing with these calls.
     fn tell_ime(&mut self, frame: &Frame<'_>) {
         let caret = match frame.show {
@@ -380,7 +381,10 @@ impl Macroquad {
             }),
             _ => None,
         };
-        let typing = frame.typing && matches!(frame.show, Show::Game { .. });
+        // A game frame the renderer couldn't draw shows its errors: no box
+        // is on screen to type in.
+        let drawn = self.broken.is_none() && self.renderer.is_some();
+        let typing = drawn && frame.typing && matches!(frame.show, Show::Game { .. });
         for call in self.ime.frame(typing, caret) {
             match call {
                 ImeCall::Enable(on) => miniquad::window::set_ime_enabled(on),
