@@ -18,6 +18,10 @@ use std::process::Command;
 /// A force-push of a PR's branch: its `beforeCommit` and `afterCommit`.
 pub type ForcePush = (String, String);
 
+/// A PR's first-parent commits of its own, newest first, each with the
+/// newest commit of `main` it holds.
+pub type Chain = Vec<(String, Option<usize>)>;
+
 /// What a replay found.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Outcome {
@@ -138,7 +142,7 @@ impl Clone {
 
     /// B's first-parent commits of its own, newest first, each with the
     /// newest commit of `main` it holds; `None` when `head` isn't here.
-    pub fn chain(&self, head: &str) -> Option<Vec<(String, Option<usize>)>> {
+    pub fn chain(&self, head: &str) -> Option<Chain> {
         let out = self
             .git(&[
                 "rev-list",
@@ -150,25 +154,25 @@ impl Clone {
             ])
             .ok()?;
         let lines: Vec<Vec<&str>> = out.lines().map(|l| l.split(' ').collect()).collect();
-        let mut held: Vec<Option<usize>> = vec![None; lines.len()];
+        let mut bases: Vec<Option<usize>> = vec![None; lines.len()];
         for i in (0..lines.len()).rev() {
             let parents = &lines[i][1..];
             let mut newest = None;
             for (k, parent) in parents.iter().enumerate() {
                 // The first parent is the commit below in the chain, if any.
                 let h = if k == 0 && i + 1 < lines.len() {
-                    held[i + 1]
+                    bases[i + 1]
                 } else {
                     self.held(parent)
                 };
                 newest = newest.max(h);
             }
-            held[i] = newest;
+            bases[i] = newest;
         }
         Some(
             lines
                 .iter()
-                .zip(held)
+                .zip(bases)
                 .map(|(line, h)| (line[0].to_string(), h))
                 .collect(),
         )
@@ -191,7 +195,7 @@ impl Clone {
         let Some((before, _)) = pushes.iter().rev().find(|(_, after)| holds(after)) else {
             return Err("rebased onto A, and no force-push says from where".to_string());
         };
-        if self.fetched(before) && !self.held(before).is_some_and(|h| h >= squash) {
+        if self.fetched(before) && self.held(before).is_none_or(|h| h < squash) {
             Ok(before.clone())
         } else {
             Err(format!(

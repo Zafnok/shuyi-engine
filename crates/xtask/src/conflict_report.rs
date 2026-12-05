@@ -45,7 +45,7 @@ pub const MIN_SUPPORT: usize = 4;
 
 /// A merged ticket PR, as `gh` lists it.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Merged {
+pub struct TicketPr {
     pub number: u64,
     pub ticket: String,
     pub created: String,
@@ -90,7 +90,7 @@ pub struct History {
     #[serde(default)]
     pub crates: BTreeMap<String, String>,
     #[serde(default)]
-    pub history: Vec<Vec<String>>,
+    pub commit_areas: Vec<Vec<String>>,
 }
 
 impl History {
@@ -102,7 +102,7 @@ impl History {
 
 /// `gh pr list --state merged --json number,title,createdAt,mergedAt,
 /// mergeCommit`'s ticket PRs (`[NNNN] …`), oldest merge first.
-pub fn ticket_prs(json: &str) -> Result<Vec<Merged>, String> {
+pub fn ticket_prs(json: &str) -> Result<Vec<TicketPr>, String> {
     #[derive(Deserialize)]
     #[serde(rename_all = "camelCase")]
     struct Gh {
@@ -117,10 +117,10 @@ pub fn ticket_prs(json: &str) -> Result<Vec<Merged>, String> {
         oid: String,
     }
     let all: Vec<Gh> = serde_json::from_str(json).map_err(|e| format!("`gh pr list`: {e}"))?;
-    let mut prs: Vec<Merged> = all
+    let mut prs: Vec<TicketPr> = all
         .into_iter()
         .filter_map(|pr| {
-            Some(Merged {
+            Some(TicketPr {
                 ticket: pr_ticket(&pr.title)?,
                 number: pr.number,
                 created: pr.created_at,
@@ -135,7 +135,7 @@ pub fn ticket_prs(json: &str) -> Result<Vec<Merged>, String> {
 
 /// The concurrent pairs of `prs` (sorted by merge), as indices, the first
 /// merged first: B opened before A merged. Sorted by B, then A.
-pub fn concurrent(prs: &[Merged]) -> Vec<(usize, usize)> {
+pub fn concurrent(prs: &[TicketPr]) -> Vec<(usize, usize)> {
     let mut pairs = Vec::new();
     for (j, b) in prs.iter().enumerate() {
         for (i, a) in prs[..j].iter().enumerate() {
@@ -400,7 +400,7 @@ fn par_map<T: Sync, R: Send>(items: &[T], f: impl Fn(&T) -> R + Sync) -> Vec<R> 
 /// force-pushes, asked only of a B rebased onto its A.
 pub fn replay_pairs(
     clone: &replay::Clone,
-    prs: &[Merged],
+    prs: &[TicketPr],
     pushes: &(dyn Fn(u64) -> Result<Vec<replay::ForcePush>, String> + Sync),
 ) -> Result<(History, Vec<Unreplayable>), String> {
     let pairs = concurrent(prs);
@@ -423,7 +423,7 @@ pub fn replay_pairs(
     });
     let heads: BTreeSet<usize> = pairs.iter().map(|(_, b)| *b).collect();
     let heads: Vec<usize> = heads.into_iter().collect();
-    let chains: HashMap<usize, Option<Vec<(String, Option<usize>)>>> = heads
+    let chains: HashMap<usize, Option<replay::Chain>> = heads
         .iter()
         .copied()
         .zip(par_map(&heads, |&b| {
@@ -459,8 +459,7 @@ pub fn replay_pairs(
     let mut history = History {
         to: prs
             .last()
-            .map(|p| p.merged[..10].to_string())
-            .unwrap_or_default(),
+            .map_or_else(String::new, |p| p.merged[..10].to_string()),
         ..History::default()
     };
     for (pr, files) in prs.iter().zip(files) {
@@ -598,9 +597,9 @@ pub fn run(root: &Path, options: &Options) -> Result<String, String> {
         ))
     });
     if options.write_fixture {
-        history.tracked = repo_facts.tracked.clone();
-        history.crates = repo_facts.crates.clone();
-        history.history = repo_facts
+        history.tracked.clone_from(&repo_facts.tracked);
+        history.crates.clone_from(&repo_facts.crates);
+        history.commit_areas = repo_facts
             .history
             .iter()
             .map(|files| {
@@ -694,8 +693,8 @@ pub fn fixture_text(history: &History) -> String {
     for (name, folder) in &history.crates {
         let _ = writeln!(out, "        {}: {},", ron_string(name), ron_string(folder));
     }
-    out.push_str("    },\n    history: [\n");
-    for areas in &history.history {
+    out.push_str("    },\n    commit_areas: [\n");
+    for areas in &history.commit_areas {
         let _ = writeln!(out, "        {},", ron_list(areas));
     }
     out.push_str("    ],\n)\n");

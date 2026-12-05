@@ -92,12 +92,24 @@ so discipline here is the whole quality system.
   for. Neither `docs/ROADMAP.md` nor `tickets/README.md` needs reading
   whole for the pick.
 - **Check it may run beside the open PRs** before starting: `cargo xtask
-  tickets conflicts <picked> --open` (ticket 3568). An `apart` against
-  a PR is reported, with its reason, in the one sentence about the pick
-  (`apart from #812: both write registry:contract-version`), and the
-  session keeps its pick: nothing has yet measured whether an `apart` is
-  right (ticket 3571). A warning that `gh` failed leaves the PRs out:
-  say so.
+  tickets conflicts <picked> --open` (ticket 3568). An `apart` switches
+  tickets only when it is marked `trusted`: its kind of reason measured a
+  precision of at least 0.5 on the later half of the replayed history
+  (`tools/conflict-precision.ron`, written by `cargo xtask
+  conflict-report --write-precision`, ticket 3571), and an `Exclusive`
+  resource held at least 4 pairs apart there. Then pick another ready
+  ticket and tell the user why in one sentence, from its reason and its
+  precision. Any other `apart` is reported, with its reason, in the one
+  sentence about the pick (`apart from #812: both write
+  registry:contract-version, not trusted`), and the session keeps its
+  pick. The kinds, as the report to 2026-12-05 measured them (1,496
+  replayed pairs, 219 conflicted; the later half's base rate 0.146):
+  - an `Exclusive` resource: 0.130 over 169 pairs held apart;
+  - a word over `hold_lift_permille`: 0.178 over 28;
+  - a score at or over `hold_at_permille`: 0.178 over 285.
+
+  None reaches 0.5, so today no `apart` switches tickets. A warning that
+  `gh` failed leaves the PRs out: say so.
 - **Never start a `Parked:` ticket** unless Nick has unparked it. If the
   user asks for one, say it's parked and why (its **Parked** note). Ask
   whether Nick wants it unparked.

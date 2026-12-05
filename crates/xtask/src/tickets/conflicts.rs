@@ -49,7 +49,7 @@ pub const RS: u16 = 350;
 pub const MARKDOWN: u16 = 300;
 /// Of CI's workflow, outside the `registry:gates` resource.
 pub const CI: u16 = 100;
-/// Of any other file (data, a manifest, a lock file). Not measured: 3571's
+/// Of any other file (data, a manifest, a lock file). Not measured: 3599's
 /// learned weights replace it.
 pub const OTHER_FILE: u16 = 200;
 /// Of a folder or a glob both write in, without naming one file both

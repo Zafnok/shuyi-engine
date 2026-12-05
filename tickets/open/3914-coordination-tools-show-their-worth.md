@@ -119,14 +119,12 @@ other verdicts are technical, the agent's to make.
   `write-ticket` skill's *Look the other way too*).
 - Deleting a tool's code in this PR: the follow-up does it.
 
-**Either order with 3571:** if 3571 is done, read the 50 PRs'
-concurrent pairs, their replayed conflicts and the backtest of `tickets
-conflicts` from `cargo xtask conflict-report --since 2026-12-04
---json` (if its replay starts from squash commits rather than the PRs'
-own heads, as step 4 says, replay here too and report where the two
-differ); if not, replay the pairs by hand with the commands of step 4,
-and nothing is left to 3571 (it automates the same replay when it
-lands).
+**From 3571 (done):** read the 50 PRs' concurrent pairs, their
+replayed conflicts and the backtest of `tickets conflicts` from `cargo
+xtask conflict-report --since 2026-12-04 --json`. It replays from the
+PRs' own heads, as step 4 does, and counts a conflict only in a file
+both PRs' squash commits change (A's head also holds the `main` it
+merged).
 
 **Either order with 3513:** if 3513 is done, lower the `work-ticket`
 cap in `tools/context-budget.ron` to the skill's new size times 1.05,
@@ -216,15 +214,14 @@ estimate (a `research` ticket).
    - `git merge-tree --write-tree --merge-base=$(git merge-base A0 B0)
      A0 B0`. A non-zero exit and its `CONFLICT` lines are a conflict.
 
-   (Or use 3571's report, by the clause above.) Then compare with the
+   (Or use 3571's report, as the context says.) Then compare with the
    messages:
    - a pair that conflicts and that no message named is a miss;
    - a pair a message named whose plan changed is a conflict avoided.
 
    For `tickets conflicts`, count how many pairs it would have held apart
-   and how many of those conflicted: from 3571's backtest if it is done,
-   or by running it on the two tickets' text at the first PR's parent
-   commit.
+   and how many of those conflicted: from 3571's backtest (its JSON's
+   `backtest`).
 5. **Costs.**
    - Lines: `git log --numstat <first>^..<last> --` the files of the
      Context's table, and the PRs among the 50 that changed them.

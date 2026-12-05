@@ -7,8 +7,8 @@ use std::path::{Path, PathBuf};
 use super::*;
 use crate::tickets::footprint::{Repo, Resources};
 
-fn merged(number: u64, created: &str, merged: &str) -> Merged {
-    Merged {
+fn merged(number: u64, created: &str, merged: &str) -> TicketPr {
+    TicketPr {
         number,
         ticket: format!("{}", 2000 + number),
         created: format!("2026-11-{created}Z"),
@@ -197,7 +197,7 @@ fn commit(dir: &Path, text: &str, message: &str) -> String {
 /// A repository with `main` and three PRs, all writing `f`, whose squash
 /// commits landed in order: #1 (A); #2 (B), which merged `main` after A;
 /// and #3 (C), rebased onto A. Its PRs, and C's head before the rebase.
-fn three_prs(name: &str) -> (PathBuf, Vec<Merged>, String) {
+fn three_prs(name: &str) -> (PathBuf, Vec<TicketPr>, String) {
     let dir = std::env::temp_dir().join(format!("xtask-conflict-{name}-{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
@@ -241,7 +241,7 @@ fn three_prs(name: &str) -> (PathBuf, Vec<Merged>, String) {
 /// force-pushes.
 fn replayed(
     dir: &Path,
-    prs: &[Merged],
+    prs: &[TicketPr],
     pushes: &(dyn Fn(u64) -> Result<Vec<replay::ForcePush>, String> + Sync),
 ) -> (History, Vec<Unreplayable>) {
     let clone_dir = dir.with_extension("git");
@@ -262,7 +262,7 @@ fn two_branches_replay_to_their_conflict_from_their_own_heads() {
     // B's head holds its merge of A, settled: B's commit before it
     // conflicts with A.
     assert_eq!(history.pairs, [pair(1, 2, &["f"])]);
-    assert!(unreplayable.is_empty());
+    assert_eq!(unreplayable, []);
     assert_eq!(history.prs[0].files, ["f"]);
 }
 
@@ -278,7 +278,7 @@ fn a_rebased_pr_replays_from_its_head_before_the_force_push() {
             Vec::new()
         })
     });
-    assert!(unreplayable.is_empty(), "{unreplayable:?}");
+    assert_eq!(unreplayable, []);
     assert!(history.pairs.contains(&pair(1, 3, &["f"])), "{history:?}");
 }
 
@@ -354,7 +354,7 @@ fn the_predictor_keeps_its_measured_recall_on_the_fixture() {
         tracked: history.tracked.clone(),
         crates: history.crates.clone(),
         template,
-        history: history.history.clone(),
+        history: history.commit_areas.clone(),
     };
     let result = backtest::backtest(&history, &resources, &|id| {
         let (touches, body) = footprint::read_ticket(&root(), id).ok()?;

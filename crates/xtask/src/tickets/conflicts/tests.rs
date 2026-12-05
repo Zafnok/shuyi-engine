@@ -445,7 +445,7 @@ fn an_apart_is_trusted_only_for_a_measured_kind_and_a_supported_resource() {
     assert_eq!(precision.trust(&score), None);
     // Together is never trusted, and has no hold.
     let together = verdict("In crates/x/src/a.rs.", "In crates/y/src/d.rs.");
-    assert!(holds_of(&together).is_empty());
+    assert_eq!(holds_of(&together), []);
     assert_eq!(precision.trust(&together), None);
 }
 
@@ -472,7 +472,7 @@ fn the_report_marks_a_trusted_apart_and_never_a_tickets_own_pr() {
 }
 
 #[test]
-fn the_repositorys_precision_file_reads() {
+fn the_precision_file_in_the_repository_reads() {
     let text = fs::read_to_string(
         Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../..")

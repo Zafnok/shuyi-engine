@@ -6338,7 +6338,7 @@
         "shuyi-ui": "crates/ui",
         "xtask": "crates/xtask",
     },
-    history: [
+    commit_areas: [
         ["crates/app", "docs/platform-backends.md", "tools/platform-facts.ron"],
         ["crates/sound-out", "tools/platform-facts.ron"],
         ["docs/ROADMAP.md", "docs/adr"],
