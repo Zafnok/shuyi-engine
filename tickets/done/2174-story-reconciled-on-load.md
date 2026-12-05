@@ -150,11 +150,16 @@ None.
   declarations, and runs it with `cargo test --test old_save`. Both of
   the skill's examples pass locally (`cargo xtask skill-examples
   shuyi-dialogue`).
-- ADR-0184 §1 names `reconcile` beside `complete` in one line, as the
-  ticket asked; the book's *Games and screens* chapter says the same in
-  one sentence.
+- ADR-0201 records `reconcile`; ADR-0184's Status line says §1 is
+  extended by it. The book's *Games and screens* chapter says the same
+  in one sentence.
 
 Deviations:
+
+- ADR-0184 §1 is not edited: the ticket asked for a line there, but an
+  accepted ADR changes only its Status line (the `write-adr` skill,
+  step 5; CodeRabbit flagged the first version). ADR-0201 extends §1
+  instead, and ADR-0184's Status line names it.
 
 - The example's test is its own file, `example/old_save.rs`, written to
   the new game's `tests/old_save.rs`, not a `#[cfg(test)]` module in

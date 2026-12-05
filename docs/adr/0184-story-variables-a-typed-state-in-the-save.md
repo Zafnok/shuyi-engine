@@ -1,6 +1,6 @@
 # ADR-0184: Story variables: a typed state the game keeps in its save, declared, set and tested in `.dlg`
 
-- **Status:** Accepted
+- **Status:** Accepted; §1 extended by ADR-0201 (`StoryState::reconcile` after a load: a retyped value reset, an undeclared one dropped, what changed returned)
 - **Date:** 2026-11-30
 - **Related tickets:** 2140 (this), 2141 (event sequences and quests over
   it), 2202 (Yarn Spinner and Ink map onto it), 2721 (`VnState` keeps one),
@@ -53,10 +53,7 @@ commands (`AGENTS.md` rule 5).
   sees stable bytes. `StoryDecls::start()` is every default;
   `StoryState::complete(&decls)` adds the defaults a save made before a
   variable was declared lacks, so declaring a variable needs no new
-  `SaveFormat::VERSION`. After a load a game calls
-  `StoryState::reconcile(&decls)` instead (ticket 2174): it also resets a
-  value of another type than declared and drops an undeclared variable,
-  and returns what it changed (`Reconciled`).
+  `SaveFormat::VERSION`.
 - **`Change`**, `StoryState::changes_since` and `StoryState::apply`: a
   turn game sends what a scene set as one command, and the state changes
   only through it.
