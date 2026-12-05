@@ -292,6 +292,26 @@ after: |
 find: ["not_skills: Vec::new()"]
 ```
 
+```migration
+since: 0.1.0
+what: A match of a moved enum keeps a `_` arm, and a pattern of a moved struct ends in `..`; the game writes neither today.
+old: "match copied { SkillCopy::Copied(_) => .., SkillCopy::AlreadyThere(_) => .., SkillCopy::NoSkills => .. }"
+new: "match copied { SkillCopy::Copied(_) => .., SkillCopy::AlreadyThere(_) => .., SkillCopy::NoSkills => .., _ => .. }"
+before: |
+  let said = match copied {
+      SkillCopy::Copied(_) | SkillCopy::AlreadyThere(_) => "kept",
+      SkillCopy::NoSkills => "no skills",
+  };
+  let Node { depth, name, features } = node;
+after: |
+  let said = match copied {
+      SkillCopy::Copied(_) | SkillCopy::AlreadyThere(_) => "kept",
+      SkillCopy::NoSkills => "no skills",
+      _ => "newer",
+  };
+  let Node { depth, name, features, .. } = node;
+```
+
 Coordinated: 3741 (told of the files this PR writes; no answer by the push, and its PR #841 touches none of them)
 
 Follow-ups: none
