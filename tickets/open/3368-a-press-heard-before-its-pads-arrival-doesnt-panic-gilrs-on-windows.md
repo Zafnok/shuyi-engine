@@ -53,10 +53,13 @@ None.
   heard once gilrs makes it. That happens here, in this repository
   (AGENTS.md rule 12), and before gilrs indexes the pad: the panic is inside
   `Gilrs::next_event`, so nothing done with the event it returns can stop
-  it. Either a patched gilrs pinned here (`[patch.crates-io]`) that makes
-  the pad's data at its first event, or `pads::native` catching the panic
-  of `next_event` and going on (the pad's data is made at its `Connected`),
-  with what the catch costs (the panic hook's report) weighed in the notes.
+  it. Catching that panic isn't enough: if readings give two pads ids 0
+  and 1 and the second's `Connected` comes first, gilrs logs the id as
+  unexpected (`Ordering::Greater`) and makes no data for it, and the first's
+  `Connected` makes only slot 0, so the second pad is never listed. The fix
+  makes every slot gilrs-core has made, whatever the order its events come
+  in: a patched gilrs pinned here (`[patch.crates-io]`), or the same done
+  around it in `pads::native` without a panic.
 - A guard that fails if it comes back, and the fact's `relied_on` in
   `tools/platform-facts.ron` saying what holds.
 
@@ -82,7 +85,7 @@ None.
 
 ## Tests required
 
-- Unit: a reading's event for a pad gilrs hasn't made yet doesn't panic `shuyi-app`'s pad source, if the fix is there.
+- Unit: a reading's event for a pad gilrs hasn't made yet doesn't panic, and two pads whose events come as readings, then the second's `Connected`, then the first's, are both listed.
 
 ## Completion notes
 
