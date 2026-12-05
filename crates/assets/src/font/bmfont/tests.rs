@@ -28,7 +28,7 @@ fn each_tag_it_reads_is_read() {
     assert_eq!(font.pages, ["tiny_0.png", "tiny_1.png"]);
     let v = Glyph::new(
         0,
-        AtlasRect {
+        ImageRect {
             x: 6,
             y: 0,
             w: 5,

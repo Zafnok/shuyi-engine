@@ -16,9 +16,10 @@ use crate::prelude::*;
 
 use alloc::collections::BTreeMap;
 
-use super::{AtlasRect, Glyph, ProportionalFont, describe};
+use super::{Glyph, ProportionalFont, describe};
 use crate::error::ContentError;
 use crate::format::{AssetPath, DecodeCx, Format, TEXT_MAX_BYTES, text};
+use crate::image::ImageRect;
 
 /// A `BMFont` file in its text form (`bmfont`, `.fnt`, starting `info `),
 /// checked with its pages beside it and the glyphs the game requires.
@@ -211,7 +212,7 @@ impl Read {
             }
             "char" => {
                 let c = line.char("id")?;
-                let rect = AtlasRect {
+                let rect = ImageRect {
                     x: line.needs("x")?,
                     y: line.needs("y")?,
                     w: line.needs("width")?,

@@ -31,8 +31,8 @@
 use alloc::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
-use shuyi_assets::font::{AtlasRect, FALLBACK_GLYPH, FontAtlasDef};
-use shuyi_assets::image::ImageId;
+use shuyi_assets::font::{FALLBACK_GLYPH, FontAtlasDef};
+use shuyi_assets::image::{ImageId, ImageRect};
 
 use crate::prelude::*;
 
@@ -368,7 +368,7 @@ impl Painter {
         fg: Rgb,
         wide: bool,
         set: Option<&str>,
-    ) -> Option<(AtlasRect, Rgb, i64)> {
+    ) -> Option<(ImageRect, Rgb, i64)> {
         // A narrow glyph is never looked up in the wide sets: most cells
         // are narrow, and a lookup costs a search of every set (3244).
         if wide && let Some(rect) = self.atlas.wide_rect_in(set, glyph) {

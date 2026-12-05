@@ -6,7 +6,7 @@ milestone: MVP
 tier: 1
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: todo
+status: in-progress
 blocked_by: []
 nick_input: none
 completed:
@@ -204,6 +204,14 @@ clause above in its place.
 6. Move noise to `Fixed<16>` (or split it off at the **Split** line).
 7. Write the migrations, update the skills and the book, and run the
    gates.
+
+## Progress
+
+- Steps 3–6: `AtlasRect` merged into `ImageRect`; `From<ImageRect> for
+  Rect` with its doc example, `src_rect` and `slice.rs` on it;
+  `Ctx::clock_ms()` with the Harness test, the toy grid on it; noise as
+  `Fixed<16>`, golden table unchanged. Next: the ADR (step 2), then
+  migrations, skills, book, gates.
 
 ## Acceptance criteria
 

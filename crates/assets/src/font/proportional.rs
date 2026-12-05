@@ -18,9 +18,10 @@ use alloc::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-use super::{AtlasRect, describe};
+use super::describe;
 use crate::error::ContentError;
 use crate::format::{AssetKind, AssetPath, DecodeCx, TextFormat};
+use crate::image::ImageRect;
 use crate::image::png_size;
 use crate::ron::parse_ron;
 
@@ -36,14 +37,15 @@ impl AssetKind for ProportionalFont {
 /// `#[serde(default)]`, so every file still loads.
 ///
 /// ```
-/// use shuyi_assets::font::{AtlasRect, Glyph, ProportionalFont};
+/// use shuyi_assets::font::{Glyph, ProportionalFont};
+/// use shuyi_assets::image::ImageRect;
 ///
 /// let mut font = ProportionalFont::new(8);
 /// font.baseline = 7;
 /// font.pages = vec!["title_0.png".into()];
-/// let rect = AtlasRect { x: 0, y: 0, w: 5, h: 7 };
+/// let rect = ImageRect { x: 0, y: 0, w: 5, h: 7 };
 /// font.glyphs.insert('A', Glyph::new(0, rect, 6));
-/// font.glyphs.insert('V', Glyph::new(0, AtlasRect { x: 6, ..rect }, 6));
+/// font.glyphs.insert('V', Glyph::new(0, ImageRect { x: 6, ..rect }, 6));
 /// font.kerning.insert(('A', 'V'), -1);
 /// assert!(font.problems("AV").is_empty());
 ///
@@ -84,7 +86,7 @@ pub struct Glyph {
     /// Its page: a place in [`ProportionalFont::pages`].
     pub page: u16,
     /// Its pixels on the page.
-    pub rect: AtlasRect,
+    pub rect: ImageRect,
     /// From the pen and the line's top to the rectangle's top-left corner,
     /// in pixels: `(x, y)`.
     #[serde(default)]
@@ -116,7 +118,7 @@ impl Glyph {
 
     /// The glyph at `rect` on page `page`, drawn at the pen and the line's
     /// top (no offset), the pen moving `advance` pixels after it.
-    pub const fn new(page: u16, rect: AtlasRect, advance: u16) -> Self {
+    pub const fn new(page: u16, rect: ImageRect, advance: u16) -> Self {
         Self {
             page,
             rect,

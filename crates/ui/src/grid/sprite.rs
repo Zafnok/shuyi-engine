@@ -305,9 +305,10 @@ pub fn side(px: u32) -> i32 {
     i32::try_from(px).unwrap_or(i32::MAX)
 }
 
-/// `rect` of an image as a sprite's `src`.
+/// `rect` of an image as a sprite's `src`: [`PxRect::from`] it (the
+/// conversion a screen uses with no grid kit).
 pub fn src_rect(rect: ImageRect) -> PxRect {
-    Rect::new(side(rect.x), side(rect.y), side(rect.w), side(rect.h))
+    PxRect::from(rect)
 }
 
 /// A solid sprite of the tile `picture` on the pixels `dest`.

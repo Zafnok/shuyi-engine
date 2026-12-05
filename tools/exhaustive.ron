@@ -103,7 +103,7 @@
                 "shuyi_assets::audio::Track", "shuyi_assets::audio::Wav", "shuyi_assets::bitmap::OneBitFile",
                 "shuyi_assets::bitmap::OneBitInfo", "shuyi_assets::bitmap::dither::Dithered",
                 "shuyi_assets::bundle::NotText", "shuyi_assets::dialogue::NoTokens", "shuyi_assets::error::Code",
-                "shuyi_assets::error::ContentErrors", "shuyi_assets::font::AtlasRect", "shuyi_assets::font::InkBox",
+                "shuyi_assets::error::ContentErrors", "shuyi_assets::font::InkBox",
                 "shuyi_assets::image::Image", "shuyi_assets::image::ImageRect", "shuyi_assets::image::Jpeg",
                 "shuyi_assets::image::JpegInfo", "shuyi_assets::image::JpegXl", "shuyi_assets::image::JpegXlInfo",
                 "shuyi_assets::image::Picture", "shuyi_assets::image::Png", "shuyi_assets::image::PngInfo",

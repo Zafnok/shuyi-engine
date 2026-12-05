@@ -4,12 +4,16 @@ use alloc::vec::Vec;
 use proptest::prelude::*;
 
 use super::*;
+use shuyi_core::Fx;
+
+/// 1 as a sample.
+const ONE: Fixed<16> = Fixed::<16>::ONE;
 
 const SEEDS: [u64; 4] = [0, 1, 0xDEAD_BEEF, u64::MAX];
 
 /// A lattice point's value, as [`value`] reads it.
-fn corner(seed: u64, x: i32, y: i32) -> i32 {
-    i32::try_from(lattice(seed, x, y) >> 15).unwrap() - ONE
+fn corner(seed: u64, x: i32, y: i32) -> Fixed<16> {
+    Fixed::from_raw(i32::try_from(lattice(seed, x, y) >> 15).unwrap() - ONE.raw())
 }
 
 fn noise(kind: NoiseKind, period: u16, octaves: u8) -> Noise {
@@ -69,7 +73,11 @@ fn gradient_is_0_at_every_lattice_point() {
             for (i, j) in [(0, 0), (1, 0), (0, 1), (-3, 5), (7, -2)] {
                 let p = i32::from(period);
                 let at = Pos::new(i * p, j * p);
-                assert_eq!(gradient(seed, period, at), 0, "{seed} {period} {at:?}");
+                assert_eq!(
+                    gradient(seed, period, at),
+                    Fixed::ZERO,
+                    "{seed} {period} {at:?}"
+                );
             }
         }
     }
@@ -79,7 +87,7 @@ fn gradient_is_0_at_every_lattice_point() {
 fn gradient_is_not_0_between_lattice_points() {
     let between = (0..8)
         .flat_map(|x| (0..8).map(move |y| Pos::new(x, y)))
-        .filter(|&at| gradient(3, 8, at) != 0)
+        .filter(|&at| gradient(3, 8, at) != Fixed::ZERO)
         .count();
     assert!(between > 32, "{between} of 64 tiles");
 }
@@ -121,10 +129,10 @@ fn octaves_after_the_first_have_finer_periods_and_their_own_seeds() {
         .unwrap();
     for x in -10..10 {
         let at = Pos::new(x, 2 * x);
-        let first = i64::from(value(9, 8, at));
-        let second = i64::from(value(mix_at(9, 1), 4, at));
+        let first = i64::from(value(9, 8, at).raw());
+        let second = i64::from(value(mix_at(9, 1), 4, at).raw());
         let want = (first * ONE_WIDE + second * ONE_WIDE).div_euclid(2 * ONE_WIDE);
-        assert_eq!(i64::from(two.sample(9, at)), want, "{at:?}");
+        assert_eq!(i64::from(two.sample(9, at).raw()), want, "{at:?}");
     }
     // A gain of 0 leaves the first octave alone.
     let alone = Noise::new(NoiseKind::Gradient, 8)
@@ -200,7 +208,7 @@ fn grid_is_the_samples_row_major_from_its_origin() {
     let n = noise(NoiseKind::Gradient, 5, 3);
     let grid = n.grid(4, Pos::new(-3, 7), 6, 4);
     assert_eq!((grid.width(), grid.height()), (6, 4));
-    let want: Vec<i32> = (0..4)
+    let want: Vec<Fixed<16>> = (0..4)
         .flat_map(|y| (0..6).map(move |x| Pos::new(x - 3, y + 7)))
         .map(|at| n.sample(4, at))
         .collect();
@@ -342,7 +350,7 @@ proptest! {
     #[test]
     fn samples_stay_in_range(noise in any_noise(), seed: u64, x: i32, y: i32) {
         let n = noise.sample(seed, Pos::new(x, y));
-        prop_assert!((-ONE..=ONE).contains(&n), "{n}");
+        prop_assert!((-ONE..=ONE).contains(&n), "{n:?}");
     }
 
     #[test]
@@ -374,8 +382,8 @@ proptest! {
         kind in any_kind(), period in 1..=u16::MAX, seed: u64, x in i32::MIN..i32::MAX, y: i32,
     ) {
         let n = noise(kind, period, 1);
-        let here = i64::from(n.sample(seed, Pos::new(x, y)));
-        let next = i64::from(n.sample(seed, Pos::new(x + 1, y)));
+        let here = i64::from(n.sample(seed, Pos::new(x, y)).raw());
+        let next = i64::from(n.sample(seed, Pos::new(x + 1, y)).raw());
         let slope = match kind {
             NoiseKind::Value => 3,
             _ => 20,
@@ -385,11 +393,14 @@ proptest! {
     }
 }
 
+/// A sample is a `Fixed<16>`, and its `Fx` is `convert`'s, as `to_fx`'s
+/// shift gave it (ADR-0198).
 #[test]
 fn a_sample_becomes_an_fx() {
-    assert_eq!(to_fx(ONE), Fx::ONE);
-    assert_eq!(to_fx(-ONE), -Fx::ONE);
-    assert_eq!(to_fx(ONE / 2), Fx::from_ratio(1, 2));
-    assert_eq!(to_fx(-1), Fx::from_raw(-1)); // floored
-    assert_eq!(to_fx(255), Fx::ZERO);
+    let fx = |raw: i32| Fixed::<16>::from_raw(raw).convert::<8>();
+    assert_eq!(fx(1 << 16), Fx::ONE);
+    assert_eq!(fx(-(1 << 16)), -Fx::ONE);
+    assert_eq!(fx(1 << 15), Fx::from_ratio(1, 2));
+    assert_eq!(fx(-1), Fx::from_raw(-1)); // floored
+    assert_eq!(fx(255), Fx::ZERO);
 }

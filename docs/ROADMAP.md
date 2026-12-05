@@ -48,7 +48,6 @@ Nick's Chapter 1 playtest (game ticket 0804):
 | --- | --- | --- |
 | 2035 | cargo xtask golden --breaks: a changed or removed golden value fails CI's determinism job without a Breaking: line naming its table | ready |
 | 2172 | A speed slowed by friction stops in both directions: Fx gains products that round toward zero, directions mirror, and F stays at 30 or less | ready |
-| 2173 | One pixel rectangle and one clock for a clip, decided before animated tiles build on them: an ADR per concept, a clip's frame drawn as a sprite with no helper, and noise as `Fixed<16>` | ready |
 | 2786 | A cookbook of about 25 small tested examples, one task each, and shuyi-audio and shuyi-save skills in the pack | ready |
 | 2843 | The README is a front door, and the site has how-to pages and search | ready |
 | 2877 | The skill pack, the preludes, the module list, the MCP tools and the glossary teach what 1.0 ships, and a public API change asks for a `Skills:` line | ready |
@@ -70,6 +69,7 @@ Nick's Chapter 1 playtest (game ticket 0804):
 | 3905 | Every push to `main` gets a CI verdict: runs on `main` are never cancelled | ready |
 | 3906 | The bot on `main` writes the roadmap's done marks and its list *Left before the release*, and a PR only warns about them | ready |
 | 3907 | The first release ships no `#[deprecated]` item: `api-text --check` fails one in a crate never released, and the spelling check says to rename with a `Breaking:` line | ready |
+| 2173 | One pixel rectangle and one clock for a clip, decided before animated tiles build on them: an ADR per concept, a clip's frame drawn as a sprite with no helper, and noise as `Fixed<16>` | in progress |
 | 2359 | Animated tiles and unit frames as data in the grid kit: terrain pictures that move by the screen's clock, and idle and walk clips | after 2173 |
 | 2847 | Agent-written code has a provenance policy, and a PR that adds license text outside a notice file fails | after 3529 |
 | 3904 | Before the first release, shuyi-core's and the small crates' growable types are under ADR-0039, and the `open` kind is gone | after 3901, 3902, 3903 |

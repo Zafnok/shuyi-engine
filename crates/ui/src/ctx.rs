@@ -466,7 +466,9 @@ pub struct Ctx<G: GameData> {
     /// ([`pick_music`](Self::pick_music)).
     music_picks: u64,
     /// Seconds the game has been running: the sum of every frame's time
-    /// (`Game` adds it).
+    /// (`Game` adds it), none while the debug pause holds. In whole
+    /// milliseconds it is [`clock_ms`](Self::clock_ms), the clock a clip
+    /// plays on.
     pub clock_s: f64,
     /// Whether a screen waits for a key press before going on (and before
     /// playing music). Off here; the platform sets
@@ -568,6 +570,18 @@ impl<G: GameData> Ctx<G> {
             reload_errors: module::ReloadErrors::default(),
             restart: None,
         })
+    }
+
+    /// Milliseconds the game has been running: [`clock_s`](Self::clock_s)
+    /// to the nearest whole millisecond, so it never drifts from it. The
+    /// one clock a clip plays on (ADR-0198): a screen keeps the clock its
+    /// clip started at and passes the difference to
+    /// [`frame_at`](shuyi_assets::anim::frame_at), and a grid screen puts
+    /// it in its scene's `MapScene::clock_ms`. A clock below 0 (one a test
+    /// set) is 0.
+    #[must_use]
+    pub fn clock_ms(&self) -> u64 {
+        crate::ease::millis_f64(self.clock_s)
     }
 
     /// Which characters take two cells of the console, for a screen that
