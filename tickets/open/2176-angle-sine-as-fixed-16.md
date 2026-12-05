@@ -6,7 +6,7 @@ milestone: MVP
 tier: 1
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
-status: blocked
+status: todo
 blocked_by: ["2172"]
 nick_input: none
 completed:
@@ -20,10 +20,12 @@ ADR-0198 (2173) names one type for a fraction in `0..=1` or `-1..=1`:
 `shuyi_core::Fixed<16>`. 2173 moved noise samples to it. `Angle::sin`
 and `Angle::cos` (`crates/core/src/angle.rs:75`, `:91`) still return an
 `i32` in 1/65,536, with `Angle::UNIT = 65_536` (`:59`) as its 1: the same
-number as a `Fixed<16>`, without the type. ADR-0198 §4 leaves them to
-this ticket, because 2172 (open when 2173 was done) rewrites `sin_fx`,
-`cos_fx` and `FxVec2::from_angle`'s `along`
-(`crates/core/src/fx/vec2.rs:133`), the callers of `sin` and `cos`.
+number as a `Fixed<16>`, without the type. ADR-0198 §4 left them to
+this ticket, because 2172 was rewriting their callers: `sin_fx`,
+`cos_fx` and `FxVec2::from_angle`'s `along` (`crates/core/src/fx/vec2.rs`).
+
+**From 2172 (done):** those callers round toward zero now (ADR-0199);
+read them as 2172 left them.
 
 The other `.sin()` and `.cos()` calls in the workspace are `f32`'s or
 `f64`'s (the cursor, the ranges, the sound parity tools), not `Angle`'s.
