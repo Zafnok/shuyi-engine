@@ -817,9 +817,12 @@ fn no_api_change_asks_nothing_of_the_book() {
 fn an_api_change_without_a_skill_or_a_skills_line_fails() {
     // Ticket 2877: 2139 merged a public item with neither.
     let changed = lines(&["crates/ui/src/lib.rs", "site/content/learn/book/a.md"]);
-    let Verdict::Fail(why) =
-        skills_rule(&added_ui(), &pr("t2100-a"), &changed, &done_with("Book: none, x."))
-    else {
+    let Verdict::Fail(why) = skills_rule(
+        &added_ui(),
+        &pr("t2100-a"),
+        &changed,
+        &done_with("Book: none, x."),
+    ) else {
         panic!("passed");
     };
     assert!(
@@ -853,7 +856,9 @@ fn an_api_change_with_a_skill_or_a_skills_line_passes() {
     );
     assert_eq!(
         verdict,
-        Verdict::Pass("ticket 2100's notes say: Skills: none, a helper the tests call.".to_string())
+        Verdict::Pass(
+            "ticket 2100's notes say: Skills: none, a helper the tests call.".to_string()
+        )
     );
 }
 

@@ -609,12 +609,10 @@ pub fn run(root: &Path, options: &Options, runner: &dyn Runner) -> Outcome {
     });
     let verdict = pr.map(|pr| rule(&crates, &pr, &|id| done_ticket(root, id)));
     let changed = pr.map(|_| changed_files(root, &base, runner));
-    let book = pr
-        .zip(changed.as_ref())
-        .map(|(pr, changed)| match changed {
-            Ok(changed) => book_rule(&crates, &pr, changed, &|id| done_ticket(root, id)),
-            Err(why) => Verdict::Fail(why.clone()),
-        });
+    let book = pr.zip(changed.as_ref()).map(|(pr, changed)| match changed {
+        Ok(changed) => book_rule(&crates, &pr, changed, &|id| done_ticket(root, id)),
+        Err(why) => Verdict::Fail(why.clone()),
+    });
     // A diff git couldn't give is the book's failure already: said once.
     let skills = pr
         .zip(changed.as_ref().and_then(|changed| changed.as_ref().ok()))
@@ -1357,9 +1355,7 @@ fn home_rule(
         mark,
     } = home;
     if verdict(crates) == Label::None {
-        return Verdict::Pass(format!(
-            "the public API didn't change, so {name} needn't."
-        ));
+        return Verdict::Pass(format!("the public API didn't change, so {name} needn't."));
     }
     let in_home = changed
         .iter()
@@ -1399,10 +1395,9 @@ fn home_rule(
 fn skills_section(skills: Option<&Verdict>) -> String {
     match skills {
         Some(Verdict::Pass(why)) => format!("\n**Skills:** {why}\n"),
-        Some(Verdict::Fail(why)) => format!(
-            "\n**Skills, fail:**\n\n```text\n{}\n```\n",
-            why.trim_end()
-        ),
+        Some(Verdict::Fail(why)) => {
+            format!("\n**Skills, fail:**\n\n```text\n{}\n```\n", why.trim_end())
+        }
         None => String::new(),
     }
 }

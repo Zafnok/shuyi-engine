@@ -104,6 +104,11 @@ row; if not, nothing to do (3557 then adds no rule and names this
 check). Either way, step 1's import is the template's when this ticket
 is done.
 
+**Either order with 2879:** if 2879 is done, check-imports reads
+`site/tutorial`: step 1's new files keep to the preludes as the
+template's do; if not, nothing to do (2879 fixes the steps' imports
+and adds the check).
+
 **From 2858 (done):** steps 02–10 are made from `01-new` and a patch
 each (ADR-0168). Make this ticket's new-game files once in
 `site/tutorial/01-new`, run `cargo xtask tutorial-steps --write`, and

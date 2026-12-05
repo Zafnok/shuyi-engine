@@ -438,7 +438,7 @@
                 "site/content/learn/book/box-pusher/04-push.md",
                 "site/content/learn/book/box-pusher/05-undo.md",
             ],
-            why: "the tutorial's steps (`site/tutorial-steps/patches`, which the check doesn't read) import `Pos`, `TurnRules` and `History` from the core's root, and each chapter says the line to add as its step's code writes it; the tutorial's project moves to what `shuyi new` makes in 2850",
+            why: "the tutorial's steps (`site/tutorial/`, which the check doesn't read yet) import `Pos`, `TurnRules` and `History` from the core's root, and each chapter says the line to add as its step's code writes it: the two move to the prelude together (2879)",
         ),
         (
             path: "shuyi::assets::ron_text",

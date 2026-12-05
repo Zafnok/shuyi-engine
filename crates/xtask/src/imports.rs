@@ -647,10 +647,19 @@ mod tests {
             ],
             "{errors:?}"
         );
-        assert!(errors[0].contains("one name its prelude holds"), "{errors:?}");
+        assert!(
+            errors[0].contains("one name its prelude holds"),
+            "{errors:?}"
+        );
         // The same root and name in code is held to the code's rule.
-        let code = [("skills/a/x.rs".to_owned(), "use shuyi_core::Arena;".to_owned())];
-        assert_eq!(check(&rules, &crates, &preludes(), &code, |_| true).len(), 1);
+        let code = [(
+            "skills/a/x.rs".to_owned(),
+            "use shuyi_core::Arena;".to_owned(),
+        )];
+        assert_eq!(
+            check(&rules, &crates, &preludes(), &code, |_| true).len(),
+            1
+        );
     }
 
     #[test]

@@ -142,7 +142,9 @@ fn the_skills_rules_name_the_folder_of_the_apis_skills_rule() {
         .into_iter()
         .filter(|rule| rule.mark == "Skills:")
         .collect();
-    assert!(!rules.is_empty());
+    let Some(_) = rules.first() else {
+        panic!("no rule of tools/docs-rules.ron has the mark `Skills:`");
+    };
     for rule in &rules {
         for dir in crate::api::SKILLS_DIRS {
             assert!(

@@ -41,7 +41,7 @@ as the notes in the pages say.
 | Pilot | Making games | A bot for a game that steps in time: it gives one player's input every step | [Chapter 8](@/learn/book/testing.md#bots) |
 | Test | Programming | A small program that plays part of your game and checks what happened | [Step 1](@/learn/book/box-pusher/01-new.md#run-it), [chapter 8](@/learn/book/testing.md) |
 | Record, replay | Making games | A level and its commands, and playing it again | [Step 9](@/learn/book/box-pusher/09-test.md#a-replay), [chapter 8](@/learn/book/testing.md#records-and-replays) |
-| Fixed point, fixed-point | Programming | A number with a fraction kept as a whole number underneath (an `Fx` counts 256ths of a pixel), so every computer adds and multiplies it the same | [Chapter 5](@/learn/book/rules-as-commands.md#positions-and-angles) |
+| Fixed point, fixed-point | Programming | A number with a fraction kept as a whole number underneath (an `Fx` counts in steps of 1/256 of a pixel), so every computer adds and multiplies it the same | [Chapter 5](@/learn/book/rules-as-commands.md#positions-and-angles) |
 | Hash | Programming | A short number worked out from a whole value, which changes if any of it does | [Step 9](@/learn/book/box-pusher/09-test.md#a-replay), [chapter 5](@/learn/book/rules-as-commands.md#determinism-and-the-hash) |
 | Property test, property | Programming | Something that should hold for any input, tried on hundreds of random ones | [Chapter 8](@/learn/book/testing.md#the-rules) |
 | Flake | Programming | A test that passes one run and fails the next | [Chapter 8](@/learn/book/testing.md#the-rules) |
