@@ -438,16 +438,13 @@ impl<G: GameData> ProfilesScreen<G> {
 
     /// Opens the name box for `purpose`, starting from `name`: the letter
     /// grid if a controller button opened it (`pad`), on the pages of
-    /// `ctx`'s language ([`Ctx::name_grid`]), else the typing box, which
-    /// takes typed text from this frame ([`Ctx::takes_text`]: the IME is
-    /// on by the time the player types). It plays nothing: the key that
-    /// opened it did.
-    fn open_name(&mut self, ctx: &mut Ctx<G>, purpose: NamePurpose, name: &str, pad: bool) {
+    /// `ctx`'s language ([`Ctx::name_grid`]), else the typing box. It plays
+    /// nothing: the key that opened it did.
+    fn open_name(&mut self, ctx: &Ctx<G>, purpose: NamePurpose, name: &str, pad: bool) {
         let input = if pad {
             let grid = NameEntry::new(name, NAME_RULES).with_pages(ctx.name_grid().to_vec());
             NameInput::Grid(grid.keyed(GRID_WIDGET))
         } else {
-            ctx.takes_text();
             NameInput::Typing(NameBox::new(name, NAME_RULES))
         };
         self.naming = Some(Naming {
@@ -767,6 +764,32 @@ impl<G: GameData> Screen<G> for ProfilesScreen<G> {
     }
 
     fn update(&mut self, ctx: &mut Ctx<G>, input: &FrameInput<G::Action>) -> Transition<G> {
+        let transition = self.frame(ctx, input);
+        // Each frame that ends with the typing box open takes typed text,
+        // whatever it did (opened it, refused a name, came back from the
+        // question): the IME stays on while the box is open.
+        let typing_box = self
+            .naming
+            .as_ref()
+            .is_some_and(|n| n.leaving.is_none() && matches!(n.input, NameInput::Typing(_)));
+        if typing_box && matches!(transition, Transition::None) {
+            ctx.takes_text();
+        }
+        transition
+    }
+
+    fn draw(&self, ctx: &Ctx<G>, buf: &mut GlyphBuffer) {
+        (self.paint)(ctx, &self.view(ctx), buf);
+    }
+
+    fn as_any(&self) -> Option<&dyn core::any::Any> {
+        Some(self)
+    }
+}
+
+impl<G: GameData> ProfilesScreen<G> {
+    /// One frame of the screen ([`Screen::update`]).
+    fn frame(&mut self, ctx: &mut Ctx<G>, input: &FrameInput<G::Action>) -> Transition<G> {
         let typing = self.naming.as_ref().is_some_and(|n| n.leaving.is_none());
         if typing {
             // The game's keys do nothing while the box is open (on the
@@ -820,14 +843,6 @@ impl<G: GameData> Screen<G> for ProfilesScreen<G> {
             }
         }
         Transition::None
-    }
-
-    fn draw(&self, ctx: &Ctx<G>, buf: &mut GlyphBuffer) {
-        (self.paint)(ctx, &self.view(ctx), buf);
-    }
-
-    fn as_any(&self) -> Option<&dyn core::any::Any> {
-        Some(self)
     }
 }
 
