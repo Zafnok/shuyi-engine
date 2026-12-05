@@ -76,7 +76,7 @@ pub struct Pair {
 
 /// The replayed history, as the fixture keeps it: the PRs, and the pairs
 /// in the order the later PR of each merged.
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct History {
     /// The day the newest PR merged.
     pub to: String,

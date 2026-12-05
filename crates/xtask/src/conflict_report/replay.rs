@@ -276,8 +276,12 @@ pub fn gh_force_pushes(root: &Path, repo: &str, number: u64) -> Result<Vec<Force
             String::from_utf8_lossy(&output.stderr).trim()
         ));
     }
-    let value: serde_json::Value =
-        serde_json::from_slice(&output.stdout).map_err(|e| e.to_string())?;
+    force_pushes(&String::from_utf8_lossy(&output.stdout), number)
+}
+
+/// The force-pushes in GitHub's answer to [`gh_force_pushes`]' query.
+pub fn force_pushes(json: &str, number: u64) -> Result<Vec<ForcePush>, String> {
+    let value: serde_json::Value = serde_json::from_str(json).map_err(|e| e.to_string())?;
     let items = "/data/repository/pullRequest/timelineItems";
     let more = value.pointer(&format!("{items}/pageInfo/hasPreviousPage"));
     if more.and_then(serde_json::Value::as_bool) != Some(false) {

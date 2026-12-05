@@ -425,3 +425,131 @@ fn the_predictor_keeps_its_measured_recall_on_the_fixture() {
          {PREDICTOR_RECALL} permille"
     );
 }
+
+/// A small history: three PRs, two pairs, one of them conflicted in the
+/// contract's registry.
+fn small_history() -> History {
+    History {
+        to: "2026-11-03".to_string(),
+        prs: vec![
+            facts(1, &["crates/cli/schemas/versions.json", "a \"quoted\".rs"]),
+            facts(2, &["crates/cli/schemas/versions.json"]),
+            facts(3, &["b.rs"]),
+        ],
+        pairs: vec![
+            pair(1, 2, &["crates/cli/schemas/versions.json"]),
+            pair(2, 3, &[]),
+        ],
+        ..History::default()
+    }
+}
+
+#[test]
+fn the_report_counts_the_pairs_and_renders_each_section() {
+    let history = small_history();
+    let result = backtest::backtest(&history, &resources(), &|_| None);
+    let unreplayable = vec![Unreplayable {
+        a: 1,
+        b: 3,
+        why: "rebased onto A".to_string(),
+    }];
+    let weeks = renumbers("2026-11-02\tRenumber 2001\n", None);
+    let report = report(
+        &history,
+        unreplayable,
+        weeks,
+        Some("2026-11-02".to_string()),
+        result,
+    );
+    // Only #2 and #3 merged from 2026-11-02.
+    assert_eq!(report.ticket_prs, 2);
+    assert_eq!((report.concurrent, report.replayed), (3, 2));
+    assert_eq!(report.conflicted, 1);
+    assert_eq!(report.conflicted_outside_tickets_and_adrs, 1);
+    // One pair touched versions.json: under the support the report lists.
+    assert_eq!(report.files, []);
+    let text = render(&report);
+    for line in [
+        "# Conflict report: ticket PRs merged from 2026-11-02 to 2026-11-03\n",
+        "- 2 ticket PRs; 3 concurrent pairs, 2 replayed from the PRs' own heads.\n",
+        "- 1 replayed pairs conflicted (50.0%); 1 of them outside",
+        ": #1 and #3 (rebased onto A).",
+        "1 commits on any ref name a renumber",
+        "- 2026-11-02: 1\n",
+        "| registry rule | earlier | 1 | 1 | 1 | 1 | 1.000 | 1.000 | 1.000 |\n",
+        "| registry rule | later | 1 | 0 | 0 | 0 | 0.000 | 0.000 | 0.000 |\n",
+        "2 pairs had a ticket without text",
+    ] {
+        assert!(text.contains(line), "{line:?} not in:\n{text}");
+    }
+    let json = serde_json::to_string(&report).unwrap();
+    assert!(json.contains("\"conflicted\":1"), "{json}");
+}
+
+#[test]
+fn the_fixture_text_reads_back_as_the_history_it_was_written_from() {
+    let mut history = small_history();
+    history.tracked = vec!["a.rs".to_string(), r"b \ c.rs".to_string()];
+    history.crates = [("shuyi-cli".to_string(), "crates/cli".to_string())].into();
+    history.commit_areas = vec![vec!["crates/cli".to_string()], Vec::new()];
+    let text = fixture_text(&history);
+    assert!(text.starts_with("// The concurrent ticket PR pairs to 2026-11-03"));
+    assert!(text.contains("(a: 1, b: 2, conflicted: [\"crates/cli/schemas/versions.json\"]),"));
+    let back: History = ron::from_str(&text).unwrap();
+    assert_eq!(back, history);
+    assert_eq!(area("crates/cli/src/x.rs").as_deref(), Some("crates/cli"));
+    assert_eq!(area("Cargo.lock").as_deref(), Some("Cargo.lock"));
+    assert_eq!(area("tickets/open/x.md"), None);
+}
+
+#[test]
+fn the_precisions_written_read_back_and_drive_the_trust() {
+    let mut result = backtest::Backtest::default();
+    let mut held = |kind: &str, conflicts: usize, pairs: usize| {
+        let score = result.reasons.entry(kind.to_string()).or_default();
+        for k in 0..pairs {
+            score.add(true, k < conflicts);
+        }
+    };
+    held("exclusive", 3, 4);
+    held("exclusive registry:contract-version", 3, 4);
+    held("score", 1, 5);
+    let text = backtest::precision_text(&result, "2026-12-05");
+    let precision = crate::tickets::conflicts::Precision::parse(&text).unwrap();
+    assert_eq!(precision.report, "2026-12-05");
+    let kinds: Vec<(u16, u32)> = precision
+        .reasons
+        .iter()
+        .map(|r| (r.precision_permille, r.support))
+        .collect();
+    // Exclusive, Word (none held), Score.
+    assert_eq!(kinds, [(750, 4), (0, 0), (200, 5)]);
+    assert_eq!(precision.exclusive.len(), 1);
+    assert_eq!(precision.exclusive[0].resource, "registry:contract-version");
+    let table = backtest::render(&result);
+    assert!(table.contains("| exclusive | 4 | 3 | 0.750 |\n"), "{table}");
+    assert!(table.contains("| score | 5 | 1 | 0.200 |\n"), "{table}");
+}
+
+#[test]
+fn force_pushes_read_from_the_timeline_and_refuse_a_cut_one() {
+    let answer = |more: bool| {
+        format!(
+            r#"{{"data":{{"repository":{{"pullRequest":{{"timelineItems":{{
+                "pageInfo":{{"hasPreviousPage":{more}}},
+                "nodes":[
+                    {{"beforeCommit":{{"oid":"b1"}},"afterCommit":{{"oid":"a1"}}}},
+                    {{"beforeCommit":null,"afterCommit":{{"oid":"a2"}}}}
+                ]}}}}}}}}}}"#
+        )
+    };
+    assert_eq!(
+        replay::force_pushes(&answer(false), 7).unwrap(),
+        [("b1".to_string(), "a1".to_string())]
+    );
+    assert_eq!(
+        replay::force_pushes(&answer(true), 7).unwrap_err(),
+        "#7 has more than 100 force-pushes, or none read"
+    );
+    assert!(replay::force_pushes("not json", 7).is_err());
+}
