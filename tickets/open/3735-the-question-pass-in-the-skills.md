@@ -6,7 +6,7 @@ milestone: "Engine: studio"
 tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: todo
+status: in-progress
 blocked_by: []
 nick_input: none
 completed:
@@ -149,5 +149,9 @@ docs 300).
 - Unit: each lint check, passing and failing.
 - Integration: the ticket lint over a temporary `tickets/` holding one
   good and one bad section.
+
+## Progress
+
+- Steps 1–2: `tickets/questions.rs` parses the section and checks it; unit and run tests pass. Next: step 3, `write-ticket`'s cold read.
 
 ## Completion notes
