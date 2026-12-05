@@ -22,8 +22,8 @@ use std::collections::{HashMap, HashSet};
 
 use super::Folder;
 
-/// The section's heading, compared without case.
-const HEADING: &str = "## open questions";
+/// The section's heading's words, compared without case.
+const HEADING: &str = "open questions";
 
 /// What a question asks about, and so who may settle it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -95,7 +95,7 @@ fn section(body: &str, first_line: usize) -> Option<(usize, Vec<(usize, String)>
         fence = next_fence(fence, line);
         let fenced = fence.is_some();
         if heading.is_none() {
-            if !fenced && line.trim_end().eq_ignore_ascii_case(HEADING) {
+            if !fenced && is_heading(line) {
                 heading = Some(first_line + n);
             }
             continue;
@@ -117,13 +117,40 @@ fn section(body: &str, first_line: usize) -> Option<(usize, Vec<(usize, String)>
     heading.map(|at| (at, lines))
 }
 
+/// Whether `line` is an `## Open questions` heading as Markdown reads one:
+/// indented three spaces at most, any case, any run of spaces between its
+/// words, and optional closing `#`s.
+fn is_heading(line: &str) -> bool {
+    let text = line.trim_start_matches(' ');
+    if line.len() - text.len() > 3 {
+        return false;
+    }
+    let Some(rest) = text.strip_prefix("##") else {
+        return false;
+    };
+    if !rest.starts_with([' ', '\t']) {
+        return false;
+    }
+    let rest = rest.trim();
+    // Closing `#`s count only after a space: `## Open questions #` is the
+    // heading, `## Open questions#` a heading of other words.
+    let kept = rest.trim_end_matches('#');
+    let rest = if kept.len() < rest.len() && (kept.is_empty() || kept.ends_with([' ', '\t'])) {
+        kept
+    } else {
+        rest
+    };
+    let words: Vec<&str> = rest.split_whitespace().collect();
+    words.join(" ").eq_ignore_ascii_case(HEADING)
+}
+
 /// The line of each `## Open questions` heading outside a fenced block.
 fn headings(body: &str, first_line: usize) -> Vec<usize> {
     let mut fence = None;
     let mut found = Vec::new();
     for (n, line) in body.lines().enumerate() {
         fence = next_fence(fence, line);
-        if fence.is_none() && line.trim_end().eq_ignore_ascii_case(HEADING) {
+        if fence.is_none() && is_heading(line) {
             found.push(first_line + n);
         }
     }
@@ -702,12 +729,43 @@ mod tests {
         let body = "# x\n\n## Open questions\n\n- Q1 [fact] A? | default: a | open\n\n\
                     ## Scope\n\n## Open questions\n\n\
                     - Q2 [product] B? | default: b | open\n";
-        let (errors, _) = check(Folder::Open, Some("none"), body, 1);
-        assert_eq!(errors.len(), 1, "{errors:?}");
-        assert!(
-            errors[0].starts_with("line 9: a second `## Open questions`"),
-            "{errors:?}"
-        );
+        for second in [
+            "## Open questions",
+            "## Open questions ##",
+            "  ##   open   QUESTIONS #",
+        ] {
+            let body = body.replace(
+                "## Scope\n\n## Open questions",
+                &format!("## Scope\n\n{second}"),
+            );
+            let (errors, _) = check(Folder::Open, Some("none"), &body, 1);
+            assert_eq!(errors.len(), 1, "{second}: {errors:?}");
+            assert!(
+                errors[0].starts_with("line 9: a second `## Open questions`"),
+                "{second}: {errors:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn the_heading_is_read_as_markdown_reads_it() {
+        for heading in [
+            "## Open questions",
+            "## open questions ##",
+            "   ## Open  questions",
+            "##\tOpen questions",
+        ] {
+            assert!(is_heading(heading), "{heading}");
+        }
+        for not in [
+            "### Open questions",
+            "    ## Open questions",
+            "##Open questions",
+            "## Open questions#",
+            "## Open questions later",
+        ] {
+            assert!(!is_heading(not), "{not}");
+        }
     }
 
     #[test]
