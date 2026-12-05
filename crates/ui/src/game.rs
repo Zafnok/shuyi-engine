@@ -206,6 +206,12 @@ pub struct FrameOutput<'a, V> {
     /// the platform reports it back once it has applied the cap
     /// ([`Game::set_pacing`]).
     pub frame_cap_serial: u32,
+    /// Whether a text box took typed text this frame
+    /// ([`Ctx::takes_text`]): a platform with an input method (IME) turns
+    /// it on only while this holds, so the game's letter keys reach it in
+    /// play. A frame that didn't update its screens (held by the pace)
+    /// keeps the last one's.
+    pub typing: bool,
 }
 
 /// A screen the engine opens for the game, by name.
@@ -591,6 +597,7 @@ impl<G: GameData> Game<G> {
             fullscreen: self.ctx.settings().fullscreen,
             frame_cap: self.ctx.settings().frame_cap,
             frame_cap_serial: self.ctx.frame_cap_serial(),
+            typing: self.ctx.is_taking_text(),
         }
     }
 
@@ -663,6 +670,8 @@ impl<G: GameData> Game<G> {
             return 0.0;
         };
         let events = kept.as_slice();
+        // A text box says again each frame that it takes typed text.
+        self.ctx.clear_taking_text();
         // A paused game's debug screens (on top) play, but its time stands
         // and its modules wait.
         let game_runs = pace == Pace::Step || !self.is_paused();

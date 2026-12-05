@@ -5,7 +5,7 @@ type: feature
 milestone: After MVP
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: todo
+status: in-progress
 blocked_by: []
 nick_input: none
 completed:
@@ -372,6 +372,14 @@ as `Rows` (wide glyphs are there: 2301, done).
 - Snapshot / integration: the accented page of the grid; Hello, Grid's
   typing flag and text caret through the Harness; a profile named "Zoë"
   added by typing.
+
+## Progress
+
+- Steps 2 to 4 done: `GridPage` (`lang/grid.rs`), `LangInfo::name_grid`
+  and its checks, pack version 30, `Ctx::font_chars`, the letter rule,
+  pages and the Page cell, `open_name(ctx, ..)`, the text key, the toy's
+  pages; `shuyi-assets` and `shuyi-ui` tests pass. Next: step 5's
+  game test of the mark, then step 6 (`Frame::typing`, the Harness).
 
 ## Completion notes
 

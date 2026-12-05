@@ -42,6 +42,7 @@ use crate::prelude::*;
 
 mod formats;
 mod forms;
+mod grid;
 mod lines;
 mod matching;
 mod messages;
@@ -67,6 +68,7 @@ use crate::ron::{parse_ron, parse_ron_implicit_some};
 use places::UiValue;
 
 pub use formats::LangPackRon;
+pub use grid::{GridPage, MAX_PAGES, MAX_ROW_CHARS, MAX_ROWS};
 pub use lines::{LineEntry, LineText, Orphan};
 pub use matching::best_match;
 pub use places::{Overflow, Place, Places};
@@ -198,6 +200,11 @@ pub struct LangInfo {
     /// set, as Chinese writes it; narrow (`false`) by default.
     #[serde(default)]
     pub wide_punctuation: bool,
+    /// The pages of the letter grid a name is spelled on in this language
+    /// (a device with no keyboard), in order: `[Latin, Accented]` for
+    /// French. Empty, by default, for the engine's one `Latin` page.
+    #[serde(default)]
+    pub name_grid: Vec<GridPage>,
 }
 
 impl LangInfo {
@@ -210,6 +217,7 @@ impl LangInfo {
             made_by,
             wide_font: None,
             wide_punctuation: false,
+            name_grid: Vec::new(),
         }
     }
 
@@ -785,6 +793,11 @@ fn pack_from_files_in(
             info_file,
             "wide_font must not be empty: leave it out for no wide set of its own",
         ));
+    }
+    if let Some(info) = &info {
+        for problem in grid::problems(&info.name_grid) {
+            errors.push(ContentError::new(info_file, problem));
+        }
     }
     // The pack's limits count with its own widths (its punctuation's).
     let widths = info
@@ -1571,6 +1584,7 @@ mod tests {
             made_by: MadeBy::Machine,
             wide_font: None,
             wide_punctuation: false,
+            name_grid: Vec::new(),
         };
         assert_eq!(LangInfo::new("Test", MadeBy::Machine), info);
         let line = SourceLine {
