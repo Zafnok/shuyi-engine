@@ -586,11 +586,23 @@ pub fn run(root: &Path, options: &Options) -> Result<String, String> {
         ],
     )?;
     let prs = ticket_prs(&listed)?;
+    let pushes = |number| replay::gh_force_pushes(root, repo.trim(), number);
+    report_on(root, options, &prs, url.trim(), &pushes)
+}
+
+/// The report on `prs`, their heads fetched from `url` and their
+/// force-pushes from `pushes`, and the files `options` asks to write.
+pub fn report_on(
+    root: &Path,
+    options: &Options,
+    prs: &[TicketPr],
+    url: &str,
+    pushes: &(dyn Fn(u64) -> Result<Vec<replay::ForcePush>, String> + Sync),
+) -> Result<String, String> {
     // A relative `--clone` is from the root, wherever the command runs.
     let clone_dir = options.clone.as_deref().map(|dir| root.join(dir));
-    let clone = replay::Clone::open(root, url.trim(), clone_dir.as_deref())?;
-    let pushes = |number| replay::gh_force_pushes(root, repo.trim(), number);
-    let (mut history, mut unreplayable) = replay_pairs(&clone, &prs, &pushes);
+    let clone = replay::Clone::open(root, url, clone_dir.as_deref())?;
+    let (mut history, mut unreplayable) = replay_pairs(&clone, prs, pushes);
     if let Some(since) = &options.since {
         // A pair counts from the day its later PR merged.
         let kept: BTreeSet<u64> = history

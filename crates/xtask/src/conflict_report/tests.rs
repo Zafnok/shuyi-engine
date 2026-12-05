@@ -553,3 +553,44 @@ fn force_pushes_read_from_the_timeline_and_refuse_a_cut_one() {
     );
     assert!(replay::force_pushes("not json", 7).is_err());
 }
+
+#[test]
+fn the_report_replays_a_repository_and_writes_its_fixture_and_precisions() {
+    let (dir, prs, _) = three_prs("whole");
+    fs::create_dir_all(dir.join("tools")).unwrap();
+    fs::copy(
+        root().join(footprint::RESOURCES),
+        dir.join(footprint::RESOURCES),
+    )
+    .unwrap();
+    let clone_dir = dir.with_extension("git");
+    let _ = fs::remove_dir_all(&clone_dir);
+    let options = Options {
+        clone: Some(clone_dir.to_string_lossy().into_owned()),
+        write_fixture: true,
+        write_precision: true,
+        ..Options::default()
+    };
+    let url = dir.to_string_lossy().into_owned();
+    let text = report_on(&dir, &options, &prs, &url, &|_| Ok(Vec::new())).unwrap();
+    assert!(
+        text.contains("- 3 ticket PRs; 3 concurrent pairs, 2 replayed"),
+        "{text}"
+    );
+    let written: History = ron::from_str(&fs::read_to_string(dir.join(FIXTURE)).unwrap()).unwrap();
+    assert_eq!(written.pairs.len(), 2);
+    assert!(written.tracked.contains(&"f".to_string()), "{written:?}");
+    let precision = fs::read_to_string(dir.join(crate::tickets::conflicts::PRECISION)).unwrap();
+    assert!(crate::tickets::conflicts::Precision::parse(&precision).is_ok());
+    // The JSON says the same, from the kept clone.
+    let json = Options {
+        json: true,
+        write_fixture: false,
+        write_precision: false,
+        ..options
+    };
+    let out = report_on(&dir, &json, &prs, &url, &|_| Ok(Vec::new())).unwrap();
+    assert!(out.contains("\"replayed\": 2"), "{out}");
+    let _ = fs::remove_dir_all(&clone_dir);
+    let _ = fs::remove_dir_all(&dir);
+}

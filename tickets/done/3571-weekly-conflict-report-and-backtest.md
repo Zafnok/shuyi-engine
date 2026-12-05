@@ -271,7 +271,7 @@ and registry backtests (step 5) and the switching rule built on them
   happened: it lists merged PRs' files, the sound chain's among them.
 - Sound parity: none, the gates themselves are unchanged; only the
   record the give-up scan skips grew by the fixture.
-- Size: 2,246 counted lines, past the 1,500 after the split at its
+- Size: 2,299 counted lines, past the 1,500 after the split at its
   **Split:** point (the word lifts, the weights and the workflow went to
   3599). What is left can't land apart: the backtest, the fixture's tests
   and the `trusted` mark all read the replay, and the skill's switching
