@@ -172,6 +172,38 @@ impl Stall {
     }
 }
 
+/// Whether the system's default device is a device of its own that follows the
+/// default, beside the endpoints themselves, so that a stream that won't open on it
+/// can be opened on the endpoint that is the default now: WASAPI's in CPAL 0.18
+/// (ticket 3365). ALSA's `default` is the only way to the sound server, and Core
+/// Audio's default is an endpoint already.
+pub(super) const ENDPOINT_ITSELF: bool = cfg!(windows);
+
+/// How long after a stream that didn't open the next is tried: an endpoint coming up
+/// as a jack goes in was asked thirty times a second, and refused each for seconds
+/// (ticket 3365). Well under the second a player has to be heard again.
+const RETRY: Duration = Duration::from_millis(100);
+
+/// When the next stream may be tried while there is none.
+#[derive(Debug, Clone, Copy, Default)]
+pub(super) struct Retry {
+    failed: Option<Instant>,
+}
+
+impl Retry {
+    /// Whether a stream may be tried at `now`: none failed, or [`RETRY`] has passed
+    /// since one did.
+    pub(super) fn due(&self, now: Instant) -> bool {
+        self.failed
+            .is_none_or(|failed| now.saturating_duration_since(failed) >= RETRY)
+    }
+
+    /// A stream was tried at `now`, and opened or didn't.
+    pub(super) const fn opened(&mut self, opened: bool, now: Instant) {
+        self.failed = if opened { None } else { Some(now) };
+    }
+}
+
 /// The audio thread's priority, raised on Windows alone: on Linux and macOS it is
 /// CPAL's own thread as CPAL makes it.
 #[cfg(not(windows))]
@@ -194,6 +226,24 @@ impl Raised {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A stream that didn't open is tried again a tenth of a second later, not at the
+    /// quiet output's every turn; one that opened leaves the next free to try at once.
+    #[test]
+    fn a_stream_that_did_not_open_is_tried_again_after_a_while() {
+        let start = Instant::now();
+        let at = |ms| start + Duration::from_millis(ms);
+        let mut retry = Retry::default();
+        assert!(retry.due(at(0)), "nothing failed");
+        retry.opened(false, at(0));
+        assert!(!retry.due(at(20)));
+        assert!(!retry.due(at(99)));
+        assert!(retry.due(at(100)));
+        retry.opened(false, at(100));
+        assert!(!retry.due(at(150)));
+        retry.opened(true, at(150));
+        assert!(retry.due(at(150)), "it opened");
+    }
 
     /// Off Windows nothing raises the audio thread, and the output says so.
     #[cfg(not(windows))]

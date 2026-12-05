@@ -136,6 +136,14 @@ a second; plug them back and say whether it moves there again.
   `a_quiet_output_mixes_only_the_time_with_no_stream`. A stream through that stall
   and the real `music_a.ogg` resampled to 48 kHz is heard again in a test, so the
   silence may be below the mix. Next: Nick's run, then the CI cell (step 4).
+- Step 2: Nick's run (2026-12-04, the build above): the effect went silent at the
+  replug, the music didn't. The state lines: at the replug the stream ended ("The
+  stream configuration is no longer valid") and every open after it failed, 450 in
+  14 s, callbacks stopped, the mix ran on unheard. The music's play opened at once. A
+  race in opening, not the music path. Fix in progress: the open's error kept in
+  `rebuilt_because`; on Windows a stream that won't open on CPAL's "default" device is
+  opened on the default endpoint itself, by its id; endpoints compared by id; a
+  failed open retried after 100 ms, not 30 times a second. Next: Nick's second run.
 
 ## Completion notes
 
