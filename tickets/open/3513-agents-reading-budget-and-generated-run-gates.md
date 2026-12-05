@@ -99,11 +99,12 @@ read only when that gate fails.
 
 Related open tickets:
 
-- **Either order with 3906:** if 3906 is done, `release.rs` also has
-  `roadmap --check` and `roadmap --untouched`, and `run-gates` has *A new
-  check over repo-wide state*: move them into `generated.rs` and the
-  `tickets` job's reference file with the rest; if not, nothing to do
-  (3906 uses `generated.rs` and the reference file).
+- **From 3906 (done):** `cargo xtask roadmap` has `--check`
+  (`release::check`) and `--untouched` (`tickets/roadmap_guard.rs`, which
+  reads the list's block with `release::block_span`), and `run-gates`
+  has *A new check over repo-wide state* beside *A new CI job, or a step
+  of one*: move them into `generated.rs` and the `tickets` job's
+  reference file with the rest.
 - 2099 writes a block between two marker comments in `docs/ROADMAP.md`
   from data (`cargo xtask roadmap`), and fails the lint when the block
   differs. This ticket needs the same helper for the `run-gates` table.

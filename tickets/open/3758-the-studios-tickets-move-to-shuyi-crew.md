@@ -143,8 +143,9 @@ None.
   - a row in `tickets/README.md`'s id table: "37xx ids listed in
     `tools/moved-tickets.ron` moved to Shuyi Crew on <date> (3758)";
   - `docs/ROADMAP.md`'s list of the studio's tickets points at Shuyi
-    Crew's repository, and `cargo xtask roadmap` is run if it changes
-    the generated part.
+    Crew's repository; the generated part (the marks and the list *Left
+    before the release*) is left to the adr-index bot, which rewrites it
+    on `main` after the merge (3906).
 
 **Out (do not do):**
 - Moving any engine code, skill or data file (`tools/resources.ron`,

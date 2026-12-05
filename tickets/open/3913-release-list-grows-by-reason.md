@@ -252,7 +252,8 @@ Context's #817 case stays open until the new ticket lands.
    them in the question below. For the ones with no reason, ask Nick (*Nick input*)
    and apply his answer: a section whose `2005 waits for` sentence lists
    the ones that stay; for the ones dropped, `After MVP`, out of 2005's
-   list, then `cargo xtask roadmap`.
+   list. The adr-index bot rewrites the roadmap's list after the merge,
+   and no PR does (3906).
 8. **Docs**, as in the Scope: `tickets/README.md`'s frontmatter block
    (one line and two sentences), the `write-ticket` paragraph rewritten,
    and the `work-ticket` §5 sentence on a split.

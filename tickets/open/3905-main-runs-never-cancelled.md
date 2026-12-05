@@ -85,10 +85,10 @@ a push to `main`.
 Add a test of each on its payload fixtures. If not, nothing to do: 3580
 builds this on per-commit runs.
 
-**Either order with 3906:** if 3906 is done, its bot's commits on `main`
-are pushes like any other and each gets its own run (count them in the
-notes' measurement); if not, nothing to do (3906 notes the runs its
-commits add).
+**From 3906 (done):** the adr-index bot's commits on `main` (`Indexes:
+refresh after <sha>`, by `shuyi-bot`) now follow most merges, as they
+write the roadmap's marks and list too. They are pushes like any other
+and each gets its own run: count them in the notes' measurement.
 
 ## Nick input
 
