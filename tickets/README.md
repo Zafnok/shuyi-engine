@@ -173,7 +173,7 @@ title, or `docs/decisions.md#…`), or a ticket (`3712`, `game#1131`).
 A settled answer is folded into the ticket's text, and the section is
 deleted once every line is settled. The ticket lint fails:
 
-- the section in a ticket in `done/`;
+- the section in a ticket in `done/`, and a second section in one ticket;
 - a line that doesn't parse, and an id twice;
 - a `product` line `settled by agent`: only Nick settles one;
 - a line `settled by doc` that cites no ref, and one `settled by nick`

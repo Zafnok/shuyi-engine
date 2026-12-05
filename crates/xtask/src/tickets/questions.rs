@@ -117,6 +117,19 @@ fn section(body: &str, first_line: usize) -> Option<(usize, Vec<(usize, String)>
     heading.map(|at| (at, lines))
 }
 
+/// The line of each `## Open questions` heading outside a fenced block.
+fn headings(body: &str, first_line: usize) -> Vec<usize> {
+    let mut fence = None;
+    let mut found = Vec::new();
+    for (n, line) in body.lines().enumerate() {
+        fence = next_fence(fence, line);
+        if fence.is_none() && line.trim_end().eq_ignore_ascii_case(HEADING) {
+            found.push(first_line + n);
+        }
+    }
+    found
+}
+
 /// The fence open after `line`, given the one open before it: a run of
 /// three or more `` ` `` or `~` opens one, and only a run of the same
 /// character, at least as long, with nothing after it, closes it, as
@@ -392,6 +405,12 @@ pub(super) fn check(
              ticket and delete the section (`tickets/README.md`, *Open questions*)"
         ));
         return (errors, warnings);
+    }
+    for again in headings(body, first_line).into_iter().skip(1) {
+        errors.push(format!(
+            "line {again}: a second `## Open questions`: a ticket has one, so move its lines \
+             under the first, at line {heading}"
+        ));
     }
     let mut questions = Vec::new();
     for (line, text) in &lines {
@@ -676,6 +695,19 @@ mod tests {
             assert!(errors[0].starts_with("line 5:"), "{line}: {errors:?}");
             assert!(errors[0].contains(want), "{line}: {errors:?}");
         }
+    }
+
+    #[test]
+    fn a_second_section_fails_so_no_question_hides_in_it() {
+        let body = "# x\n\n## Open questions\n\n- Q1 [fact] A? | default: a | open\n\n\
+                    ## Scope\n\n## Open questions\n\n\
+                    - Q2 [product] B? | default: b | open\n";
+        let (errors, _) = check(Folder::Open, Some("none"), body, 1);
+        assert_eq!(errors.len(), 1, "{errors:?}");
+        assert!(
+            errors[0].starts_with("line 9: a second `## Open questions`"),
+            "{errors:?}"
+        );
     }
 
     #[test]
