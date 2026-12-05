@@ -47,6 +47,8 @@
         (path: "shuyi_cli::font_atlas::BitmapFont::new", why: "a cell's width then its height (from 3903)"),
         (path: "shuyi_core::toy::Dot::new", why: "an x then a y"),
         (path: "shuyi_ui::grid::glyph::Layout::fitted", why: "a corner then a size, in the order a `Rect`'s fields read: an x and a y, then a width and a height"),
+        (path: "shuyi_ui::frame::glyph_buffer::GlyphStyle::new", why: "the glyph's offset, an x then a y (from 3901)"),
+        (path: "shuyi_ui::grid::camera::Camera::centered_on", why: "the map's width then its height (from 3901)"),
         (
             path: "shuyi_assets::audio::LoopRegion::new",
             why: "a start then an end, as its doc says: swapped, the end comes before the start and `new` returns `None`",

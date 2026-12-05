@@ -52,6 +52,7 @@ pub const HELP_GRID: &str = "name_entry.help.grid";
 
 /// What a name may hold.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct NameRules {
     /// The most characters.
     pub max_chars: usize,
@@ -60,6 +61,22 @@ pub struct NameRules {
 }
 
 impl NameRules {
+    /// Up to `max_chars` characters, letters only: [`with_digits`](Self::with_digits)
+    /// allows digits.
+    pub const fn new(max_chars: usize) -> Self {
+        Self {
+            max_chars,
+            digits: false,
+        }
+    }
+
+    /// The same rules, with digits allowed or not.
+    #[must_use]
+    pub const fn with_digits(mut self, digits: bool) -> Self {
+        self.digits = digits;
+        self
+    }
+
     /// Whether `c` may go at the end of `name`.
     fn allows(self, name: &str, c: char) -> bool {
         match c {

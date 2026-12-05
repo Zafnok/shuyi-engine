@@ -14,6 +14,7 @@ pub const ROOMY: Rect = Rect::new(0, 0, 64, 64);
 
 /// A whole map as a skin painted it, to pan over.
 #[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
 pub struct MapPicture {
     /// The picture: just big enough for the map.
     pub scene: Rc<GlyphBuffer>,
