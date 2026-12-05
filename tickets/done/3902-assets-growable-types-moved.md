@@ -209,6 +209,10 @@ none: no product question came up.
 
 Book: none, no chapter of the book builds or matches a moved `shuyi-assets` type (searched `site/content/learn` and `site/snippets`).
 
+Formats: none, the formats and the registry only gained `#[non_exhaustive]` on `MusicTrack`, `DecodeCx` and `Limits`: what each format reads, and how a format is registered, are unchanged.
+
+Playdate: none, only a test of the Playdate backend's crank changed, to build its `CrankDef` with `CrankDef::new`: the backend and its page are unchanged.
+
 Skills: none, no schema, template, format or problem code changed, and no skill builds a moved type by literal (searched `skills/`; `shuyi-balance-bots`' knob clones a `GridMap` and assigns its features, which still compiles).
 
 Breaking: shuyi-assets: the file types, inputs, reports and views left exhaustive are `#[non_exhaustive]`: `audio::{Credit, CreditRef, MusicTrack}`, `bitmap::convert::{Lines, Method}`, `bundle::{Layer, LoadFile}`, `credits::{CreditEntry, CreditGroup, Credits, Places}`, `dialogue::{ChoiceOption, Line, Lines, MusicLine, Parsed, ParsedScene, PartLines, Scene, TextBoxAt}`, `format::{DecodeCx, Limits}`, `grid_map::{GridMap, Legend}`, `keymap::{ChordDef, CrankDef, RepeatDef}`, `keymap::sample::{Action, KeyGroup}`, `lang::{Entry, LangFile, LineEntry, LineKind, Orphan, PackSources, SourceText}`, `lighting::Lighting`, `names::Names`, `onebit::{Base, PatternMapDef, Rule}`, `pack::{Baked, PackFile}`, `palette::PaletteDef`, `tileset::{CornersAt, Layer, LayerDef, SidesAt, TileLayer}`, `tip::{Tip, TipLimits, TipRules, TipTable}` and `voice::{VoiceClip, VoiceManifest}`: a game builds them through their constructors and `with_` methods, or copies one and assigns its fields, and matches the enums with a `_` arm.
