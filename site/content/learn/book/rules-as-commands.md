@@ -258,7 +258,7 @@ naming what differs: a new version of the rules may step the same inputs differe
 
 Rules have no floats: a float can round differently on another machine, and a replay
 would drift. A position, a speed or a size that isn't whole tiles is an `Fx`
-(`shuyi_core::Fx`), a number counting in steps of 1/256 of a pixel, and a point or a speed is an
+(`shuyi_core::Fx`), a **fixed-point** number counting in steps of 1/256 of a pixel, and a point or a speed is an
 `FxVec2`. An area is an `FxRect`, and a direction an `Angle`, 256 steps a turn,
 clockwise on the screen:
 
@@ -286,7 +286,7 @@ and one at its mirror fly as mirrors. A screen draws an `Fx` at
 ## Many things at once
 
 A real-time game keeps its things (motes, enemies, shots) as plain structs in an
-`Arena<T>` (`shuyi_core::Arena`), a field of its state. `insert` puts a thing in and
+**arena**, an `Arena<T>` (`shuyi_core::Arena`), a field of its state. `insert` puts a thing in and
 gives back its `Id<T>`, which another thing keeps to name it; `get` and `remove` take
 that id. A removed thing's id never names anything again, even when its place is reused,
 so a shot that kept the id of an enemy already gone finds nothing instead of a

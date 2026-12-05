@@ -245,6 +245,7 @@ milestone and tier, added to 2005's `blocked_by`.
 ## Progress
 
 - Steps 2 and 4: preludes hold `Arena`, `Id`, `SortKey` and the clips; `Json`/`Csv` allowed; check-imports reads the book's and the skills' pages, and the 99 spans it found are fixed or allowed. check-imports ok. Next: step 3, the stage-field skill.
+- Steps 3, 5, 6 and 7: the stage-field skill teaches `Fx`, `FxVec2`, `FxRect`, `Angle` and `Arena` (check-skills ok); `movers` lists 1122 only and 2231 is `flat`'s (check-modules ok); `playtest`'s description names pilots and steps (MCP tests ok); the glossary has the three words, bold where defined (check-book, check-links ok). Next: step 8, `skills_rule`.
 
 ## Completion notes
 
