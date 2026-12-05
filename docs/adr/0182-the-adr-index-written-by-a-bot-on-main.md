@@ -1,6 +1,6 @@
 # ADR-0182: The ADR index is written by a bot on main from the ADR files, and no PR edits its table
 
-- **Status:** Accepted
+- **Status:** Accepted; §3 and §5 amended by ADR-0200 (the bot writes the roadmap's done marks and list too)
 - **Date:** 2026-11-30
 - **Related tickets:** 3565 (this); 3516 (the changed-by lists, which the
   same bot will write)

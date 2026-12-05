@@ -704,6 +704,32 @@ runner, another token, a reusable workflow's contract, a result job:
 ADR-0188). Once it has run, `cargo xtask ci-jobs --measure` (or
 `--branch <yours>` on the PR's own runs) writes the measured medians.
 
+### A new check over repo-wide state (ticket 3906)
+
+No PR re-runs on its base before it merges (no up-to-date rule, no merge
+queue: Nick, 2026-11-28). So a check whose answer can change when
+another PR merges, one that reads every ticket, every ADR, a whole
+file's size or a list made from them, breaks `main` on the next merge of
+two PRs that each passed it: four times in the retro of 2026-12-04. Such
+a check is one of three kinds, and its PR says which, and why:
+
+1. **Written by the bot on `main`.** The adr-index bot
+   (`.github/workflows/adr-index.yml`) writes it after each merge, a PR
+   leaves it as its base has it (`check-docs`, `--untouched`), and the
+   ticket lint only warns that it is stale: the ADR index (ADR-0182), the
+   roadmap's `(done)` marks and its list *Left before the release*
+   (3906). Add its step to that workflow, and its paths to its `push`.
+2. **Tolerant of a parallel merge.** It warns within a margin, and fails
+   only past it, as `llms-full.txt`'s size does with `FULL_MARGIN_BYTES`
+   (2876).
+3. **One only a person can settle.** It stays an error, and a red
+   `main` reports it (3580's issue): `check_blockers`, where one PR adds a
+   ticket to 2005's chain and another moves its milestone to `After MVP`,
+   and only a person chooses between the milestone and the blocker.
+
+A check of the PR's own diff (its ticket, its files) is none of these:
+two PRs can't break it together.
+
 ## The website (CI's `site` job)
 
 CI runs it on every PR; `cargo xtask gates` runs it when the diff

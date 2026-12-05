@@ -38,14 +38,16 @@
 //! wait for fails, and so does an open ticket it waits for, directly or
 //! through a blocker, whose milestone is neither `MVP` nor
 //! `"Engine: public"`. The list *Left before the release* in
-//! `docs/ROADMAP.md`, which `cargo xtask roadmap` writes, fails when it
+//! `docs/ROADMAP.md`, which `cargo xtask roadmap` writes, warns when it
 //! differs from `tickets/` (ticket 2099, `release`).
 //!
-//! A row of `docs/ROADMAP.md` whose first cell is a ticket id fails when
-//! its `(done)` mark isn't what `cargo xtask roadmap` writes, or when the
-//! id is in neither folder, release or not; and an optional `rank:` must be
-//! a positive integer (ticket 3514, `marks`; `cargo xtask tickets ready`,
-//! `ready`, reads both).
+//! A row of `docs/ROADMAP.md` whose first cell is a ticket id warns when
+//! its `(done)` mark isn't what `cargo xtask roadmap` writes, and fails when
+//! the id is in neither folder, release or not; and an optional `rank:` must
+//! be a positive integer (ticket 3514, `marks`; `cargo xtask tickets ready`,
+//! `ready`, reads both). The list and the marks only warn because the
+//! adr-index bot writes them on `main` after each merge, and a PR leaves
+//! them as its base has them (ticket 3906, `roadmap_guard`).
 
 use std::collections::{HashMap, HashSet};
 use std::fs;
@@ -66,6 +68,7 @@ mod questions;
 pub mod ready;
 pub(crate) mod release;
 pub mod reserved;
+pub mod roadmap_guard;
 mod size;
 use criteria::{check_done_boxes, check_done_progress};
 pub use pr::{Pr, PrKind};
@@ -290,7 +293,7 @@ pub fn run(repo_root: &Path, pr: Option<Pr>, base: Option<&str>, game: &GameSour
     let (errors, warnings) = size::check_estimates(&tickets, &unestimated);
     report.errors.extend(errors);
     report.warnings.extend(warnings);
-    report.errors.extend(release::check(repo_root, &tickets));
+    release::lint(repo_root, &tickets, &mut report);
     // The flaky gates' ledger names open tickets only (ticket 2064).
     let ids_in = |folder: Folder| -> HashSet<&str> {
         tickets
@@ -3029,7 +3032,7 @@ ticket 2001 adds y
     }
 
     #[test]
-    fn run_fails_a_stale_release_list_until_roadmap_rewrites_it() {
+    fn run_warns_on_a_stale_release_list_until_roadmap_rewrites_it() {
         let root = make_temp_tickets_dir("run-release-list");
         fs::create_dir_all(root.join("docs")).unwrap();
         let roadmap = "# Roadmap\n\n## Phase 2: the MVP, parity with the game\n\nText.\n";
@@ -3047,11 +3050,12 @@ ticket 2001 adds y
         fs::write(root.join("tickets/open/2100-x.md"), ticket("2100", "[]")).unwrap();
 
         let stale = run(&root, None, None, &GameSource::Checkout(&root));
-        assert_eq!(stale.errors.len(), 1, "{:?}", stale.errors);
+        assert!(stale.errors.is_empty(), "{:?}", stale.errors);
+        let warned = roadmap_warnings(&stale);
+        assert_eq!(warned.len(), 1, "{warned:?}");
         assert!(
-            stale.errors[0].contains("cargo xtask roadmap"),
-            "{:?}",
-            stale.errors
+            warned[0].contains("the adr-index bot writes it"),
+            "{warned:?}"
         );
 
         release::run(&root).unwrap();
@@ -3062,11 +3066,12 @@ ticket 2001 adds y
         );
         let fresh = run(&root, None, None, &GameSource::Checkout(&root));
         assert!(fresh.errors.is_empty(), "{:?}", fresh.errors);
+        assert_eq!(roadmap_warnings(&fresh), Vec::<&str>::new());
         let _ = fs::remove_dir_all(&root);
     }
 
     #[test]
-    fn run_fails_an_unmarked_done_row_until_roadmap_marks_it() {
+    fn run_warns_on_an_unmarked_done_row_until_roadmap_marks_it() {
         let root = make_temp_tickets_dir("run-roadmap-marks");
         fs::create_dir_all(root.join("docs")).unwrap();
         let roadmap =
@@ -3088,11 +3093,12 @@ ticket 2001 adds y
         fs::write(root.join("tickets/open/2101-x.md"), ticket("2101")).unwrap();
 
         let stale = run(&root, None, None, &GameSource::Checkout(&root));
-        assert_eq!(stale.errors.len(), 1, "{:?}", stale.errors);
+        assert!(stale.errors.is_empty(), "{:?}", stale.errors);
+        let warned = roadmap_warnings(&stale);
+        assert_eq!(warned.len(), 1, "{warned:?}");
         assert!(
-            stale.errors[0].starts_with("docs/ROADMAP.md:5: 2100 is done"),
-            "{:?}",
-            stale.errors
+            warned[0].starts_with("docs/ROADMAP.md:5: 2100 is done"),
+            "{warned:?}"
         );
 
         release::run(&root).unwrap();
@@ -3100,7 +3106,32 @@ ticket 2001 adds y
         assert_eq!(written, roadmap.replace("| 2100 |", "| 2100 (done) |"));
         let fresh = run(&root, None, None, &GameSource::Checkout(&root));
         assert!(fresh.errors.is_empty(), "{:?}", fresh.errors);
+        assert_eq!(roadmap_warnings(&fresh), Vec::<&str>::new());
+
+        // A row naming no ticket comes from a PR's own diff: an error.
+        fs::write(
+            root.join(release::ROADMAP),
+            format!("{written}| 9999 | Gone |\n"),
+        )
+        .unwrap();
+        let unknown = run(&root, None, None, &GameSource::Checkout(&root));
+        assert_eq!(unknown.errors.len(), 1, "{:?}", unknown.errors);
+        assert!(
+            unknown.errors[0].contains("the row of 9999"),
+            "{:?}",
+            unknown.errors
+        );
         let _ = fs::remove_dir_all(&root);
+    }
+
+    /// The lint's warnings about `docs/ROADMAP.md`.
+    fn roadmap_warnings(report: &Report) -> Vec<&str> {
+        report
+            .warnings
+            .iter()
+            .map(String::as_str)
+            .filter(|w| w.starts_with(release::ROADMAP))
+            .collect()
     }
 
     #[test]

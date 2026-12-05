@@ -959,7 +959,7 @@ fn open_prs(json: &str) -> Result<Vec<OpenPr>, String> {
 
 /// An error for each ADR number two files of `docs/adr/` share. The
 /// index's table is not read: on a PR it is held to the base's
-/// (`adr_index::guard`), so a row listed twice there could fail every PR,
+/// (`adr_index::guard_with`), so a row listed twice there could fail every PR,
 /// the one that renumbers the file included, until the bot runs after
 /// that PR's merge (ticket 3592). The bot writes one row a file, and its
 /// run checks the table on `main`.

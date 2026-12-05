@@ -264,7 +264,7 @@ fn a_shallow_clone_without_the_base_is_not_an_error() {
     let name = clone.file_name().unwrap().to_str().unwrap();
     git(parent, &["clone", "-q", "--depth=1", &url, name]).unwrap();
     assert!(is_shallow(&clone));
-    let (errors, _) = guard(&clone);
+    let (errors, _) = guard_with(&clone, |_| vec!["checked".to_owned()]);
     assert_eq!(errors, Vec::<String>::new());
     let _ = fs::remove_dir_all(&origin);
     let _ = fs::remove_dir_all(&clone);

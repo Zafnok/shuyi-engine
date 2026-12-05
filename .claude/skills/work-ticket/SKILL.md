@@ -129,10 +129,11 @@ CI reads the ticket from the PR's title (`[NNNN] …`) first, so a branch
 left unrenamed still passes, but a `t<NNNN>-` branch must name the
 title's ticket (`tickets/README.md`, *Pull requests*).
 
-Set `status: in-progress` in the ticket's frontmatter. For a ticket the
-first release (2005) waits for, run `cargo xtask roadmap` too: its row
-in the roadmap's list *Left before the release* says *in progress*, and
-the ticket lint fails a stale list (ticket 2099).
+Set `status: in-progress` in the ticket's frontmatter, and nothing else
+for the roadmap: its row in the list *Left before the release* says *in
+progress* once the adr-index bot writes the list on `main`, after the
+merge. The ticket lint warns that the list is stale meanwhile, and
+`check-docs` fails a PR that writes it (ticket 3906).
 
 **In a new worktree, seed its build before the first one** (ticket
 2078). The main worktree (the first line of `git worktree list
@@ -534,10 +535,12 @@ the PR.
    moved part tells every game it shipped. The lint warns when a ticket
    with a criterion not done keeps the title it had on `main`.
 4. Set `status: done` and `completed: YYYY-MM-DD`.
-5. `git mv tickets/open/<file>.md tickets/done/<file>.md`, then
-   `cargo xtask roadmap`: it marks the ticket's rows in
-   `docs/ROADMAP.md` `(done)` (ticket 3514), and updates the list *Left
-   before the release* if 2005 waited for it.
+5. `git mv tickets/open/<file>.md tickets/done/<file>.md`, and leave
+   `docs/ROADMAP.md` alone: the adr-index bot marks the ticket's rows
+   `(done)` (ticket 3514) and updates the list *Left before the release*
+   on `main` after the merge (ticket 3906). The ticket lint warns about
+   both until then, and `check-docs` fails a PR that writes them, as two
+   PRs that each wrote them broke `main` when merged one after the other.
 6. **Settle what named this ticket.** Run `grep -rnw "<NNNN>"
    tickets/open docs --exclude-dir=adr`, and for each hit:
    - a clause that waits on it (the forms are in the doc comment of

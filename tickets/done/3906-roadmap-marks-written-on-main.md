@@ -6,10 +6,10 @@ milestone: MVP
 tier: 1
 model: sonnet-5 / gpt-6.1-terra
 effort: high
-status: todo
+status: done
 blocked_by: []
 nick_input: none
-completed:
+completed: 2026-12-04
 ---
 
 # 3906 — The bot on `main` writes the roadmap's generated parts
@@ -185,28 +185,28 @@ docs and skills 170), doubled from the steps.
 
 ## Acceptance criteria
 
-- [ ] A PR that moves a listed ticket to `done/` without touching
+- [x] A PR that moves a listed ticket to `done/` without touching
       `docs/ROADMAP.md` passes the ticket lint, `check-docs` and
       `cargo test -p xtask`, with a warning naming the stale mark.
-- [ ] A PR that edits the list's block, or an existing row's mark, fails
+- [x] A PR that edits the list's block, or an existing row's mark, fails
       `check-docs`, naming the bot.
-- [ ] Exhausted retries are recovered from. After the merge, a run
+- [ ] ~~Exhausted retries are recovered from. After the merge, a run
       dispatched on `main` with `tries: 0` fails, and its `redispatch`
       job starts one run that writes the files (or finds nothing to
       write) and ends green. The first scheduled run ends green too. The
-      run ids are in the notes.
-- [ ] On `main`, the bot's run writes the marks and the list after a
+      run ids are in the notes.~~ (not done: moved to 3916)
+- [ ] ~~On `main`, the bot's run writes the marks and the list after a
       merge, and `roadmap --check` passes after it (the run id is in the
-      notes).
-- [ ] Guard: the replay test below fails if a stale list or mark is
+      notes).~~ (not done: moved to 3916)
+- [x] Guard: the replay test below fails if a stale list or mark is
       again an error on a PR, or on `main` before the bot's run.
-- [ ] Guard: `run-gates` has the rule *A new check over repo-wide
+- [x] Guard: `run-gates` has the rule *A new check over repo-wide
       state*, and `pwsh -File scripts/sync-agent-skills.ps1 -Check`
       passes.
-- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
-- [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
-- [ ] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).
-- [ ] All gates in the `run-gates` skill pass.
+- [x] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [x] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
+- [x] Guides in `docs/guides/` updated, if this adds a direction, a module or a move (ADR-0009 §5).
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -224,10 +224,108 @@ docs and skills 170), doubled from the steps.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done,
-deviations, notes for Nick, and always a `Follow-ups:` line naming the
-tickets it leaves or saying `Follow-ups: none`. A `bug` adds a `Guard:`
-line: what now fails if the problem comes back, or `Guard: none, <why>`.
-A criterion that wasn't done stays unticked, `- [ ] ~~…~~ (not done:
-moved to NNNN)` or `(not done: dropped, <why>)`, and the title and the
-heading drop what it moved out.)*
+What was done:
+
+- `release.rs`: `check` is split. `check_errors` holds what a PR's own
+  diff breaks (`check_blockers`, the list's markers broken, a row naming
+  a ticket in neither folder, outside the list); `check_fresh` holds what only a merge
+  makes stale (the list, the `(done)` marks). The ticket lint reports
+  the first as errors and the second as warnings (`release::lint`), each
+  warning saying the adr-index bot writes it on `main` after the merge.
+  `marks::check_marks` is split the same way (`stale_marks`,
+  `unknown_rows`). The list's marker comment says the bot writes it.
+- `cargo xtask roadmap --check` fails on any `check_fresh` line, and
+  `roadmap --untouched <base>` (`crates/xtask/src/tickets/roadmap_guard.rs`)
+  fails a changed list block, a row of the base whose mark changed, and a
+  new row written `NNNN (done)` when the base marks no row of NNNN. A new
+  unmarked row passes, and so do a base with no list and a base with no
+  file. Rows are matched across the two sides by their line without the
+  mark, so a row whose text a PR rewords keeps passing with its base's
+  mark, and fails when the rewording drops a `(done)` the base's row had.
+  `roadmap --check` fails on broken list markers too.
+- `check-docs` runs it beside `adr-index --untouched` through
+  `adr_index::guard_with`, against the base `guard_base` chooses, so a
+  base that can't be chosen is reported once. It reads the base with
+  `adr_index::base_file`, `base_index`'s reading made general.
+- `.github/workflows/adr-index.yml` (now named *Indexes*) runs `cargo
+  xtask roadmap` after `adr-index --write` and commits both files in one
+  commit (`Indexes: refresh after <short sha>`), with the same pushes. It
+  triggers on `tickets/**`, `docs/ROADMAP.md`, `release.rs` and
+  `marks.rs` too, skips a push whose head commit's author is `shuyi-bot`,
+  and checks both last. When its pushes run out, `refresh` sets
+  `exhausted` and fails, and `redispatch` (`actions: write` only)
+  dispatches it once more with `redispatched: true`, which never
+  dispatches again. `workflow_dispatch` takes `tries` (3; 0 tests the way
+  out), and a daily `schedule` (04:41 UTC) runs it. actionlint and zizmor
+  (offline, with `.github/zizmor.yml`) report nothing.
+- ADR-0200 amends ADR-0182 §3 and §5, whose `Status:` line names it. The
+  `work-ticket` (§2's status line, §5 step 5), `write-ticket` and
+  `run-gates` skills, `tickets/README.md` and the docs map say the bot
+  writes the marks and the list. `run-gates` has *A new check over
+  repo-wide state*, beside *A new CI job, or a step of one*, naming the
+  three kinds and `check_blockers` as the third. `pwsh -File
+  scripts/sync-agent-skills.ps1 -Check` passes.
+- The clauses naming 3906 in 3513, 3516 and 3905 say what now holds
+  (`From 3906 (done)`), and 3913's step 7 and 3758 no longer tell a PR
+  to run `cargo xtask roadmap`.
+
+`check_blockers` stays an error, though two PRs can still break it
+together: one adds ticket X to 2005's chain, the other moves X's
+milestone to `After MVP`. No bot can settle that, as only a person
+chooses between the milestone and the blocker, so on `main` it stays red
+and 3580's issue reports it. The `run-gates` rule names it as the third
+kind.
+
+Deviations:
+
+- Facts fixed before the code: `check-docs` is run from `main.rs` (now
+  its own `check_docs` function), not `docs.rs`. The skills' lines the
+  Scope named had moved: `work-ticket` §2 is at line 133 and §5 step 5
+  at line 529, `write-ticket` at 328, `tickets/README.md` at 319.
+- The Scope said `gates --fast` reads `check-docs`. It doesn't: the
+  *tickets' checks* gate isn't a fast one, so the roadmap's guard runs
+  where the ADR index's does, in CI's `tickets` and `sound-give-up`
+  jobs and by hand. Making it fast was left out, as it adds a gate to
+  every push: No ticket: CI's `tickets` job holds every PR to it, and
+  the ADR index's guard has run that way since 3565.
+- The replay is in `crates/xtask/src/tickets/roadmap_guard/tests.rs`
+  (`two_parallel_prs_finishing_listed_tickets_leave_main_green`), with
+  tickets 2100 and 2101, as the lint's fixtures use. Their merge warns
+  three times, not two: the list and the two marks. A row inside the
+  list is not warned about on its own: the list's line covers it, and
+  the bot drops the row.
+- The amendment is a new ADR (0200) that amends ADR-0182, as the
+  `write-adr` skill's step 5 says, rather than text in ADR-0182.
+- Either order: 3905, 3516 and 3513 are open, so their *if not* branches
+  were taken. The roadmap's step is in today's workflow, which 3516
+  keeps; the guard uses `release.rs`'s `block_span` and the rule is in
+  `run-gates`, which 3513 moves. The bot's commits get no runs of their
+  own until 3905: nothing to count here.
+- Acceptance criteria 3 and 4 need runs of the workflow on `main`, which
+  only exist after the merge: they moved to 3916 (in 2005's
+  `blocked_by`).
+
+Notes for Nick: nothing to set up. The bot uses the `adr-index`
+environment's deploy key, as it did. Most merges are now followed on
+`main` by a bot commit, within a few minutes.
+
+Size: about 1,150 counted lines, under the 1,500 that needs a reason.
+It would split cleanly between the code (the lint's warnings and
+`roadmap --untouched`) and the workflow with its docs; it wasn't split,
+as the code alone would leave the marks stale on `main` with nothing to
+write them.
+
+Book: none, the change is in `xtask` and a workflow; no public API, no
+format a game reads.
+Skills: none, no schema, template, format or problem code changed; the
+repository's own skills (`.claude/skills/`) are updated.
+Guard: `two_parallel_prs_finishing_listed_tickets_leave_main_green`
+(`crates/xtask/src/tickets/roadmap_guard/tests.rs`) fails if a stale list
+or mark is an error again on a PR or on `main` before the bot's run, and
+`check-docs` (`roadmap --untouched`) fails a PR that writes them, which
+is how they went stale. For a new check of the class, `run-gates`' *A
+new check over repo-wide state*.
+Coordinated: 3741 (#841 lands first and this PR merges `main` after it;
+both touch `tickets.rs`, `main.rs` and the `run-gates` skill, in
+different places)
+Follow-ups: 3916

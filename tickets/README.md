@@ -316,10 +316,13 @@ checkout instead of with `gh`; when they can't be read, the tickets
 waiting only on game tickets are printed after the rest, under a heading
 that says why, and never counted ready. `--all` adds the open tickets
 that wait, each with what it waits for (ticket 3514). The roadmap's
-`(done)` marks are written by `cargo xtask roadmap`, never by hand, and
-the ticket lint fails a stale one. What the first release still needs is its list *Left before the release*,
-at the top of phase 2, which `cargo xtask roadmap` writes from `tickets/`:
-one place to see it, not an order to work in.
+`(done)` marks are written by `cargo xtask roadmap`, never by hand. What
+the first release still needs is its list *Left before the release*, at
+the top of phase 2, which `cargo xtask roadmap` writes from `tickets/`:
+one place to see it, not an order to work in. Only the adr-index bot
+runs it, on `main` after each merge (ticket 3906): a PR leaves both as
+its base has them (`check-docs` fails one that doesn't), and the ticket
+lint only warns that they are stale until the bot's run.
 
 ## Nick input legend
 

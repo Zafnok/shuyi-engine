@@ -7,20 +7,28 @@
 //!   nor `"Engine: public"` (Nick's rule of 2026-11-05, `docs/decisions.md`);
 //! - the list *Left before the release*, at the top of phase 2 in
 //!   `docs/ROADMAP.md` between [`START`] and [`END`], is what [`left`]
-//!   writes from `tickets/` alone: `cargo xtask roadmap` writes it, and the
-//!   ticket lint fails a list that differs.
+//!   writes from `tickets/` alone: `cargo xtask roadmap` writes it.
 //!
 //! A `game#NNNN` id is named as it is and never looked up or followed.
 //!
 //! `cargo xtask roadmap` writes the rows' `(done)` marks first (ticket 3514,
 //! `marks`), and `tickets ready` reads the waits from [`waits_for`].
+//!
+//! Only the adr-index bot runs `roadmap`, on `main` after each merge (ticket
+//! 3906, ADR-0182): two PRs merged one after the other, each from a base
+//! without the other, made a list or a mark stale on `main` four times.
+//! So [`check_errors`] holds what a PR's own diff breaks (the two errors, a
+//! marker broken, a row naming no ticket), and [`check_fresh`] what only a
+//! merge makes stale (the list, the marks): the ticket lint warns on it, and
+//! `roadmap --check`, the bot's last step, fails on it. `roadmap_guard`
+//! fails a PR that writes either.
 
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::fmt::Write as _;
 use std::fs;
 use std::path::Path;
 
-use super::{Folder, GAME_PREFIX, Ticket, marks, parse_ticket, read_ticket_files};
+use super::{Folder, GAME_PREFIX, Report, Ticket, marks, parse_ticket, read_ticket_files};
 
 /// The first release's ticket.
 pub const RELEASE: &str = "2005";
@@ -33,12 +41,16 @@ pub const ROADMAP: &str = "docs/ROADMAP.md";
 /// The heading the list goes under when the markers are missing.
 const HEADING: &str = "## Phase 2: the MVP, parity with the game";
 /// The marker before the list.
-pub const START: &str =
-    "<!-- Left before the release: written by cargo xtask roadmap from tickets/; do not edit. -->";
+pub const START: &str = "<!-- Left before the release: written on main by the adr-index bot \
+                         (cargo xtask roadmap) from tickets/; no PR edits it. -->";
 /// The marker after the list.
 pub const END: &str = "<!-- End of the list. -->";
-/// The command that writes the list, named in the lint's error.
+/// The command that writes the list, named where only a person can fix it.
 const COMMAND: &str = "cargo xtask roadmap";
+/// Who writes the list and the marks, and when: named by each stale line.
+pub(super) const BOT_WRITES: &str = "the adr-index bot writes it on `main` after the merge \
+     (`cargo xtask roadmap`, .github/workflows/adr-index.yml, ticket 3906): a PR leaves it as \
+     its base has it";
 
 /// The open tickets, by id.
 pub(super) fn open_by_id(tickets: &[Ticket]) -> HashMap<&str, &Ticket> {
@@ -179,7 +191,7 @@ fn block(list: &str) -> String {
 /// end marker, or `None` when a marker is missing.
 /// An error when a marker is missing, repeated or out of order: rewriting
 /// then would leave a stale list beside the new one.
-fn block_span(text: &str) -> Result<Option<(usize, usize)>, String> {
+pub(super) fn block_span(text: &str) -> Result<Option<(usize, usize)>, String> {
     let found = (text.find(START), text.find(END));
     let once = text.matches(START).count() <= 1 && text.matches(END).count() <= 1;
     match found {
@@ -211,7 +223,7 @@ pub(super) fn check_roadmap(roadmap: &str, tickets: &[Ticket]) -> Option<String>
             Ok(None) => None,
             Ok(Some(_)) => Some(format!(
                 "{ROADMAP}: {RELEASE} is done, and the list *Left before the release* is \
-                 still there: run `{COMMAND}` to take it out"
+                 still there; {BOT_WRITES}"
             )),
         };
     };
@@ -222,13 +234,13 @@ pub(super) fn check_roadmap(roadmap: &str, tickets: &[Ticket]) -> Option<String>
     let Some((start, end)) = span else {
         return Some(format!(
             "{ROADMAP}: the list *Left before the release* is missing (its markers \
-             `{START}` and `{END}`): run `{COMMAND}`"
+             `{START}` and `{END}`); {BOT_WRITES}"
         ));
     };
     (roadmap[start..end] != block(&list)).then(|| {
         format!(
             "{ROADMAP}: the list *Left before the release* isn't what `tickets/` says \
-             is left: run `{COMMAND}` and commit what it writes"
+             is left yet; {BOT_WRITES}"
         )
     })
 }
@@ -286,15 +298,76 @@ pub(super) fn rewrite(roadmap: &str, tickets: &[Ticket]) -> Result<String, Strin
     Ok(if crlf { new.replace('\n', "\r\n") } else { new })
 }
 
-/// What the lint reads here: the two errors, the roadmap's list against
-/// `tickets/`, and its rows' `(done)` marks (ticket 3514), which are
-/// checked after the release too.
-pub(super) fn check(repo_root: &Path, tickets: &[Ticket]) -> Vec<String> {
+fn read_roadmap(repo_root: &Path) -> String {
+    fs::read_to_string(repo_root.join(ROADMAP)).unwrap_or_default()
+}
+
+/// What a PR's own diff breaks, an error everywhere: the two errors of
+/// [`check_blockers`], the list's markers broken, and a row naming a
+/// ticket in neither folder (ticket 3514).
+///
+/// Two PRs can still break [`check_blockers`] together: one adds ticket X
+/// to the release's chain, the other moves X's milestone to `After MVP`.
+/// No bot settles that, as only a person chooses between the milestone and
+/// the blocker, so it stays an error and a red `main` reports it (3580).
+pub(super) fn check_errors(repo_root: &Path, tickets: &[Ticket]) -> Vec<String> {
     let mut errors = check_blockers(tickets);
-    let roadmap = fs::read_to_string(repo_root.join(ROADMAP)).unwrap_or_default();
-    errors.extend(check_roadmap(&roadmap, tickets));
-    errors.extend(marks::check_marks(&roadmap, tickets));
+    let roadmap = read_roadmap(repo_root);
+    if let Err(e) = block_span(&roadmap.replace("\r\n", "\n")) {
+        errors.push(e);
+    }
+    let list = list_lines(&roadmap);
+    errors.extend(marks::unknown_rows(&roadmap, tickets, list.as_ref()));
     errors
+}
+
+/// The lines of `roadmap`, counted from 1, from the list's start marker to
+/// its end marker, or `None` without a whole list. Its rows are the bot's:
+/// the lint leaves them to the list's own line.
+fn list_lines(roadmap: &str) -> Option<std::ops::RangeInclusive<usize>> {
+    let text = roadmap.replace("\r\n", "\n");
+    let (start, end) = block_span(&text).ok().flatten()?;
+    let line = |at: usize| text[..at].matches('\n').count() + 1;
+    Some(line(start)..=line(end))
+}
+
+/// What only a merge makes stale, and the adr-index bot writes on `main`
+/// (ticket 3906): the list against `tickets/`, and the rows' `(done)` marks,
+/// which are checked after the release too. A warning in the ticket lint;
+/// `roadmap --check` fails on it. A row of the list itself is left to the
+/// list's own line: the bot drops a done ticket's row from it.
+pub(super) fn check_fresh(repo_root: &Path, tickets: &[Ticket]) -> Vec<String> {
+    let roadmap = read_roadmap(repo_root);
+    let broken = block_span(&roadmap.replace("\r\n", "\n")).is_err();
+    let mut stale: Vec<String> = check_roadmap(&roadmap, tickets)
+        .filter(|_| !broken)
+        .into_iter()
+        .collect();
+    let list = list_lines(&roadmap);
+    stale.extend(marks::stale_marks(&roadmap, tickets, list.as_ref()));
+    stale
+}
+
+/// The ticket lint's part: [`check_errors`] as errors, and [`check_fresh`]
+/// as warnings, as the adr-index bot writes those on `main` after the merge
+/// (ticket 3906).
+pub(super) fn lint(repo_root: &Path, tickets: &[Ticket], report: &mut Report) {
+    report.errors.extend(check_errors(repo_root, tickets));
+    report.warnings.extend(check_fresh(repo_root, tickets));
+}
+
+/// `cargo xtask roadmap --check`: the lines of [`check_fresh`], read from
+/// `repo_root`, and the list's markers broken, which [`check_fresh`] leaves
+/// to [`check_errors`] and which would otherwise hide a stale list; the
+/// bot's run's last step.
+pub fn check(repo_root: &Path) -> Result<Vec<String>, String> {
+    let tickets = read_tickets(repo_root)?;
+    let mut errors: Vec<String> = block_span(&read_roadmap(repo_root).replace("\r\n", "\n"))
+        .err()
+        .into_iter()
+        .collect();
+    errors.extend(check_fresh(repo_root, &tickets));
+    Ok(errors)
 }
 
 /// Every ticket of `tickets/open` and `tickets/done` under `repo_root`.
@@ -539,7 +612,7 @@ mod tests {
             done("2101", "MVP"),
         ];
         let error = check_roadmap(&roadmap, &after).unwrap();
-        assert!(error.contains("run `cargo xtask roadmap`"), "{error}");
+        assert!(error.contains("the adr-index bot writes it"), "{error}");
     }
 
     #[test]

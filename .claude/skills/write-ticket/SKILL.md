@@ -324,14 +324,16 @@ missing id means a session starts work it can't finish.
 - **An `MVP` ticket goes in 2005's `blocked_by`**, the first release's:
   the ticket lint fails an open `MVP` ticket it doesn't name, and an
   open ticket 2005 waits for, directly or through a blocker, whose
-  milestone is neither `MVP` nor `"Engine: public"` (ticket 2099). Then
-  run `cargo xtask roadmap`, which writes the roadmap's list of what is
-  left before the release.
+  milestone is neither `MVP` nor `"Engine: public"` (ticket 2099). The
+  roadmap's list of what is left before the release then gains its row
+  on `main`: the adr-index bot writes the list after the merge, and no PR
+  edits it (ticket 3906).
 - **A row in `docs/ROADMAP.md`** for the new ticket is written
   `| NNNN | <what> |`, with no mark. The `(done)` marks are never written
-  by hand: `cargo xtask roadmap` writes them from `tickets/`, and the
-  ticket lint fails a row whose mark differs, or whose id is in neither
-  folder (ticket 3514).
+  in a PR: the adr-index bot writes them on `main` from `tickets/` after
+  each merge (`cargo xtask roadmap`), the ticket lint warns on a row whose
+  mark differs and fails one whose id is in neither folder (ticket 3514),
+  and `check-docs` fails a PR that changes a row's mark (ticket 3906).
 - **Look the other way too.** Search `tickets/open/` for tickets this one
   unblocks or makes wrong, and update them in the same PR.
 - **Game tickets** go in `blocked_by` as `"game#NNNN"`. If the engine
