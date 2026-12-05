@@ -3,7 +3,7 @@
 //! text searched: a commit message that mentions `push --force` is a
 //! message, and `git -C x push -f` is a forced push.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Component, Path, PathBuf};
 
 use crate::words::{Cmd, Item, Part, Word};
@@ -87,6 +87,9 @@ pub struct Walk<'a> {
     stack: Vec<(Place, bool)>,
     /// The environment set in this command line, by upper-case name.
     env: BTreeMap<String, Option<String>>,
+    /// Every variable this command line sets in any way, by lower-case
+    /// name: a path through one is unknown.
+    touched: BTreeSet<String>,
     /// The largest `GIT_CONFIG_COUNT` set: each key below it must be set
     /// in the same command line, to be read.
     count: u32,
@@ -105,6 +108,7 @@ impl<'a> Walk<'a> {
             moved: false,
             stack: Vec::new(),
             env: BTreeMap::new(),
+            touched: BTreeSet::new(),
             count: 0,
             depth: 0,
             powershell,
@@ -291,7 +295,7 @@ impl<'a> Walk<'a> {
             | "printf" => {
                 for name in args.iter().filter_map(Word::literal) {
                     if crate::words::is_name(&name) {
-                        self.env.insert(name.to_ascii_uppercase(), None);
+                        self.touched.insert(name.to_ascii_lowercase());
                     }
                 }
                 Ok(())
@@ -512,15 +516,19 @@ impl<'a> Walk<'a> {
             };
             self.count = self.count.max(count);
         }
+        self.touched.insert(name.to_ascii_lowercase());
         self.env.insert(upper, literal);
         Ok(())
     }
 
     /// A variable's value in a path, when it is known: one of the few the
-    /// guard reads from its own environment, unless this command line set
-    /// it (then its value here, or unknown). In PowerShell only `$env:`
-    /// names are the environment's. Which folders are scratch is never
-    /// read from here, so setting `TEMP` can't make a worktree scratch.
+    /// guard reads from its own environment, and only while this command
+    /// line hasn't set it in any way (any case, scope, condition, append or
+    /// prefix: such a value is never followed, as the shell's rules for it
+    /// are many). In Bash the name is as written (`$TEMP`, never `$temp`);
+    /// in PowerShell only `$env:` names, in any case. Which folders are
+    /// scratch is never read from here, so setting `TEMP` can't make a
+    /// worktree scratch.
     fn variable(&self, name: &str) -> Option<String> {
         const READ: [&str; 6] = [
             "TEMP",
@@ -534,18 +542,15 @@ impl<'a> Walk<'a> {
             .get(..4)
             .filter(|prefix| prefix.eq_ignore_ascii_case("env:"))
             .map(|_| &name[4..]);
-        let bare = match env {
-            Some(bare) => bare,
+        let upper = match env {
+            Some(bare) => bare.to_ascii_uppercase(),
             None if self.powershell => return None,
-            None => name,
+            None => name.to_owned(),
         };
-        let upper = bare.to_ascii_uppercase();
-        if let Some(set) = self.env.get(&upper) {
-            return set.clone();
+        if self.touched.contains(&upper.to_ascii_lowercase()) || !READ.contains(&upper.as_str()) {
+            return None;
         }
-        READ.contains(&upper.as_str())
-            .then(|| self.world.var(&upper))
-            .flatten()
+        self.world.var(&upper)
     }
 
     fn resolve(&self, word: &Word) -> Place {

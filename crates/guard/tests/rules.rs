@@ -297,6 +297,18 @@ fn discarding_work_needs_a_scratch_folder() {
         "TEMP=/work/engine; cd \"$TEMP\" && git reset --hard",
         "export TEMP=/work/engine && cd \"$TEMP\" && git clean -f",
         "for TEMP in /work/engine; do cd \"$TEMP\" && git reset --hard; done",
+        // A value the command line gives is never followed, whatever the
+        // form: an append, an operation, a subshell, a condition, a
+        // prefix, another case.
+        "p=/work; p+=/tmp; cd \"$p\" && git reset --hard",
+        "p=/tmp/work/engine; cd \"${p#/tmp}\" && git reset --hard",
+        "p=/work/engine; (p=/tmp); cd \"$p\" && git reset --hard",
+        "p=/work/engine; false && p=/tmp; cd \"$p\" && git reset --hard",
+        "p=/work/engine; p=/tmp true; cd \"$p\" && git reset --hard",
+        "p=/work/engine; P=/tmp; cd \"$p\" && git reset --hard",
+        "(TEMP=/work/engine); cd \"$TEMP\" && git reset --hard",
+        "cd \"${TEMP%/*}/../work\" && git reset --hard",
+        "cd \"$temp\" && git reset --hard",
     ] {
         assert!(
             verdict_in(&world(), "Bash", command, &repo()).is_err(),

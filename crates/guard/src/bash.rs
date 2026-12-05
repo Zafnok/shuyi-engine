@@ -328,16 +328,18 @@ impl Lexer {
             Some('{') => {
                 self.pos += 1;
                 let inner = self.braced()?;
-                let name: String = inner
-                    .trim_start_matches(['#', '!'])
-                    .chars()
-                    .take_while(|c| c.is_ascii_alphanumeric() || *c == '_')
-                    .collect();
                 // A default value can run a command: `${x:-$(…)}`.
                 if inner.contains("$(") || inner.contains('`') {
                     self.scan(&inner)?;
                 }
-                word.parts.push(Part::Var(name));
+                // `${NAME}` is the variable; any operation on it
+                // (`${p#/tmp}`, `${#p}`, `${p:-x}`) gives what only the
+                // run knows.
+                word.parts.push(if is_name(&inner) {
+                    Part::Var(inner)
+                } else {
+                    Part::Sub
+                });
             }
             Some('\'') => {
                 self.pos += 1;
