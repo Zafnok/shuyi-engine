@@ -41,9 +41,10 @@ serde.workspace = true
 schemars = { version = "1", optional = true, default-features = false, features = ["derive"] }
 
 [dev-dependencies]
-# The toy tick simulation, for the golden table in tests/, and the bots,
-# whose tests run with or without `std`.
-shuyi-core = { path = ".", default-features = false, features = ["toy", "bots"] }
+# The toy tick simulation, for the golden table in tests/, the bots, whose
+# tests run with or without `std`, and the schemas, whose tests then run in
+# every test build (the mutants' too, which turn on no feature).
+shuyi-core = { path = ".", default-features = false, features = ["toy", "bots", "schema"] }
 # The golden tables (a dev-dependency cycle Cargo allows: the integration
 # tests see one `shuyi-core`). Without `std`, so the run without it stays
 # so.

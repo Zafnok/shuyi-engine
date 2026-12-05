@@ -171,14 +171,11 @@ const ID_DESCRIPTION: &str = "An arena's id: one unsigned 64-bit integer, the sl
     generation reaches 2^21.";
 
 #[cfg(feature = "schema")]
+// One schema for every `T`, by the default `schema_id` (its name): the
+// id's form doesn't depend on `T`.
 impl<T> schemars::JsonSchema for Id<T> {
     fn schema_name() -> alloc::borrow::Cow<'static, str> {
         "Id".into()
-    }
-
-    fn schema_id() -> alloc::borrow::Cow<'static, str> {
-        // One schema for every `T`: the id's form doesn't depend on it.
-        concat!(module_path!(), "::Id").into()
     }
 
     fn json_schema(_: &mut schemars::SchemaGenerator) -> schemars::Schema {

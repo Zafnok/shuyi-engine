@@ -41,17 +41,30 @@ fn ident(text: &str) -> String {
 }
 
 /// The type an `impl … <trait> for <Type>` line names, if it implements
-/// `trait` (by its last path segment).
+/// `trait` (by its last path segment). The impl's generic parameters are
+/// skipped first, so a bound (`impl<T: JsonSchema> Serialize for …`) is
+/// never read as the trait.
 fn implemented_for(line: &str, trait_name: &str) -> Option<String> {
-    let line = line.trim_start();
-    if !line.starts_with("impl") {
+    let mut rest = line.trim_start().strip_prefix("impl")?;
+    if rest.starts_with('<') {
+        let mut depth = 0_u32;
+        let end = rest.char_indices().find_map(|(i, c)| {
+            match c {
+                '<' => depth += 1,
+                '>' => depth -= 1,
+                _ => {}
+            }
+            (depth == 0).then_some(i)
+        })?;
+        rest = &rest[end + 1..];
+    } else if !rest.starts_with(' ') {
         return None;
     }
-    let (head, ty) = line.split_once(" for ")?;
-    let names_trait = head
-        .split(|c: char| !(c.is_alphanumeric() || c == '_'))
-        .any(|word| word == trait_name);
-    names_trait.then(|| ident(ty.trim_start()))
+    let (path, ty) = rest.split_once(" for ")?;
+    // The trait's path without its own generics (`serde::Deserialize<'de>`).
+    let path = path.trim().split('<').next().unwrap_or("");
+    let last = path.rsplit("::").next().unwrap_or("");
+    (last == trait_name).then(|| ident(ty.trim_start()))
 }
 
 /// Reads one file's public types, their derives and the impls it holds.
@@ -210,16 +223,20 @@ impl Serialize for Described {}
 #[cfg(feature = "schema")]
 impl<T: JsonSchema> schemars::JsonSchema for Described {}
 
+pub struct Wrapper<T>(T);
+impl<T: Serialize + JsonSchema> Serialize for Wrapper<T> {}
+
 #[derive(Debug)]
 pub struct Plain;
 impl Serializer for &mut Plain {}
+impl<T: JsonSchema> Display for Plain {}
 "#;
     let found = scan(source);
     assert_eq!(found.serde_derived, ["Shown", "Bare"]);
     assert_eq!(found.schema_derived.iter().collect::<Vec<_>>(), ["Shown"]);
     assert_eq!(
         found.serde_impls.iter().collect::<Vec<_>>(),
-        ["ByHand", "Described"]
+        ["ByHand", "Described", "Wrapper"]
     );
     assert_eq!(found.schema_impls.iter().collect::<Vec<_>>(), ["Described"]);
 }

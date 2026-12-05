@@ -192,6 +192,9 @@ None.
   (*Rules as commands*, *Many things at once*) and `shuyi-stage-field`
   step 4 say `dump()` lists the live values for a test or a person, and
   the tools' dump (the `scene` answer's data) is the serde form.
+- shuyi-core's dev-dependency on itself turns `schema` on, so the schema
+  tests run in every test build of the crate, the mutants' run too (it
+  turns on no feature, and missed every mutant of the impls without it).
 - Deviation: the guard isn't gated on the `schema` feature, as the
   ticket said: it reads text and needs nothing of it, so it runs in every
   test run of the crate.

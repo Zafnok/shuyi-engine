@@ -170,4 +170,5 @@ fn a_state_holding_arenas_and_ids_has_a_schema() {
     let defs = schema["$defs"].as_object().expect("definitions");
     assert!(defs.contains_key("Arena_of_Shot"), "{defs:?}");
     assert!(defs.contains_key("Arena_of_uint8"), "{defs:?}");
+    assert_eq!(defs["Id"]["format"], "uint64", "{defs:?}");
 }
