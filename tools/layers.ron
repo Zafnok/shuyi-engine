@@ -267,6 +267,16 @@
             readers: ["lewton", "hound"],
             floats: true,
         ),
+        "shuyi-guard": (
+            // The floor's command guard (ticket 3741): a harness's hook runs
+            // it on every shell command, so it builds alone, whatever else
+            // doesn't compile. No engine crate; its one outside crate reads
+            // the hook's JSON.
+            engine: [],
+            outside: Only(["serde_json"]),
+            devices: false,
+            floats: true,
+        ),
         "shuyi": (
             // The front door (ADR-0009 §6): the default engine's crates,
             // the backend among them, and each module behind its feature.

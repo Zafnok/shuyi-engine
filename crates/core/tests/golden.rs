@@ -11,7 +11,8 @@
 //! The numbers' golden table (ticket 2139), `tests/golden/fx.ron`: each
 //! operator of `Fixed<F>` at its edges, square roots, lengths, `normalize`,
 //! `atan2`, `acos`, the `Fx` sine and `Lerp`, as raw integers, checked on
-//! the same three targets.
+//! the same three targets. Ticket 2172 added the products toward zero and
+//! moved the sine, `from_angle` and `normalize` onto them (ADR-0199).
 //!
 //! The arena's rows in the same table (ticket 2170): the `state_hash` of
 //! the dump and of the RON of an arena after a fixed script of inserts and
@@ -126,6 +127,14 @@ fn the_numbers_give_their_golden_values() {
                     (x - y).raw(),
                     (x * y).raw(),
                     x.saturating_div(Fx::from_raw(b | 1)).raw()
+                ),
+            );
+            golden.check(
+                format!("fx {i} {j} toward zero * /"),
+                format_args!(
+                    "{} {}",
+                    x.mul_toward_zero(y).raw(),
+                    x.div_toward_zero(Fx::from_raw(b | 1)).raw()
                 ),
             );
             let v = FxVec2::new(x, y);

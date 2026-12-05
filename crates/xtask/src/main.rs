@@ -1,6 +1,6 @@
 //! `cargo xtask`: this repository's own tools, never shipped (ticket 2002).
 //!
-//! - `cargo xtask ticket-lint [--pr-branch <branch>] [--pr-head-repo <owner>/<repo>] [--pr-title <title>] [--base <rev>] [--game-repo <path>]`
+//! - `cargo xtask ticket-lint [--pr-branch <branch>] [--pr-head-repo <owner>/<repo>] [--pr-title <title>] [--base <rev>] [--game-repo <path>] [--wip]`
 //! - `cargo xtask roadmap [--check | --untouched <base-ref>]`
 //! - `cargo xtask tickets ready [--all] [--game-repo <path>]`
 //! - `cargo xtask tickets footprint <NNNN> [--json]`
@@ -39,7 +39,7 @@
 //! - `cargo xtask compile-messages`
 //! - `cargo xtask compile-times [--json] [--budget <file>] [--summary <file>] [--out <file>] [--dir <dir>] [--count-only]`
 //! - `cargo xtask template-lines [<folder>...] [--json] [--check] [--summary <file>]`
-//! - `cargo xtask gates [--base <rev>] [--fast] [--list]`
+//! - `cargo xtask gates [--base <rev>] [--fast] [--list] [--wip]`
 //! - `cargo xtask trim-targets [--idle-days N] [--dry-run] [--merged] [--stale-hashes]`
 //! - `cargo xtask pr-size [--base <rev>] [--hook] [--ticket <file>] [--pr-branch <branch>] [--pr-title <title>]`
 //! - `cargo xtask docs-rules [--base <rev>] [--head <rev>] [--pr-branch <branch>] [--pr-title <title>]`
@@ -118,7 +118,7 @@ use std::process::ExitCode;
 
 const USAGE: &str = "\
 usage:
-  cargo xtask ticket-lint [--pr-branch <branch>] [--pr-head-repo <owner>/<repo>] [--pr-title <title>] [--base <rev>] [--game-repo <path>]
+  cargo xtask ticket-lint [--pr-branch <branch>] [--pr-head-repo <owner>/<repo>] [--pr-title <title>] [--base <rev>] [--game-repo <path>] [--wip]
       Check tickets/open and tickets/done (tickets/README.md). `game#NNNN` ids
       are checked against the game's checkout at <path>, or on GitHub with `gh`.
       With --pr-branch, check the PR's ticket, read from <title> first
@@ -138,6 +138,9 @@ usage:
       a ticket in neither folder. It warns on a list *Left before the
       release* or a `(done)` mark that `roadmap` would write otherwise: the
       adr-index bot writes them on main after the merge (ticket 3906).
+      With --wip (a work-in-progress push, ticket 3741), a `t<NNNN>-`
+      branch whose ticket is still open passes that one check, with a
+      warning; every other check runs.
   cargo xtask roadmap [--check | --untouched <base-ref>]
       Write the list *Left before the release* at the top of phase 2 in
       docs/ROADMAP.md from tickets/ (ticket 2099), and each table row's
@@ -396,13 +399,15 @@ usage:
       and lines too; with --summary, append the table's Markdown to <file>.
       With --check, fail when the capped template's code is over
       tools/line-budget.ron's cap, or 10 or more under it.
-  cargo xtask gates [--base <rev>] [--fast] [--list]
+  cargo xtask gates [--base <rev>] [--fast] [--list] [--wip]
       Run the local gates the diff from <rev> (by default origin/main's merge
       base) needs, fast to slow, stopping at the first failure (ticket 2054).
       Which apply comes from .github/workflows/changes.yml's rules; the
       commands are the run-gates skill's. Prints a summary block for the PR's
       body on stdout: HEAD, each gate's result, each gate left to CI and why.
-      With --fast, only the quick gates (the pre-push hook's); with --list,
+      With --fast, only the quick gates (the pre-push hook's); with --wip, a
+      work-in-progress push's: the ticket lint skips only its check that
+      the branch's open ticket is done (ticket 3741); with --list,
       say what would run and run nothing. Locally (not with CI set), a full run
       that passes ends with `trim-targets` with its defaults, in one line; a
       --fast run that passes starts it in the background, at most once a day
@@ -820,8 +825,13 @@ fn ticket_lint(root: &Path, args: &[String]) -> ExitCode {
     let mut pr_title = None;
     let mut base = None;
     let mut game_repo = None;
+    let mut wip = false;
     let mut rest = args.iter();
     while let Some(arg) = rest.next() {
+        if arg == "--wip" {
+            wip = true;
+            continue;
+        }
         match (arg.as_str(), rest.next()) {
             ("--pr-branch", Some(value)) => pr_branch = Some(value.as_str()),
             // Empty outside a PR's event: then `origin`'s repository.
@@ -846,6 +856,12 @@ fn ticket_lint(root: &Path, args: &[String]) -> ExitCode {
         title: pr_title,
     });
     let mut found = tickets::run(root, pr, base, &game);
+    // A work-in-progress push (the pre-push hook's `SHUYI_WIP_PUSH=1`,
+    // ticket 3741) skips only the check that the branch's still open
+    // ticket is done; CI never passes `--wip`.
+    if wip && let Some(branch) = pr_branch {
+        tickets::work_in_progress(root, branch, &mut found);
+    }
     // Each new number reserved for the PR (ticket 3564).
     let (errors, warnings) = tickets::reserved::check(root, base, pr_head_repo, pr_branch);
     found.errors.extend(errors);
