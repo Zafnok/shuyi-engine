@@ -87,7 +87,7 @@ the `**Rules:**` bullets), which the agent writes.
   row. **Either order with 3513:** if 3513 is done,
   `docs/standing-rules.md` is required reading (the `work-ticket` change
   above), so add it to `tools/context-budget.ron` as a capped row; if
-  not, nothing to do (3513 adds the row when it lands).
+  not, nothing to do (3513's step 2 adds the row when the page exists).
 - The short list of ADRs to read first, part 5 of
   `docs/architecture.md`, is 2844's. **Either order with 2844:** if 2844
   is done, the header that `adrs --write` puts on
@@ -116,7 +116,11 @@ removed and added).
    `adr_index::guard_with`. Add `docs/decisions.md` and
    `crates/xtask/src/decisions.rs` to the paths of
    `.github/workflows/adr-index.yml`, `docs/standing-rules.md` to the
-   files it commits, and the page to the docs map.
+   files it commits, and the page to the docs map. The workflow's "nothing
+   to push" test is `git diff --quiet`, which doesn't see an untracked
+   file: test with `git status --porcelain -- "${files[@]}"` and
+   `git add` the files before the commit, or the first run never
+   publishes the page.
 4. In `crates/xtask/src/tickets.rs`, fail a ticket that names a
    `D-YYYY-MM-DD.N` that `docs/decisions.md` doesn't hold. Update the
    `ask-nick` and `work-ticket` skills, then run
@@ -127,8 +131,8 @@ removed and added).
 - [ ] Every rule in `docs/decisions.md` (each form step 1 names) has a
       unique id and known topics, and Nick's
       quoted words and the headings are byte-for-byte unchanged (a diff
-      of the file adds only ids, topics, `**Revised by:**` and the topic
-      list).
+      of the file adds only ids, topics, `**Revised by:**`,
+      `**Narrowed by:**` and the topic list).
 - [ ] `docs/standing-rules.md` lists each topic's unrevised rules, the
       bot writes it on `main`, and `check-docs` fails it when stale or
       edited in a PR.

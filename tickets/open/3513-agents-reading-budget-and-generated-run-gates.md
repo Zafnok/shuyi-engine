@@ -252,7 +252,9 @@ file. **Either order with
    `document`, and `docs/architecture.md` as the clause with 2844
    says. Each cap is the file's size after this PR times 1.05,
    rounded up to the next 100 bytes. The total is the sum of those sizes
-   times 1.05, rounded the same way. Report rows: `docs/decisions.md`, and
+   times 1.05, rounded the same way. If 3917 is done,
+   `docs/standing-rules.md` is a capped row too (`work-ticket` reads it
+   first). Report rows: `docs/decisions.md`, and
    `.claude/skills/run-gates/reference.md` ("read a section, when that
    gate fails"). With the sizes of 2026-12-04, the caps would be:
    - `work-ticket` 33,600 (31,989 bytes);
