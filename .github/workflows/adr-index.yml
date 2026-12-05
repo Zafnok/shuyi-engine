@@ -150,12 +150,19 @@ jobs:
               echo "::error::The push of the indexes was refused, not as out of date."
               exit 1
             fi
+            if [ "$attempt" -ge "$tries" ]; then
+              break
+            fi
             echo "main moved (push $attempt of $tries); writing the indexes again on its new tip."
-            git fetch -q --depth=1 origin main
-            git reset -q --hard FETCH_HEAD
+            # A fetch that fails leaves nothing to write on: the way out
+            # below, so `redispatch` still runs.
+            if ! git fetch -q --depth=1 origin main || ! git reset -q --hard FETCH_HEAD; then
+              echo "::warning::Fetching the new main failed after push $attempt of $tries."
+              break
+            fi
           done
           echo "exhausted=true" >> "$GITHUB_OUTPUT"
-          echo "::error::main kept moving; the indexes were not pushed after $tries tries. The redispatch job starts this workflow once more."
+          echo "::error::The indexes were not pushed in $tries tries (main kept moving, or its new tip couldn't be fetched). The redispatch job starts this workflow once more."
           exit 1
       # The freshness checks run only here, where something can fix them: a
       # stale table, list or mark on `main` is a red run of this workflow.
