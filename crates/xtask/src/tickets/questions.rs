@@ -120,9 +120,14 @@ fn section(body: &str, first_line: usize) -> Option<(usize, Vec<(usize, String)>
 /// The fence open after `line`, given the one open before it: a run of
 /// three or more `` ` `` or `~` opens one, and only a run of the same
 /// character, at least as long, with nothing after it, closes it, as
-/// Markdown reads them. The closing line itself counts as outside.
+/// Markdown reads them: indented three spaces at most, and a backtick
+/// fence's info string holds no backtick (that line is inline code). The
+/// closing line itself counts as outside.
 fn next_fence(open: Option<(char, usize)>, line: &str) -> Option<(char, usize)> {
-    let text = line.trim_start();
+    let text = line.trim_start_matches(' ');
+    if line.len() - text.len() > 3 {
+        return open;
+    }
     let Some(marker) = text.chars().next().filter(|c| matches!(c, '`' | '~')) else {
         return open;
     };
@@ -131,6 +136,7 @@ fn next_fence(open: Option<(char, usize)>, line: &str) -> Option<(char, usize)> 
         return open;
     }
     match open {
+        None if marker == '`' && text[run..].contains('`') => None,
         None => Some((marker, run)),
         Some((c, len)) if c == marker && run >= len && text[run..].trim().is_empty() => None,
         Some(_) => open,
@@ -517,6 +523,14 @@ mod tests {
         // After the fence closes, the heading is read again.
         let after = "# x\n\n~~~\n~~~\n## Open questions\n";
         assert_eq!(check(Folder::Done, None, after, 1).0.len(), 1);
+        // A run indented four spaces is text in the fence, not its end.
+        let indented = "# x\n\n~~~\n    ~~~\n## Open questions\n~~~\n";
+        assert_eq!(check(Folder::Done, None, indented, 1), (vec![], vec![]));
+        // A line of inline code opens no fence, so the heading is read.
+        let inline = "# x\n\n```text```\n## Open questions\n";
+        assert_eq!(check(Folder::Done, None, inline, 1).0.len(), 1);
+        let info = "# x\n\n```text\n## Open questions\n```\n";
+        assert_eq!(check(Folder::Done, None, info, 1), (vec![], vec![]));
     }
 
     #[test]
