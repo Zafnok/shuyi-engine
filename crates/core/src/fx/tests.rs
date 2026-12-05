@@ -268,7 +268,7 @@ fn friction_stops_a_speed_going_either_way() {
     // The floor never stops −1: it is −240 / 256, floored to −1, for ever.
     let mut creeping = Fx::from_raw(-1);
     for _ in 0..1_000 {
-        creeping = creeping * friction;
+        creeping *= friction;
     }
     assert_eq!(creeping, Fx::from_raw(-1));
     // ±1,000 px a step stop in the same number of steps.
