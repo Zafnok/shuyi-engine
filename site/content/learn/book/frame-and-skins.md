@@ -134,6 +134,16 @@ added with `buf.add_hit`, so a click picks the unit in front. Equal keys keep th
 recorded: record each hit just after its unit. An area of no sprite (a menu's row) is
 over everything recorded before it.
 
+### A picture that moves
+
+A clip (`shuyi_assets::anim`) is frames of a picture, each shown for some milliseconds.
+`frame_at(&clip, elapsed_ms)` gives the rectangle shown at a time, worked out from that
+time alone. The time is the game's clock in whole milliseconds, `ctx.clock_ms()`: keep
+its value when the clip starts, and pass the difference. Every rectangle of a picture is
+an `ImageRect` (a clip's frame, a tile, a glyph of a font), and `Rect::from` makes it a
+sprite's `src`: `Sprite::new(image, Rect::from(*shown), dest, Layer::Under)`. The
+`shuyi-animate` skill has the file of clips and the rest.
+
 ## The skin
 
 The garden's skin is one function of its view:

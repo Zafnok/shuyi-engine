@@ -1,6 +1,7 @@
 # ADR-0191: The numeric core: `Fixed<F>` with `Fx = Fixed<8>`, wide squares and lengths, one angle and one sine table, and `atan2` by CORDIC
 
-- **Status:** Accepted
+- **Status:** Accepted; §7 amended by ADR-0198 (a noise sample is a
+  `Fixed<16>`, and `noise::to_fx` is gone)
 - **Date:** 2026-12-03
 - **Related tickets:** 2139 (this), 2170 (the arena, split off it), 1119
   (real time), 2335 (rotated sprites), 2701 (procedural animation), 3101

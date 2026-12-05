@@ -171,9 +171,9 @@ None.
   1119, 1120 and 1122 (1122's **From 1134** clause).
 - The `shuyi-net` skill and online play's docs: 2854 and 2855.
 - The shuyi-animate skill's worked example: 3759.
-- One rect type and one clock for clips (2173). This ticket names
-  `AnimationClip` and `frame_at` as they are; if 2173 lands first, it
-  names them as 2173 left them.
+- One rect type and one clock for clips (2173, done): this ticket names
+  `AnimationClip`, `frame_at`, `ImageRect`, `Rect::from` and
+  `Ctx::clock_ms` as ADR-0198 left them.
 
 **Estimated size:** about 1,400 lines (code 450, tests 350, docs and
 prose fixes 600).

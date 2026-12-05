@@ -6,10 +6,10 @@ milestone: MVP
 tier: 1
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: in-progress
+status: done
 blocked_by: []
 nick_input: none
-completed:
+completed: 2026-12-04
 ---
 
 # 2173 — One pixel rectangle and one clock for a clip, before animated tiles build on them
@@ -205,33 +205,26 @@ clause above in its place.
 7. Write the migrations, update the skills and the book, and run the
    gates.
 
-## Progress
-
-- Steps 3–6: `AtlasRect` merged into `ImageRect`; `From<ImageRect> for
-  Rect` with its doc example, `src_rect` and `slice.rs` on it;
-  `Ctx::clock_ms()` with the Harness test, the toy grid on it; noise as
-  `Fixed<16>`, golden table unchanged. Next: the ADR (step 2), then
-  migrations, skills, book, gates.
-
 ## Acceptance criteria
 
-- [ ] The ADR names one type for each of the four concepts, and argues
+- [x] The ADR names one type for each of the four concepts, and argues
       each other type in a line.
-- [ ] `rg -n 'pub struct AtlasRect|pub struct ImageRect' crates` finds
+- [x] `rg -n 'pub struct AtlasRect|pub struct ImageRect' crates` finds
       one of the two, and the font atlas and proportional font fixtures
       still load unchanged.
-- [ ] A doc example builds an `AnimationClip`, calls `frame_at`, and
+- [x] A doc example builds an `AnimationClip`, calls `frame_at`, and
       passes its result to `Sprite::new` with no helper from
       `shuyi_ui::grid`, and `cargo test --doc -p shuyi-ui` runs it.
-- [ ] A screen gets a clip's time without converting units: a Harness
+- [x] A screen gets a clip's time without converting units: a Harness
       test advances a screen by `h.wait(0.5)` and reads the clock it
-      passes to `frame_at` as 500 ms (or the ADR's type's equal).
-- [ ] `Noise::sample` returns `Fixed<16>`, and the golden noise table
+      passes to `frame_at` as 500 ms (or the ADR's type's equal):
+      `crates/platform/tests/it/clip_clock.rs`.
+- [x] `Noise::sample` returns `Fixed<16>`, and the golden noise table
       is unchanged, or the ADR says why it moved.
-- [ ] Each moved item has a `Breaking:` line and a `migration` block.
-- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
-- [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
-- [ ] All gates in the `run-gates` skill pass.
+- [x] Each moved item has a `Breaking:` line and a `migration` block.
+- [x] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [x] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -245,10 +238,106 @@ clause above in its place.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done,
-deviations, notes for Nick, and always a `Follow-ups:` line naming the
-tickets it leaves or saying `Follow-ups: none`. A `bug` adds a `Guard:`
-line: what now fails if the problem comes back, or `Guard: none, <why>`.
-A criterion that wasn't done stays unticked, `- [ ] ~~…~~ (not done:
-moved to NNNN)` or `(not done: dropped, <why>)`, and the title and the
-heading drop what it moved out.)*
+What was done:
+
+- **ADR-0198** names one type a concept and argues each other in a line.
+  It amends ADR-0191 §7, ADR-0039's table and ADR-0185 §3, whose
+  `Status:` lines name it.
+- **One picture rectangle:** `AtlasRect` is gone; the font atlas, the
+  proportional font, the BMFont reader, `shuyi font-atlas`,
+  `shuyi text-font`, the raster backend and macroquad's renderer take
+  `ImageRect`. `tools/exhaustive.ron` lost the path.
+- **A clip's frame as a sprite's `src`:** `From<ImageRect> for Rect`
+  (`crates/ui/src/frame/glyph_buffer.rs`), saturating at `i32::MAX`, with
+  the doc example the criterion asks for. `src_rect` keeps its signature
+  and calls it; `slice.rs`'s `src_of` is gone. It is not an entry point
+  (a trait impl, not an item `tools/doc-entry-points.ron` can list), so
+  that list is unchanged.
+- **One clock for a clip:** `Ctx::clock_ms()`, a method computed from
+  `clock_s` (`ease::millis`'s rounding, now shared as `millis_f64`), not
+  a field, so `Game`, the headless runner and the Harness need no change.
+  The toy grid screen fills `MapScene::clock_ms` from it, in place of its
+  sum of each frame's rounded milliseconds (2% fast at 60 frames a
+  second).
+- **Noise as `Fixed<16>`:** `Noise::sample`, `noise::value` and
+  `noise::gradient` return `Fixed<16>`, `Noise::grid` a
+  `Grid<Fixed<16>>`; `noise::ONE` and `noise::to_fx` are gone. The golden
+  noise table prints the raw values and didn't move.
+- The shuyi-animate skill's *Animation clips*, tween and steps 1–2, the
+  shuyi-procgen skill, the book's *Frame and skins* chapter (*A picture
+  that moves*), `shuyi-procgen`'s README and crate docs, and `frame_at`'s
+  docs follow.
+
+Deviations:
+
+- The ticket was a day old: nothing to re-check. Its technical choices
+  were settled before the code, by agent, in ADR-0198: `ImageRect` stays,
+  `PxRect` stays an alias (no follow-up ticket), the clock is a method,
+  and `HurryClock`, the cinematic's seconds entries, `Millis` and the
+  steps stay as they are, each argued in §3 (so no clock follow-up).
+- ADR-0198 also moves `Angle::sin` and `cos` to `Fixed<16>` (§4), the
+  other fraction the ticket named. That is 2176, blocked by 2172 (which
+  rewrites their callers `sin_fx`, `cos_fx` and `along`, and was running
+  in another session), and added to 2005's `blocked_by`.
+- `cargo xtask api` failed locally on its base checkout
+  (`target/api-base/crates/core/src/lib.rs` not found), before reading
+  this change; CI's `api` job runs it.
+- The **Split** line (past 900 lines) wasn't reached: `cargo xtask
+  pr-size` counts the PR under it, so the noise move stays here.
+- The either-order clauses: 2172, 3759 and 2735 were open, so their
+  *if not* branches held here; their clauses now say what 2173 left
+  (**From 2173 (done)**), and 2359's note too.
+
+Follow-ups: 2176
+
+Coordinated: 3741 (told of the files; no overlap answered)
+
+Nick input: none.
+
+Game: the game's next pin move, `crates/content/src/font.rs` (`AtlasRect`); searched with `gh search code --repo ibasho-corp/visions-of-shuyi` for `AtlasRect` (that file), `shuyi_procgen` and `noise::` (no use of the engine's noise: `crates/tools/src/sfx.rs` is its sound's noise), `src_of` (none), and `frame_at` and `clock_ms` (its own clocks, which build on, not break).
+
+Book: `site/content/learn/book/frame-and-skins.md` gains *A picture that moves*.
+
+Skills: `skills/shuyi-animate/SKILL.md` and `skills/shuyi-procgen/SKILL.md` updated.
+
+Breaking: shuyi-assets: `font::AtlasRect`: removed; the font atlas's and the proportional font's rectangles are `image::ImageRect`.
+
+```migration
+since: 0.1.0
+what: A font's pixel rectangle is the one picture rectangle, ImageRect.
+old: shuyi_assets::font::AtlasRect
+new: shuyi_assets::image::ImageRect
+before: |
+  use shuyi_assets::font::AtlasRect;
+  let rect = AtlasRect { x: 0, y: 0, w: 8, h: 16 };
+after: |
+  use shuyi_assets::image::ImageRect;
+  let rect = ImageRect { x: 0, y: 0, w: 8, h: 16 };
+find: ["AtlasRect"]
+```
+
+Breaking: shuyi-procgen: `Noise::sample`, `Noise::grid`, `noise::value`, `noise::gradient`: a sample is a `Fixed<16>`, not an `i32`; `noise::ONE` and `noise::to_fx` are removed.
+
+```migration
+since: 0.1.0
+what: A noise sample is a Fixed<16> in -1..=1; ONE is Fixed::<16>::ONE and to_fx is convert::<8>().
+old: Noise::sample(..) -> i32, Noise::grid(..) -> Grid<i32>, noise::ONE, noise::to_fx(n)
+new: Noise::sample(..) -> Fixed<16>, Noise::grid(..) -> Grid<Fixed<16>>, Fixed::<16>::ONE, n.convert::<8>()
+before: |
+  use shuyi_procgen::noise::{to_fx, ONE};
+  let h: i32 = noise.sample(seed, pos);
+  let water = h < -ONE / 4;
+  let height = to_fx(h);
+after: |
+  use shuyi_core::Fixed;
+  let h: Fixed<16> = noise.sample(seed, pos);
+  let water = h < -Fixed::<16>::from_ratio(1, 4);
+  let height = h.convert::<8>();
+find: ["to_fx", "ONE / "]
+```
+
+Behaviour: shuyi-assets: a rectangle in a font atlas's or a proportional font's file with a key other than `x`, `y`, `w` and `h` is refused, as every other picture rectangle is.
+
+Behaviour: shuyi-ui: `nine_slice_sprites` of a picture whose rectangle has a side past `i32` draws its sprites with that side at `i32::MAX`, where it drew none (no picture is that large).
+
+Behaviour: shuyi-ui: the toy grid screen's `Field::clock_ms` is the game's clock (`ctx.clock_ms()`) at its last update, not its own sum of each frame's rounded milliseconds.

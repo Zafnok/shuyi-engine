@@ -1,6 +1,7 @@
 # ADR-0185: Roguelikes are served by shuyi-procgen, a module whose noise is in integers and whose seeds are frozen
 
-- **Status:** Accepted
+- **Status:** Accepted; §3 amended by ADR-0198 (a sample is a `Fixed<16>`,
+  and `noise::ONE` is gone; its bits are the same)
 - **Date:** 2026-11-30
 - **Related tickets:** 2118, 2119, 2120, 2735
 - **Extends:** ADR-0009 §4 (a module's simulation part), ADR-0143 (what a seed promises)

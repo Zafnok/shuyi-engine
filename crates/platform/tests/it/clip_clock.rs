@@ -46,8 +46,9 @@ impl Screen<Toy> for Water {
 
     fn draw(&self, _: &ToyCtx, buf: &mut GlyphBuffer) {
         let table = ImageTable::new([("water.png", ImageInfo::new(48, 16))].into());
-        let image = table.id("water.png").expect("the table has it");
-        if let Some(shown) = frame_at(&self.clip, self.elapsed_ms) {
+        let image = table.id("water.png");
+        let shown = frame_at(&self.clip, self.elapsed_ms);
+        if let (Some(image), Some(shown)) = (image, shown) {
             let dest = Rect::new(0, 0, 16, 16);
             buf.add_sprite(Sprite::new(image, Rect::from(*shown), dest, Layer::Under));
         }
@@ -74,13 +75,15 @@ fn a_clip_plays_on_the_time_the_harness_waits_in_whole_milliseconds() {
     // The clip starts at the screen's first update.
     h.wait(0.25);
     let before = h.screen::<Water>().map(|w| (w.started_ms, w.elapsed_ms));
-    let (Some(started), before) = before.expect("the screen is shown") else {
-        panic!("the screen hasn't updated");
+    let Some((Some(started), before)) = before else {
+        panic!("the screen isn't shown, or hasn't updated");
     };
     let clock = h.ctx().clock_ms();
     assert_eq!(clock, started + before);
     h.wait(0.5);
-    let water = h.screen::<Water>().expect("the screen is shown");
+    let Some(water) = h.screen::<Water>() else {
+        panic!("the screen isn't shown");
+    };
     assert_eq!(water.elapsed_ms, before + 500);
     assert_eq!(h.ctx().clock_ms(), clock + 500);
 }
