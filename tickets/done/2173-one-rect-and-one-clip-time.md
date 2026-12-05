@@ -272,7 +272,7 @@ Deviations:
 
 - The ticket was a day old: nothing to re-check. Its technical choices
   were settled before the code, by agent, in ADR-0198: `ImageRect` stays,
-  `PxRect` stays an alias (no follow-up ticket), the clock is a method,
+  `PxRect` stays an alias (nothing left to move), the clock is a method,
   and `HurryClock`, the cinematic's seconds entries, `Millis` and the
   steps stay as they are, each argued in §3 (so no clock follow-up).
 - ADR-0198 also moves `Angle::sin` and `cos` to `Fixed<16>` (§4), the
