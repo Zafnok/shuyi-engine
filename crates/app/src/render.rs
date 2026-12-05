@@ -28,9 +28,9 @@ use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 
 use macroquad::prelude::*;
-use shuyi_assets::font::{AtlasRect, FALLBACK_GLYPH, FontAtlasDef};
+use shuyi_assets::font::{FALLBACK_GLYPH, FontAtlasDef};
 use shuyi_assets::format::{AssetPath, DecodeCx, Formats};
-use shuyi_assets::image::{self as assets_image, ImageId, PNG_SIGNATURE};
+use shuyi_assets::image::{self as assets_image, ImageId, ImageRect, PNG_SIGNATURE};
 use shuyi_assets::lighting::Light;
 use shuyi_ui::frame::Rgb;
 use shuyi_ui::frame::console::{ConsoleSpec, Layout, Placement, ScaleMode, frame_of, place};
@@ -610,7 +610,7 @@ impl Renderer {
         fg: Rgb,
         wide: bool,
         set: Option<&str>,
-    ) -> Option<(AtlasRect, Color, f32)> {
+    ) -> Option<(ImageRect, Color, f32)> {
         // A narrow glyph is never looked up in the wide sets: most cells
         // are narrow, and a lookup costs a search of every set (3244).
         if wide && let Some(rect) = self.atlas.wide_rect_in(set, glyph) {
@@ -750,7 +750,7 @@ pub(crate) fn color(c: Rgb) -> Color {
 }
 
 #[allow(clippy::cast_precision_loss)] // atlas coordinates are small
-fn source_rect(r: AtlasRect) -> Rect {
+fn source_rect(r: ImageRect) -> Rect {
     Rect::new(r.x as f32, r.y as f32, r.w as f32, r.h as f32)
 }
 

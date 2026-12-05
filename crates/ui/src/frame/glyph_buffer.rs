@@ -39,7 +39,7 @@ pub use backdrop::{Backdrop, BackdropScale, MAX_ZOOM};
 pub use sort::SortKey;
 
 use shuyi_assets::font::CellWidths;
-use shuyi_assets::image::ImageId;
+use shuyi_assets::image::{ImageId, ImageRect};
 use shuyi_assets::lighting::Light;
 use shuyi_assets::text::NO_BREAK_SPACE;
 
@@ -201,6 +201,35 @@ impl Rect {
 /// is its buffer's [`ConsoleSpec::cell_px`]). Same shape as a cell
 /// [`Rect`].
 pub type PxRect = Rect;
+
+/// A rectangle of a picture as a sprite's `src` ([`Sprite::new`]): the
+/// rectangle an [`AnimationClip`](shuyi_assets::anim::AnimationClip)'s
+/// frame, a tileset's tile or a nine-slice shows. A side past `i32`
+/// becomes `i32::MAX`, a rectangle that lies outside every picture.
+///
+/// ```
+/// use shuyi_assets::anim::{AnimationClip, ClipFrame, frame_at};
+/// use shuyi_assets::image::{ImageInfo, ImageRect, ImageTable};
+/// use shuyi_ui::frame::{Layer, Rect, Sprite};
+///
+/// let table = ImageTable::new([("water.png", ImageInfo::new(32, 16))].into());
+/// let water = table.id("water.png").unwrap();
+/// let clip = AnimationClip::new(vec![
+///     ClipFrame { show: ImageRect { x: 0, y: 0, w: 16, h: 16 }, ms: 250 },
+///     ClipFrame { show: ImageRect { x: 16, y: 0, w: 16, h: 16 }, ms: 250 },
+/// ]);
+/// // 300 ms after the clip started, on the screen's clock (`ctx.clock_ms()`
+/// // then, less the clock when it started): the second frame.
+/// let shown = frame_at(&clip, 300).unwrap();
+/// let sprite = Sprite::new(water, Rect::from(*shown), Rect::new(64, 32, 16, 16), Layer::Under);
+/// assert_eq!(sprite.src, Rect::new(16, 0, 16, 16));
+/// ```
+impl From<ImageRect> for Rect {
+    fn from(rect: ImageRect) -> Self {
+        let side = |px: u32| i32::try_from(px).unwrap_or(i32::MAX);
+        Rect::new(side(rect.x), side(rect.y), side(rect.w), side(rect.h))
+    }
+}
 
 /// When an [`Item`] is drawn relative to the cells' glyphs.
 ///

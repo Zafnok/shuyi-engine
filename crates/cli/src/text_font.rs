@@ -22,15 +22,15 @@ use std::fs;
 use std::path::PathBuf;
 
 use serde::Serialize;
-use shuyi_assets::font::{AtlasRect, Glyph, ProportionalFont, describe};
-use shuyi_assets::image::{Image, MAX_SIDE};
+use shuyi_assets::font::{Glyph, ProportionalFont, describe};
+use shuyi_assets::image::{Image, ImageRect, MAX_SIDE};
 
 use crate::codec::encode_png;
 use crate::font_atlas::AtlasChars;
 use crate::font_atlas::outline::{Raster, rasterize};
 
 /// Where a glyph with no pixels is (a space): nowhere.
-const NO_RECT: AtlasRect = AtlasRect {
+const NO_RECT: ImageRect = ImageRect {
     x: 0,
     y: 0,
     w: 0,
@@ -201,7 +201,7 @@ fn bake(
 /// taller than [`MAX_SIDE`].
 fn layout(
     glyphs: &BTreeMap<char, Raster>,
-) -> Result<(BTreeMap<char, AtlasRect>, u32, u32), String> {
+) -> Result<(BTreeMap<char, ImageRect>, u32, u32), String> {
     let width = glyphs.values().map(|g| g.w).fold(PAGE_WIDTH, u32::max);
     let (mut x, mut y, mut row) = (0u32, 0u32, 0u32);
     let mut rects = BTreeMap::new();
@@ -216,7 +216,7 @@ fn layout(
         }
         rects.insert(
             c,
-            AtlasRect {
+            ImageRect {
                 x,
                 y,
                 w: glyph.w,
@@ -252,7 +252,7 @@ struct FontBody<'a> {
 #[derive(Serialize)]
 struct GlyphBody {
     page: u16,
-    rect: AtlasRect,
+    rect: ImageRect,
     #[serde(skip_serializing_if = "Offset::is_origin")]
     offset: Offset,
     advance: u16,

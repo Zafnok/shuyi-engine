@@ -86,7 +86,15 @@ shape the engine's simulation will take:
    thing names another by the `Id<T>` that `insert` gave, an id of a
    removed thing never names anything again, and `iter` visits them in id
    order on every machine. It saves with the state and hands out the same
-   ids after a load, and `dump()` writes one line per thing for a test.
+   ids after a load, and `dump()` writes one line per live thing for a
+   test or a person. The dump the tools read (the `scene` answer's data,
+   given with `Scene::with_data`) is the arena's serde form instead, free
+   slots and generations included: with `shuyi-core/schema` on, `Arena<T>`
+   and `Id<T>` have a JSON Schema, so the state derives `JsonSchema` with
+   its arena in it. An id is a 64-bit integer there; JavaScript reads it
+   as a `BigInt` made from the number's digits (a `JSON.parse` reviver's
+   `context.source`, or a parser that keeps integers whole), never a
+   plain number: `JSON.parse` alone rounds it first.
 5. **Read input from the step.** The rules read the `TickInput` each
    step gets, never the frame's actions, so a test, a bot or a replay
    can give the same input without a screen. It names actions by

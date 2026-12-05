@@ -44,10 +44,15 @@ fn good(name: &str, body: &str) -> Skill {
 }
 
 fn pack(skills: Vec<Skill>) -> Pack {
-    Pack {
-        skills,
-        not_skills: Vec::new(),
-    }
+    Pack::new(skills)
+}
+
+#[test]
+fn a_pack_is_its_skills_as_given_and_no_other_folder() {
+    let skills = vec![skill("shuyi-test", &[]), skill("shuyi-gates", &[])];
+    let pack = Pack::new(skills.clone());
+    assert_eq!(pack.skills, skills);
+    assert_eq!(pack.not_skills, Vec::<String>::new());
 }
 
 /// What `check` finds in `pack`, as lines, against this `shuyi`'s

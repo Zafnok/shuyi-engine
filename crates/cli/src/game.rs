@@ -448,6 +448,7 @@ pub trait TunableStage {
 
 /// What [`TunableStage::search`] found.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Searched {
     /// The changes, the reports before and after and why it stopped; the
     /// stage itself stays the game's.

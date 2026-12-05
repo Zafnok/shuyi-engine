@@ -6,10 +6,10 @@ milestone: After MVP
 tier: 2
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
-status: todo
+status: done
 blocked_by: []
 nick_input: none
-completed:
+completed: 2026-12-04
 ---
 
 # 2175 — An `Arena<T>` goes in a scene's data, and every shuyi-core type with serde describes its shape
@@ -139,20 +139,20 @@ None.
 
 ## Acceptance criteria
 
-- [ ] A state holding an `Arena<T>` goes through `Scene::with_data`
+- [x] A state holding an `Arena<T>` goes through `Scene::with_data`
       (a test in `shuyi-cli`).
-- [ ] `Id<T>`'s schema is an integer of format `uint64` whose
+- [x] `Id<T>`'s schema is an integer of format `uint64` whose
       description names the encoding (a unit test).
-- [ ] **Guard:** the test over `crates/core/src` fails when a public
+- [x] **Guard:** the test over `crates/core/src` fails when a public
       serde type of shuyi-core has no `JsonSchema` and no allow-list
       entry. It is checked to fail with the arena's impl removed.
-- [ ] `Arena::dump`'s rustdoc, the module doc, the book and the
+- [x] `Arena::dump`'s rustdoc, the module doc, the book and the
       `shuyi-stage-field` skill say what the tools' dump is.
-- [ ] `cargo xtask check-no-std` and the `thumbv7em-none-eabihf` build of
+- [x] `cargo xtask check-no-std` and the `thumbv7em-none-eabihf` build of
       shuyi-core pass, with `schema` off.
-- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
-- [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
-- [ ] All gates in the `run-gates` skill pass.
+- [x] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [x] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -162,10 +162,53 @@ None.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done,
-deviations, notes for Nick, and always a `Follow-ups:` line naming the
-tickets it leaves or saying `Follow-ups: none`. A `bug` adds a `Guard:`
-line: what now fails if the problem comes back, or `Guard: none, <why>`.
-A criterion that wasn't done stays unticked, `- [ ] ~~…~~ (not done:
-moved to NNNN)` or `(not done: dropped, <why>)`, and the title and the
-heading drop what it moved out.)*
+- `Id<T>` and `Arena<T>` implement `schemars::JsonSchema` by hand under
+  `schema` (`crates/core/src/arena.rs`). `Id`'s is one definition for
+  every `T` (`integer`, `format: uint64`, `minimum: 0`, a description of
+  the encoding and of reading it as a 64-bit integer, a `BigInt` in
+  JavaScript). `Arena<T>`'s is named `Arena_of_<T>`, an object of `slots`
+  (`generation`, `value`: `T` or null) and `free`. Three unit tests
+  (`arena/tests/schema.rs`) check them against values' JSON with a small
+  checker of the keywords they use, including an id past 2^53 and a slot
+  freed.
+- Every other public serde type of shuyi-core derives `JsonSchema` under
+  `schema`: the Context's list, plus what the guard found beside it
+  (`story::Change`, `ActionId`, `TickInput`, `Move`, `TickRecord`, the
+  toy's `Dot` and `DotEvent`). `Tween` and `History` take a
+  `schemars(bound)`: `Tween`'s schema writes `ease`'s default, and
+  `History`'s fields are `R` and `R::Command`. The private `SavedBag`
+  derives it too, since `Bag` loads through it (`try_from`).
+- The guard: `crates/core/tests/schemas.rs` reads `crates/core/src/**`
+  and fails on a `pub struct` or `pub enum` with a serde derive or impl
+  and no `JsonSchema` derive or impl. Its allow list holds one entry,
+  `SaveHeader` (deserialize only, so no state given to `with_data` holds
+  one), and the test fails on an entry that no longer needs it. Checked
+  to fail, naming `arena.rs: Arena`, with the arena's impl taken out.
+- `shuyi-cli`: `a_state_holding_an_arena_and_a_countdown_goes_in_a_scene_with_its_shape`
+  puts a state of an arena, an id and a countdown through
+  `Scene::with_data`; its data keeps the free slot and its shape names
+  `Arena_of_At`, `Countdown` and `Id`.
+- The words: `Arena::dump`'s rustdoc, the module's doc, the book
+  (*Rules as commands*, *Many things at once*) and `shuyi-stage-field`
+  step 4 say `dump()` lists the live values for a test or a person, and
+  the tools' dump (the `scene` answer's data) is the serde form.
+- shuyi-core's dev-dependency on itself turns `schema` on, so the schema
+  tests run in every test build of the crate, the mutants' run too (it
+  turns on no feature, and missed every mutant of the impls without it).
+- Deviation: the guard isn't gated on the `schema` feature, as the
+  ticket said: it reads text and needs nothing of it, so it runs in every
+  test run of the crate.
+- `cargo xtask check-no-std` and both `thumbv7em-none-eabihf` builds of
+  shuyi-core (`--no-default-features`, and with `bots`) pass with `schema`
+  off.
+- The game: `gh search code --repo ibasho-corp/visions-of-shuyi 'Arena'`
+  (the ticket's Context) finds no use; every change is a trait impl under
+  a feature.
+
+No break.
+
+Guard: `every_public_serde_type_of_the_core_has_a_schema` (`crates/core/tests/schemas.rs`) fails on any public serde type of shuyi-core without a `JsonSchema`
+
+Skills: `shuyi-stage-field` step 4 updated.
+
+Follow-ups: none

@@ -47,7 +47,8 @@ Nick's Chapter 1 playtest (game ticket 0804):
 | Ticket | What | Ready |
 | --- | --- | --- |
 | 2035 | cargo xtask golden --breaks: a changed or removed golden value fails CI's determinism job without a Breaking: line naming its table | ready |
-| 2173 | One pixel rectangle and one clock for a clip, decided before animated tiles build on them: an ADR per concept, a clip's frame drawn as a sprite with no helper, and noise as `Fixed<16>` | ready |
+| 2176 | An angle's sine and cosine are `Fixed<16>`: `Angle::sin` and `cos` return the fraction type, and `Angle::UNIT` goes | ready |
+| 2359 | Animated tiles and unit frames as data in the grid kit: terrain pictures that move by the screen's clock, and idle and walk clips | ready |
 | 2786 | A cookbook of about 25 small tested examples, one task each, and shuyi-audio and shuyi-save skills in the pack | ready |
 | 2843 | The README is a front door, and the site has how-to pages and search | ready |
 | 2877 | The skill pack, the preludes, the module list, the MCP tools and the glossary teach what 1.0 ships, and a public API change asks for a `Skills:` line | ready |
@@ -65,13 +66,11 @@ Nick's Chapter 1 playtest (game ticket 0804):
 | 3761 | A file an MCP tool writes stays inside the project, and a tool that replaces a file is marked destructive | ready |
 | 3901 | Before the first release, shuyi-ui's growable types are under ADR-0039: its `open` types moved or argued | ready |
 | 3902 | Before the first release, shuyi-assets' growable types are under ADR-0039: its `open` types moved or argued | ready |
-| 3903 | Before the first release, shuyi-cli's growable types outside the contract are under ADR-0039: its `open` types moved or argued | ready |
 | 3905 | Every push to `main` gets a CI verdict: runs on `main` are never cancelled | ready |
 | 3906 | The bot on `main` writes the roadmap's done marks and its list *Left before the release*, and a PR only warns about them | ready |
 | 3907 | The first release ships no `#[deprecated]` item: `api-text --check` fails one in a crate never released, and the spelling check says to rename with a `Breaking:` line | ready |
-| 2359 | Animated tiles and unit frames as data in the grid kit: terrain pictures that move by the screen's clock, and idle and walk clips | after 2173 |
 | 2847 | Agent-written code has a provenance policy, and a PR that adds license text outside a notice file fails | after 3529 |
-| 3904 | Before the first release, shuyi-core's and the small crates' growable types are under ADR-0039, and the `open` kind is gone | after 3901, 3902, 3903 |
+| 3904 | Before the first release, shuyi-core's and the small crates' growable types are under ADR-0039, and the `open` kind is gone | after 3901, 3902 |
 <!-- End of the list. -->
 
 The engine does everything the game needs today, from this repository,
@@ -273,9 +272,10 @@ These tickets, in order:
 | 3282 (done) | Draw order in the frame: sprites and overlays carry a sort key (z, y, order), and every painter draws each layer by it |
 | 2139 (done) | A game gets deterministic fixed-point numbers, vectors, rects, angles, square roots and an arena from shuyi-core |
 | 2231 (done) | Animation clips for any game: AnimationClip, frame_at and a RON file of clips |
-| 2173 | One pixel rectangle and one clock for a clip, and noise as `Fixed<16>`, before animated tiles build on them |
+| 2173 (done) | One pixel rectangle and one clock for a clip, and noise as `Fixed<16>`, before animated tiles build on them |
 | 2359 | Animated tiles and unit frames as data in the grid kit |
 | 2172 (done) | `Fx` products that round toward zero, so a speed slowed by friction stops both ways; directions that mirror; `F` at most 30 |
+| 2176 | An angle's sine and cosine are `Fixed<16>`, the fraction type of ADR-0198 |
 | 3907 | The first release ships no `#[deprecated]` item, and `api-text --check` fails one |
 | 3761 | A file an MCP tool writes stays inside the project, and a tool that replaces a file is marked destructive |
 | 2877 | The skill pack, the preludes, the module list, the MCP tools and the glossary teach what 1.0 ships; an API change asks for a `Skills:` line |
@@ -573,7 +573,7 @@ tickets above and the amendments to open tickets its PR lists:
 | 3295 | Pause on focus loss names its screens by type, not a string |
 | 3762 | Turn games hand replay, playtest and checks to `BasicTools`; no `impl GameTools` in the grid template or the book |
 | 2174 (done) | A loaded story is reconciled with its declarations |
-| 2175 | An `Arena<T>` goes in a scene's data: every shuyi-core type with serde describes its shape |
+| 2175 (done) | An `Arena<T>` goes in a scene's data: every shuyi-core type with serde describes its shape |
 | 2642 | An idle native WebSocket link costs no periodic wakeups |
 | 2878 | The tutorial keeps a save it can read but can't use |
 

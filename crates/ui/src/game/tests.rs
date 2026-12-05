@@ -480,6 +480,23 @@ fn the_clock_adds_up_frame_times() {
         game.frame(&[], dt);
     }
     assert!((game.ctx().clock_s - 0.75).abs() < 1e-9);
+    assert_eq!(game.ctx().clock_ms(), 750);
+}
+
+/// The clip clock is `clock_s` to the nearest millisecond: sixty frames of
+/// 1/60 s are 1,000 ms, not sixty frames of 17 (ticket 2173).
+#[test]
+fn the_clip_clock_is_the_clock_in_whole_milliseconds_without_drift() {
+    let mut game = home(ctx());
+    assert_eq!(game.ctx().clock_ms(), 0);
+    for _ in 0..60 {
+        game.frame(&[], 1.0 / 60.0);
+    }
+    assert_eq!(game.ctx().clock_ms(), 1_000);
+    game.ctx_mut().clock_s = 0.499_6;
+    assert_eq!(game.ctx().clock_ms(), 500);
+    game.ctx_mut().clock_s = -2.0;
+    assert_eq!(game.ctx().clock_ms(), 0);
 }
 
 #[test]

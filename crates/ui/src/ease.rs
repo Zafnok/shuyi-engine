@@ -11,7 +11,13 @@ use shuyi_core::ease::Easing;
 /// `t` seconds in whole milliseconds. A time below 0, or one that isn't a
 /// number, counts as 0.
 pub fn millis(t: f32) -> u64 {
-    let ms = (f64::from(t) * 1000.0).round();
+    millis_f64(f64::from(t))
+}
+
+/// [`millis`] of a time kept in `f64`: the game's clock
+/// ([`Ctx::clock_ms`](crate::Ctx::clock_ms)).
+pub(crate) fn millis_f64(t: f64) -> u64 {
+    let ms = (t * 1000.0).round();
     // The cast stops at 0 and at the biggest number by itself.
     #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
     if ms.is_finite() { ms as u64 } else { 0 }

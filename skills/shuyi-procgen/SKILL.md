@@ -35,9 +35,11 @@ who asked for rooms and corridors that the engine has none yet.
   `gain_percent` (at most 100, default 50). Read it from the game's files
   with RON, or build it with `Noise::new`; both refuse a value out of
   range, naming the field.
-- `noise.sample(seed, pos)`: one tile's sample, an `i32` in `-ONE..=ONE`,
-  where `ONE` is `1 << 16`.
-- `noise.grid(seed, origin, width, height)`: a `Grid<i32>` of samples.
+- `noise.sample(seed, pos)`: one tile's sample, a `shuyi_core::Fixed<16>`
+  in `-1..=1` (`Fixed::<16>::ONE` is 1). `.convert::<8>()` makes it an
+  `Fx`.
+- `noise.grid(seed, origin, width, height)`: a `Grid<Fixed<16>>` of
+  samples.
 - `Grid::map`: the samples turned into the game's own terrain.
 
 A seed's samples never change in a later engine version: a game may keep
@@ -50,7 +52,8 @@ only the seed in a save, and rebuild the map from it.
    `(kind: Gradient, period: 12, octaves: 3)`, and read it as a `Noise`.
 3. Make the map in the rules, from the run's seed:
    `noise.grid(seed, origin, width, height)`, then `.map(..)` each
-   sample to a `TerrainId` by thresholds (water under `-ONE / 4`, say).
+   sample to a `TerrainId` by thresholds (water under
+   `-Fixed::<16>::from_ratio(1, 4)`, say).
    A floor or a region of its own takes a seed of its own:
    `shuyi_core::rng::mix_at(run_seed, floor)`.
 4. Test it: the same seed gives the same `Grid`, and the map holds what

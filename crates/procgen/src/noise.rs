@@ -1,8 +1,8 @@
 //! Value and gradient noise over the tiles of a grid, in integers.
 //!
-//! A sample is an `i32` in `-ONE..=ONE`, with 16 fraction bits
-//! ([`ONE`] is 1.0). Positions are whole tiles, and a period is how many
-//! tiles one lattice cell spans. Every value is a function of the seed,
+//! A sample is a [`Fixed<16>`](Fixed) in `-1..=1`: 16 fraction bits, and
+//! `Fixed::<16>::ONE` is 1 (ADR-0198). Positions are whole tiles, and a
+//! period is how many tiles one lattice cell spans. Every value is a function of the seed,
 //! the settings and the position alone: no state, no float and no
 //! `usize`, so a 32-bit target gives the same bits as a 64-bit one, and a
 //! seed gives the same map in every version (ADR-0185). New behaviour
@@ -19,20 +19,19 @@
 //!
 //! The maths runs in `i64`, and every division rounds toward negative
 //! infinity (`div_euclid` by a positive divisor), as the engine's fixed
-//! point ([`Fx`]) does; [`to_fx`] turns a sample into one. Positions wrap
-//! at the `i32` edges, so no position panics.
+//! point ([`Fx`](shuyi_core::Fx)) does; a sample's `.convert::<8>()` is
+//! one, rounded the same way. Positions wrap at the `i32` edges, so no
+//! position panics.
 
 use core::fmt;
 
 use serde::{Deserialize, Serialize};
-use shuyi_core::Fx;
+use shuyi_core::Fixed;
 use shuyi_core::grid::{Grid, Pos};
 use shuyi_core::rng::mix_at;
 
-/// 1.0 in a sample's 16 fraction bits: samples are in `-ONE..=ONE`.
-pub const ONE: i32 = 1 << 16;
-
-/// [`ONE`] in the maths' `i64`.
+/// 1 in a sample's 16 fraction bits (`Fixed::<16>::ONE`), in the maths'
+/// `i64`.
 const ONE_WIDE: i64 = 1 << 16;
 
 /// The hash of the lattice point `(x, y)` for `seed`: the high 32 bits of
@@ -49,7 +48,7 @@ pub fn lattice(seed: u64, x: i32, y: i32) -> u32 {
 /// A lattice point is every `period`-th tile on each axis, `(0, 0)`
 /// among them; a `period` of 0 is read as 1, where every tile is one.
 #[must_use]
-pub fn value(seed: u64, period: u16, pos: Pos) -> i32 {
+pub fn value(seed: u64, period: u16, pos: Pos) -> Fixed<16> {
     let cell = Cell::of(period, pos);
     let corner = |x, y| i64::from(lattice(seed, x, y) >> 15) - ONE_WIDE;
     let (sx, sy) = (fade3(cell.tx), fade3(cell.ty));
@@ -66,7 +65,7 @@ pub fn value(seed: u64, period: u16, pos: Pos) -> i32 {
 ///
 /// The lattice and a `period` of 0 are as [`value`]'s.
 #[must_use]
-pub fn gradient(seed: u64, period: u16, pos: Pos) -> i32 {
+pub fn gradient(seed: u64, period: u16, pos: Pos) -> Fixed<16> {
     let cell = Cell::of(period, pos);
     let (tx, ty) = (cell.tx, cell.ty);
     let dot = |x, y, dx, dy| {
@@ -97,9 +96,9 @@ struct Cell {
     x1: i32,
     /// The far corner's row: `y0 + 1`, wrapped.
     y1: i32,
-    /// How far across the cell, in `0..ONE`.
+    /// How far across the cell, in `0..ONE_WIDE`.
     tx: i64,
-    /// How far down the cell, in `0..ONE`.
+    /// How far down the cell, in `0..ONE_WIDE`.
     ty: i64,
 }
 
@@ -136,12 +135,12 @@ fn slope(hash: u32) -> (i64, i64) {
     }
 }
 
-/// `3t² − 2t³` of `t` in `0..=ONE`: one product fits `i64`.
+/// `3t² − 2t³` of `t` in `0..=ONE_WIDE`: one product fits `i64`.
 fn fade3(t: i64) -> i64 {
     (t * t * (3 * ONE_WIDE - 2 * t)).div_euclid(ONE_WIDE * ONE_WIDE)
 }
 
-/// `6t⁵ − 15t⁴ + 10t³` of `t` in `0..=ONE`, divided by `ONE` after each
+/// `6t⁵ − 15t⁴ + 10t³` of `t` in `0..=ONE_WIDE`, divided by `ONE_WIDE` after each
 /// product, which as one would overflow `i64`.
 fn fade5(t: i64) -> i64 {
     let t2 = (t * t).div_euclid(ONE_WIDE);
@@ -149,14 +148,14 @@ fn fade5(t: i64) -> i64 {
     (t3 * ((t * (6 * t - 15 * ONE_WIDE)).div_euclid(ONE_WIDE) + 10 * ONE_WIDE)).div_euclid(ONE_WIDE)
 }
 
-/// From `a` to `b` by `s` in `0..=ONE`.
+/// From `a` to `b` by `s` in `0..=ONE_WIDE`.
 fn lerp(a: i64, b: i64, s: i64) -> i64 {
     a + ((b - a) * s).div_euclid(ONE_WIDE)
 }
 
-/// `n` clamped to `-ONE..=ONE`, as an `i32`.
-fn narrow(n: i64) -> i32 {
-    i32::try_from(n.clamp(-ONE_WIDE, ONE_WIDE)).unwrap_or(0)
+/// `n` clamped to `-1..=1`, as a sample.
+fn narrow(n: i64) -> Fixed<16> {
+    Fixed::from_raw(i32::try_from(n.clamp(-ONE_WIDE, ONE_WIDE)).unwrap_or(0))
 }
 
 /// A kind of noise. More will come (simplex, cellular), each as a kind of
@@ -259,16 +258,16 @@ impl Noise {
         self.gain_percent
     }
 
-    /// The sample at `pos` for `seed`, in `-ONE..=ONE`: the octaves'
+    /// The sample at `pos` for `seed`, in `-1..=1`: the octaves'
     /// weighted sum over the sum of their weights.
     ///
     /// Octave 0 uses `seed` and octave `i` [`mix_at`]`(seed, i)`, so two
     /// neighbouring seeds (one per floor, say) share no octave. Its weight
-    /// is `ONE` for octave 0, and each next one's is the last's times
+    /// is 1 for octave 0, and each next one's is the last's times
     /// `gain_percent / 100`, rounded down. One octave is the kind's own
     /// function exactly.
     #[must_use]
-    pub fn sample(&self, seed: u64, pos: Pos) -> i32 {
+    pub fn sample(&self, seed: u64, pos: Pos) -> Fixed<16> {
         let mut sum = 0i64;
         let mut weights = 0i64;
         let mut weight = ONE_WIDE;
@@ -283,19 +282,19 @@ impl Noise {
                 NoiseKind::Value => value(seed, period, pos),
                 NoiseKind::Gradient => gradient(seed, period, pos),
             };
-            sum += i64::from(n) * weight;
+            sum += i64::from(n.raw()) * weight;
             weights += weight;
             weight = (weight * i64::from(self.gain_percent)).div_euclid(100);
         }
-        // `weights` is at least `ONE`: octave 0 weighs `ONE`.
+        // `weights` is at least `ONE_WIDE`: octave 0 weighs it.
         narrow(sum.div_euclid(weights))
     }
 
     /// A `width × height` rectangle of samples for `seed`, its top-left
     /// at `origin`, row-major. Positions wrap at the `i32` edges.
     #[must_use]
-    pub fn grid(&self, seed: u64, origin: Pos, width: u16, height: u16) -> Grid<i32> {
-        let mut grid = Grid::filled(width, height, 0);
+    pub fn grid(&self, seed: u64, origin: Pos, width: u16, height: u16) -> Grid<Fixed<16>> {
+        let mut grid = Grid::filled(width, height, Fixed::ZERO);
         for at in grid.positions() {
             let pos = Pos::new(origin.x.wrapping_add(at.x), origin.y.wrapping_add(at.y));
             if let Some(cell) = grid.get_mut(at) {
@@ -363,13 +362,6 @@ impl fmt::Display for NoiseError {
 }
 
 impl core::error::Error for NoiseError {}
-
-/// A sample as an [`Fx`]: its 16 fraction bits shifted to `Fx`'s 8,
-/// rounding toward negative infinity, so [`ONE`] is [`Fx::ONE`].
-#[must_use]
-pub const fn to_fx(n: i32) -> Fx {
-    Fx::from_raw(n >> 8)
-}
 
 #[cfg(test)]
 mod tests;

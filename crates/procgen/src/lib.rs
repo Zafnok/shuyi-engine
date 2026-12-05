@@ -9,12 +9,15 @@
 //! terrain with [`Grid::map`](shuyi_core::grid::Grid::map):
 //!
 //! ```
+//! use shuyi_core::Fixed;
 //! use shuyi_core::grid::Pos;
-//! use shuyi_procgen::noise::{Noise, ONE};
+//! use shuyi_procgen::noise::Noise;
 //!
 //! let noise: Noise = ron::from_str("(kind: Gradient, period: 8, octaves: 3)")?;
+//! // Samples are `Fixed<16>` in -1..=1.
 //! let heights = noise.grid(0x5EED, Pos::new(0, 0), 32, 16);
-//! let land = heights.map(|&h| if h > ONE / 8 { '^' } else if h < -ONE / 8 { '~' } else { '.' });
+//! let shore = Fixed::<16>::from_ratio(1, 8);
+//! let land = heights.map(|&h| if h > shore { '^' } else if h < -shore { '~' } else { '.' });
 //! assert_eq!((land.width(), land.height()), (32, 16));
 //! # Ok::<(), ron::error::SpannedError>(())
 //! ```

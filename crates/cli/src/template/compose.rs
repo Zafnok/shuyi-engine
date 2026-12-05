@@ -1118,6 +1118,7 @@ fn with_skills(
 
 /// What [`apply`] wrote.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Applied {
     /// Every file written, from the folder, `/`-separated, in order.
     pub written: Vec<String>,

@@ -827,6 +827,38 @@ fn a_size_of_the_art_too_big_for_the_console_is_the_largest_there_is() {
     assert_eq!(src_rect(rect), Rect::new(1, 2, 3, 4));
 }
 
+/// A picture's rectangle as a sprite's `src` saturates at `i32::MAX`, as
+/// `side` does, and keeps every side up to it (ticket 2173).
+#[test]
+fn a_picture_rectangle_past_i32_saturates_as_a_sprites_src() {
+    let edge = u32::try_from(i32::MAX).unwrap();
+    let rect = ImageRect {
+        x: u32::MAX,
+        y: edge,
+        w: edge + 1,
+        h: 0,
+    };
+    assert_eq!(Rect::from(rect), Rect::new(i32::MAX, i32::MAX, i32::MAX, 0));
+}
+
+proptest! {
+    /// The frame a clip shows, converted, is the grid kit's `src_rect` of
+    /// it: one conversion from a picture's rectangle to a sprite's `src`
+    /// (ticket 2173).
+    #[test]
+    fn a_clips_frame_converted_is_its_src_rect(
+        (x, y, w, h) in (any::<u32>(), any::<u32>(), any::<u32>(), any::<u32>()),
+        ms in 1u32..1000,
+        at in any::<u64>(),
+    ) {
+        use shuyi_assets::anim::{AnimationClip, ClipFrame, frame_at};
+        let rect = ImageRect { x, y, w, h };
+        let clip = AnimationClip::new(vec![ClipFrame { show: rect, ms }]);
+        let shown = *frame_at(&clip, at).unwrap();
+        prop_assert_eq!(Rect::from(shown), src_rect(rect));
+    }
+}
+
 /// A sprite skin draws the threat arrows in its glyph skin's shape
 /// (ticket 3223).
 #[test]

@@ -255,7 +255,10 @@ impl<F> AnimationClip<F> {
 /// A game that steps in time keeps the step each thing's clip started at,
 /// and passes [`shuyi_core::timer::ms_from_steps`]`(step - start_step)`:
 /// the engine's one rule from steps to milliseconds. A turn game or a
-/// screen passes the milliseconds since the clip started.
+/// screen passes the milliseconds since the clip started on the game's
+/// clock, `shuyi_ui`'s `Ctx::clock_ms` (ADR-0198), and draws the
+/// rectangle shown as a sprite's `src` through `shuyi_ui`'s
+/// `From<ImageRect> for Rect`.
 #[must_use]
 pub fn frame_at<F>(clip: &AnimationClip<F>, elapsed_ms: u64) -> Option<&F> {
     let index = clip.index_at(elapsed_ms)?;

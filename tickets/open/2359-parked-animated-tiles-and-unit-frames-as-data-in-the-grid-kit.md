@@ -18,7 +18,7 @@ completed:
 
 > **From the game's sweep (game#1397, 2026-11-27):** the game now has moving tiles of its own. Game tickets 1315 (flowing water and swaying trees) and 1378 (lamps) shipped them as `content/src/tileset/frames.rs` (about 240 production lines over `TerrainTiles`, `Look` and `ImageRect`), a looping frame clip in `content/src/tileset/trees.rs` (about 35), and about 60 lines in its sprite skin. Its follow-up, game 1357, is blocked by this ticket. So the line "No game ticket asks for moving tiles today" below is out of date, and the game needs it. Nick put it in the first release on 2026-12-01 (the note above).
 
-> **Blocked by 2173** (the retro of PRs #720–#830, 2026-12-04): 2173's ADR names one picture rectangle and one clock for a clip, and gives a clip's frame to a `Sprite` with no grid-kit helper, before this ticket builds `TileMotion` and `UnitClips` on them. Read 2173's ADR first. Where this Scope writes `ImageRect`, `clock_ms: u64`, `MapScene::clock_ms` or `src_rect`, use the types and the conversion 2173 left (`src_rect` keeps its signature).
+> **From 2173 (done):** ADR-0198 names the types this Scope builds on. A picture's rectangle is `ImageRect` (`AtlasRect` is gone); `From<ImageRect> for Rect` is its conversion to a sprite's `src`, with no grid-kit helper, and `src_rect` keeps its signature and calls it. The clock a clip plays on is `Ctx::clock_ms() -> u64`, `clock_s` in whole milliseconds, and `MapScene::clock_ms` is filled from it. The toy field's `update` already sets `self.clock_ms = ctx.clock_ms()` (no longer a sum of each frame's rounded 17 ms); holding it while idle motion is `Off` is skipping that assignment, and the acceptance line below reads "at least 1000" on that clock.
 
 ## Context
 
@@ -143,9 +143,8 @@ None.
   the rule is the screen's: it leaves `MapScene::clock_ms` where it is
   while `ctx.idle_motion` is `Off`. Say so in the doc comment of
   `MapScene::clock_ms`, and do it in the toy field's `update`
-  (`Field::update` in `crates/ui/src/toy/grid.rs`, which today adds the
-  frame's milliseconds whatever `ctx` says; its `ctx` argument is
-  unused now). The walk still moves: it goes by `Walk::t`, not the
+  (`Field::update` in `crates/ui/src/toy/grid.rs`, which reads
+  `ctx.clock_ms()` whatever `ctx.idle_motion` says). The walk still moves: it goes by `Walk::t`, not the
   clock. A screen left alone in a test then paints the same tiles a
   moment later. **Either order with 2340:** if 2340 is done, the toy
   field and the doc comment read `Ctx::shows_idle_motion()` (2340),
@@ -259,8 +258,8 @@ None.
       default walk clip.
 - [ ] In the Harness, the toy field's `clock_ms` stays 0 after
       `h.wait(1.0)` with `toy::ctx()` (idle motion off), and is at
-      least 1000 with `ctx.idle_motion = IdleMotion::On` (each frame of
-      `FRAME_DT` adds its rounded 17 ms). If 2340 is done, it also stays
+      least 1000 with `ctx.idle_motion = IdleMotion::On` (the game's
+      clock, `ctx.clock_ms()`). If 2340 is done, it also stays
       0 with idle motion on and the player's motion setting `Reduced`.
 - [ ] CI's `no_std` build of `shuyi-ui` for `thumbv7em-none-eabihf`
       passes.

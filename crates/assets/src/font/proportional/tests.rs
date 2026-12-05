@@ -20,7 +20,7 @@ fn layout_reads_the_font_by_glyph() {
     assert_eq!((zhe.page, zhe.offset, zhe.advance), (1, (0, 1), 8));
     assert_eq!(
         zhe.rect,
-        AtlasRect {
+        ImageRect {
             x: 0,
             y: 0,
             w: 7,
@@ -81,7 +81,7 @@ fn a_glyph_outside_its_page_is_named() {
     );
     // A rectangle at the far end of the numbers doesn't wrap around.
     let mut far = ProportionalFont::new(8);
-    let rect = AtlasRect {
+    let rect = ImageRect {
         x: u32::MAX,
         y: 0,
         w: 2,
