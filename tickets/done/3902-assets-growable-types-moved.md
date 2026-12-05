@@ -493,7 +493,7 @@ find: ["..*folder"]
 
 ```migration
 since: 0.1.0
-what: A match of a moved enum keeps a `_` arm (CreditGroup, MusicLine, tileset::Layer and the rest), and a pattern of a moved struct ends in `..`.
+what: A match of a moved enum keeps a `_` arm (CreditGroup, MusicLine, tileset::Layer and the rest; the game's are in crates/ui/src/screens/credits.rs, crates/ui/src/screens/dialogue.rs, crates/ui/src/story_preview.rs and crates/content/src/tileset.rs), and a pattern of a moved struct ends in `..`.
 old: "match group { CreditGroup::Music => .., .., CreditGroup::Software => .. }"
 new: "match group { CreditGroup::Music => .., .., CreditGroup::Software => .., _ => .. }"
 before: |
@@ -534,6 +534,7 @@ after: |
       _ => "other",
   }
   let RepeatDef { delay_ms, interval_ms, .. } = keymap.repeat();
+find: ["let RepeatDef { delay_ms, interval_ms } ="]
 ```
 
 Coordinated: no peers (`cargo xtask tickets peers` listed none to tell)
