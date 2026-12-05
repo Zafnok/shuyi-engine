@@ -220,8 +220,10 @@ estimate (a `research` ticket).
    - a pair a message named whose plan changed is a conflict avoided.
 
    For `tickets conflicts`, count how many pairs it would have held apart
-   and how many of those conflicted: from 3571's backtest (its JSON's
-   `backtest`).
+   and how many of those conflicted, over the pairs whose two PRs are
+   both among the 50 recorded in step 1: run it on each such pair's two
+   tickets. 3571's `backtest` totals cover every PR merged in its
+   window, not only those 50, so they don't stand in for this count.
 5. **Costs.**
    - Lines: `git log --numstat <first>^..<last> --` the files of the
      Context's table, and the PRs among the 50 that changed them.

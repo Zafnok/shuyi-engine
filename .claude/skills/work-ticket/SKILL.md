@@ -108,8 +108,13 @@ so discipline here is the whole quality system.
   - a word over `hold_lift_permille`: 0.178 over 28;
   - a score at or over `hold_at_permille`: 0.178 over 285.
 
-  None reaches 0.5, so today no `apart` switches tickets. A warning that
-  `gh` failed leaves the PRs out: say so.
+  None reaches 0.5, so today no `apart` switches tickets. A ticket the
+  user named is worked even on a trusted `apart`: tell the user what it
+  said, in one sentence. `already open as #N` is no conflict: the ticket
+  is being worked in PR #N, so never start a second branch for it.
+  Pick another ready ticket and say so; for a ticket the user named,
+  ask whether to continue PR #N (§0.5) or leave it. A warning that `gh`
+  failed leaves the PRs out: say so.
 - **Never start a `Parked:` ticket** unless Nick has unparked it. If the
   user asks for one, say it's parked and why (its **Parked** note). Ask
   whether Nick wants it unparked.

@@ -98,14 +98,18 @@ impl Clone {
             keep,
             main: HashMap::new(),
         };
-        clone.git(&[
-            "fetch",
-            "--quiet",
-            "--force",
+        // A clone of a shallow checkout is shallow: fetch the rest.
+        let shallow = clone.git(&["rev-parse", "--is-shallow-repository"])?;
+        let mut fetch = vec!["fetch", "--quiet", "--force"];
+        if shallow.trim() == "true" {
+            fetch.push("--unshallow");
+        }
+        fetch.extend([
             url,
             "+refs/heads/main:refs/remotes/origin/main",
             "+refs/pull/*/head:refs/pull/*/head",
-        ])?;
+        ]);
+        clone.git(&fetch)?;
         let line = clone.git(&["rev-list", "--first-parent", "--reverse", MAIN])?;
         clone.main = line
             .lines()
@@ -243,15 +247,16 @@ impl Clone {
 pub const MAIN: &str = "refs/remotes/origin/main";
 
 /// PR `number`'s force-pushes, oldest first, from GitHub's GraphQL
-/// timeline (`HeadRefForcePushedEvent`).
+/// timeline (`HeadRefForcePushedEvent`): its last 100, or an error when it
+/// has more, so a lost one never reads as absent.
 pub fn gh_force_pushes(root: &Path, repo: &str, number: u64) -> Result<Vec<ForcePush>, String> {
     let (owner, name) = repo
         .split_once('/')
         .ok_or_else(|| format!("`{repo}` is no owner/name"))?;
     let query = "query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,\
                  name:$name){pullRequest(number:$number){timelineItems(itemTypes:\
-                 [HEAD_REF_FORCE_PUSHED_EVENT],first:100){nodes{...on HeadRefForcePushedEvent\
-                 {beforeCommit{oid} afterCommit{oid}}}}}}}";
+                 [HEAD_REF_FORCE_PUSHED_EVENT],last:100){pageInfo{hasPreviousPage}nodes{...on \
+                 HeadRefForcePushedEvent{beforeCommit{oid} afterCommit{oid}}}}}}}";
     let output = Command::new("gh")
         .args(["api", "graphql", "-f"])
         .arg(format!("query={query}"))
@@ -273,8 +278,15 @@ pub fn gh_force_pushes(root: &Path, repo: &str, number: u64) -> Result<Vec<Force
     }
     let value: serde_json::Value =
         serde_json::from_slice(&output.stdout).map_err(|e| e.to_string())?;
+    let items = "/data/repository/pullRequest/timelineItems";
+    let more = value.pointer(&format!("{items}/pageInfo/hasPreviousPage"));
+    if more.and_then(serde_json::Value::as_bool) != Some(false) {
+        return Err(format!(
+            "#{number} has more than 100 force-pushes, or none read"
+        ));
+    }
     let nodes = value
-        .pointer("/data/repository/pullRequest/timelineItems/nodes")
+        .pointer(&format!("{items}/nodes"))
         .and_then(serde_json::Value::as_array)
         .cloned()
         .unwrap_or_default();

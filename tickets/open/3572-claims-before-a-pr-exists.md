@@ -91,7 +91,7 @@ None.
 
 - [ ] A second `claim` of one ticket fails, naming the first's branch.
 - [ ] A claimed ticket is not listed by `tickets ready`.
-- [ ] A claimed ticket holds a conflicting ready ticket in `--parallel`.
+- [ ] A claimed ticket holds a ready ticket in `--parallel` only on a trusted `apart`; an untrusted `apart` lets it join, as 3569 says.
 - [ ] A claim on a done ticket is deleted by the next `claim`.
 - [ ] A four-day-old claim with no PR is listed stale and not counted.
 - [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.

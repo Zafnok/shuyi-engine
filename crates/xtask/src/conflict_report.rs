@@ -289,9 +289,15 @@ pub fn report(
         .filter(|p| !p.conflicted.is_empty())
         .collect();
     Report {
+        // The PRs merged in the period; the earlier ones' facts stay for
+        // the pairs they make with them.
+        ticket_prs: history
+            .prs
+            .iter()
+            .filter(|p| since.as_ref().is_none_or(|s| &p.merged >= s))
+            .count(),
         since,
         to: history.to.clone(),
-        ticket_prs: history.prs.len(),
         concurrent: history.pairs.len() + unreplayable.len(),
         replayed: history.pairs.len(),
         conflicted: conflicted.len(),
@@ -402,7 +408,7 @@ pub fn replay_pairs(
     clone: &replay::Clone,
     prs: &[TicketPr],
     pushes: &(dyn Fn(u64) -> Result<Vec<replay::ForcePush>, String> + Sync),
-) -> Result<(History, Vec<Unreplayable>), String> {
+) -> (History, Vec<Unreplayable>) {
     let pairs = concurrent(prs);
     let files = par_map(prs, |pr| {
         clone
@@ -436,7 +442,13 @@ pub fn replay_pairs(
     for &(i, j) in &pairs {
         let (a, b) = (&prs[i], &prs[j]);
         let a0 = format!("refs/pull/{}/head", a.number);
+        // A pair needs both PRs' files, to know which conflicts are theirs.
+        let missing = [i, j].into_iter().find(|&k| files[k].is_err());
         let found = match (&chains[&j], clone.position(&a.squash)) {
+            _ if missing.is_some() => Err(format!(
+                "#{}'s squash commit has no files here",
+                prs[missing.unwrap_or(i)].number
+            )),
             (None, _) => Err(format!("#{}'s head isn't fetched", b.number)),
             (_, None) => Err(format!("#{}'s squash commit isn't on main", a.number)),
             (Some(chain), Some(squash)) => clone.b0(chain, squash, &mut || {
@@ -467,7 +479,8 @@ pub fn replay_pairs(
             number: pr.number,
             ticket: pr.ticket.clone(),
             merged: pr.merged[..10].to_string(),
-            files: files?,
+            // A PR whose files can't be read is in no replayed pair.
+            files: files.unwrap_or_default(),
         });
     }
     for ((i, j, _, _), outcome) in todo.iter().zip(outcomes) {
@@ -487,7 +500,7 @@ pub fn replay_pairs(
             replay::Outcome::Unreplayable(why) => unreplayable.push(Unreplayable { a, b, why }),
         }
     }
-    Ok((history, unreplayable))
+    (history, unreplayable)
 }
 
 /// The output of `gh <args>` in `root`.
@@ -536,7 +549,10 @@ impl Options {
                 _ => return None,
             }
         }
-        Some(options)
+        // The fixture and the precisions are the whole history's: a report
+        // from a day on never replaces them.
+        let writes = options.write_fixture || options.write_precision;
+        (options.since.is_none() || !writes).then_some(options)
     }
 }
 
@@ -570,9 +586,11 @@ pub fn run(root: &Path, options: &Options) -> Result<String, String> {
         ],
     )?;
     let prs = ticket_prs(&listed)?;
-    let clone = replay::Clone::open(root, url.trim(), options.clone.as_deref().map(Path::new))?;
+    // A relative `--clone` is from the root, wherever the command runs.
+    let clone_dir = options.clone.as_deref().map(|dir| root.join(dir));
+    let clone = replay::Clone::open(root, url.trim(), clone_dir.as_deref())?;
     let pushes = |number| replay::gh_force_pushes(root, repo.trim(), number);
-    let (mut history, unreplayable) = replay_pairs(&clone, &prs, &pushes)?;
+    let (mut history, mut unreplayable) = replay_pairs(&clone, &prs, &pushes);
     if let Some(since) = &options.since {
         // A pair counts from the day its later PR merged.
         let kept: BTreeSet<u64> = history
@@ -582,6 +600,7 @@ pub fn run(root: &Path, options: &Options) -> Result<String, String> {
             .map(|p| p.number)
             .collect();
         history.pairs.retain(|p| kept.contains(&p.b));
+        unreplayable.retain(|p| kept.contains(&p.b));
     }
     let log = clone.git(&["log", "--all", "--format=%cs%x09%s"])?;
     let renumbers = renumbers(&log, options.since.as_deref());

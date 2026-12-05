@@ -187,7 +187,8 @@ usage:
       that conflicted, P(conflict | both touch it) per file, the renumber
       commits, and the registry rule's and 3568's backtest on the earlier
       and later half, with each kind of reason's precision (ticket 3571).
-      --since counts the pairs whose later PR merged from that day.
+      --since counts the pairs whose later PR merged from that day, and
+      can't be given with the --write flags.
       --write-fixture writes crates/xtask/tests/fixtures/conflict-pairs.ron,
       --write-precision tools/conflict-precision.ron.
   cargo xtask tickets doubt [<NNNN>...] [--json]

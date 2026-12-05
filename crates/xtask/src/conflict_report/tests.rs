@@ -132,6 +132,14 @@ fn the_options_take_a_day_and_refuse_anything_else() {
     );
     assert_eq!(Options::parse(&args(&["--since", "Monday"])), None);
     assert_eq!(Options::parse(&args(&["--weights"])), None);
+    // The fixture and the precisions are the whole history's.
+    for write in ["--write-fixture", "--write-precision"] {
+        assert_eq!(
+            Options::parse(&args(&["--since", "2026-11-01", write])),
+            None
+        );
+        assert!(Options::parse(&args(&[write])).is_some());
+    }
 }
 
 /// The repository's resources.
@@ -215,9 +223,15 @@ fn three_prs(name: &str) -> (PathBuf, Vec<TicketPr>, String) {
     run(&dir, &["switch", "-q", "main"]);
     let m1 = commit(&dir, "A\n", "[2001] A (#1)");
     run(&dir, &["switch", "-q", "b"]);
-    // B merges main and settles the conflict.
-    let _ = replay::git(&dir, &["merge", "-q", "main"]);
+    // B merges main, whatever `merge.ff` says, and settles the conflict.
+    let _ = replay::git(&dir, &["merge", "-q", "--no-ff", "main"]);
     let b2 = commit(&dir, "AB\n", "Merge main");
+    let parents = run(&dir, &["rev-list", "--parents", "-n", "1", &b2]);
+    assert_eq!(
+        parents.split(' ').count(),
+        3,
+        "B's merge of main: {parents}"
+    );
     run(&dir, &["switch", "-q", "-c", "c2", "main"]);
     let c2 = commit(&dir, "C\n", "C1, rebased");
     run(&dir, &["switch", "-q", "main"]);
@@ -248,7 +262,7 @@ fn replayed(
     let _ = fs::remove_dir_all(&clone_dir);
     let url = dir.to_string_lossy().into_owned();
     let clone = replay::Clone::open(dir, &url, Some(&clone_dir)).unwrap();
-    let out = replay_pairs(&clone, prs, pushes).unwrap();
+    let out = replay_pairs(&clone, prs, pushes);
     drop(clone);
     let _ = fs::remove_dir_all(&clone_dir);
     let _ = fs::remove_dir_all(dir);
@@ -339,6 +353,47 @@ fn the_registry_rule_keeps_its_measured_recall_on_the_fixture() {
     let mut fewer = resources();
     fewer.entries.retain(|r| r.id != "golden:template-plans");
     assert!(registry(&history, &fewer).recall_permille() < REGISTRY_RECALL);
+}
+
+/// The rule's resources that each held a conflicted pair of the fixture
+/// apart: the rule's recall rests on each, and two of them can cover one
+/// pair, so the recall alone doesn't miss one taken out.
+const RULE_RESOURCES: [&str; 8] = [
+    "golden:formats",
+    "golden:template-plans",
+    "registry:api-listing",
+    "registry:contract-version",
+    "registry:gates",
+    "registry:pack-version",
+    "registry:xtask-deps",
+    "snapshot:pack",
+];
+
+#[test]
+fn each_resource_the_rule_caught_with_still_holds_a_conflicted_pair() {
+    let history = fixture();
+    let prs = history.by_number();
+    let resources = resources();
+    for id in RULE_RESOURCES {
+        let resource = resources
+            .get(id)
+            .unwrap_or_else(|| panic!("{id} left tools/resources.ron"));
+        let touches = |files: &[String]| {
+            files.iter().any(|f| {
+                resource
+                    .paths
+                    .iter()
+                    .any(|g| crate::docs_rules::matches(g, f))
+            })
+        };
+        let held = history.pairs.iter().any(|p| {
+            !p.conflicted.is_empty() && touches(&prs[&p.a].files) && touches(&prs[&p.b].files)
+        });
+        assert!(
+            held,
+            "{id} no longer holds a conflicted pair of the fixture apart"
+        );
+    }
 }
 
 /// 3568's predictor on the fixture, as of this PR: it caught 149 of the 219
