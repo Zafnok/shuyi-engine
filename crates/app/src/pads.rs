@@ -166,6 +166,22 @@ mod tests {
         );
     }
 
+    /// Ticket 3367: a pad gone and back between two frames is listed in
+    /// both, so it isn't removed; gilrs starts its state afresh, and what it
+    /// held is let go of.
+    #[test]
+    fn a_pad_lost_and_back_between_two_frames_is_let_go_of() {
+        let mut p = pads();
+        let _ = pad_events(&mut p, &pad(&[Button::South], (1.0, 0.0)), FOCUSED);
+        assert_eq!(
+            pad_events(&mut p, &pad(&[], (0.0, 0.0)), FOCUSED),
+            [
+                RawInputEvent::PadUp(Button::South, 0),
+                RawInputEvent::PadUp(Button::LeftStickRight, 0),
+            ]
+        );
+    }
+
     /// Ticket 3367: on macOS gilrs gives a pad that comes back a new slot,
     /// and on Windows a pad back on another port may have a new id too. The
     /// new id is a new pad; the old one was let go of when it went.

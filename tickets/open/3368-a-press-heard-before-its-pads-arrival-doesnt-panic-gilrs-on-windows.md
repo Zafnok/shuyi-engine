@@ -43,13 +43,20 @@ None.
 ## Scope
 
 **In:**
-- Make the case happen, or show from Microsoft's documentation or a run
-  that it can't (a controller plugged in before the start, pressed as soon
-  as the window opens, many times). Record which.
-- If it can happen: `shuyi-app` doesn't crash, and the pad is heard once
-  gilrs makes it. That happens here, in this repository (AGENTS.md rule 12):
-  a guard in `pads::native` that drops the event, or a patched gilrs pinned
-  here.
+- Make the case happen (a controller plugged in before the start, pressed
+  as soon as the window opens), or show that it can't from an ordering
+  Microsoft documents, or from gilrs-core's code: that a controller's
+  readings never reach `Gilrs::handle_event` before its
+  `RawGameControllerAdded`. Runs that don't crash prove nothing: the window
+  is a race. Record which.
+- Unless it is shown it can't: `shuyi-app` doesn't crash, and the pad is
+  heard once gilrs makes it. That happens here, in this repository
+  (AGENTS.md rule 12), and before gilrs indexes the pad: the panic is inside
+  `Gilrs::next_event`, so nothing done with the event it returns can stop
+  it. Either a patched gilrs pinned here (`[patch.crates-io]`) that makes
+  the pad's data at its first event, or `pads::native` catching the panic
+  of `next_event` and going on (the pad's data is made at its `Connected`),
+  with what the catch costs (the panic hook's report) weighed in the notes.
 - A guard that fails if it comes back, and the fact's `relied_on` in
   `tools/platform-facts.ron` saying what holds.
 

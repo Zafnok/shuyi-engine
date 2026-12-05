@@ -84,12 +84,13 @@ What was done:
   `NonRoamableId` (a pad back on the same port takes its old slot), Windows'
   undocumented focus, Linux's udev monitor and evdev (a loss is the monitor's
   remove only, and a pad back takes the slot of a lost pad with the same
-  bus, vendor, product and version), Linux's `SYN_DROPPED` resync, and macOS'
-  matching and removal callbacks (a pad back is always a new pad). gilrs has
+  bus, vendor, product and version), and macOS' matching and removal
+  callbacks (a pad back is always a new pad). gilrs has
   Windows' arrival: `RawGameControllers` is empty at the start, "even if they
   are already connected".
-- Guards: three new tests in `crates/app/src/pads.rs`
+- Guards: four new tests in `crates/app/src/pads.rs`
   (`a_pad_lost_and_back_under_its_id_is_let_go_then_heard_afresh`,
+  `a_pad_lost_and_back_between_two_frames_is_let_go_of`,
   `a_pad_back_under_a_new_id_is_a_new_pad`,
   `a_pad_first_listed_after_the_start_is_heard_as_one_plugged_in`), and the
   existing focus, removal and start tests. `shuyi-app` reads the connected
@@ -110,6 +111,12 @@ Deviations:
   empty at the start, opens that window for a pad plugged in before the game
   started. Found by reading, never seen: ticket 3368 makes it happen or shows
   it can't, and fixes it here.
+- gilrs-core's resync after Linux's `SYN_DROPPED` (the events dropped up
+  to the next `SYN_REPORT`, then the state read with `EVIOCG*`, as the
+  kernel's event codes ask) was read but isn't a fact: it isn't a pad's
+  arrival, loss or return, and no test here can reach it without a device.
+  No ticket: `shuyi-app` reads states, not events, and an overrun is not a
+  moment this ticket's facts are about.
 - No sign-off: no page gives a test for controllers as Microsoft's gives for
   sound, and the facts' guards are tests of `shuyi-app`'s side. That gilrs
   reports each pad as these pages say is checked by no machine here.

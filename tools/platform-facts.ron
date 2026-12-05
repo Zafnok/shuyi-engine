@@ -102,8 +102,9 @@
                         "https://learn.microsoft.com/en-us/uwp/api/windows.gaming.input.rawgamecontroller.rawgamecontrollerremoved",
                         "https://learn.microsoft.com/en-us/uwp/api/windows.gaming.input.rawgamecontroller.nonroamableid",
                     ],
-                    relied_on: "A pad left out is let go of and removed; a pad back, under its old id or a new one, holds nothing until pressed.",
+                    relied_on: "A pad a frame's list leaves out is let go of and removed; a pad back, under its old id or a new one, holds nothing until pressed. A pad gone and back between two frames is never left out, so it isn't removed: its fresh state lets go of what it held.",
                     guards: [
+                        Test("a_pad_lost_and_back_between_two_frames_is_let_go_of"),
                         Test("a_pad_lost_and_back_under_its_id_is_let_go_then_heard_afresh"),
                         Test("a_pad_back_under_a_new_id_is_a_new_pad"),
                     ],
@@ -128,19 +129,13 @@
                         "https://www.freedesktop.org/software/systemd/man/latest/udev_monitor_new_from_netlink.html",
                         "https://www.freedesktop.org/software/systemd/man/latest/udev_monitor_receive_device.html",
                     ],
-                    relied_on: "A pad left out is let go of and removed, and a pad back holds nothing until pressed. With no udev, Gilrs::new fails, and the game plays without pads.",
+                    relied_on: "A pad a frame's list leaves out is let go of and removed, and a pad back holds nothing until pressed; one gone and back between two frames is let go of by its fresh state. With no udev, Gilrs::new fails, and the game plays without pads.",
                     guards: [
+                        Test("a_pad_lost_and_back_between_two_frames_is_let_go_of"),
                         Test("a_pad_lost_and_back_under_its_id_is_let_go_then_heard_afresh"),
                         Test("a_pad_back_under_a_new_id_is_a_new_pad"),
                         Test("starting_and_reading_never_panics"),
                     ],
-                ),
-                (
-                    system: "linux",
-                    calls: "On SYN_DROPPED (the client's queue overran), gilrs-core drops the events up to the next SYN_REPORT, then reads the pad's state with EVIOCGABS and EVIOCGKEY, as the kernel's event codes say a client must.",
-                    documented: ["https://docs.kernel.org/input/event-codes.html"],
-                    relied_on: "Each frame reads the pad's state, never counts its events: after an overrun the state is the pad's, and what changed is let go of or pressed.",
-                    guards: [Test("events_carry_their_pads_id_and_an_unplugged_pad_is_removed")],
                 ),
                 (
                     system: "macos",
