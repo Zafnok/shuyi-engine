@@ -48,12 +48,15 @@ fn implemented_for(line: &str, trait_name: &str) -> Option<String> {
     let mut rest = line.trim_start().strip_prefix("impl")?;
     if rest.starts_with('<') {
         let mut depth = 0_u32;
+        let mut previous = ' ';
         let end = rest.char_indices().find_map(|(i, c)| {
             match c {
                 '<' => depth += 1,
-                '>' => depth -= 1,
+                // A bound's `->` (`F: Fn() -> u8`) closes nothing.
+                '>' if previous != '-' => depth -= 1,
                 _ => {}
             }
+            previous = c;
             (depth == 0).then_some(i)
         })?;
         rest = &rest[end + 1..];
@@ -226,6 +229,9 @@ impl<T: JsonSchema> schemars::JsonSchema for Described {}
 pub struct Wrapper<T>(T);
 impl<T: Serialize + JsonSchema> Serialize for Wrapper<T> {}
 
+pub struct Called<F>(F);
+impl<F: Fn() -> u8> Serialize for Called<F> {}
+
 #[derive(Debug)]
 pub struct Plain;
 impl Serializer for &mut Plain {}
@@ -236,7 +242,7 @@ impl<T: JsonSchema> Display for Plain {}
     assert_eq!(found.schema_derived.iter().collect::<Vec<_>>(), ["Shown"]);
     assert_eq!(
         found.serde_impls.iter().collect::<Vec<_>>(),
-        ["ByHand", "Described", "Wrapper"]
+        ["ByHand", "Called", "Described", "Wrapper"]
     );
     assert_eq!(found.schema_impls.iter().collect::<Vec<_>>(), ["Described"]);
 }
