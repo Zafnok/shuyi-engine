@@ -330,7 +330,9 @@ impl NameEntry {
     /// doesn't draw).
     fn rows<G: GameData>(&self, ctx: &Ctx<G>) -> Vec<Vec<GridCell>> {
         let page = &self.pages[self.page.min(self.pages.len() - 1)];
-        page_grid(page, self.rules, self.pages.len() > 1, |c| ctx.font_draws(c))
+        page_grid(page, self.rules, self.pages.len() > 1, |c| {
+            ctx.font_draws(c)
+        })
     }
 
     /// The same grid with the widget key `widget` (0 by default): its

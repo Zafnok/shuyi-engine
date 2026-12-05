@@ -64,7 +64,10 @@ fn accented_names_are_kept_and_symbols_refused() {
     }
     assert_eq!(type_into(&mut c, PROFILE, "a×b"), ("ab".to_owned(), true));
     assert_eq!(type_into(&mut c, PROFILE, "a÷b"), ("ab".to_owned(), true));
-    assert_eq!(type_into(&mut c, PROFILE, "a!?.,b"), ("ab".to_owned(), true));
+    assert_eq!(
+        type_into(&mut c, PROFILE, "a!?.,b"),
+        ("ab".to_owned(), true)
+    );
 }
 
 #[test]
@@ -80,7 +83,10 @@ fn a_letter_the_font_doesnt_draw_is_refused() {
     let mut kana = ascii;
     kana.extend(['ゆ', 'き']);
     c.font_chars = Some(kana);
-    assert_eq!(type_into(&mut c, PROFILE, "ゆき"), ("ゆき".to_owned(), false));
+    assert_eq!(
+        type_into(&mut c, PROFILE, "ゆき"),
+        ("ゆき".to_owned(), false)
+    );
     c.font_chars = Some((' '..='~').collect());
     assert_eq!(type_into(&mut c, PROFILE, "ゆき"), (String::new(), true));
 }
@@ -114,10 +120,7 @@ fn the_box_marks_that_it_takes_text_while_it_stays_open() {
     assert_eq!(b.handle(&typed("Mei", &[]), &mut c), NameEvent::Open);
     assert!(c.is_taking_text());
     c.clear_taking_text();
-    assert_eq!(
-        b.handle(&typed("", &[Key::Enter]), &mut c),
-        NameEvent::Done
-    );
+    assert_eq!(b.handle(&typed("", &[Key::Enter]), &mut c), NameEvent::Done);
     assert!(!c.is_taking_text(), "done: it takes no more");
     let mut b = NameBox::new("", PROFILE);
     b.handle(&typed("", &[Key::Escape]), &mut c);
@@ -163,7 +166,11 @@ fn the_page_cell_turns_to_the_accented_page_and_back_with_the_focus_on_it() {
     assert_eq!(e.page(), 1);
     let view = e.view(&c, "Name");
     assert_eq!(view.rows[0].concat(), "ÀÁÂÃÄÅÆÇÈÉÊËÌ");
-    assert_eq!(view.rows.len(), 8, "six rows, the digits and the bottom row");
+    assert_eq!(
+        view.rows.len(),
+        8,
+        "six rows, the digits and the bottom row"
+    );
     assert_eq!(e.focus(), (7, 4), "on the new page's Page cell");
     e.handle(Confirm, &mut c);
     assert_eq!(e.page(), 0, "after the last, the first");
@@ -183,10 +190,22 @@ fn zoe_is_spelled_across_the_pages() {
     // Z: the second row's last letter, left round from its first.
     press(&[CursorDown, CursorLeft, Confirm], &mut c);
     // o: the fourth row's second letter.
-    let spelled = press(&[CursorRight, CursorDown, CursorDown, CursorRight, Confirm], &mut c);
+    let spelled = press(
+        &[CursorRight, CursorDown, CursorDown, CursorRight, Confirm],
+        &mut c,
+    );
     assert_eq!(spelled.name(), "Zo");
     // Down to the bottom row, right to Page, and over.
-    let paged = press(&[CursorDown, CursorDown, CursorRight, CursorRight, CursorRight], &mut c);
+    let paged = press(
+        &[
+            CursorDown,
+            CursorDown,
+            CursorRight,
+            CursorRight,
+            CursorRight,
+        ],
+        &mut c,
+    );
     assert_eq!(paged.focus(), (5, 4));
     let paged = press(&[Confirm], &mut c);
     assert_eq!(paged.page(), 1);
@@ -254,8 +273,8 @@ fn the_accented_page_snapshot() {
 #[test]
 fn the_typing_box_puts_the_text_caret_after_the_name_and_a_fill_clears_it() {
     let c = ctx();
-    let black = c.palette.engine(EngineColor::Background);
-    let blank = Cell::new(' ', black, black);
+    let ink = c.palette.engine(EngineColor::Background);
+    let blank = Cell::new(' ', ink, ink);
     let mut buf = GlyphBuffer::with_spec(ConsoleSpec::text(40, 9), blank);
     assert_eq!(buf.text_caret(), None);
     let view = NameBox::new("Mei", PROFILE).view(&c, "Name");

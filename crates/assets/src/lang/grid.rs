@@ -131,6 +131,9 @@ pub(crate) fn problems(pages: &[GridPage]) -> Vec<String> {
 mod tests {
     use super::*;
 
+    /// No problem.
+    const NONE: [&str; 0] = [];
+
     fn rows(rows: &[&str]) -> GridPage {
         GridPage::Rows(rows.iter().map(|&r| r.to_owned()).collect())
     }
@@ -152,7 +155,7 @@ mod tests {
         assert!(page[3].starts_with('ß'));
         assert!(chars.iter().all(|c| c.is_alphabetic()));
         assert!(page.iter().all(|r| r.chars().count() <= MAX_ROW_CHARS));
-        assert!(problems(&[GridPage::Latin, GridPage::Accented]).is_empty());
+        assert_eq!(problems(&[GridPage::Latin, GridPage::Accented]), NONE);
     }
 
     #[test]
@@ -165,14 +168,14 @@ mod tests {
     #[test]
     fn a_page_of_rows_within_the_limits_is_valid() {
         let kana = rows(&["あいうえお", "かきくけこ", "-'"]);
-        assert!(problems(&[GridPage::Latin, GridPage::Accented, kana]).is_empty());
+        assert_eq!(problems(&[GridPage::Latin, GridPage::Accented, kana]), NONE);
     }
 
     #[test]
     fn nine_pages_are_refused() {
         let pages = vec![GridPage::Latin; 9];
         assert_eq!(problems(&pages), ["name_grid has 9 pages: at most 8"]);
-        assert!(problems(&pages[..8]).is_empty());
+        assert_eq!(problems(&pages[..8]), NONE);
     }
 
     #[test]
@@ -220,6 +223,6 @@ mod tests {
             ["name_grid page 2: `a` is in it twice"]
         );
         // Twice across two pages is fine.
-        assert!(problems(&[rows(&["abc"]), rows(&["abc"])]).is_empty());
+        assert_eq!(problems(&[rows(&["abc"]), rows(&["abc"])]), NONE);
     }
 }

@@ -1380,3 +1380,36 @@ fn a_crank_turned_in_steps_presses_as_one_turned_in_degrees() {
         []
     );
 }
+
+/// A text box open while its cell holds `true`: it marks each frame that
+/// it takes typed text.
+struct TextBox(Rc<core::cell::Cell<bool>>);
+
+impl Screen<Toy> for TextBox {
+    fn name(&self) -> &'static str {
+        "text box"
+    }
+    fn update(&mut self, ctx: &mut ToyCtx, _: &FrameInput<Action>) -> Transition<Toy> {
+        if self.0.get() {
+            ctx.takes_text();
+        }
+        Transition::None
+    }
+    fn draw(&self, _: &ToyCtx, _: &mut GlyphBuffer) {}
+}
+
+/// Ticket 2346: a frame says whether a text box took typed text in it, and
+/// the mark is cleared before each frame's screens update.
+#[test]
+fn a_frame_says_whether_a_text_box_took_text_in_it() {
+    let open = Rc::new(core::cell::Cell::new(false));
+    let screen = Box::new(TextBox(Rc::clone(&open)));
+    let mut game = Game::new(ctx(), screen, GameHooks::default());
+    assert!(!game.frame(&[], 0.0).typing);
+    open.set(true);
+    assert!(game.frame(&[], 0.0).typing);
+    assert!(game.frame(&[], 0.0).typing, "while it stays open");
+    open.set(false);
+    assert!(!game.frame(&[], 0.0).typing, "cleared once it closed");
+    assert!(!game.ctx().is_taking_text());
+}

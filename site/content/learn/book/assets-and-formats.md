@@ -239,6 +239,12 @@ its quotes, ellipsis and dash (`“ ” ‘ ’ … —`) are wide, as Chinese w
 (name: "简体中文", made_by: Machine, wide_font: Some("zh-Hans"), wide_punctuation: true)
 ```
 
+A pack's `lang.ron` also lists the pages of the letter grid a name is spelled on where the
+player has no keyboard (`name_grid`): `[Latin, Accented]` for French (A to Z, then `À` to
+`ÿ`), or its own letters, one string a row (`Rows(["あいうえお", "かきくけこ"])`). Without
+one the grid has a single `Latin` page. A name typed on a keyboard takes any letter the
+font draws, so "Zoë" and "José" need no page of their own.
+
 The source language has no `lang.ron`: a game written in Chinese says the same in its
 code, where it declares the source:
 

@@ -702,7 +702,8 @@ fn a_lang_ron_reads_its_name_grid_and_none_by_default() {
             .map_err(|e| e.iter().map(ToString::to_string).collect::<Vec<_>>())
     };
     assert_eq!(read(INFO), Ok(Vec::new()));
-    let paged = r#"(name: "Xx", made_by: Machine, name_grid: [Latin, Accented, Rows(["ab", "c-'"])])"#;
+    let paged =
+        r#"(name: "Xx", made_by: Machine, name_grid: [Latin, Accented, Rows(["ab", "c-'"])])"#;
     assert_eq!(
         read(paged),
         Ok(vec![

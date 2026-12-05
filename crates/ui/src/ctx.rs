@@ -623,7 +623,9 @@ impl<G: GameData> Ctx<G> {
     /// Whether the game's font draws `c` ([`font_chars`](Self::font_chars)):
     /// always, without a set.
     pub fn font_draws(&self, c: char) -> bool {
-        self.font_chars.as_ref().is_none_or(|chars| chars.contains(&c))
+        self.font_chars
+            .as_ref()
+            .is_none_or(|chars| chars.contains(&c))
     }
 
     /// The pages of the name grid in the language text is shown in
