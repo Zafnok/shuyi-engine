@@ -23,7 +23,7 @@
 //! [`pair`] reads nothing and keeps no float, so the planner (3701) takes it
 //! as it is. An open PR's footprint is its diff ([`pr_footprint`]).
 //!
-//! An `apart` is **trusted** ([`Precision::trusted`]) when the kind of its
+//! An `apart` is **trusted** ([`Precision::trust`]) when the kind of its
 //! reason measured a precision of at least [`TRUST_PERMILLE`] on the later
 //! half of the replayed history ([`PRECISION`], ticket 3571), and, for an
 //! `Exclusive` resource, that resource held at least [`TRUST_SUPPORT`]
