@@ -69,8 +69,95 @@
         "quad-alsa-sys": Retiring("3079"),
         "macroquad": Retiring("3333"),
         "miniquad": Retiring("3333"),
-        "gilrs": Unread("3367"),
-        "gilrs-core": Unread("3367"),
+        // `shuyi-app` reads every connected pad's state each frame from gilrs'
+        // `gamepads()` (`crates/app/src/pads`), never its events: a pad that arrives,
+        // goes or comes back is one listed, left out or listed again, and `Pads` says
+        // what changed. gilrs-core is built with gilrs' default `wgi`, so Windows is
+        // Windows.Gaming.Input, not XInput; and macOS is IOKit's HID manager, not the
+        // Game Controller framework. What each system is called for is gilrs-core's;
+        // gilrs, over it, keeps the connected pads' states, and its one fact is
+        // where that layer meets a system (ticket 3367).
+        "gilrs": Read(
+            version: "0.11.2",
+            facts: [
+                (
+                    system: "windows",
+                    calls: "gilrs-core lists RawGameController.RawGameControllers at Gilrs::new and every 8 ms on a thread of its own, and hears RawGameControllerAdded and RawGameControllerRemoved. Microsoft: the list \"is initially empty and will not list raw game controllers even if they are already connected\", and is complete after a short period. A pad plugged in before the game started arrives after it.",
+                    documented: [
+                        "https://learn.microsoft.com/en-us/uwp/api/windows.gaming.input.rawgamecontroller.rawgamecontrollers",
+                        "https://learn.microsoft.com/en-us/uwp/api/windows.gaming.input.rawgamecontroller.rawgamecontrolleradded",
+                    ],
+                    relied_on: "No pad is expected at the first frame: one first listed on a later frame is heard as a pad plugged in then. A press heard before its pad's RawGameControllerAdded makes gilrs 0.11.2 index a pad it hasn't made, and panic (ticket 3368).",
+                    guards: [Test("a_pad_first_listed_after_the_start_is_heard_as_one_plugged_in")],
+                ),
+            ],
+        ),
+        "gilrs-core": Read(
+            version: "0.6.8",
+            facts: [
+                (
+                    system: "windows",
+                    calls: "RawGameControllerRemoved marks the pad not connected, and gilrs' gamepads() leaves it out. A controller added again whose NonRoamableId is a known pad's takes that pad's slot back, with a fresh state. Microsoft: the id \"will never change\" while connected, outlives the connection, and holds across reboots only on the same USB port: a pad back on another port, or on another link, may be a new pad.",
+                    documented: [
+                        "https://learn.microsoft.com/en-us/uwp/api/windows.gaming.input.rawgamecontroller.rawgamecontrollerremoved",
+                        "https://learn.microsoft.com/en-us/uwp/api/windows.gaming.input.rawgamecontroller.nonroamableid",
+                    ],
+                    relied_on: "A pad left out is let go of and removed; a pad back, under its old id or a new one, holds nothing until pressed.",
+                    guards: [
+                        Test("a_pad_lost_and_back_under_its_id_is_let_go_then_heard_afresh"),
+                        Test("a_pad_back_under_a_new_id_is_a_new_pad"),
+                    ],
+                ),
+                (
+                    system: "windows",
+                    calls: "Microsoft's pages on Windows.Gaming.Input say nothing of a desktop window out of focus: whether it hears the pads is not documented.",
+                    documented: [
+                        "https://learn.microsoft.com/en-us/windows/uwp/gaming/input-practices-for-games",
+                    ],
+                    relied_on: "Nothing: a window without focus hears no pad (ADR-0076 §4), whatever the system delivers, and a button held across the change counts once pressed again.",
+                    guards: [
+                        Test("losing_focus_lets_go_of_buttons_and_stick_directions_and_presses_none"),
+                        Test("a_button_held_across_the_change_counts_once_let_go_and_pressed_again"),
+                    ],
+                ),
+                (
+                    system: "linux",
+                    calls: "gilrs-core lists the udev devices of subsystem input with ID_INPUT_JOYSTICK=1, then hears udev_monitor_new_from_netlink(\"udev\")'s add and remove on a thread of its own (under Flatpak, or with GILRS_DISABLE_UDEV, inotify on /dev/input instead). It opens each /dev/input/eventN with O_NONBLOCK and reads struct input_event. A pad's loss is the monitor's remove only: the kernel's pages say nothing of a read on a removed device, and gilrs-core reads a failed read as nothing to read. A pad back with the same bus, vendor, product and version takes the slot of a lost pad that matches, with a fresh state.",
+                    documented: [
+                        "https://docs.kernel.org/input/input.html",
+                        "https://www.freedesktop.org/software/systemd/man/latest/udev_monitor_new_from_netlink.html",
+                        "https://www.freedesktop.org/software/systemd/man/latest/udev_monitor_receive_device.html",
+                    ],
+                    relied_on: "A pad left out is let go of and removed, and a pad back holds nothing until pressed. With no udev, Gilrs::new fails, and the game plays without pads.",
+                    guards: [
+                        Test("a_pad_lost_and_back_under_its_id_is_let_go_then_heard_afresh"),
+                        Test("a_pad_back_under_a_new_id_is_a_new_pad"),
+                        Test("starting_and_reading_never_panics"),
+                    ],
+                ),
+                (
+                    system: "linux",
+                    calls: "On SYN_DROPPED (the client's queue overran), gilrs-core drops the events up to the next SYN_REPORT, then reads the pad's state with EVIOCGABS and EVIOCGKEY, as the kernel's event codes say a client must.",
+                    documented: ["https://docs.kernel.org/input/event-codes.html"],
+                    relied_on: "Each frame reads the pad's state, never counts its events: after an overrun the state is the pad's, and what changed is let go of or pressed.",
+                    guards: [Test("events_carry_their_pads_id_and_an_unplugged_pad_is_removed")],
+                ),
+                (
+                    system: "macos",
+                    calls: "gilrs-core opens an IOHIDManager matching generic desktop joysticks, game pads and multi-axis controllers, scheduled on its own thread's run loop, with a device matching callback (devices \"current and future\") and a removal callback (\"In most cases ... when a device is unplugged\"). A matched device takes a new slot unless a connected pad has its registry entry id: a pad back is always a new pad. Apple's pages don't say whether a device back keeps its registry entry or location id.",
+                    documented: [
+                        "https://developer.apple.com/documentation/iokit/1438399-iohidmanagerregisterdevicematchi",
+                        "https://developer.apple.com/documentation/iokit/1438376-iohidmanagerregisterdeviceremova",
+                        "https://developer.apple.com/documentation/iokit/1438369-iohidmanageropen",
+                    ],
+                    relied_on: "A pad back under a new id is a new pad, and the old one was let go of at its removal.",
+                    guards: [
+                        Test("a_pad_back_under_a_new_id_is_a_new_pad"),
+                        Test("a_pad_lost_and_back_under_its_id_is_let_go_then_heard_afresh"),
+                    ],
+                ),
+            ],
+        ),
         "quad-rand": NoSystem("Random numbers from a seed: it calls nothing of a system."),
         "lewton": NoSystem("A Vorbis decoder: it reads bytes and calls nothing of a system."),
         "hound": NoSystem("A WAV reader and writer: it reads and writes bytes and calls nothing of a system."),
