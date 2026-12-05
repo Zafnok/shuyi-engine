@@ -623,5 +623,26 @@ class MacDeviceLoss(unittest.TestCase):
         self.assertIn("lost frames in each of 3 recordings", report["error"])
 
 
+class DeviceMove(unittest.TestCase):
+    """What `write_device_move` reads of a recording (ticket 3365)."""
+
+    def test_any_sample_is_sound_and_zeros_or_nothing_are_not(self):
+        self.assertTrue(capture.sounding(array.array("h", [0, 0, 3, 0]).tobytes()))
+        self.assertFalse(capture.sounding(array.array("h", [0] * 64).tobytes()))
+        self.assertFalse(capture.sounding(b""))
+        self.assertFalse(capture.sounding(b"\x00"), "half a sample is none")
+
+    def test_kept_is_sound_arriving_in_the_last_half_second_of_wall_time(self):
+        end = capture.MOVE_RECORD_S
+        self.assertTrue(capture.kept(end - 0.01))
+        self.assertTrue(capture.kept(end - capture.MOVE_KEPT_S))
+        self.assertFalse(capture.kept(0.2), "heard, then nothing arrived")
+        self.assertFalse(capture.kept(None), "never heard")
+
+    def test_two_moves_there_and_back_after_the_music_starts(self):
+        self.assertEqual(len(capture.MOVES_AT), 2)
+        self.assertLess(capture.MOVES_AT[0] + capture.MOVE_RECORD_S * 1000, capture.MOVES_AT[1])
+
+
 if __name__ == "__main__":
     unittest.main()

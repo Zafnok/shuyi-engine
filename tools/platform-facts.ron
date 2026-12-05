@@ -1,0 +1,78 @@
+// What each device crate a backend is built on calls on each system, the vendor's
+// documentation of it, and what holds each behavior the backend relies on (ticket
+// 3365, ADR-0202). `cargo xtask check-layers` checks it, and CI's `layers` job runs
+// it: every crate of `tools/layers.ron`'s `devices` in `Cargo.lock` has an entry; a
+// crate `Read` is read at the version locked, so a crate that moves is read again
+// for what the new version calls; each fact links the vendor's documentation and
+// names guards that are there (a test by its function's name, a sound gate's cell,
+// a sign-off by its ticket); and what isn't read yet names the open ticket that
+// reads it.
+//
+// A library's own documentation is where reading starts, not where it ends: where it
+// leaves a behavior open, the system's documentation of what it calls decides
+// (ADR-0202). CPAL's says a stream on the default device "may follow it or may be
+// lost"; Microsoft's says what CPAL 0.18's default device is.
+(
+    crates: {
+        "cpal": Read(
+            version: "0.18.2",
+            facts: [
+                (
+                    system: "windows",
+                    calls: "`default_output_device()` is DEVINTERFACE_AUDIO_RENDER, activated through ActivateAudioInterfaceAsync: the default as a device of its own, which Windows routes to whichever endpoint is the default (automatic stream routing, Windows 10 1607 on). CPAL ends its stream on a default change with StreamInvalidated, and with DeviceNotAvailable when there is none.",
+                    documented: [
+                        "https://learn.microsoft.com/en-us/windows/win32/coreaudio/automatic-stream-routing",
+                        "https://learn.microsoft.com/en-us/windows/win32/api/mmdeviceapi/nf-mmdeviceapi-activateaudiointerfaceasync",
+                    ],
+                    relied_on: "A stream the system ended is built again on the default, and heard within a second. Microsoft's own test of routing is the sign-off's: play on speakers, plug headphones in, unplug them.",
+                    guards: [Cell("device-loss"), Cell("device-move"), SignOff("3365")],
+                ),
+                (
+                    system: "windows",
+                    calls: "Just after a jack goes in or out, activating DEVINTERFACE_AUDIO_RENDER is refused for seconds with RPC_E_CHANGED_MODE (\"Cannot change thread mode after it is set\"), on a Realtek machine with headphones and speakers, while the endpoint itself opens through IMMDevice::Activate. The documentation names no such refusal: it is what was seen (ticket 3365).",
+                    documented: [
+                        "https://learn.microsoft.com/en-us/windows/win32/api/mmdeviceapi/nf-mmdeviceapi-activateaudiointerfaceasync",
+                        "https://learn.microsoft.com/en-us/windows/win32/api/mmdeviceapi/nf-mmdeviceapi-immdevice-activate",
+                    ],
+                    relied_on: "A stream the default device refused opens on the endpoint that is the default now, found by its id, and a stream that didn't open is tried again a tenth of a second later, not at every turn.",
+                    guards: [
+                        Test("a_stream_the_default_refused_opens_on_the_endpoint_itself"),
+                        Test("a_stream_that_did_not_open_is_tried_again_after_a_while"),
+                        Cell("device-move"),
+                        SignOff("3365"),
+                    ],
+                ),
+                (
+                    system: "windows",
+                    calls: "A stream opened on an endpoint itself isn't moved by Windows when the default changes, and CPAL watches no default for it: the system tells a client of a new default through IMMNotificationClient::OnDefaultDeviceChanged.",
+                    documented: [
+                        "https://learn.microsoft.com/en-us/windows/win32/coreaudio/device-events",
+                        "https://learn.microsoft.com/en-us/windows/win32/coreaudio/automatic-stream-routing",
+                    ],
+                    relied_on: "The output's watch compares the default endpoint's id with its stream's each 200 ms, and builds a stream on the new default after two looks that differ.",
+                    guards: [Cell("device-move"), SignOff("3365")],
+                ),
+            ],
+            unread: [("linux", "3366"), ("macos", "3366")],
+        ),
+        // CPAL's own systems' crates: their facts are CPAL's.
+        "alsa": Through("cpal"),
+        "alsa-sys": Through("cpal"),
+        "coreaudio-rs": Through("cpal"),
+        "objc2-audio-toolbox": Through("cpal"),
+        "objc2-avf-audio": Through("cpal"),
+        "objc2-core-audio": Through("cpal"),
+        "objc2-core-audio-types": Through("cpal"),
+        // The sound the in-house backend replaces, and the window and graphics wgpu and
+        // winit will.
+        "quad-snd": Retiring("3079"),
+        "quad-alsa-sys": Retiring("3079"),
+        "macroquad": Retiring("3333"),
+        "miniquad": Retiring("3333"),
+        "gilrs": Unread("3367"),
+        "gilrs-core": Unread("3367"),
+        "quad-rand": NoSystem("Random numbers from a seed: it calls nothing of a system."),
+        "lewton": NoSystem("A Vorbis decoder: it reads bytes and calls nothing of a system."),
+        "hound": NoSystem("A WAV reader and writer: it reads and writes bytes and calls nothing of a system."),
+    },
+)

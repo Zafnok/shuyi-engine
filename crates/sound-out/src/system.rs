@@ -12,6 +12,7 @@
 //! given up: the mix goes on unheard, and the owner is told why once. Another default
 //! device, when the system has one, gets streams of its own.
 
+use std::fmt::Write as _;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::mpsc::{self, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex, PoisonError};
@@ -31,8 +32,8 @@ mod rules;
 #[cfg(not(windows))]
 use rules::Raised;
 use rules::{
-    FIXED_BUFFER, GIVE_UP, PASSING_BACKEND_ERRORS, PULSE_LATENCY, Stall, Verdict, buffer_size,
-    ends_the_stream, pulse_latency,
+    ENDPOINT_ITSELF, FIXED_BUFFER, GIVE_UP, PASSING_BACKEND_ERRORS, PULSE_LATENCY, Retry, Stall,
+    Verdict, buffer_size, ends_the_stream, or_the_endpoint, pulse_latency,
 };
 
 /// How often the thread looks at the default device: well under the second a player
@@ -231,7 +232,19 @@ fn build<T: SizedSample + DeviceSample + Send + 'static>(
         .map_err(|e| device_error(&e))
 }
 
-/// A stream on the default device, in the device's own format, playing unless held.
+/// Whether `a` and `b` are one endpoint: by the system's id for it, as a device that
+/// stands for "the default" (WASAPI's in CPAL 0.18) equals every other such device
+/// whichever endpoint is the default now.
+fn same_endpoint(a: &cpal::Device, b: &cpal::Device) -> bool {
+    match (a.id(), b.id()) {
+        (Ok(a), Ok(b)) => a == b,
+        _ => a == b,
+    }
+}
+
+/// A stream on the default device, in the device's own format, playing unless held,
+/// or on the endpoint that is the default now where the system's own default device
+/// refused one ([`or_the_endpoint`]). Which it was, and why, is in the device's name.
 fn open_stream(
     host: &cpal::Host,
     config: OutputConfig,
@@ -241,6 +254,32 @@ fn open_stream(
     held: bool,
 ) -> Result<(Stream, cpal::Device), OutputError> {
     let device = host.default_output_device().ok_or(OutputError::NoDevice)?;
+    let first = open_on(device, config, callback, lost, stats, held);
+    let endpoint = || {
+        let id = host.default_output_device()?.id().ok()?;
+        let endpoint = host.device_by_id(&id)?;
+        Some(open_on(endpoint, config, callback, lost, stats, held))
+    };
+    let (playing, refused) = or_the_endpoint(first, ENDPOINT_ITSELF, endpoint)?;
+    if let Some(refused) = refused {
+        let mut device = stats.device.lock().unwrap_or_else(PoisonError::into_inner);
+        let _ = write!(
+            device,
+            ", the endpoint itself as the default refused: {refused}"
+        );
+    }
+    Ok(playing)
+}
+
+/// A stream on `device`, in its own format, playing unless held.
+fn open_on(
+    device: cpal::Device,
+    config: OutputConfig,
+    callback: &Callback,
+    lost: &Arc<AtomicBool>,
+    stats: &Arc<Stats>,
+    held: bool,
+) -> Result<(Stream, cpal::Device), OutputError> {
     let default = device
         .default_output_config()
         .map_err(|e| device_error(&e))?;
@@ -427,11 +466,22 @@ impl Opener<'_> {
         stall: &mut Stall,
     ) -> (Option<Playing>, Option<cpal::Device>) {
         let before = current.map(|(_, device)| device).or(before);
-        let now = self.open(held).ok();
+        let now = self
+            .open(held)
+            .inspect_err(|refused| {
+                // What the next stream built is said to be for, and why this one isn't.
+                let mut said = self
+                    .stats
+                    .rebuilt
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner);
+                let _ = write!(said, "; it didn't open: {refused}");
+            })
+            .ok();
         self.stats.rebuilds.fetch_add(1, Ordering::Relaxed);
         let calls = self.stats.callbacks.load(Ordering::Relaxed);
         match (&now, &before) {
-            (Some((_, device)), Some(was)) if device != was => {
+            (Some((_, device)), Some(was)) if !same_endpoint(device, was) => {
                 *stall = Stall::new(calls, Instant::now());
             }
             _ => stall.rebuilt(calls, Instant::now()),
@@ -441,6 +491,23 @@ impl Opener<'_> {
         } else {
             (now, before)
         }
+    }
+}
+
+/// Whether `device` is the default device now.
+fn is_default(host: &cpal::Host, device: &cpal::Device) -> bool {
+    host.default_output_device()
+        .is_some_and(|now| same_endpoint(&now, device))
+}
+
+/// The output held, or let go: `playing`'s stream with it.
+fn hold(playing: Option<&Playing>, on: bool, stall: &mut Stall, stats: &Stats) {
+    if let Some((stream, _)) = playing {
+        // A device that can't pause is one whose voices the player holds.
+        let _ = if on { stream.pause() } else { stream.play() };
+    }
+    if !on {
+        stall.resumed(stats.callbacks.load(Ordering::Relaxed), Instant::now());
     }
 }
 
@@ -481,6 +548,7 @@ fn run(
     let mut looked = Instant::now();
     // The device of the last stream that opened, while none is open.
     let mut opened_on: Option<cpal::Device> = None;
+    let mut retry = Retry::default();
     loop {
         match inbox.recv_timeout(if current.is_some() {
             WATCH
@@ -490,19 +558,14 @@ fn run(
             Ok(Order::Close) | Err(RecvTimeoutError::Disconnected) => return,
             Ok(Order::Hold(on)) => {
                 held = on;
-                if let Some((stream, _)) = &current {
-                    // A device that can't pause is one whose voices the player holds.
-                    let _ = if on { stream.pause() } else { stream.play() };
-                }
-                if !on {
-                    stall.resumed(stats.callbacks.load(Ordering::Relaxed), Instant::now());
-                }
+                hold(current.as_ref(), on, &mut stall, stats);
             }
             Err(RecvTimeoutError::Timeout) => {}
         }
+        let had_stream = current.is_some();
         let moved = current
             .as_ref()
-            .is_some_and(|(_, device)| host.default_output_device().as_ref() != Some(device));
+            .is_some_and(|(_, device)| !is_default(host, device));
         moved_looks = if moved { moved_looks + 1 } else { 0 };
         let calls = stats.callbacks.load(Ordering::Relaxed);
         let verdict = if current.is_some() {
@@ -526,10 +589,7 @@ fn run(
             if look {
                 looked = Instant::now();
             }
-            let other = look
-                && host
-                    .default_output_device()
-                    .is_some_and(|now| now != *device);
+            let other = look && host.default_output_device().is_some() && !is_default(host, device);
             other.then(|| "another default device than the one given up".to_owned())
         } else if moved_looks >= MOVED_LOOKS {
             Some("the default device moved".to_owned())
@@ -538,7 +598,7 @@ fn run(
         } else if erred {
             let said = stats.error.lock().unwrap_or_else(PoisonError::into_inner);
             Some(format!("the system said: {said}"))
-        } else if current.is_none() {
+        } else if current.is_none() && retry.due(Instant::now()) {
             Some("no stream".to_owned())
         } else {
             None
@@ -549,19 +609,29 @@ fn run(
             let retrying = given_up.is_some();
             let before = opened_on.take().or_else(|| given_up.take());
             (current, opened_on) = streams.reopen(current.take(), before, held, &mut stall);
+            retry.opened(current.is_some(), Instant::now());
             // Another default that didn't open leaves the device given up as it was.
             if retrying && current.is_none() {
                 given_up = opened_on.take();
             }
         }
         if current.is_none() && !held {
-            quiet.run(callback);
+            // A stream that played up to this look owes nothing before it.
+            if had_stream {
+                quiet.idle(Instant::now());
+            }
+            quiet.run(Instant::now(), callback);
+        } else {
+            quiet.idle(Instant::now());
         }
     }
 }
 
 /// With no device for now the mix still goes on, discarded, so that what plays ends
-/// when it should and the game's commands don't pile up.
+/// when it should and the game's commands don't pile up. It owes the mix only the time
+/// with no stream: while a stream plays, or the output is held, its clock waits
+/// ([`idle`](Self::idle)), so a stream lost minutes in isn't pulled through at once,
+/// faster than a worker feeds a track's ring.
 struct Quiet {
     block: Vec<i16>,
     frames: u32,
@@ -583,8 +653,14 @@ impl Quiet {
         }
     }
 
-    fn run(&mut self, callback: &Callback) {
-        let frames = self.last.elapsed().as_secs_f64() * f64::from(self.rate);
+    /// Nothing is owed up to `now`: a stream plays, or the output is held.
+    fn idle(&mut self, now: Instant) {
+        self.last = now;
+    }
+
+    /// Mixes, discarded, the whole blocks of what went by since it last did or idled.
+    fn run(&mut self, now: Instant, callback: &Callback) {
+        let frames = now.saturating_duration_since(self.last).as_secs_f64() * f64::from(self.rate);
         // Whole blocks of what has gone by, and the most a pause in here could owe.
         let blocks = (frames / f64::from(self.frames)).min(64.0);
         #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
@@ -592,7 +668,7 @@ impl Quiet {
         if blocks == 0 {
             return;
         }
-        self.last = Instant::now();
+        self.last = now;
         if let Ok(mut callback) = callback.try_lock() {
             for _ in 0..blocks {
                 callback(&mut self.block);
@@ -632,6 +708,34 @@ mod tests {
         );
         assert_eq!(stats.take_gave_up(), None, "told already");
         assert_eq!(stats.take_gave_up(), None);
+    }
+
+    /// A quiet output owes the mix the time since its stream went, not the time since
+    /// the output opened: a stream lost long after the start isn't made up for at
+    /// once, which ran a track's ring dry.
+    #[test]
+    fn a_quiet_output_mixes_only_the_time_with_no_stream() {
+        let blocks = Arc::new(AtomicU32::new(0));
+        let counted = Arc::clone(&blocks);
+        let callback: Callback = Arc::new(Mutex::new(move |_: &mut [i16]| {
+            counted.fetch_add(1, Ordering::Relaxed);
+        }));
+        let config = OutputConfig::new(48_000, crate::Channels::Stereo, 480);
+        let mut quiet = Quiet::new(config);
+        let start = quiet.last;
+        let ms = |ms| start + Duration::from_millis(ms);
+        // A stream played for ten seconds, its watch coming round.
+        for at in (0..=10_000).step_by(200) {
+            quiet.idle(ms(at));
+        }
+        quiet.run(ms(10_030), &callback);
+        assert_eq!(blocks.load(Ordering::Relaxed), 3, "30 ms of 10 ms blocks");
+        quiet.run(ms(10_050), &callback);
+        assert_eq!(blocks.load(Ordering::Relaxed), 5);
+        // Held a minute, then quiet again: the held time isn't owed either.
+        quiet.idle(ms(70_000));
+        quiet.run(ms(70_020), &callback);
+        assert_eq!(blocks.load(Ordering::Relaxed), 7);
     }
 
     /// A first callback given less than the buffer: the empty buffer later is larger.

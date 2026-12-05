@@ -42,7 +42,7 @@ Nick's Chapter 1 playtest (game ticket 0804):
 ## Phase 2: the MVP, parity with the game
 
 <!-- Left before the release: written on main by the adr-index bot (cargo xtask roadmap) from tickets/; no PR edits it. -->
-*26 tickets are left before the first release (2005).*
+*25 tickets are left before the first release (2005).*
 
 | Ticket | What | Ready |
 | --- | --- | --- |

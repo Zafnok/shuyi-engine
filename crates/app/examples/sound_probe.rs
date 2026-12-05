@@ -297,6 +297,7 @@ async fn play_scenario(plan: &Plan, scenario: &Scenario) -> Result<(), String> {
             say(&format!(
                 r#"{{"event":"step","at":{at},"wall":{wall:.4},"cue":"{cue}","secs":{secs:.4}}}"#
             ));
+            say_state(&mut backend, at);
         }
         for warning in player.take_warnings() {
             say(&format!(
@@ -343,13 +344,34 @@ fn say_output(backend: &SoundProbeBackend) {
     let _ = backend;
 }
 
-/// What the in-house feeder went through (ticket 3320): whether its thread was
-/// raised, and for each track the frames a mix waited on its ring (`stalled`) and
-/// the fewest frames its ring held when the worker came round (`lowest`, its
-/// margin; `null` if it never came round after the first fill). A stall delays the
-/// track: a gap where the output never ran dry may be one.
+/// The in-house output and tracks now, at a step's moment `at` (ticket 3365): the
+/// output's counts so far, the loudest sample the mix gave it since the step before
+/// (`mix_peak`, of 32,767), the tracks playing and each one fed now. Beside what a
+/// listener heard at that moment, it says *when* a sound stopped, and whether the mix
+/// stopped giving it or what was below the mix stopped playing it.
+fn say_state(backend: &mut SoundProbeBackend, at: u32) {
+    #[cfg(all(feature = "in-house-sound", not(target_arch = "wasm32")))]
+    {
+        let (rebuilds, _) = backend.output_stats();
+        let (calls, frames) = backend.output_calls();
+        let (_, stalls, errors) = backend.output_glitches();
+        let device = clean(&backend.output_device());
+        let rebuilt = clean(&backend.output_rebuilt_because());
+        let peak = backend.take_mix_peak();
+        let (playing, tracks) = backend.streams_now();
+        let tracks = tracks_json(&tracks);
+        say(&format!(
+            r#"{{"event":"state","at":{at},"rebuilds":{rebuilds},"errors":{errors},"stalls":{stalls},"callbacks":{calls},"frames":{frames},"device":"{device}","rebuilt_because":"{rebuilt}","mix_peak":{peak},"streams_playing":{playing},"tracks":[{tracks}]}}"#
+        ));
+    }
+    #[cfg(not(all(feature = "in-house-sound", not(target_arch = "wasm32"))))]
+    let _ = (backend, at);
+}
+
+/// Each track's file, the frames a mix waited on its ring and its lowest margin, as
+/// JSON objects joined by commas.
 #[cfg(all(feature = "in-house-sound", not(target_arch = "wasm32")))]
-fn streams_line(raised: bool, tracks: &[(String, u64, Option<usize>)]) -> String {
+fn tracks_json(tracks: &[(String, u64, Option<usize>)]) -> String {
     let tracks: Vec<String> = tracks
         .iter()
         .map(|(track, stalled, lowest)| {
@@ -360,9 +382,19 @@ fn streams_line(raised: bool, tracks: &[(String, u64, Option<usize>)]) -> String
             )
         })
         .collect();
+    tracks.join(",")
+}
+
+/// What the in-house feeder went through (ticket 3320): whether its thread was
+/// raised, and for each track the frames a mix waited on its ring (`stalled`) and
+/// the fewest frames its ring held when the worker came round (`lowest`, its
+/// margin; `null` if it never came round after the first fill). A stall delays the
+/// track: a gap where the output never ran dry may be one.
+#[cfg(all(feature = "in-house-sound", not(target_arch = "wasm32")))]
+fn streams_line(raised: bool, tracks: &[(String, u64, Option<usize>)]) -> String {
     format!(
         r#"{{"event":"streams","raised":{raised},"tracks":[{}]}}"#,
-        tracks.join(",")
+        tracks_json(tracks)
     )
 }
 

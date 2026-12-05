@@ -164,6 +164,80 @@
             ],
         ),
         (
+            // What `capture.py` plays while it moves the default render endpoint to a
+            // second one and back (ticket 3365): streamed music, heard again on each
+            // within the `device-move` cell's limit, from `device-move.json`. A state
+            // line each half second says when the mix had it. No run of its own
+            // records it, so it holds on no backend here.
+            name: "device_move",
+            backends: Some([]),
+            setup: [Load("music_a")],
+            settle: 1000,
+            steps: [
+                (at: 0, do: Sound("marker", 1.0)),
+                (at: 500, do: Music("music_a", 0.5)),
+                (at: 1000, do: Tick), (at: 1500, do: Tick), (at: 2000, do: Tick), (at: 2500, do: Tick), (at: 3000, do: Tick), (at: 3500, do: Tick),
+                (at: 4000, do: Tick), (at: 4500, do: Tick), (at: 5000, do: Tick), (at: 5500, do: Tick), (at: 6000, do: Tick), (at: 6500, do: Tick),
+                (at: 7000, do: Tick), (at: 7500, do: Tick), (at: 8000, do: Tick), (at: 8500, do: Tick), (at: 9000, do: Tick), (at: 9500, do: Tick),
+                (at: 10000, do: Tick), (at: 10500, do: Tick), (at: 11000, do: Tick), (at: 11500, do: Tick), (at: 12000, do: Tick), (at: 12500, do: Tick),
+                (at: 13000, do: Tick), (at: 13500, do: Tick), (at: 14000, do: Tick),
+            ],
+            end: 14500,
+            expect: [],
+        ),
+        (
+            // Played by hand (ticket 3365): headphones unplugged at about 10 s and
+            // plugged back at about 25 s, on a machine with speakers too. A state line
+            // each half second says what the output and the mix did, beside what the
+            // listener heard. `unplug_music` is the same with streamed music.
+            name: "unplug_effect",
+            backends: Some([]),
+            steps: [
+                (at: 0, do: Start(1, "tone_loop", 0.2)),
+                (at: 500, do: Tick), (at: 1000, do: Tick), (at: 1500, do: Tick), (at: 2000, do: Tick), (at: 2500, do: Tick), (at: 3000, do: Tick),
+                (at: 3500, do: Tick), (at: 4000, do: Tick), (at: 4500, do: Tick), (at: 5000, do: Tick), (at: 5500, do: Tick), (at: 6000, do: Tick),
+                (at: 6500, do: Tick), (at: 7000, do: Tick), (at: 7500, do: Tick), (at: 8000, do: Tick), (at: 8500, do: Tick), (at: 9000, do: Tick),
+                (at: 9500, do: Tick), (at: 10000, do: Tick), (at: 10500, do: Tick), (at: 11000, do: Tick), (at: 11500, do: Tick), (at: 12000, do: Tick),
+                (at: 12500, do: Tick), (at: 13000, do: Tick), (at: 13500, do: Tick), (at: 14000, do: Tick), (at: 14500, do: Tick), (at: 15000, do: Tick),
+                (at: 15500, do: Tick), (at: 16000, do: Tick), (at: 16500, do: Tick), (at: 17000, do: Tick), (at: 17500, do: Tick), (at: 18000, do: Tick),
+                (at: 18500, do: Tick), (at: 19000, do: Tick), (at: 19500, do: Tick), (at: 20000, do: Tick), (at: 20500, do: Tick), (at: 21000, do: Tick),
+                (at: 21500, do: Tick), (at: 22000, do: Tick), (at: 22500, do: Tick), (at: 23000, do: Tick), (at: 23500, do: Tick), (at: 24000, do: Tick),
+                (at: 24500, do: Tick), (at: 25000, do: Tick), (at: 25500, do: Tick), (at: 26000, do: Tick), (at: 26500, do: Tick), (at: 27000, do: Tick),
+                (at: 27500, do: Tick), (at: 28000, do: Tick), (at: 28500, do: Tick), (at: 29000, do: Tick), (at: 29500, do: Tick), (at: 30000, do: Tick),
+                (at: 30500, do: Tick), (at: 31000, do: Tick), (at: 31500, do: Tick), (at: 32000, do: Tick), (at: 32500, do: Tick), (at: 33000, do: Tick),
+                (at: 33500, do: Tick), (at: 34000, do: Tick), (at: 34500, do: Tick), (at: 35000, do: Tick), (at: 35500, do: Tick), (at: 36000, do: Tick),
+                (at: 36500, do: Tick), (at: 37000, do: Tick), (at: 37500, do: Tick), (at: 38000, do: Tick), (at: 38500, do: Tick), (at: 39000, do: Tick),
+                (at: 39500, do: Tick), (at: 40000, do: Tick),
+            ],
+            end: 40000,
+            expect: [],
+        ),
+        (
+            name: "unplug_music",
+            backends: Some([]),
+            setup: [Load("music_a")],
+            settle: 1000,
+            steps: [
+                (at: 0, do: Music("music_a", 0.2)),
+                (at: 500, do: Tick), (at: 1000, do: Tick), (at: 1500, do: Tick), (at: 2000, do: Tick), (at: 2500, do: Tick), (at: 3000, do: Tick),
+                (at: 3500, do: Tick), (at: 4000, do: Tick), (at: 4500, do: Tick), (at: 5000, do: Tick), (at: 5500, do: Tick), (at: 6000, do: Tick),
+                (at: 6500, do: Tick), (at: 7000, do: Tick), (at: 7500, do: Tick), (at: 8000, do: Tick), (at: 8500, do: Tick), (at: 9000, do: Tick),
+                (at: 9500, do: Tick), (at: 10000, do: Tick), (at: 10500, do: Tick), (at: 11000, do: Tick), (at: 11500, do: Tick), (at: 12000, do: Tick),
+                (at: 12500, do: Tick), (at: 13000, do: Tick), (at: 13500, do: Tick), (at: 14000, do: Tick), (at: 14500, do: Tick), (at: 15000, do: Tick),
+                (at: 15500, do: Tick), (at: 16000, do: Tick), (at: 16500, do: Tick), (at: 17000, do: Tick), (at: 17500, do: Tick), (at: 18000, do: Tick),
+                (at: 18500, do: Tick), (at: 19000, do: Tick), (at: 19500, do: Tick), (at: 20000, do: Tick), (at: 20500, do: Tick), (at: 21000, do: Tick),
+                (at: 21500, do: Tick), (at: 22000, do: Tick), (at: 22500, do: Tick), (at: 23000, do: Tick), (at: 23500, do: Tick), (at: 24000, do: Tick),
+                (at: 24500, do: Tick), (at: 25000, do: Tick), (at: 25500, do: Tick), (at: 26000, do: Tick), (at: 26500, do: Tick), (at: 27000, do: Tick),
+                (at: 27500, do: Tick), (at: 28000, do: Tick), (at: 28500, do: Tick), (at: 29000, do: Tick), (at: 29500, do: Tick), (at: 30000, do: Tick),
+                (at: 30500, do: Tick), (at: 31000, do: Tick), (at: 31500, do: Tick), (at: 32000, do: Tick), (at: 32500, do: Tick), (at: 33000, do: Tick),
+                (at: 33500, do: Tick), (at: 34000, do: Tick), (at: 34500, do: Tick), (at: 35000, do: Tick), (at: 35500, do: Tick), (at: 36000, do: Tick),
+                (at: 36500, do: Tick), (at: 37000, do: Tick), (at: 37500, do: Tick), (at: 38000, do: Tick), (at: 38500, do: Tick), (at: 39000, do: Tick),
+                (at: 39500, do: Tick), (at: 40000, do: Tick),
+            ],
+            end: 40000,
+            expect: [],
+        ),
+        (
             name: "gain",
             steps: [
                 (at: 0, do: Sound("marker", 1.0)),

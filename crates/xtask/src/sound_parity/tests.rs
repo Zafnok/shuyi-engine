@@ -497,6 +497,7 @@ fn a_gate_without_budget_or_samples_fails_closed() {
         mixer_memory: ron::from_str("(max_held_frames: 1)").unwrap_or_else(|e| panic!("{e}")),
         old_new: BTreeMap::new(),
         device_loss_ms: BTreeMap::new(),
+        device_move_ms: BTreeMap::new(),
         pulse_latency_ms: BTreeMap::new(),
         platforms: BTreeMap::new(),
     };
@@ -719,6 +720,7 @@ fn a_platform_without_decoder_evidence_fails_closed() {
         mixer_memory: ron::from_str("(max_held_frames: 1)").unwrap_or_else(|e| panic!("{e}")),
         old_new: BTreeMap::new(),
         device_loss_ms: BTreeMap::new(),
+        device_move_ms: BTreeMap::new(),
         pulse_latency_ms: BTreeMap::new(),
         platforms: BTreeMap::new(),
     };
@@ -744,6 +746,7 @@ fn new_backend_budget() -> Budget {
         mixer_memory: ron::from_str("(max_held_frames: 1)").unwrap_or_else(|e| panic!("{e}")),
         old_new: BTreeMap::from([("new".to_owned(), metrics)]),
         device_loss_ms: BTreeMap::from([("new".to_owned(), 1000.0)]),
+        device_move_ms: BTreeMap::from([("new".to_owned(), 1000.0)]),
         pulse_latency_ms: BTreeMap::from([("new".to_owned(), vec![20, 30])]),
         platforms: BTreeMap::from([("new".to_owned(), Contract::NewBackend)]),
     }
@@ -971,6 +974,63 @@ fn a_backend_must_come_back_when_its_device_does() {
         ),
         "failed"
     );
+}
+
+/// Streamed music must be heard on each endpoint the default moves to, in time, and
+/// still sound at the end of each recording (ticket 3365).
+#[test]
+fn streamed_music_must_be_heard_on_each_endpoint_the_default_moves_to() {
+    let budget = new_backend_budget();
+    let report = |name: &str, text: &str| {
+        let dir = empty_folder(&format!("device-move-{name}"));
+        fs::write(dir.join("device-move.json"), text).unwrap_or_else(|e| panic!("{e}"));
+        let cell = device_move_cell("new", &dir, &budget).unwrap_or_else(|| panic!("a limit"));
+        cell["status"].as_str().unwrap_or("").to_owned()
+    };
+    let moves = |second: &str| {
+        format!(r#"{{"still_running":true,"moves":[{{"heard_ms":250.0,"kept":true}},{second}]}}"#)
+    };
+    assert_eq!(
+        report("both", &moves(r#"{"heard_ms":900.0,"kept":true}"#)),
+        "passed"
+    );
+    assert_eq!(
+        report("late", &moves(r#"{"heard_ms":1100.0,"kept":true}"#)),
+        "failed"
+    );
+    assert_eq!(
+        report("never", &moves(r#"{"heard_ms":null,"kept":false}"#)),
+        "failed"
+    );
+    assert_eq!(
+        report("went-quiet", &moves(r#"{"heard_ms":200.0,"kept":false}"#)),
+        "failed",
+        "heard, then silent: the silence the ticket is about"
+    );
+    assert_eq!(
+        report(
+            "erred",
+            &moves(r#"{"heard_ms":200.0,"kept":true,"error":"x"}"#)
+        ),
+        "failed"
+    );
+    assert_eq!(
+        report(
+            "one",
+            r#"{"still_running":true,"moves":[{"heard_ms":250.0,"kept":true}]}"#
+        ),
+        "failed",
+        "there and back"
+    );
+    assert_eq!(
+        report(
+            "crashed",
+            &moves(r#"{"heard_ms":200.0,"kept":true}"#).replace("true,\"moves", "false,\"moves")
+        ),
+        "failed"
+    );
+    assert_eq!(report("missing", ""), "failed");
+    assert!(device_move_cell("another", &empty_folder("device-move-other"), &budget).is_none());
 }
 
 /// A device-loss time counts only on a clock that saw the moment it counts from: a

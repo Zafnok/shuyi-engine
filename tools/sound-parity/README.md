@@ -298,6 +298,25 @@ measured on the old platform's row, being the same code. A new backend with a de
 lose has a `device-loss` cell (`device_loss_ms`), and one that plays through ALSA's
 PulseAudio plugin a `pulse-latency` cell (`pulse_latency_ms`), each described above.
 
+On Windows a `device-move` cell (`device_move_ms`, ticket 3365) holds what a player has
+of headphones going in and out where there are speakers too. After the recordings and
+`device-loss`, which needs one endpoint, the job installs a second
+(`install-endpoint.ps1 -Endpoints 2`), and `capture.py windows --move-device` plays
+`device_move` (streamed music) while it moves the default to the second endpoint and back
+through `IPolicyConfig::SetDefaultEndpoint`, as the Sound panel's Set Default does. Each
+endpoint is recorded for 3 seconds from when the system names it the default: the music
+must be heard there within the limit, on the wall clock, and still sound in the last half
+second (`kept`), as heard then silent is what 3365 was. `device-move.json` keeps the
+probe's `state` line of each step beside it.
+
+The probe prints a `state` line at each step of a scenario: the output's counts so far,
+its device and why it was last built again (with why a stream didn't open), the loudest
+sample the mix gave it since the step before (`mix_peak`), and the tracks playing.
+Beside what a listener heard at a moment, it says whether a silence was the mix's or
+below it. `unplug_effect` and `unplug_music` are 40 seconds of a looped effect and of
+streamed music with a state line each half second, for a person unplugging headphones
+(3365's run).
+
 ## macOS's route
 
 A hosted macOS runner has no device that gives back what it plays: its default is the

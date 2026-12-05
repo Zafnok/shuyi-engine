@@ -130,10 +130,15 @@ pub fn run(repo_root: &Path) -> Vec<String> {
     };
     let graph = metadata(repo_root).and_then(|json| parse_graph(&json));
     match (layers, graph) {
-        (Ok(layers), Ok(graph)) => check(&layers, &graph, |name| {
-            let member = graph.members.get(name)?;
-            fs::read_to_string(member.dir.join("src").join("lib.rs")).ok()
-        }),
+        (Ok(layers), Ok(graph)) => {
+            let mut errors = check(&layers, &graph, |name| {
+                let member = graph.members.get(name)?;
+                fs::read_to_string(member.dir.join("src").join("lib.rs")).ok()
+            });
+            // What the device crates call on each system, read (ticket 3365).
+            errors.extend(crate::platform_facts::run(repo_root, &layers.devices));
+            errors
+        }
         (layers, graph) => layers.err().into_iter().chain(graph.err()).collect(),
     }
 }
@@ -319,7 +324,7 @@ pub fn is_shipped(name: &str) -> bool {
 }
 
 /// Whether `name` is one of `devices` (a trailing `*` is a prefix).
-fn is_device(name: &str, devices: &[String]) -> bool {
+pub fn is_device(name: &str, devices: &[String]) -> bool {
     devices.iter().any(|device| match device.strip_suffix('*') {
         Some(prefix) => name.starts_with(prefix),
         None => name == device,
