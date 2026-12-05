@@ -233,8 +233,9 @@ once the project is trusted (`/hooks`). If the guard's own code is
 broken, every shell command is refused until it is fixed with the
 editor's tools, which the guard doesn't watch.
 
-Coordinated: 3735, 3087 and 3291 told (`local_238a4afd-…`,
-`local_79c59a48-…`, `local_1772649c-…`); no overlap answered.
+Coordinated: 3735, 3087 and 3291 told.
+
+Coordinated: 3735 (both edit `crates/xtask/src/tickets.rs`, in different places; #840 lands first and this PR merges `main` after it).
 
 Size: 3,788 counted lines, the command guard (the two shells' splitters,
 the rules and their tests) is finished and tested past the split point;
