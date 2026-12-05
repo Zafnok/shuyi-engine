@@ -8,9 +8,12 @@
 //!    is read again for what the new version calls, as CPAL 0.18 opened Windows'
 //!    default device as a device of its own where the backend expected the endpoint;
 //! 3. each of its facts names the vendor's documentation and at least one guard, and
-//!    each guard is there: a test by its function's name, a sound gate's cell by its
-//!    name, a sign-off by its ticket;
+//!    each guard is there: a test by its function's name, a CI cell by its name as a
+//!    string in the Rust sources (where the gate that judges it names it), a sign-off
+//!    by its ticket;
 //! 4. what isn't read yet names the open ticket that reads it.
+//!
+//! Only crates in the lock are held: an entry of a crate that left it says nothing.
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -99,8 +102,6 @@ pub fn run(repo_root: &Path, devices: &[String]) -> Vec<String> {
         (facts, locked) => return facts.err().into_iter().chain(locked.err()).collect(),
     };
     let sources = rust_sources(&repo_root.join("crates"));
-    let cells =
-        fs::read_to_string(repo_root.join("crates/xtask/src/sound_parity.rs")).unwrap_or_default();
     let tickets = |folder: &str| -> Vec<String> {
         fs::read_dir(repo_root.join("tickets").join(folder))
             .into_iter()
@@ -113,7 +114,7 @@ pub fn run(repo_root: &Path, devices: &[String]) -> Vec<String> {
     let named = |files: &[String], id: &str| files.iter().any(|f| f.starts_with(&format!("{id}-")));
     let guarded = |guard: &Guard| match guard {
         Guard::Test(name) => sources.contains(&format!("fn {name}(")),
-        Guard::Cell(name) => cells.contains(&format!("\"{name}\"")),
+        Guard::Cell(name) => sources.contains(&format!("\"{name}\"")),
         Guard::SignOff(id) => named(&open, id) || named(&done, id),
     };
     let is_open = |id: &str| named(&open, id);
@@ -179,7 +180,13 @@ pub fn check(facts: &Facts, devices: &[String], repo: &Repo<'_>) -> Vec<String> 
             ));
         }
     }
-    for (name, entry) in &facts.crates {
+    // A crate no longer locked has nothing to hold: a backend given up takes its
+    // crates out of the lock, and its entries may stay until the facts are tidied.
+    for (name, entry) in facts
+        .crates
+        .iter()
+        .filter(|(name, _)| repo.locked.contains_key(*name))
+    {
         problems.extend(check_entry(name, entry, facts, repo));
     }
     problems
@@ -325,6 +332,7 @@ mod tests {
         let locked = [
             ("cpal", "0.18.2"),
             ("quad-snd", "0.2.8"),
+            ("alsa", "0.11.0"),
             ("serde", "1.0.0"),
         ];
         assert_eq!(problems(crates, &locked), Vec::<String>::new());
@@ -377,7 +385,13 @@ mod tests {
             ("alsa", Entry::Through("nothing".to_owned())),
             ("lewton", Entry::NoSystem(" ".to_owned())),
         ];
-        let found = problems(crates, &[("cpal", "0.18.2")]);
+        let locked = [
+            ("cpal", "0.18.2"),
+            ("quad-snd", "0.2.8"),
+            ("alsa", "0.11.0"),
+            ("lewton", "0.9.4"),
+        ];
+        let found = problems(crates, &locked);
         assert_eq!(found.len(), 4, "{found:?}");
         assert!(
             found
@@ -394,6 +408,22 @@ mod tests {
             found
                 .iter()
                 .any(|p| p.starts_with("quad-snd") && p.contains("3999"))
+        );
+    }
+
+    /// A backend given up takes its crates out of the lock: their entries say nothing.
+    #[test]
+    fn an_entry_of_a_crate_no_longer_locked_is_not_held() {
+        let crates = vec![
+            (
+                "cpal",
+                read("0.17.0", vec![fact(vec![Guard::Test("gone".to_owned())])]),
+            ),
+            ("quad-snd", Entry::Retiring("1".to_owned())),
+        ];
+        assert_eq!(
+            problems(crates, &[("serde", "1.0.0")]),
+            Vec::<String>::new()
         );
     }
 

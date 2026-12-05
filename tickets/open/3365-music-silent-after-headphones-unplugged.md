@@ -126,7 +126,6 @@ a second; plug them back and say whether it moves there again.
 
 - Unit: the endpoint itself opened where the default device refused; a failed open retried after a while; the quiet output owing only the time with no stream.
 - A check: `cargo xtask` over the platform facts.
-
 - Unit: a streamed track across an underrun and an output rebuild.
 - Integration: the Windows parity cell above.
 - Manual: Nick's sign-off.
