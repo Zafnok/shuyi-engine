@@ -5,7 +5,7 @@ type: infra
 milestone: "Engine: in-house platform"
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
-status: blocked
+status: todo
 blocked_by: ["2573", "3032", "2397", "2234", "2275", "2378", "3087", "3365", "3088", "3089", "2044", "2046", "2047", "2049", "2050", "3320", "3351", "3348", "3350", "3360"]
 nick_input: none
 completed:
