@@ -113,8 +113,10 @@ so discipline here is the whole quality system.
   said, in one sentence. `already open as #N` is no conflict: the ticket
   is being worked in PR #N, so never start a second branch for it.
   Pick another ready ticket and say so; for a ticket the user named,
-  ask whether to continue PR #N (§0.5) or leave it. A warning that `gh`
-  failed leaves the PRs out: say so.
+  ask whether to continue PR #N or leave it. To continue it, check out
+  its branch (`gh pr checkout <N>`), follow §0.5 from there, and skip
+  §2's new branch. A warning that `gh` failed leaves the PRs out: say
+  so.
 - **Never start a `Parked:` ticket** unless Nick has unparked it. If the
   user asks for one, say it's parked and why (its **Parked** note). Ask
   whether Nick wants it unparked.
