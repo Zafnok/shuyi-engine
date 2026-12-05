@@ -673,7 +673,7 @@ impl Toy {
     ///
     /// If its own data doesn't load.
     pub fn new() -> Self {
-        Self::with_debug_info(r#"(name: "Debug", made_by: Machine)"#)
+        Self::with_debug_info(r#"(name: "Debug", made_by: Machine, name_grid: [Latin, Accented])"#)
     }
 
     /// The toy game, written in `source`.
