@@ -112,7 +112,10 @@ None. Nick's answers of 2026-11-28 (above, and `docs/decisions.md`,
   `.codex/config.toml`, `.cursor/hooks.json`, checked against the
   vendors' docs on 2026-12-04, as 3731's matrix doesn't exist), and
   `scripts/git-hooks/forced-updates`, which the pre-push hook pipes its
-  lines through. `doctor` and `new` giving the install line is 3765.
+  lines through. `doctor` and `new` giving the install line is 3765,
+  either order: `new` names it when the game it writes has
+  `scripts/guard-hook.sh`, so this ticket's template hook needs nothing
+  more of it.
 
 **Out (do not do):**
 - A pane of Shuyi's own: 3718.

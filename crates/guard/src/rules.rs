@@ -81,7 +81,10 @@ enum Place {
 pub struct Walk<'a> {
     world: &'a dyn World,
     place: Place,
-    stack: Vec<Place>,
+    /// Whether a `cd` moved `place` in the current `&&` chain: past its
+    /// end, the `cd` may have failed, and where the shell is isn't known.
+    moved: bool,
+    stack: Vec<(Place, bool)>,
     /// The environment set in this command line, by upper-case name.
     env: BTreeMap<String, Option<String>>,
     /// The largest `GIT_CONFIG_COUNT` set: each key below it must be set
@@ -96,6 +99,7 @@ impl<'a> Walk<'a> {
         Self {
             world,
             place: Place::Known(cwd),
+            moved: false,
             stack: Vec::new(),
             env: BTreeMap::new(),
             count: 0,
@@ -107,13 +111,20 @@ impl<'a> Walk<'a> {
     pub fn items(&mut self, items: &[Item]) -> Result<(), Refusal> {
         for item in items {
             match item {
-                Item::Push => self.stack.push(self.place.clone()),
+                Item::Push => self.stack.push((self.place.clone(), self.moved)),
                 Item::Pop => {
-                    if let Some(place) = self.stack.pop() {
+                    if let Some((place, moved)) = self.stack.pop() {
                         self.place = place;
+                        self.moved = moved;
                     }
                 }
-                Item::Cmd(cmd) => self.command(cmd)?,
+                Item::Cmd(cmd) => {
+                    self.command(cmd)?;
+                    if self.moved && !cmd.and_then {
+                        self.place = Place::Unknown("after a `cd` that may have failed".into());
+                        self.moved = false;
+                    }
+                }
             }
         }
         Ok(())
@@ -245,6 +256,7 @@ impl<'a> Walk<'a> {
                     .find(|w| !w.parts.is_empty());
                 if let Some(target) = target {
                     self.place = self.resolve(target);
+                    self.moved = true;
                 }
                 Ok(())
             }
@@ -325,6 +337,13 @@ impl<'a> Walk<'a> {
     }
 
     fn start_process(&mut self, args: &[Word]) -> Result<(), Refusal> {
+        let parent = self.place.clone();
+        let found = self.start_process_inner(args);
+        self.place = parent;
+        found
+    }
+
+    fn start_process_inner(&mut self, args: &[Word]) -> Result<(), Refusal> {
         let mut program = None;
         let mut run = Vec::new();
         let mut i = 0;
@@ -364,8 +383,36 @@ impl<'a> Walk<'a> {
         let Some(program) = program else {
             return Ok(());
         };
+        // The child gets one command line: `'push -f'` is two arguments.
+        let mut line = String::new();
+        for word in &run {
+            let Some(text) = word.literal() else {
+                return Err(refuse(
+                    format!(
+                        "`Start-Process` with arguments only known when it runs (`{}`)",
+                        word.shown()
+                    ),
+                    UNKNOWN,
+                ));
+            };
+            line.push(' ');
+            line.push_str(&text);
+        }
+        let items = bash::split(&line).map_err(|why| {
+            refuse(
+                format!("`Start-Process` arguments it can't read ({why})"),
+                PARSE,
+            )
+        })?;
         let mut words = vec![program];
-        words.extend(run);
+        if let Some(Item::Cmd(cmd)) = items.into_iter().find(|item| matches!(item, Item::Cmd(_))) {
+            words.extend(cmd.assigns.into_iter().map(|(name, value)| {
+                let mut word = Word::text(&format!("{name}="));
+                word.parts.extend(value.parts);
+                word
+            }));
+            words.extend(cmd.words);
+        }
         self.simple(&words)
     }
 
@@ -648,7 +695,11 @@ impl<'a> Walk<'a> {
         if key.eq_ignore_ascii_case("core.hooksPath") && value != Some(HOOKS) {
             return Err(refuse("a change to `core.hooksPath`", HOOKS_PATH));
         }
-        if key.len() > 6 && key[..6].eq_ignore_ascii_case("alias.") {
+        if key.len() > 6
+            && key
+                .get(..6)
+                .is_some_and(|start| start.eq_ignore_ascii_case("alias."))
+        {
             return match value {
                 Some(value) => self.alias_expansion(value, &[], alias_depth + 1),
                 None => Ok(()),
@@ -780,11 +831,18 @@ impl<'a> Walk<'a> {
                 ));
             }
         };
-        self.open_pr(&dir, &old, "git branch -m")
+        self.open_pr(&dir, None, &old, "git branch -m")
     }
 
-    fn open_pr(&self, dir: &Path, branch: &str, what: &str) -> Result<(), Refusal> {
-        match self.world.open_pr(dir, branch) {
+    /// `repo` is `owner/name` when the command names one, else `dir`'s.
+    fn open_pr(
+        &self,
+        dir: &Path,
+        repo: Option<&str>,
+        branch: &str,
+        what: &str,
+    ) -> Result<(), Refusal> {
+        match self.world.open_pr(dir, repo, branch) {
             Ok(None) => Ok(()),
             Ok(Some(number)) => Err(refuse(
                 format!("`{what}` of `{branch}`, the branch of open PR #{number}"),
@@ -797,21 +855,35 @@ impl<'a> Walk<'a> {
         }
     }
 
-    /// `gh api …/branches/<name>/rename`: GitHub's own rename.
+    /// `gh api repos/<owner>/<name>/branches/<branch>/rename`: GitHub's own
+    /// rename, of that repository's branch (`{owner}/{repo}`: this one's).
     fn gh(&self, args: &[Word]) -> Result<(), Refusal> {
         if args.first().and_then(Word::literal).as_deref() != Some("api") {
             return Ok(());
         }
         for word in &args[1..] {
             let text = word.shown();
-            if let Some(start) = text.find("branches/")
-                && let Some(branch) = text[start + 9..].strip_suffix("/rename")
-            {
-                let Place::Known(dir) = &self.place else {
-                    return Err(refuse("a branch's rename through GitHub", RENAME));
-                };
-                return self.open_pr(dir, branch, "gh api …/rename");
+            let Some(start) = text.find("branches/") else {
+                continue;
+            };
+            let Some(branch) = text[start + 9..].strip_suffix("/rename") else {
+                continue;
+            };
+            let named = text[..start]
+                .trim_start_matches('/')
+                .strip_prefix("repos/")
+                .map(|repo| repo.trim_end_matches('/'))
+                .filter(|repo| *repo != "{owner}/{repo}");
+            if named.is_some_and(|repo| repo.split('/').count() != 2 || word.literal().is_none()) {
+                return Err(refuse(
+                    format!("`gh api {text}`, a rename in a repository it can't read"),
+                    RENAME,
+                ));
             }
+            let Place::Known(dir) = &self.place else {
+                return Err(refuse("a branch's rename through GitHub", RENAME));
+            };
+            return self.open_pr(dir, named, branch, "gh api …/rename");
         }
         Ok(())
     }
@@ -1004,9 +1076,36 @@ fn has(words: &[Word], option: &str) -> bool {
         .any(|w| w == option)
 }
 
+/// `--no-verify` among a merge's, a rebase's or a pull's options, the
+/// values of their options read as values: `git merge -m "--no-verify"` is
+/// a message.
 fn no_verify(words: &[Word], sub: &str) -> Result<(), Refusal> {
-    if has(words, "--no-verify") {
-        return Err(refuse(format!("`git {sub} --no-verify`"), NO_VERIFY));
+    const VALUES: &[&str] = &[
+        "-m",
+        "-F",
+        "--message",
+        "--file",
+        "-s",
+        "--strategy",
+        "-X",
+        "--strategy-option",
+        "--onto",
+        "--exec",
+        "-x",
+        "--cleanup",
+        "--into-name",
+    ];
+    let mut words = words.iter();
+    while let Some(word) = words.next() {
+        let Some(text) = word.literal() else { continue };
+        match text.as_str() {
+            "--" => break,
+            "--no-verify" => return Err(refuse(format!("`git {sub} --no-verify`"), NO_VERIFY)),
+            _ if VALUES.contains(&text.as_str()) => {
+                words.next();
+            }
+            _ => {}
+        }
     }
     Ok(())
 }

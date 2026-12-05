@@ -46,8 +46,11 @@ None.
   it is missing, the finding names the install line above with the
   game's revision filled in. A finding, not an error: a game without the
   hook works.
-- `shuyi new`: its closing text names the same line once, for a game
-  whose template carries the guard's hook.
+- `shuyi new`: its closing text names the same line once, when the game
+  it wrote has `scripts/guard-hook.sh`. It reads the file, not a list of
+  templates, so either order with 3719 holds: before 3719's template
+  hook lands, `new` names nothing; after, it names the line, with no
+  change to this code.
 - The problem code, its `explain` page and the contract's version, as
   the contract's rules say.
 

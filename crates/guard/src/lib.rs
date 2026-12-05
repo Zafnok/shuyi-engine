@@ -37,8 +37,9 @@ pub trait World {
     fn var(&self, name: &str) -> Option<String>;
     /// The branch checked out in `dir`.
     fn branch(&self, dir: &Path) -> Result<String, String>;
-    /// The number of the open PR whose head is `branch`, if any.
-    fn open_pr(&self, dir: &Path, branch: &str) -> Result<Option<u64>, String>;
+    /// The number of the open PR whose head is `branch`, if any, in `repo`
+    /// (`owner/name`) or, without one, in `dir`'s repository.
+    fn open_pr(&self, dir: &Path, repo: Option<&str>, branch: &str) -> Result<Option<u64>, String>;
     /// `alias.<name>` in `dir`'s git configuration.
     fn alias(&self, dir: &Path, name: &str) -> Option<String>;
 }
@@ -169,7 +170,9 @@ pub fn message(refusal: &rules::Refusal) -> String {
 /// The machine itself: git, `gh` and the process's environment.
 pub struct System;
 
-/// How long an answer of `gh` is kept, in seconds.
+/// How long `gh`'s answer that a branch has an open PR is kept, in
+/// seconds. That it has none is never kept: a PR opened since would let a
+/// rename through.
 const PR_CACHE_SECONDS: u64 = 300;
 
 impl System {
@@ -190,8 +193,9 @@ impl System {
         Ok(String::from_utf8_lossy(&output.stdout).trim().to_owned())
     }
 
-    /// `<git common dir>/shuyi/guard-prs.tsv`: `branch`, the PR's number
-    /// or `-`, and the second it was asked.
+    /// `<git common dir>/shuyi/guard-prs.tsv`: the repository (`-` for
+    /// the checkout's own), the branch, its open PR's number, and the
+    /// second it was asked.
     fn cache(dir: &Path) -> Option<PathBuf> {
         let common = Self::git(
             dir,
@@ -217,46 +221,49 @@ impl World for System {
         Self::git(dir, &["symbolic-ref", "--short", "HEAD"])
     }
 
-    fn open_pr(&self, dir: &Path, branch: &str) -> Result<Option<u64>, String> {
+    fn open_pr(&self, dir: &Path, repo: Option<&str>, branch: &str) -> Result<Option<u64>, String> {
         let cache = Self::cache(dir);
         let text = cache
             .as_ref()
             .and_then(|path| std::fs::read_to_string(path).ok())
             .unwrap_or_default();
-        let fresh = text.lines().rev().find_map(|line| {
-            let mut fields = line.split('\t');
-            let (name, number, at) = (fields.next()?, fields.next()?, fields.next()?);
-            let at: u64 = at.parse().ok()?;
-            (name == branch && now().saturating_sub(at) < PR_CACHE_SECONDS)
-                .then(|| number.parse().ok())
+        let key = format!("{}\t{branch}", repo.unwrap_or("-"));
+        let cached = text.lines().rev().find_map(|line| {
+            let (name, rest) = line.rsplit_once('\t')?;
+            let (name, number) = name.rsplit_once('\t')?;
+            let at: u64 = rest.parse().ok()?;
+            (name == key && now().saturating_sub(at) < PR_CACHE_SECONDS)
+                .then(|| number.parse::<u64>().ok())
+                .flatten()
         });
-        if let Some(answer) = fresh {
-            return Ok(answer);
+        if let Some(number) = cached {
+            return Ok(Some(number));
         }
-        let output = Command::new("gh")
-            .args(["pr", "list", "--state", "open", "--head", branch])
+        let mut gh = Command::new("gh");
+        gh.args(["pr", "list", "--state", "open", "--head", branch])
             .args(["--json", "number", "--jq", ".[0].number"])
-            .current_dir(dir)
-            .output()
-            .map_err(|e| format!("`gh` doesn't run: {e}"))?;
+            .current_dir(dir);
+        if let Some(repo) = repo {
+            gh.args(["--repo", repo]);
+        }
+        let output = gh.output().map_err(|e| format!("`gh` doesn't run: {e}"))?;
         if !output.status.success() {
             return Err(format!(
                 "`gh pr list` failed: {}",
                 String::from_utf8_lossy(&output.stderr).trim()
             ));
         }
-        let answer = String::from_utf8_lossy(&output.stdout).trim().parse().ok();
-        if let Some(path) = cache {
+        let answer: Option<u64> = String::from_utf8_lossy(&output.stdout).trim().parse().ok();
+        if let (Some(path), Some(number)) = (cache, answer) {
             let kept: Vec<&str> = text
                 .lines()
-                .filter(|line| line.split('\t').next() != Some(branch))
+                .filter(|line| !line.starts_with(&format!("{key}\t")))
                 .collect();
-            let number = answer.map_or_else(|| "-".to_owned(), |n: u64| n.to_string());
             let mut out = kept.join("\n");
             if !out.is_empty() {
                 out.push('\n');
             }
-            let _ = writeln!(out, "{branch}\t{number}\t{}", now());
+            let _ = writeln!(out, "{key}\t{number}\t{}", now());
             if let Some(parent) = path.parent() {
                 let _ = std::fs::create_dir_all(parent);
             }

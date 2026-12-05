@@ -89,6 +89,9 @@ pub struct Cmd {
     pub assigns: Vec<(String, Word)>,
     /// The program, then its arguments.
     pub words: Vec<Word>,
+    /// Whether `&&` follows it: the next command runs only if this one
+    /// succeeded, so a `cd` here holds for it.
+    pub and_then: bool,
 }
 
 /// What a splitter gives, in the order the shell meets it.

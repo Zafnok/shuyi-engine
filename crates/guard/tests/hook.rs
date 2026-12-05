@@ -47,6 +47,28 @@ fn the_hook_passes_the_guards_answer() {
     assert_eq!(passed.status.code(), Some(0), "{}", stderr(&passed));
 }
 
+/// The hook stops a guard that doesn't answer in time, and refuses, before
+/// the harness's own timeout would let the command run.
+#[test]
+fn a_guard_that_takes_too_long_blocks_the_call() {
+    let mut command = Command::new(common::sh());
+    command
+        .arg(common::root().join("scripts/guard-hook.sh"))
+        .args(["sh", "-c", "sleep 30"])
+        .env("SHUYI_GUARD_SECONDS", "1");
+    let output = run(
+        command,
+        &payload("git status", &common::root()),
+        &common::root(),
+    );
+    assert_eq!(output.status.code(), Some(2), "{}", stderr(&output));
+    assert!(
+        stderr(&output).contains("longer than 1 s"),
+        "{}",
+        stderr(&output)
+    );
+}
+
 #[test]
 fn a_missing_guard_blocks_the_call() {
     let output = hook(

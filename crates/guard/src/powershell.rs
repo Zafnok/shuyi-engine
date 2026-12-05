@@ -105,11 +105,13 @@ impl Lexer {
                         self.out.push(Item::Cmd(Cmd {
                             assigns: vec![(env, word)],
                             words: Vec::new(),
+                            and_then: cmd.and_then,
                         }));
                     } else if !words.is_empty() {
                         self.out.push(Item::Cmd(Cmd {
                             assigns: Vec::new(),
                             words,
+                            and_then: cmd.and_then,
                         }));
                     }
                     return;
@@ -150,6 +152,8 @@ impl Lexer {
                 }
                 '&' if self.at("&&") => {
                     self.pos += 2;
+                    // The next command runs only if this one succeeded.
+                    cmd.and_then = true;
                     self.finish(&mut cmd);
                 }
                 // The call operator, before a command; a job's `&` after one.
@@ -209,7 +213,7 @@ impl Lexer {
                         if !text.is_empty() {
                             cmd.words.push(Word::text(&text));
                         }
-                        while matches!(self.peek(), Some(' ' | '\t' | '\r')) {
+                        while self.peek().is_some_and(|c| c.is_whitespace() && c != '\n') {
                             self.pos += 1;
                         }
                     }
@@ -292,6 +296,7 @@ impl Lexer {
         self.out.push(Item::Cmd(Cmd {
             assigns: Vec::new(),
             words,
+            and_then: false,
         }));
         Ok(())
     }
@@ -529,6 +534,14 @@ mod tests {
         assert_eq!(
             commands(text),
             [vec!["git", "commit", "-m", "never git push --force"]]
+        );
+    }
+
+    #[test]
+    fn stop_parsing_ends_at_any_blank() {
+        assert_eq!(
+            commands("git --%\u{a0}push\u{a0}-f\ngit status"),
+            [vec!["git", "push", "-f"], vec!["git", "status"]]
         );
     }
 

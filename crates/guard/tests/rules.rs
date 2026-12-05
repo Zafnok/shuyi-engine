@@ -24,9 +24,18 @@ impl World for Fake {
         Ok(self.branch.clone())
     }
 
-    fn open_pr(&self, _dir: &Path, branch: &str) -> Result<Option<u64>, String> {
+    /// The PRs are this checkout's repository's; `o/other` has none.
+    fn open_pr(
+        &self,
+        _dir: &Path,
+        repo: Option<&str>,
+        branch: &str,
+    ) -> Result<Option<u64>, String> {
         if self.gh_fails {
             return Err("gh: not logged in".into());
+        }
+        if repo == Some("o/other") {
+            return Ok(None);
         }
         Ok(self.prs.get(branch).copied())
     }
@@ -176,6 +185,8 @@ fn skipping_the_hooks_is_refused() {
         "git commit -F msg.txt",
         "git commit -m \"$msg\"",
         "git commit -am x",
+        "git merge -m \"--no-verify\" topic",
+        "git rebase -x 'echo --no-verify' main",
     ] {
         passes("Bash", command);
     }
@@ -208,6 +219,8 @@ fn core_hooks_path_is_never_changed() {
         "git config user.name x",
         "GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=user.name GIT_CONFIG_VALUE_0=x git commit",
         "git -c user.email=t@example.com commit -m x",
+        // A key whose sixth byte is inside a character reads, not panics.
+        "git -c abcdeé=value status",
         "echo 'git config core.hooksPath x'",
     ] {
         passes("Bash", command);
@@ -229,22 +242,39 @@ fn discarding_work_needs_a_scratch_folder() {
     let in_temp = |command: &str| verdict_in(&world(), "Bash", command, &temp);
     assert_eq!(in_temp("git reset --hard"), Ok(()));
     assert_eq!(in_temp("git clean -fdx"), Ok(()));
-    let cd = format!("cd {} && git reset --hard", temp.display()).replace('\\', "/");
+    // The folder quoted, as a temporary folder's name may have a space.
+    let quoted = format!("'{}'", temp.display()).replace('\\', "/");
+    let cd = format!("cd {quoted} && git reset --hard");
     assert_eq!(verdict_in(&world(), "Bash", &cd, &repo()), Ok(()));
     assert_eq!(
         verdict_in(&world(), "Bash", "cd \"$TEMP/x\" && git clean -f", &repo()),
         Ok(())
     );
-    // A subshell's `cd` ends with it.
-    assert!(
-        verdict_in(
-            &world(),
-            "Bash",
-            &format!("(cd {}) && git reset --hard", temp.display()).replace('\\', "/"),
-            &repo()
-        )
-        .is_err()
+    // A subshell's `cd` ends with it, and a `cd` the next command doesn't
+    // wait for (`;`, `||`, a new line) may have failed.
+    for then in [
+        "(cd {}) && git reset --hard",
+        "cd {}; git reset --hard",
+        "cd {} || true\ngit clean -f",
+        "cd {} && echo; git reset --hard",
+    ] {
+        let command = then.replace("{}", &quoted);
+        assert!(
+            verdict_in(&world(), "Bash", &command, &repo()).is_err(),
+            "{command}"
+        );
+    }
+    let powershell = format!("Set-Location {quoted}; git reset --hard");
+    assert!(verdict_in(&world(), "PowerShell", &powershell, &repo()).is_err());
+    let powershell = format!("Set-Location {quoted} && git reset --hard");
+    assert_eq!(
+        verdict_in(&world(), "PowerShell", &powershell, &repo()),
+        Ok(())
     );
+    // Start-Process's folder is the child's: the shell stays in scratch.
+    let child =
+        "Start-Process git -WorkingDirectory /work/engine -ArgumentList status; git reset --hard";
+    assert_eq!(verdict_in(&world(), "PowerShell", child, &temp), Ok(()));
     assert!(
         verdict_in(
             &world(),
@@ -282,6 +312,14 @@ fn an_open_prs_branch_is_never_renamed() {
         )
         .is_err()
     );
+    // GitHub's rename asks the repository it names.
+    let rename = |repo: &str| format!("gh api -X POST repos/{repo}/branches/t3741-open/rename");
+    assert!(verdict_in(&world(), "Bash", &rename("{owner}/{repo}"), &repo()).is_err());
+    assert_eq!(
+        verdict_in(&world(), "Bash", &rename("o/other"), &repo()),
+        Ok(())
+    );
+    assert!(verdict_in(&world(), "Bash", &rename("$OWNER/r"), &repo()).is_err());
     passes("Bash", "git branch -m t3741-new");
     passes("Bash", "git branch -d old");
     let mut offline = world();
@@ -301,6 +339,8 @@ fn powershell_is_read_as_powershell() {
         "[Environment]::SetEnvironmentVariable('GIT_CONFIG_KEY_0', 'core.hooksPath')",
         "Set-Item -Path env:GIT_CONFIG_COUNT -Value 1",
         "Start-Process git -ArgumentList 'push','-f'",
+        "Start-Process git -ArgumentList 'push -f'",
+        "Start-Process git -ArgumentList \"push $flags\"",
         "Get-ChildItem | ForEach-Object { git stash pop }",
         "Invoke-Expression 'git push -f'",
         "pwsh -Command \"git push -f\"",

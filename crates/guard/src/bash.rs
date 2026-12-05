@@ -37,6 +37,9 @@ struct Lexer {
     out: Vec<Item>,
     heredocs: Vec<Heredoc>,
     case_depth: usize,
+    /// Whether the last word read had a quote or a backslash in it: a
+    /// quoted `{` is text, not a group.
+    quoted: bool,
 }
 
 impl Lexer {
@@ -47,6 +50,7 @@ impl Lexer {
             out: Vec::new(),
             heredocs: Vec::new(),
             case_depth: 0,
+            quoted: false,
         }
     }
 
@@ -109,7 +113,7 @@ impl Lexer {
                 '\n' => {
                     self.pos += 1;
                     self.finish(&mut cmd);
-                    self.heredoc_bodies();
+                    self.heredoc_bodies()?;
                 }
                 '#' => {
                     while self.peek().is_some_and(|c| c != '\n') {
@@ -118,9 +122,12 @@ impl Lexer {
                 }
                 '&' if self.at("&>") => self.redirect()?,
                 ';' | '|' | '&' => {
+                    let start = self.pos;
                     while matches!(self.peek(), Some(';' | '|' | '&')) {
                         self.pos += 1;
                     }
+                    // The next command runs only if this one succeeded.
+                    cmd.and_then = self.chars[start..self.pos] == ['&', '&'];
                     self.finish(&mut cmd);
                 }
                 '(' if self.at("((") && cmd.words.is_empty() => self.skip_arithmetic()?,
@@ -170,8 +177,11 @@ impl Lexer {
 
     fn add(&mut self, cmd: &mut Cmd, word: Word) {
         let literal = word.literal();
-        // A `{` starts a group wherever it stands.
-        if literal.as_deref() == Some("{") {
+        // An unquoted `{` starts a group where a command starts, or a
+        // function's body after `function name`.
+        let opens_group = cmd.words.is_empty()
+            || cmd.words.first().and_then(Word::literal).as_deref() == Some("function");
+        if literal.as_deref() == Some("{") && !self.quoted && opens_group {
             self.finish(cmd);
             return;
         }
@@ -201,6 +211,15 @@ impl Lexer {
 
     fn word(&mut self) -> Result<Word, String> {
         let mut word = Word::default();
+        let start = self.pos;
+        let read = self.word_parts(&mut word);
+        self.quoted = self.chars[start..self.pos]
+            .iter()
+            .any(|c| matches!(c, '\'' | '"' | '\\'));
+        read.map(|()| word)
+    }
+
+    fn word_parts(&mut self, word: &mut Word) -> Result<(), String> {
         while let Some(c) = self.peek() {
             match c {
                 ' ' | '\t' | '\r' | '\n' | ';' | '&' | '|' | '(' | ')' | '<' | '>' => break,
@@ -218,9 +237,9 @@ impl Lexer {
                 }
                 '"' => {
                     self.pos += 1;
-                    self.double(&mut word, false)?;
+                    self.double(word, false)?;
                 }
-                '$' => self.dollar(&mut word)?,
+                '$' => self.dollar(word)?,
                 '`' => {
                     self.backtick()?;
                     word.parts.push(Part::Sub);
@@ -231,7 +250,7 @@ impl Lexer {
                 }
             }
         }
-        Ok(word)
+        Ok(())
     }
 
     fn until_quote(&mut self) -> Result<String, String> {
@@ -437,20 +456,29 @@ impl Lexer {
             return Err(format!("a `{op}` has nothing to read or write"));
         }
         if op == "<<" || op == "<<-" {
-            let quoted = self.chars[start..self.pos]
-                .iter()
-                .any(|c| matches!(c, '\'' | '"' | '\\'));
+            // The delimiter is its text with the quotes removed and nothing
+            // expanded: `<<$TAG` ends at a line `$TAG`.
+            let raw = &self.chars[start..self.pos];
+            let mut delimiter = String::new();
+            let mut chars = raw.iter();
+            while let Some(&c) = chars.next() {
+                match c {
+                    '\'' | '"' => {}
+                    '\\' => delimiter.extend(chars.next()),
+                    _ => delimiter.push(c),
+                }
+            }
             self.heredocs.push(Heredoc {
-                delimiter: target.shown(),
+                delimiter,
                 strip_tabs: op == "<<-",
-                quoted,
+                quoted: self.quoted,
             });
         }
         Ok(())
     }
 
     /// The bodies of the here-docs whose line just ended.
-    fn heredoc_bodies(&mut self) {
+    fn heredoc_bodies(&mut self) -> Result<(), String> {
         for doc in std::mem::take(&mut self.heredocs) {
             let mut body = String::new();
             while self.pos < self.chars.len() {
@@ -472,13 +500,13 @@ impl Lexer {
                 body.push_str(line);
                 body.push('\n');
             }
-            // An unquoted delimiter's body expands: its `$(…)` run. One
-            // that can't be read is left as text, as the shell would
-            // fail on it before running anything.
+            // An unquoted delimiter's body expands: its `$(…)` run, and one
+            // that can't be read is refused.
             if !doc.quoted {
-                let _ = self.scan(&body);
+                self.scan(&body)?;
             }
         }
+        Ok(())
     }
 }
 
@@ -587,6 +615,32 @@ mod tests {
                 vec!["git", "stash", "pop"]
             ]
         );
+    }
+
+    #[test]
+    fn a_quoted_brace_is_text_and_a_heredocs_delimiter_isnt_expanded() {
+        assert_eq!(
+            commands("printf '%s\\n' '{' git stash pop"),
+            [vec!["printf", "%s\\n", "{", "git", "stash", "pop"]]
+        );
+        assert_eq!(
+            commands("cat <<$TAG\n$TAG x\n$TAG\ngit status"),
+            [vec!["cat"], vec!["git", "status"]]
+        );
+        assert!(split("cat <<EOF\n$(open\nEOF\n").is_err());
+    }
+
+    #[test]
+    fn and_marks_a_command_the_next_waits_for() {
+        let ands: Vec<bool> = split("cd x && a; b || c\nd")
+            .unwrap()
+            .into_iter()
+            .filter_map(|item| match item {
+                Item::Cmd(cmd) => Some(cmd.and_then),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(ands, [true, false, false, false, false]);
     }
 
     #[test]

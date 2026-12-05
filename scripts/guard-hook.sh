@@ -21,7 +21,16 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 CARGO_TARGET_DIR="$root/target/guard"
 export CARGO_TARGET_DIR
 
-"$@"
+# Its own limit, under the harness's (300 s in each hook entry): a harness
+# whose hook times out runs the command anyway, so the guard must answer,
+# or be stopped and refuse, first. `SHUYI_GUARD_SECONDS` sets it (the
+# tests' short one).
+limit="${SHUYI_GUARD_SECONDS:-240}"
+if command -v timeout >/dev/null 2>&1; then
+  timeout "$limit" "$@"
+else
+  "$@"
+fi
 code=$?
 case $code in
   0 | 2) exit "$code" ;;
@@ -36,6 +45,9 @@ case $code in
     ;;
   101)
     echo "It didn't build, or it crashed: the lines above say why. Fix crates/guard with the editor's tools (they aren't guarded), then run the command again." >&2
+    ;;
+  124)
+    echo "It took longer than ${limit} s (a first build, or a build lock held), and was stopped before the harness's own timeout would let the command run. Run the command again: the build goes on where it stopped." >&2
     ;;
 esac
 exit 2
