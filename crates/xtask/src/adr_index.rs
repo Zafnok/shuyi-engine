@@ -109,20 +109,25 @@ fn untouched(root: &Path, base: &str) -> Result<(), Vec<String>> {
 /// `base` itself can't be read, so a mistyped or unfetched base never
 /// passes as one without markers.
 fn base_index(root: &Path, base: &str) -> Result<String, String> {
+    base_file(root, base, ADR_INDEX)
+}
+
+/// The file `path` at `base`: empty when `base` has no such file; an error
+/// when `base` itself can't be read. The roadmap's guard reads its base
+/// here too (ticket 3906).
+pub fn base_file(root: &Path, base: &str, path: &str) -> Result<String, String> {
     git(
         root,
         &["rev-parse", "--verify", "-q", &format!("{base}^{{commit}}")],
     )
     .map_err(|_| {
-        format!(
-            "{ADR_INDEX}: the base `{base}` is not a commit here; fetch it (`git fetch origin`)"
-        )
+        format!("{path}: the base `{base}` is not a commit here; fetch it (`git fetch origin`)")
     })?;
-    let listed = git(root, &["ls-tree", "--name-only", base, "--", ADR_INDEX])?;
+    let listed = git(root, &["ls-tree", "--name-only", base, "--", path])?;
     if listed.trim().is_empty() {
         return Ok(String::new());
     }
-    git(root, &["show", &format!("{base}:{ADR_INDEX}")])
+    git(root, &["show", &format!("{base}:{path}")])
 }
 
 /// Passes when `head`'s block is `base`'s, or `base` has no block yet (the
@@ -166,8 +171,8 @@ pub fn guard_base(root: &Path) -> Result<Option<String>, String> {
             return Ok(Some(origin));
         }
         return Err(format!(
-            "{ADR_INDEX}: neither origin/{base} nor HEAD^1 is fetched; the check of the ADR \
-             index needs the PR's base"
+            "{ADR_INDEX}: neither origin/{base} nor HEAD^1 is fetched; the checks of the ADR \
+             index and the roadmap's generated parts need the PR's base"
         ));
     }
     let branch = if env("GITHUB_ACTIONS").is_some() {
@@ -185,20 +190,23 @@ pub fn guard_base(root: &Path) -> Result<Option<String>, String> {
         .find(|rev| git(root, &["rev-parse", "--verify", "-q", rev]).is_ok())
         .ok_or_else(|| {
             format!(
-                "{ADR_INDEX}: no origin/main to check the ADR index against; `git fetch origin`"
+                "{ADR_INDEX}: no origin/main to check the ADR index and the roadmap against; \
+                 `git fetch origin`"
             )
         })?;
     let base = git(root, &["merge-base", "HEAD", main])?;
     Ok(Some(base.trim().to_owned()))
 }
 
-/// `check-docs`'s guard: [`untouched`] against [`guard_base`]; its errors,
-/// then its warnings. A shallow clone without the base (CI's `test` and
-/// `mutants` jobs, at depth 1) is a warning: the `tickets` job, which
-/// fetches the whole history, holds the PR to it.
-pub fn guard(root: &Path) -> (Vec<String>, Vec<String>) {
+/// `check-docs`'s guard: `check` (there, [`untouched`] and the roadmap's
+/// `roadmap_guard::untouched`, ticket 3906) against [`guard_base`]; its
+/// errors, then its warnings, a base that can't be chosen reported once. A
+/// shallow clone without the base (CI's `test` and `mutants` jobs, at
+/// depth 1) is a warning: the `tickets` job, which fetches the whole
+/// history, holds the PR to it.
+pub fn guard_with(root: &Path, check: impl Fn(&str) -> Vec<String>) -> (Vec<String>, Vec<String>) {
     match guard_base(root) {
-        Ok(Some(base)) => (run(root, &Mode::Untouched(base)), Vec::new()),
+        Ok(Some(base)) => (check(&base), Vec::new()),
         Ok(None) => (Vec::new(), Vec::new()),
         Err(e) if is_shallow(root) => (
             Vec::new(),

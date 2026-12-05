@@ -4,20 +4,20 @@
 //! A *ticket row* is a table line, one starting `|`, whose first cell,
 //! trimmed, is four digits, optionally followed by ` (done)`. Its first cell
 //! reads `NNNN (done)` when NNNN is in `tickets/done/`, and `NNNN` when it is
-//! open. `cargo xtask roadmap` rewrites the marks ([`marked`]); the ticket
-//! lint fails a row whose mark differs, and a row whose id is in neither
-//! folder ([`check_marks`]). Nothing else in a row changes, and a line that
+//! open. `cargo xtask roadmap` rewrites the marks ([`marked`]), and only the
+//! adr-index bot runs it, on `main` after each merge (ticket 3906): the
+//! ticket lint warns on a row whose mark differs ([`stale_marks`]), and
+//! fails a row whose id is in neither folder ([`unknown_rows`]), which only
+//! a PR's own edit makes. Nothing else in a row changes, and a line that
 //! isn't a ticket row, or is inside a fenced block, is left as it is.
 
 use std::collections::HashMap;
 
+use super::release::{BOT_WRITES, ROADMAP};
 use super::{Folder, Ticket};
-use crate::tickets::release::ROADMAP;
 
 /// The mark a done ticket's row carries.
 const DONE: &str = " (done)";
-/// The command that writes the marks, named in the lint's errors.
-const COMMAND: &str = "cargo xtask roadmap";
 
 /// A ticket row: the id its first cell names, whether it is marked, and the
 /// byte range of the cell's text between its spaces, in the line.
@@ -136,31 +136,85 @@ pub(super) fn marked(roadmap: &str, tickets: &[Ticket]) -> String {
     out
 }
 
-/// One error for each ticket row whose mark isn't what [`marked`] writes,
-/// and one for each row whose id is in neither folder, each naming its line.
-pub(super) fn check_marks(roadmap: &str, tickets: &[Ticket]) -> Vec<String> {
+/// One line for each ticket row whose mark isn't what [`marked`] writes,
+/// naming its line: a warning in the lint, an error of `roadmap --check`.
+/// The lines in `skip` (the list *Left before the release*, whose own
+/// staleness is one line of its own) are left out.
+pub(super) fn stale_marks(
+    roadmap: &str,
+    tickets: &[Ticket],
+    skip: Option<&std::ops::RangeInclusive<usize>>,
+) -> Vec<String> {
     let states = states(tickets);
-    let mut errors = Vec::new();
+    let mut stale = Vec::new();
     for (number, line) in table_lines(roadmap) {
+        if skip.is_some_and(|lines| lines.contains(&number)) {
+            continue;
+        }
         let Some(row) = row(line) else { continue };
         let id = row.id;
         match states.get(id) {
-            None => errors.push(format!(
-                "{ROADMAP}:{number}: the row of {id} names a ticket in neither tickets/open \
-                 nor tickets/done: fix the id, or take the row out"
+            Some(true) if !row.marked => stale.push(format!(
+                "{ROADMAP}:{number}: {id} is done and its row isn't marked `{id}{DONE}` yet; \
+                 {BOT_WRITES}"
             )),
-            Some(true) if !row.marked => errors.push(format!(
-                "{ROADMAP}:{number}: {id} is done and its row isn't marked `{id}{DONE}`: \
-                 run `{COMMAND}`"
+            Some(false) if row.marked => stale.push(format!(
+                "{ROADMAP}:{number}: {id} is open and its row is marked `{id}{DONE}`; \
+                 {BOT_WRITES}"
             )),
-            Some(false) if row.marked => errors.push(format!(
-                "{ROADMAP}:{number}: {id} is open and its row is marked `{id}{DONE}`: \
-                 run `{COMMAND}`"
-            )),
-            Some(_) => {}
+            _ => {}
         }
     }
-    errors
+    stale
+}
+
+/// One error for each ticket row whose id is in neither folder, naming its
+/// line: a PR wrote it, and no bot can tell which ticket it meant.
+pub(super) fn unknown_rows(roadmap: &str, tickets: &[Ticket]) -> Vec<String> {
+    let states = states(tickets);
+    table_lines(roadmap)
+        .filter_map(|(number, line)| {
+            let row = row(line)?;
+            (!states.contains_key(row.id)).then(|| {
+                format!(
+                    "{ROADMAP}:{number}: the row of {} names a ticket in neither tickets/open \
+                     nor tickets/done: fix the id, or take the row out",
+                    row.id
+                )
+            })
+        })
+        .collect()
+}
+
+/// A ticket row as `roadmap --untouched` compares it: its line number, its
+/// id, whether it is marked, and its line with the mark taken out, which
+/// matches a row across the base and the head whatever its mark.
+pub(super) struct Mark<'a> {
+    pub number: usize,
+    pub id: &'a str,
+    pub marked: bool,
+    pub key: String,
+}
+
+/// Every ticket row of `roadmap` outside fenced blocks, in order.
+pub(super) fn marks(roadmap: &str) -> Vec<Mark<'_>> {
+    table_lines(roadmap)
+        .filter_map(|(number, line)| {
+            let row = row(line)?;
+            let key = format!(
+                "{}{}{}",
+                &line[..row.cell.start],
+                row.id,
+                &line[row.cell.end..]
+            );
+            Some(Mark {
+                number,
+                id: row.id,
+                marked: row.marked,
+                key,
+            })
+        })
+        .collect()
 }
 
 #[cfg(test)]
@@ -208,12 +262,12 @@ mod tests {
             );
         assert_eq!(once, expected);
         assert_eq!(marked(&once, &tickets()), once);
-        assert_eq!(check_marks(&once, &tickets()), Vec::<String>::new());
+        assert_eq!(stale_marks(&once, &tickets(), None), Vec::<String>::new());
     }
 
     #[test]
-    fn check_marks_names_each_line_and_the_command() {
-        let errors = check_marks(ROADMAP_TEXT, &tickets());
+    fn stale_marks_names_each_line_and_the_bot() {
+        let errors = stale_marks(ROADMAP_TEXT, &tickets(), None);
         assert_eq!(errors.len(), 2, "{errors:?}");
         assert!(
             errors[0].starts_with("docs/ROADMAP.md:5: 2100 is done"),
@@ -226,15 +280,17 @@ mod tests {
         assert!(
             errors
                 .iter()
-                .all(|e| e.contains("run `cargo xtask roadmap`"))
+                .all(|e| e.contains("the adr-index bot writes it on `main`"))
         );
+        assert_eq!(unknown_rows(ROADMAP_TEXT, &tickets()), Vec::<String>::new());
     }
 
     #[test]
     fn a_row_in_neither_folder_fails_and_is_left_alone() {
         let text = "| 9999 | Gone |\n";
-        let errors = check_marks(text, &tickets());
+        let errors = unknown_rows(text, &tickets());
         assert_eq!(errors.len(), 1, "{errors:?}");
+        assert_eq!(stale_marks(text, &tickets(), None), Vec::<String>::new());
         assert!(errors[0].contains(":1: the row of 9999"), "{errors:?}");
         assert_eq!(marked(text, &tickets()), text);
     }
@@ -243,12 +299,13 @@ mod tests {
     fn tilde_and_longer_fences_hide_their_rows() {
         let text = "~~~text\n| 9999 | x |\n~~~\n````md\n```\n| 2100 | x |\n````\n| 2100 | out |\n";
         assert_eq!(
-            check_marks(text, &tickets()),
-            [
-                "docs/ROADMAP.md:8: 2100 is done and its row isn't marked `2100 (done)`: \
-              run `cargo xtask roadmap`"
-            ]
+            stale_marks(text, &tickets(), None),
+            [format!(
+                "docs/ROADMAP.md:8: 2100 is done and its row isn't marked `2100 (done)` yet; \
+                 {BOT_WRITES}"
+            )]
         );
+        assert_eq!(unknown_rows(text, &tickets()), Vec::<String>::new());
         assert_eq!(
             marked(text, &tickets()),
             text.replace("| 2100 | out |", "| 2100 (done) | out |")
@@ -264,7 +321,30 @@ mod tests {
             once.contains("| 2100 (done) | A done row |\r\n"),
             "{once:?}"
         );
-        assert_eq!(check_marks(&once, &tickets()), Vec::<String>::new());
+        assert_eq!(stale_marks(&once, &tickets(), None), Vec::<String>::new());
+    }
+
+    #[test]
+    fn marks_key_a_row_by_its_line_without_the_mark() {
+        let rows = marks(ROADMAP_TEXT);
+        let keys: Vec<(usize, &str, bool, &str)> = rows
+            .iter()
+            .map(|m| (m.number, m.id, m.marked, m.key.as_str()))
+            .collect();
+        assert_eq!(
+            keys,
+            [
+                (5, "2100", false, "| 2100 | A done row |"),
+                (6, "2101", false, "| 2101 | An open row |"),
+                (7, "2102", true, "|  2102  | A marked done row |"),
+                (
+                    8,
+                    "2101",
+                    true,
+                    "| 2101 | A marked open row, done 2026-11-14: kept |"
+                ),
+            ]
+        );
     }
 
     #[test]

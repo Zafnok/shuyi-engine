@@ -1,7 +1,7 @@
 //! `cargo xtask`: this repository's own tools, never shipped (ticket 2002).
 //!
 //! - `cargo xtask ticket-lint [--pr-branch <branch>] [--pr-head-repo <owner>/<repo>] [--pr-title <title>] [--base <rev>] [--game-repo <path>]`
-//! - `cargo xtask roadmap`
+//! - `cargo xtask roadmap [--check | --untouched <base-ref>]`
 //! - `cargo xtask tickets ready [--all] [--game-repo <path>]`
 //! - `cargo xtask tickets footprint <NNNN> [--json]`
 //! - `cargo xtask tickets conflicts <NNNN> <MMMM>... [--open] [--json]`
@@ -134,13 +134,19 @@ usage:
       warning (`next-id reserve`, ticket 3564).
       While the first release (2005) is open, fails an open MVP ticket it
       doesn't wait for, an open ticket it waits for whose milestone is
-      neither MVP nor \"Engine: public\", and a list *Left before the
-      release* in docs/ROADMAP.md that `roadmap` would write otherwise.
-  cargo xtask roadmap
+      neither MVP nor \"Engine: public\", and a row of docs/ROADMAP.md naming
+      a ticket in neither folder. It warns on a list *Left before the
+      release* or a `(done)` mark that `roadmap` would write otherwise: the
+      adr-index bot writes them on main after the merge (ticket 3906).
+  cargo xtask roadmap [--check | --untouched <base-ref>]
       Write the list *Left before the release* at the top of phase 2 in
       docs/ROADMAP.md from tickets/ (ticket 2099), and each table row's
       first-cell mark: `NNNN (done)` for a done ticket, `NNNN` for an open
-      one (ticket 3514). The ticket lint fails a mark that differs.
+      one (ticket 3514); only the adr-index bot runs it, on main (ticket
+      3906). --check fails when either differs from tickets/ (the bot's last
+      step). --untouched fails when the list's block, or the mark of a row
+      <base-ref> has, differs from <base-ref>'s: a PR wrote them
+      (`check-docs` runs it).
   cargo xtask tickets ready [--all] [--game-repo <path>]
       Print the tickets that can start, one a line (id, milestone, title):
       open, `status: todo`, not parked, every blocked_by done (a game#NNNN
@@ -196,7 +202,8 @@ usage:
   cargo xtask check-docs
       Check that the docs map (docs/README.md) links every Markdown file, and
       that no two ADR files share a number, and that a branch other than main leaves the ADR index's table as its
-      base has it (`adr-index --untouched`; ticket 3565).
+      base has it (`adr-index --untouched`; ticket 3565), and the roadmap's
+      list and marks too (`roadmap --untouched`; ticket 3906).
   cargo xtask adr-index (--write | --check | --untouched <base-ref>)
       Write the table of docs/adr/README.md from the ADR files' headings and
       Status lines (--write, the adr-index bot on main), fail when it differs
@@ -558,17 +565,10 @@ fn main() -> ExitCode {
     let root = repo_root();
     match args.first().map(String::as_str) {
         Some("ticket-lint") => ticket_lint(&root, &args[1..]),
-        Some("roadmap") if args.len() == 1 => roadmap(&root),
+        Some("roadmap") => roadmap(&root, &args[1..]),
         Some("tickets") => tickets_command(&root, &args[1..]),
         Some("check-links") if args.len() == 1 => report("check-links", &links::run(&root), &[]),
-        Some("check-docs") if args.len() == 1 => {
-            let mut errors = docs::run(&root);
-            errors.extend(docs::crate_docs(&root));
-            errors.extend(ids::duplicate_adrs(&root));
-            let (guard_errors, warnings) = adr_index::guard(&root);
-            errors.extend(guard_errors);
-            report("check-docs", &errors, &warnings)
-        }
+        Some("check-docs") if args.len() == 1 => check_docs(&root),
         Some("adr-index") => adr_index_command(&root, &args[1..]),
         Some("check-paths") if args.len() == 1 => report("check-paths", &paths::run(&root), &[]),
         Some("check-install") if args.len() == 1 => {
@@ -665,10 +665,34 @@ fn ci_jobs_command(root: &Path, args: &[String]) -> ExitCode {
     )
 }
 
-/// `roadmap`: the list *Left before the release* in `docs/ROADMAP.md`
-/// (ticket 2099).
-fn roadmap(root: &Path) -> ExitCode {
-    let errors: Vec<String> = tickets::release::run(root).err().into_iter().collect();
+/// `check-docs`: the docs map, the crates' docs, the ADRs' numbers, and the
+/// bot's blocks held to the PR's base (tickets 3565, 3906).
+fn check_docs(root: &Path) -> ExitCode {
+    let mut errors = docs::run(root);
+    errors.extend(docs::crate_docs(root));
+    errors.extend(ids::duplicate_adrs(root));
+    let (guard_errors, warnings) = adr_index::guard_with(root, |base| {
+        let mut errors = adr_index::run(root, &adr_index::Mode::Untouched(base.into()));
+        errors.extend(tickets::roadmap_guard::untouched(root, base));
+        errors
+    });
+    errors.extend(guard_errors);
+    report("check-docs", &errors, &warnings)
+}
+
+/// `roadmap [--check | --untouched <base-ref>]`: the list *Left before the
+/// release* and the `(done)` marks in `docs/ROADMAP.md` (tickets 2099, 3514),
+/// written by the adr-index bot on `main` (ticket 3906).
+fn roadmap(root: &Path, args: &[String]) -> ExitCode {
+    let errors: Vec<String> = match args {
+        [] => tickets::release::run(root).err().into_iter().collect(),
+        [flag] if flag == "--check" => tickets::release::check(root).unwrap_or_else(|e| vec![e]),
+        [flag, base] if flag == "--untouched" => tickets::roadmap_guard::untouched(root, base),
+        _ => {
+            eprintln!("{USAGE}");
+            return ExitCode::FAILURE;
+        }
+    };
     report("roadmap", &errors, &[])
 }
 

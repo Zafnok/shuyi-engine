@@ -6,7 +6,7 @@ milestone: MVP
 tier: 1
 model: sonnet-5 / gpt-6.1-terra
 effort: high
-status: todo
+status: in-progress
 blocked_by: []
 nick_input: none
 completed:
@@ -221,6 +221,10 @@ docs and skills 170), doubled from the steps.
   and `roadmap --untouched <base>`. Their merge passes the ticket lint
   with two warnings. `roadmap` then writes both marks and drops both from
   the list, and `roadmap --check` passes.
+
+## Progress
+
+- Steps 1-3 done: `release::check_errors`/`check_fresh` (the lint warns on stale), `roadmap --check`/`--untouched`, `check-docs` runs `roadmap_guard::untouched` beside the ADR index's (`adr_index::guard_with`); unit tests and the replay in `tickets/roadmap_guard/tests.rs` pass. Next: step 4, the workflow.
 
 ## Completion notes
 
