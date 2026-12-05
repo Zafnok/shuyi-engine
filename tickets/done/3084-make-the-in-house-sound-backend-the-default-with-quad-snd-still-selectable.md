@@ -83,7 +83,7 @@ effects when it lands).
 
 - [x] The complete matrix passes on the new backend, and quad-snd's still does.
 - [x] A build selecting quad-snd plays through it, proven by `cargo tree` and a recording.
-- [x] Reverting this PR alone returns every game to quad-snd with nothing else to change.
+- [x] Reverting this PR alone returns every game to quad-snd with nothing else to change, but a game made after it that names `shuyi`'s new `in-house-sound` (see *Reverting this PR* below).
 - [x] All this PR adds is in `tools/sound-parity/footprint.ron`, and CI's `sound-give-up` job passes: giving up stays one command ([ADR-0068](../../docs/adr/0068-the-sound-replacement-stays-reversible-at-every-stage.md)).
 - [x] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
 - [x] All gates in the `run-gates` skill pass.
