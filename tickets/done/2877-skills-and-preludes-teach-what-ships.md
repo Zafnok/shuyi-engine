@@ -157,7 +157,92 @@ None.
   `crates/xtask/src/api.rs`, beside `book_rule`, with the same shape. A
   PR whose public API changed (`verdict` is not `Label::None`) changes a
   file under `skills/`, or names no ticket's work, or its done ticket's
-  `## Completion notes
+  `## Completion notes` hold a `Skills:` line (the `waived` helper
+  `book_rule` uses). `run` calls it where it calls `book_rule`. The docs
+  map's skill-pack row (`docs/README.md`) adds "a public item a game
+  names" to its *update it on a change that …* and names the job's rule,
+  as the book's row does.
+
+**Out (do not do):**
+- The book's project matching `shuyi new` (step 1's `stages::first`, no
+  `created_with`): 2850, After MVP. Whether the first release waits for
+  it is Nick's question, not this ticket's.
+- The stage-field skill's worked example and leaving its `waits_for`:
+  1119, 1120 and 1122 (1122's **From 1134** clause).
+- The `shuyi-net` skill and online play's docs: 2854 and 2855.
+- The shuyi-animate skill's worked example: 3759.
+- One rect type and one clock for clips (2173, done): this ticket names
+  `AnimationClip`, `frame_at`, `ImageRect`, `Rect::from` and
+  `Ctx::clock_ms` as ADR-0198 left them.
+
+**Estimated size:** about 1,400 lines (code 450, tests 350, docs and
+prose fixes 600).
+
+**Split:** past 900 lines, split off the prose path check (the fourth
+**In** item and its fixes of the ~120 spans) into a new ticket of this
+milestone and tier, added to 2005's `blocked_by`.
+
+## Implementation steps
+
+1. Read `docs/README.md` (*People making games*), ADR-0161,
+   `crates/xtask/src/imports.rs`, `tools/imports.ron`,
+   `crates/xtask/src/api.rs` (`book_rule`, `ways`, `waived`, and its
+   call in `run`) and `crates/xtask/src/book/terms.rs`.
+2. Add the preludes' names, or `allowed` entries, and run
+   `cargo xtask check-imports`.
+3. Fix the stage-field skill and run `shuyi check-skills`.
+4. Write the prose half of check-imports with its tests, then fix or
+   allow what it finds in the book and the skills (the **Split** line
+   says where to stop).
+5. Edit `docs/modules.ron` and `docs/modules.md`; run
+   `cargo xtask check-modules` and `shuyi modules`.
+6. Edit the `playtest` description; run the MCP tests
+   (`crates/cli/src/mcp/tests.rs`) and the tool list's size check.
+7. Add the glossary rows and the bold words; run the terms check and
+   `cargo xtask check-links`.
+8. Write `skills_rule` and its tests, call it, and update the docs map's
+   row.
+
+## Acceptance criteria
+
+- [x] `rg -n 'What is coming' -A4 skills/shuyi-stage-field/SKILL.md`
+      no longer names fixed point, and steps 3 and 4 name `Fx`,
+      `FxVec2` and `Arena` by a path check-imports passes.
+- [x] A Rust file under `skills/` naming `Arena`, `Id`, `SortKey`,
+      `AnimationClip`, `frame_at`, `AnimationSet`, `Json` or `Csv` by a
+      prelude's path, or an allowed one, passes `cargo xtask
+      check-imports` (a unit test per item, or one table test).
+- [x] check-imports fails a book page whose prose names
+      `shuyi_ui::frame::glyph_buffer::SortKey` (deep, not allowed),
+      naming its page and line, passes `shuyi_core::Arena` once
+      `Arena` is in the core's prelude, and fails
+      `shuyi_core::missing::Arena` (unit tests on Markdown text).
+- [x] `cargo xtask check-imports` passes on the book and the skills.
+- [x] `shuyi modules` lists no ticket of a done clip under a parked
+      answer, and `movers` lists 1122 only.
+- [x] The `playtest` tool's description names pilots and steps.
+- [x] The glossary has *Story variable*, *Arena* and *Fixed point*,
+      each word bold where its page defines it, and the terms check
+      passes.
+- [x] `skills_rule` fails a ticket PR whose listing changed, with no
+      file under `skills/` and no `Skills:` line. It passes one with
+      either, and a PR whose API didn't change (unit tests, as
+      `book_rule`'s).
+- [x] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [x] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
+- [x] All gates in the `run-gates` skill pass.
+
+## Tests required
+
+- Unit: check-imports on Markdown (a span, a fenced block, a path in a
+  prelude, a deep path, a root path of an item the prelude re-exports);
+  the new preludes' names; `skills_rule`'s four cases.
+- Property: none.
+- Snapshot / integration: the MCP tool list's snapshot or size test, if
+  the description is in one; `shuyi check-skills`;
+  `cargo xtask check-modules`.
+
+## Completion notes
 
 What was done:
 
