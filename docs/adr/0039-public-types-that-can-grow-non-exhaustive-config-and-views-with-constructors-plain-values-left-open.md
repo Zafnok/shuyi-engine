@@ -6,7 +6,8 @@
   `tools/exhaustive.ron` too (ticket 2096); *When* and *How it is held*
   amended by ADR-0195 (every exhaustive type moved or argued before a
   crate's first release, the `open` kind gone, the constructor check
-  wider)
+  wider); the table amended by ADR-0198 (`ImageRect` the one picture
+  rectangle, `AtlasRect` gone)
 - **Date:** 2026-10-23
 - **Related tickets:** 2013 (this), 2010 (the public API gate,
   ADR-0038), 2005

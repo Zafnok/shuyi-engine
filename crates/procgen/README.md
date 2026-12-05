@@ -7,7 +7,7 @@ settings give the same samples on every target, the web's wasm32
 included, and in every later version of the engine
 ([ADR-0185](../../docs/adr/0185-shuyi-procgen-roguelikes-and-noise-in-integers.md)).
 Players who share a seed share a map. A game reads its `Noise` settings
-from a text file, samples a rectangle of tiles as a `Grid<i32>`, and
+from a text file, samples a rectangle of tiles as a `Grid<Fixed<16>>`, and
 turns the samples into its own terrain with `Grid::map`. It is built for
 the top-down grid, and claims that direction once its example (2735)
 passes CI. Level generators and weighted tables come with 2119.

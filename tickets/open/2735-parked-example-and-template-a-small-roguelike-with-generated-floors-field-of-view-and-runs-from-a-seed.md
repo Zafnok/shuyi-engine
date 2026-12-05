@@ -108,7 +108,7 @@ None.
     - floor 1: `rooms`;
     - floor 2: `caves`, with shallow water: an open tile whose
       `Noise::grid` sample (gradient noise) is above a threshold (say
-      `ONE / 4`) becomes water. Water costs the foes 2 to enter in their
+      `Fixed::<16>::from_ratio(1, 4)`) becomes water. Water costs the foes 2 to enter in their
       `flow_field`, and the hero 1;
     - floor 3: `walk`;
     - each floor is repaired with `repair(.., Repair::Connect)` and
@@ -248,11 +248,9 @@ None.
   2524's format (`evals/README.md`), its reference
   `Project("examples/roguelike")`, graded through the contract with
   `cargo xtask eval-grade`. `cargo xtask eval-reference roguelike` passes and CI's `eval` job grades it (3421's `--all` grades every task with a reference).
-- **Either order with 2173:** if 2173 is done and `Noise::sample`
-  returns `Fixed<16>`, write floor 2's water threshold as
-  `Fixed::<16>::from_ratio(1, 4)`; if not, write `ONE / 4`, and the
-  ticket that moves noise to `Fixed<16>` (2173, or the one its
-  **Split:** line makes) moves it.
+- **From 2173 (done):** `Noise::sample` returns `Fixed<16>`
+  (ADR-0198): write floor 2's water threshold as
+  `Fixed::<16>::from_ratio(1, 4)`.
 
 **Out (do not do):**
 - saving a run halfway: 2768's run save (parked), removed when the run

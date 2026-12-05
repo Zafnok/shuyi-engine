@@ -26,7 +26,10 @@ fn the_noise_gives_its_golden_samples() {
                         .and_then(|n| n.with_gain_percent(50))
                         .unwrap_or_else(|e| panic!("{e}"));
                     let grid = noise.grid(seed, Pos::new(-6, -6), 12, 12);
-                    let samples: Vec<String> = grid.cells().iter().map(i32::to_string).collect();
+                    // A sample's raw value, as its serde writes it: the table
+                    // didn't move when samples became `Fixed<16>`.
+                    let samples: Vec<String> =
+                        grid.cells().iter().map(|n| n.raw().to_string()).collect();
                     golden.check(
                         format!("{seed:016x} {name} octaves {octaves} period {period:02}"),
                         samples.join(" "),

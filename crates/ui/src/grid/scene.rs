@@ -58,7 +58,9 @@ pub struct MapScene<U> {
     /// nothing to show.
     pub threat: Option<ThreatView>,
     /// The screen's animation clock, in milliseconds: what a skin or a
-    /// unit painter moves its marks by. It only ever goes forward.
+    /// unit painter moves its marks by. It only ever goes forward. A screen
+    /// fills it from [`Ctx::clock_ms`](crate::Ctx::clock_ms), the clock a
+    /// clip plays on (ADR-0198).
     pub clock_ms: u64,
     /// Where and when the ranges were opened (a unit selected), for a
     /// skin whose ranges spread out from there

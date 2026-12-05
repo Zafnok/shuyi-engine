@@ -468,7 +468,8 @@ pub struct Field {
     pub selected: Option<(Reach, Vec<Pos>)>,
     /// A piece walking, if one is.
     pub walking: Option<Walk>,
-    /// The animation clock, in milliseconds.
+    /// The animation clock, in milliseconds: the game's
+    /// ([`Ctx::clock_ms`](crate::Ctx::clock_ms)) at the last update.
     pub clock_ms: u64,
 }
 
@@ -658,13 +659,10 @@ impl Screen<Toy> for Field {
         Some(crate::input::ui_actions(crate::input::NAVIGATION))
     }
 
-    fn update(&mut self, _: &mut ToyCtx, input: &FrameInput<Action>) -> Transition<Toy> {
+    fn update(&mut self, ctx: &mut ToyCtx, input: &FrameInput<Action>) -> Transition<Toy> {
         let dt = input.dt();
         self.cursor.tick(dt);
-        // Whole milliseconds of a frame: far fewer than u64 holds.
-        #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
-        let ms = (dt * 1000.0).round() as u64;
-        self.clock_ms = self.clock_ms.saturating_add(ms);
+        self.clock_ms = ctx.clock_ms();
         if let Some(walk) = &mut self.walking {
             walk.t += dt;
             let tiles = walk.t * self.skin.walk().normal;

@@ -14,22 +14,9 @@
 
 use crate::prelude::*;
 
-use shuyi_assets::image::ImageRect;
-
 pub use shuyi_assets::nine_slice::{Borders, CenterFill, EdgeFill, NineSlice, half_step_zoom};
 
 use crate::frame::glyph_buffer::{GlyphBuffer, Layer, PxRect, Rect, Sprite};
-
-/// `rect` of an image as a sprite's `src`, or `None` past `i32`.
-fn src_of(rect: ImageRect) -> Option<PxRect> {
-    let side = |v: u32| i32::try_from(v).ok();
-    Some(Rect::new(
-        side(rect.x)?,
-        side(rect.y)?,
-        side(rect.w)?,
-        side(rect.h)?,
-    ))
-}
 
 /// A rectangle from `i64` sides, or `None` if one doesn't fit in `i32`.
 fn rect64(x: i64, y: i64, w: i64, h: i64) -> Option<PxRect> {
@@ -184,9 +171,7 @@ pub fn nine_slice_sprites(
     layer: Layer,
 ) -> Vec<Sprite> {
     let mut out = Vec::new();
-    let Some(pic) = src_of(slice.picture.rect) else {
-        return out;
-    };
+    let pic = PxRect::from(slice.picture.rect);
     let fit = slice
         .borders
         .fitted(slice.picture.rect.w, slice.picture.rect.h);

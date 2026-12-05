@@ -34,7 +34,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::error::ContentError;
 use crate::format::{AssetKind, AssetPath, DecodeCx, TextFormat};
-use crate::image::png_size;
+use crate::image::{ImageRect, png_size};
 use crate::lang::{Lang, LangCode, TextAt, TextPart};
 use crate::ron::parse_ron;
 
@@ -221,20 +221,6 @@ impl InkBox {
     }
 }
 
-/// A pixel rectangle inside the atlas image, or on a proportional font's
-/// page.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
-pub struct AtlasRect {
-    /// Left edge in pixels.
-    pub x: u32,
-    /// Top edge in pixels.
-    pub y: u32,
-    /// Width in pixels.
-    pub w: u32,
-    /// Height in pixels.
-    pub h: u32,
-}
-
 impl FontAtlasDef {
     /// An atlas of `cell_w` × `cell_h` pixel cells, `columns` to a row,
     /// with `glyphs` narrow (each → its cell index): no wide set, no named
@@ -256,8 +242,8 @@ impl FontAtlasDef {
 
     /// The pixel rectangle of cell `index`. `columns` must be non-zero (a
     /// validated atlas guarantees it).
-    pub fn cell_rect(&self, index: u32) -> AtlasRect {
-        AtlasRect {
+    pub fn cell_rect(&self, index: u32) -> ImageRect {
+        ImageRect {
             x: index % self.columns * self.cell_w,
             y: index / self.columns * self.cell_h,
             w: self.cell_w,
@@ -267,13 +253,13 @@ impl FontAtlasDef {
 
     /// The pixel rectangle of narrow glyph `c`, or `None` if the atlas
     /// lacks it or has it wide ([`wide_rect`](Self::wide_rect)).
-    pub fn glyph_rect(&self, c: char) -> Option<AtlasRect> {
+    pub fn glyph_rect(&self, c: char) -> Option<ImageRect> {
         self.glyphs.get(&c).map(|&i| self.cell_rect(i))
     }
 
     /// The pixel rectangle of narrow glyph `c`'s bold shape
     /// ([`bold`](Self::bold)), or `None` if the atlas has none.
-    pub fn bold_rect(&self, c: char) -> Option<AtlasRect> {
+    pub fn bold_rect(&self, c: char) -> Option<ImageRect> {
         self.bold.get(&c).map(|&i| self.cell_rect(i))
     }
 
@@ -281,7 +267,7 @@ impl FontAtlasDef {
     /// how many times, 1 px apart: with `bold`, its bold
     /// shape ([`bold_rect`](Self::bold_rect)) once, or without one `rect`
     /// twice; else `rect` once. Every renderer draws bold so.
-    pub fn bold_strikes(&self, c: char, rect: AtlasRect, bold: bool) -> (AtlasRect, u8) {
+    pub fn bold_strikes(&self, c: char, rect: ImageRect, bold: bool) -> (ImageRect, u8) {
         match self.bold_rect(c) {
             Some(shape) if bold => (shape, 1),
             _ if bold => (rect, 2),
@@ -292,17 +278,17 @@ impl FontAtlasDef {
     /// The pixel rectangle of wide glyph `c`, both its cells, or `None` if
     /// no wide set has `c`: [`wide_rect_in`](Self::wide_rect_in) with no
     /// set named.
-    pub fn wide_rect(&self, c: char) -> Option<AtlasRect> {
+    pub fn wide_rect(&self, c: char) -> Option<ImageRect> {
         self.wide_rect_in(None, c)
     }
 
     /// The pixel rectangle of wide glyph `c`, both its cells, looked up as
     /// [`wide_cell`](Self::wide_cell) says, or `None` if no wide set has
     /// `c`.
-    pub fn wide_rect_in(&self, set: Option<&str>, c: char) -> Option<AtlasRect> {
+    pub fn wide_rect_in(&self, set: Option<&str>, c: char) -> Option<ImageRect> {
         self.wide_cell(set, c).map(|i| {
             let rect = self.cell_rect(i);
-            AtlasRect {
+            ImageRect {
                 w: rect.w * 2,
                 ..rect
             }
@@ -984,14 +970,14 @@ mod tests {
             ink: None,
             bold_ink: None,
         };
-        let r = |x, y| Some(AtlasRect { x, y, w: 8, h: 16 });
+        let r = |x, y| Some(ImageRect { x, y, w: 8, h: 16 });
         assert_eq!(def.glyph_rect('a'), r(0, 0));
         assert_eq!(def.glyph_rect('b'), r(248, 0));
         assert_eq!(def.glyph_rect('c'), r(0, 16));
         assert_eq!(def.glyph_rect('d'), r(48, 32));
         assert_eq!(def.glyph_rect('z'), None);
         // A wide glyph is both its cells, and no narrow glyph.
-        let wide = Some(AtlasRect {
+        let wide = Some(ImageRect {
             x: 8,
             y: 16,
             w: 16,

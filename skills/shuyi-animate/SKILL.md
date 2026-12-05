@@ -101,10 +101,23 @@ beside `files/anim/water.png`:
 - **`image`** is the picture's path from the set's folder, as written.
   `set.image_path("anim")` is its path in the files,
   `anim/water.png`: what the image table's `id` takes for a `Sprite`.
-- **Draw it:** keep the millisecond the clip started (in the screen,
-  as step 1 below says), then draw the rectangle `frame_at` gives:
-  `if let Some(src) = set.clip("waves").and_then(|c| frame_at(c, elapsed))`
-  (`None` only for a missing clip or one with no frame).
+- **Draw it:** keep `ctx.clock_ms()` when the clip started (in the
+  screen, as step 1 below says), pass the milliseconds since to
+  `frame_at`, and draw the rectangle it gives as a sprite's `src`,
+  `Rect::from(*shown)` (`None` only for a missing clip or one with no
+  frame):
+
+  ```rust
+  let elapsed = ctx.clock_ms() - self.waves_started_ms;
+  if let Some(shown) = set.clip("waves").and_then(|c| frame_at(c, elapsed)) {
+      let src = Rect::from(*shown);
+      buf.add_sprite(Sprite::new(water, src, dest, Layer::Under));
+  }
+  ```
+
+  A picture's rectangle is an `ImageRect` everywhere (a clip's frame, a
+  tile, a nine-slice, a font's glyph), and `Rect::from` is the one way to
+  a sprite's `src`.
 - **When it ends:** `Once` and `Times(n)` hold an end frame from
   `clip.length_ms()` on (`Forward` its last frame, `Reverse` and
   `PingPong` the first), and `clip.ended(elapsed)` turns true there: stop
@@ -144,8 +157,11 @@ let y = POP.value_at(ms_since_the_score_changed);
   `Elastic` overshoot. The module docs name each beside Godot's,
   Bevy's and Defold's.
 - **The time is a `u32` in your unit:** whole milliseconds in a screen
-  (keep the millisecond it started), steps or turns in the rules. A
-  screen's time comes in seconds, so it counts its own milliseconds.
+  (keep the `ctx.clock_ms()` it started at), steps or turns in the
+  rules. The clock is a `u64`, so a screen narrows the time since:
+  `u32::try_from(ctx.clock_ms() - started_ms).unwrap_or(u32::MAX)`. Past
+  `u32::MAX` (49 days) the tween holds its end, as it does from its
+  `duration` on.
   The curves are integers, so the rules can tween too: store the tween
   and the step it started on.
 - **More of it:** `with_delay`, `with_repeat(Repeat::Times(3))` or
@@ -164,14 +180,19 @@ let y = POP.value_at(ms_since_the_score_changed);
 
 ## Steps
 
-1. **Keep the time in the screen, not the rules.** A screen adds up
-   `input.dt()` (seconds since the last frame) into a field of its
-   own, or reads `ctx.clock_s` (seconds the game has run). That time is
+1. **Keep the time in the screen, not the rules.** A screen reads
+   `ctx.clock_ms()`, the milliseconds the game has run (standing still
+   while the debug pause holds), and keeps the value a motion started
+   at; the time since is the difference, with no unit to convert. A
+   grid screen puts it in its scene's `clock_ms`. `ctx.clock_s` is the
+   same clock in seconds, for a tween in floats, and `input.dt()` a
+   frame's step, for what moves by adding it up (a glide). That time is
    view state: never sent to the rules, never saved, never part of a
    state hash.
 2. **Work the frame out from the time.** A sheet's frames are a clip:
-   `frame_at(&clip, elapsed_ms)` gives the `src` rectangle shown, `Some`
-   for any clip with a frame (above).
+   `frame_at(&clip, ctx.clock_ms() - started_ms)` gives the rectangle
+   shown, `Some` for any clip with a frame, and `Rect::from` it is the
+   sprite's `src` (above).
    Never add one frame per update: a frame rate that changes would
    change the motion.
 3. **Respect the player.** Decoration moves only while

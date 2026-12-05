@@ -52,10 +52,10 @@ use std::path::{Path, PathBuf};
 
 use serde::Serialize;
 use shuyi_assets::font::{
-    AtlasRect, CellWidths, FontAtlasDef, FontInk, InkBox, WideSet, describe, is_combining_mark,
+    CellWidths, FontAtlasDef, FontInk, InkBox, WideSet, describe, is_combining_mark,
     is_wide_punctuation,
 };
-use shuyi_assets::image::{Image, MAX_SIDE};
+use shuyi_assets::image::{Image, ImageRect, MAX_SIDE};
 use shuyi_assets::lang::Lang;
 
 use crate::codec::encode_png;
@@ -500,7 +500,7 @@ pub fn build_atlas_with_sets(
     let mut rgba = vec![0u8; to_usize(i64::from(width) * i64::from(height) * 4)];
     let wide_rect = |index: u32| {
         let rect = def.cell_rect(index);
-        AtlasRect {
+        ImageRect {
             w: rect.w * 2,
             ..rect
         }

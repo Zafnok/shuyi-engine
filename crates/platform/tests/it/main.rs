@@ -8,6 +8,7 @@ mod added_sounds;
 mod bare;
 #[cfg(feature = "std")]
 mod basic_reload;
+mod clip_clock;
 mod player_files;
 #[cfg(feature = "std")]
 mod reload;
