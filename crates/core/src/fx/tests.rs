@@ -32,6 +32,49 @@ fn exact_div<const F: u32>(a: i32, b: i32) -> i32 {
     clamp32(floor_i128(i128::from(a) << F, i128::from(b)))
 }
 
+/// The exact `a * b` and `a / b` of `F` fraction bits, rounded toward
+/// zero (`i128`'s `/`), unclamped.
+fn toward_zero_mul<const F: u32>(a: i32, b: i32) -> i128 {
+    i128::from(a) * i128::from(b) / (1 << F)
+}
+
+fn toward_zero_div<const F: u32>(a: i32, b: i32) -> i128 {
+    (i128::from(a) << F) / i128::from(b)
+}
+
+/// Both products toward zero against `i128`, clamped into `i32`.
+fn toward_zero_match<const F: u32>(a: i32, b: i32) {
+    let (x, y) = (Fixed::<F>::from_raw(a), Fixed::<F>::from_raw(b));
+    assert_eq!(
+        x.mul_toward_zero(y).raw(),
+        clamp32(toward_zero_mul::<F>(a, b)),
+        "{a} * {b}"
+    );
+    if b != 0 {
+        assert_eq!(
+            x.div_toward_zero(y).raw(),
+            clamp32(toward_zero_div::<F>(a, b)),
+            "{a} / {b}"
+        );
+    }
+}
+
+/// `(-a) · b` is `-(a · b)` toward zero, for `a` other than `MIN`, where
+/// the exact result fits `i32` both ways.
+fn toward_zero_mirrors<const F: u32>(a: i32, b: i32) {
+    if a == i32::MIN {
+        return;
+    }
+    let fits = |v: i128| (-i128::from(i32::MAX)..=i128::from(i32::MAX)).contains(&v);
+    let (x, y) = (Fixed::<F>::from_raw(a), Fixed::<F>::from_raw(b));
+    if fits(toward_zero_mul::<F>(a, b)) {
+        assert_eq!((-x).mul_toward_zero(y), -(x.mul_toward_zero(y)), "{a} * {b}");
+    }
+    if b != 0 && fits(toward_zero_div::<F>(a, b)) {
+        assert_eq!((-x).div_toward_zero(y), -(x.div_toward_zero(y)), "{a} / {b}");
+    }
+}
+
 /// Raw values, mostly small ones (where results fit) and some at the
 /// edges.
 fn raw() -> impl Strategy<Value = i32> {
@@ -83,6 +126,26 @@ proptest! {
     #[test]
     fn mul_and_div_are_the_floor_and_saturate_at_12_bits(a in raw(), b in raw()) {
         mul_div_match::<12>(a, b);
+    }
+
+    #[test]
+    fn the_products_toward_zero_are_exact_and_saturate_at_8_bits(a in raw(), b in raw()) {
+        toward_zero_match::<8>(a, b);
+    }
+
+    #[test]
+    fn the_products_toward_zero_are_exact_and_saturate_at_12_bits(a in raw(), b in raw()) {
+        toward_zero_match::<12>(a, b);
+    }
+
+    #[test]
+    fn the_products_toward_zero_mirror_at_8_bits(a in raw(), b in raw()) {
+        toward_zero_mirrors::<8>(a, b);
+    }
+
+    #[test]
+    fn the_products_toward_zero_mirror_at_12_bits(a in raw(), b in raw()) {
+        toward_zero_mirrors::<12>(a, b);
     }
 
     #[test]
@@ -178,6 +241,74 @@ fn the_edges_saturate() {
 #[should_panic(expected = "divide by zero")]
 fn division_by_zero_panics() {
     let _ = Fx::ONE / Fx::ZERO;
+}
+
+#[test]
+#[should_panic(expected = "divide by zero")]
+fn division_toward_zero_by_zero_panics() {
+    let _ = Fx::ONE.div_toward_zero(Fx::ZERO);
+}
+
+#[test]
+fn friction_stops_a_speed_going_either_way() {
+    let friction = Fx::from_ratio(15, 16);
+    assert_eq!(friction.raw(), 240);
+    // One raw unit either way stops at the first step.
+    for one in [1, -1] {
+        assert_eq!(Fx::from_raw(one).mul_toward_zero(friction), Fx::ZERO);
+    }
+    // The floor never stops −1: it is −240 / 256, floored to −1, for ever.
+    let mut creeping = Fx::from_raw(-1);
+    for _ in 0..1_000 {
+        creeping = creeping * friction;
+    }
+    assert_eq!(creeping, Fx::from_raw(-1));
+    // ±1,000 px a step stop in the same number of steps.
+    let steps_to_stop = |mut speed: Fx| {
+        let mut steps = 0;
+        while speed != Fx::ZERO {
+            speed = speed.mul_toward_zero(friction);
+            steps += 1;
+            assert!(steps < 10_000, "never stops");
+        }
+        steps
+    };
+    let right = steps_to_stop(Fx::from_px(1000));
+    assert_eq!(steps_to_stop(Fx::from_px(-1000)), right);
+    assert!(right > 1);
+    // Both parts of a vector, the same way.
+    let mut speed = FxVec2::from_px(-1000, 1000);
+    for _ in 0..right {
+        assert_eq!(speed.x, -speed.y);
+        speed = speed.scale_toward_zero(friction);
+    }
+    assert_eq!(speed, FxVec2::ZERO);
+    // Divided down, the same.
+    let drag = Fx::from_ratio(16, 15);
+    assert_eq!(Fx::from_raw(-1).div_toward_zero(drag), Fx::ZERO);
+    assert_eq!(Fx::from_raw(-1) / drag, Fx::from_raw(-1));
+}
+
+#[test]
+fn thirty_fraction_bits_at_their_edges() {
+    type F30 = Fixed<30>;
+    assert_eq!(F30::ONE.raw(), 1 << 30);
+    assert!(F30::ONE > F30::ZERO);
+    assert_eq!(F30::from_int(1), F30::ONE);
+    assert_eq!(F30::from_int(-2), F30::MIN);
+    assert_eq!(F30::from_int(2), F30::MAX);
+    assert_eq!(F30::from_ratio(1, 2).raw(), 1 << 29);
+    assert_eq!(F30::from_ratio(-1, 3).raw(), -357_913_942); // floored
+    assert_eq!(F30::ONE * F30::ONE, F30::ONE);
+    assert_eq!(F30::MAX * F30::MAX, F30::MAX); // about 4: past 2
+    assert_eq!(F30::MAX.mul_toward_zero(F30::MIN), F30::MIN);
+    assert_eq!(F30::MAX / F30::from_raw(1), F30::MAX);
+    assert_eq!(F30::MIN.div_toward_zero(F30::from_raw(1)), F30::MIN);
+    assert_eq!(F30::MIN / -F30::ONE, F30::MAX);
+    // The root of the greatest value is below 2^31: √(2 − 2^−30) · 2^30.
+    assert_eq!(F30::MAX.sqrt().raw(), 1_518_500_249);
+    assert_eq!(F30::ONE.sqrt(), F30::ONE);
+    assert_eq!(F30::MAX.convert::<8>(), Fx::from_raw(511));
 }
 
 #[test]
@@ -306,14 +437,36 @@ proptest! {
     }
 
     #[test]
-    fn normalize_reaches_its_length(v in vec2(), len in 0..i32::MAX) {
+    fn normalize_reaches_its_length(v in vec2(), len in -i32::MAX..=i32::MAX) {
         let unit = v.normalize(Fx::from_raw(len));
         if v == FxVec2::ZERO {
             prop_assert_eq!(unit, FxVec2::ZERO);
         } else {
             let got = i64::from(unit.length().raw());
-            prop_assert!((got - i64::from(len)).abs() <= 2, "{:?} to {} is {}", v, len, got);
+            let want = i64::from(len).abs();
+            prop_assert!((got - want).abs() <= 2, "{:?} to {} is {}", v, len, got);
         }
+    }
+
+    #[test]
+    fn normalize_mirrors(v in vec2(), len in -i32::MAX..=i32::MAX) {
+        // Neither part `MIN`, which `-` can't mirror: the edge next to it.
+        let off_min = |p: Fx| if p == Fx::MIN { -Fx::MAX } else { p };
+        let v = FxVec2::new(off_min(v.x), off_min(v.y));
+        let len = Fx::from_raw(len);
+        prop_assert_eq!((-v).normalize(len), -(v.normalize(len)));
+        let flipped = FxVec2::new(v.x, -v.y).normalize(len);
+        let unit = v.normalize(len);
+        prop_assert_eq!(flipped, FxVec2::new(unit.x, -unit.y));
+    }
+
+    #[test]
+    fn scale_toward_zero_is_each_part_toward_zero(v in vec2(), k in raw()) {
+        let k = Fx::from_raw(k);
+        prop_assert_eq!(
+            v.scale_toward_zero(k),
+            FxVec2::new(v.x.mul_toward_zero(k), v.y.mul_toward_zero(k))
+        );
     }
 
     #[test]

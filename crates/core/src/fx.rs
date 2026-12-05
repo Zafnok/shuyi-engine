@@ -9,16 +9,25 @@
 //!
 //! # Rounding and saturation
 //!
-//! - Products and quotients are worked in `i64` and **round toward
-//!   negative infinity** (the floor), as `>>` and `div_euclid` by a
-//!   positive divisor do. So do [`Fixed::from_ratio`] and
-//!   [`Fixed::convert`] to fewer fraction bits.
+//! - Products and quotients are worked in `i64`. `*` and `/` **round
+//!   toward negative infinity** (the floor), as `>>` and `div_euclid` by a
+//!   positive divisor do, and so do [`Fixed::from_ratio`] and
+//!   [`Fixed::convert`] to fewer fraction bits: the floor says which
+//!   pixel a value is in, one rule for both sides of 0.
+//! - [`Fixed::mul_toward_zero`] and [`Fixed::div_toward_zero`] **round
+//!   toward zero**, so `(-a) · b` is `-(a · b)`. Slow a speed with them
+//!   (friction, drag, a deceleration): the floor keeps a speed of −1 raw
+//!   at −1 for ever, while +1 raw reaches 0, and a thing moving left or
+//!   up would never stop. [`FxVec2::scale_toward_zero`] does it to both
+//!   parts of a vector. The sine and cosine ([`Angle::sin_fx`](crate::Angle::sin_fx)),
+//!   [`FxVec2::from_angle`] and [`FxVec2::normalize`] round toward zero
+//!   too, so a direction and its mirror are mirrors to the bit (ADR-0199).
 //! - A result outside `i32` **saturates** at [`Fixed::MIN`] or
-//!   [`Fixed::MAX`]: `+`, `-`, unary `-`, `*`, `/`, [`Fixed::abs`],
-//!   [`Fixed::from_int`] and the conversions. A position that runs off
-//!   the end stays at the end instead of jumping to the other side.
-//!   [`Fixed::wrapping_add`] wraps instead, and [`Fixed::checked_mul`] and
-//!   [`Fixed::checked_div`] say `None`.
+//!   [`Fixed::MAX`]: `+`, `-`, unary `-`, `*`, `/`, the products toward
+//!   zero, [`Fixed::abs`], [`Fixed::from_int`] and the conversions. A
+//!   position that runs off the end stays at the end instead of jumping
+//!   to the other side. [`Fixed::wrapping_add`] wraps instead, and
+//!   [`Fixed::checked_mul`] and [`Fixed::checked_div`] say `None`.
 //! - Division by zero panics, as integer division does;
 //!   [`Fixed::checked_div`] returns `None`.
 //!
@@ -28,7 +37,9 @@
 //! let speed = Fx::from_ratio(3, 2); // 1.5 px a step
 //! let x = Fx::from_px(10) + speed * Fx::from_int(4);
 //! assert_eq!(x, Fx::from_px(16));
-//! assert_eq!(Fx::from_raw(-1) * Fx::from_ratio(1, 2), Fx::from_raw(-1)); // the floor
+//! let half = Fx::from_ratio(1, 2);
+//! assert_eq!(Fx::from_raw(-1) * half, Fx::from_raw(-1)); // the floor
+//! assert_eq!(Fx::from_raw(-1).mul_toward_zero(half), Fx::ZERO); // toward zero
 //! assert_eq!(Fx::MAX + Fx::ONE, Fx::MAX); // saturates
 //! assert_eq!(Fx::from_int(2).sqrt(), Fx::from_raw(362)); // 1.414…, floored
 //! ```
@@ -49,6 +60,29 @@ pub use vec2::FxVec2;
 /// A fixed-point number: an `i32` counting 1/2^`F`, for `F` from 0 to 30
 /// ([module docs](self) for its rounding and saturation). It serializes as
 /// its raw `i32`. Its `min`, `max` and `clamp` are `Ord`'s.
+///
+/// `F` past 30 doesn't compile once a constant or a constructor is used:
+/// its [`ONE`](Self::ONE) would be `1 << 31`, which is `i32::MIN`, and its
+/// square root would overflow.
+///
+/// ```
+/// use shuyi_core::Fixed;
+///
+/// assert_eq!(Fixed::<30>::ONE.raw(), 1 << 30);
+/// assert_eq!(Fixed::<30>::from_raw(1).raw(), 1);
+/// ```
+///
+/// ```compile_fail,E0080
+/// use shuyi_core::Fixed;
+///
+/// let one = Fixed::<31>::ONE; // error: F is past 30
+/// ```
+///
+/// ```compile_fail,E0080
+/// use shuyi_core::Fixed;
+///
+/// let unit = Fixed::<31>::from_raw(1); // error: F is past 30
+/// ```
 #[derive(
     Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize,
 )]
@@ -91,19 +125,31 @@ pub(crate) const fn floor_div(n: i64, d: i64) -> i64 {
 }
 
 impl<const F: u32> Fixed<F> {
+    /// Fails to compile past 30 fraction bits; every constant and
+    /// [`from_raw`](Self::from_raw), [`from_int`](Self::from_int) and
+    /// [`from_ratio`](Self::from_ratio) evaluate it, so a `Fixed<31>` fails
+    /// as soon as one is made.
+    const VALID: () = assert!(F <= 30, "Fixed<F> holds 0 to 30 fraction bits");
+
     /// 0.
-    pub const ZERO: Self = Fixed(0);
+    pub const ZERO: Self = Self::checked_f(0);
     /// 1.
-    pub const ONE: Self = Fixed(1 << F);
+    pub const ONE: Self = Self::checked_f(1 << F);
     /// The least value, `i32::MIN` raw.
-    pub const MIN: Self = Fixed(i32::MIN);
+    pub const MIN: Self = Self::checked_f(i32::MIN);
     /// The greatest value, `i32::MAX` raw.
-    pub const MAX: Self = Fixed(i32::MAX);
+    pub const MAX: Self = Self::checked_f(i32::MAX);
+
+    /// `raw`, once [`VALID`](Self::VALID) holds.
+    const fn checked_f(raw: i32) -> Self {
+        let () = Self::VALID;
+        Fixed(raw)
+    }
 
     /// The value of `raw` steps of 1/2^`F`.
     #[must_use]
     pub const fn from_raw(raw: i32) -> Self {
-        Fixed(raw)
+        Self::checked_f(raw)
     }
 
     /// Its count of 1/2^`F`, its raw `i32`.
@@ -115,14 +161,14 @@ impl<const F: u32> Fixed<F> {
     /// The whole number `n`, saturating.
     #[must_use]
     pub const fn from_int(n: i32) -> Self {
-        Fixed(saturate((n as i64) << F))
+        Self::checked_f(saturate((n as i64) << F))
     }
 
     /// `n / d`, rounded toward negative infinity, saturating. Panics if
     /// `d` is 0.
     #[must_use]
     pub const fn from_ratio(n: i32, d: i32) -> Self {
-        Fixed(saturate(floor_div((n as i64) << F, d as i64)))
+        Self::checked_f(saturate(floor_div((n as i64) << F, d as i64)))
     }
 
     /// The greatest whole number not above it.
@@ -182,17 +228,46 @@ impl<const F: u32> Fixed<F> {
     }
 
     /// The product rounded toward negative infinity, saturating: the same
-    /// as `*`.
+    /// as `*`. To slow a speed by a factor, use
+    /// [`mul_toward_zero`](Self::mul_toward_zero): the floor never takes a
+    /// speed below 0 to 0.
     #[must_use]
     pub const fn saturating_mul(self, rhs: Self) -> Self {
         Fixed(saturate((self.0 as i64 * rhs.0 as i64) >> F))
     }
 
     /// The quotient rounded toward negative infinity, saturating: the same
-    /// as `/`. Panics if `rhs` is 0.
+    /// as `/`. Panics if `rhs` is 0. To slow a speed by a divisor, use
+    /// [`div_toward_zero`](Self::div_toward_zero).
     #[must_use]
     pub const fn saturating_div(self, rhs: Self) -> Self {
         Fixed(saturate(floor_div((self.0 as i64) << F, rhs.0 as i64)))
+    }
+
+    /// The product rounded toward zero, saturating: `(-a).mul_toward_zero(b)`
+    /// is `-(a.mul_toward_zero(b))` wherever both fit. A speed slowed by a
+    /// factor below 1 with it reaches 0 going either way, where `*` keeps
+    /// a speed of −1 raw at −1.
+    ///
+    /// ```
+    /// use shuyi_core::Fx;
+    ///
+    /// let friction = Fx::from_ratio(15, 16);
+    /// assert_eq!(Fx::from_raw(1).mul_toward_zero(friction), Fx::ZERO);
+    /// assert_eq!(Fx::from_raw(-1).mul_toward_zero(friction), Fx::ZERO);
+    /// assert_eq!(Fx::from_raw(-1) * friction, Fx::from_raw(-1)); // the floor
+    /// ```
+    #[must_use]
+    pub const fn mul_toward_zero(self, rhs: Self) -> Self {
+        Fixed(saturate((self.0 as i64 * rhs.0 as i64) / (1 << F)))
+    }
+
+    /// The quotient rounded toward zero, saturating, as
+    /// [`mul_toward_zero`](Self::mul_toward_zero) rounds. Panics if `rhs`
+    /// is 0, as `/` does.
+    #[must_use]
+    pub const fn div_toward_zero(self, rhs: Self) -> Self {
+        Fixed(saturate(((self.0 as i64) << F) / rhs.0 as i64))
     }
 
     /// The product rounded toward negative infinity, or `None` where it
@@ -273,6 +348,9 @@ impl<const F: u32> Neg for Fixed<F> {
     }
 }
 
+/// The product rounded toward negative infinity, saturating
+/// ([`Fixed::saturating_mul`]). A speed slowed by a factor takes
+/// [`Fixed::mul_toward_zero`] instead, which stops it going either way.
 impl<const F: u32> Mul for Fixed<F> {
     type Output = Self;
     fn mul(self, rhs: Self) -> Self {
@@ -280,6 +358,9 @@ impl<const F: u32> Mul for Fixed<F> {
     }
 }
 
+/// The quotient rounded toward negative infinity, saturating
+/// ([`Fixed::saturating_div`]). A speed slowed by a divisor takes
+/// [`Fixed::div_toward_zero`] instead.
 impl<const F: u32> Div for Fixed<F> {
     type Output = Self;
     /// Panics if `rhs` is 0.

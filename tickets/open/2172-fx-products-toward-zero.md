@@ -6,7 +6,7 @@ milestone: MVP
 tier: 1
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: todo
+status: in-progress
 blocked_by: []
 nick_input: none
 completed:
@@ -205,5 +205,12 @@ None.
   `normalize`'s symmetry and bound.
 - Doctest: `compile_fail` for `F` = 31.
 - Golden: `fx.ron` on x64, ARM64 and wasm32.
+
+## Progress
+
+- Steps 1–3: `VALID`, `mul_toward_zero`, `div_toward_zero`,
+  `scale_toward_zero`, the sine, `along` and `normalize` toward zero,
+  `FxVec2` without `Ord`; tests and `fx.ron` re-blessed (205 rows moved,
+  81 new). Next: step 4, ADR-0199 and the book.
 
 ## Completion notes

@@ -4,6 +4,7 @@
 use core::f64::consts::PI;
 
 use super::*;
+use crate::fx::FxVec2;
 use crate::fx::int::{ATAN_TURN32, atan2_turn16};
 
 fn all() -> impl Iterator<Item = Angle> {
@@ -49,13 +50,33 @@ fn rotate_turns_clockwise_on_the_screen() {
 }
 
 #[test]
-fn the_fx_sine_is_the_table_floored() {
+fn the_fx_sine_is_the_table_toward_zero() {
     for a in all() {
-        assert_eq!(a.sin_fx().raw(), a.sin().div_euclid(256), "{a:?}");
-        assert_eq!(a.cos_fx().raw(), a.cos().div_euclid(256), "{a:?}");
+        let toward_zero = |v: i32| (f64::from(v) / 256.0).trunc();
+        assert_eq!(f64::from(a.sin_fx().raw()), toward_zero(a.sin()), "{a:?}");
+        assert_eq!(f64::from(a.cos_fx().raw()), toward_zero(a.cos()), "{a:?}");
     }
     assert_eq!(Angle::QUARTER.sin_fx(), Fx::ONE);
     assert_eq!(Angle::HALF.cos_fx(), -Fx::ONE);
+    // 1,608 / 256 is 6.28: 6 either way, where the floor gave −7 below 0.
+    assert_eq!(Angle::new(1).sin_fx().raw(), 6);
+    assert_eq!(Angle::new(255).sin_fx().raw(), -6);
+}
+
+#[test]
+fn a_direction_and_its_mirror_are_mirrors() {
+    for a in all() {
+        assert_eq!((-a).sin_fx(), -a.sin_fx(), "{a:?}");
+        assert_eq!((-a).cos_fx(), a.cos_fx(), "{a:?}");
+        for len in [1, 100, 10_000] {
+            let len = Fx::from_px(len);
+            let (there, back) = (FxVec2::from_angle(a, len), FxVec2::from_angle(-a, len));
+            assert_eq!(back, FxVec2::new(there.x, -there.y), "{a:?} at {len:?}");
+            // And the half turn mirrors x.
+            let across = FxVec2::from_angle(Angle::HALF - a, len);
+            assert_eq!(across, FxVec2::new(-there.x, there.y), "{a:?} at {len:?}");
+        }
+    }
 }
 
 #[test]

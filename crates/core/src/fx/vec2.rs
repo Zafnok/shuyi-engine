@@ -22,9 +22,10 @@ use crate::ease::Lerp;
 /// assert_eq!(v.length(), Fx::from_px(5000));
 /// assert_eq!(v.normalize(Fx::from_px(5)), FxVec2::from_px(3, 4));
 /// ```
-#[derive(
-    Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize,
-)]
+///
+/// It has no order: by x and then by y would mean nothing for a vector
+/// (ADR-0199).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct FxVec2 {
     /// Across, right positive.
@@ -106,8 +107,9 @@ impl FxVec2 {
     /// It scaled to the length `len`, pointing the same way (the other way
     /// for a negative `len`); zero stays zero. Each part is
     /// `part · len / length`, the length worked to 1/2^32 of a raw unit,
-    /// and rounded toward negative infinity, as [`Fx`]'s division is: the
-    /// result's length is within 2 raw units of `len`.
+    /// and rounded toward zero, so `(-v).normalize(len)` is
+    /// `-(v.normalize(len))`: the result's length is within 2 raw units of
+    /// `len`'s absolute value.
     #[must_use]
     pub const fn normalize(self, len: Fx) -> Self {
         let squared = self.length_squared();
@@ -127,23 +129,44 @@ impl FxVec2 {
     }
 
     /// The vector of length `len` at `angle`: `len` times its cosine and
-    /// its sine (in 1/65,536), rounded toward negative infinity.
+    /// its sine (in 1/65,536), rounded toward zero, so that
+    /// `from_angle(-angle, len)` is `from_angle(angle, len)` with y
+    /// negated.
     #[must_use]
     pub const fn from_angle(angle: Angle, len: Fx) -> Self {
         FxVec2::new(along(angle.cos(), len), along(angle.sin(), len))
     }
+
+    /// Each part scaled by `k` with [`Fx::mul_toward_zero`]: a speed slowed
+    /// by friction, which reaches 0 going left and up as it does going
+    /// right and down. `*` floors, and keeps a speed of −1 raw at −1.
+    ///
+    /// ```
+    /// use shuyi_core::{Fx, FxVec2};
+    ///
+    /// let friction = Fx::from_ratio(15, 16);
+    /// let mut speed = FxVec2::from_px(-3, 2);
+    /// for _ in 0..200 {
+    ///     speed = speed.scale_toward_zero(friction);
+    /// }
+    /// assert_eq!(speed, FxVec2::ZERO);
+    /// ```
+    #[must_use]
+    pub const fn scale_toward_zero(self, k: Fx) -> Self {
+        FxVec2::new(self.x.mul_toward_zero(k), self.y.mul_toward_zero(k))
+    }
 }
 
 /// `part · len / wide`, `wide` a length in 1/2^32 of a raw unit, rounded
-/// toward negative infinity (`div_euclid` by a positive divisor).
+/// toward zero.
 const fn scaled(part: Fx, len: Fx, wide: i128) -> Fx {
     let n = ((part.raw() as i128) * (len.raw() as i128)) << 32;
-    Fixed(saturate_wide(n.div_euclid(wide)))
+    Fixed(saturate_wide(n / wide))
 }
 
-/// `len · trig / 65,536`, rounded toward negative infinity.
+/// `len · trig / 65,536`, rounded toward zero.
 const fn along(trig: i32, len: Fx) -> Fx {
-    Fixed(saturate((trig as i64 * len.raw() as i64) >> 16))
+    Fixed(saturate((trig as i64 * len.raw() as i64) / 65_536))
 }
 
 impl Add for FxVec2 {
@@ -179,7 +202,8 @@ impl SubAssign for FxVec2 {
     }
 }
 
-/// Scaled by an [`Fx`], each part as [`Fx`]'s `*`.
+/// Scaled by an [`Fx`], each part as [`Fx`]'s `*`, which floors. A speed
+/// slowed by a factor takes [`FxVec2::scale_toward_zero`] instead.
 impl Mul<Fx> for FxVec2 {
     type Output = Self;
     fn mul(self, rhs: Fx) -> Self {
