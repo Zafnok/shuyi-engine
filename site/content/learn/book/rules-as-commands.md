@@ -204,7 +204,7 @@ timed by it would change with the frame rate, and replays would stop agreeing.
 
 ## Rules in fixed steps
 
-A real-time game's rules implement `shuyi_core::tick::TickSim` instead of `TurnRules`.
+A real-time game's rules implement `shuyi_core::TickSim` instead of `TurnRules`.
 There are no commands: each step gets a `TickInput`, what each player pressed, held
 and let go of since the last step, and answers with what happened. Here a bee flies
 over the garden while Left or Right is held, a plot every 10 steps:
@@ -223,7 +223,7 @@ The contract is `TurnRules`' first one: the same state and input always give the
 events and the same new state. Events are also the only way out of a step: a sound or
 a picture comes from what `step` returns, never from inside it.
 
-A screen doesn't step the rules itself. It keeps a `TickDriver` (`shuyi_ui::tick`), and
+A screen doesn't step the rules itself. It keeps a `TickDriver` (`shuyi::ui::tick`), and
 its `update` calls `driver.update(&mut self.bee, input)` with the frame's input. The
 driver steps the rules as many times as the frame has steps due (`input.ticks()`, 0 to
 4) and hands back each step's events with its number. Frames and steps don't line up:

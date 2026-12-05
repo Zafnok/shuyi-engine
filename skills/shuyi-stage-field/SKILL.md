@@ -36,7 +36,7 @@ the person who asked for it.
   this frame as `FrameInput::ticks()`: 0 to 4, and 0 while the game is
   suspended.
 - **Rules in steps.** A stage's rules implement `TickSim`
-  (`shuyi::core::tick`): each step gets a `TickInput`, what the player
+  (`shuyi_core::tick`): each step gets a `TickInput`, what the player
   pressed, held and released, and answers with events. A `TickDriver`
   (`shuyi::ui::tick`) steps them `ticks()` times a frame and gives each
   press and release to one step (`shuyi-input`). A `TickRecord`, a run's

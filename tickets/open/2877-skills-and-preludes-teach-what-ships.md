@@ -6,7 +6,7 @@ milestone: MVP
 tier: 1
 model: sonnet-5 / gpt-6.1-terra
 effort: high
-status: todo
+status: in-progress
 blocked_by: []
 nick_input: none
 completed:
@@ -241,6 +241,10 @@ milestone and tier, added to 2005's `blocked_by`.
 - Snapshot / integration: the MCP tool list's snapshot or size test, if
   the description is in one; `shuyi check-skills`;
   `cargo xtask check-modules`.
+
+## Progress
+
+- Steps 2 and 4: preludes hold `Arena`, `Id`, `SortKey` and the clips; `Json`/`Csv` allowed; check-imports reads the book's and the skills' pages, and the 99 spans it found are fixed or allowed. check-imports ok. Next: step 3, the stage-field skill.
 
 ## Completion notes
 
