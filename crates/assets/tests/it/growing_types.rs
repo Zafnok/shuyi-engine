@@ -137,7 +137,10 @@ fn a_scene_and_its_replies_are_built_through_their_constructors() {
         ChoiceOption::<NoDirective>::new("", "", Vec::new()).line
     );
     let named = reply.clone().with_line(LineId::new("gate_wry"));
-    assert_eq!((&named.line, &named.text), (&LineId::new("gate_wry"), &reply.text));
+    assert_eq!(
+        (&named.line, &named.text),
+        (&LineId::new("gate_wry"), &reply.text)
+    );
 
     let scene = Scene::new(
         "gate",
