@@ -66,7 +66,7 @@ pub(super) fn buffer_size(
 pub(super) const PASSING_BACKEND_ERRORS: bool = cfg!(target_os = "linux");
 
 /// Whether an error of `kind` is one a stream plays on through, counted at most and
-/// never built again for (ticket 3366, ADR-0202):
+/// never built again for (ADR-0202):
 ///
 /// - an xrun, which the system recovers from under the stream: on Linux CPAL prepares
 ///   ALSA's PCM again after `-EPIPE`, or resumes it after `-ESTRPIPE`, as ALSA's PCM
@@ -197,7 +197,7 @@ impl Stall {
 /// can be opened on the endpoint that is the default now: WASAPI's in CPAL 0.18.
 /// ALSA's `default` is the only way to the sound server. Core Audio's is a device of
 /// its own too, the default output unit, but nothing refuses it as WASAPI's default
-/// was refused, and the watch moves its stream by the endpoint's id (ticket 3366).
+/// was refused, and the watch moves its stream by the endpoint's id.
 pub(super) const ENDPOINT_ITSELF: bool = cfg!(windows);
 
 /// `first`, a stream opened on the system's default device, or where that refused and
