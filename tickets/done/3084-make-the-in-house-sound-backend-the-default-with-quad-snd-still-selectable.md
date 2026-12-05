@@ -5,10 +5,10 @@ type: infra
 milestone: "Engine: in-house platform"
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
-status: in-progress
+status: done
 blocked_by: ["2573", "3032", "2397", "2234", "2275", "2378", "3087", "3365", "3088", "3089", "2044", "2046", "2047", "2049", "2050", "3320", "3351", "3348", "3350", "3360"]
 nick_input: none
-completed:
+completed: 2026-12-05
 ---
 
 # 3084 — The in-house sound backend becomes the default
@@ -81,12 +81,12 @@ effects when it lands).
 
 ## Acceptance criteria
 
-- [ ] The complete matrix passes on the new backend, and quad-snd's still does.
-- [ ] A build selecting quad-snd plays through it, proven by `cargo tree` and a recording.
-- [ ] Reverting this PR alone returns every game to quad-snd with nothing else to change.
-- [ ] All this PR adds is in `tools/sound-parity/footprint.ron`, and CI's `sound-give-up` job passes: giving up stays one command ([ADR-0068](../../docs/adr/0068-the-sound-replacement-stays-reversible-at-every-stage.md)).
-- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
-- [ ] All gates in the `run-gates` skill pass.
+- [x] The complete matrix passes on the new backend, and quad-snd's still does.
+- [x] A build selecting quad-snd plays through it, proven by `cargo tree` and a recording.
+- [x] Reverting this PR alone returns every game to quad-snd with nothing else to change.
+- [x] All this PR adds is in `tools/sound-parity/footprint.ron`, and CI's `sound-give-up` job passes: giving up stays one command ([ADR-0068](../../docs/adr/0068-the-sound-replacement-stays-reversible-at-every-stage.md)).
+- [x] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -146,6 +146,26 @@ effects when it lands).
   the budget.
 - ADR-0203; ADR-0068's and ADR-0142's status lines name it.
 
+**Evidence:** CI run 47507048999 on 743c9716 (this branch, `main` at ab1285d3
+merged in its base): every `sound-parity` job passed, the in-house backend's
+cells and quad-snd's with every cell mandatory, on Linux, Windows, macOS
+(Apple silicon) and the web, with `sound-linux-floor` and both `sound-macos`
+runners; its first step proved with `cargo tree` that a build without the
+default features reaches no `shuyi-sound-out` and ran `shuyi-app`'s tests on
+quad-snd, whose probe (`--no-default-features`) made the quad-snd recordings.
+`sound-give-up` passed: giving up, the book's games resolving again, and what is
+left building and passing its checks. Every other job passed but `coverage`, on
+the corrupt `.profraw` merge 3910 is open for (every test in it passed), and
+`tickets`, on the ticket still open. Locally: `cargo xtask gates --fast`, and
+clippy and the tests of `shuyi-app` (both backends), `shuyi-cli`, `xtask`,
+`shuyi` and the three example games.
+
+**Reverting this PR:** every game made before it, and every game on the
+defaults, goes back to quad-snd with nothing to change; a game's
+`quad-alsa-sys` patch line stays harmless. A game made after it that picks its
+kits and names `shuyi`'s new `in-house-sound` would have to drop that name:
+giving up (ADR-0068's route back, not a revert) keeps it, doing nothing.
+
 **Deviations:**
 
 - The ticket was 34 days old. Its "make quad-snd an optional dependency named with
@@ -185,7 +205,7 @@ pauses by its handle resuming where it stopped; unplugging and replugging
 headphones (the music comes back within a second); a system suspend holding
 everything and giving it back; no crackle on a busy machine. Another window in
 front, with the game paused and muted, still runs the music on silently: 3358
-holds it, so that isn't a failure of this pin. A Mac needs macOS 14.2 or later
+holds it, so that isn't a failure of this pin. A Mac needs macOS 14.2 or newer
 (ADR-0142). Going back is `default-features = false` on both lines, with
 `shuyi`'s default list written out.
 
@@ -201,6 +221,9 @@ without their default features, as before.
 
 Book: chapter 9, *Targets and export*, says how sound plays and how a game goes
 back to quad-snd; `docs/platform-backends.md` says the same for a backend.
+
+Skills: none, the skill pack names no line of a game's root `Cargo.toml`, and the
+template's patch line carries its own comment saying why it is there.
 
 Nick input: none.
 
