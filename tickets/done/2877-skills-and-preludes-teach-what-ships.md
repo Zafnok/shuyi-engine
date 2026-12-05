@@ -299,7 +299,8 @@ What was done:
 Deviations:
 
 - The **Split** line said to split off the prose path check past 900
-  lines: `pr-size` measures about 970. It wasn't split: the check and its
+  lines: `pr-size` measures about 1,010 (it would split cleanly at the
+  prose check, `imports.rs` and its spans' fixes). It wasn't split: the check and its
   fixes were finished and tested before the count passed the line
   (`work-ticket` §3, *A split keeps finished work*), and the split's other
   half would have been the same files.
