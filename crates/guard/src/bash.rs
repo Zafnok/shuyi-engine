@@ -776,6 +776,7 @@ mod tests {
     #[test]
     fn line_continuations_comments_and_redirections() {
         assert_eq!(commands("git \\\n  push -f"), [vec!["git", "push", "-f"]]);
+        assert_eq!(commands("ab \\\nc d"), [vec!["ab", "c", "d"]]);
         assert_eq!(
             commands("git status # git push -f\ngit log"),
             [vec!["git", "status"], vec!["git", "log"]]

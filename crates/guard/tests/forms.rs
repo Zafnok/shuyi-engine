@@ -209,6 +209,8 @@ fn start_process_and_set_item_values() {
         Shell::PowerShell,
         "Set-Item env:GIT_CONFIG_PARAMETERS \"'core.hooksPath'=x\" extra",
     );
+    // The second word that is no option is the value.
+    passes(Shell::PowerShell, "Set-Item env:GIT_CONFIG_PARAMETERS x");
 }
 
 #[test]
@@ -231,6 +233,7 @@ fn each_subcommands_own_options() {
     passes(Shell::Bash, "git push -nf");
     refused(Shell::Bash, "git commit -m x -$flags");
     refused(Shell::Bash, "git commit --amend --no-verify");
+    passes(Shell::Bash, "git commit --message --no-verify");
 }
 
 /// Git Bash's `/t` is a drive on Windows only: elsewhere it is the root's
@@ -244,4 +247,20 @@ fn a_drive_is_windows_only() {
         cursor: false,
     };
     assert!(judge(&call, &world(), &repo()).is_err());
+}
+
+/// The other side: with the temporary folder at drive `t:`, Git Bash's
+/// `/t` is that folder on Windows, and the root's folder `t` elsewhere.
+#[test]
+fn a_drive_is_a_drive_on_windows() {
+    let world = Fake {
+        vars: BTreeMap::from([("TEMP", "t:/".to_owned())]),
+    };
+    let call = Call {
+        shell: Shell::Bash,
+        command: "cd /t && git reset --hard".to_owned(),
+        cwd: Some(repo()),
+        cursor: false,
+    };
+    assert_eq!(judge(&call, &world, &repo()).is_ok(), cfg!(windows));
 }
