@@ -116,7 +116,7 @@ pub use path::{Reach, flow_field, reachable};
 pub use rng::{Bag, RandomSource, ScriptedRng, SimRng};
 pub use save::{SaveFormat, SaveHeader};
 pub use search::{Limits, SearchKey, Solve, SolveError, Solver, solve, solve_keyed};
-pub use story::{StoryDecls, StoryState};
+pub use story::{Reconciled, StoryDecls, StoryState};
 pub use text::{Part, split_tokens};
 #[cfg(feature = "bots")]
 pub use threat::{
@@ -146,10 +146,10 @@ pub mod prelude {
     pub use crate::tick;
     pub use crate::{
         ActionId, Angle, Bag, ContentHash, Countdown, Dir, Ease, Every, Family, Fx, FxRect, FxVec2,
-        Grid, History, Limits, Made, Move, Pos, RandomSource, Reach, SaveFormat, SaveHeader,
-        ScriptedRng, SearchKey, SeatInput, SimRng, Solve, SolveError, Solver, StateHash,
-        StoryDecls, StoryState, TerrainId, TerrainNames, TickInput, TickRecord, TickSim, TurnRules,
-        Tween, flow_field, reachable, solve, solve_keyed, state_hash,
+        Grid, History, Limits, Made, Move, Pos, RandomSource, Reach, Reconciled, SaveFormat,
+        SaveHeader, ScriptedRng, SearchKey, SeatInput, SimRng, Solve, SolveError, Solver,
+        StateHash, StoryDecls, StoryState, TerrainId, TerrainNames, TickInput, TickRecord, TickSim,
+        TurnRules, Tween, flow_field, reachable, solve, solve_keyed, state_hash,
     };
     #[cfg(feature = "bots")]
     pub use crate::{

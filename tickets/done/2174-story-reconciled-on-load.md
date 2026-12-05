@@ -6,10 +6,10 @@ milestone: After MVP
 tier: 2
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
-status: todo
+status: done
 blocked_by: []
 nick_input: none
-completed:
+completed: 2026-12-04
 ---
 
 # 2174 — A loaded story is reconciled with its declarations
@@ -101,19 +101,19 @@ None.
 
 ## Acceptance criteria
 
-- [ ] A state with `$keys = false` reconciled against `$keys` declared
+- [x] A state with `$keys = false` reconciled against `$keys` declared
       as a whole number with default 0 holds `$keys = 0`, and
       `Reconciled.reset` is `["$keys"]`.
-- [ ] A variable not declared is gone after `reconcile` and named in
+- [x] A variable not declared is gone after `reconcile` and named in
       `dropped`. A missing one is added and named in `added`.
-- [ ] A state that already matches its declarations is unchanged, and
+- [x] A state that already matches its declarations is unchanged, and
       `is_empty()` is true. Its `state_hash` is unchanged.
-- [ ] `complete` behaves exactly as before (its tests unchanged).
-- [ ] The dialogue skill's worked example loads an older save, reconciles
+- [x] `complete` behaves exactly as before (its tests unchanged).
+- [x] The dialogue skill's worked example loads an older save, reconciles
       it, and its test passes in the `skills` job.
-- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
-- [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
-- [ ] All gates in the `run-gates` skill pass.
+- [x] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [x] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -126,4 +126,61 @@ None.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket.)*
+- `StoryState::reconcile(&mut self, &StoryDecls) -> Reconciled` in
+  `crates/core/src/story.rs`: adds each missing declared variable at its
+  default, resets each value whose `Value::kind` differs from its
+  declaration's, drops each undeclared variable, and returns the names
+  of each in name order. `Reconciled` is `#[non_exhaustive]`, with
+  `is_empty` and a `Display` (`added $a; reset $b; dropped $c`, or
+  `nothing changed`) for the game's log. It is in the core's prelude
+  beside `StoryState`. `complete` is unchanged; its doc points to
+  `reconcile`, and the module doc names `reconcile` for a load.
+- Tests (`crates/core/src/story/tests.rs`): each of the three changes
+  alone, all three at once (names in order, every other value kept),
+  nothing to change (`is_empty`, `state_hash` unchanged), and a property
+  test: every declared name present with its declared kind, no other,
+  a value of its declared kind kept, each list sorted, and a second
+  `reconcile` empty. The doc example on `reconcile` runs too.
+  `complete`'s test is unchanged.
+- The `shuyi-dialogue` skill (version 1.1): the saves section calls
+  `reconcile` after a load and logs what it returns; `example-story.ron`
+  adds `ron` as a dev-dependency of the new game, writes a test that
+  reads an older save's RON text (`$visits` saved as a true-or-false, a
+  cut `$lantern`, no `$festival_done`) and reconciles it with the shop's
+  declarations, and runs it with `cargo test --test old_save`. Both of
+  the skill's examples pass locally (`cargo xtask skill-examples
+  shuyi-dialogue`).
+- ADR-0184 §1 names `reconcile` beside `complete` in one line, as the
+  ticket asked; the book's *Games and screens* chapter says the same in
+  one sentence.
+
+Deviations:
+
+- The example's test is its own file, `example/old_save.rs`, written to
+  the new game's `tests/old_save.rs`, not a `#[cfg(test)]` module in
+  `example/talk.rs`: the skill's other example (`example.ron`) writes
+  the same `talk.rs` over `talk.dlg`, which declares none of the shop's
+  variables, and has no `ron`, so its fmt, clippy and test steps failed
+  with the test there. The test names only the core's prelude
+  (`cargo xtask check-imports`): `shuyi::core::story` isn't an allowed
+  import for a worked example.
+
+Follow-ups: none
+
+No break: `reconcile` and `Reconciled` are additions, and `complete` is
+unchanged. Searched the game: `gh search code --repo
+ibasho-corp/visions-of-shuyi "complete(&"` finds only its copy of this
+skill and its ticket 0781, which plans to call `complete` after a load.
+
+Game: game#0781, which should call `story.reconcile(&decls)` in place of
+`complete` when it moves the pin past this change.
+
+Book: the *Games and screens* chapter's story paragraph names
+`reconcile` after a load.
+
+Skills: the `shuyi-dialogue` skill's saves section and its story example.
+
+Nick input: none.
+
+Coordinated: local_820f06d0-5161-48cb-9580-a051e9884e0e (3741) told of the
+files; no overlap.

@@ -53,7 +53,10 @@ commands (`AGENTS.md` rule 5).
   sees stable bytes. `StoryDecls::start()` is every default;
   `StoryState::complete(&decls)` adds the defaults a save made before a
   variable was declared lacks, so declaring a variable needs no new
-  `SaveFormat::VERSION`.
+  `SaveFormat::VERSION`. After a load a game calls
+  `StoryState::reconcile(&decls)` instead (ticket 2174): it also resets a
+  value of another type than declared and drops an undeclared variable,
+  and returns what it changed (`Reconciled`).
 - **`Change`**, `StoryState::changes_since` and `StoryState::apply`: a
   turn game sends what a scene set as one command, and the state changes
   only through it.
