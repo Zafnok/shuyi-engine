@@ -21,6 +21,7 @@ pub const MAX_DEPTH: usize = 16;
 
 /// A comparison.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub enum Cmp {
     /// `==`
     Eq,
@@ -77,6 +78,7 @@ impl Cmp {
 /// at the `i64` bounds. Comparisons bind tighter than `not`, which binds
 /// tighter than `and`, then `or`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[non_exhaustive]
 pub enum Expr {
     /// `true` or `false`.
@@ -399,6 +401,7 @@ pub(super) fn write_text(f: &mut fmt::Formatter<'_>, text: &str) -> fmt::Result 
 /// assert!(!test.holds(&decls.start(), &|_| true));
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(transparent)]
 #[non_exhaustive]
 pub struct Test {

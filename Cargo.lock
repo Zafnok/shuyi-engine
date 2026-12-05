@@ -2538,6 +2538,7 @@ dependencies = [
  "ron",
  "schemars",
  "serde",
+ "serde_json",
  "shuyi-assets",
  "shuyi-core",
 ]

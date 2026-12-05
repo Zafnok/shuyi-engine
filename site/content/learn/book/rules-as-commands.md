@@ -286,8 +286,17 @@ that id. A removed thing's id never names anything again, even when its place is
 so a shot that kept the id of an enemy already gone finds nothing instead of a
 newcomer. `iter` and `iter_mut` visit the things in id order, the same on every
 machine. The arena saves and loads with the state and hands out the same ids after a
-load, and `dump()` writes one line per thing (`#3.0 Mote { hp: 2 }`) for a test or an
-agent to read.
+load, and `dump()` writes one line per live thing (`#3.0 Mote { hp: 2 }`) for a test or
+a person to read.
+
+That is not what the tools read. The `scene` answer's data, which a game gives with
+`Scene::with_data`, is the arena's serde form: every slot with its generation, the empty
+ones too, and the free list, so an agent sees which ids come next. With the core's
+`schema` feature on, `Arena<T>` and `Id<T>` describe that form as a JSON Schema, as the
+core's timers, tweens, bags and story state do, so a state holding them derives
+`JsonSchema` whole. An id is one 64-bit integer there, the generation in the high half:
+a reader in JavaScript keeps it as a `BigInt`, since a plain number rounds it once the
+generation is large.
 
 ## A rules crate of their own
 

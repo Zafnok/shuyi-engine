@@ -51,3 +51,5 @@ shuyi-assets = { path = "../assets", default-features = false, features = ["gold
 insta.workspace = true
 proptest.workspace = true
 ron = { workspace = true, features = ["std"] }
+# The arena's schema checked against its JSON (ticket 2175).
+serde_json = "1"

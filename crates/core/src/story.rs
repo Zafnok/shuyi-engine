@@ -47,6 +47,7 @@ pub const MAX_NAME: usize = 32;
 /// lowercase letters, digits and `_`, at most [`MAX_NAME`] bytes in all
 /// (`$paid_toll`). The `$` keeps it apart from a character's id.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(try_from = "String", into = "String")]
 #[non_exhaustive]
 pub struct VarName(String);
@@ -108,6 +109,7 @@ impl fmt::Display for VarName {
 
 /// A variable's value.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[non_exhaustive]
 pub enum Value {
     /// True or false: `true`, `false`.
@@ -274,6 +276,7 @@ impl core::error::Error for StoryError {}
 /// assert_eq!(decls.start().get("$keys"), Some(&Value::Int(0)));
 /// ```
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[non_exhaustive]
 pub struct StoryDecls {
     /// Each variable's default, by name.
@@ -349,6 +352,7 @@ impl StoryDecls {
 /// order), so [`state_hash`](crate::state_hash) sees the same state as the
 /// same.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(transparent)]
 #[non_exhaustive]
 pub struct StoryState {
@@ -410,6 +414,7 @@ impl StoryState {
 /// One story variable set: what a scene sends back for a turn game to
 /// apply as a command ([`StoryState::apply`]).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[non_exhaustive]
 pub struct Change {
     /// The variable.
