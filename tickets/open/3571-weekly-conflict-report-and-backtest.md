@@ -6,7 +6,7 @@ milestone: After MVP
 tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: todo
+status: in-progress
 blocked_by: ["3568"]
 nick_input: none
 completed:

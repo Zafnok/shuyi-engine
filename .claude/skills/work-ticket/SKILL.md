@@ -92,12 +92,12 @@ so discipline here is the whole quality system.
   for. Neither `docs/ROADMAP.md` nor `tickets/README.md` needs reading
   whole for the pick.
 - **Check it may run beside the open PRs** before starting: `cargo xtask
-  tickets conflicts <picked> --open` (ticket 3568). When it says `apart`
-  against a PR, pick another ready ticket and tell the user why in one
-  sentence, from its reason (`apart from #812: both write
-  registry:contract-version`). A ticket the user named is still worked:
-  tell the user what it said, in one sentence. A warning that `gh`
-  failed leaves the PRs out: say so.
+  tickets conflicts <picked> --open` (ticket 3568). An `apart` against
+  a PR is reported, with its reason, in the one sentence about the pick
+  (`apart from #812: both write registry:contract-version`), and the
+  session keeps its pick: nothing has yet measured whether an `apart` is
+  right (ticket 3571). A warning that `gh` failed leaves the PRs out:
+  say so.
 - **Never start a `Parked:` ticket** unless Nick has unparked it. If the
   user asks for one, say it's parked and why (its **Parked** note). Ask
   whether Nick wants it unparked.
