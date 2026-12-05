@@ -170,4 +170,17 @@ fn input_that_isnt_json_is_refused() {
         "{}",
         stderr(&output)
     );
+    assert_eq!(output.stdout, b"");
+    // Cursor's broken input still gets its answer as JSON; a harness that
+    // names its tool doesn't.
+    let cursor = run(Command::new(GUARD), "{\"command\": \"git", &common::root());
+    assert_eq!(cursor.status.code(), Some(2));
+    let answer: serde_json::Value = serde_json::from_slice(&cursor.stdout).unwrap();
+    assert_eq!(answer["permission"], "deny");
+    let claude = run(
+        Command::new(GUARD),
+        "{\"tool_name\": \"Bash\", \"command\": \"git",
+        &common::root(),
+    );
+    assert_eq!(claude.stdout, b"");
 }

@@ -382,5 +382,39 @@ mod tests {
         assert_eq!(judge(&call("echo (1)"), &System, &here), Ok(()));
         assert!(judge(&call("echo (git stash pop)"), &System, &here).is_err());
         assert!(judge(&call("echo (1"), &System, &here).is_err());
+        // Bash runs the backticks; PowerShell reads them as escapes. A
+        // refusal either reading finds stands.
+        assert!(judge(&call("echo `git stash pop`"), &System, &here).is_err());
+    }
+
+    #[test]
+    fn a_hook_names_where_its_command_runs() {
+        let input = serde_json::json!({
+            "tool_name": "Bash",
+            "tool_input": { "command": "git status" },
+            "cwd": "/work/x",
+        });
+        let call = read_call(&input.to_string()).unwrap().unwrap();
+        assert_eq!(call.cwd, Some(PathBuf::from("/work/x")));
+        let empty = input.to_string().replace("/work/x", "");
+        assert_eq!(read_call(&empty).unwrap().unwrap().cwd, None);
+    }
+
+    /// An answer older than five minutes, by the clock, is asked again.
+    #[test]
+    fn a_stale_answer_is_not_read() {
+        let dir = repository("stale", "t1-x");
+        let cache = System::cache(&dir).unwrap();
+        std::fs::create_dir_all(cache.parent().unwrap()).unwrap();
+        let asked = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_secs()
+            - 1_000;
+        std::fs::write(&cache, remembered("", &cache_key(None, "t1-x"), 812, asked)).unwrap();
+        // `gh` is asked now: whatever it says (no PR, or an error where it
+        // isn't signed in), it isn't the stale 812.
+        assert_ne!(System.open_pr(&dir, None, "t1-x"), Ok(Some(812)));
+        let _ = std::fs::remove_dir_all(dir);
     }
 }

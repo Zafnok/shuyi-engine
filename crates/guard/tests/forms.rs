@@ -171,3 +171,77 @@ fn push_and_commit_options() {
     refused(Shell::Bash, "git commit -an -m x");
     refused(Shell::Bash, "git commit --message x -n");
 }
+
+/// What a command reads as a script, an environment variable or a
+/// location, and what it doesn't.
+#[test]
+fn scripts_environments_and_locations() {
+    refused(Shell::Bash, "env A=1 git push -f");
+    passes(Shell::Bash, "echo GIT_CONFIG_COUNT 1");
+    passes(
+        Shell::PowerShell,
+        "pwsh -ExecutionPolicy Bypass -Command \"git status\"",
+    );
+    passes(Shell::PowerShell, "pwsh -Cwd 'git stash pop'");
+    passes(Shell::Bash, "bash script.sh 'git push -f'");
+    // After `popd` the folder isn't known.
+    refused(
+        Shell::Bash,
+        &format!("cd '{}' && popd && git reset --hard", temp()),
+    );
+    // `-C` moves the command, and only it.
+    passes(Shell::Bash, &format!("git -C '{}' reset --hard", temp()));
+    refused(Shell::Bash, "git --no-pager push -f");
+}
+
+#[test]
+fn start_process_and_set_item_values() {
+    let scratch = Call {
+        shell: Shell::PowerShell,
+        command: "Start-Process git -WorkingDirectory /work/engine -ArgumentList 'reset --hard'"
+            .to_owned(),
+        cwd: Some(PathBuf::from(temp())),
+        cursor: false,
+    };
+    assert!(judge(&scratch, &world(), &repo()).is_err());
+    refused(Shell::PowerShell, "Start-Process git 'push -f'");
+    refused(
+        Shell::PowerShell,
+        "Set-Item env:GIT_CONFIG_PARAMETERS \"'core.hooksPath'=x\" extra",
+    );
+}
+
+#[test]
+fn git_config_reads_and_writes() {
+    passes(Shell::Bash, "git config alias. 'push -f'");
+    passes(Shell::Bash, "git config user.name 'push -f'");
+    passes(Shell::Bash, "git config --remove-section user");
+    passes(Shell::Bash, "git config --get core.hooksPath x");
+}
+
+#[test]
+fn each_subcommands_own_options() {
+    passes(Shell::Bash, "git rebase --onto --no-verify main");
+    passes(Shell::Bash, "git pull --depth --no-verify");
+    passes(Shell::Bash, "git cherry-pick -m --no-verify x");
+    passes(Shell::Bash, "git merge -- --no-verify");
+    passes(Shell::Bash, "git clean -f --dry-run");
+    passes(Shell::Bash, "git clean -f -n");
+    refused(Shell::Bash, "git push origin --push-option=x +main");
+    passes(Shell::Bash, "git push -nf");
+    refused(Shell::Bash, "git commit -m x -$flags");
+    refused(Shell::Bash, "git commit --amend --no-verify");
+}
+
+/// Git Bash's `/t` is a drive on Windows only: elsewhere it is the root's
+/// folder `t`, no scratch.
+#[test]
+fn a_drive_is_windows_only() {
+    let call = Call {
+        shell: Shell::Bash,
+        command: "cd /t && git reset --hard".to_owned(),
+        cwd: Some(PathBuf::from(temp())),
+        cursor: false,
+    };
+    assert!(judge(&call, &world(), &repo()).is_err());
+}

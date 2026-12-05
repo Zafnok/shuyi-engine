@@ -561,7 +561,7 @@ impl<'a> Walk<'a> {
             }
         }
         let path = native(&text);
-        if path.is_absolute() || text.starts_with('/') || text.starts_with('\\') {
+        if text.starts_with(['/', '\\']) || path.is_absolute() {
             return Place::Known(normal(&path));
         }
         match &self.place {
@@ -1086,8 +1086,8 @@ fn skip_options(words: &[Word]) -> &[Word] {
 /// The words of `words` as one script, as a shell would join `-c`'s rest.
 fn join(words: &[Word]) -> Word {
     let mut out = Word::default();
-    for (i, word) in words.iter().enumerate() {
-        if i > 0 {
+    for word in words {
+        if !out.parts.is_empty() {
             out.push_char(' ');
         }
         out.parts.extend(word.parts.iter().cloned());

@@ -236,14 +236,19 @@ impl Lexer {
                     });
                 }
                 '>' => self.redirect()?,
-                '*' | '1'..='9' if self.peek_at(1) == Some('>') => {
-                    self.pos += 1;
-                    self.redirect()?;
-                }
                 '-' if self.at("--%") => self.stop_parsing(&mut cmd),
                 _ => {
                     let word = self.word()?;
-                    cmd.words.push(word);
+                    // `2>`, `*>`: a stream's number or `*` just before a
+                    // redirection is its stream, no word.
+                    let stream = word.literal().is_some_and(|w| {
+                        w == "*" || w.len() == 1 && w.chars().all(|c| c.is_ascii_digit())
+                    });
+                    if stream && self.peek() == Some('>') {
+                        self.redirect()?;
+                    } else {
+                        cmd.words.push(word);
+                    }
                 }
             }
         }
@@ -674,5 +679,47 @@ mod tests {
         lexer.fuel.set(5);
         let _ = lexer.list(End::Eof);
         assert!(lexer.spent().is_err());
+    }
+
+    /// Each command's `&&` and `||` marks, in order.
+    fn marks(text: &str) -> Vec<(bool, bool)> {
+        split(text)
+            .unwrap()
+            .into_iter()
+            .filter_map(|item| match item {
+                Item::Cmd(cmd) => Some((cmd.and_then, cmd.after_or)),
+                _ => None,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn separators_and_closers() {
+        assert_eq!(marks("a | b"), [(false, false), (false, false)]);
+        assert_eq!(marks("a & b"), [(false, false), (false, false)]);
+        assert_eq!(commands("a & b"), [vec!["a"], vec!["b"]]);
+        assert_eq!(commands("a |b"), [vec!["a"], vec!["b"]]);
+        assert!(split("a }").unwrap_err().contains("closes nothing"));
+        assert!(split("a )").unwrap_err().contains("closes nothing"));
+        // A backtick before anything but a line's end escapes it.
+        assert_eq!(commands("git `-f"), [vec!["git", "-f"]]);
+        // `>` ends a word; only a lone number or `*` before it is a stream.
+        assert_eq!(commands("git push a>b"), [vec!["git", "push", "a"]]);
+        assert_eq!(commands("git push 12>b"), [vec!["git", "push", "12"]]);
+        assert_eq!(commands("git push *>b -f"), [vec!["git", "push", "-f"]]);
+    }
+
+    #[test]
+    fn a_variable_alone_is_no_assignment() {
+        assert_eq!(commands("$git push -f"), [vec!["${git}", "push", "-f"]]);
+        assert_eq!(commands("$x += 'a'"), [vec!["a"]]);
+    }
+
+    #[test]
+    fn here_strings_where_they_start_and_end() {
+        assert_eq!(
+            commands("echo @' \nhi\n'@ ; git status"),
+            [vec!["echo", "hi"], vec!["git", "status"]]
+        );
     }
 }

@@ -70,6 +70,10 @@ fn world() -> Fake {
     fake.prs.insert("t3741-open", 812);
     fake.aliases.insert("p", "push -f");
     fake.aliases.insert("sh-pop", "!git stash pop");
+    // Git runs its own `status` whatever an alias of that name says.
+    fake.aliases.insert("status", "push -f");
+    // An alias that names itself goes round.
+    fake.aliases.insert("again", "again");
     fake
 }
 
@@ -332,6 +336,13 @@ fn discarding_work_needs_a_scratch_folder() {
 }
 
 #[test]
+fn aliases_are_read_where_git_reads_them() {
+    passes("Bash", "git status");
+    assert!(refused("Bash", "git again").contains("nested too deep"));
+    refused("Bash", "git sh-pop");
+}
+
+#[test]
 fn an_open_prs_branch_is_never_renamed() {
     let mut open = world();
     open.branch = "t3741-open".into();
@@ -346,6 +357,7 @@ fn an_open_prs_branch_is_never_renamed() {
         )
         .is_err()
     );
+    refused("Bash", "git branch --move t3741-open t3741-new");
     assert!(
         verdict_in(
             &world(),

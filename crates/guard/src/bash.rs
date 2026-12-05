@@ -837,4 +837,53 @@ mod tests {
         assert_eq!(split(&long).unwrap().len(), 2);
         assert_eq!(fuel(10), 576);
     }
+
+    #[test]
+    fn what_each_error_says() {
+        assert!(split("a )").unwrap_err().contains("closes nothing"));
+        assert!(split("echo (x").unwrap_err().contains("in the middle"));
+    }
+
+    #[test]
+    fn words_and_their_edges() {
+        // A backslash before anything but a newline escapes it.
+        assert_eq!(commands("git \\push"), [vec!["git", "push"]]);
+        // Only a number just before `>` is a stream's.
+        assert_eq!(commands("echo hi>out"), [vec!["echo", "hi"]]);
+        assert_eq!(
+            commands("function f { git push -f; }"),
+            [vec!["function", "f"], vec!["git", "push", "-f"]]
+        );
+        assert_eq!(commands("echo $((1+2))"), [vec!["echo", "$(…)"]]);
+        assert_eq!(commands("echo x$1"), [vec!["echo", "x${1}"]]);
+        assert_eq!(
+            literals("echo $'a b'"),
+            [Some("echo".into()), Some("a b".into())]
+        );
+        assert!(is_name("_x") && !is_name("1x") && !is_name(""));
+        let items = split("_x=1 git status").unwrap();
+        let [Item::Cmd(cmd)] = items.as_slice() else {
+            panic!("{items:?}")
+        };
+        assert_eq!(cmd.assigns.len(), 1);
+    }
+
+    #[test]
+    fn here_docs_end_where_they_should() {
+        // A `"` in a body is text, and the body's `$(…)` still runs.
+        assert_eq!(
+            commands("cat <<EOF\nsay \"hi\" $(git stash pop)\nEOF\n"),
+            [vec!["cat"], vec!["git", "stash", "pop"]]
+        );
+        // `>` writes a file: no body follows.
+        assert_eq!(
+            commands("echo > out\ngit stash pop"),
+            [vec!["echo"], vec!["git", "stash", "pop"]]
+        );
+        // `<<-` drops the delimiter line's tabs.
+        assert_eq!(
+            commands("cat <<-EOF\n\tbody\n\tEOF\ngit stash pop"),
+            [vec!["cat"], vec!["git", "stash", "pop"]]
+        );
+    }
 }
