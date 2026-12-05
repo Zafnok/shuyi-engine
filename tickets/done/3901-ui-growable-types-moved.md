@@ -236,6 +236,11 @@ breaking versions; how the types meet it is technical.
   `ScreenHook`, `Question`) are `const fn`. `GameHooks` is kind 4: its
   `Default`, then its fields assigned. No constructor takes two
   neighbouring numbers.
+- **`MapPicture::painted` takes a `&Grid`**: its type became
+  `#[non_exhaustive]`, so the check read it, and it took a tile's size
+  and the map's size as two `(i32, i32)` a call could swap. The grid
+  kit's `Grid` names both (`tile`, `tiles`), as its doc says it is for.
+  The game calls it once (`crates/ui/src/cinematic.rs`).
 - **Two constructors the check now reads** (their types became
   `#[non_exhaustive]`) take two neighbouring numbers by their meaning,
   and are listed in `tools/constructors.ron` with why:
@@ -268,12 +273,11 @@ breaking versions; how the types meet it is technical.
 
 **Deviations.**
 
-- **The local `cargo xtask api` failed twice before comparing**:
-  "`cargo` did not run (The directory name is invalid)", its base tree
-  `target/api-base` gone mid-run while other sessions ran their own
-  checks. CI's `api` job runs it. The constructor rule was checked by
-  hand instead: every `pub fn` without a receiver returning `Self` of the
-  77 types, read for two neighbouring numbers (the two above).
+- **The local `cargo xtask api` failed twice before comparing**
+  ("`cargo` did not run (The directory name is invalid)", its base tree
+  `target/api-base` gone mid-run), then ran through on the third try.
+  It found `MapPicture::painted`, which a hand check of the constructors
+  had missed (an `impl` block it didn't parse).
 - **The game implements no `focus_row` and calls no `Ctx::focus_row`**
   at its pin, though its pin now has 3288: its hits are its own
   `frames::cursor::focus_row(ctx, buf, Rect, ..) -> bool`, which this
@@ -598,6 +602,21 @@ before: |
 after: |
   ctx.system_keyboard.ask(TextAsk::new("Name", 8));
 find: ["TextAsk {"]
+```
+
+Breaking: shuyi-ui: `grid::MapPicture::painted` takes the tile's size and the map's size in tiles as a `&Grid`, not as two pairs a call could swap.
+
+```migration
+since: 0.1.0
+what: A map picture painted by hand takes its two sizes from a Grid, which names them.
+old: MapPicture::painted((i32, i32), (i32, i32), ConsoleSpec, Cell, paint)
+new: MapPicture::painted(&Grid, ConsoleSpec, Cell, paint)
+before: |
+  shuyi_ui::grid::MapPicture::painted(tile, scene.size, ctx.console, blank, paint);
+after: |
+  let grid = Grid::top_down(scene.origin, tile).with_tiles(scene.size);
+  shuyi_ui::grid::MapPicture::painted(&grid, ctx.console, blank, paint);
+find: ["MapPicture::painted(tile, scene.size"]
 ```
 
 Breaking: shuyi-ui: `GameData::focus_row` and `Ctx::focus_row` return nothing (they returned whether the hook painted anything, which nothing read), and so do `toy::FocusRowHook` and `toy::marked_focus`.
