@@ -392,6 +392,7 @@ pub struct Pack<'a> {
 
 /// One file of a [`Pack`].
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct PackFile<'a> {
     /// Its path in the bundle.
     pub path: String,

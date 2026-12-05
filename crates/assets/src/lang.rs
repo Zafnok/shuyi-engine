@@ -225,6 +225,7 @@ impl LangInfo {
 /// One piece of a pack's text.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
+#[non_exhaustive]
 pub struct Entry {
     /// Which text this is.
     pub key: String,
@@ -668,6 +669,7 @@ pub type Source<'a> = (&'a str, &'a str);
 
 /// The files of one pack.
 #[derive(Debug, Clone, Default)]
+#[non_exhaustive]
 pub struct PackSources<'a> {
     /// Its `lang.ron`.
     pub info: Source<'a>,
@@ -677,6 +679,34 @@ pub struct PackSources<'a> {
     pub data: Option<Source<'a>>,
     /// Its `dialogue/*.ron` files.
     pub dialogue: Vec<Source<'a>>,
+}
+
+impl<'a> PackSources<'a> {
+    /// A pack of the files `info` (its `lang.ron`) and `ui` (its
+    /// `ui.ron`), each a path and its text, with no `data.ron` and no
+    /// dialogue.
+    #[must_use]
+    pub const fn new(info: Source<'a>, ui: Source<'a>) -> Self {
+        Self {
+            info,
+            ui,
+            data: None,
+            dialogue: Vec::new(),
+        }
+    }
+
+    /// These files and `data`, its `data.ron`.
+    #[must_use]
+    pub const fn with_data(mut self, data: Source<'a>) -> Self {
+        self.data = Some(data);
+        self
+    }
+
+    /// These files and `dialogue`, its `dialogue/*.ron` files.
+    #[must_use]
+    pub fn with_dialogue(self, dialogue: Vec<Source<'a>>) -> Self {
+        Self { dialogue, ..self }
+    }
 }
 
 /// Parses the entries of the pack file `file` (`source`) and checks each
@@ -830,11 +860,21 @@ fn pack_from_files_in(
 
 /// One file of the languages' directory.
 #[derive(Debug, Clone, Copy)]
+#[non_exhaustive]
 pub struct LangFile<'a> {
     /// Its path under the languages' directory (`en/ui.ron`).
     pub path: &'a str,
     /// Its text; `None` if it isn't UTF-8.
     pub source: Option<&'a str>,
+}
+
+impl<'a> LangFile<'a> {
+    /// The file at `path` under the languages' directory, its text
+    /// `source` (`None` if it isn't UTF-8).
+    #[must_use]
+    pub const fn new(path: &'a str, source: Option<&'a str>) -> Self {
+        Self { path, source }
+    }
 }
 
 /// Whether `name` (a path inside a pack's directory) is one of a pack's
