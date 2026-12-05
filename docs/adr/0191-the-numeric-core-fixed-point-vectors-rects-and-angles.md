@@ -6,9 +6,13 @@
   (real time), 2335 (rotated sprites), 2701 (procedural animation), 3101
   (3D), 2109 (`Lerp`), 2118 (noise)
 - **Amends:** ADR-0003 §3 (the numbers are this ADR's types) and §4 (the
-  arena is 2170's, on ADR-0189 §8); ADR-0011 §3 (`Fixed<F>` is written
-  here, and 3101 adds only `Fx12`)
-- **Governs:** `crates/core/src/fx.rs`, `crates/core/src/angle.rs`
+  arena is 2170's, on ADR-0189 §8) (the numbers are `Fixed<F>` with `Fx =
+  Fixed<8>`, squares and lengths wide, one `Angle` in `shuyi_core::angle`;
+  the arena is 2170's); ADR-0011 §3 (`Fixed<F>` is written here, and 3101
+  adds only `Fx12`; `Fixed<F>`, its square root and `atan2_turn16` are
+  written; 3101 adds `Fx12`, `Angle16` and 3D)
+- **Governs:** `crates/core/src/fx.rs`, `crates/core/src/angle.rs`,
+  `crates/core/src/fx/`
 
 ## Context
 

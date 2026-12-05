@@ -6,7 +6,7 @@
   sizes)
 - **Extends:** ADR-0061
 - **Governs:** `crates/cli/src/app_info.rs`,
-  `crates/platform/src/app_info.rs`
+  `crates/platform/src/app_info.rs`, `crates/cli/src/project.rs`
 
 ## Context
 

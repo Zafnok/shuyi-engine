@@ -13,7 +13,8 @@
   alone), ADR-0003 (fixed-point simulation)
 - **Governs:** `crates/assets/src/bundle.rs`, `crates/assets/src/hot.rs`,
   `crates/assets/src/atlas.rs`, `crates/assets/src/anim.rs`,
-  `crates/assets/src/tileset.rs`, `crates/assets/src/audio.rs`
+  `crates/assets/src/tileset.rs`, `crates/assets/src/audio.rs`,
+  `crates/assets/src/image.rs`, `crates/core/src/character.rs`
 
 ## Context
 

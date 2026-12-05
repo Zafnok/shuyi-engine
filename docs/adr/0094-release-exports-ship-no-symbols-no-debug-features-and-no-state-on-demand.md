@@ -5,7 +5,8 @@
 - **Related tickets:** 3099, 2917, 3085, 3303
 - **Extends:** ADR-0058; ADR-0079
 - **Governs:** `crates/cli/src/export.rs`, `tools/export-check/check.sh`,
-  `crates/cli/src/app_info.rs`
+  `crates/cli/src/app_info.rs`, `crates/app/src/crash.rs`,
+  `crates/platform/src/basic.rs`
 
 ## Context
 

@@ -6,7 +6,7 @@
 - **Amends:** ADR-0026 §4 (the inks removed, one form of each renderer
   function)
 - **Governs:** `crates/ui/src/frame/onebit.rs`,
-  `crates/assets/src/onebit.rs`
+  `crates/assets/src/onebit.rs`, `crates/ui/src/frame/onebit/`
 
 ## Context
 

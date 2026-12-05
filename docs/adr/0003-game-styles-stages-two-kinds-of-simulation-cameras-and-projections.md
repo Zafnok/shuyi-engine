@@ -11,7 +11,7 @@
   (screens), game ADR-0035 (one flow screen hosts the others), game ADR-0038 and
   game ADR-0054 (a scene, a skin), game ADR-0039 (a battle is its history)
 - **Governs:** `crates/core/src/turn.rs`, `crates/core/src/tick.rs`,
-  `crates/core/src/history.rs`, `examples/`
+  `crates/core/src/history.rs`, `examples/`, `crates/core/src/fx.rs`
 
 ## Context
 

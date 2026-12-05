@@ -6,7 +6,7 @@
   incremental cache), 2075 (compression), 2092 (the stale hashes in
   `deps/`), 2078 (seeding a new worktree), 3403 (the same for a game)
 - **Governs:** `crates/xtask/src/trim.rs`, `crates/xtask/src/compress.rs`,
-  `scripts/git-hooks/`
+  `scripts/git-hooks/`, `crates/cli/src/worktrees/trim.rs`
 
 ## Context
 

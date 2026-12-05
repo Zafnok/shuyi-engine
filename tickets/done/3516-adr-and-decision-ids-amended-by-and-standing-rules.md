@@ -368,6 +368,17 @@ narrowed), 0128, 0140 and 0155; ADR-0020's names 0127.
 - A row of an ADR superseded whole reads `Superseded` in place of its
   leading `Accepted` or `Proposed`. No ADR is superseded whole today.
 
+**After CodeRabbit's review.** Where an old Status line's note said
+more than the newer ADR's forward note, the forward item now carries it
+(49 ADRs; a script compared every link's old note with the generated
+row's), since the generated line would otherwise have lost it (ADR-0097's
+from ADR-0128 was the one found). Forward lines added that the Status
+lines never named: ADR-0067 and ADR-0068 extend ADR-0066, ADR-0100
+extends ADR-0096, ADR-0178 amends ADR-0163. 91 `Governs:` lines gained
+the implementing files the review named. `adrs-for` on a folder also
+lists the ADRs that govern a path under it. A marker counts only at the
+start of a line, as ADR-0205 quotes the markers in its text.
+
 **For Nick.** Nothing to decide. The `Governs:` lines were drafted per
 ADR from what each decides and the files it names; a parked ADR whose
 crate doesn't exist yet governs the nearest existing files (its guide,
@@ -376,5 +387,5 @@ is fixed by editing the ADR's own line.
 
 Follow-ups: 3917
 Book: none, no public item changes: `xtask` is not published, and the change is to how ADRs are written
-Size: 2,470 counted lines, finished and tested before the split point was reached past the decisions; the generator, the Status lines' migration and the `Governs:` lint can't land apart (the bot would drop the links the Status lines hold, and the lint fails every ADR without its line)
+Size: 2,793 counted lines, finished and tested before the split point was reached past the decisions; the generator, the Status lines' migration and the `Governs:` lint can't land apart (the bot would drop the links the Status lines hold, and the lint fails every ADR without its line)
 Coordinated: no peers

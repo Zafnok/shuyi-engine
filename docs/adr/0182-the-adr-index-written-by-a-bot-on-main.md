@@ -5,7 +5,8 @@
 - **Related tickets:** 3565 (this); 3516 (the changed-by lists, which the
   same bot will write)
 - **Extends:** [ADR-0001](0001-record-architecture-decisions.md) (how ADRs
-  are recorded and indexed)
+  are recorded and indexed; the index is generated from the ADR files on
+  `main`)
 - **Governs:** `crates/xtask/src/adr_index.rs`,
   `.github/workflows/adr-index.yml`, `docs/adr/README.md`
 

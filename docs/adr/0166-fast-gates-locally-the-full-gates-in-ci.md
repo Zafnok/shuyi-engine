@@ -7,7 +7,7 @@
 - **Amends:** ADR-0121 §4 (the trim runs by itself after a full local
   run, which is now rare)
 - **Governs:** `.claude/skills/run-gates/`, `crates/xtask/src/gates.rs`,
-  `scripts/git-hooks/pre-push`
+  `scripts/git-hooks/pre-push`, `.claude/skills/work-ticket/SKILL.md`
 
 ## Context
 

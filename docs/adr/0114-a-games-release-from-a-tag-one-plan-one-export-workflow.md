@@ -4,9 +4,10 @@
 - **Date:** 2026-11-13
 - **Related tickets:** 3050, 3004, 2011, 2513, 2590
 - **Amends:** ADR-0111 §5 (no workflow of the template uploads an artifact
-  that embeds the private files)
+  that embeds the private files; a release's packages may be uploaded)
 - **Governs:** `.github/workflows/export.yml`, `tools/export-check/ci.sh`,
-  `crates/cli/src/export.rs`
+  `crates/cli/src/export.rs`,
+  `templates/shuyi-default/base/.github/workflows/release.yml`
 
 ## Context
 

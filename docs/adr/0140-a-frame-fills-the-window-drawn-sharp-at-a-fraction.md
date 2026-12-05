@@ -9,7 +9,7 @@
   may fill the window at a fraction, drawn sharp; for the engine, game
   ADR-0012's integer-only rule too)
 - **Governs:** `crates/ui/src/frame/console.rs`,
-  `crates/ui/src/frame/console/`
+  `crates/ui/src/frame/console/`, `crates/app/src/render/target.rs`
 
 ## Context
 

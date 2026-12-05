@@ -6,7 +6,8 @@
   1123 and 2104 (tweens on sprites), 2339, 2362, 2363, 2364, game#1228
 - **Supersedes:** ADR-0004 §3 (one sentence, "Easing curves come from the
   cinematic module"; the rest of §3 stands)
-- **Governs:** `crates/core/src/ease.rs`, `crates/ui/src/ease.rs`
+- **Governs:** `crates/core/src/ease.rs`, `crates/ui/src/ease.rs`,
+  `crates/core/src/ease/`
 
 ## Context
 

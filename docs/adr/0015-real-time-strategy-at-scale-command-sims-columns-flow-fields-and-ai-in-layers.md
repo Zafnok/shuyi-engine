@@ -11,7 +11,7 @@
 - **Extends:** ADR-0003 §2 (a third shape of simulation: command sims), §4
   (its open question answered for this module); ADR-0006 (lockstep over a
   tick game); ADR-0008 §6 (budgets, thinking in work units); ADR-0009
-  (modules)
+  (modules; the *Kind of game* concern)
 - **Governs:** `docs/modules.ron`, `docs/guides/rts.md`,
   `crates/core/src/path.rs`
 

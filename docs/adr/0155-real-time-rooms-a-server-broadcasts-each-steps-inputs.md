@@ -13,7 +13,8 @@
   over WebSocket in the browser is built now, not left to 1147); ADR-0008 §2
   (a headless server backend, `shuyi-server`, which touches sockets and the
   clock, never the rules)
-- **Governs:** `crates/net/`, `crates/server/`, `crates/core/src/tick.rs`
+- **Governs:** `crates/net/`, `crates/server/`, `crates/core/src/tick.rs`,
+  `crates/app/src/net.rs`
 
 ## Context
 

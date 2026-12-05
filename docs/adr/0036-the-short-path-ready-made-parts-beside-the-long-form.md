@@ -9,7 +9,9 @@
 - **Extends:** ADR-0019 (the format registry), ADR-0024 (the platform
   boundary)
 - **Governs:** `crates/ui/src/settings.rs`, `crates/ui/src/input.rs`,
-  `crates/ui/src/game.rs`, `crates/assets/src/keymap.rs`
+  `crates/ui/src/game.rs`, `crates/assets/src/keymap.rs`,
+  `crates/app/src/lib.rs`, `crates/platform/src/basic.rs`,
+  `crates/ui/src/basic.rs`
 
 ## Context
 

@@ -5,7 +5,7 @@
 - **Related tickets:** 3031 (this), 3032, 3084, 3079, 2573, 3030
 - **Extends:** ADR-0066, ADR-0067, ADR-0068, ADR-0073
 - **Governs:** `crates/sound-out/`, `tools/sound-parity/`,
-  `crates/app/src/audio/in_house.rs`
+  `crates/app/src/audio/in_house.rs`, `.github/workflows/sound-parity.yml`
 
 ## Context
 

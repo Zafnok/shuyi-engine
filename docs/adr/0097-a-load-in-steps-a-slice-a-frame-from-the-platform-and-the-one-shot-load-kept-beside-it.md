@@ -6,7 +6,8 @@
   game's own start in steps), game ticket 1170 (the game's Playdate front
   end on `shuyi-playdate`)
 - **Extends:** ADR-0024
-- **Governs:** `crates/platform/src/app.rs`, `targets/playdate.ron`
+- **Governs:** `crates/platform/src/app.rs`, `targets/playdate.ron`,
+  `crates/platform/src/platform.rs`, `crates/playdate/src/backend.rs`
 
 ## Context
 

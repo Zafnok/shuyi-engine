@@ -7,7 +7,8 @@
   it)
 - **Extends:** ADR-0058 (what an export package carries)
 - **Governs:** `crates/cli/src/export/disclosure.rs`,
-  `crates/assets/src/pack/bake.rs`, `crates/cli/src/export.rs`
+  `crates/assets/src/pack/bake.rs`, `crates/cli/src/export.rs`,
+  `crates/cli/src/export/desktop.rs`
 
 ## Context
 

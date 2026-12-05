@@ -6,7 +6,8 @@
 - **Amends:** ADR-0090 §6 (a known audience's passages left out whole, and
   hide on every passage shown)
 - **Governs:** `site/content/learn/book/`,
-  `site/templates/book-macros.html`, `crates/xtask/src/book.rs`
+  `site/templates/book-macros.html`, `crates/xtask/src/book.rs`,
+  `site/static/book-filter.js`, `site/static/style.css`
 
 ## Context
 

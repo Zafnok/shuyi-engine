@@ -3,10 +3,11 @@
 - **Status:** Accepted
 - **Date:** 2026-11-16
 - **Supersedes:** ADR-0122 §4 (a role never changes how many cells a span
-  takes; its other sections stand)
+  takes; its other sections stand; a key cap takes more cells than its name)
 - **Related tickets:** 3215 (this); 3216 (a bold face in the font atlas), 3217 (the direction cluster), 2347 (styled text); game#0250, game#0254
 - **Governs:** `crates/ui/src/frame/key_cap.rs`,
-  `crates/ui/src/frame/key_cap/`, `crates/ui/src/text.rs`
+  `crates/ui/src/frame/key_cap/`, `crates/ui/src/text.rs`,
+  `crates/ui/src/frame/glyph_buffer/caps.rs`
 
 ## Context
 

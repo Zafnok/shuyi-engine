@@ -2,8 +2,14 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-16
-- **Extends:** ADR-0023 §3 (a pack's layer), ADR-0024 §6 (the loading
-  phase), ADR-0097 (a load in steps), ADR-0008 §6 (the budgets)
+- **Extends:** ADR-0023 §3 (a pack's layer; a pack is also read file by file
+  through a source, its index alone and a check per file; folders laid in an
+  order the bake names), ADR-0024 §6 (the loading phase; the bundle's reads
+  hand out `Cow` bytes; the card shows the load's count; textures made when
+  first drawn), ADR-0097 (a load in steps; §4: a step counts units,
+  `Progress::Of`, and waits for the platform, `Progress::Wait`; the card
+  shows the count), ADR-0008 §6 (the budgets; `startup_ms` is to the game's
+  first frame; what must not stay in memory on `playdate` and `web`)
 - **Related tickets:** 2919 (this); 2906 (the numbers,
   [`docs/research/2906-asset-memory.md`](../research/2906-asset-memory.md));
   the build tickets 2262, 2263, 2264 (parked), 3315, 3316, 3317 and 3318;
@@ -11,7 +17,7 @@
   3011, 3052; 2368 and 2909 (parked)
 - **Governs:** `crates/assets/src/pack.rs`, `crates/assets/src/bundle.rs`,
   `crates/app/src/pack_file.rs`, `crates/app/src/audio.rs`,
-  `docs/research/2906-asset-memory.md`
+  `docs/research/2906-asset-memory.md`, `crates/assets/src/format.rs`
 
 ## Context
 

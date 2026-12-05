@@ -695,7 +695,8 @@ pub fn lint_repo(root: &Path) -> Vec<String> {
 }
 
 /// `adrs-for`'s report: for each path, each ADR whose `Governs:` covers it,
-/// oldest first, each with the ADRs that change it.
+/// or names a path under it (a folder asked about), oldest first, each with
+/// the ADRs that change it.
 pub fn adrs_for(adrs: &[Adr], paths: &[String]) -> String {
     let changes = changes(adrs);
     let mut out = String::new();
@@ -709,7 +710,7 @@ pub fn adrs_for(adrs: &[Adr], paths: &[String]) -> String {
             let governs = adr
                 .governs
                 .as_ref()
-                .is_some_and(|(g, _)| g.iter().any(|g| covers(g, path)));
+                .is_some_and(|(g, _)| g.iter().any(|g| covers(g, path) || covers(path, g)));
             if !governs || superseded_by(list).is_some() {
                 continue;
             }

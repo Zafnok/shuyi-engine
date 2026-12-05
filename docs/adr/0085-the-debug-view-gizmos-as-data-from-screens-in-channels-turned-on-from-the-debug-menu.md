@@ -9,7 +9,7 @@
   (the editor's live view)
 - **Amends:** ADR-0082 (a `debug` step)
 - **Governs:** `crates/ui/src/debug.rs`, `crates/ui/src/debug/`,
-  `crates/ui/src/frame/gizmo.rs`
+  `crates/ui/src/frame/gizmo.rs`, `crates/ui/src/screen.rs`
 
 ## Context
 

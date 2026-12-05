@@ -3,8 +3,12 @@
 - **Status:** Accepted
 - **Date:** 2026-11-30
 - **Related tickets:** 2118, 2119, 2120, 2735
-- **Extends:** ADR-0009 §4 (a module's simulation part), ADR-0143 (what a seed promises)
-- **Governs:** `crates/procgen/`, `docs/modules.ron`, `tools/layers.ron`
+- **Extends:** ADR-0009 §4 (a module's simulation part in integers, not
+  `Fx`, where it needs no fraction finer than a tile), ADR-0143 (what a seed
+  promises; a noise value or a generated map is frozen for its seed and
+  settings too)
+- **Governs:** `crates/procgen/`, `docs/modules.ron`, `tools/layers.ron`,
+  `crates/cli/src/catalog.rs`
 
 ## Context
 

@@ -4,10 +4,13 @@
 - **Date:** 2026-11-17
 - **Related tickets:** 3407, 2595, 2596, 3050, game#0171
 - **Amends:** ADR-0111 §5 (no artifact **and no cache** embeds the private
-  files; Dependabot's runs get no key); ADR-0112 §2 (step 6: one key, for
-  builds; no Dependabot secret)
+  files; Dependabot's runs get no key; no cache either; Dependabot gets no
+  key; who can read the files); ADR-0112 §2 (step 6: one key, for builds; no
+  Dependabot secret)
 - **Governs:** `.github/workflows/ci.yml`, `.github/workflows/export.yml`,
-  `.github/workflows/playtest.yml`, `.github/workflows/mutants.yml`
+  `.github/workflows/playtest.yml`, `.github/workflows/mutants.yml`,
+  `crates/cli/src/contract/new/tests.rs`,
+  `templates/shuyi-default/base/.github/workflows/`
 
 ## Context
 

@@ -5,10 +5,13 @@
 - **Related tickets:** 3516 (this), 3565 (the bot that writes the index),
   3917 (decision ids and the standing rules, split from this)
 - **Amends:** ADR-0001 (how a later ADR records what it changes);
-  ADR-0182 §3 (the bot also writes each older ADR's changed-by block)
+  ADR-0182 §1 (a row also lists the ADRs that change it), §3 (the bot
+  also writes each older ADR's changed-by block), §5 (the guard holds the
+  blocks to the base too)
 - **Governs:** `crates/xtask/src/adrs.rs`, `crates/xtask/src/generated.rs`,
   `crates/xtask/src/adr_index.rs`, `.github/workflows/adr-index.yml`,
-  `docs/adr/0000-template.md`, `.claude/skills/write-adr/`
+  `docs/adr/0000-template.md`, `.claude/skills/write-adr/`,
+  `.claude/skills/work-ticket/SKILL.md`
 
 ## Context
 
@@ -72,7 +75,8 @@ was still written by hand in the old file, so:
    `check-links` leaves the blocks' links to the bot, as it does the
    index's.
 7. **`cargo xtask adrs-for <path>...`** prints each ADR whose `Governs:`
-   covers each path, oldest first, each with the ADRs that change it, or
+   covers each path, or names a path under it when the path is a folder,
+   oldest first, each with the ADRs that change it, or
    "no ADR governs this path". `cargo xtask adr-index` stays as a name of
    `adrs`.
 

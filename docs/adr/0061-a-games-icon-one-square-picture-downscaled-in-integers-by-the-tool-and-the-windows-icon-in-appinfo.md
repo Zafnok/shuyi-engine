@@ -6,7 +6,8 @@
   identity in every package)
 - **Extends:** ADR-0059
 - **Governs:** `crates/cli/src/app_info.rs`,
-  `crates/platform/src/app_info.rs`, `crates/cli/src/export/identity.rs`
+  `crates/platform/src/app_info.rs`, `crates/cli/src/export/identity.rs`,
+  `crates/app/src/lib.rs`
 
 ## Context
 

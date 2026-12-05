@@ -5,8 +5,11 @@
   tells a player who lacks it
 - **Date:** 2026-11-23
 - **Related tickets:** 3032 (this), 3031, 3084, 3079, 3071, 3320, 3348, 3349, 3350, 3351
-- **Amends:** ADR-0075 (its held `alsa-sys`)
-- **Extends:** ADR-0066, ADR-0067, ADR-0068
+- **Amends:** ADR-0075 (its held `alsa-sys`: quad-snd's bindings are
+  `alsa-sys`'s instead)
+- **Extends:** ADR-0066 (CPAL's output on Linux and macOS), ADR-0067
+  (Linux's new backend on the same sink), ADR-0068 (the held `quad-alsa-sys`
+  leaves with quad-snd)
 - **Governs:** `crates/sound-out/`, `crates/app/src/audio/in_house.rs`,
   `tools/sound-parity/`, `crates/xtask/src/sound_parity.rs`,
   `.github/workflows/sound-parity.yml`

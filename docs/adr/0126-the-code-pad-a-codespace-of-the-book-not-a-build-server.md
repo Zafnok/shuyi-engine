@@ -5,9 +5,11 @@
 - **Related tickets:** 2916; 2837 and 2838 (they build it), 2094 (the dev
   container's first boot); 2905 (hot reload of code), 2528 (`shuyi web
   --serve`), 2828 (exercises)
-- **Extends:** ADR-0117 (an exercise's check, run outside the page)
+- **Extends:** ADR-0117 (an exercise's check, run outside the page; an
+  exercise's check run as a command, for exercises that edit Rust)
 - **Governs:** `crates/xtask/src/book_pad.rs`, `crates/xtask/src/book_pad/`,
-  `site/tutorial/`, `site/exercises/`
+  `site/tutorial/`, `site/exercises/`,
+  `.devcontainer/book/devcontainer.json`
 
 ## Context
 

@@ -7,10 +7,13 @@
   targets, the weekly run and the threat model); 2005 (the first release,
   which waits for 2020), 2849 (`SECURITY.md`, which links the threat
   model), 1140 (network messages, a target of their own)
-- **Extends:** [ADR-0007](0007-formats-are-plugins-standard-files-always-optimized-ones-optional.md)
-  §5 (a decoder never panics and has a fuzz test)
+- **Extends:**
+  [ADR-0007](0007-formats-are-plugins-standard-files-always-optimized-ones-optional.md)
+  §5 (a decoder never panics and has a fuzz test; registered formats, the
+  pack and the script sandbox fuzzed in CI)
 - **Governs:** `.github/workflows/fuzz.yml`, `fuzz/`,
-  `crates/assets/src/fuzz.rs`, `crates/script/src/fuzz.rs`
+  `crates/assets/src/fuzz.rs`, `crates/script/src/fuzz.rs`,
+  `docs/formats.md`
 
 ## Context
 

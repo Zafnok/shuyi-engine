@@ -4,7 +4,7 @@
 - **Date:** 2026-11-12
 - **Related tickets:** 2591, 2592, 2593
 - **Extends:** ADR-0111 §1 and §5 (who makes the private repository, its
-  first commit, the deploy keys and the secret)
+  first commit, the deploy keys and the secret; what `shuyi repos` makes)
 - **Governs:** `crates/cli/src/repos.rs`, `crates/cli/src/repos/`
 
 ## Context

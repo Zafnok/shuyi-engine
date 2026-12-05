@@ -6,7 +6,7 @@
 - **Amends:** ADR-0026 §1 (a `Dots` pattern), §2–§4 and §6 (a role's `edge`
   and `invert`)
 - **Governs:** `crates/ui/src/frame/onebit.rs`,
-  `crates/ui/src/frame/onebit/roles.rs`
+  `crates/ui/src/frame/onebit/roles.rs`, `crates/assets/src/onebit.rs`
 
 ## Context
 

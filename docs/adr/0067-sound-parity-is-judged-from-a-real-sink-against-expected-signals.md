@@ -3,8 +3,11 @@
 - **Status:** Accepted
 - **Date:** 2026-10-31
 - **Related tickets:** 2573, 2210, 3030, 3031, 3032, 2397, 3079
+- **Extends:** ADR-0066 (the staged parity gates it asks for, judged from a
+  real sink against expected signals)
 - **Governs:** `tools/sound-parity/`, `crates/xtask/src/sound_parity.rs`,
-  `crates/xtask/src/sound_parity/`, `.github/workflows/sound-parity.yml`
+  `crates/xtask/src/sound_parity/`, `.github/workflows/sound-parity.yml`,
+  `crates/app/examples/sound_probe.rs`
 
 ## Context
 

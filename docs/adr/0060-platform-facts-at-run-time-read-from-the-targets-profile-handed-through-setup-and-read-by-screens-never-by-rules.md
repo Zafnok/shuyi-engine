@@ -10,7 +10,7 @@
 - **Extends:** ADR-0008 §1; ADR-0024 §2, §3 and §6; ADR-0040 §7
 - **Governs:** `tools/platform-facts.ron`,
   `crates/xtask/src/platform_facts.rs`, `crates/app/src/facts.rs`,
-  `crates/ui/src/platform_facts.rs`
+  `crates/ui/src/platform_facts.rs`, `crates/assets/src/target.rs`
 
 ## Context
 

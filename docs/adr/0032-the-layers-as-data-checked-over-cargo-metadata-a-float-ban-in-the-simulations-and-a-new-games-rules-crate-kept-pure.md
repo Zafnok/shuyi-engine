@@ -7,7 +7,8 @@
 - **Extends:** ADR-0002 §1–§2; ADR-0008 §2
 - **Amends:** ADR-0024 §1 (`shuyi-platform` may depend on `shuyi-core`)
 - **Governs:** `tools/layers.ron`, `crates/xtask/src/layers.rs`,
-  `clippy.toml`, `deny.toml`
+  `clippy.toml`, `deny.toml`,
+  `templates/shuyi-default/stages/top-down-grid/crates/rules/`
 
 ## Context
 

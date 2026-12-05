@@ -5,7 +5,8 @@
 - **Related tickets:** 2828, 2820, 2827, 3069, 2823
 - **Extends:** ADR-0090 §8 (what an exercise is, past where it sits)
 - **Governs:** `crates/xtask/src/exercises.rs`,
-  `crates/xtask/src/exercises/`, `site/exercises/`
+  `crates/xtask/src/exercises/`, `site/exercises/`,
+  `.github/workflows/ci.yml`, `.github/workflows/pages.yml`
 
 ## Context
 

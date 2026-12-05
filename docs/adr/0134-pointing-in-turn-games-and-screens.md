@@ -3,10 +3,11 @@
 - **Status:** Accepted
 - **Date:** 2026-11-21
 - **Related tickets:** 2405, 2413, 2409, 1121, 2407, 2355, 2322
-- **Amends:** ADR-0003 §8 (only the pointer in `TickInput` and stick axes
-  stay real time)
+- **Amends:** ADR-0003 §8 (pointing at UI and grid maps is turn-game input;
+  only the pointer in `TickInput` and stick axes stay real time)
 - **Governs:** `crates/ui/src/input/pointer.rs`,
-  `crates/ui/src/frame/hit.rs`, `crates/app/src/pointer.rs`
+  `crates/ui/src/frame/hit.rs`, `crates/app/src/pointer.rs`,
+  `crates/ui/src/widgets/menu.rs`
 
 ## Context
 

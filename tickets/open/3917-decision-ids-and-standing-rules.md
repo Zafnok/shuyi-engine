@@ -52,8 +52,12 @@ the `**Rules:**` bullets), which the agent writes.
   the rule's number within that day. Topics come from a list at the top
   of the file (about 15: `scope`, `licenses`, `parking`,
   `contributions`, `targets`, `networking` …). A rule a later decision
-  replaces gets, at its end, `**Revised by:** D-YYYY-MM-DD.N.`
-  The headings don't change, so links to
+  replaces whole gets, at its end, `**Revised by:** D-YYYY-MM-DD.N.`
+  and leaves the standing-rules page. A rule a later one changes only in
+  part (2026-10-20's unparking of the real-time tickets, against
+  2026-10-14's parking rule that also covers networking and visual
+  scripting) gets `**Narrowed by:** D-YYYY-MM-DD.N.` instead and stays
+  on the page, with that link beside it. The headings don't change, so links to
   `docs/decisions.md#2026-11-10-no-prs-or-issues-on-other-projects`
   keep working.
 - **`docs/standing-rules.md`**, written by `cargo xtask adrs --write`
@@ -98,16 +102,21 @@ removed and added).
 ## Implementation steps
 
 1. `crates/xtask/src/decisions.rs` (new): parse `docs/decisions.md`'s
-   rules (the `**Rule:**` lines and each bullet of a `**Rules:**` list),
-   their ids and topics, the topic list, and `**Revised by:**`.
+   rules, their ids and topics, the topic list, and `**Revised by:**`.
+   A rule is a `**Rule:**` line with its text, each bullet of a
+   `**Rules:**` list, each bullet under a bare `**Rule:**` line (as the
+   part of 2026-10-14's), and a `**Rules:**` paragraph with no list (as
+   lines 1306 and 1343 read today), which is one rule. Every form gets
+   its id and topics in the same place, after its bold lead.
 2. Add ids and topics to every rule, oldest first, and mark each rule a
    later part replaces.
 3. Render `docs/standing-rules.md` in `adrs --write` (beside the ADRs'
    blocks, through `generated.rs`), and check it, the ids, topics and
    `Revised by:` in `check-docs`, with the base guard of
-   `adr_index::guard_with`. Add `docs/standing-rules.md` to the paths
-   and the committed files of `.github/workflows/adr-index.yml`, and the
-   page to the docs map.
+   `adr_index::guard_with`. Add `docs/decisions.md` and
+   `crates/xtask/src/decisions.rs` to the paths of
+   `.github/workflows/adr-index.yml`, `docs/standing-rules.md` to the
+   files it commits, and the page to the docs map.
 4. In `crates/xtask/src/tickets.rs`, fail a ticket that names a
    `D-YYYY-MM-DD.N` that `docs/decisions.md` doesn't hold. Update the
    `ask-nick` and `work-ticket` skills, then run
@@ -115,8 +124,8 @@ removed and added).
 
 ## Acceptance criteria
 
-- [ ] Every rule in `docs/decisions.md` (each `**Rule:**` line and each
-      `**Rules:**` bullet) has a unique id and known topics, and Nick's
+- [ ] Every rule in `docs/decisions.md` (each form step 1 names) has a
+      unique id and known topics, and Nick's
       quoted words and the headings are byte-for-byte unchanged (a diff
       of the file adds only ids, topics, `**Revised by:**` and the topic
       list).
@@ -131,8 +140,9 @@ removed and added).
 ## Tests required
 
 - Unit (decisions): a rule's id and topics parsed; a duplicate id, an
-  unknown topic and a `Revised by:` to a missing id each found; a
-  revised rule left out of `standing-rules.md`.
+  unknown topic and a `Revised by:` or `Narrowed by:` to a missing id
+  each found; a revised rule left out of `standing-rules.md`, and a
+  narrowed one kept on it with its link.
 - Unit (`tickets.rs`): a known and an unknown `D-…` id in a ticket.
 - Integration: `check-docs` passes on the repository after the
   migration.

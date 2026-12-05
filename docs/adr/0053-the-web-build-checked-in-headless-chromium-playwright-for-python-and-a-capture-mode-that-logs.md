@@ -5,7 +5,7 @@
 - **Related tickets:** 2019
 - **Extends:** ADR-0052
 - **Governs:** `tools/web-check/`, `.github/workflows/pages.yml`,
-  `crates/app/src/capture.rs`
+  `crates/app/src/capture.rs`, `.github/workflows/ci.yml`
 
 ## Context
 

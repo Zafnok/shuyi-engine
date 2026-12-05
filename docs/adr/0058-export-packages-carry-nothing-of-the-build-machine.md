@@ -11,7 +11,7 @@
 - **Extends:** ADR-0008 (export packages: paths remapped and searched, the
   Linux floor)
 - **Governs:** `tools/export-check/`, `crates/cli/src/export/paths.rs`,
-  `crates/cli/src/export.rs`
+  `crates/cli/src/export.rs`, `crates/cli/src/export/desktop.rs`
 
 ## Context
 

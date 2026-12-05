@@ -141,8 +141,9 @@ two marker comments (CRLF read as LF, the file's line endings kept) are
 in `crates/xtask/src/tickets/release.rs` (`block_span`, `check_roadmap`,
 `rewrite`), and 3513 moves them to `crates/xtask/src/generated.rs`.
 **From 3516 (done):** `crates/xtask/src/generated.rs` holds `block`,
-`replace_block`, `check_block` and `block_lines` (CRLF read as LF, the
-file's line endings kept): use it. 2099's functions stay in `release.rs`
+`replace_block`, `same` and `block_lines` (CRLF read as LF, the file's
+line endings kept; a marker counts only at the start of a line): use
+them, with 3513's `check_block` if it is done. 2099's functions stay in `release.rs`
 until 3513 moves them onto it.
 
 ## Implementation steps

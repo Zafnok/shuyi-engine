@@ -5,7 +5,7 @@
 - **Related tickets:** 3304, 3082, 3300
 - **Amends:** ADR-0100 §7
 - **Governs:** `crates/cli/src/contract/bake.rs`,
-  `crates/cli/src/contract/bake/`
+  `crates/cli/src/contract/bake/`, `crates/cli/src/export/playdate.rs`
 
 ## Context
 

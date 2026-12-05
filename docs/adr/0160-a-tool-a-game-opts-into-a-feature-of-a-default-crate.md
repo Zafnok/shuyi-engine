@@ -5,8 +5,9 @@
 - **Related tickets:** 2259 (this: corner sheets made from one tile),
   2283 (the same sheet turned from 5 drawn pieces), 2260 (part sets,
   which weighs the same homes)
-- **Extends:** ADR-0009 §4 (what a module is, and the two kinds of
-  plugin that keep their own form)
+- **Extends:** ADR-0009 §4 (what a module is, and the two kinds of plugin
+  that keep their own form; a tool a game opts into is a feature of a
+  default crate)
 - **Governs:** `crates/assets/src/corners.rs`, `crates/cli/src/corners.rs`,
   `crates/assets/Cargo.toml`, `crates/cli/Cargo.toml`
 

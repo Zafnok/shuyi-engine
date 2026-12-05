@@ -8,7 +8,8 @@
   `Speaker` and a Harness test with a load delay, the follow-up)
 - **Extends:** ADR-0004 §6
 - **Governs:** `crates/app/src/audio/native_music.rs`,
-  `crates/platform/src/audio.rs`, `crates/ui/src/audio.rs`
+  `crates/platform/src/audio.rs`, `crates/ui/src/audio.rs`,
+  `crates/assets/src/audio.rs`
 
 ## Context
 

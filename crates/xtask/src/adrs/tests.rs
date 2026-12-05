@@ -210,10 +210,17 @@ fn adrs_for_a_file_under_a_folder_the_folder_and_an_ungoverned_path() {
          ADR-0003 §2 and §3 (one more rule) (docs/adr/0003-t.md)\n  ADR-0003: Title 3 \
          (docs/adr/0003-t.md)\n"
     );
+    // A folder lists the ADRs that govern it and those that govern a path
+    // under it.
     let folder = adrs_for(&adrs, &["crates/xtask".to_owned()]);
     assert!(
-        folder.contains("ADR-0001") && !folder.contains("ADR-0003:"),
+        folder.contains("ADR-0001") && folder.contains("ADR-0003:"),
         "{folder}"
+    );
+    let under = adrs_for(&adrs, &["crates/xtask/src/".to_owned()]);
+    assert!(
+        under.contains("ADR-0001") && under.contains("ADR-0003:"),
+        "{under}"
     );
     // 0002 governs docs/, but 0003 supersedes it whole.
     let none = adrs_for(

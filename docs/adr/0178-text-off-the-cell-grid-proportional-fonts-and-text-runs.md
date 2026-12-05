@@ -9,9 +9,12 @@
 - **Extends:** ADR-0003 §5 (its last line replaced, after ADR-0163: a game
   may draw text and UI off the cells); ADR-0004 §2 (the Fonts row: TTF and
   OTF through the tools, BMFont read directly); ADR-0007 §3 (TTF and OTF
-  baked by the tools, an exception as BDF is)
+  baked by the tools, an exception as BDF is; BMFont read directly)
+- **Amends:** ADR-0163 (its text, kept on glyph cells, may be drawn off the
+  cells too)
 - **Governs:** `crates/assets/src/font/proportional.rs`,
-  `crates/ui/src/text.rs`, `crates/ui/src/frame/glyph_buffer.rs`
+  `crates/ui/src/text.rs`, `crates/ui/src/frame/glyph_buffer.rs`,
+  `crates/assets/src/font/`
 
 ## Context
 

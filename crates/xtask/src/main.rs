@@ -222,8 +222,9 @@ usage:
       it, --untouched fails when they differ from <base-ref>'s (a PR edited
       them). `adr-index` is the same command. ADR-0182, ADR-0205.
   cargo xtask adrs-for <path>...
-      List each ADR whose Governs line covers each path, oldest first, with
-      the ADRs that change it, or say no ADR governs the path (ticket 3516).
+      List each ADR whose Governs line covers each path, or names a path
+      under it (a folder), oldest first, with the ADRs that change it, or
+      say no ADR governs the path (ticket 3516).
   cargo xtask check-install
       Check that the book's quick start, llms.txt's header, the README and
       the shuyi-new-game skill give the same install lines, which the

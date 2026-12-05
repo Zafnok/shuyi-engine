@@ -8,7 +8,7 @@
   parked)
 - **Extends:** ADR-0063 (the shared player's `Backend`)
 - **Governs:** `crates/ui/src/audio/samples.rs`,
-  `crates/platform/src/audio.rs`
+  `crates/platform/src/audio.rs`, `crates/ui/src/audio/added.rs`
 
 ## Context
 

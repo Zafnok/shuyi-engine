@@ -5,7 +5,8 @@
 - **Related tickets:** 3217 (this); 3215 (key caps); game#0250, game#0254, game#0255
 - **Extends:** ADR-0124 (the arrow keys as one picture)
 - **Governs:** `crates/ui/src/frame/key_cap.rs`,
-  `crates/ui/src/frame/key_cap/`
+  `crates/ui/src/frame/key_cap/`, `crates/ui/src/frame/glyph_buffer.rs`,
+  `crates/ui/src/input/help_keys.rs`
 
 ## Context
 

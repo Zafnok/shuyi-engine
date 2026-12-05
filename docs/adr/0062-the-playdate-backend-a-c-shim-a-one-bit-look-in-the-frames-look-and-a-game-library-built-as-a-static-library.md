@@ -7,7 +7,8 @@
   (audio), 2410 (the buttons' names)
 - **Extends:** ADR-0024
 - **Amends:** ADR-0008 §2 (its "over the MIT `playdate` crates": a C shim)
-- **Governs:** `crates/playdate/`, `docs/platform-backends.md`
+- **Governs:** `crates/playdate/`, `docs/platform-backends.md`,
+  `crates/cli/src/export/playdate.rs`
 
 ## Context
 

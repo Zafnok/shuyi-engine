@@ -11,7 +11,7 @@
   and a token)
 - **Governs:** `crates/cli/src/contract/attach/serve.rs`,
   `crates/app/src/web_socket.rs`, `crates/app/src/link.rs`,
-  `crates/platform/src/link.rs`
+  `crates/platform/src/link.rs`, `crates/cli/web/net.js`
 
 ## Context
 

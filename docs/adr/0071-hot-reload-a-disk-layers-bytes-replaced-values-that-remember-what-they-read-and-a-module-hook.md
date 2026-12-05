@@ -7,7 +7,8 @@
 - **Extends:** ADR-0004 §1 (hot reload of disk layers in debug builds),
   ADR-0040 §2 (a new hook goes on `Module`), ADR-0040 §7 (`Platform`
   grows by defaulted methods)
-- **Governs:** `crates/assets/src/hot.rs`, `crates/assets/src/bundle.rs`
+- **Governs:** `crates/assets/src/hot.rs`, `crates/assets/src/bundle.rs`,
+  `crates/ui/src/module.rs`
 
 ## Context
 

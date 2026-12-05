@@ -7,7 +7,7 @@
   two theirs); 2227 (a language pack in CSV, parked, not this)
 - **Extends:** ADR-0019 §7 (what is standard: a game's own data table)
 - **Governs:** `crates/assets/src/json.rs`, `crates/assets/src/csv.rs`,
-  `crates/assets/src/ron.rs`
+  `crates/assets/src/ron.rs`, `crates/assets/Cargo.toml`
 
 ## Context
 

@@ -9,7 +9,8 @@
   reference only by eye or with a tolerance), ADR-0008 §2 (only
   backends touch devices)
 - **Governs:** `crates/app/src/render.rs`, `crates/app/src/capture.rs`,
-  `crates/ui/src/frame/raster.rs`, `docs/platform-backends.md`
+  `crates/ui/src/frame/raster.rs`, `docs/platform-backends.md`,
+  `.github/workflows/ci.yml`
 
 ## Context
 

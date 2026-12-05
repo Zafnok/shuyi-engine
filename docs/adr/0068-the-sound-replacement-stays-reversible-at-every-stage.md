@@ -3,9 +3,12 @@
 - **Status:** Accepted
 - **Date:** 2026-10-31
 - **Related tickets:** 2573, 2210, 3030, 3031, 3032, 2397, 3084, 3079, 3034, 2084
+- **Extends:** ADR-0066 (its replacement of quad-snd stays reversible at
+  every stage)
 - **Governs:** `tools/sound-parity/footprint.ron`,
   `crates/xtask/src/sound_parity/give_up.rs`,
-  `.claude/skills/give-up-sound-replacement/`, `crates/app/Cargo.toml`
+  `.claude/skills/give-up-sound-replacement/`, `crates/app/Cargo.toml`,
+  `.github/workflows/ci.yml`
 
 ## Context
 

@@ -11,7 +11,7 @@
   (the default engine's crates), ADR-0024 (the platform boundary),
   ADR-0030 (the log), ADR-0039 (public types that can grow)
 - **Governs:** `crates/ui/src/perf.rs`, `crates/app/src/perf_file.rs`,
-  `crates/cli/src/contract/perf.rs`
+  `crates/cli/src/contract/perf.rs`, `crates/alloc-count/`
 
 ## Context
 

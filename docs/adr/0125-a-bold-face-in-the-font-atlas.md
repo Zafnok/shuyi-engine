@@ -6,7 +6,8 @@
   ink is a column wider)
 - **Related tickets:** 3216 (this); 3215 (key caps); game#0250, game#0254
 - **Governs:** `crates/assets/src/font.rs`, `crates/assets/src/font/`,
-  `crates/ui/src/frame/key_cap.rs`, `crates/cli/src/font_atlas.rs`
+  `crates/ui/src/frame/key_cap.rs`, `crates/cli/src/font_atlas.rs`,
+  `crates/app/src/render.rs`, `crates/ui/src/frame/raster.rs`
 
 ## Context
 

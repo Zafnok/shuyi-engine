@@ -10,7 +10,8 @@
 - **Amends:** ADR-0024 §2 (`Audio::suspend` and `resume`), §5 (`Suspend`
   holds the audio)
 - **Governs:** `crates/ui/src/audio.rs`, `crates/app/src/audio.rs`,
-  `crates/platform/src/audio.rs`
+  `crates/platform/src/audio.rs`, `crates/platform/src/app.rs`,
+  `crates/ui/src/audio/handles.rs`
 
 ## Context
 

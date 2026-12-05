@@ -3,7 +3,8 @@
 - **Status:** Accepted
 - **Date:** 2026-11-16
 - **Related tickets:** 2347; 3215 (key caps, which will amend §4), 2766 (the message log's lines), 2330 (a `Text` node), 2322 (screen readers)
-- **Governs:** `crates/ui/src/text.rs`, `crates/ui/src/text/`
+- **Governs:** `crates/ui/src/text.rs`, `crates/ui/src/text/`,
+  `crates/ui/src/frame/color.rs`, `crates/ui/src/frame/glyph_buffer.rs`
 
 ## Context
 

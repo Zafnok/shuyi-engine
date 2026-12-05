@@ -5,7 +5,8 @@
 - **Related tickets:** 2051 (this), game#0143 (the game's twin), 2052
   (number collisions between open PRs)
 - **Amends:** ADR-0038 §5
-- **Governs:** `.github/workflows/pr-title.yml`, `scripts/pr-title.sh`
+- **Governs:** `.github/workflows/pr-title.yml`, `scripts/pr-title.sh`,
+  `crates/xtask/src/tickets/pr.rs`
 
 ## Context
 

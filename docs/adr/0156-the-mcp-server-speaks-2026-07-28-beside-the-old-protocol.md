@@ -5,8 +5,10 @@
 - **Related tickets:** 3435 (this); 3434 (skills), 3436 (tasks) and 3437
   (elicitation), which need it
 - **Amends:** ADR-0035 §1 (the session's folder) and §4 (the tool list
-  follows)
-- **Extends:** ADR-0031 (the MCP server)
+  follows) (on protocol 2026-07-28: the folder by `input_required`, list
+  changes by subscription)
+- **Extends:** ADR-0031 (the MCP server; protocol 2026-07-28 beside the old
+  one)
 - **Governs:** `crates/cli/src/mcp/server.rs`, `crates/cli/src/mcp.rs`
 
 ## Context

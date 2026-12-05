@@ -8,7 +8,7 @@
   music dips under a voiced line)
 - **Extends:** ADR-0091 (ducking multiplies into its gains)
 - **Governs:** `crates/ui/src/audio/duck.rs`, `crates/assets/src/audio.rs`,
-  `crates/platform/src/audio.rs`
+  `crates/platform/src/audio.rs`, `crates/ui/src/game.rs`
 
 ## Context
 

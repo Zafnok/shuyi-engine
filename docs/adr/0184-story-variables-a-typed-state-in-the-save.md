@@ -7,7 +7,8 @@
   2728 and 2731 (the mystery module reads one)
 - **Amends:** ADR-0016 §2 (`VnState`'s variables are a `StoryState`) and
   §5 (the check is "never declared")
-- **Governs:** `crates/core/src/story.rs`, `crates/assets/src/dialogue.rs`
+- **Governs:** `crates/core/src/story.rs`, `crates/assets/src/dialogue.rs`,
+  `crates/ui/src/dialogue/player.rs`
 
 ## Context
 

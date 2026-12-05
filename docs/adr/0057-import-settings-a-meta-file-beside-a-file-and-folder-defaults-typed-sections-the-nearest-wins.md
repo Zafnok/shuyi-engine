@@ -10,7 +10,8 @@
 - **Extends:** ADR-0007; ADR-0008 §4 (an image's sidecar is its import
   settings file, `<image>.meta`); ADR-0019 §5 (import settings per file and
   per folder, beside the game-wide choices)
-- **Governs:** `crates/assets/src/import_settings.rs`, `docs/formats.md`
+- **Governs:** `crates/assets/src/import_settings.rs`, `docs/formats.md`,
+  `crates/assets/src/format.rs`
 
 ## Context
 

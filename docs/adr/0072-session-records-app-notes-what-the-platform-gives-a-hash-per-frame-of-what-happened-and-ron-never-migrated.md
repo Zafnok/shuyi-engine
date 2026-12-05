@@ -8,7 +8,7 @@
   commands), 3053 (platform facts), 2521 (the live link)
 - **Extends:** ADR-0024 (the platform boundary), ADR-0022 §4 (the state hash)
 - **Governs:** `crates/platform/src/session.rs`,
-  `crates/app/src/sessions.rs`
+  `crates/app/src/sessions.rs`, `crates/platform/src/app.rs`
 
 ## Context
 

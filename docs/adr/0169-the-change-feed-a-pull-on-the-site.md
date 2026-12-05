@@ -5,10 +5,13 @@
 - **Related tickets:** 3455; 3456 (a game reads the feed), 2523 (the
   `shuyi-upgrade` skill reads it through 3456)
 - **Extends:** ADR-0038 §6 (who reads the `Breaking:` lines: any game,
-  through the feed; ADR-0045 stays for Nick's own repositories); ADR-0108
-  (who reads the `Behaviour:` lines, the same way)
+  through the feed; ADR-0045 stays for Nick's own repositories; the change
+  feed carries the lines to every game); ADR-0108 (who reads the
+  `Behaviour:` lines, the same way; the change feed carries the lines to
+  every game)
 - **Governs:** `crates/xtask/src/changes.rs`, `docs/change-feed.md`,
-  `.github/workflows/changes.yml`
+  `.github/workflows/changes.yml`, `.github/workflows/pages.yml`,
+  `site/fetch-changes.sh`
 
 ## Context
 

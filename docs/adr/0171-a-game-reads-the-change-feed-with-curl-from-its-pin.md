@@ -9,7 +9,8 @@
   [ADR-0022](0022-the-tool-contract-answers-with-limits-schemas-by-version-and-a-session-over-the-harness.md)
   (an op that reads the network)
 - **Governs:** `crates/cli/src/contract/changes.rs`,
-  `crates/cli/src/contract/changes/`, `docs/change-feed.md`
+  `crates/cli/src/contract/changes/`, `docs/change-feed.md`,
+  `templates/shuyi-default/base/.github/workflows/engine-changes.yml`
 
 ## Context
 

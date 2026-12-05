@@ -8,7 +8,8 @@
   wizard's id question), 2009 (fast compiles)
 - **Extends:** ADR-0036; ADR-0039
 - **Governs:** `crates/cli/src/export/identity.rs`,
-  `crates/cli/src/app_info.rs`, `tools/export-check/identity.sh`
+  `crates/cli/src/app_info.rs`, `tools/export-check/identity.sh`,
+  `crates/platform/src/app_info.rs`
 
 ## Context
 

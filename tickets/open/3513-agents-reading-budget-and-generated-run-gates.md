@@ -225,9 +225,10 @@ this ticket's generated block replaces them, and 3548 trims only what
 remains.
 
 **From 3516 (done):** `crates/xtask/src/generated.rs` exists with
-`block`, `replace_block`, `check_block` and `block_lines`; 3516's
-changed-by blocks use it. Step 1 moves 2099's functions in
-`tickets/release.rs` onto it rather than writing it. **Either order with
+`block`, `replace_block`, `same` and `block_lines`; 3516's changed-by
+blocks use it. Step 1 adds `check_block` there and moves 2099's
+functions in `tickets/release.rs` onto it, rather than writing the
+file. **Either order with
 2844:** if 2844 is done, move its marker-block splice onto
 `generated.rs`. If not, nothing to do (its clause says to use it).
 

@@ -5,7 +5,9 @@
 - **Date:** 2026-11-12
 - **Related tickets:** 2590, 2591, 2592, 2593, 2594, 2595, 3050
 - **Governs:** `crates/cli/src/private_assets.rs`,
-  `crates/cli/src/template.rs`, `docs/templates.md`
+  `crates/cli/src/template.rs`, `docs/templates.md`,
+  `templates/shuyi-default/private-files/`,
+  `templates/shuyi-default/base/crates/game/build.rs`
 
 ## Context
 

@@ -6,7 +6,9 @@
   script preview for writers)
 - **Amends:** ADR-0071 §1 (a build that ships asks for changed files when
   the game named a folder to watch)
-- **Governs:** `crates/app/src/watch.rs`, `crates/platform/src/app.rs`
+- **Governs:** `crates/app/src/watch.rs`, `crates/platform/src/app.rs`,
+  `crates/app/src/backend.rs`, `crates/platform/src/headless.rs`,
+  `crates/platform/src/platform.rs`
 
 ## Context
 

@@ -6,7 +6,7 @@
   server), 1134 (the skills), 2501 (templates made of parts), 2207
   (folders on disk in the bundle), 1140 and 1119 (lockstep and tick
   records, which compare state hashes)
-- **Extends:** ADR-0005 §1–§2 (one contract, three surfaces), ADR-0019
+- **Extends:** ADR-0005 §1–§2 (the contract as built: one contract, three surfaces), ADR-0019
   (the format registry, which `import` runs over), ADR-0003 §2 (a match
   is its seed and its commands)
 - **Governs:** `crates/cli/src/contract.rs`, `crates/cli/schemas/`,

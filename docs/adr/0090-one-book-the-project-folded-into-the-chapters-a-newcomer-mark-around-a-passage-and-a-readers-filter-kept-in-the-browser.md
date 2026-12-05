@@ -8,7 +8,7 @@
   guides), 2814 and 2820 (the playground)
 - **Governs:** `site/content/learn/book/`,
   `site/templates/shortcodes/newcomer.md`, `crates/xtask/src/book.rs`,
-  `crates/xtask/src/llms.rs`
+  `crates/xtask/src/llms.rs`, `site/static/book-filter.js`
 
 ## Context
 

@@ -8,9 +8,9 @@
   template's `time` question and its `stage-arcade-grid` part
 - **Supersedes:** ADR-0013 §1 (two sentences on the time concern)
 - **Extends:** ADR-0003 §2 (turn rules and tick rules), ADR-0009 §2 (the
-  Time concern)
+  Time concern; a grid stage takes turns or ticks)
 - **Governs:** `crates/ui/src/tick.rs`, `crates/core/src/timer.rs`,
-  `crates/ui/src/grid.rs`
+  `crates/ui/src/grid.rs`, `crates/cli/src/contract/replay.rs`
 
 ## Context
 

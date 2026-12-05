@@ -5,7 +5,7 @@
 - **Related tickets:** 3042 (this), 2411, 3093, 3043, 3034, 3037
 - **Extends:** ADR-0024 §5
 - **Governs:** `crates/app/src/focus.rs`, `crates/app/src/keys.rs`,
-  `crates/app/src/pads.rs`
+  `crates/app/src/pads.rs`, `crates/platform/src/app.rs`
 
 ## Context
 

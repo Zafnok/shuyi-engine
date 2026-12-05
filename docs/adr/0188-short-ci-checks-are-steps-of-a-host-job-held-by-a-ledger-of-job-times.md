@@ -6,7 +6,8 @@
   and a weekly budget), 3547 (`mutants.yml` called by games), 2054 (the
   local gates mirror CI's jobs), 2064 (the flaky ledger)
 - **Governs:** `.github/workflows/ci.yml`, `tools/ci-jobs.ron`,
-  `crates/xtask/src/ci_jobs.rs`
+  `crates/xtask/src/ci_jobs.rs`, `.github/workflows/codeql.yml`,
+  `.github/workflows/fuzz.yml`, `.github/workflows/mutants.yml`
 
 ## Context
 
