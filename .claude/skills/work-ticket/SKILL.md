@@ -30,7 +30,37 @@ so discipline here is the whole quality system.
    deviations of a retro (2026-11-08) were in tickets 14–16 days old.
    3042 planned a method 2411 had built, and 2350 and 2252 named files
    and loaders that were gone.
-4. **After a compaction, or in a new chat on an existing branch**, read
+4. **The question pass**, beside step 3 and with its lookups (ticket
+   3735). Before any code, write what you doubt as the ticket's
+   `## Open questions` (the format is `tickets/README.md`'s *Open
+   questions*): the lines the cold read left (`write-ticket`), and each
+   question reading the ticket raised, its kind, what it needs, and your
+   default. Then settle them, in this order:
+   1. **Facts, by lookup:** grep, `shuyi docs`, `tickets/done`, the
+      game's repository (`gh search code --repo
+      ibasho-corp/visions-of-shuyi`). `settled by doc:` cites where: a
+      file with its line, an ADR, a decision's heading, a ticket.
+      Step 3's stale names are facts settled here.
+   2. **A standing decision**, in `docs/decisions.md` or an ADR: cited,
+      never asked again.
+   3. **Technical questions:** yours to decide (`AGENTS.md`). Write the
+      choice into the ticket's text before the code (`settled by agent:`
+      says where), and in an ADR when `write-adr`'s bar is met.
+   4. **Product questions:** to Nick with `ask-nick`, at most three a
+      message, each once what it `needs` is settled, first the ones
+      the most other lines need. A `look`
+      question goes with a picture or a clip (the MCP's `frame_png` on
+      the change, or on today's look), not a description. The ticket
+      waits: `nick_input: decision`, and §1's stop.
+
+   A settled answer is folded into the ticket's text (the steps, the
+   scope), and the section is deleted once every line is settled: the
+   lint warns about one left all settled, and fails a done ticket that
+   keeps one. No code is written on a guessed product answer; a
+   technical or fact question settled later than planned is a deviation
+   in the Completion notes. A ticket with nothing to doubt gets no
+   section.
+5. **After a compaction, or in a new chat on an existing branch**, read
    the ticket's `## Progress`, `git status` and `git log origin/main..HEAD`
    before anything else, then continue from the Progress section's last
    line (§3). Why: a compacted chat's summary drops constraints; the
@@ -72,8 +102,9 @@ so discipline here is the whole quality system.
   user asks for one, say it's parked and why (its **Parked** note). Ask
   whether Nick wants it unparked.
 - If the ticket needs a product decision that `docs/decisions.md`
-  doesn't hold (license, naming, what goes public, scope), stop. Ask it
-  with the `ask-nick` skill.
+  doesn't hold (license, naming, what goes public, scope), stop. This is
+  the question pass's product line (§0.4): ask it with the `ask-nick`
+  skill, and write no code on a guessed answer.
 
 ## 2. Start
 

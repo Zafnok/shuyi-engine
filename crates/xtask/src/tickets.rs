@@ -62,6 +62,7 @@ mod guard;
 mod marks;
 pub mod peers;
 mod pr;
+mod questions;
 pub mod ready;
 pub(crate) mod release;
 pub mod reserved;
@@ -133,6 +134,8 @@ struct TicketFields {
     /// (ticket 2053), and whether a done one needs a `Guard:` line (3574).
     kind: Option<String>,
     effort: Option<String>,
+    /// `nick_input`: an open product question needs `decision` (3735).
+    nick_input: Option<String>,
     blocked_by: Option<Vec<String>>,
     /// The files and resources the author says it touches (ticket 3567).
     touches: Vec<String>,
@@ -228,6 +231,7 @@ pub fn run(repo_root: &Path, pr: Option<Pr>, base: Option<&str>, game: &GameSour
     }
 
     report.errors.extend(check_unique_ids(&tickets));
+    check_open_questions(&tickets, &mut report);
 
     let names_a_game_ticket = tickets
         .iter()
@@ -310,6 +314,26 @@ pub fn run(repo_root: &Path, pr: Option<Pr>, base: Option<&str>, game: &GameSour
     report
 }
 
+/// Each ticket's `## Open questions` (ticket 3735), its errors and
+/// warnings prefixed with its path.
+fn check_open_questions(tickets: &[Ticket], report: &mut Report) {
+    for ticket in tickets {
+        let (errors, warnings) = questions::check(
+            ticket.folder,
+            ticket.fields.nick_input.as_deref(),
+            &ticket.fields.body,
+            ticket.fields.body_line,
+        );
+        let path = &ticket.display_path;
+        report
+            .errors
+            .extend(errors.into_iter().map(|e| format!("{path}: {e}")));
+        report
+            .warnings
+            .extend(warnings.into_iter().map(|w| format!("{path}: {w}")));
+    }
+}
+
 pub(crate) fn read_ticket_files(dir: &Path) -> std::io::Result<Vec<(String, String)>> {
     let mut files = Vec::new();
     for entry in fs::read_dir(dir)? {
@@ -350,6 +374,7 @@ fn read_fields(map: &serde_norway::Mapping) -> TicketFields {
         completed: scalar_string(map, "completed"),
         kind: scalar_string(map, "type"),
         effort: scalar_string(map, "effort"),
+        nick_input: scalar_string(map, "nick_input"),
         ..TicketFields::default()
     }
 }
@@ -2897,6 +2922,32 @@ ticket 2001 adds y
         .unwrap();
         let report = run(&root, None, None, &GameSource::Checkout(&root));
         assert!(report.errors.is_empty(), "{:?}", report.errors);
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn run_reads_each_tickets_open_questions() {
+        let root = make_temp_tickets_dir("run-open-questions");
+        let open = |id: &str, body: &str| {
+            VALID_FRONTMATTER
+                .replace("2106", id)
+                .replace("\"2102\", \"game#1131\"", "")
+                .replace("# body", body)
+        };
+        let good = "## Open questions\n\n\
+                    - Q1 [fact] Which crate? | default: xtask | open\n\
+                    - Q2 [technical] (needs Q1) One module? | default: yes | open\n";
+        let bad = "## Open questions\n\n\
+                   - Q1 [product] Which name? | default: Shuyi | settled by agent: the Scope\n";
+        fs::write(root.join("tickets/open/2106-x.md"), open("2106", good)).unwrap();
+        fs::write(root.join("tickets/open/2107-x.md"), open("2107", bad)).unwrap();
+        let report = run(&root, None, None, &GameSource::Checkout(&root));
+        assert_eq!(report.errors.len(), 1, "{:?}", report.errors);
+        assert!(
+            report.errors[0].starts_with("tickets/open/2107-x.md: line 16: Q1 is a product"),
+            "{:?}",
+            report.errors
+        );
         let _ = fs::remove_dir_all(&root);
     }
 
