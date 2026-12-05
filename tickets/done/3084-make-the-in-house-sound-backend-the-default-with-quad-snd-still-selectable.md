@@ -144,7 +144,8 @@ effects when it lands).
 - CI's `sound-give-up` job resolves the book's games again after giving up, and
   checks their locks; the footprint puts back the template's golden hashes and
   the budget.
-- ADR-0203; ADR-0068's and ADR-0142's status lines name it.
+- ADR-0203, whose `Amends:` line names ADR-0068 §8 and ADR-0142; the adr-index bot
+  writes their changed-by links on `main` after the merge (ADR-0205).
 
 **Evidence:** CI run 47507048999 on 743c9716 (this branch, `main` at ab1285d3
 merged in its base): every `sound-parity` job passed, the in-house backend's
