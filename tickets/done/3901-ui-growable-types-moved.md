@@ -279,7 +279,8 @@ breaking versions; how the types meet it is technical.
   `frames::cursor::focus_row(ctx, buf, Rect, ..) -> bool`, which this
   ticket doesn't touch. So `Ctx::focus_row`'s block has no `find`.
 
-Coordinated: 2176 and 3084 told (`[shuyi-intent]`); neither answered with an overlap. 3902's session (`shuyi-assets`, which also edits `tools/exhaustive.ron`) wasn't on `tickets peers`' list, its branch and title naming no ticket yet: the second of the two to land keeps the other's lines.
+Coordinated: 2176 told (`[shuyi-intent]`), no overlap answered.
+Coordinated: 3084 (#852 changes one TOML line of `site/content/learn/book/games-and-screens.md`, this PR a paragraph and a snippet further down; whoever lands second keeps both). 3902's session (`shuyi-assets`, which also edits `tools/exhaustive.ron`) wasn't on `tickets peers`' list, its branch and title naming no ticket yet: the second of the two to land keeps the other's lines.
 
 Game: game#1453 adopts the engine's `focus_row` hook; the game's PR that moves its pin to this change rewrites the literals and matches the `find`s name.
 
