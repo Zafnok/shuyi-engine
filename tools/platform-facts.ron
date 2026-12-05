@@ -52,8 +52,71 @@
                     relied_on: "The output's watch compares the default endpoint's id with its stream's each 200 ms, and builds a stream on the new default after two looks that differ.",
                     guards: [Cell("device-move"), SignOff("3365")],
                 ),
+                (
+                    system: "linux",
+                    calls: "`default_output_device()` is always ALSA's PCM named `default`, never none, and its id is that name whatever stands behind it. A stream opens it with snd_pcm_open (playback, SND_PCM_NONBLOCK), which resolves the name from the configuration then: the plug plugin over card 0's hw device, unless the configuration names another, as a sound server's plugin does. ALSA tells a client of no new default; a sound server moves a stream whose sink went away to another itself (PulseAudio's module-rescue-streams, and its core since 14.0 when the default sink changes). Read 2026-12-05 (ticket 3366).",
+                    documented: [
+                        "https://www.alsa-project.org/alsa-doc/alsa-lib/pcm.html",
+                        "https://www.alsa-project.org/alsa-doc/alsa-lib/group___p_c_m.html#ga8340c7dc0ac37f37afe5e7c21d6c528b",
+                        "https://wiki.freedesktop.org/Software/PulseAudio/Documentation/User/Modules/",
+                    ],
+                    relied_on: "The watch never sees the default move on Linux, as there is one id: a stream the server moved plays on, and one it ended errs or stops calling back, and is built again on `default`, heard within a second.",
+                    guards: [Cell("device-loss"), Test("a_stream_that_stops_calling_back_stalls")],
+                ),
+                (
+                    system: "linux",
+                    calls: "CPAL waits on the PCM's poll descriptors (snd_pcm_poll_descriptors_revents). POLLHUP or POLLNVAL, the state SND_PCM_STATE_DISCONNECTED (\"does not accept any I/O calls\") or -ENODEV is the device removed, which CPAL reports as DeviceNotAvailable before its thread ends. -EPIPE is an xrun, which CPAL recovers from with snd_pcm_prepare; -ESTRPIPE a suspend, resumed with snd_pcm_resume, or prepared where the hardware can't resume: the recovery ALSA's PCM interface gives. Any other error (-EBADFD, -EIO) is CPAL's BackendError, and its thread goes on.",
+                    documented: [
+                        "https://www.alsa-project.org/alsa-doc/alsa-lib/pcm.html",
+                        "https://www.alsa-project.org/alsa-doc/alsa-lib/group___p_c_m.html#ga7e561f305702c6f52dab49b6c84f7df7",
+                        "https://www.alsa-project.org/alsa-doc/alsa-lib/group___p_c_m.html#ga788d05de75f2d536f8443cb0306754d0",
+                        "https://www.alsa-project.org/alsa-doc/alsa-lib/group___p_c_m.html#ga13083ce2209aab9ea73831610bc61ab1",
+                    ],
+                    relied_on: "A device removed builds a stream again at the next look. An xrun or a suspend is recovered under the stream, which plays on, counted. An unnamed error passes, as ALSA's plugin for PulseAudio says one early in a stream that plays (snd_pcm_avail_delay), and a stream it did end stops calling back and is built again.",
+                    guards: [
+                        Test("a_glitch_or_a_reroute_plays_on"),
+                        Test("an_unnamed_error_passes_only_where_it_should"),
+                        Test("a_stream_that_stops_calling_back_stalls"),
+                        Cell("device-loss"),
+                    ],
+                ),
+                (
+                    system: "linux",
+                    calls: "A stream asked for BufferSize::Fixed(n) gets a period of n frames and a buffer of two (snd_pcm_hw_params_set_period_size_near, snd_pcm_hw_params_set_buffer_size_near): the nearest the device allows, not the exact value (ALSA's current reference gives these two setters no entry: its PCM interface page says what the ring buffer, its periods and the hardware parameters are). With the system's own choice, ALSA's plugin for a sound server can take a buffer of seconds.",
+                    documented: [
+                        "https://www.alsa-project.org/alsa-doc/alsa-lib/pcm.html",
+                        "https://www.alsa-project.org/alsa-doc/alsa-lib/group___p_c_m___h_w___params.html",
+                    ],
+                    relied_on: "The output asks for about 20 ms a callback, and for at most half of PULSE_LATENCY_MSEC under it, which played at each value CI tried; then it clamps the request to the device's range, so a device whose least period is longer than that half gets its least.",
+                    guards: [
+                        Test("a_fixed_buffer_is_20_ms_inside_the_devices_range"),
+                        Test("under_pulse_latency_a_block_is_at_most_half_of_it"),
+                        Cell("pulse-latency"),
+                    ],
+                ),
+                (
+                    system: "macos",
+                    calls: "`default_output_device()` reads the system object's kAudioHardwarePropertyDefaultOutputDevice, and its id is that endpoint's kAudioDevicePropertyDeviceUID. A stream on it is not that endpoint's: CPAL builds it on Core Audio's default output unit (kAudioUnitSubType_DefaultOutput), which Apple describes as sending to the user-designated default output, and listens to the default (AudioObjectAddPropertyListener) to report DeviceChanged when another endpoint is the default, and DeviceNotAvailable, the stream paused, when none is. Apple's pages don't say whether a stream already playing follows the move; on 3360's runner the sound came back only with the stream built again, 337 to 511 ms after the move, in each of 20 runs. Read 2026-12-05 (ticket 3366).",
+                    documented: [
+                        "https://developer.apple.com/library/archive/documentation/MusicAudio/Conceptual/CoreAudioOverview/SystemAudioUnits/SystemAudioUnits.html",
+                        "https://developer.apple.com/documentation/coreaudio/kaudiohardwarepropertydefaultoutputdevice",
+                        "https://developer.apple.com/documentation/coreaudio/kaudiodevicepropertydeviceuid",
+                        "https://developer.apple.com/documentation/coreaudio/audioobjectaddpropertylistener(_:_:_:_:)",
+                    ],
+                    relied_on: "DeviceChanged is not acted on: the output's watch compares the default endpoint's UID with its stream's each 200 ms, and builds a stream on the new default after two looks that differ, whether or not the unit followed. DeviceNotAvailable builds one again once there is a default.",
+                    guards: [Cell("device-loss"), Test("a_glitch_or_a_reroute_plays_on")],
+                ),
+                (
+                    system: "macos",
+                    calls: "CPAL listens to the endpoint's kAudioDeviceProcessorOverload and reports it as an xrun, re-registered on each new default. Core Audio calls the unit's render callback with a block of its own size each time.",
+                    documented: [
+                        "https://developer.apple.com/documentation/coreaudio/kaudiodeviceprocessoroverload",
+                        "https://developer.apple.com/documentation/audiotoolbox/aurendercallback",
+                    ],
+                    relied_on: "An overload is counted and the stream plays on. A callback's size says nothing of how full the device is, so dry callbacks are counted on Windows alone (ADR-0142).",
+                    guards: [Test("a_glitch_or_a_reroute_plays_on")],
+                ),
             ],
-            unread: [("linux", "3366"), ("macos", "3366")],
         ),
         // CPAL's own systems' crates: their facts are CPAL's.
         "alsa": Through("cpal"),
