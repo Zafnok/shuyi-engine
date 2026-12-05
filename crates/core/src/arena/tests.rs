@@ -326,3 +326,6 @@ proptest! {
 
 #[cfg(feature = "std")]
 mod unwind;
+
+#[cfg(feature = "schema")]
+mod schema;

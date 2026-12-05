@@ -18,8 +18,16 @@
 //!   its free list, so a loaded arena hands out the ids the saved one
 //!   would have. A load checks the free list against the slots, and fails
 //!   naming the slot that doesn't agree.
-//! - **The dump.** [`Arena::dump`] writes one line per live value,
-//!   `#<index>.<generation> <Debug of the value>`, for tests and agents.
+//! - **Two dumps.** [`Arena::dump`] writes one line per live value,
+//!   `#<index>.<generation> <Debug of the value>`, for a test or a person
+//!   to read. The stage's dump the tools read (ADR-0189 §5, the data of the
+//!   `scene` answer) is the arena's serde form instead: every slot with its
+//!   generation, empty ones too, and the free list, so it shows the ids the
+//!   arena hands out next. Under the `schema` feature, [`Arena`] and [`Id`]
+//!   describe that form as a JSON Schema, so a state holding an arena goes
+//!   to `Scene::with_data`. An id is a `u64` there: a reader keeps it as a
+//!   64-bit integer (in JavaScript, a `BigInt` made from the number's
+//!   digits, since `JSON.parse` alone rounds it first), not a double.
 //!
 //! ```
 //! use shuyi_core::{Arena, Id};
@@ -153,6 +161,74 @@ impl<T> Serialize for Id<T> {
 impl<'de, T> Deserialize<'de> for Id<T> {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         u64::deserialize(deserializer).map(Self::from_bits)
+    }
+}
+
+/// What an [`Id`]'s schema says of the `u64` it saves as.
+#[cfg(feature = "schema")]
+const ID_DESCRIPTION: &str = "An arena's id: one unsigned 64-bit integer, the slot's \
+    generation in the high 32 bits and its index in the low 32. Read it as a 64-bit \
+    integer, never as a double: a double rounds it once the generation reaches 2^21. \
+    In JavaScript, make a BigInt from the number's digits (a JSON.parse reviver's \
+    context.source, or a parser that keeps integers whole): JSON.parse alone rounds it \
+    first.";
+
+#[cfg(feature = "schema")]
+// One schema for every `T`, by the default `schema_id` (its name): the
+// id's form doesn't depend on `T`.
+impl<T> schemars::JsonSchema for Id<T> {
+    fn schema_name() -> alloc::borrow::Cow<'static, str> {
+        "Id".into()
+    }
+
+    fn json_schema(_: &mut schemars::SchemaGenerator) -> schemars::Schema {
+        schemars::json_schema!({
+            "description": ID_DESCRIPTION,
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+        })
+    }
+}
+
+#[cfg(feature = "schema")]
+impl<T: schemars::JsonSchema> schemars::JsonSchema for Arena<T> {
+    fn schema_name() -> alloc::borrow::Cow<'static, str> {
+        alloc::format!("Arena_of_{}", T::schema_name()).into()
+    }
+
+    fn schema_id() -> alloc::borrow::Cow<'static, str> {
+        alloc::format!("{}::Arena<{}>", module_path!(), T::schema_id()).into()
+    }
+
+    /// Its saved form: every slot, empty ones too, and the free list, so a
+    /// reader sees the ids the arena will hand out next.
+    fn json_schema(generator: &mut schemars::SchemaGenerator) -> schemars::Schema {
+        let generation = generator.subschema_for::<u32>();
+        let value = generator.subschema_for::<Option<T>>();
+        let free = generator.subschema_for::<Vec<u32>>();
+        schemars::json_schema!({
+            "description": "An arena as saved: each slot in index order, with its \
+                generation and its value (null in an empty slot), and the free list, the \
+                empty slots to reuse, the next last. A value's id is its slot's index and \
+                generation.",
+            "type": "object",
+            "properties": {
+                "slots": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "generation": generation,
+                            "value": value
+                        },
+                        "required": ["generation", "value"]
+                    }
+                },
+                "free": free
+            },
+            "required": ["slots", "free"]
+        })
     }
 }
 
@@ -306,6 +382,11 @@ impl<T> Arena<T> {
 
     /// One line per value, in id order: `#<index>.<generation> <Debug of
     /// the value>`, each ending in a newline. Empty for an empty arena.
+    ///
+    /// It lists the live values, for a test or a person. It is not the
+    /// stage's dump the tools read (ADR-0189 §5, the `scene` answer's
+    /// data): that is the arena's serde form, which keeps the free slots
+    /// and their generations too (the [module](self)'s doc).
     pub fn dump(&self) -> String
     where
         T: fmt::Debug,

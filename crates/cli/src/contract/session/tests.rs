@@ -762,3 +762,46 @@ fn a_pointer_that_names_nothing_says_the_keys_of_the_deepest_object_it_reached()
             .contains("is no JSON Pointer")
     );
 }
+
+/// A tick stage's state as the `shuyi-stage-field` skill keeps it: its
+/// things in an arena, beside a timer (ticket 2175).
+#[derive(Serialize, JsonSchema)]
+struct Field {
+    shots: shuyi_core::Arena<At>,
+    aimed: Option<shuyi_core::Id<At>>,
+    reload: shuyi_core::Countdown,
+}
+
+#[test]
+fn a_state_holding_an_arena_and_a_countdown_goes_in_a_scene_with_its_shape() {
+    let mut shots = shuyi_core::Arena::new();
+    let gone = shots.insert(At { x: 0, y: 0 });
+    let aimed = shots.insert(At { x: 4, y: 1 });
+    shots.remove(gone);
+    let field = Field {
+        shots,
+        aimed: Some(aimed),
+        reload: shuyi_core::Countdown::new(30),
+    };
+    let scene = Scene::new("field", "field", "").with_data(&field).unwrap();
+    // The data is the arena's serde form: the free slot is there too.
+    assert_eq!(
+        scene.data["shots"],
+        serde_json::json!({
+            "slots": [
+                { "generation": 1, "value": null },
+                { "generation": 0, "value": { "x": 4, "y": 1 } }
+            ],
+            "free": [0]
+        })
+    );
+    assert_eq!(scene.data["aimed"], 1);
+    let shape = scene.shape.unwrap().to_value();
+    let defs = shape["$defs"].as_object().unwrap();
+    assert!(defs.contains_key("Arena_of_At"), "{shape}");
+    assert!(defs.contains_key("Countdown"), "{shape}");
+    assert_eq!(defs["Id"]["format"], "uint64", "{shape}");
+    for field in ["shots", "aimed", "reload"] {
+        assert!(shape["properties"].get(field).is_some(), "{field}: {shape}");
+    }
+}

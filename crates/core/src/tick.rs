@@ -55,6 +55,7 @@ pub const MAX_SEATS: usize = 8;
 #[derive(
     Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize,
 )]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(transparent)]
 pub struct ActionId(pub u16);
 
@@ -70,6 +71,7 @@ pub struct ActionId(pub u16);
 ///   release is always in a step after its press's, so a step that has an
 ///   action both released and pressed let it go and pressed it again.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 // What a step's input holds may grow (axes and the pointer, ticket 1121;
 // ADR-0039).
@@ -136,6 +138,7 @@ impl SeatInput {
 /// than that is refused, naming the limit; its byte form, for a wire, is
 /// [`TickInput::encode`]'s.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 // It may grow (ADR-0039): built with `new` or `one`.
 #[non_exhaustive]
@@ -286,6 +289,7 @@ pub trait TickSim {
 /// press is pressed once. What a move lets go of is the next step's
 /// `released` ([`SeatInput::releasing`]).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 // It may grow (ADR-0039): built with `new`.
 #[non_exhaustive]
@@ -319,6 +323,7 @@ impl Move {
 /// One run of a [`TickRecord`]: an input and the steps in a row that saw
 /// it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub struct Run {
     /// How many steps in a row saw it: at least 1.
@@ -337,6 +342,7 @@ pub struct Run {
 /// made it. Written as `(made: …, seed: …, runs: [(steps: 30, input:
 /// (seats: [(held: [3])])), …])`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 // Its runs stay merged, and it may grow (ADR-0039): built with `new` and
 // `push`.
