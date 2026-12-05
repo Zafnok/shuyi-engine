@@ -6,10 +6,10 @@ milestone: "Engine: studio"
 tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: in-progress
+status: done
 blocked_by: []
 nick_input: none
-completed:
+completed: 2026-12-04
 ---
 
 # 3735 — The question pass, in the skills
@@ -127,22 +127,22 @@ docs 300).
 
 ## Acceptance criteria
 
-- [ ] The ticket lint fails each of:
+- [x] The ticket lint fails each of:
   - a `product` line `settled by agent`;
   - a `fact` line settled by doc with no ref;
   - an open `product` line on a ticket without `nick_input: decision`;
   - the section in a done ticket;
   - a `needs` id that isn't in the section.
-- [ ] A well-formed section with open `fact` and `technical` lines
+- [x] A well-formed section with open `fact` and `technical` lines
       passes the lint.
-- [ ] `write-ticket` ends with the cold read; `work-ticket` §0 has the
+- [x] `write-ticket` ends with the cold read; `work-ticket` §0 has the
       pass; `ask-nick` numbers its options and takes "yes" for every
       default.
-- [ ] `sync-agent-skills.ps1 -Check` passes.
-- [ ] The trial's counts are in the completion notes.
-- [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
-- [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
-- [ ] All gates in the `run-gates` skill pass.
+- [x] `sync-agent-skills.ps1 -Check` passes.
+- [x] The trial's counts are in the completion notes.
+- [x] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
+- [x] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -150,9 +150,85 @@ docs 300).
 - Integration: the ticket lint over a temporary `tickets/` holding one
   good and one bad section.
 
-## Progress
-
-- Steps 1–2: `tickets/questions.rs` parses the section and checks it; unit and run tests pass. Next: step 3, `write-ticket`'s cold read.
-- Steps 3–6: `write-ticket`'s cold read, `work-ticket` §0.4, `ask-nick`'s ids and defaults, `tickets/README.md`'s *Open questions*; sync `-Check` passes. Next: step 7, the trial.
-
 ## Completion notes
+
+What was done:
+
+- **The ticket lint** reads a ticket's `## Open questions`
+  (`crates/xtask/src/tickets/questions.rs`, called from `run` in
+  `tickets.rs`; `TicketFields` now keeps `nick_input`). It fails the
+  section in a done ticket, a line that doesn't parse (each part has its
+  own message), an id twice, a `product` line `settled by agent`, a line
+  `settled by doc` citing no ref (a file with its line, an ADR, a
+  decision's heading, a ticket), an open or held `product` line without
+  `nick_input: decision`, and a `needs` id not in the section. It warns
+  about a section whose every line is settled. Unit tests per check, and
+  `run_reads_each_tickets_open_questions` runs the lint over a temporary
+  `tickets/` with one good and one bad section.
+- **`write-ticket`** ends with *The cold read*: the fresh subagent's
+  brief (the ticket and its links only), how each line is settled, and
+  the section's format.
+- **`work-ticket` §0.4** is the question pass, beside §0.3's stale-name
+  check (whose names are facts it settles): facts by lookup, standing
+  decisions cited, technical choices written before the code, product
+  questions to `ask-nick` (the ones the most lines need first), a
+  `look` question with a `frame_png` picture. §1's product stop names it.
+- **`ask-nick`**: each question is `Q<n> (<category>)`, with the
+  section's id and the category of *What counts as his*; options are
+  numbered, the recommendation is the default, and a one-word "yes"
+  takes every default in the message. The picker stays. Recording an
+  answer writes `settled by nick: <heading>` in the ticket.
+- **`tickets/README.md`**, *Open questions*: the format, the refs, and
+  what the lint fails. `sync-agent-skills.ps1 -Check` passes (no
+  description changed, so no loader did).
+
+Deviations:
+
+- A `settled by doc` line must cite a ref whatever its kind, not only a
+  `fact` line: a standing decision covering a technical question is
+  cited too (the pass's step 2).
+- A `held` product line needs `nick_input: decision` as an `open` one
+  does: held is not settled, and only Nick settles it.
+- Three checks the ticket didn't list, each a rule the Scope states: a
+  `settled by nick` line names a heading of `docs/decisions.md` (the
+  state's own shape), `needs` that lead back to their own question fail
+  (a tree), and an id twice fails. The all-settled warning holds the
+  Scope's "the section is deleted when every line is settled".
+- A long line may wrap onto indented lines, as a criterion does: the
+  repository wraps Markdown at about 72 columns.
+- After the trial, the cold read's brief asks the reader to read the
+  linked files before listing, and to leave out the repository's own
+  process (below).
+
+The trial (step 7): the cold read's first brief, on a Sonnet subagent,
+over three ready tickets of three blocks.
+
+| Ticket | Block | Questions | fact | technical | product | look | Reached Nick |
+| ------ | ----- | --------- | ---- | --------- | ------- | ---- | ------------ |
+| 2359 | 23xx, frame and skins | 10 | 6 | 4 | 0 | 0 | 0 |
+| 3511 | 35xx, foundation | 23 | 9 | 13 | 1 | 0 | 0 |
+| 2843 | 28xx, docs | 33 | 21 | 8 | 1 | 3 | 0 |
+
+None reached Nick. 3511's product line ("is the four-release lag his?")
+is settled by doc: the ticket's `Nick input: None` and the decision of
+2026-11-28, *the first release's guards*. 2843's is its own sign-off
+(`nick_input: sign-off`), a review of the PR and no question; its three
+`look` lines (the README's first screen, the search box, the how-to
+pages' first line) go to him as pictures with that sign-off. Of the 66
+lines, 36 were facts, most a file the ticket links that the reader
+named instead of reading, and 4 asked how this repository works a ticket
+(gates, archiving, `Guard:`/`Behaviour:` lines). The brief now says to
+read the links first and to leave the process to the skills.
+
+Docs: the section's format is in `tickets/README.md`, the one place a
+ticket's format lives (the docs map); the skills carry the workflow.
+Book: none, no public API changed: the change is the xtask's ticket lint
+and the repository's own skills.
+Skills: none, no shipped skill's schema, template, format or problem
+code changed: only the repository's own `.claude/skills/`.
+No break: the xtask is not published, and no ticket on `main` has the
+section (the lint passes over `tickets/`).
+Nick input: none.
+Coordinated: 3087 (told on starting; no overlap); 3291 (told on starting; no overlap).
+
+Follow-ups: none

@@ -116,10 +116,18 @@ step of writing a ticket is the question pass's first moment (ticket
    repository or the game can answer it; technical: a choice of how;
    product: Nick's, as the ask-nick skill lists; look: how something
    looks or feels), the questions it needs answered first, and the
-   answer you would guess. Don't answer from your own knowledge what a
-   file would settle: say which file you'd read. Ask nothing you can
-   find in what you were given.
+   answer you would guess. Read the linked files before you list: a
+   question they answer is not one. Don't answer from your own knowledge
+   what a file would settle: say which file you'd read. Leave out how
+   this repository works a ticket (gates, archiving, PRs): the
+   work-ticket and run-gates skills say it.
    ```
+
+   In the trial of 2026-12-04 (ticket 3735's notes), readers told only
+   to name the file they would read raised 66 questions on three
+   tickets: 36 were facts, most of them a file the ticket linked, and 4
+   asked about the repository's own process. The last two sentences of
+   the brief are why.
 
 2. **Settle each line**, in this order, as `work-ticket` §0 does:
    - a **fact**: look it up (grep, `shuyi docs`, `tickets/done`, the

@@ -221,9 +221,9 @@ fn names_a_ref(text: &str) -> bool {
         .collect();
     let a_decision = text.contains("decisions.md") && words.iter().any(|w| is_date(w));
     a_decision
-        || words.iter().any(|w| {
-            is_adr(w) || is_ticket(w) || is_path_with_line(w) || is_decision_anchor(w)
-        })
+        || words
+            .iter()
+            .any(|w| is_adr(w) || is_ticket(w) || is_path_with_line(w) || is_decision_anchor(w))
 }
 
 fn all_digits(s: &str, len: usize) -> bool {
@@ -329,7 +329,10 @@ pub(super) fn check(
     let mut seen = HashSet::new();
     for q in &questions {
         if !seen.insert(q.id) {
-            errors.push(format!("line {}: Q{} is in the section twice", q.line, q.id));
+            errors.push(format!(
+                "line {}: Q{} is in the section twice",
+                q.line, q.id
+            ));
         }
     }
     let ids: HashSet<u32> = questions.iter().map(|q| q.id).collect();
@@ -385,9 +388,7 @@ fn check_question(q: &Question, ids: &HashSet<u32>, nick_input: Option<&str>) ->
                  name its heading (`2026-12-03: …` or `docs/decisions.md#…`), not `{heading}`"
             ));
         }
-        State::Open | State::Held
-            if q.kind == Kind::Product && nick_input != Some("decision") =>
-        {
+        State::Open | State::Held if q.kind == Kind::Product && nick_input != Some("decision") => {
             errors.push(format!(
                 "line {line}: Q{id} is a product question not yet settled, so the ticket waits \
                  on Nick: set `nick_input: decision` (the `ask-nick` skill)"
@@ -450,9 +451,8 @@ mod tests {
 
     #[test]
     fn a_line_settled_by_doc_must_cite_a_place() {
-        let (errors, _) = lint(
-            "- Q1 [fact] Which crate? | default: xtask | settled by doc: the docs say so\n",
-        );
+        let (errors, _) =
+            lint("- Q1 [fact] Which crate? | default: xtask | settled by doc: the docs say so\n");
         assert_eq!(errors.len(), 1, "{errors:?}");
         assert!(errors[0].contains("doesn't cite"), "{errors:?}");
         for cited in [
@@ -491,7 +491,8 @@ mod tests {
         let named = "- Q1 [product] Which name? | default: Shuyi | settled by nick: 2026-12-03: \
                      which of others' agent habits\n";
         assert_eq!(lint(named).0, Vec::<String>::new());
-        let (errors, _) = lint("- Q1 [product] Which name? | default: Shuyi | settled by nick: he said yes\n");
+        let (errors, _) =
+            lint("- Q1 [product] Which name? | default: Shuyi | settled by nick: he said yes\n");
         assert_eq!(errors.len(), 1, "{errors:?}");
         assert!(errors[0].contains("docs/decisions.md"), "{errors:?}");
     }
@@ -505,8 +506,7 @@ mod tests {
 
     #[test]
     fn a_needs_id_not_in_the_section_fails_and_so_does_a_loop() {
-        let (errors, _) =
-            lint("- Q1 [fact] (needs Q7) Which crate? | default: xtask | open\n");
+        let (errors, _) = lint("- Q1 [fact] (needs Q7) Which crate? | default: xtask | open\n");
         assert_eq!(errors.len(), 1, "{errors:?}");
         assert!(errors[0].contains("needs Q7, which isn't"), "{errors:?}");
         let (errors, _) = lint("- Q1 [fact] (needs Q1) Which crate? | default: xtask | open\n");
@@ -518,27 +518,33 @@ mod tests {
              - Q4 [fact] (needs Q3) D? | default: d | open\n",
         );
         assert_eq!(errors.len(), 3, "{errors:?}");
-        assert!(
-            errors.iter().all(|e| e.contains("lead back")),
-            "{errors:?}"
-        );
+        assert!(errors.iter().all(|e| e.contains("lead back")), "{errors:?}");
     }
 
     #[test]
     fn each_malformed_line_fails_naming_its_line() {
         for (line, want) in [
             ("Q1 [fact] A? | default: a | open", "a question is one line"),
-            ("- Question 1 [fact] A? | default: a | open", "a question is one line"),
+            (
+                "- Question 1 [fact] A? | default: a | open",
+                "a question is one line",
+            ),
             ("- Q1 fact A? | default: a | open", "a question is one line"),
             ("- Q1 [guess] A? | default: a | open", "is none of `fact`"),
-            ("- Q1 [fact] (needs 2) A? | default: a | open", "not a question id"),
+            (
+                "- Q1 [fact] (needs 2) A? | default: a | open",
+                "not a question id",
+            ),
             ("- Q1 [fact] A? | open", "no `| default:"),
             ("- Q1 [fact]  | default: a | open", "asks nothing"),
             ("- Q1 [fact] A? | default: a", "no state"),
             ("- Q1 [fact] A? | default:  | open", "default is empty"),
             ("- Q1 [fact] A? | default: a | maybe", "is none of `open`"),
             ("- Q1 [fact] A? | default: a | held:", "is none of `open`"),
-            ("- Q1 [fact] A? | default: a | settled by guess: b", "is none of `open`"),
+            (
+                "- Q1 [fact] A? | default: a | settled by guess: b",
+                "is none of `open`",
+            ),
         ] {
             let (errors, _) = lint(&format!("{line}\n"));
             assert_eq!(errors.len(), 1, "{line}: {errors:?}");
@@ -549,17 +555,18 @@ mod tests {
 
     #[test]
     fn a_question_twice_fails() {
-        let (errors, _) = lint(
-            "- Q1 [fact] A? | default: a | open\n- Q1 [fact] B? | default: b | open\n",
+        let (errors, _) =
+            lint("- Q1 [fact] A? | default: a | open\n- Q1 [fact] B? | default: b | open\n");
+        assert_eq!(
+            errors,
+            vec!["line 6: Q1 is in the section twice".to_string()]
         );
-        assert_eq!(errors, vec!["line 6: Q1 is in the section twice".to_string()]);
     }
 
     #[test]
     fn a_section_all_settled_warns_to_fold_it_in() {
-        let (errors, warnings) = lint(
-            "- Q1 [fact] Which crate? | default: xtask | settled by doc: ADR-0032\n",
-        );
+        let (errors, warnings) =
+            lint("- Q1 [fact] Which crate? | default: xtask | settled by doc: ADR-0032\n");
         assert_eq!(errors, Vec::<String>::new());
         assert_eq!(warnings.len(), 1, "{warnings:?}");
         assert!(warnings[0].contains("fold the answers"), "{warnings:?}");
