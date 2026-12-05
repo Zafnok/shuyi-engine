@@ -280,7 +280,9 @@ down to a 256th of a pixel, and only past about 8 million pixels does it stop at
 largest `Fx`. `Angle::atan2` gives the angle of a
 point (to the nearest of its 256 steps), and `sin_fx` and `cos_fx` the way back.
 `sin_fx`, `cos_fx` and `FxVec2::from_angle` round toward 0, so a shot fired at an angle
-and one at its mirror fly as mirrors. A screen draws an `Fx` at
+and one at its mirror fly as mirrors. `sin` and `cos` give the finer value they come
+from, a `Fixed<16>`: the type of a fraction between −1 and 1, counting in steps
+of 1/65,536, whose `Fixed::<16>::ONE` is the sine of a quarter turn. A screen draws an `Fx` at
 `floor_px()`, the pixel it is in. ADR-0191 has the details.
 
 ## Many things at once
