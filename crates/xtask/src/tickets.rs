@@ -1500,6 +1500,28 @@ fn base_title(repo_root: &Path, base: Option<&str>, done: &Ticket) -> Option<Str
         .title
 }
 
+/// A work-in-progress push's lint (`--wip`, the pre-push hook's
+/// `SHUYI_WIP_PUSH=1`, ticket 3741): on a `t<NNNN>-` `branch` whose ticket
+/// is still in `tickets/open/`, drops from `report` only the error that the
+/// ticket isn't done, and warns instead. Every other error stays; CI never
+/// passes `--wip`.
+pub fn work_in_progress(repo_root: &Path, branch: &str, report: &mut Report) {
+    let Some(id) = ticket_id_from_branch(branch) else {
+        return;
+    };
+    let prefix = format!("{id}-");
+    let open = read_ticket_files(&repo_root.join("tickets/open"))
+        .is_ok_and(|files| files.iter().any(|(name, _)| name.starts_with(&prefix)));
+    let skipped = pr::not_done(id);
+    if open && report.errors.contains(&skipped) {
+        report.errors.retain(|e| *e != skipped);
+        report.warnings.push(format!(
+            "work in progress (--wip): ticket {id} is still open, which CI fails until the PR \
+             moves it to tickets/done/"
+        ));
+    }
+}
+
 /// The ticket a branch named `t<NNNN>-<slug>` is for, or `None` for any
 /// other branch (`main`, `sonar/…`, `dependabot/…`, `game-NNNN-…`).
 pub(crate) fn ticket_id_from_branch(branch: &str) -> Option<&str> {
@@ -2314,6 +2336,30 @@ README.md
             "{:?}",
             report.warnings
         );
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    /// A work-in-progress push skips the not-done check of its open ticket,
+    /// and nothing else (ticket 3741).
+    #[test]
+    fn work_in_progress_skips_only_the_open_tickets_not_done_check() {
+        let root = make_temp_tickets_dir("wip");
+        fs::write(root.join("tickets/open/2106-x.md"), VALID_FRONTMATTER).unwrap();
+        let other = "tickets/open/2106-x.md: something else".to_owned();
+        let report = || Report {
+            errors: vec![pr::not_done("2106"), other.clone()],
+            warnings: Vec::new(),
+        };
+        let mut wip = report();
+        work_in_progress(&root, "t2106-x", &mut wip);
+        assert_eq!(wip.errors, std::slice::from_ref(&other));
+        assert!(wip.warnings[0].contains("--wip"), "{:?}", wip.warnings);
+        // Another ticket's branch, or a ticket not in open/, keeps the error.
+        for branch in ["t2107-y", "claude/x-1a2b"] {
+            let mut kept = report();
+            work_in_progress(&root, branch, &mut kept);
+            assert_eq!(kept.errors.len(), 2, "{branch}");
+        }
         let _ = fs::remove_dir_all(&root);
     }
 

@@ -7,6 +7,12 @@
       {
         "hooks": [
           {
+            "command": "sh \"$CLAUDE_PROJECT_DIR/scripts/guard-hook.sh\" cargo run -q --manifest-path \"$CLAUDE_PROJECT_DIR/Cargo.toml\" -p shuyi-guard",
+            "statusMessage": "Checking the command against the floor's guards",
+            "timeout": 300,
+            "type": "command"
+          },
+          {
             "command": "cargo xtask pr-size --hook",
             "if": "Bash(git commit*)",
             "statusMessage": "Measuring the PR's size",

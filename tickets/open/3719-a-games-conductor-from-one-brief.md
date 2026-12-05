@@ -106,6 +106,16 @@ None. Nick's answers of 2026-11-28 (above, and `docs/decisions.md`,
   and the install line, never only an error the harness may ignore.
   The template's pre-push hook carries the ancestry check (no forced
   update of any branch).
+  **From 3741 (done):** the engine's pieces to copy are
+  `scripts/guard-hook.sh` (a game runs `sh scripts/guard-hook.sh
+  shuyi-guard`), the three hook entries (`.claude/settings.json`,
+  `.codex/config.toml`, `.cursor/hooks.json`, checked against the
+  vendors' docs on 2026-12-04, as 3731's matrix doesn't exist), and
+  `scripts/git-hooks/forced-updates`, which the pre-push hook pipes its
+  lines through. `doctor` and `new` giving the install line is 3765,
+  either order: `new` names it when the game it writes has
+  `scripts/guard-hook.sh`, so this ticket's template hook needs nothing
+  more of it.
 
 **Out (do not do):**
 - A pane of Shuyi's own: 3718.

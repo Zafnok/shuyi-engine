@@ -576,6 +576,10 @@ pub struct Options {
     pub fast: bool,
     /// `--list`: say what would run, and run nothing.
     pub list: bool,
+    /// `--wip`: a work-in-progress push of an open ticket's branch, whose
+    /// ticket lint skips only the ticket's not-yet-done check (the
+    /// pre-push hook's `SHUYI_WIP_PUSH=1`, ticket 3741).
+    pub wip: bool,
 }
 
 impl Options {
@@ -588,6 +592,7 @@ impl Options {
                 "--base" => options.base = Some(rest.next()?.clone()),
                 "--fast" => options.fast = true,
                 "--list" => options.list = true,
+                "--wip" => options.wip = true,
                 _ => return None,
             }
         }
@@ -995,7 +1000,10 @@ pub fn run(root: &Path, options: &Options) -> Result<(String, bool), String> {
     let changes_yml = read(root, ".github/workflows/changes.yml")?;
     let outputs = classify(&classifier(&changes_yml)?, &paths)?;
     let branch = git(root, &["branch", "--show-current"]).unwrap_or_default();
-    let pr_branch = pr_branch_words(&branch);
+    let mut pr_branch = pr_branch_words(&branch);
+    if options.wip && !pr_branch.is_empty() {
+        pr_branch.push("--wip".to_owned());
+    }
     let root_text = root.display().to_string().replace('\\', "/");
 
     // `--fast` shows only the fast gates: the others are the full run's.
@@ -1171,7 +1179,12 @@ mod tests {
             base: None,
             fast,
             list,
+            wip: false,
         };
+        assert_eq!(
+            Options::parse(&["--fast".into(), "--wip".into()]).map(|o| (o.fast, o.wip)),
+            Some((true, true))
+        );
         assert_eq!(trim_after(&options(false, false), false), TrimAfter::Now);
         assert_eq!(trim_after(&options(true, false), false), TrimAfter::Daily);
         assert_eq!(trim_after(&options(false, true), false), TrimAfter::No);
