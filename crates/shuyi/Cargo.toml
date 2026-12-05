@@ -27,6 +27,9 @@ features = [
 ]
 rustdoc-args = ["--cfg", "docsrs"]
 targets = ["x86_64-unknown-linux-gnu"]
+# The list alone: the default features turn on a backend docs.rs can't build
+# outside this workspace (ADR-0203).
+no-default-features = true
 
 [lints]
 workspace = true

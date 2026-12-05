@@ -154,17 +154,24 @@ pub fn apply(text: &str, edit: &Edit) -> Result<String, String> {
 /// The manifest of a copy of the book's game, which leaves the workspace it
 /// inherits from: its own text, given as `crate_toml`, and the workspace's,
 /// `root_toml`, without the members, making the copy its own one-crate
-/// workspace with the same versions, lints and profiles. Without the patches too:
-/// their paths are from the root, and it builds with what the engine builds by default.
-pub fn book_manifest(crate_toml: &str, root_toml: &str) -> String {
+/// workspace with the same versions, lints, profiles and patches. A patch's path
+/// is from the engine's root, so it is written from `root_dir` (`/`-separated):
+/// a default build needs the root's patch while two crates say `links = "alsa"`
+/// (ADR-0142, ADR-0203).
+pub fn book_manifest(crate_toml: &str, root_toml: &str, root_dir: &str) -> String {
     let mut in_patch = false;
-    let root: Vec<&str> = root_toml
+    let root: Vec<String> = root_toml
         .lines()
-        .filter(|line| {
+        .filter(|line| !line.starts_with("members = "))
+        .map(|line| {
             if line.starts_with('[') {
                 in_patch = line.starts_with("[patch");
             }
-            !in_patch && !line.starts_with("members = ")
+            if in_patch {
+                line.replace("path = \"", &format!("path = \"{root_dir}/"))
+            } else {
+                line.to_owned()
+            }
         })
         .collect();
     format!("{crate_toml}\n{}\n", root.join("\n"))
@@ -467,9 +474,14 @@ impl Renderer {
         let read = |path: PathBuf| {
             fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))
         };
+        let root_dir = std::path::absolute(&self.root)
+            .map_err(|e| format!("{}: {e}", self.root.display()))?
+            .to_string_lossy()
+            .replace('\\', "/");
         let manifest = book_manifest(
             &read(to.join("Cargo.toml"))?,
             &read(self.root.join("Cargo.toml"))?,
+            &root_dir,
         );
         fs::write(to.join("Cargo.toml"), manifest).map_err(|e| format!("{}: {e}", to.display()))?;
         fs::copy(self.root.join("Cargo.lock"), to.join("Cargo.lock"))

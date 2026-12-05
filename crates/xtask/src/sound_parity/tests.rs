@@ -592,6 +592,15 @@ fn the_in_house_sound_is_the_default_by_either_door() {
         !shuyi.iter().any(|feature| feature == "in-house-sound"),
         "no feature of `shuyi` names a backend (ADR-0068 §8)"
     );
+    // docs.rs builds the API check's list alone in both, as the default's backend
+    // doesn't build outside this workspace.
+    for path in ["crates/app/Cargo.toml", "crates/shuyi/Cargo.toml"] {
+        let text = fs::read_to_string(root.join(path)).unwrap_or_else(|e| panic!("{path}: {e}"));
+        let table = crate::docs_rs::table(&text)
+            .unwrap_or_else(|e| panic!("{path}: {e}"))
+            .unwrap_or_else(|| panic!("{path}: no docs.rs table"));
+        assert!(table.no_default_features, "{path}");
+    }
 }
 
 // -- the decoder stage --

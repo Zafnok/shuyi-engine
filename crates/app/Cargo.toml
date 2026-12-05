@@ -17,6 +17,9 @@ repository.workspace = true
 features = ["link", "capture", "sound-probe", "system-languages", "dialogue", "net"]
 rustdoc-args = ["--cfg", "docsrs"]
 targets = ["x86_64-unknown-linux-gnu"]
+# The list alone: the default features turn on a backend docs.rs can't build
+# outside this workspace (ADR-0203).
+no-default-features = true
 
 # The workspace lints (`[workspace.lints]` in the root Cargo.toml), copied
 # because one differs and Cargo can't override a single inherited lint:

@@ -120,6 +120,21 @@ effects when it lands).
   patch: each step's root `Cargo.toml` and lock, recorded with `cargo xtask
   tutorial-steps --record` and `--locks` (patches 02 and 07 changed context
   only). The footprint covers their manifests, locks and those two patches.
+- The patch goes at the end of a game's root manifest, after its profiles: the
+  skill examples and the book's steps add dependencies just before
+  `[workspace.lints.rust]`, by text.
+- The book's tries (`cargo xtask tutorial-tries`) copy the root's manifest for a
+  step's game; they kept no patch, since only the optional feature needed one
+  (3031). They keep the root's patches now, their paths written from the root.
+- docs.rs, and `cargo xtask docs-rs`, build `shuyi-app` and `shuyi` without their
+  default features (`no-default-features = true`, which the imitation now reads):
+  the in-house sound's crates don't build outside this workspace, and the lists
+  already name the rest.
+- `tools/compile-budget.ron`: a new game's crates go from 189 to 229, the 40 of
+  the in-house sound, named there.
+- CI's `sound-give-up` job resolves the book's games again after giving up, and
+  checks their locks; the footprint puts back the template's golden hashes and
+  the budget.
 - ADR-0203; ADR-0068's and ADR-0142's status lines name it.
 
 **Deviations:**

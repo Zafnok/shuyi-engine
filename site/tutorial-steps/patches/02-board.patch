@@ -8,8 +8,8 @@ diff --git 01-new/Cargo.toml 02-board/Cargo.toml
 +# Its own part of the data, and its rules' state, are plain data.
 +serde = { version = "1", default-features = false, features = ["derive", "std"] }
  
- # The engine's sound and its old sound library each bring a crate that links
- # the system's ALSA library, which Cargo allows once in a build, on every
+ [workspace.lints.rust]
+ unsafe_code = "forbid"
 diff --git 01-new/crates/game/Cargo.toml 02-board/crates/game/Cargo.toml
 --- 01-new/crates/game/Cargo.toml
 +++ 02-board/crates/game/Cargo.toml
