@@ -632,7 +632,7 @@ mod tests {
 
     #[test]
     fn and_marks_a_command_the_next_waits_for() {
-        let ands: Vec<bool> = split("cd x && a; b || c\nd")
+        let waits: Vec<bool> = split("cd x && a; b || c\nd")
             .unwrap()
             .into_iter()
             .filter_map(|item| match item {
@@ -640,7 +640,7 @@ mod tests {
                 _ => None,
             })
             .collect();
-        assert_eq!(ands, [true, false, false, false, false]);
+        assert_eq!(waits, [true, false, false, false, false]);
     }
 
     #[test]
