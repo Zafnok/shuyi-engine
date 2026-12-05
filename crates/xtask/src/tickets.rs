@@ -231,21 +231,7 @@ pub fn run(repo_root: &Path, pr: Option<Pr>, base: Option<&str>, game: &GameSour
     }
 
     report.errors.extend(check_unique_ids(&tickets));
-    for ticket in &tickets {
-        let (errors, warnings) = questions::check(
-            ticket.folder,
-            ticket.fields.nick_input.as_deref(),
-            &ticket.fields.body,
-            ticket.fields.body_line,
-        );
-        let path = &ticket.display_path;
-        report
-            .errors
-            .extend(errors.into_iter().map(|e| format!("{path}: {e}")));
-        report
-            .warnings
-            .extend(warnings.into_iter().map(|w| format!("{path}: {w}")));
-    }
+    check_open_questions(&tickets, &mut report);
 
     let names_a_game_ticket = tickets
         .iter()
@@ -326,6 +312,26 @@ pub fn run(repo_root: &Path, pr: Option<Pr>, base: Option<&str>, game: &GameSour
         }
     }
     report
+}
+
+/// Each ticket's `## Open questions` (ticket 3735), its errors and
+/// warnings prefixed with its path.
+fn check_open_questions(tickets: &[Ticket], report: &mut Report) {
+    for ticket in tickets {
+        let (errors, warnings) = questions::check(
+            ticket.folder,
+            ticket.fields.nick_input.as_deref(),
+            &ticket.fields.body,
+            ticket.fields.body_line,
+        );
+        let path = &ticket.display_path;
+        report
+            .errors
+            .extend(errors.into_iter().map(|e| format!("{path}: {e}")));
+        report
+            .warnings
+            .extend(warnings.into_iter().map(|w| format!("{path}: {w}")));
+    }
 }
 
 pub(crate) fn read_ticket_files(dir: &Path) -> std::io::Result<Vec<(String, String)>> {

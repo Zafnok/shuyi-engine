@@ -23,9 +23,10 @@ recommendation, and room to describe his own.
 
 ## Format for each question
 
-Ask at most **3 questions per message**: when more are open, first the
-ones the most other questions need (the ticket's `## Open questions`,
-`tickets/README.md`). Use `AskUserQuestion` when it's available; the
+Ask at most **3 questions per message**. Ask a question only once every
+question in its `needs` is settled (the ticket's `## Open questions`,
+`tickets/README.md`); of those, first the ones the most other questions
+need. Use `AskUserQuestion` when it's available; the
 picker's buttons and its "Other" answer are how he replies best, so it
 stays (his questions are choices between options with costs; the
 research report `docs/research/2925-skills-as-glue.md` §4). For each
@@ -50,8 +51,10 @@ What it means here: <1–2 sentences, concrete>.
   message.
 - **`<category>`** is the one of *What counts as his* (above) that makes
   it his: `name`, `licenses`, `public`, `contributors`, `parked`, `the
-  game`, or `money or legal`. A question that fits none is the agent's:
-  don't ask it.
+  game`, or `money or legal`; or `look`, for a `look` question of the
+  section (how something a player or a reader sees looks or feels),
+  asked with a picture or a clip (`frame_png`) instead of words. A
+  question that fits none is the agent's: don't ask it.
 - **Options are numbered**, and the recommendation is the **default**,
   first and marked. End the message with one line: `Reply "yes" to
   take every default, or answer by id ("Q4: 2").` A one-word yes
@@ -87,7 +90,8 @@ Rules:
    `settled by nick: <the heading>` (`2026-12-03: …`), and its answer is
    folded into the ticket's text; the ticket lint fails a product line
    settled any other way but a doc's. When no product line is left
-   open, set the ticket's `nick_input` back to what it still needs.
+   open or held, set the ticket's `nick_input` back to what it still
+   needs.
 3. Update the tickets the answer changes (unpark, re-scope, drop) in the
    same PR, and `docs/ROADMAP.md` if phases change.
 4. If the answer changes the game, write or update the game repository's

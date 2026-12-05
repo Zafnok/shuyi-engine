@@ -47,7 +47,8 @@ so discipline here is the whole quality system.
       choice into the ticket's text before the code (`settled by agent:`
       says where), and in an ADR when `write-adr`'s bar is met.
    4. **Product questions:** to Nick with `ask-nick`, at most three a
-      message, first the ones the most other lines `need`. A `look`
+      message, each once what it `needs` is settled, first the ones
+      the most other lines need. A `look`
       question goes with a picture or a clip (the MCP's `frame_png` on
       the change, or on today's look), not a description. The ticket
       waits: `nick_input: decision`, and §1's stop.

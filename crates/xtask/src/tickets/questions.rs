@@ -261,41 +261,90 @@ fn is_decision_anchor(word: &str) -> bool {
         .is_some_and(|(_, anchor)| !anchor.is_empty())
 }
 
-/// Each `needs` that goes round a loop back to its own question: the
-/// first question of each loop found, by its id.
+/// The questions whose `needs` lead back to themselves through another
+/// question: each member of a strongly connected group of two or more,
+/// by Tarjan's algorithm, so a section of `n` questions costs `O(n + e)`
+/// whatever its shape. A question that needs itself is left to its own
+/// message (`check_question`).
 fn loops(questions: &[Question]) -> Vec<u32> {
-    let needs: HashMap<u32, &[u32]> = questions
-        .iter()
-        .map(|q| (q.id, q.needs.as_slice()))
-        .collect();
-    let mut found = Vec::new();
-    let mut cleared: HashSet<u32> = HashSet::new();
-    for q in questions {
-        // A walk from q: on the path, a loop; cleared, none past it.
-        let mut path: Vec<(u32, usize)> = vec![(q.id, 0)];
-        let mut on_path: HashSet<u32> = HashSet::from([q.id]);
-        while let Some((at, next)) = path.last_mut() {
-            let edges = needs.get(at).copied().unwrap_or_default();
-            if let Some(&to) = edges.get(*next) {
-                *next += 1;
-                if on_path.contains(&to) {
-                    if to == q.id && !found.contains(&q.id) {
-                        found.push(q.id);
-                    }
-                } else if needs.contains_key(&to) && !cleared.contains(&to) {
-                    on_path.insert(to);
-                    path.push((to, 0));
+    struct Walk<'a> {
+        needs: HashMap<u32, &'a [u32]>,
+        index: HashMap<u32, usize>,
+        low: HashMap<u32, usize>,
+        stack: Vec<u32>,
+        on_stack: HashSet<u32>,
+        found: Vec<u32>,
+    }
+    impl Walk<'_> {
+        fn visit(&mut self, at: u32) {
+            let n = self.index.len();
+            self.index.insert(at, n);
+            self.low.insert(at, n);
+            self.stack.push(at);
+            self.on_stack.insert(at);
+            let edges = self.needs.get(&at).copied().unwrap_or_default();
+            for &to in edges {
+                if !self.needs.contains_key(&to) {
+                    continue;
                 }
-            } else {
-                let (done, _) = path.pop().unwrap_or_default();
-                on_path.remove(&done);
+                if !self.index.contains_key(&to) {
+                    self.visit(to);
+                    let low = self.low[&at].min(self.low[&to]);
+                    self.low.insert(at, low);
+                } else if self.on_stack.contains(&to) {
+                    let low = self.low[&at].min(self.index[&to]);
+                    self.low.insert(at, low);
+                }
+            }
+            if self.low[&at] == self.index[&at] {
+                let mut group = Vec::new();
+                while let Some(member) = self.stack.pop() {
+                    self.on_stack.remove(&member);
+                    group.push(member);
+                    if member == at {
+                        break;
+                    }
+                }
+                if group.len() > 1 {
+                    self.found.extend(group);
+                }
             }
         }
-        if !found.contains(&q.id) {
-            cleared.insert(q.id);
+    }
+    let mut walk = Walk {
+        needs: questions
+            .iter()
+            .map(|q| (q.id, q.needs.as_slice()))
+            .collect(),
+        index: HashMap::new(),
+        low: HashMap::new(),
+        stack: Vec::new(),
+        on_stack: HashSet::new(),
+        found: Vec::new(),
+    };
+    for q in questions {
+        if !walk.index.contains_key(&q.id) {
+            walk.visit(q.id);
         }
     }
+    let mut found = walk.found;
+    found.sort_unstable();
+    found.dedup();
     found
+}
+
+/// Whether a `settled by nick:` text names a heading of
+/// `docs/decisions.md`: its anchor (`docs/decisions.md#…`, not empty), or
+/// its date and at least one word of its title (`2026-12-03: which …`).
+fn names_a_decision(text: &str) -> bool {
+    let words: Vec<&str> = text.split_whitespace().collect();
+    words
+        .iter()
+        .any(|w| is_decision_anchor(w.trim_matches('`')))
+        || words
+            .iter()
+            .position(|w| is_date(w))
+            .is_some_and(|at| words.len() > at + 1)
 }
 
 /// The errors and warnings of a ticket's `## Open questions` section.
@@ -380,9 +429,7 @@ fn check_question(q: &Question, ids: &HashSet<u32>, nick_input: Option<&str>) ->
              with its line (`path:42`), an ADR (`ADR-NNNN`), a heading of \
              `docs/decisions.md`, or a ticket"
         )),
-        State::ByNick(heading)
-            if !(heading.contains("decisions.md#") || heading.split_whitespace().any(is_date)) =>
-        {
+        State::ByNick(heading) if !names_a_decision(heading) => {
             errors.push(format!(
                 "line {line}: Q{id} is settled by Nick, so `docs/decisions.md` holds his answer: \
                  name its heading (`2026-12-03: …` or `docs/decisions.md#…`), not `{heading}`"
@@ -491,10 +538,21 @@ mod tests {
         let named = "- Q1 [product] Which name? | default: Shuyi | settled by nick: 2026-12-03: \
                      which of others' agent habits\n";
         assert_eq!(lint(named).0, Vec::<String>::new());
-        let (errors, _) =
-            lint("- Q1 [product] Which name? | default: Shuyi | settled by nick: he said yes\n");
-        assert_eq!(errors.len(), 1, "{errors:?}");
-        assert!(errors[0].contains("docs/decisions.md"), "{errors:?}");
+        let anchored = "- Q1 [product] Which name? | default: Shuyi | settled by nick: \
+                        `docs/decisions.md#2026-12-03-which-of-others-agent-habits`\n";
+        assert_eq!(lint(anchored).0, Vec::<String>::new());
+        for unnamed in [
+            "he said yes",
+            "docs/decisions.md#",
+            "2026-12-03:",
+            "2026-12-03",
+        ] {
+            let (errors, _) = lint(&format!(
+                "- Q1 [product] Which name? | default: Shuyi | settled by nick: {unnamed}\n"
+            ));
+            assert_eq!(errors.len(), 1, "{unnamed}: {errors:?}");
+            assert!(errors[0].contains("docs/decisions.md"), "{errors:?}");
+        }
     }
 
     #[test]
@@ -519,6 +577,27 @@ mod tests {
         );
         assert_eq!(errors.len(), 3, "{errors:?}");
         assert!(errors.iter().all(|e| e.contains("lead back")), "{errors:?}");
+    }
+
+    #[test]
+    fn a_dense_tree_without_a_loop_is_checked_at_once() {
+        // Each question needs every later one: a walk of every path would
+        // take billions of steps and never end here; the check visits each
+        // edge once.
+        let lines: Vec<String> = (1..=60)
+            .map(|id| {
+                let needs: Vec<String> = (id + 1..=60).map(|n| format!("Q{n}")).collect();
+                let needs = if needs.is_empty() {
+                    String::new()
+                } else {
+                    format!("(needs {}) ", needs.join(", "))
+                };
+                format!("- Q{id} [fact] {needs}A? | default: a | open")
+            })
+            .collect();
+        let lines = lines.join("\n") + "\n";
+        let (errors, _) = lint(&lines);
+        assert_eq!(errors, Vec::<String>::new());
     }
 
     #[test]
