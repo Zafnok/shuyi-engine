@@ -1,0 +1,598 @@
+//! Splits a POSIX shell's command line (Bash, `sh`, Git Bash) into simple
+//! commands: `;`, `&&`, `||`, `|`, `&`, newlines, subshells, `$(…)` and
+//! backticks (whose commands run too), quotes, redirections and here-docs
+//! (whose bodies are data). What it can't read is an error: the guard then
+//! refuses, never passes (ticket 3741).
+
+use crate::words::{Cmd, Item, Part, Word, is_name};
+
+/// The commands of `text`, in the order the shell meets them.
+pub fn split(text: &str) -> Result<Vec<Item>, String> {
+    let mut lexer = Lexer::new(text);
+    lexer.list(End::Eof)?;
+    Ok(lexer.out)
+}
+
+/// Words that start or end a compound command, skipped where a command
+/// starts: the commands inside are read as any other.
+const KEYWORDS: &[&str] = &[
+    "if", "then", "else", "elif", "fi", "do", "done", "while", "until", "!", "{", "}", "time",
+];
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum End {
+    Eof,
+    Paren,
+}
+
+struct Heredoc {
+    delimiter: String,
+    strip_tabs: bool,
+    quoted: bool,
+}
+
+struct Lexer {
+    chars: Vec<char>,
+    pos: usize,
+    out: Vec<Item>,
+    heredocs: Vec<Heredoc>,
+    case_depth: usize,
+}
+
+impl Lexer {
+    fn new(text: &str) -> Self {
+        Self {
+            chars: text.chars().collect(),
+            pos: 0,
+            out: Vec::new(),
+            heredocs: Vec::new(),
+            case_depth: 0,
+        }
+    }
+
+    fn peek(&self) -> Option<char> {
+        self.chars.get(self.pos).copied()
+    }
+
+    fn at(&self, s: &str) -> bool {
+        s.chars()
+            .enumerate()
+            .all(|(i, c)| self.chars.get(self.pos + i) == Some(&c))
+    }
+
+    fn bump(&mut self) -> Option<char> {
+        let c = self.peek();
+        self.pos += usize::from(c.is_some());
+        c
+    }
+
+    fn blanks(&mut self) {
+        loop {
+            match self.peek() {
+                Some(' ' | '\t' | '\r') => self.pos += 1,
+                Some('\\') if self.chars.get(self.pos + 1) == Some(&'\n') => self.pos += 2,
+                _ => return,
+            }
+        }
+    }
+
+    fn finish(&mut self, cmd: &mut Cmd) {
+        if !cmd.words.is_empty() || !cmd.assigns.is_empty() {
+            self.out.push(Item::Cmd(std::mem::take(cmd)));
+        }
+    }
+
+    /// Reads commands up to `end`.
+    fn list(&mut self, end: End) -> Result<(), String> {
+        let mut cmd = Cmd::default();
+        loop {
+            self.blanks();
+            let Some(c) = self.peek() else {
+                self.finish(&mut cmd);
+                return match end {
+                    End::Eof => Ok(()),
+                    End::Paren => Err("a `(` or `$(` is never closed".into()),
+                };
+            };
+            match c {
+                ')' if end == End::Paren => {
+                    self.pos += 1;
+                    self.finish(&mut cmd);
+                    return Ok(());
+                }
+                // A `case` pattern's end.
+                ')' if self.case_depth > 0 => {
+                    self.pos += 1;
+                    self.finish(&mut cmd);
+                }
+                ')' => return Err("a `)` closes nothing".into()),
+                '\n' => {
+                    self.pos += 1;
+                    self.finish(&mut cmd);
+                    self.heredoc_bodies();
+                }
+                '#' => {
+                    while self.peek().is_some_and(|c| c != '\n') {
+                        self.pos += 1;
+                    }
+                }
+                '&' if self.at("&>") => self.redirect()?,
+                ';' | '|' | '&' => {
+                    while matches!(self.peek(), Some(';' | '|' | '&')) {
+                        self.pos += 1;
+                    }
+                    self.finish(&mut cmd);
+                }
+                '(' if self.at("((") && cmd.words.is_empty() => self.skip_arithmetic()?,
+                '(' if cmd.words.is_empty() => {
+                    self.pos += 1;
+                    self.group(End::Paren)?;
+                }
+                // `name()`: a function's definition; its body follows.
+                '(' if self.at("()") => {
+                    self.pos += 2;
+                    cmd = Cmd::default();
+                }
+                '(' => return Err("a `(` in the middle of a command".into()),
+                '<' | '>' if self.chars.get(self.pos + 1) == Some(&'(') => {
+                    self.pos += 2;
+                    self.group(End::Paren)?;
+                    self.add(
+                        &mut cmd,
+                        Word {
+                            parts: vec![Part::Sub],
+                        },
+                    );
+                }
+                '<' | '>' => self.redirect()?,
+                _ => {
+                    let word = self.word()?;
+                    let is_fd = word
+                        .literal()
+                        .is_some_and(|w| !w.is_empty() && w.chars().all(|c| c.is_ascii_digit()));
+                    if is_fd && matches!(self.peek(), Some('<' | '>')) {
+                        self.redirect()?;
+                    } else {
+                        self.add(&mut cmd, word);
+                    }
+                }
+            }
+        }
+    }
+
+    /// A subshell or a substitution: its commands, between a push and a pop.
+    fn group(&mut self, end: End) -> Result<(), String> {
+        self.out.push(Item::Push);
+        self.list(end)?;
+        self.out.push(Item::Pop);
+        Ok(())
+    }
+
+    fn add(&mut self, cmd: &mut Cmd, word: Word) {
+        let literal = word.literal();
+        // A `{` starts a group wherever it stands.
+        if literal.as_deref() == Some("{") {
+            self.finish(cmd);
+            return;
+        }
+        if cmd.words.is_empty() {
+            match literal.as_deref() {
+                Some("case") => self.case_depth += 1,
+                Some("esac") => {
+                    self.case_depth = self.case_depth.saturating_sub(1);
+                    return;
+                }
+                Some(keyword) if KEYWORDS.contains(&keyword) => return,
+                _ => {}
+            }
+            if let Some(Part::Text(first)) = word.parts.first()
+                && let Some((name, value)) = first.split_once('=')
+                && is_name(name.trim_end_matches('+'))
+            {
+                let mut rest = Word::text(value);
+                rest.parts.extend(word.parts[1..].iter().cloned());
+                cmd.assigns
+                    .push((name.trim_end_matches('+').to_owned(), rest));
+                return;
+            }
+        }
+        cmd.words.push(word);
+    }
+
+    fn word(&mut self) -> Result<Word, String> {
+        let mut word = Word::default();
+        while let Some(c) = self.peek() {
+            match c {
+                ' ' | '\t' | '\r' | '\n' | ';' | '&' | '|' | '(' | ')' | '<' | '>' => break,
+                '\\' => {
+                    self.pos += 1;
+                    match self.bump() {
+                        Some('\n') | None => {}
+                        Some(c) => word.push_char(c),
+                    }
+                }
+                '\'' => {
+                    self.pos += 1;
+                    let text = self.until_quote()?;
+                    word.push_str(&text);
+                }
+                '"' => {
+                    self.pos += 1;
+                    self.double(&mut word, false)?;
+                }
+                '$' => self.dollar(&mut word)?,
+                '`' => {
+                    self.backtick()?;
+                    word.parts.push(Part::Sub);
+                }
+                _ => {
+                    self.pos += 1;
+                    word.push_char(c);
+                }
+            }
+        }
+        Ok(word)
+    }
+
+    fn until_quote(&mut self) -> Result<String, String> {
+        let mut text = String::new();
+        loop {
+            match self.bump() {
+                None => return Err("a `'` is never closed".into()),
+                Some('\'') => return Ok(text),
+                Some(c) => text.push(c),
+            }
+        }
+    }
+
+    /// Inside `"…"`, or a here-doc's body when `heredoc` (whose `"` are
+    /// text, and which ends where the text does).
+    fn double(&mut self, word: &mut Word, heredoc: bool) -> Result<(), String> {
+        loop {
+            match self.peek() {
+                None if heredoc => return Ok(()),
+                None => return Err("a `\"` is never closed".into()),
+                Some('"') if !heredoc => {
+                    self.pos += 1;
+                    return Ok(());
+                }
+                Some('\\') => {
+                    self.pos += 1;
+                    match self.bump() {
+                        Some(c @ ('$' | '`' | '"' | '\\')) => word.push_char(c),
+                        Some('\n') | None => {}
+                        Some(c) => {
+                            word.push_char('\\');
+                            word.push_char(c);
+                        }
+                    }
+                }
+                Some('$') => self.dollar(word)?,
+                Some('`') => {
+                    self.backtick()?;
+                    word.parts.push(Part::Sub);
+                }
+                Some(c) => {
+                    self.pos += 1;
+                    word.push_char(c);
+                }
+            }
+        }
+    }
+
+    fn dollar(&mut self, word: &mut Word) -> Result<(), String> {
+        self.pos += 1;
+        match self.peek() {
+            Some('(') if self.at("((") => {
+                self.skip_arithmetic()?;
+                word.parts.push(Part::Sub);
+            }
+            Some('(') => {
+                self.pos += 1;
+                self.group(End::Paren)?;
+                word.parts.push(Part::Sub);
+            }
+            Some('{') => {
+                self.pos += 1;
+                let inner = self.braced()?;
+                let name: String = inner
+                    .trim_start_matches(['#', '!'])
+                    .chars()
+                    .take_while(|c| c.is_ascii_alphanumeric() || *c == '_')
+                    .collect();
+                // A default value can run a command: `${x:-$(…)}`.
+                if inner.contains("$(") || inner.contains('`') {
+                    self.scan(&inner)?;
+                }
+                word.parts.push(Part::Var(name));
+            }
+            Some('\'') => {
+                self.pos += 1;
+                let mut text = String::new();
+                loop {
+                    match self.bump() {
+                        None => return Err("a `$'` is never closed".into()),
+                        Some('\'') => break,
+                        Some('\\') => match self.bump() {
+                            Some('n') => text.push('\n'),
+                            Some('t') => text.push('\t'),
+                            Some(c) => text.push(c),
+                            None => {}
+                        },
+                        Some(c) => text.push(c),
+                    }
+                }
+                word.push_str(&text);
+            }
+            Some('"') => {
+                self.pos += 1;
+                self.double(word, false)?;
+            }
+            Some(c) if c.is_ascii_alphabetic() || c == '_' => {
+                let mut name = String::new();
+                while let Some(c) = self
+                    .peek()
+                    .filter(|c| c.is_ascii_alphanumeric() || *c == '_')
+                {
+                    name.push(c);
+                    self.pos += 1;
+                }
+                word.parts.push(Part::Var(name));
+            }
+            Some(c) if c.is_ascii_digit() || "@*#?$!-".contains(c) => {
+                self.pos += 1;
+                word.parts.push(Part::Var(c.to_string()));
+            }
+            _ => word.push_char('$'),
+        }
+        Ok(())
+    }
+
+    /// `${…}`'s inside, its `{` read, up to its `}`.
+    fn braced(&mut self) -> Result<String, String> {
+        let mut depth = 1;
+        let mut inner = String::new();
+        loop {
+            match self.bump() {
+                None => return Err("a `${` is never closed".into()),
+                Some('}') if depth == 1 => return Ok(inner),
+                Some(c) => {
+                    depth += usize::from(c == '{');
+                    depth -= usize::from(c == '}');
+                    inner.push(c);
+                }
+            }
+        }
+    }
+
+    /// `((…))` or `$((…))`, at its first `(`: arithmetic, which runs no
+    /// command the guard looks for.
+    fn skip_arithmetic(&mut self) -> Result<(), String> {
+        let mut depth = 0usize;
+        loop {
+            match self.bump() {
+                None => return Err("a `((` is never closed".into()),
+                Some('(') => depth += 1,
+                Some(')') => {
+                    depth -= 1;
+                    if depth == 0 {
+                        return Ok(());
+                    }
+                }
+                Some(_) => {}
+            }
+        }
+    }
+
+    /// `` `…` ``, at its first backtick: its commands.
+    fn backtick(&mut self) -> Result<(), String> {
+        self.pos += 1;
+        let mut inner = String::new();
+        loop {
+            match self.bump() {
+                None => return Err("a backtick is never closed".into()),
+                Some('`') => break,
+                Some('\\') => match self.bump() {
+                    Some(c @ ('`' | '$' | '\\')) => inner.push(c),
+                    Some(c) => {
+                        inner.push('\\');
+                        inner.push(c);
+                    }
+                    None => {}
+                },
+                Some(c) => inner.push(c),
+            }
+        }
+        let mut sub = Lexer::new(&inner);
+        sub.list(End::Eof)?;
+        self.out.push(Item::Push);
+        self.out.append(&mut sub.out);
+        self.out.push(Item::Pop);
+        Ok(())
+    }
+
+    /// The commands in `text` read as a here-doc's body: its `$(…)` and
+    /// backticks run.
+    fn scan(&mut self, text: &str) -> Result<(), String> {
+        let mut sub = Lexer::new(text);
+        sub.double(&mut Word::default(), true)?;
+        self.out.append(&mut sub.out);
+        Ok(())
+    }
+
+    fn redirect(&mut self) -> Result<(), String> {
+        const OPERATORS: &[&str] = &[
+            "&>>", "&>", "<<<", "<<-", "<<", "<>", "<&", ">&", ">>", ">|", "<", ">",
+        ];
+        let op = OPERATORS
+            .iter()
+            .find(|op| self.at(op))
+            .copied()
+            .unwrap_or(">");
+        self.pos += op.len();
+        self.blanks();
+        let start = self.pos;
+        let target = self.word()?;
+        if target.parts.is_empty() {
+            return Err(format!("a `{op}` has nothing to read or write"));
+        }
+        if op == "<<" || op == "<<-" {
+            let quoted = self.chars[start..self.pos]
+                .iter()
+                .any(|c| matches!(c, '\'' | '"' | '\\'));
+            self.heredocs.push(Heredoc {
+                delimiter: target.shown(),
+                strip_tabs: op == "<<-",
+                quoted,
+            });
+        }
+        Ok(())
+    }
+
+    /// The bodies of the here-docs whose line just ended.
+    fn heredoc_bodies(&mut self) {
+        for doc in std::mem::take(&mut self.heredocs) {
+            let mut body = String::new();
+            while self.pos < self.chars.len() {
+                let start = self.pos;
+                while self.peek().is_some_and(|c| c != '\n') {
+                    self.pos += 1;
+                }
+                let line: String = self.chars[start..self.pos].iter().collect();
+                self.pos += usize::from(self.peek().is_some());
+                let line = line.trim_end_matches('\r');
+                let check = if doc.strip_tabs {
+                    line.trim_start_matches('\t')
+                } else {
+                    line
+                };
+                if check == doc.delimiter {
+                    break;
+                }
+                body.push_str(line);
+                body.push('\n');
+            }
+            // An unquoted delimiter's body expands: its `$(…)` run. One
+            // that can't be read is left as text, as the shell would
+            // fail on it before running anything.
+            if !doc.quoted {
+                let _ = self.scan(&body);
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn commands(text: &str) -> Vec<Vec<String>> {
+        split(text)
+            .unwrap()
+            .into_iter()
+            .filter_map(|item| match item {
+                Item::Cmd(cmd) => Some(cmd.words.iter().map(Word::shown).collect()),
+                _ => None,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn separators_split_commands() {
+        assert_eq!(
+            commands("a 1; b 2 && c || d | e & f\ng"),
+            [
+                vec!["a", "1"],
+                vec!["b", "2"],
+                vec!["c"],
+                vec!["d"],
+                vec!["e"],
+                vec!["f"],
+                vec!["g"]
+            ]
+        );
+    }
+
+    #[test]
+    fn quotes_hold_words_together() {
+        assert_eq!(
+            commands(r#"git commit -m "never push --force; ok" 'a b' c\ d"#),
+            [vec![
+                "git",
+                "commit",
+                "-m",
+                "never push --force; ok",
+                "a b",
+                "c d"
+            ]]
+        );
+    }
+
+    #[test]
+    fn substitutions_and_subshells_are_read() {
+        assert_eq!(
+            commands("echo \"$(git push -f)\" `git stash pop`; (cd x && git clean -f)"),
+            [
+                vec!["git", "push", "-f"],
+                vec!["git", "stash", "pop"],
+                vec!["echo", "$(…)", "$(…)"],
+                vec!["cd", "x"],
+                vec!["git", "clean", "-f"],
+            ]
+        );
+    }
+
+    #[test]
+    fn a_heredocs_body_is_data() {
+        let text =
+            "git commit -m \"$(cat <<'EOF'\nnever git push --force (here\nEOF\n)\"\ngit status";
+        assert_eq!(
+            commands(text),
+            [
+                vec!["cat"],
+                vec!["git", "commit", "-m", "$(…)"],
+                vec!["git", "status"]
+            ]
+        );
+    }
+
+    #[test]
+    fn an_unquoted_heredoc_runs_its_substitutions() {
+        assert_eq!(
+            commands("cat <<EOF\n$(git push -f)\nEOF\n"),
+            [vec!["cat"], vec!["git", "push", "-f"]]
+        );
+    }
+
+    #[test]
+    fn redirections_and_assignments_leave_the_words() {
+        let items = split("A=1 B=\"x y\" git push 2>&1 >out.txt").unwrap();
+        let Item::Cmd(cmd) = &items[0] else { panic!() };
+        assert_eq!(cmd.assigns.len(), 2);
+        assert_eq!(cmd.assigns[1].1.literal().as_deref(), Some("x y"));
+        assert_eq!(
+            cmd.words.iter().map(Word::shown).collect::<Vec<_>>(),
+            ["git", "push"]
+        );
+    }
+
+    #[test]
+    fn keywords_and_groups_reach_the_commands_inside() {
+        assert_eq!(
+            commands("if true; then { git push -f; }; fi; for x in a; do git stash pop; done"),
+            [
+                vec!["true"],
+                vec!["git", "push", "-f"],
+                vec!["for", "x", "in", "a"],
+                vec!["git", "stash", "pop"]
+            ]
+        );
+    }
+
+    #[test]
+    fn what_cant_be_read_is_an_error() {
+        for text in ["echo 'open", "echo \"open", "echo $(open", "a )", "echo `x"] {
+            assert!(split(text).is_err(), "{text}");
+        }
+    }
+}

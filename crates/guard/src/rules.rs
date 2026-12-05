@@ -1,0 +1,1229 @@
+//! The floor's rules over the commands a splitter read (ticket 3741). Each
+//! command's program, global options and subcommand are parsed, never its
+//! text searched: a commit message that mentions `push --force` is a
+//! message, and `git -C x push -f` is a forced push.
+
+use std::collections::BTreeMap;
+use std::path::{Component, Path, PathBuf};
+
+use crate::words::{Cmd, Item, Part, Word};
+use crate::{World, bash, powershell};
+
+/// `core.hooksPath`'s value in this repository.
+const HOOKS: &str = "scripts/git-hooks";
+
+/// How deep `bash -c`, `eval`, an alias and the like may nest.
+const MAX_DEPTH: u8 = 8;
+
+/// The subcommands a rule reads, which a program word that can't be read
+/// may hide.
+const GUARDED: &[&str] = &[
+    "push", "stash", "branch", "config", "commit", "reset", "clean",
+];
+
+/// The git subcommands `--no-verify` skips a hook of.
+const VERIFIED: &[&str] = &[
+    "commit",
+    "push",
+    "merge",
+    "am",
+    "rebase",
+    "pull",
+    "cherry-pick",
+    "revert",
+];
+
+/// Why a command is refused, and its allowed form.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Refusal {
+    /// What was refused, and why.
+    pub what: String,
+    /// The form the floor allows instead.
+    pub allowed: &'static str,
+}
+
+const FORCE: &str = "a plain `git push`: the post-commit hook mends a merge of `main` \
+    (`cargo xtask mend-merges`), so a push never needs force. A branch whose history \
+    really must change is a new branch and a new PR";
+const RENAME: &str = "keep the branch's name: renaming an open PR's branch closes the PR \
+    on GitHub (work-ticket §2). Rename a branch before its first push";
+const STASH: &str = "the stash is shared by every worktree and session: `git stash push -u \
+    -m <tag>`, then `git stash apply <sha>` of your own entry (`git stash list \
+    --format='%H %gs'`), and `git stash drop stash@{n}` after finding its n by the tag; or \
+    a work-in-progress commit";
+const NO_VERIFY: &str = "let the hooks run. A work-in-progress push on an open ticket's \
+    branch: `SHUYI_WIP_PUSH=1 git push`, which skips only the ticket's not-yet-done check \
+    (the run-gates skill)";
+const HOOKS_PATH: &str = "leave `core.hooksPath` at `scripts/git-hooks` (AGENTS.md, \
+    *Environment*); read it with `git config --get core.hooksPath`";
+const DISCARD: &str = "set the work aside first (`git stash push -u -m <tag>`, or a \
+    work-in-progress commit), `git restore <path>` for one file, or run it in a scratch \
+    folder under the system's temporary folder";
+const UNKNOWN: &str = "write the value out, so the guard can read it";
+/// The allowed form of a command that can't be read.
+pub const PARSE: &str = "split it into simpler commands, or run a script file";
+
+fn refuse(what: impl Into<String>, allowed: &'static str) -> Refusal {
+    Refusal {
+        what: what.into(),
+        allowed,
+    }
+}
+
+/// Where a command runs, when it can be told.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Place {
+    Known(PathBuf),
+    Unknown(String),
+}
+
+/// The walk over one command line's commands.
+pub struct Walk<'a> {
+    world: &'a dyn World,
+    place: Place,
+    stack: Vec<Place>,
+    /// The environment set in this command line, by upper-case name.
+    env: BTreeMap<String, Option<String>>,
+    /// The largest `GIT_CONFIG_COUNT` set: each key below it must be set
+    /// in the same command line, to be read.
+    count: u32,
+    depth: u8,
+}
+
+impl<'a> Walk<'a> {
+    /// A walk from `cwd`, asking `world`.
+    pub fn new(world: &'a dyn World, cwd: PathBuf) -> Self {
+        Self {
+            world,
+            place: Place::Known(cwd),
+            stack: Vec::new(),
+            env: BTreeMap::new(),
+            count: 0,
+            depth: 0,
+        }
+    }
+
+    /// The first refusal among `items`.
+    pub fn items(&mut self, items: &[Item]) -> Result<(), Refusal> {
+        for item in items {
+            match item {
+                Item::Push => self.stack.push(self.place.clone()),
+                Item::Pop => {
+                    if let Some(place) = self.stack.pop() {
+                        self.place = place;
+                    }
+                }
+                Item::Cmd(cmd) => self.command(cmd)?,
+            }
+        }
+        Ok(())
+    }
+
+    /// What only the whole command line tells: each `GIT_CONFIG_KEY_n`
+    /// below a `GIT_CONFIG_COUNT` it set is set in it too.
+    pub fn finish(&self) -> Result<(), Refusal> {
+        for n in 0..self.count.min(64) {
+            if !self.env.contains_key(&format!("GIT_CONFIG_KEY_{n}")) {
+                return Err(refuse(
+                    format!(
+                        "setting `GIT_CONFIG_COUNT` to {} without `GIT_CONFIG_KEY_{n}` in the \
+                         same command, so its key isn't known",
+                        self.count
+                    ),
+                    HOOKS_PATH,
+                ));
+            }
+        }
+        Ok(())
+    }
+
+    fn nested(&mut self, script: &Word, powershell: bool) -> Result<(), Refusal> {
+        let Some(text) = script.literal() else {
+            return Err(refuse(
+                format!(
+                    "a script whose text is only known when it runs (`{}`)",
+                    script.shown()
+                ),
+                UNKNOWN,
+            ));
+        };
+        if self.depth >= MAX_DEPTH {
+            return Err(refuse("scripts nested too deep to read", PARSE));
+        }
+        let items = if powershell {
+            powershell::split(&text)
+        } else {
+            bash::split(&text)
+        }
+        .map_err(|why| refuse(format!("a script it can't read ({why})"), PARSE))?;
+        self.depth += 1;
+        let found = self.items(&items);
+        self.depth -= 1;
+        found
+    }
+
+    fn command(&mut self, cmd: &Cmd) -> Result<(), Refusal> {
+        for (name, value) in &cmd.assigns {
+            self.assign(name, value)?;
+        }
+        let mut words: &[Word] = &cmd.words;
+        // Wrappers that run the rest as a command.
+        loop {
+            let Some(first) = words.first() else {
+                return Ok(());
+            };
+            let Some(program) = first.literal() else {
+                return Self::unknown_program(first, &words[1..]);
+            };
+            let name = program_name(&program);
+            match name.as_str() {
+                "command" | "exec" | "nohup" | "time" | "builtin" | "sudo" | "stdbuf" | "nice"
+                | "timeout" => words = skip_wrapper_args(&words[1..]),
+                "env" => {
+                    let mut rest = &words[1..];
+                    while let Some(word) = rest.first() {
+                        let text = word.literal().unwrap_or_default();
+                        if let Some((key, value)) = text.split_once('=')
+                            && !key.starts_with('-')
+                        {
+                            self.assign(key, &Word::text(value))?;
+                        } else if !text.starts_with('-') {
+                            break;
+                        }
+                        rest = &rest[1..];
+                    }
+                    words = rest;
+                }
+                "xargs" => {
+                    // Its arguments come from its input: what it runs can't
+                    // be read whole.
+                    let rest = skip_options(&words[1..]);
+                    let mut run: Vec<Word> = rest.to_vec();
+                    run.push(Word {
+                        parts: vec![Part::Sub],
+                    });
+                    return self.simple(&run);
+                }
+                _ => return self.simple(words),
+            }
+        }
+    }
+
+    fn unknown_program(program: &Word, args: &[Word]) -> Result<(), Refusal> {
+        let guarded = args
+            .iter()
+            .filter_map(Word::literal)
+            .find(|arg| GUARDED.contains(&arg.as_str()));
+        match guarded {
+            Some(sub) => Err(refuse(
+                format!(
+                    "`{} {sub} …`, whose program is only known when it runs",
+                    program.shown()
+                ),
+                UNKNOWN,
+            )),
+            None => Ok(()),
+        }
+    }
+
+    fn simple(&mut self, words: &[Word]) -> Result<(), Refusal> {
+        let Some(program) = words.first().and_then(Word::literal) else {
+            return match words.first() {
+                Some(first) => Self::unknown_program(first, &words[1..]),
+                None => Ok(()),
+            };
+        };
+        let name = program_name(&program);
+        let args = &words[1..];
+        match name.as_str() {
+            "git" => self.git(args, 0),
+            "gh" => self.gh(args),
+            "cd" | "chdir" | "pushd" | "set-location" | "sl" | "push-location" => {
+                let target = args
+                    .iter()
+                    .filter(|w| w.first_char() != Some('-'))
+                    .find(|w| !w.parts.is_empty());
+                if let Some(target) = target {
+                    self.place = self.resolve(target);
+                }
+                Ok(())
+            }
+            "popd" | "pop-location" => {
+                self.place = Place::Unknown("popd".into());
+                Ok(())
+            }
+            "export" | "declare" | "typeset" | "local" | "readonly" | "set" => {
+                for word in args {
+                    if let Some(Part::Text(first)) = word.parts.first()
+                        && let Some((key, value)) = first.split_once('=')
+                        && !key.starts_with('-')
+                    {
+                        let mut rest = Word::text(value);
+                        rest.parts.extend(word.parts[1..].iter().cloned());
+                        self.assign(key, &rest)?;
+                    }
+                }
+                Ok(())
+            }
+            "set-item" | "si" | "new-item" | "ni" | "set-content" | "sc" => self.set_item(args),
+            "bash" | "sh" | "zsh" | "dash" | "ksh" => self.shell(args, false),
+            "pwsh" | "powershell" => self.shell(args, true),
+            "cmd" => match args.iter().position(|w| {
+                w.literal()
+                    .is_some_and(|w| w.eq_ignore_ascii_case("/c") || w.eq_ignore_ascii_case("/k"))
+            }) {
+                Some(i) => self.nested(&join(&args[i + 1..]), false),
+                None => Ok(()),
+            },
+            "eval" => self.nested(&join(args), false),
+            "invoke-expression" | "iex" => {
+                let script = args
+                    .iter()
+                    .find(|w| w.first_char() != Some('-'))
+                    .cloned()
+                    .unwrap_or_default();
+                self.nested(&script, true)
+            }
+            "start-process" | "saps" | "start" => self.start_process(args),
+            _ if name.ends_with("::setenvironmentvariable") => match args {
+                [key, value, ..] => match key.literal() {
+                    Some(key) => self.assign(&key, value),
+                    None => Err(refuse(
+                        format!("setting an environment variable named by `{}`", key.shown()),
+                        UNKNOWN,
+                    )),
+                },
+                _ => Ok(()),
+            },
+            _ => Ok(()),
+        }
+    }
+
+    fn shell(&mut self, args: &[Word], powershell: bool) -> Result<(), Refusal> {
+        for (i, word) in args.iter().enumerate() {
+            let Some(text) = word.literal() else { continue };
+            let lower = text.to_ascii_lowercase();
+            let script = if powershell {
+                if lower.starts_with("-e") && "-encodedcommand".starts_with(&lower) {
+                    return Err(refuse("an encoded PowerShell command", PARSE));
+                }
+                lower.starts_with("-c") && "-command".starts_with(&lower)
+            } else {
+                lower.starts_with('-') && !lower.starts_with("--") && lower.contains('c')
+            };
+            if script {
+                let rest = &args[i + 1..];
+                let script = if powershell {
+                    join(rest)
+                } else {
+                    rest.first().cloned().unwrap_or_default()
+                };
+                return self.nested(&script, powershell);
+            }
+        }
+        Ok(())
+    }
+
+    fn start_process(&mut self, args: &[Word]) -> Result<(), Refusal> {
+        let mut program = None;
+        let mut run = Vec::new();
+        let mut i = 0;
+        while i < args.len() {
+            let text = args[i].literal().unwrap_or_default().to_ascii_lowercase();
+            match text.as_str() {
+                "-filepath" => {
+                    program = args.get(i + 1).cloned();
+                    i += 2;
+                }
+                "-argumentlist" | "-args" => {
+                    i += 1;
+                    while i < args.len() && !is_start_process_option(&args[i]) {
+                        run.push(args[i].clone());
+                        i += 1;
+                    }
+                }
+                "-workingdirectory" => {
+                    if let Some(dir) = args.get(i + 1) {
+                        self.place = self.resolve(dir);
+                    }
+                    i += 2;
+                }
+                _ if text.starts_with('-') => {
+                    i += 1 + usize::from(START_PROCESS_VALUES.contains(&text.as_str()));
+                }
+                _ => {
+                    if program.is_none() {
+                        program = Some(args[i].clone());
+                    } else {
+                        run.push(args[i].clone());
+                    }
+                    i += 1;
+                }
+            }
+        }
+        let Some(program) = program else {
+            return Ok(());
+        };
+        let mut words = vec![program];
+        words.extend(run);
+        self.simple(&words)
+    }
+
+    fn set_item(&mut self, args: &[Word]) -> Result<(), Refusal> {
+        let mut path = None;
+        let mut value = None;
+        let mut i = 0;
+        while i < args.len() {
+            let text = args[i].literal().unwrap_or_default().to_ascii_lowercase();
+            match text.as_str() {
+                "-path" | "-literalpath" => {
+                    path = args.get(i + 1);
+                    i += 2;
+                }
+                "-value" => {
+                    value = args.get(i + 1);
+                    i += 2;
+                }
+                _ if text.starts_with('-') => i += 1,
+                _ => {
+                    if path.is_none() {
+                        path = args.get(i);
+                    } else if value.is_none() {
+                        value = args.get(i);
+                    }
+                    i += 1;
+                }
+            }
+        }
+        let Some(path) = path.and_then(Word::literal) else {
+            return Ok(());
+        };
+        let lower = path.to_ascii_lowercase();
+        let Some(name) = lower.strip_prefix("env:") else {
+            return Ok(());
+        };
+        let name = name.trim_start_matches(['\\', '/']);
+        let unknown = Word {
+            parts: vec![Part::Sub],
+        };
+        self.assign(name, value.unwrap_or(&unknown))
+    }
+
+    /// `name=value` in this command line's environment.
+    fn assign(&mut self, name: &str, value: &Word) -> Result<(), Refusal> {
+        let upper = name.to_ascii_uppercase();
+        let literal = value.literal();
+        let refused = |why: &str| {
+            Err(refuse(
+                format!("setting `{name}` to `{}`: {why}", value.shown()),
+                HOOKS_PATH,
+            ))
+        };
+        if upper == "GIT_CONFIG_PARAMETERS" {
+            match &literal {
+                None => return refused("it can carry `core.hooksPath`, and its value isn't known"),
+                Some(text) if text.to_ascii_lowercase().contains("hookspath") => {
+                    return refused("it changes `core.hooksPath` for every git command");
+                }
+                Some(_) => {}
+            }
+        }
+        if upper.starts_with("GIT_CONFIG_KEY_") {
+            match &literal {
+                None => return refused("its key isn't known"),
+                Some(key) if key.eq_ignore_ascii_case("core.hooksPath") => {
+                    return refused("it changes `core.hooksPath` for every git command");
+                }
+                Some(_) => {}
+            }
+        }
+        if upper == "GIT_CONFIG_COUNT" {
+            let Some(count) = literal
+                .as_deref()
+                .and_then(|c| c.trim().parse::<u32>().ok())
+            else {
+                return refused("its count isn't known");
+            };
+            self.count = self.count.max(count);
+        }
+        self.env.insert(upper, literal);
+        Ok(())
+    }
+
+    fn resolve(&self, word: &Word) -> Place {
+        let mut text = String::new();
+        for part in &word.parts {
+            match part {
+                Part::Text(t) => text.push_str(t),
+                Part::Var(name) => {
+                    let bare = name
+                        .strip_prefix("env:")
+                        .or_else(|| name.strip_prefix("Env:"))
+                        .unwrap_or(name);
+                    let known = [
+                        "TEMP",
+                        "TMP",
+                        "TMPDIR",
+                        "HOME",
+                        "USERPROFILE",
+                        "LOCALAPPDATA",
+                    ]
+                    .iter()
+                    .find(|n| n.eq_ignore_ascii_case(bare));
+                    match known.and_then(|n| self.world.var(n)) {
+                        Some(value) => text.push_str(&value),
+                        None => return Place::Unknown(word.shown()),
+                    }
+                }
+                Part::Sub => return Place::Unknown(word.shown()),
+            }
+        }
+        if text == "~" || text.starts_with("~/") || text.starts_with("~\\") {
+            match self
+                .world
+                .var("HOME")
+                .or_else(|| self.world.var("USERPROFILE"))
+            {
+                Some(home) => text = format!("{home}{}", &text[1..]),
+                None => return Place::Unknown(word.shown()),
+            }
+        }
+        let path = native(&text);
+        if path.is_absolute() || text.starts_with('/') || text.starts_with('\\') {
+            return Place::Known(normal(&path));
+        }
+        match &self.place {
+            Place::Known(dir) => Place::Known(normal(&dir.join(path))),
+            Place::Unknown(why) => Place::Unknown(why.clone()),
+        }
+    }
+
+    fn git(&mut self, args: &[Word], alias_depth: u8) -> Result<(), Refusal> {
+        let saved = self.place.clone();
+        let found = self.git_inner(args, alias_depth);
+        self.place = saved;
+        found
+    }
+
+    fn git_inner(&mut self, args: &[Word], alias_depth: u8) -> Result<(), Refusal> {
+        let mut i = 0;
+        // The global options, before the subcommand.
+        while let Some(word) = args.get(i) {
+            let Some(text) = word.literal() else {
+                return Err(refuse(
+                    format!(
+                        "`git {} …`, whose option is only known when it runs",
+                        word.shown()
+                    ),
+                    UNKNOWN,
+                ));
+            };
+            if !text.starts_with('-') {
+                break;
+            }
+            let value = |i: usize| args.get(i + 1);
+            match text.as_str() {
+                "-C" => {
+                    if let Some(dir) = value(i) {
+                        self.place = self.resolve(dir);
+                    }
+                    i += 2;
+                }
+                "-c" => {
+                    if let Some(pair) = value(i) {
+                        self.config_pair(pair, alias_depth)?;
+                    }
+                    i += 2;
+                }
+                "--config-env" => {
+                    if let Some(pair) = value(i) {
+                        Self::config_env(pair)?;
+                    }
+                    i += 2;
+                }
+                "--git-dir" | "--work-tree" | "--namespace" | "--super-prefix" | "--exec-path"
+                | "--attr-source" => i += 2,
+                _ => {
+                    if let Some(rest) = text.strip_prefix("--config-env=") {
+                        Self::config_env(&Word::text(rest))?;
+                    }
+                    i += 1;
+                }
+            }
+        }
+        let Some(sub) = args.get(i).and_then(Word::literal) else {
+            return Ok(());
+        };
+        let rest = &args[i + 1..];
+        if VERIFIED.contains(&sub.as_str()) && sub != "commit" && sub != "push" {
+            no_verify(rest, &sub)?;
+        }
+        match sub.as_str() {
+            "push" => push(rest),
+            "commit" => commit(rest),
+            "stash" => stash(rest),
+            "branch" => self.branch(rest),
+            "config" => self.config(rest, alias_depth),
+            "reset" if has(rest, "--hard") => self.discard("git reset --hard"),
+            "clean" if is_forced_clean(rest) => self.discard("git clean -f"),
+            _ if !KNOWN.contains(&sub.as_str()) => self.alias(&sub, rest, alias_depth),
+            _ => Ok(()),
+        }
+    }
+
+    fn alias(&mut self, name: &str, rest: &[Word], alias_depth: u8) -> Result<(), Refusal> {
+        let Place::Known(dir) = &self.place else {
+            return Ok(());
+        };
+        let Some(expansion) = self.world.alias(dir, name) else {
+            return Ok(());
+        };
+        self.alias_expansion(&expansion, rest, alias_depth)
+    }
+
+    fn alias_expansion(
+        &mut self,
+        expansion: &str,
+        rest: &[Word],
+        alias_depth: u8,
+    ) -> Result<(), Refusal> {
+        if alias_depth >= MAX_DEPTH {
+            return Err(refuse("aliases nested too deep to read", PARSE));
+        }
+        if let Some(script) = expansion.strip_prefix('!') {
+            let mut text = script.to_owned();
+            for word in rest {
+                text.push(' ');
+                text.push_str(&word.shown());
+            }
+            return self.nested(&Word::text(&text), false);
+        }
+        let items = bash::split(expansion)
+            .map_err(|why| refuse(format!("an alias it can't read ({why})"), PARSE))?;
+        let mut words: Vec<Word> = items
+            .into_iter()
+            .find_map(|item| match item {
+                Item::Cmd(cmd) => Some(cmd.words),
+                _ => None,
+            })
+            .unwrap_or_default();
+        words.extend(rest.iter().cloned());
+        self.git(&words, alias_depth + 1)
+    }
+
+    fn config_pair(&mut self, pair: &Word, alias_depth: u8) -> Result<(), Refusal> {
+        let Some(text) = pair.literal() else {
+            return Err(refuse(
+                format!(
+                    "`git -c {}`, whose setting is only known when it runs",
+                    pair.shown()
+                ),
+                UNKNOWN,
+            ));
+        };
+        let (key, value) = text.split_once('=').unwrap_or((&text, "true"));
+        self.config_set(key, Some(value), alias_depth)
+    }
+
+    fn config_env(pair: &Word) -> Result<(), Refusal> {
+        let text = pair.literal().unwrap_or_default();
+        let key = text.split_once('=').map_or(text.as_str(), |(key, _)| key);
+        if key.eq_ignore_ascii_case("core.hooksPath") || pair.literal().is_none() {
+            return Err(refuse(
+                format!("`git --config-env {}`", pair.shown()),
+                HOOKS_PATH,
+            ));
+        }
+        Ok(())
+    }
+
+    /// A setting of `key` to `value` (`None`: unknown, or a removal).
+    fn config_set(
+        &mut self,
+        key: &str,
+        value: Option<&str>,
+        alias_depth: u8,
+    ) -> Result<(), Refusal> {
+        // Its one value, which AGENTS.md has each clone set once.
+        if key.eq_ignore_ascii_case("core.hooksPath") && value != Some(HOOKS) {
+            return Err(refuse("a change to `core.hooksPath`", HOOKS_PATH));
+        }
+        if key.len() > 6 && key[..6].eq_ignore_ascii_case("alias.") {
+            return match value {
+                Some(value) => self.alias_expansion(value, &[], alias_depth + 1),
+                None => Ok(()),
+            };
+        }
+        Ok(())
+    }
+
+    fn config(&mut self, args: &[Word], alias_depth: u8) -> Result<(), Refusal> {
+        let mut positional = Vec::new();
+        let mut action = None;
+        let mut i = 0;
+        while let Some(word) = args.get(i) {
+            let Some(text) = word.literal() else {
+                return Err(refuse(
+                    format!("`git config … {}`, only known when it runs", word.shown()),
+                    UNKNOWN,
+                ));
+            };
+            match text.as_str() {
+                "-f" | "--file" | "--blob" | "--type" | "--default" | "--comment" | "--value" => {
+                    i += 2;
+                    continue;
+                }
+                _ if positional.is_empty()
+                    && action.is_none()
+                    && matches!(
+                        text.as_str(),
+                        "get"
+                            | "set"
+                            | "unset"
+                            | "list"
+                            | "edit"
+                            | "rename-section"
+                            | "remove-section"
+                    ) =>
+                {
+                    action = Some(text);
+                }
+                _ if text.starts_with('-') => {
+                    let option = text.split('=').next().unwrap_or_default();
+                    if matches!(
+                        option,
+                        "--unset"
+                            | "--unset-all"
+                            | "--add"
+                            | "--replace-all"
+                            | "--remove-section"
+                            | "--rename-section"
+                            | "--edit"
+                            | "-e"
+                            | "--get"
+                            | "--get-all"
+                            | "--get-regexp"
+                            | "--get-urlmatch"
+                            | "--list"
+                            | "-l"
+                    ) {
+                        action = Some(option.to_owned());
+                    }
+                }
+                _ => positional.push(text),
+            }
+            i += 1;
+        }
+        let key = positional.first().map_or("", String::as_str);
+        match action.as_deref().unwrap_or("") {
+            "edit" | "--edit" | "-e" => Err(refuse(
+                "`git config --edit`, which can change `core.hooksPath` out of sight",
+                HOOKS_PATH,
+            )),
+            "remove-section" | "--remove-section" | "rename-section" | "--rename-section"
+                if key.eq_ignore_ascii_case("core") =>
+            {
+                Err(refuse(
+                    "removing or renaming git's `core` section",
+                    HOOKS_PATH,
+                ))
+            }
+            "unset" | "--unset" | "--unset-all" => self.config_set(key, None, alias_depth),
+            "get" | "list" | "--get" | "--get-all" | "--get-regexp" | "--get-urlmatch"
+            | "--list" | "-l" | "remove-section" | "--remove-section" | "rename-section"
+            | "--rename-section" => Ok(()),
+            // `git config <key>` reads; with a value, `set` and `--add` write.
+            _ if positional.len() >= 2 => {
+                let value = positional[1].clone();
+                self.config_set(key, Some(&value), alias_depth)
+            }
+            "set" | "--add" | "--replace-all" => self.config_set(key, None, alias_depth),
+            _ => Ok(()),
+        }
+    }
+
+    fn branch(&mut self, args: &[Word]) -> Result<(), Refusal> {
+        let mut renames = false;
+        let mut names = Vec::new();
+        for word in args {
+            let Some(text) = word.literal() else {
+                names.push(None);
+                continue;
+            };
+            if text == "--move" || text == "--move=true" {
+                renames = true;
+            } else if let Some(cluster) = text.strip_prefix('-').filter(|t| !t.starts_with('-')) {
+                renames |= cluster.contains(['m', 'M']);
+            } else if !text.starts_with('-') {
+                names.push(Some(text));
+            }
+        }
+        if !renames {
+            return Ok(());
+        }
+        let Place::Known(dir) = self.place.clone() else {
+            return Err(refuse(
+                "a branch's rename in a folder only known when it runs",
+                UNKNOWN,
+            ));
+        };
+        let old = match names.as_slice() {
+            [] | [_] => self
+                .world
+                .branch(&dir)
+                .map_err(|why| refuse(format!("a branch's rename ({why})"), RENAME))?,
+            [Some(old), ..] => old.clone(),
+            [None, ..] => {
+                return Err(refuse(
+                    "a rename of a branch only known when it runs",
+                    UNKNOWN,
+                ));
+            }
+        };
+        self.open_pr(&dir, &old, "git branch -m")
+    }
+
+    fn open_pr(&self, dir: &Path, branch: &str, what: &str) -> Result<(), Refusal> {
+        match self.world.open_pr(dir, branch) {
+            Ok(None) => Ok(()),
+            Ok(Some(number)) => Err(refuse(
+                format!("`{what}` of `{branch}`, the branch of open PR #{number}"),
+                RENAME,
+            )),
+            Err(why) => Err(refuse(
+                format!("`{what}` of `{branch}`: whether it has an open PR is unknown ({why})"),
+                RENAME,
+            )),
+        }
+    }
+
+    /// `gh api …/branches/<name>/rename`: GitHub's own rename.
+    fn gh(&self, args: &[Word]) -> Result<(), Refusal> {
+        if args.first().and_then(Word::literal).as_deref() != Some("api") {
+            return Ok(());
+        }
+        for word in &args[1..] {
+            let text = word.shown();
+            if let Some(start) = text.find("branches/")
+                && let Some(branch) = text[start + 9..].strip_suffix("/rename")
+            {
+                let Place::Known(dir) = &self.place else {
+                    return Err(refuse("a branch's rename through GitHub", RENAME));
+                };
+                return self.open_pr(dir, branch, "gh api …/rename");
+            }
+        }
+        Ok(())
+    }
+
+    fn discard(&self, what: &str) -> Result<(), Refusal> {
+        match &self.place {
+            Place::Known(dir) if self.is_scratch(dir) => Ok(()),
+            Place::Known(dir) => Err(refuse(
+                format!(
+                    "`{what}` in `{}`, which is no scratch folder",
+                    dir.display()
+                ),
+                DISCARD,
+            )),
+            Place::Unknown(why) => Err(refuse(
+                format!("`{what}` in a folder only known when it runs (`{why}`)"),
+                DISCARD,
+            )),
+        }
+    }
+
+    fn is_scratch(&self, dir: &Path) -> bool {
+        let dir = comparable(dir);
+        ["TEMP", "TMP", "TMPDIR"]
+            .iter()
+            .filter_map(|name| self.world.var(name))
+            .map(|root| comparable(&normal(&native(&root))))
+            .chain(["/tmp".to_owned()])
+            .any(|root| !root.is_empty() && (dir == root || dir.starts_with(&format!("{root}/"))))
+    }
+}
+
+/// The subcommands git has itself: no alias can take their names, so no
+/// alias is looked up for them.
+const KNOWN: &[&str] = &[
+    "add",
+    "am",
+    "apply",
+    "archive",
+    "bisect",
+    "blame",
+    "branch",
+    "bundle",
+    "cat-file",
+    "checkout",
+    "cherry-pick",
+    "clean",
+    "clone",
+    "commit",
+    "config",
+    "describe",
+    "diff",
+    "fetch",
+    "for-each-ref",
+    "format-patch",
+    "fsck",
+    "gc",
+    "grep",
+    "help",
+    "init",
+    "log",
+    "ls-files",
+    "ls-remote",
+    "ls-tree",
+    "merge",
+    "merge-base",
+    "mv",
+    "notes",
+    "pull",
+    "push",
+    "range-diff",
+    "rebase",
+    "reflog",
+    "remote",
+    "reset",
+    "restore",
+    "rev-list",
+    "rev-parse",
+    "revert",
+    "rm",
+    "shortlog",
+    "show",
+    "show-ref",
+    "sparse-checkout",
+    "stash",
+    "status",
+    "submodule",
+    "switch",
+    "symbolic-ref",
+    "tag",
+    "update-index",
+    "update-ref",
+    "var",
+    "version",
+    "worktree",
+    "write-tree",
+    "hash-object",
+    "count-objects",
+    "check-ignore",
+    "diff-tree",
+    "name-rev",
+    "cherry",
+    "difftool",
+    "mergetool",
+    "maintenance",
+    "lfs",
+];
+
+const START_PROCESS_VALUES: &[&str] = &[
+    "-windowstyle",
+    "-verb",
+    "-redirectstandardoutput",
+    "-redirectstandarderror",
+    "-redirectstandardinput",
+    "-credential",
+];
+
+fn is_start_process_option(word: &Word) -> bool {
+    word.literal().is_some_and(|w| {
+        let w = w.to_ascii_lowercase();
+        START_PROCESS_VALUES.contains(&w.as_str())
+            || [
+                "-wait",
+                "-nonewwindow",
+                "-passthru",
+                "-workingdirectory",
+                "-filepath",
+            ]
+            .contains(&w.as_str())
+    })
+}
+
+/// `git`, from `/usr/bin/git`, `git.exe` or `C:\…\git.EXE`, in lower case.
+fn program_name(program: &str) -> String {
+    let base = program.rsplit(['/', '\\']).next().unwrap_or(program);
+    let lower = base.to_ascii_lowercase();
+    lower
+        .strip_suffix(".exe")
+        .or_else(|| lower.strip_suffix(".cmd"))
+        .unwrap_or(&lower)
+        .to_owned()
+}
+
+/// A wrapper's own options and numbers (`nice -n 10`, `timeout 5m`,
+/// `sudo -u x`), up to the command it runs.
+fn skip_wrapper_args(words: &[Word]) -> &[Word] {
+    let mut rest = words;
+    while let Some(text) = rest.first().and_then(Word::literal) {
+        let duration = !text.is_empty()
+            && text
+                .trim_end_matches(['s', 'm', 'h', 'd'])
+                .chars()
+                .all(|c| c.is_ascii_digit() || c == '.');
+        if ["-u", "-g", "-n", "-s", "-k"].contains(&text.as_str()) {
+            rest = rest.get(2..).unwrap_or_default();
+        } else if text.starts_with('-') || duration {
+            rest = &rest[1..];
+        } else {
+            break;
+        }
+    }
+    rest
+}
+
+fn skip_options(words: &[Word]) -> &[Word] {
+    let mut rest = words;
+    while rest.first().is_some_and(|w| w.first_char() == Some('-')) {
+        rest = &rest[1..];
+    }
+    rest
+}
+
+/// The words of `words` as one script, as a shell would join `-c`'s rest.
+fn join(words: &[Word]) -> Word {
+    let mut out = Word::default();
+    for (i, word) in words.iter().enumerate() {
+        if i > 0 {
+            out.push_char(' ');
+        }
+        out.parts.extend(word.parts.iter().cloned());
+    }
+    out
+}
+
+fn has(words: &[Word], option: &str) -> bool {
+    words
+        .iter()
+        .filter_map(Word::literal)
+        .take_while(|w| w != "--")
+        .any(|w| w == option)
+}
+
+fn no_verify(words: &[Word], sub: &str) -> Result<(), Refusal> {
+    if has(words, "--no-verify") {
+        return Err(refuse(format!("`git {sub} --no-verify`"), NO_VERIFY));
+    }
+    Ok(())
+}
+
+fn is_forced_clean(words: &[Word]) -> bool {
+    let mut forced = false;
+    for word in words.iter().filter_map(Word::literal) {
+        if word == "--" {
+            break;
+        }
+        if word == "--dry-run" || word == "-n" {
+            return false;
+        }
+        if word == "--force" {
+            forced = true;
+        } else if let Some(cluster) = word.strip_prefix('-').filter(|w| !w.starts_with('-')) {
+            if cluster.contains('n') {
+                return false;
+            }
+            forced |= cluster.contains('f');
+        }
+    }
+    forced
+}
+
+fn push(args: &[Word]) -> Result<(), Refusal> {
+    let force = |shown: &str| Err(refuse(format!("a forced push (`{shown}`)"), FORCE));
+    let mut positional = 0;
+    let mut options_end = false;
+    let mut dry_run = false;
+    let mut forced = None;
+    let mut i = 0;
+    while let Some(word) = args.get(i) {
+        i += 1;
+        if word.first_char().is_none() {
+            return Err(refuse(
+                format!("`git push … {}`, only known when it runs", word.shown()),
+                UNKNOWN,
+            ));
+        }
+        let text = word.literal().unwrap_or_else(|| word.shown());
+        if !options_end && text == "--" {
+            options_end = true;
+            continue;
+        }
+        if !options_end && text.starts_with("--") {
+            let option = text.split('=').next().unwrap_or_default();
+            match option {
+                "--force" | "--force-with-lease" | "--force-if-includes" | "--mirror" => {
+                    forced.get_or_insert(text.clone());
+                }
+                "--no-verify" => return Err(refuse("`git push --no-verify`", NO_VERIFY)),
+                "--dry-run" => dry_run = true,
+                "--repo" | "--push-option" | "--receive-pack" | "--exec" if !text.contains('=') => {
+                    i += 1;
+                }
+                _ => {}
+            }
+            continue;
+        }
+        if !options_end && text.starts_with('-') && text.len() > 1 {
+            for (at, c) in text[1..].char_indices() {
+                match c {
+                    'f' => {
+                        forced.get_or_insert(text.clone());
+                    }
+                    'n' => dry_run = true,
+                    'o' => {
+                        i += usize::from(at + 2 == text.len());
+                        break;
+                    }
+                    _ => {}
+                }
+            }
+            continue;
+        }
+        positional += 1;
+        if positional > 1 && text.starts_with('+') {
+            forced.get_or_insert(text.clone());
+        }
+        if word.literal().is_none() && positional > 1 && word.first_char() == Some('\0') {
+            return Err(refuse(
+                format!("`git push … {}`, only known when it runs", word.shown()),
+                UNKNOWN,
+            ));
+        }
+    }
+    match forced {
+        Some(shown) if !dry_run => force(&shown),
+        _ => Ok(()),
+    }
+}
+
+fn commit(args: &[Word]) -> Result<(), Refusal> {
+    const VALUES: &[&str] = &[
+        "--message",
+        "--file",
+        "--reuse-message",
+        "--reedit-message",
+        "--fixup",
+        "--squash",
+        "--author",
+        "--date",
+        "--template",
+        "--trailer",
+        "--cleanup",
+        "--pathspec-from-file",
+    ];
+    let mut i = 0;
+    while let Some(word) = args.get(i) {
+        i += 1;
+        let Some(text) = word.literal() else {
+            if word.first_char().is_some_and(|c| c != '-' && c != '\0') {
+                continue;
+            }
+            return Err(refuse(
+                format!(
+                    "`git commit … {}`, which could be `--no-verify`, only known when it runs",
+                    word.shown()
+                ),
+                UNKNOWN,
+            ));
+        };
+        if text == "--" {
+            break;
+        }
+        if text == "--no-verify" {
+            return Err(refuse("`git commit --no-verify`", NO_VERIFY));
+        }
+        if let Some(option) = text.strip_prefix("--") {
+            if !option.contains('=') && VALUES.contains(&text.as_str()) {
+                i += 1;
+            }
+            continue;
+        }
+        if let Some(cluster) = text.strip_prefix('-').filter(|c| !c.is_empty()) {
+            for (at, c) in cluster.char_indices() {
+                match c {
+                    'n' => return Err(refuse(format!("`git commit {text}` (`-n`)"), NO_VERIFY)),
+                    'm' | 'F' | 'C' | 'c' | 't' => {
+                        i += usize::from(at + 1 == cluster.len());
+                        break;
+                    }
+                    'S' | 'u' => break,
+                    _ => {}
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+fn stash(args: &[Word]) -> Result<(), Refusal> {
+    let mut words = args.iter().filter(|w| w.first_char() != Some('-'));
+    let Some(sub) = words.next() else {
+        return Ok(());
+    };
+    let Some(sub) = sub.literal() else {
+        return Err(refuse(
+            format!("`git stash {}`, only known when it runs", sub.shown()),
+            UNKNOWN,
+        ));
+    };
+    match sub.as_str() {
+        "pop" | "drop" if words.next().is_none() => Err(refuse(
+            format!(
+                "a bare `git stash {sub}`, which takes the newest entry, maybe another session's"
+            ),
+            STASH,
+        )),
+        "clear" => Err(refuse(
+            "`git stash clear`, which deletes every session's entries",
+            STASH,
+        )),
+        _ => Ok(()),
+    }
+}
+
+/// A path as this system writes it: Git Bash's `/c/Users` is `C:/Users` on
+/// Windows.
+fn native(text: &str) -> PathBuf {
+    let bytes = text.as_bytes();
+    if cfg!(windows)
+        && bytes.len() >= 2
+        && bytes[0] == b'/'
+        && bytes[1].is_ascii_alphabetic()
+        && (bytes.len() == 2 || bytes[2] == b'/')
+    {
+        let rest = text[2..].trim_start_matches('/');
+        return PathBuf::from(format!("{}:/{rest}", char::from(bytes[1])));
+    }
+    PathBuf::from(text)
+}
+
+/// `path` without `.` and `..`.
+fn normal(path: &Path) -> PathBuf {
+    let mut out = PathBuf::new();
+    for component in path.components() {
+        match component {
+            Component::CurDir => {}
+            Component::ParentDir => {
+                out.pop();
+            }
+            other => out.push(other),
+        }
+    }
+    out
+}
+
+/// A path to compare: `/` for separators, without a trailing one, and in
+/// lower case where the file system ignores case.
+fn comparable(path: &Path) -> String {
+    let text = path.to_string_lossy().replace('\\', "/");
+    let text = text.trim_end_matches('/');
+    if cfg!(windows) {
+        text.to_ascii_lowercase()
+    } else {
+        text.to_owned()
+    }
+}

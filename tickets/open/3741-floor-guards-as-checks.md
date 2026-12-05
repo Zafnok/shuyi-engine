@@ -6,7 +6,7 @@ milestone: "Engine: studio"
 tier: 2
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: todo
+status: in-progress
 blocked_by: []
 nick_input: none
 completed:
@@ -167,5 +167,13 @@ docs 100).
 - Unit: the splitter and each rule, as above.
 - Integration: the hook fed sample JSON payloads; the gate check over a
   fixture diff.
+
+## Progress
+
+- Steps 1–2: `crates/guard` (`shuyi-guard`): the Bash and PowerShell
+  splitters, the rules, failing closed; `scripts/guard-hook.sh`; tests of
+  each rule and of the hook (missing, unbuildable, crashing guard; a game
+  that doesn't compile). `layers::TOOLS` keeps it off the publish and API
+  lists. Next: step 3, the hook entries and the pre-push fallback.
 
 ## Completion notes
