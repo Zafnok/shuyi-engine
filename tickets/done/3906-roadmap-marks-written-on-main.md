@@ -323,6 +323,7 @@ or mark is an error again on a PR or on `main` before the bot's run, and
 `check-docs` (`roadmap --untouched`) fails a PR that writes them, which
 is how they went stale. For a new check of the class, `run-gates`' *A
 new check over repo-wide state*.
-Coordinated: 3741 (told the files this ticket writes; no overlap
-answered)
+Coordinated: 3741 (#841 lands first and this PR merges `main` after it;
+both touch `tickets.rs`, `main.rs` and the `run-gates` skill, in
+different places)
 Follow-ups: 3916
