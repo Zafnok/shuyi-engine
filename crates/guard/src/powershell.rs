@@ -9,13 +9,9 @@ use crate::words::{Cmd, Item, Part, Word};
 
 /// The commands of `text`, in the order PowerShell meets them.
 pub fn split(text: &str) -> Result<Vec<Item>, String> {
-    let mut lexer = Lexer {
-        chars: text.chars().collect(),
-        pos: 0,
-        out: Vec::new(),
-        after_or: false,
-    };
+    let mut lexer = Lexer::new(text);
     lexer.list(End::Eof)?;
+    lexer.spent()?;
     Ok(lexer.out)
 }
 
@@ -28,6 +24,9 @@ enum End {
 
 struct Lexer {
     chars: Vec<char>,
+    /// What [`crate::bash::fuel`] gave, less each read: a reader that
+    /// stops moving ends, never hangs.
+    fuel: std::cell::Cell<usize>,
     pos: usize,
     out: Vec<Item>,
     /// Whether `||` came before the command being read.
@@ -35,8 +34,34 @@ struct Lexer {
 }
 
 impl Lexer {
+    fn new(text: &str) -> Self {
+        let chars: Vec<char> = text.chars().collect();
+        Self {
+            fuel: std::cell::Cell::new(crate::bash::fuel(chars.len())),
+            chars,
+            pos: 0,
+            out: Vec::new(),
+            after_or: false,
+        }
+    }
+
+    /// The character at the reader, or `None` at the end, or once the
+    /// fuel is spent.
     fn peek(&self) -> Option<char> {
+        let left = self.fuel.get();
+        if left == 0 {
+            return None;
+        }
+        self.fuel.set(left - 1);
         self.chars.get(self.pos).copied()
+    }
+
+    /// An error once the fuel is spent: the reading stopped short.
+    fn spent(&self) -> Result<(), String> {
+        if self.fuel.get() == 0 {
+            return Err("the command is too long to read, or its reading goes round".into());
+        }
+        Ok(())
     }
 
     fn peek_at(&self, ahead: usize) -> Option<char> {
@@ -437,13 +462,9 @@ impl Lexer {
             word.push_str(&body);
             return Ok(());
         }
-        let mut sub = Lexer {
-            chars: body.chars().collect(),
-            pos: 0,
-            out: Vec::new(),
-            after_or: false,
-        };
+        let mut sub = Lexer::new(&body);
         sub.double(word, true)?;
+        sub.spent()?;
         self.out.append(&mut sub.out);
         Ok(())
     }
@@ -585,5 +606,73 @@ mod tests {
         ] {
             assert!(split(text).is_err(), "{text}");
         }
+    }
+
+    #[test]
+    fn continuations_comments_and_redirections() {
+        assert_eq!(commands("git `\n push"), [vec!["git", "push"]]);
+        assert_eq!(commands("git `\r\n push"), [vec!["git", "push"]]);
+        assert_eq!(commands("<# c #> git push -f"), [vec!["git", "push", "-f"]]);
+        // A `<` that opens no comment is text.
+        assert_eq!(commands("echo <x"), [vec!["echo", "<x"]]);
+        assert_eq!(commands("git push 2>err -f"), [vec!["git", "push", "-f"]]);
+        assert_eq!(commands("git push 2>&1 -f"), [vec!["git", "push", "-f"]]);
+        assert_eq!(commands("git push >a1b -f"), [vec!["git", "push", "-f"]]);
+        assert!(split("echo x > >y").is_ok());
+        assert_eq!(commands("echo a`;b"), [vec!["echo", "a;b"]]);
+    }
+
+    #[test]
+    fn groups_and_here_strings() {
+        assert_eq!(
+            commands("ab @( git stash pop )"),
+            [vec!["git", "stash", "pop"], vec!["ab", "$(…)"]]
+        );
+        assert_eq!(
+            commands("echo a-(git stash pop)"),
+            [vec!["git", "stash", "pop"], vec!["echo", "a-$(…)"]]
+        );
+        // A literal here-string runs nothing; an expandable one, its `$(…)`,
+        // whatever `"` it holds.
+        assert_eq!(
+            commands("git commit -m @'\n$(git stash pop)\n'@"),
+            [vec!["git", "commit", "-m", "$(git stash pop)"]]
+        );
+        assert_eq!(
+            commands("git commit -m @\"\nsay \"hi\" $(git stash pop)\n\"@"),
+            [
+                vec!["git", "stash", "pop"],
+                vec!["git", "commit", "-m", "say \"hi\" $(…)"]
+            ]
+        );
+    }
+
+    #[test]
+    fn variables_name_what_they_should() {
+        assert_eq!(
+            commands("echo $_x ${env:TEMP} $? $$ a$"),
+            [vec!["echo", "${_x}", "${env:TEMP}", "${?}", "${$}", "a$"]]
+        );
+    }
+
+    #[test]
+    fn or_marks_the_command_after_it() {
+        let ors: Vec<bool> = split("a || cd x && b")
+            .unwrap()
+            .into_iter()
+            .filter_map(|item| match item {
+                Item::Cmd(cmd) => Some(cmd.after_or),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(ors, [false, true, false]);
+    }
+
+    #[test]
+    fn a_reading_that_goes_round_ends() {
+        let mut lexer = Lexer::new("git status; git log");
+        lexer.fuel.set(5);
+        let _ = lexer.list(End::Eof);
+        assert!(lexer.spent().is_err());
     }
 }

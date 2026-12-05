@@ -131,6 +131,10 @@ exclude_re = [
     # game repository, which no test machine is sure to have; what it does
     # with `gh`'s answer is `gh_listing`, tested on its own.
     "list_on_github",
+    # So does `shuyi-guard`'s `gh pr list` (ticket 3741): what it does with
+    # the answer is `cached` and `remembered`, tested on their own.
+    "replace ask_gh -> ",
+    "guard/src/lib.rs.* in ask_gh$",
     # Hello, Grid has no voices: `OnlyClip` has one value, which is its
     # default, and no split variants, so `voice_variant`'s and `split`'s
     # only mutants are the same functions.

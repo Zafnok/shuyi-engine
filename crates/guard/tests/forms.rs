@@ -1,0 +1,173 @@
+//! The forms each rule reads past (ticket 3741): wrappers, nested shells,
+//! the options that take a value, and where a command runs. Each case
+//! holds one reading the rules must get right, refused or allowed.
+
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+
+use shuyi_guard::{Call, Shell, World, judge};
+
+struct Fake {
+    vars: BTreeMap<&'static str, String>,
+}
+
+impl World for Fake {
+    fn var(&self, name: &str) -> Option<String> {
+        self.vars.get(name).cloned()
+    }
+
+    fn branch(&self, _dir: &Path) -> Result<String, String> {
+        Ok("t3741-guards".into())
+    }
+
+    fn open_pr(
+        &self,
+        _dir: &Path,
+        _repo: Option<&str>,
+        _branch: &str,
+    ) -> Result<Option<u64>, String> {
+        Ok(None)
+    }
+
+    fn alias(&self, _dir: &Path, _name: &str) -> Option<String> {
+        None
+    }
+}
+
+fn temp() -> String {
+    std::env::temp_dir().to_string_lossy().replace('\\', "/")
+}
+
+fn world() -> Fake {
+    Fake {
+        vars: BTreeMap::from([("TEMP", temp()), ("HOME", temp())]),
+    }
+}
+
+fn repo() -> PathBuf {
+    if cfg!(windows) {
+        PathBuf::from(r"D:\work\engine")
+    } else {
+        PathBuf::from("/work/engine")
+    }
+}
+
+fn verdict(shell: Shell, command: &str) -> Result<(), String> {
+    let call = Call {
+        shell,
+        command: command.to_owned(),
+        cwd: Some(repo()),
+        cursor: false,
+    };
+    judge(&call, &world(), &repo())
+}
+
+#[track_caller]
+fn refused(shell: Shell, command: &str) {
+    assert!(verdict(shell, command).is_err(), "`{command}` passed");
+}
+
+#[track_caller]
+fn passes(shell: Shell, command: &str) {
+    if let Err(message) = verdict(shell, command) {
+        panic!("`{command}` was refused: {message}");
+    }
+}
+
+#[test]
+fn wrappers_and_nested_shells() {
+    refused(Shell::Bash, "cmd /c \"git push -f\"");
+    refused(Shell::Bash, "timeout 1.5 git push -f");
+    refused(Shell::Bash, "xargs -0 git push");
+    refused(Shell::PowerShell, "pwsh -Command git push -f");
+    // Each nested script is read, and the depth comes back down after it.
+    passes(Shell::Bash, &["bash -c 'true'"; 12].join("; "));
+}
+
+#[test]
+fn start_process_and_set_item() {
+    refused(
+        Shell::PowerShell,
+        "Start-Process -WindowStyle Hidden git -ArgumentList 'push -f'",
+    );
+    refused(
+        Shell::PowerShell,
+        "Start-Process -ArgumentList 'push -f' -Wait git",
+    );
+    passes(
+        Shell::PowerShell,
+        "Start-Process git -ArgumentList 'status' -Wait",
+    );
+    let child = format!(
+        "Start-Process git -WorkingDirectory '{}' -ArgumentList 'reset --hard'",
+        temp()
+    );
+    passes(Shell::PowerShell, &child);
+    refused(
+        Shell::PowerShell,
+        "Start-Process git -ArgumentList 'reset --hard'",
+    );
+    refused(
+        Shell::PowerShell,
+        "Set-Item -Path env:GIT_CONFIG_PARAMETERS -Value \"'core.hooksPath'=x\"",
+    );
+    refused(
+        Shell::PowerShell,
+        "Set-Item -Force env:GIT_CONFIG_PARAMETERS \"'core.hooksPath'=x\"",
+    );
+    passes(
+        Shell::PowerShell,
+        "Set-Item -Path env:GIT_CONFIG_PARAMETERS -Value x",
+    );
+    // `-Value` first: the path is still the word that is no option.
+    refused(
+        Shell::PowerShell,
+        "Set-Item -Value \"'core.hooksPath'=x\" -Path env:GIT_CONFIG_PARAMETERS",
+    );
+    passes(
+        Shell::PowerShell,
+        "Set-Item -Path HKCU:/x -Value \"'core.hooksPath'=x\"",
+    );
+}
+
+#[test]
+fn where_a_command_runs() {
+    passes(Shell::Bash, "cd ~/x && git reset --hard");
+    passes(Shell::Bash, "cd ~ && git clean -f");
+    refused(Shell::Bash, "cd ~other && git reset --hard");
+    passes(Shell::Bash, "cd '\\tmp\\x' && git reset --hard");
+    passes(Shell::Bash, "cd \"${TEMP}\" && git reset --hard");
+}
+
+#[test]
+fn git_options_that_take_a_value() {
+    // A global option's value is no subcommand.
+    passes(Shell::Bash, "git --work-tree stash pop");
+    refused(Shell::Bash, "git --git-dir x stash pop");
+    refused(Shell::Bash, "git --config-env core.hooksPath=X commit -m x");
+    passes(Shell::Bash, "git --config-env user.name=X commit -m x");
+    // `--no-verify` is read only where it skips a hook.
+    passes(Shell::Bash, "git log --no-verify");
+    refused(Shell::Bash, "git config --global --file x core.hooksPath y");
+    refused(Shell::Bash, "git config --edit");
+    refused(Shell::Bash, "git config --add core.hooksPath");
+    passes(Shell::Bash, "git config --type bool --get core.hooksPath");
+}
+
+#[test]
+fn push_and_commit_options() {
+    // After `--`, every word is a refspec.
+    passes(Shell::Bash, "git push origin -- --force");
+    // An option's value is no refspec.
+    passes(Shell::Bash, "git push --push-option ci.skip +main");
+    passes(Shell::Bash, "git push -o -f origin");
+    refused(Shell::Bash, "git push -o ci.skip -f");
+    refused(Shell::Bash, "git push -uf -o ci.skip");
+    // A word that starts with text can't be an option.
+    passes(Shell::Bash, "git commit -m x \"a$file\"");
+    // `-S` takes the rest of its word, a key, as `-m` takes the next.
+    passes(Shell::Bash, "git commit -Skeyn -m x");
+    passes(Shell::Bash, "git commit -m -n");
+    refused(Shell::Bash, "git commit -an -m x");
+    refused(Shell::Bash, "git commit --message x -n");
+}

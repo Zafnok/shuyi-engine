@@ -65,6 +65,8 @@ fn world() -> Fake {
     };
     fake.vars
         .insert("TEMP", std::env::temp_dir().to_string_lossy().into_owned());
+    fake.vars
+        .insert("HOME", std::env::temp_dir().to_string_lossy().into_owned());
     fake.prs.insert("t3741-open", 812);
     fake.aliases.insert("p", "push -f");
     fake.aliases.insert("sh-pop", "!git stash pop");

@@ -10,7 +10,16 @@ use crate::words::{Cmd, Item, Part, Word, is_name};
 pub fn split(text: &str) -> Result<Vec<Item>, String> {
     let mut lexer = Lexer::new(text);
     lexer.list(End::Eof)?;
+    lexer.spent()?;
     Ok(lexer.out)
+}
+
+/// How many reads of a character a text of `len` characters may take: a
+/// few for each, read again where a word or a group is looked at twice.
+/// A reader that stops moving spends it and ends, never hangs: a hook that
+/// hangs is a hook the harness times out, and its command runs.
+pub(crate) fn fuel(len: usize) -> usize {
+    len * 32 + 256
 }
 
 /// Words that start or end a compound command, skipped where a command
@@ -33,6 +42,8 @@ struct Heredoc {
 
 struct Lexer {
     chars: Vec<char>,
+    /// What [`fuel`] gave, less each read.
+    fuel: std::cell::Cell<usize>,
     pos: usize,
     out: Vec<Item>,
     heredocs: Vec<Heredoc>,
@@ -47,8 +58,10 @@ struct Lexer {
 
 impl Lexer {
     fn new(text: &str) -> Self {
+        let chars: Vec<char> = text.chars().collect();
         Self {
-            chars: text.chars().collect(),
+            fuel: std::cell::Cell::new(fuel(chars.len())),
+            chars,
             pos: 0,
             out: Vec::new(),
             heredocs: Vec::new(),
@@ -58,8 +71,23 @@ impl Lexer {
         }
     }
 
+    /// The character at the reader, or `None` at the end, or once the
+    /// fuel is spent.
     fn peek(&self) -> Option<char> {
+        let left = self.fuel.get();
+        if left == 0 {
+            return None;
+        }
+        self.fuel.set(left - 1);
         self.chars.get(self.pos).copied()
+    }
+
+    /// An error once the fuel is spent: the reading stopped short.
+    fn spent(&self) -> Result<(), String> {
+        if self.fuel.get() == 0 {
+            return Err("the command is too long to read, or its reading goes round".into());
+        }
+        Ok(())
     }
 
     fn at(&self, s: &str) -> bool {
@@ -462,6 +490,7 @@ impl Lexer {
         }
         let mut sub = Lexer::new(&inner);
         sub.list(End::Eof)?;
+        sub.spent()?;
         self.out.push(Item::Push);
         self.out.append(&mut sub.out);
         self.out.push(Item::Pop);
@@ -473,6 +502,7 @@ impl Lexer {
     fn scan(&mut self, text: &str) -> Result<(), String> {
         let mut sub = Lexer::new(text);
         sub.double(&mut Word::default(), true)?;
+        sub.spent()?;
         self.out.append(&mut sub.out);
         Ok(())
     }
@@ -508,7 +538,7 @@ impl Lexer {
     fn heredoc_bodies(&mut self) -> Result<(), String> {
         for doc in std::mem::take(&mut self.heredocs) {
             let mut body = String::new();
-            while self.pos < self.chars.len() {
+            while self.peek().is_some() {
                 let start = self.pos;
                 while self.peek().is_some_and(|c| c != '\n') {
                     self.pos += 1;
@@ -727,5 +757,84 @@ mod tests {
         for text in ["echo 'open", "echo \"open", "echo $(open", "a )", "echo `x"] {
             assert!(split(text).is_err(), "{text}");
         }
+        // A `(` in a command's middle is no function's `()`.
+        assert!(split("echo (x").is_err());
+        // After `esac`, a `)` closes nothing.
+        assert!(split("case x in a) b;; esac; c )").is_err());
+    }
+
+    /// The literal text of each word of the one command `text` holds;
+    /// `None` for a word only the run knows.
+    fn literals(text: &str) -> Vec<Option<String>> {
+        let items = split(text).unwrap();
+        let [Item::Cmd(cmd)] = items.as_slice() else {
+            panic!("{text}: {items:?}")
+        };
+        cmd.words.iter().map(Word::literal).collect()
+    }
+
+    #[test]
+    fn line_continuations_comments_and_redirections() {
+        assert_eq!(commands("git \\\n  push -f"), [vec!["git", "push", "-f"]]);
+        assert_eq!(
+            commands("git status # git push -f\ngit log"),
+            [vec!["git", "status"], vec!["git", "log"]]
+        );
+        // `&>` writes a file; it is no `&`.
+        assert_eq!(commands("git push &>out -f"), [vec!["git", "push", "-f"]]);
+        assert_eq!(
+            commands("diff <(git stash pop) x"),
+            [vec!["git", "stash", "pop"], vec!["diff", "$(…)", "x"]]
+        );
+    }
+
+    #[test]
+    fn case_function_and_here_doc_shapes() {
+        assert_eq!(
+            commands("case x in a) b;; esac"),
+            [vec!["case", "x", "in", "a"], vec!["b"]]
+        );
+        assert_eq!(
+            commands("f() { git push -f; }"),
+            [vec!["git", "push", "-f"]]
+        );
+        // A here-doc the text ends before its delimiter: the body to the end.
+        assert_eq!(commands("cat <<EOF\nno end"), [vec!["cat"]]);
+    }
+
+    #[test]
+    fn dollars_name_what_they_should() {
+        assert_eq!(
+            literals("echo a$/b x$1 y$@ z${a:-${b}}w \"a\\$b\" $\"l s\""),
+            [
+                Some("echo".into()),
+                Some("a$/b".into()),
+                None,
+                None,
+                None,
+                Some("a$b".into()),
+                Some("l s".into()),
+            ]
+        );
+        assert_eq!(commands("echo z${a:-${b}}w"), [vec!["echo", "z$(…)w"]]);
+        assert_eq!(commands("echo ${HOME}"), [vec!["echo", "${HOME}"]]);
+        assert_eq!(
+            commands("echo ${x:-`git stash pop`}"),
+            [vec!["git", "stash", "pop"], vec!["echo", "$(…)"]]
+        );
+    }
+
+    /// The reading ends, as an error, once its fuel is spent: a reader that
+    /// stops moving can't hang the hook.
+    #[test]
+    fn a_reading_that_goes_round_ends() {
+        let mut lexer = Lexer::new("git status; git log");
+        lexer.fuel.set(5);
+        let _ = lexer.list(End::Eof);
+        assert!(lexer.spent().is_err());
+        // A long command still reads whole.
+        let long = format!("git commit -m \"{}\" && git push", "a word ".repeat(2_000));
+        assert_eq!(split(&long).unwrap().len(), 2);
+        assert_eq!(fuel(10), 576);
     }
 }

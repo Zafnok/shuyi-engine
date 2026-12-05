@@ -368,40 +368,31 @@ impl<'a> Walk<'a> {
     }
 
     fn start_process_inner(&mut self, args: &[Word]) -> Result<(), Refusal> {
+        // `-FilePath` needs no case of its own: its value is the first
+        // word that is no option, as a program written without it is.
         let mut program = None;
         let mut run = Vec::new();
-        let mut i = 0;
-        while i < args.len() {
-            let text = args[i].literal().unwrap_or_default().to_ascii_lowercase();
+        let mut words = args.iter().peekable();
+        while let Some(word) = words.next() {
+            let text = word.literal().unwrap_or_default().to_ascii_lowercase();
             match text.as_str() {
-                "-filepath" => {
-                    program = args.get(i + 1).cloned();
-                    i += 2;
-                }
                 "-argumentlist" | "-args" => {
-                    i += 1;
-                    while i < args.len() && !is_start_process_option(&args[i]) {
-                        run.push(args[i].clone());
-                        i += 1;
+                    while let Some(arg) = words.next_if(|w| !is_start_process_option(w)) {
+                        run.push(arg.clone());
                     }
                 }
                 "-workingdirectory" => {
-                    if let Some(dir) = args.get(i + 1) {
+                    if let Some(dir) = words.next() {
                         self.place = self.resolve(dir);
                     }
-                    i += 2;
                 }
                 _ if text.starts_with('-') => {
-                    i += 1 + usize::from(START_PROCESS_VALUES.contains(&text.as_str()));
-                }
-                _ => {
-                    if program.is_none() {
-                        program = Some(args[i].clone());
-                    } else {
-                        run.push(args[i].clone());
+                    if START_PROCESS_VALUES.contains(&text.as_str()) {
+                        words.next();
                     }
-                    i += 1;
                 }
+                _ if program.is_none() => program = Some(word.clone()),
+                _ => run.push(word.clone()),
             }
         }
         let Some(program) = program else {
@@ -441,29 +432,20 @@ impl<'a> Walk<'a> {
     }
 
     fn set_item(&mut self, args: &[Word]) -> Result<(), Refusal> {
+        // `-Path` and `-LiteralPath` need no case of their own: their value
+        // is the first word that is no option, as a path written without
+        // them is.
         let mut path = None;
         let mut value = None;
-        let mut i = 0;
-        while i < args.len() {
-            let text = args[i].literal().unwrap_or_default().to_ascii_lowercase();
+        let mut words = args.iter();
+        while let Some(word) = words.next() {
+            let text = word.literal().unwrap_or_default().to_ascii_lowercase();
             match text.as_str() {
-                "-path" | "-literalpath" => {
-                    path = args.get(i + 1);
-                    i += 2;
-                }
-                "-value" => {
-                    value = args.get(i + 1);
-                    i += 2;
-                }
-                _ if text.starts_with('-') => i += 1,
-                _ => {
-                    if path.is_none() {
-                        path = args.get(i);
-                    } else if value.is_none() {
-                        value = args.get(i);
-                    }
-                    i += 1;
-                }
+                "-value" => value = words.next(),
+                _ if text.starts_with('-') => {}
+                _ if path.is_none() => path = Some(word),
+                _ if value.is_none() => value = Some(word),
+                _ => {}
             }
         }
         let Some(path) = path.and_then(Word::literal) else {
@@ -596,9 +578,9 @@ impl<'a> Walk<'a> {
     }
 
     fn git_inner(&mut self, args: &[Word], alias_depth: u8) -> Result<(), Refusal> {
-        let mut i = 0;
-        // The global options, before the subcommand.
-        while let Some(word) = args.get(i) {
+        // The global options, before the subcommand: `rest` is what is left.
+        let mut rest = args;
+        while let [word, after @ ..] = rest {
             let Some(text) = word.literal() else {
                 return Err(refuse(
                     format!(
@@ -611,40 +593,42 @@ impl<'a> Walk<'a> {
             if !text.starts_with('-') {
                 break;
             }
-            let value = |i: usize| args.get(i + 1);
-            match text.as_str() {
-                "-C" => {
-                    if let Some(dir) = value(i) {
-                        self.place = self.resolve(dir);
-                    }
-                    i += 2;
+            rest = after;
+            let takes_value = matches!(
+                text.as_str(),
+                "-C" | "-c"
+                    | "--config-env"
+                    | "--git-dir"
+                    | "--work-tree"
+                    | "--namespace"
+                    | "--super-prefix"
+                    | "--exec-path"
+                    | "--attr-source"
+            );
+            let value = match after {
+                [value, after @ ..] if takes_value => {
+                    rest = after;
+                    Some(value)
                 }
-                "-c" => {
-                    if let Some(pair) = value(i) {
-                        self.config_pair(pair, alias_depth)?;
-                    }
-                    i += 2;
-                }
-                "--config-env" => {
-                    if let Some(pair) = value(i) {
-                        Self::config_env(pair)?;
-                    }
-                    i += 2;
-                }
-                "--git-dir" | "--work-tree" | "--namespace" | "--super-prefix" | "--exec-path"
-                | "--attr-source" => i += 2,
+                _ => None,
+            };
+            match (text.as_str(), value) {
+                ("-C", Some(dir)) => self.place = self.resolve(dir),
+                ("-c", Some(pair)) => self.config_pair(pair, alias_depth)?,
+                ("--config-env", Some(pair)) => Self::config_env(pair)?,
                 _ => {
-                    if let Some(rest) = text.strip_prefix("--config-env=") {
-                        Self::config_env(&Word::text(rest))?;
+                    if let Some(pair) = text.strip_prefix("--config-env=") {
+                        Self::config_env(&Word::text(pair))?;
                     }
-                    i += 1;
                 }
             }
         }
-        let Some(sub) = args.get(i).and_then(Word::literal) else {
+        let Some((sub, rest)) = rest.split_first() else {
             return Ok(());
         };
-        let rest = &args[i + 1..];
+        let Some(sub) = sub.literal() else {
+            return Ok(());
+        };
         if VERIFIED.contains(&sub.as_str()) && sub != "commit" && sub != "push" {
             no_verify(rest, &sub)?;
         }
@@ -744,7 +728,7 @@ impl<'a> Walk<'a> {
                 .is_some_and(|start| start.eq_ignore_ascii_case("alias."))
         {
             return match value {
-                Some(value) => self.alias_expansion(value, &[], alias_depth + 1),
+                Some(value) => self.alias_expansion(value, &[], alias_depth),
                 None => Ok(()),
             };
         }
@@ -754,8 +738,8 @@ impl<'a> Walk<'a> {
     fn config(&mut self, args: &[Word], alias_depth: u8) -> Result<(), Refusal> {
         let mut positional = Vec::new();
         let mut action = None;
-        let mut i = 0;
-        while let Some(word) = args.get(i) {
+        let mut words = args.iter();
+        while let Some(word) = words.next() {
             let Some(text) = word.literal() else {
                 return Err(refuse(
                     format!("`git config … {}`, only known when it runs", word.shown()),
@@ -764,8 +748,7 @@ impl<'a> Walk<'a> {
             };
             match text.as_str() {
                 "-f" | "--file" | "--blob" | "--type" | "--default" | "--comment" | "--value" => {
-                    i += 2;
-                    continue;
+                    words.next();
                 }
                 _ if positional.is_empty()
                     && action.is_none()
@@ -806,7 +789,6 @@ impl<'a> Walk<'a> {
                 }
                 _ => positional.push(text),
             }
-            i += 1;
         }
         let key = positional.first().map_or("", String::as_str);
         match action.as_deref().unwrap_or("") {
@@ -1222,9 +1204,8 @@ fn push(args: &[Word]) -> Result<(), Refusal> {
     let mut options_end = false;
     let mut dry_run = false;
     let mut forced = None;
-    let mut i = 0;
-    while let Some(word) = args.get(i) {
-        i += 1;
+    let mut words = args.iter();
+    while let Some(word) = words.next() {
         if word.first_char().is_none() {
             return Err(refuse(
                 format!("`git push … {}`, only known when it runs", word.shown()),
@@ -1245,21 +1226,27 @@ fn push(args: &[Word]) -> Result<(), Refusal> {
                 "--no-verify" => return Err(refuse("`git push --no-verify`", NO_VERIFY)),
                 "--dry-run" => dry_run = true,
                 "--repo" | "--push-option" | "--receive-pack" | "--exec" if !text.contains('=') => {
-                    i += 1;
+                    words.next();
                 }
                 _ => {}
             }
             continue;
         }
-        if !options_end && text.starts_with('-') && text.len() > 1 {
-            for (at, c) in text[1..].char_indices() {
+        if let Some(cluster) = text
+            .strip_prefix('-')
+            .filter(|c| !options_end && !c.is_empty())
+        {
+            for (at, c) in cluster.char_indices() {
                 match c {
                     'f' => {
                         forced.get_or_insert(text.clone());
                     }
                     'n' => dry_run = true,
+                    // `-o <option>`, or `-o<option>` in one word.
                     'o' => {
-                        i += usize::from(at + 2 == text.len());
+                        if cluster[at..] == *"o" {
+                            words.next();
+                        }
                         break;
                     }
                     _ => {}
@@ -1270,12 +1257,6 @@ fn push(args: &[Word]) -> Result<(), Refusal> {
         positional += 1;
         if positional > 1 && text.starts_with('+') {
             forced.get_or_insert(text.clone());
-        }
-        if word.literal().is_none() && positional > 1 && word.first_char() == Some('\0') {
-            return Err(refuse(
-                format!("`git push … {}`, only known when it runs", word.shown()),
-                UNKNOWN,
-            ));
         }
     }
     match forced {
@@ -1299,9 +1280,8 @@ fn commit(args: &[Word]) -> Result<(), Refusal> {
         "--cleanup",
         "--pathspec-from-file",
     ];
-    let mut i = 0;
-    while let Some(word) = args.get(i) {
-        i += 1;
+    let mut words = args.iter();
+    while let Some(word) = words.next() {
         let Some(text) = word.literal() else {
             if word.first_char().is_some_and(|c| c != '-' && c != '\0') {
                 continue;
@@ -1322,7 +1302,7 @@ fn commit(args: &[Word]) -> Result<(), Refusal> {
         }
         if let Some(option) = text.strip_prefix("--") {
             if !option.contains('=') && VALUES.contains(&text.as_str()) {
-                i += 1;
+                words.next();
             }
             continue;
         }
@@ -1330,8 +1310,11 @@ fn commit(args: &[Word]) -> Result<(), Refusal> {
             for (at, c) in cluster.char_indices() {
                 match c {
                     'n' => return Err(refuse(format!("`git commit {text}` (`-n`)"), NO_VERIFY)),
+                    // The value is the cluster's rest, or the next word.
                     'm' | 'F' | 'C' | 'c' | 't' => {
-                        i += usize::from(at + 1 == cluster.len());
+                        if cluster[at..].len() == 1 {
+                            words.next();
+                        }
                         break;
                     }
                     'S' | 'u' => break,
@@ -1372,17 +1355,22 @@ fn stash(args: &[Word]) -> Result<(), Refusal> {
 /// A path as this system writes it: Git Bash's `/c/Users` is `C:/Users` on
 /// Windows.
 fn native(text: &str) -> PathBuf {
-    let bytes = text.as_bytes();
-    if cfg!(windows)
-        && bytes.len() >= 2
-        && bytes[0] == b'/'
-        && bytes[1].is_ascii_alphabetic()
-        && (bytes.len() == 2 || bytes[2] == b'/')
-    {
-        let rest = text[2..].trim_start_matches('/');
-        return PathBuf::from(format!("{}:/{rest}", char::from(bytes[1])));
+    match git_bash_drive(text) {
+        Some(windows) if cfg!(windows) => PathBuf::from(windows),
+        _ => PathBuf::from(text),
     }
-    PathBuf::from(text)
+}
+
+/// `C:/Users` for Git Bash's `/c/Users` (and `C:/` for `/c`), on any
+/// system, so the tests run everywhere; `native` uses it on Windows.
+fn git_bash_drive(text: &str) -> Option<String> {
+    let mut chars = text.chars();
+    let (Some('/'), Some(drive)) = (chars.next(), chars.next()) else {
+        return None;
+    };
+    let rest = chars.as_str();
+    (drive.is_ascii_alphabetic() && (rest.is_empty() || rest.starts_with('/')))
+        .then(|| format!("{drive}:/{}", rest.trim_start_matches('/')))
 }
 
 /// `path` without `.` and `..`.
@@ -1409,5 +1397,21 @@ fn comparable(path: &Path) -> String {
         text.to_ascii_lowercase()
     } else {
         text.to_owned()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn git_bash_drives_are_windows_drives() {
+        assert_eq!(git_bash_drive("/c/Users/x"), Some("c:/Users/x".to_owned()));
+        assert_eq!(git_bash_drive("/d"), Some("d:/".to_owned()));
+        assert_eq!(git_bash_drive("/d//x"), Some("d:/x".to_owned()));
+        assert_eq!(git_bash_drive("/tmp/x"), None);
+        assert_eq!(git_bash_drive("/1/x"), None);
+        assert_eq!(git_bash_drive("c/x"), None);
+        assert_eq!(git_bash_drive("/"), None);
     }
 }

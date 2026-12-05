@@ -206,6 +206,61 @@ impl System {
     }
 }
 
+/// The cache's key of `branch` in `repo` (`-`: the checkout's own).
+fn cache_key(repo: Option<&str>, branch: &str) -> String {
+    format!("{}\t{branch}", repo.unwrap_or("-"))
+}
+
+/// The open PR the cache's `text` holds for `key`, asked less than
+/// [`PR_CACHE_SECONDS`] before `now`.
+fn cached(text: &str, key: &str, now: u64) -> Option<u64> {
+    text.lines().rev().find_map(|line| {
+        let (name, at) = line.rsplit_once('\t')?;
+        let (name, number) = name.rsplit_once('\t')?;
+        let at: u64 = at.parse().ok()?;
+        (name == key && now.saturating_sub(at) < PR_CACHE_SECONDS)
+            .then(|| number.parse().ok())
+            .flatten()
+    })
+}
+
+/// The cache's `text` with `key`'s line, open PR `number` asked at `now`,
+/// in place of any it had.
+fn remembered(text: &str, key: &str, number: u64, now: u64) -> String {
+    let mut out = String::new();
+    for line in text.lines().filter(|line| {
+        line.rsplit_once('\t')
+            .and_then(|(rest, _)| rest.rsplit_once('\t'))
+            .map(|(name, _)| name)
+            != Some(key)
+    }) {
+        let _ = writeln!(out, "{line}");
+    }
+    let _ = writeln!(out, "{key}\t{number}\t{now}");
+    out
+}
+
+/// `gh`'s answer: the open PR whose head is `branch`. It needs `gh` signed
+/// in to GitHub, which no test machine is sure to have; what is done with
+/// its answer is [`cached`] and [`remembered`], tested.
+fn ask_gh(dir: &Path, repo: Option<&str>, branch: &str) -> Result<Option<u64>, String> {
+    let mut gh = Command::new("gh");
+    gh.args(["pr", "list", "--state", "open", "--head", branch])
+        .args(["--json", "number", "--jq", ".[0].number"])
+        .current_dir(dir);
+    if let Some(repo) = repo {
+        gh.args(["--repo", repo]);
+    }
+    let output = gh.output().map_err(|e| format!("`gh` doesn't run: {e}"))?;
+    if !output.status.success() {
+        return Err(format!(
+            "`gh pr list` failed: {}",
+            String::from_utf8_lossy(&output.stderr).trim()
+        ));
+    }
+    Ok(String::from_utf8_lossy(&output.stdout).trim().parse().ok())
+}
+
 fn now() -> u64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -227,47 +282,16 @@ impl World for System {
             .as_ref()
             .and_then(|path| std::fs::read_to_string(path).ok())
             .unwrap_or_default();
-        let key = format!("{}\t{branch}", repo.unwrap_or("-"));
-        let cached = text.lines().rev().find_map(|line| {
-            let (name, rest) = line.rsplit_once('\t')?;
-            let (name, number) = name.rsplit_once('\t')?;
-            let at: u64 = rest.parse().ok()?;
-            (name == key && now().saturating_sub(at) < PR_CACHE_SECONDS)
-                .then(|| number.parse::<u64>().ok())
-                .flatten()
-        });
-        if let Some(number) = cached {
+        let key = cache_key(repo, branch);
+        if let Some(number) = cached(&text, &key, now()) {
             return Ok(Some(number));
         }
-        let mut gh = Command::new("gh");
-        gh.args(["pr", "list", "--state", "open", "--head", branch])
-            .args(["--json", "number", "--jq", ".[0].number"])
-            .current_dir(dir);
-        if let Some(repo) = repo {
-            gh.args(["--repo", repo]);
-        }
-        let output = gh.output().map_err(|e| format!("`gh` doesn't run: {e}"))?;
-        if !output.status.success() {
-            return Err(format!(
-                "`gh pr list` failed: {}",
-                String::from_utf8_lossy(&output.stderr).trim()
-            ));
-        }
-        let answer: Option<u64> = String::from_utf8_lossy(&output.stdout).trim().parse().ok();
+        let answer = ask_gh(dir, repo, branch)?;
         if let (Some(path), Some(number)) = (cache, answer) {
-            let kept: Vec<&str> = text
-                .lines()
-                .filter(|line| !line.starts_with(&format!("{key}\t")))
-                .collect();
-            let mut out = kept.join("\n");
-            if !out.is_empty() {
-                out.push('\n');
-            }
-            let _ = writeln!(out, "{key}\t{number}\t{}", now());
             if let Some(parent) = path.parent() {
                 let _ = std::fs::create_dir_all(parent);
             }
-            let _ = std::fs::write(path, out);
+            let _ = std::fs::write(path, remembered(&text, &key, number, now()));
         }
         Ok(answer)
     }
@@ -276,5 +300,87 @@ impl World for System {
         Self::git(dir, &["config", "--get", &format!("alias.{name}")])
             .ok()
             .filter(|value| !value.is_empty())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_cache_keeps_an_open_pr_for_five_minutes() {
+        let key = cache_key(Some("o/r"), "t1-x");
+        assert_eq!(key, "o/r\tt1-x");
+        assert_eq!(cache_key(None, "t1-x"), "-\tt1-x");
+        let text = remembered("", &key, 812, 1_000);
+        assert_eq!(text, "o/r\tt1-x\t812\t1000\n");
+        assert_eq!(cached(&text, &key, 1_000), Some(812));
+        assert_eq!(cached(&text, &key, 1_299), Some(812));
+        // At five minutes it is asked again.
+        assert_eq!(cached(&text, &key, 1_300), None);
+        assert_eq!(cached(&text, "-\tt1-x", 1_000), None);
+        // A newer answer takes the key's line; the others stay, each whole.
+        let both = remembered(&remembered(&text, "-\tother", 7, 1_000), &key, 900, 1_100);
+        assert_eq!(both, "-\tother\t7\t1000\no/r\tt1-x\t900\t1100\n");
+        assert_eq!(cached(&both, &key, 1_100), Some(900));
+        assert_eq!(cached(&both, "-\tother", 1_100), Some(7));
+        assert_eq!(cached("not a line\n-\tx\tnan\t1\n", "-\tx", 1), None);
+    }
+
+    /// A temporary repository on `branch`, with an alias.
+    fn repository(name: &str, branch: &str) -> PathBuf {
+        let dir =
+            std::env::temp_dir().join(format!("shuyi-guard-lib-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        for args in [
+            vec!["init", "-q", &format!("--initial-branch={branch}")],
+            vec!["config", "alias.p", "push -f"],
+        ] {
+            let status = Command::new("git")
+                .args(&args)
+                .current_dir(&dir)
+                .status()
+                .unwrap();
+            assert!(status.success(), "git {args:?}");
+        }
+        dir
+    }
+
+    #[test]
+    fn the_system_reads_git_and_the_cache() {
+        let dir = repository("system", "t1-x");
+        assert_eq!(System.branch(&dir), Ok("t1-x".to_owned()));
+        assert_eq!(System.alias(&dir, "p"), Some("push -f".to_owned()));
+        assert_eq!(System.alias(&dir, "none"), None);
+        assert!(System.var("PATH").is_some());
+        assert_eq!(System.var("SHUYI_GUARD_NEVER_SET"), None);
+        // A fresh answer in the cache is read without asking `gh`.
+        let cache = System::cache(&dir).unwrap();
+        assert!(
+            cache.ends_with("shuyi/guard-prs.tsv"),
+            "{}",
+            cache.display()
+        );
+        std::fs::create_dir_all(cache.parent().unwrap()).unwrap();
+        std::fs::write(&cache, remembered("", &cache_key(None, "t1-x"), 812, now())).unwrap();
+        assert_eq!(System.open_pr(&dir, None, "t1-x"), Ok(Some(812)));
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    /// Cursor's hook names no shell: a command only one reads is judged by
+    /// that one.
+    #[test]
+    fn a_command_only_powershell_reads_is_judged_by_it() {
+        let call = |command: &str| Call {
+            shell: Shell::Either,
+            command: command.to_owned(),
+            cwd: None,
+            cursor: true,
+        };
+        let here = std::env::temp_dir();
+        assert_eq!(judge(&call("echo (1)"), &System, &here), Ok(()));
+        assert!(judge(&call("echo (git stash pop)"), &System, &here).is_err());
+        assert!(judge(&call("echo (1"), &System, &here).is_err());
     }
 }
