@@ -40,6 +40,9 @@ struct Lexer {
     /// Whether the last word read had a quote or a backslash in it: a
     /// quoted `{` is text, not a group.
     quoted: bool,
+    /// Whether `||` came before the command being read: it runs only if
+    /// what came before failed.
+    after_or: bool,
 }
 
 impl Lexer {
@@ -51,6 +54,7 @@ impl Lexer {
             heredocs: Vec::new(),
             case_depth: 0,
             quoted: false,
+            after_or: false,
         }
     }
 
@@ -80,10 +84,14 @@ impl Lexer {
         }
     }
 
+    /// Ends the command being read, and what came before the next is a
+    /// plain separator unless the caller says `||`.
     fn finish(&mut self, cmd: &mut Cmd) {
         if !cmd.words.is_empty() || !cmd.assigns.is_empty() {
+            cmd.after_or = self.after_or;
             self.out.push(Item::Cmd(std::mem::take(cmd)));
         }
+        self.after_or = false;
     }
 
     /// Reads commands up to `end`.
@@ -126,9 +134,13 @@ impl Lexer {
                     while matches!(self.peek(), Some(';' | '|' | '&')) {
                         self.pos += 1;
                     }
-                    // The next command runs only if this one succeeded.
-                    cmd.and_then = self.chars[start..self.pos] == ['&', '&'];
+                    // `&&`: the next command runs only if this one
+                    // succeeded; `||`: only if it failed.
+                    let op = &self.chars[start..self.pos];
+                    let or = op == ['|', '|'];
+                    cmd.and_then = op == ['&', '&'];
                     self.finish(&mut cmd);
+                    self.after_or = or;
                 }
                 '(' if self.at("((") && cmd.words.is_empty() => self.skip_arithmetic()?,
                 '(' if cmd.words.is_empty() => {
@@ -169,9 +181,11 @@ impl Lexer {
 
     /// A subshell or a substitution: its commands, between a push and a pop.
     fn group(&mut self, end: End) -> Result<(), String> {
+        let after_or = std::mem::take(&mut self.after_or);
         self.out.push(Item::Push);
         self.list(end)?;
         self.out.push(Item::Pop);
+        self.after_or = after_or;
         Ok(())
     }
 
@@ -456,18 +470,7 @@ impl Lexer {
             return Err(format!("a `{op}` has nothing to read or write"));
         }
         if op == "<<" || op == "<<-" {
-            // The delimiter is its text with the quotes removed and nothing
-            // expanded: `<<$TAG` ends at a line `$TAG`.
-            let raw = &self.chars[start..self.pos];
-            let mut delimiter = String::new();
-            let mut chars = raw.iter();
-            while let Some(&c) = chars.next() {
-                match c {
-                    '\'' | '"' => {}
-                    '\\' => delimiter.extend(chars.next()),
-                    _ => delimiter.push(c),
-                }
-            }
+            let delimiter = unquote(&self.chars[start..self.pos]);
             self.heredocs.push(Heredoc {
                 delimiter,
                 strip_tabs: op == "<<-",
@@ -508,6 +511,38 @@ impl Lexer {
         }
         Ok(())
     }
+}
+
+/// A here-doc's delimiter: its text with the shell's quotes removed and
+/// nothing expanded (`<<$TAG` ends at a line `$TAG`). Only quotes that
+/// quote are removed: `"E'OF"` is `E'OF`.
+fn unquote(raw: &[char]) -> String {
+    let mut out = String::new();
+    let mut chars = raw.iter().copied();
+    while let Some(c) = chars.next() {
+        match c {
+            '\'' => out.extend(chars.by_ref().take_while(|c| *c != '\'')),
+            '"' => {
+                while let Some(c) = chars.next() {
+                    match c {
+                        '"' => break,
+                        '\\' => match chars.next() {
+                            Some(next @ ('$' | '`' | '"' | '\\')) => out.push(next),
+                            Some(next) => {
+                                out.push('\\');
+                                out.push(next);
+                            }
+                            None => out.push('\\'),
+                        },
+                        _ => out.push(c),
+                    }
+                }
+            }
+            '\\' => out.extend(chars.next()),
+            _ => out.push(c),
+        }
+    }
+    out
 }
 
 #[cfg(test)]
@@ -628,6 +663,15 @@ mod tests {
             [vec!["cat"], vec!["git", "status"]]
         );
         assert!(split("cat <<EOF\n$(open\nEOF\n").is_err());
+        // A quote inside the other kind is text.
+        assert_eq!(
+            commands("cat <<\"E'OF\"\ndata\nE'OF\ngit stash clear"),
+            [vec!["cat"], vec!["git", "stash", "clear"]]
+        );
+        assert_eq!(
+            unquote(&"'a\"b'\\c\"d\\$e\"".chars().collect::<Vec<_>>()),
+            "a\"bcd$e"
+        );
     }
 
     #[test]
@@ -641,6 +685,15 @@ mod tests {
             })
             .collect();
         assert_eq!(waits, [true, false, false, false, false]);
+        let ors: Vec<bool> = split("a || cd x && b; c")
+            .unwrap()
+            .into_iter()
+            .filter_map(|item| match item {
+                Item::Cmd(cmd) => Some(cmd.after_or),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(ors, [false, true, false, false]);
     }
 
     #[test]

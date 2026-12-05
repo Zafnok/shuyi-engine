@@ -92,6 +92,10 @@ pub struct Cmd {
     /// Whether `&&` follows it: the next command runs only if this one
     /// succeeded, so a `cd` here holds for it.
     pub and_then: bool,
+    /// Whether `||` comes before it: it runs only if what came before
+    /// failed, so a `cd` here may not run while what `&&` chains after it
+    /// does.
+    pub after_or: bool,
 }
 
 /// What a splitter gives, in the order the shell meets it.

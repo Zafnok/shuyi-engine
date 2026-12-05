@@ -13,6 +13,7 @@ pub fn split(text: &str) -> Result<Vec<Item>, String> {
         chars: text.chars().collect(),
         pos: 0,
         out: Vec::new(),
+        after_or: false,
     };
     lexer.list(End::Eof)?;
     Ok(lexer.out)
@@ -29,6 +30,8 @@ struct Lexer {
     chars: Vec<char>,
     pos: usize,
     out: Vec<Item>,
+    /// Whether `||` came before the command being read.
+    after_or: bool,
 }
 
 impl Lexer {
@@ -65,9 +68,11 @@ impl Lexer {
 
     fn finish(&mut self, cmd: &mut Cmd) {
         let mut cmd = std::mem::take(cmd);
+        let after_or = std::mem::take(&mut self.after_or);
         if cmd.words.is_empty() {
             return;
         }
+        cmd.after_or = after_or;
         // `$x = <command>` and `$env:NAME = <value>`, with or without
         // spaces around the `=`.
         if let Some(Part::Var(name)) = cmd.words[0].parts.first().cloned() {
@@ -106,12 +111,14 @@ impl Lexer {
                             assigns: vec![(env, word)],
                             words: Vec::new(),
                             and_then: cmd.and_then,
+                            after_or: cmd.after_or,
                         }));
                     } else if !words.is_empty() {
                         self.out.push(Item::Cmd(Cmd {
                             assigns: Vec::new(),
                             words,
                             and_then: cmd.and_then,
+                            after_or: cmd.after_or,
                         }));
                     }
                     return;
@@ -146,6 +153,12 @@ impl Lexer {
                     return Ok(());
                 }
                 ')' | '}' => return Err(format!("a `{c}` closes nothing")),
+                '|' if self.at("||") => {
+                    self.pos += 2;
+                    self.finish(&mut cmd);
+                    // The next command runs only if this one failed.
+                    self.after_or = true;
+                }
                 '\n' | ';' | '|' => {
                     self.pos += 1;
                     self.finish(&mut cmd);
@@ -202,22 +215,7 @@ impl Lexer {
                     self.pos += 1;
                     self.redirect()?;
                 }
-                '-' if self.at("--%") => {
-                    self.pos += 3;
-                    while self.peek().is_some_and(|c| c != '\n') {
-                        let start = self.pos;
-                        while self.peek().is_some_and(|c| !c.is_whitespace()) {
-                            self.pos += 1;
-                        }
-                        let text: String = self.chars[start..self.pos].iter().collect();
-                        if !text.is_empty() {
-                            cmd.words.push(Word::text(&text));
-                        }
-                        while self.peek().is_some_and(|c| c.is_whitespace() && c != '\n') {
-                            self.pos += 1;
-                        }
-                    }
-                }
+                '-' if self.at("--%") => self.stop_parsing(&mut cmd),
                 _ => {
                     let word = self.word()?;
                     cmd.words.push(word);
@@ -226,10 +224,33 @@ impl Lexer {
         }
     }
 
+    /// `--%`, at its first `-`: the rest of the line is arguments as
+    /// written, split at blanks. The same test of a blank in both loops: a
+    /// blank the first stops at, the second must pass, or the loop never
+    /// ends (a non-breaking space).
+    fn stop_parsing(&mut self, cmd: &mut Cmd) {
+        self.pos += 3;
+        while self.peek().is_some_and(|c| c != '\n') {
+            let start = self.pos;
+            while self.peek().is_some_and(|c| !c.is_whitespace()) {
+                self.pos += 1;
+            }
+            let text: String = self.chars[start..self.pos].iter().collect();
+            if !text.is_empty() {
+                cmd.words.push(Word::text(&text));
+            }
+            while self.peek().is_some_and(|c| c.is_whitespace() && c != '\n') {
+                self.pos += 1;
+            }
+        }
+    }
+
     fn group(&mut self, end: End) -> Result<(), String> {
+        let after_or = std::mem::take(&mut self.after_or);
         self.out.push(Item::Push);
         self.list(end)?;
         self.out.push(Item::Pop);
+        self.after_or = after_or;
         Ok(())
     }
 
@@ -297,6 +318,7 @@ impl Lexer {
             assigns: Vec::new(),
             words,
             and_then: false,
+            after_or: false,
         }));
         Ok(())
     }
@@ -418,6 +440,7 @@ impl Lexer {
             chars: body.chars().collect(),
             pos: 0,
             out: Vec::new(),
+            after_or: false,
         };
         sub.double(word, true)?;
         self.out.append(&mut sub.out);

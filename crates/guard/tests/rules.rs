@@ -174,6 +174,9 @@ fn skipping_the_hooks_is_refused() {
         "git commit -a -n",
         "git push --no-verify",
         "git merge --no-verify main",
+        // `-m` is a rebase's `--merge`, and `-s` am's `--signoff`: no value.
+        "git rebase -m --no-verify main",
+        "git am -s --no-verify patch.mbox",
         "git commit $FLAGS -m x",
     ] {
         refused("Bash", command);
@@ -257,6 +260,8 @@ fn discarding_work_needs_a_scratch_folder() {
         "cd {}; git reset --hard",
         "cd {} || true\ngit clean -f",
         "cd {} && echo; git reset --hard",
+        // After `||`, the `cd` may be skipped while what follows runs.
+        "true || cd {} && git reset --hard",
     ] {
         let command = then.replace("{}", &quoted);
         assert!(
@@ -320,6 +325,9 @@ fn an_open_prs_branch_is_never_renamed() {
         Ok(())
     );
     assert!(verdict_in(&world(), "Bash", &rename("$OWNER/r"), &repo()).is_err());
+    // A branch only known when it runs, in this checkout's repository too.
+    let variable = "gh api -X POST \"repos/{owner}/{repo}/branches/$BRANCH/rename\"";
+    assert!(verdict_in(&world(), "Bash", variable, &repo()).is_err());
     passes("Bash", "git branch -m t3741-new");
     passes("Bash", "git branch -d old");
     let mut offline = world();

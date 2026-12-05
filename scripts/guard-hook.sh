@@ -24,14 +24,35 @@ export CARGO_TARGET_DIR
 # Its own limit, under the harness's (300 s in each hook entry): a harness
 # whose hook times out runs the command anyway, so the guard must answer,
 # or be stopped and refuse, first. `SHUYI_GUARD_SECONDS` sets it (the
-# tests' short one).
+# tests' short one). A watchdog of the shell's own, so it holds where no
+# `timeout` program is installed. The guard runs in the background, so it
+# reads the hook's input through a copy of stdin (a background command's
+# own stdin is empty); the watchdog writes nowhere the harness reads, so
+# the hook ends when the guard does.
 limit="${SHUYI_GUARD_SECONDS:-240}"
-if command -v timeout >/dev/null 2>&1; then
-  timeout "$limit" "$@"
-else
-  "$@"
-fi
+stamp="${TMPDIR:-/tmp}/shuyi-guard-timeout.$$"
+exec 3<&0
+"$@" <&3 3<&- &
+guard=$!
+# It wakes each second and ends as soon as the guard has: a long `sleep`
+# left behind would hold the hook's output open on Windows, and the harness
+# would wait on it.
+(
+  n=0
+  while [ "$n" -lt "$limit" ]; do
+    sleep 1
+    kill -0 "$guard" 2>/dev/null || exit 0
+    n=$((n + 1))
+  done
+  : >"$stamp"
+  kill "$guard"
+) </dev/null >/dev/null 2>&1 3<&- &
+wait "$guard"
 code=$?
+if [ -e "$stamp" ]; then
+  rm -f "$stamp"
+  code=124
+fi
 case $code in
   0 | 2) exit "$code" ;;
 esac

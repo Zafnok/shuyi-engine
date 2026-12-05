@@ -120,7 +120,9 @@ impl<'a> Walk<'a> {
                 }
                 Item::Cmd(cmd) => {
                     self.command(cmd)?;
-                    if self.moved && !cmd.and_then {
+                    // A `cd` after `||` may not run while what `&&`
+                    // chains after it does: `true || cd /tmp && …`.
+                    if self.moved && (!cmd.and_then || cmd.after_or) {
                         self.place = Place::Unknown("after a `cd` that may have failed".into());
                         self.moved = false;
                     }
@@ -874,9 +876,11 @@ impl<'a> Walk<'a> {
                 .strip_prefix("repos/")
                 .map(|repo| repo.trim_end_matches('/'))
                 .filter(|repo| *repo != "{owner}/{repo}");
-            if named.is_some_and(|repo| repo.split('/').count() != 2 || word.literal().is_none()) {
+            // The whole path written out: a branch or a repository only
+            // known when it runs can't be looked up.
+            if word.literal().is_none() || named.is_some_and(|repo| repo.split('/').count() != 2) {
                 return Err(refuse(
-                    format!("`gh api {text}`, a rename in a repository it can't read"),
+                    format!("`gh api {text}`, a rename the guard can't read"),
                     RENAME,
                 ));
             }
@@ -1076,32 +1080,72 @@ fn has(words: &[Word], option: &str) -> bool {
         .any(|w| w == option)
 }
 
+/// The options of `sub` whose value is the next word, when written apart:
+/// each subcommand's own, as `-m` is a merge's message but a rebase's
+/// `--merge`, and `-s` a strategy for merge but `--signoff` for `am`.
+fn value_options(sub: &str) -> &'static [&'static str] {
+    const STRATEGY: [&str; 4] = ["-s", "--strategy", "-X", "--strategy-option"];
+    match sub {
+        "merge" => &[
+            "-m",
+            "--message",
+            "-F",
+            "--file",
+            "-s",
+            "--strategy",
+            "-X",
+            "--strategy-option",
+            "--cleanup",
+            "--into-name",
+        ],
+        "rebase" => &[
+            "-s",
+            "--strategy",
+            "-X",
+            "--strategy-option",
+            "--onto",
+            "-x",
+            "--exec",
+        ],
+        "pull" => &[
+            "-s",
+            "--strategy",
+            "-X",
+            "--strategy-option",
+            "--depth",
+            "--upload-pack",
+        ],
+        "cherry-pick" | "revert" => &[
+            "-m",
+            "--mainline",
+            "--strategy",
+            "-X",
+            "--strategy-option",
+            "--cleanup",
+        ],
+        "am" => &[
+            "--exclude",
+            "--include",
+            "--directory",
+            "--patch-format",
+            "--resolvemsg",
+        ],
+        _ => &STRATEGY,
+    }
+}
+
 /// `--no-verify` among a merge's, a rebase's or a pull's options, the
 /// values of their options read as values: `git merge -m "--no-verify"` is
-/// a message.
+/// a message, and `git rebase -m --no-verify` skips the hook.
 fn no_verify(words: &[Word], sub: &str) -> Result<(), Refusal> {
-    const VALUES: &[&str] = &[
-        "-m",
-        "-F",
-        "--message",
-        "--file",
-        "-s",
-        "--strategy",
-        "-X",
-        "--strategy-option",
-        "--onto",
-        "--exec",
-        "-x",
-        "--cleanup",
-        "--into-name",
-    ];
+    let values = value_options(sub);
     let mut words = words.iter();
     while let Some(word) = words.next() {
         let Some(text) = word.literal() else { continue };
         match text.as_str() {
             "--" => break,
             "--no-verify" => return Err(refuse(format!("`git {sub} --no-verify`"), NO_VERIFY)),
-            _ if VALUES.contains(&text.as_str()) => {
+            _ if values.contains(&text.as_str()) => {
                 words.next();
             }
             _ => {}
