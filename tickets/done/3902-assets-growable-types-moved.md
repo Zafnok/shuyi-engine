@@ -346,7 +346,7 @@ find: ["TipLimits {", "TipRules {", "TipTable {"]
 
 ```migration
 since: 0.1.0
-what: The files a loader reads are built through their constructors: a credits file's places, a languages' file, and a pack's sources with with_data and with_dialogue.
+what: The files a loader reads are built through their constructors (a credits file's places, a languages' file, and a pack's sources with with_data and with_dialogue).
 old: "Places { audio_manifest, private_root }, LangFile { path, source } and PackSources { info, ui, data, dialogue }"
 new: Places::new(&str, &str), LangFile::new(&str, Option<&str>) and PackSources::new(info, ui).with_data(data).with_dialogue(dialogue)
 before: |
