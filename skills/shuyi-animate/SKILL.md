@@ -158,7 +158,10 @@ let y = POP.value_at(ms_since_the_score_changed);
   Bevy's and Defold's.
 - **The time is a `u32` in your unit:** whole milliseconds in a screen
   (keep the `ctx.clock_ms()` it started at), steps or turns in the
-  rules.
+  rules. The clock is a `u64`, so a screen narrows the time since:
+  `u32::try_from(ctx.clock_ms() - started_ms).unwrap_or(u32::MAX)`. Past
+  `u32::MAX` (49 days) the tween holds its end, as it does from its
+  `duration` on.
   The curves are integers, so the rules can tween too: store the tween
   and the step it started on.
 - **More of it:** `with_delay`, `with_repeat(Repeat::Times(3))` or

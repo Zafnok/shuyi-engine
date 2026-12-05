@@ -78,7 +78,10 @@ migration 40).
 
 - Unit: `Angle::QUARTER.sin() == Fixed::<16>::ONE`, `Angle::HALF.cos()
   == -Fixed::<16>::ONE`; the table against the exact sine.
-- Property: `sin_fx` is `sin().convert::<8>()` under 2172's rounding.
+- Property: `sin_fx` is `sin().raw()` divided by 256 and rounded as
+  2172 rounds it (toward zero), and `cos_fx` the same: not
+  `sin().convert::<8>()`, which floors (step 129: `sin()` is -1,608,
+  which `convert` makes -7 and 2172's rule -6).
 
 ## Completion notes
 
