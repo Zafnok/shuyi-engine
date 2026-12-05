@@ -153,5 +153,6 @@ docs 300).
 ## Progress
 
 - Steps 1–2: `tickets/questions.rs` parses the section and checks it; unit and run tests pass. Next: step 3, `write-ticket`'s cold read.
+- Steps 3–6: `write-ticket`'s cold read, `work-ticket` §0.4, `ask-nick`'s ids and defaults, `tickets/README.md`'s *Open questions*; sync `-Check` passes. Next: step 7, the trial.
 
 ## Completion notes

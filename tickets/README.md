@@ -146,6 +146,45 @@ targets' tiers of 2026-11-08 (3338). The tickets written or unparked on
 2026-11-28 have a tier. 3563 gives one to every other open ticket and makes the
 ticket lint require it.
 
+## Open questions
+
+While a ticket has questions nobody has settled, its file in `open/`
+holds them in a `## Open questions` section, after `## Nick input`: the
+*question pass* (ticket 3735). The `write-ticket` skill's cold read
+writes the first lines, and `work-ticket` §0 settles them before any
+code. One line per question (a long one wraps onto indented lines):
+
+```text
+- Q<n> [<kind>] (needs Q<a>, Q<b>) <question> | default: <answer> | <state>
+```
+
+| Part | What |
+| ---- | ---- |
+| `Q<n>` | Its id, unique in the section; `ask-nick` asks it under the same id |
+| `<kind>` | `fact` (a lookup answers it), `technical` (the agent decides), `product` (Nick decides, `ask-nick`), `look` (how it looks or feels: asked with a picture) |
+| `(needs …)` | Optional: the questions to settle first, each in the section |
+| `default:` | The answer the writer would give: the agent's for a fact or a technical choice, the recommendation Nick takes with a "yes" |
+| `<state>` | `open`; `held: <why>`; `settled by doc: <ref>`; `settled by agent: <where it is written>`; `settled by nick: <decisions.md heading>` |
+
+A doc's `<ref>` is a file with its line (`crates/xtask/src/tickets.rs:205`),
+an ADR (`ADR-0187`), a heading of `docs/decisions.md` (its date and
+title, or `docs/decisions.md#…`), or a ticket (`3712`, `game#1131`).
+
+A settled answer is folded into the ticket's text, and the section is
+deleted once every line is settled. The ticket lint fails:
+
+- the section in a ticket in `done/`;
+- a line that doesn't parse, and an id twice;
+- a `product` line `settled by agent`: only Nick settles one;
+- a line `settled by doc` that cites no ref, and one `settled by nick`
+  that names no heading of `docs/decisions.md`;
+- an open or held `product` line on a ticket without
+  `nick_input: decision`;
+- a `needs` id not in the section, and `needs` that lead back to their
+  own question.
+
+It warns about a section whose every line is settled.
+
 ## Breaking changes
 
 A ticket that breaks the public API, a file format or a golden value

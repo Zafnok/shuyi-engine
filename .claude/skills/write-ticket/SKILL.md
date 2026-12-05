@@ -95,6 +95,66 @@ them without asking questions.
 6. **Check the dependency chain** (below).
 7. **Check the claims against the code** (below).
 8. **A bug: look for the last time it was fixed** (below).
+9. **The cold read**, last (below): a fresh reader lists what it would
+   have to ask, and each question is settled or written down.
+
+## The cold read
+
+"A model can finish it without asking" is tested, not hoped: the last
+step of writing a ticket is the question pass's first moment (ticket
+3735; the research report `docs/research/2925-skills-as-glue.md` §4).
+
+1. **Brief a fresh subagent** (not a fork: it must not know what you
+   know), on a cheaper model if the harness offers one. Give it only
+   the ticket's path and this brief:
+
+   ```text
+   Read <tickets/open/NNNN-….md> and the files it links (repository
+   paths, ADRs, decisions, tickets), and nothing else. You will work
+   this ticket next, with no one to ask. List every question you would
+   have to ask to finish it: one line each, its kind (fact: the
+   repository or the game can answer it; technical: a choice of how;
+   product: Nick's, as the ask-nick skill lists; look: how something
+   looks or feels), the questions it needs answered first, and the
+   answer you would guess. Don't answer from your own knowledge what a
+   file would settle: say which file you'd read. Ask nothing you can
+   find in what you were given.
+   ```
+
+2. **Settle each line**, in this order, as `work-ticket` §0 does:
+   - a **fact**: look it up (grep, `shuyi docs`, `tickets/done`, the
+     game's repository) and write the answer into the ticket, citing
+     where;
+   - a question a **standing decision** covers (`docs/decisions.md`, an
+     ADR): cite it in the ticket; never ask it;
+   - a **technical** choice: decide it, and write it into the steps or
+     the scope;
+   - a **product** question, or one you can't settle now: an `open`
+     line in the ticket's `## Open questions` (below), with your
+     default. An open product line sets `nick_input: decision`;
+   - a **look** question: an `open` line; the worker attaches a
+     picture when it is asked (`work-ticket` §0).
+
+   A line that doesn't hold (the ticket answers it, the reader missed
+   it) is dropped; a line the ticket answers badly is fixed in the
+   text.
+3. **The section's format** is `tickets/README.md`'s *Open questions*:
+
+   ```text
+   ## Open questions
+
+   - Q1 [fact] Does the game call `Grid::top_down`? | default: no | open
+   - Q2 [product] (needs Q1) Does the game get it this release? | default: yes, behind a feature | open
+   ```
+
+   It goes after `## Nick input`, only while a line is not settled. The
+   ticket lint checks it (`cargo xtask ticket-lint`).
+4. Say in the PR body how many questions the cold read raised, by
+   kind, and how many are left open.
+
+Why: the retro of 2026-11-08 found most deviations came from a ticket
+that was wrong about the code, and a session that guesses an answer
+writes code nobody asked for.
 
 ## A bug: look for the last time it was fixed
 
