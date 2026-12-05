@@ -222,11 +222,16 @@ estimate (a `research` ticket).
    For `tickets conflicts`, count how many pairs it would have held apart
    and how many of those conflicted, over the pairs whose two PRs are
    both among the 50 recorded in step 1: run it on each such pair's two
-   tickets in a checkout of the earlier-opened PR's parent commit, so it
-   reads the tickets and the repository as they stood when the work
-   started, as the messages did. 3571's `backtest` totals cover every PR
-   merged in its window, not only those 50, and read the tickets after
-   the work, so they don't stand in for this count.
+   tickets in a scratch clone at the earlier-opened PR's parent commit,
+   with that clone's `origin/main` set to the same commit (`footprint`
+   reads its co-change history from `origin/main`), so it reads the
+   tickets and the repository as they stood when the work started, as
+   the messages did. When one of the two tickets isn't there yet at that
+   commit, run the pair at the later PR's parent instead, where both
+   are, and count it; the report names each such pair. 3571's
+   `backtest` totals cover every PR merged in its window, not only those
+   50, and read the tickets after the work, so they don't stand in for
+   this count.
 5. **Costs.**
    - Lines: `git log --numstat <first>^..<last> --` the files of the
      Context's table, and the PRs among the 50 that changed them.
