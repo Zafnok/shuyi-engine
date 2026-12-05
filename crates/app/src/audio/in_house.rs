@@ -389,6 +389,8 @@ impl AudioSide {
         });
         run_jobs(jobs, back, mixer);
         mixer.render(out);
+        #[cfg(all(feature = "sound-probe", not(target_arch = "wasm32")))]
+        self.reached.peak(out);
     }
 }
 
@@ -537,6 +539,13 @@ impl Feedings {
             std::mem::take(&mut *self.ended.lock().unwrap_or_else(PoisonError::into_inner));
         all.extend(list.iter().map(Feeding::stats));
         all
+    }
+
+    /// Each track being fed now, leaving what the next [`stats`](Self::stats) says.
+    #[cfg(all(feature = "sound-probe", not(target_arch = "wasm32")))]
+    fn feeding_now(&self) -> Vec<TrackStats> {
+        let list = self.list.lock().unwrap_or_else(PoisonError::into_inner);
+        list.iter().map(Feeding::stats).collect()
     }
 
     fn take_problems(&self) -> Vec<String> {
@@ -961,6 +970,27 @@ impl InHouse {
             .map_or_else(Vec::new, |engine| engine.feedings.stats())
     }
 
+    /// Each track being fed now, as [`stream_stats`](Self::stream_stats) says them,
+    /// with the tracks playing: a probe's state at a step (ticket 3365).
+    #[cfg(all(feature = "sound-probe", not(target_arch = "wasm32")))]
+    pub fn streams_now(&mut self) -> (usize, Vec<(String, u64, Option<usize>)>) {
+        self.tidy();
+        self.engine.as_ref().map_or((0, Vec::new()), |engine| {
+            (engine.live.len(), engine.feedings.feeding_now())
+        })
+    }
+
+    /// The loudest sample the mix gave the output since the last ask, of full scale's
+    /// 32,767: nothing while it was silent, whatever the device did with it. Beside
+    /// what was heard, it says whether a silence was the mix's or below it (ticket
+    /// 3365). For the probe's log.
+    #[cfg(all(feature = "sound-probe", not(target_arch = "wasm32")))]
+    pub fn take_mix_peak(&self) -> u32 {
+        self.engine
+            .as_ref()
+            .map_or(0, |engine| engine.reached.take_peak())
+    }
+
     /// Whether the worker that feeds the tracks runs above the game's thread.
     /// For the probe's log.
     #[cfg(all(feature = "sound-probe", not(target_arch = "wasm32")))]
@@ -1251,6 +1281,8 @@ fn clip_of(track: Track) -> Clip {
 pub(crate) struct Reached {
     anchor: std::sync::OnceLock<std::time::Instant>,
     micros: std::sync::atomic::AtomicU64,
+    /// The loudest sample the mix gave the output since the probe last asked.
+    peak: std::sync::atomic::AtomicU32,
 }
 
 #[cfg(all(feature = "sound-probe", not(target_arch = "wasm32")))]
@@ -1259,6 +1291,23 @@ impl Reached {
         let anchor = self.anchor.get_or_init(std::time::Instant::now);
         let micros = u64::try_from(anchor.elapsed().as_micros()).unwrap_or(u64::MAX);
         self.micros.store(micros.max(1), Ordering::Release);
+    }
+
+    /// Keeps the loudest sample of `out`, with no wait: natively only, where a
+    /// fetch-and-max is there to take.
+    fn peak(&self, out: &[i16]) {
+        let loudest = out
+            .iter()
+            .map(|s| u32::from(s.unsigned_abs()))
+            .max()
+            .unwrap_or(0);
+        if loudest > self.peak.load(Ordering::Relaxed) {
+            self.peak.fetch_max(loudest, Ordering::Relaxed);
+        }
+    }
+
+    fn take_peak(&self) -> u32 {
+        self.peak.swap(0, Ordering::Relaxed)
     }
 
     /// The seconds from `started` to the next stamp after it, within a second.

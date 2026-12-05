@@ -555,13 +555,18 @@ fn run(
             }
         }
         if current.is_none() && !held {
-            quiet.run(callback);
+            quiet.run(Instant::now(), callback);
+        } else {
+            quiet.idle(Instant::now());
         }
     }
 }
 
 /// With no device for now the mix still goes on, discarded, so that what plays ends
-/// when it should and the game's commands don't pile up.
+/// when it should and the game's commands don't pile up. It owes the mix only the time
+/// with no stream: while a stream plays, or the output is held, its clock waits
+/// ([`idle`](Self::idle)), so a stream lost minutes in isn't pulled through at once,
+/// faster than a worker feeds a track's ring (ticket 3365).
 struct Quiet {
     block: Vec<i16>,
     frames: u32,
@@ -583,8 +588,14 @@ impl Quiet {
         }
     }
 
-    fn run(&mut self, callback: &Callback) {
-        let frames = self.last.elapsed().as_secs_f64() * f64::from(self.rate);
+    /// Nothing is owed up to `now`: a stream plays, or the output is held.
+    fn idle(&mut self, now: Instant) {
+        self.last = now;
+    }
+
+    /// Mixes, discarded, the whole blocks of what went by since it last did or idled.
+    fn run(&mut self, now: Instant, callback: &Callback) {
+        let frames = now.saturating_duration_since(self.last).as_secs_f64() * f64::from(self.rate);
         // Whole blocks of what has gone by, and the most a pause in here could owe.
         let blocks = (frames / f64::from(self.frames)).min(64.0);
         #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
@@ -592,7 +603,7 @@ impl Quiet {
         if blocks == 0 {
             return;
         }
-        self.last = Instant::now();
+        self.last = now;
         if let Ok(mut callback) = callback.try_lock() {
             for _ in 0..blocks {
                 callback(&mut self.block);
@@ -632,6 +643,34 @@ mod tests {
         );
         assert_eq!(stats.take_gave_up(), None, "told already");
         assert_eq!(stats.take_gave_up(), None);
+    }
+
+    /// A quiet output owes the mix the time since its stream went, not the time since
+    /// the output opened: a stream lost long after the start isn't made up for at
+    /// once, which ran a track's ring dry (ticket 3365).
+    #[test]
+    fn a_quiet_output_mixes_only_the_time_with_no_stream() {
+        let blocks = Arc::new(AtomicU32::new(0));
+        let counted = Arc::clone(&blocks);
+        let callback: Callback = Arc::new(Mutex::new(move |_: &mut [i16]| {
+            counted.fetch_add(1, Ordering::Relaxed);
+        }));
+        let config = OutputConfig::new(48_000, crate::Channels::Stereo, 480);
+        let mut quiet = Quiet::new(config);
+        let start = quiet.last;
+        let ms = |ms| start + Duration::from_millis(ms);
+        // A stream played for ten seconds, its watch coming round.
+        for at in (0..=10_000).step_by(200) {
+            quiet.idle(ms(at));
+        }
+        quiet.run(ms(10_030), &callback);
+        assert_eq!(blocks.load(Ordering::Relaxed), 3, "30 ms of 10 ms blocks");
+        quiet.run(ms(10_050), &callback);
+        assert_eq!(blocks.load(Ordering::Relaxed), 5);
+        // Held a minute, then quiet again: the held time isn't owed either.
+        quiet.idle(ms(70_000));
+        quiet.run(ms(70_020), &callback);
+        assert_eq!(blocks.load(Ordering::Relaxed), 7);
     }
 
     /// A first callback given less than the buffer: the empty buffer later is larger.

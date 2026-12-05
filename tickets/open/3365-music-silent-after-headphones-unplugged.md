@@ -5,7 +5,7 @@ type: bug
 milestone: "Engine: in-house platform"
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: todo
+status: in-progress
 blocked_by: []
 nick_input: sign-off
 completed:
@@ -124,6 +124,18 @@ a second; plug them back and say whether it moves there again.
 - Unit: a streamed track across an underrun and an output rebuild.
 - Integration: the Windows parity cell above.
 - Manual: Nick's sign-off.
+
+## Progress
+
+- Step 1: the probe prints a `state` line at each step (the output's counts, the mix's
+  loudest sample since the step before, the tracks fed); `unplug_effect` and
+  `unplug_music` in `scenarios.ron`, 40 s with a state line each half second. A
+  staged folder (`target/probe-3365`, `run.ps1`) waits for Nick's run. Found on the way:
+  the quiet output owed the mix the time since the output opened, so the first loss
+  pulled 64 blocks at once and ran the music's ring dry (`lowest` 0); fixed, with
+  `a_quiet_output_mixes_only_the_time_with_no_stream`. A stream through that stall
+  and the real `music_a.ogg` resampled to 48 kHz is heard again in a test, so the
+  silence may be below the mix. Next: Nick's run, then the CI cell (step 4).
 
 ## Completion notes
 

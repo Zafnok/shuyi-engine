@@ -12,6 +12,10 @@ const RATE: u32 = 48_000;
 /// A stereo 16-bit WAV at `RATE` of `frames` frames, left counting up from 1, right
 /// counting down from -1.
 fn wav(frames: i16) -> Vec<u8> {
+    wav_at(RATE, frames)
+}
+
+fn wav_at(rate: u32, frames: i16) -> Vec<u8> {
     let bytes = u32::try_from(frames).unwrap_or(0) * 4;
     let mut w = Vec::new();
     w.extend_from_slice(b"RIFF");
@@ -20,8 +24,8 @@ fn wav(frames: i16) -> Vec<u8> {
     w.extend_from_slice(&16u32.to_le_bytes());
     w.extend_from_slice(&1u16.to_le_bytes());
     w.extend_from_slice(&2u16.to_le_bytes());
-    w.extend_from_slice(&RATE.to_le_bytes());
-    w.extend_from_slice(&(RATE * 4).to_le_bytes());
+    w.extend_from_slice(&rate.to_le_bytes());
+    w.extend_from_slice(&(rate * 4).to_le_bytes());
     w.extend_from_slice(&4u16.to_le_bytes());
     w.extend_from_slice(&16u16.to_le_bytes());
     w.extend_from_slice(b"data");
