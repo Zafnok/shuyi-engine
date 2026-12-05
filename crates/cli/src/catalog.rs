@@ -51,6 +51,7 @@ pub const DEFAULT_CRATES: [&str; 7] = [
 /// The concerns a game answers, `docs/modules.ron`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
+#[non_exhaustive]
 pub struct Concerns {
     /// Each concern, in the catalog's order.
     pub concerns: Vec<Concern>,
@@ -103,6 +104,7 @@ impl Concern {
 /// One answer to a concern.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
+#[non_exhaustive]
 pub struct Choice {
     /// What a module's metadata names (`rigid-body`).
     pub id: String,
@@ -225,6 +227,7 @@ pub struct Answered {
 
 /// A module's crate: its name, its package folder and its metadata.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct ModuleCrate {
     /// Its package's name (`shuyi-physics`).
     pub name: String,
@@ -294,6 +297,7 @@ pub fn module_of(feature: &str) -> String {
 /// What the tools know of an engine checkout: its concerns, the modules
 /// it builds and its skill pack.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Catalog {
     /// The checkout's folder (the one holding `crates/`).
     pub root: PathBuf,
@@ -563,6 +567,7 @@ pub fn skill_of(dir: &Path, name: &str) -> Option<PathBuf> {
 
 /// What [`copy_skill`] did.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum SkillCopy {
     /// It copied the skill to this folder.
     Copied(PathBuf),

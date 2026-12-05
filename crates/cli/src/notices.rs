@@ -68,6 +68,7 @@ impl Section {
 
 /// What a package is built for, as [`FILES`] says which carry a file.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Build {
     /// The web build: the shell's files beside the page.
     Web,
@@ -78,6 +79,7 @@ pub enum Build {
 /// A file of the engine's that reaches a game's package and isn't a
 /// crate. Every one has its row in `THIRD_PARTY_ASSETS.md` (a test).
 #[derive(Debug, Clone, Copy)]
+#[non_exhaustive]
 pub struct EngineFile {
     /// The file in the engine's repository, or the folder of the crate it
     /// is compiled in from.

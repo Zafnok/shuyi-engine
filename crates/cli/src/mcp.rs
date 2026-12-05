@@ -206,6 +206,7 @@ pub struct StartLink {
 /// A start option the game offers.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
+#[non_exhaustive]
 pub struct StartOption {
     /// Its flag (`--stage`).
     pub flag: String,
@@ -563,6 +564,7 @@ pub struct FramePngOutput {
 /// A cell of `frame_png`'s sheet.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
+#[non_exhaustive]
 pub struct FramePngCell {
     /// Its time since the first, in whole milliseconds, as its label
     /// says.

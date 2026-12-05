@@ -65,6 +65,7 @@ pub type Files = BTreeMap<String, Vec<u8>>;
 /// A template: what `template.ron` says, with the files of its folder.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+#[non_exhaustive]
 pub struct Template {
     /// Its id (`shuyi-default`).
     pub id: String,
@@ -209,6 +210,7 @@ pub enum When {
 /// A question of a template's own.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+#[non_exhaustive]
 pub struct Question {
     /// Its id, which `Picked` and the answers name.
     pub id: String,
@@ -235,6 +237,7 @@ pub enum Pick {
 /// One answer to a question.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+#[non_exhaustive]
 pub struct Answer {
     /// Its id.
     pub id: String,

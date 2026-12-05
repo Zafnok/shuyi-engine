@@ -309,6 +309,7 @@ pub fn check(script: &Script) -> Result<(), String> {
 
 /// The command's arguments.
 #[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
 pub struct Options {
     /// Where the PNG goes.
     pub out: PathBuf,

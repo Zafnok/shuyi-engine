@@ -42,6 +42,7 @@ pub const MCP_TIMEOUT: u64 = 300_000;
 
 /// An agent the server can be registered with.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Agent {
     /// Its name, for people.
     pub name: &'static str,
@@ -96,6 +97,7 @@ pub const AGENTS: [Agent; 4] = [
 
 /// Where agents are looked for on this machine.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Machine {
     /// The home folder.
     pub home: Option<PathBuf>,
@@ -223,6 +225,7 @@ pub fn settings_text(old: Option<&str>) -> Result<String, String> {
 
 /// One file to write.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Planned {
     /// The agent's name.
     pub agent: &'static str,
