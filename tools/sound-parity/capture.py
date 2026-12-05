@@ -1311,6 +1311,9 @@ def move_and_listen(wasapi: object, to: str, base: Path, n: int) -> dict[str, ob
                     heard = last_sound
         seen = len(stamped)
     recording.stop()
+    # A recorder that failed partway heard nothing after it: no evidence, not silence.
+    if recording.failure is not None:
+        result["error"] = f"the recording failed: {recording.failure}"
     result["heard_ms"] = None if heard is None else heard * 1000
     result["kept"] = kept(last_sound)
     return result
