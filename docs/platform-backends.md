@@ -53,6 +53,17 @@ about frames, input, storage and sound don't apply to it.
   would hand a console the desktop's facts. `crates/platform/tests/it/bare.rs`
   implements only the eight and fails to compile if one without a
   default is added.
+- **Read against the system, not only the library** ([ADR-0202](adr/0202-a-backend-is-read-against-the-systems-documentation-of-what-its-library-calls.md)).
+  A backend built on a library (CPAL, wgpu, winit, gilrs) is read against
+  the system's own documentation of what the library calls there. Where the
+  library's documentation leaves a behavior open, the system's decides, and
+  a vendor's own test of it (Microsoft's: play on the speakers, plug
+  headphones in, unplug them) is a CI cell or a sign-off.
+  `tools/platform-facts.ron` holds each device crate's facts, its vendor's
+  pages and each fact's guard, read at the version locked; `cargo xtask
+  check-layers` fails a crate that moved from it, a fact with no page, and
+  a guard that isn't there. The Windows sound output was built from CPAL's
+  documentation alone and went silent at a replug (3365).
 - **Licenses.** A public backend's dependencies follow ADR-0002 §8, like
   the rest of the engine.
 - **Small devices are `no_std`.** `shuyi-platform`, `shuyi-ui`,
@@ -956,6 +967,10 @@ one side, the engine's types on the other.
 
 - [ ] A crate of its own, depending on `shuyi-platform` (and `shuyi-ui`,
       `shuyi-assets`), with the device's SDK behind it.
+- [ ] Each device crate it is built on in `tools/platform-facts.ron`: what
+      it calls on each system, read in the vendor's documentation, and a
+      guard for each behavior the backend relies on (a device that goes,
+      comes back or moves among them).
 - [ ] Each method above, and the loop calling `App::frame`.
 - [ ] `facts` from its target's profile: the profile's id, read with
       `PlatformFacts::from_profile`, never the desktop's default; and the

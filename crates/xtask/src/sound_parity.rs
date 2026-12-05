@@ -91,6 +91,10 @@ pub(crate) struct Budget {
     /// How long each new backend with a device to lose may take to be heard again,
     /// in milliseconds.
     device_loss_ms: BTreeMap<String, f64>,
+    /// How long each new backend whose system has a default endpoint to move may take
+    /// to be heard on the new one, in milliseconds (ticket 3365).
+    #[serde(default)]
+    device_move_ms: BTreeMap<String, f64>,
     /// The values of `PULSE_LATENCY_MSEC` each new backend that plays through ALSA's
     /// `PulseAudio` plugin must be heard under, or say why it isn't (ticket 3350).
     pulse_latency_ms: BTreeMap<String, Vec<u32>>,
@@ -545,6 +549,7 @@ fn platform_cells(
     if matches!(budget.platforms.get(platform), Some(Contract::NewBackend)) {
         cells.extend(old_new_cells(platform, &base, budget));
         cells.extend(device_loss_cell(platform, &base, budget));
+        cells.extend(device_move_cell(platform, &base, budget));
         cells.extend(pulse_latency_cell(platform, &base, budget));
     } else {
         cells.extend(decoder_speed_cells(platform, &base, budget));
@@ -595,6 +600,35 @@ fn device_loss_cell(platform: &str, base: &Path, budget: &Budget) -> Option<Valu
     };
     let detail = format!("{report} from {}, limit {limit} ms", path.display());
     Some(cell(platform, "device-loss", true, status, &detail))
+}
+
+/// Whether streamed music was heard on each endpoint the default moved to while it
+/// played, from `base/device-move.json` (ticket 3365): none for a platform with no
+/// limit. Each move is timed on the wall clock from the system's default naming the
+/// new endpoint to its first sound there, and the music must still sound at the end
+/// of the recording of it. Fewer than two moves, a move with an error, a probe that
+/// ended early or a report that isn't there fails: evidence missing is never a pass.
+fn device_move_cell(platform: &str, base: &Path, budget: &Budget) -> Option<Value> {
+    let limit = budget.device_move_ms.get(platform)?;
+    let path = base.join("device-move.json");
+    let report: Value = fs::read_to_string(&path)
+        .ok()
+        .and_then(|text| serde_json::from_str(&text).ok())
+        .unwrap_or_default();
+    let moves = report["moves"].as_array().map_or(&[][..], Vec::as_slice);
+    let heard = |one: &Value| {
+        one["error"].is_null()
+            && one["heard_ms"].as_f64().is_some_and(|ms| ms <= *limit)
+            && one["kept"] == json!(true)
+    };
+    let alive = report["still_running"] == json!(true) && report["error"].is_null();
+    let status = if alive && moves.len() >= 2 && moves.iter().all(heard) {
+        "passed"
+    } else {
+        "failed"
+    };
+    let detail = format!("{report} from {}, limit {limit} ms", path.display());
+    Some(cell(platform, "device-move", true, status, &detail))
 }
 
 /// The least a play of `onset` under `PULSE_LATENCY_MSEC` must sound to be heard, in

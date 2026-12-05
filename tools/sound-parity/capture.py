@@ -1265,6 +1265,112 @@ def write_device_loss(player: Windows, base: Path) -> None:
     (base / "device-loss.json").write_text(json.dumps(report) + "\n", encoding="utf-8", newline="\n")
 
 
+# Where `device_move` moves the default endpoint, by the scenario's clock in ms: once
+# the music has played a while, and back once it has played on the second a while.
+MOVES_AT = (2500, 8000)
+# How long each endpoint is recorded after the default moves to it, and the stretch at
+# the end of that which must still sound: heard, then silent, is what ticket 3365 was.
+MOVE_RECORD_S = 3.0
+MOVE_KEPT_S = 0.5
+
+
+def sounding(s16: bytes) -> bool:
+    """Whether 16-bit samples hold any sound."""
+    samples = array.array("h")
+    samples.frombytes(s16[: len(s16) // 2 * 2])
+    return any(samples)
+
+
+def move_and_listen(wasapi: object, to: str, base: Path, n: int) -> dict[str, object]:
+    """Moves the default render endpoint to `to` and records it: when the probe's sound
+    is first there, on the wall clock from the system naming `to` the default, and
+    whether it still sounds at the end of [`MOVE_RECORD_S`]."""
+    result: dict[str, object] = {"to": to}
+    wasapi.set_default(to)
+    deadline = time.monotonic() + 5
+    while wasapi.default_id() != to:
+        if time.monotonic() > deadline:
+            raise RuntimeError(f"the default didn't move to {to}")
+        time.sleep(0.01)
+    moved = time.monotonic()
+    recording = wasapi.Loopback(base / f"device-move-{n}.pcm")
+    heard = None
+    while time.monotonic() < moved + MOVE_RECORD_S:
+        time.sleep(0.01)
+        if heard is None and any(any(chunk) for chunk in list(recording.chunks)):
+            heard = time.monotonic() - moved
+    recording.stop()
+    form = recording.form
+    tail = int(MOVE_KEPT_S * form.rate) * form.frame_bytes if form else 0
+    last = b"".join(recording.chunks)[-tail:] if tail else b""
+    result["heard_ms"] = None if heard is None else heard * 1000
+    result["kept"] = bool(form) and sounding(wasapi.to_s16(last, form))
+    return result
+
+
+def write_device_move(player: Windows, base: Path) -> None:
+    """Moves the default render endpoint to a second one while the probe streams music,
+    and back, and writes whether the music is heard on each in time and keeps sounding
+    (ticket 3365): what a player has of headphones going in and out of a jack, where
+    the system has speakers too. Whatever goes wrong is in the report, which the gate
+    fails: evidence missing is never a pass."""
+    import wasapi
+
+    base.mkdir(parents=True, exist_ok=True)
+    (player.stage / "probe.txt").write_text("scenario device_move\n", encoding="utf-8", newline="\n")
+    report: dict[str, object] = {"clock": "wall", "moves": []}
+    process = subprocess.Popen([str(player.probe)], cwd=player.stage, stderr=subprocess.PIPE, text=True)
+    said: list[str] = []
+    reached = threading.Event()
+    at = [0]
+
+    def read() -> None:
+        for raw in process.stderr:
+            if raw.startswith(PREFIX):
+                line = raw[len(PREFIX):].rstrip()
+                said.append(line)
+                event = json.loads(line)
+                if event.get("event") == "step":
+                    at[0] = event["at"]
+                    reached.set()
+
+    reader = threading.Thread(target=read, daemon=True)
+    reader.start()
+    try:
+        endpoints = wasapi.render_endpoints()
+        report["endpoints"] = endpoints
+        if len(endpoints) < 2:
+            raise RuntimeError(f"{len(endpoints)} render endpoints: a move needs two")
+        first = wasapi.default_id()
+        other = next(endpoint for endpoint in endpoints if endpoint != first)
+        for n, (when, to) in enumerate(zip(MOVES_AT, (other, first))):
+            deadline = time.monotonic() + TIMEOUT
+            while at[0] < when:
+                if process.poll() is not None or time.monotonic() > deadline:
+                    raise RuntimeError(f"the probe never reached {when} ms")
+                reached.wait(0.05)
+            try:
+                report["moves"].append(move_and_listen(wasapi, to, base, n))
+            except (OSError, RuntimeError) as error:
+                report["moves"].append({"to": to, "error": str(error)})
+        report["still_running"] = process.poll() is None
+    except (OSError, RuntimeError, SystemExit) as error:
+        report["error"] = str(error)
+    finally:
+        try:
+            process.wait(TIMEOUT)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait()
+        reader.join(5)
+        # The probe's own account: each step's state, and what its output went through.
+        report["states"] = [json.loads(line) for line in said if '"state"' in line]
+        for line in said:
+            if '"output"' in line:
+                report["output"] = json.loads(line)
+    (base / "device-move.json").write_text(json.dumps(report) + "\n", encoding="utf-8", newline="\n")
+
+
 def write_mac_device_loss(player: Mac, base: Path) -> None:
     """`write_device_loss` on macOS (ticket 3360). Shuyi Loopback can't be taken away
     without starting the sound server again, which ends the recorder's stream too, and
@@ -1383,6 +1489,12 @@ def windows(args: argparse.Namespace) -> int:
 
     shutil.copy(TOOL / "scenarios.ron", args.dir / "scenarios.ron")
     wasapi.coinit()
+    if args.move_device:
+        # Its own run, once a second endpoint is there: nothing else is recorded.
+        for endpoint in wasapi.render_endpoints():
+            wasapi.set_endpoint_rate(RATE, endpoint)
+        write_device_move(Windows(args.new_probe.resolve(), args.dir.resolve()), args.dir / "windows-in-house")
+        return 0
     if args.set_endpoint:
         wasapi.set_endpoint_rate(RATE)
     keeper = wasapi.Endpoint()
@@ -1497,6 +1609,7 @@ def main() -> int:
     parser.add_argument("--new-page", type=Path, help="browser: the page of the in-house backend, recorded too")
     parser.add_argument("--take-device", action="store_true", help="native, windows, macos, on a runner: take the new backend's device away while it plays (macOS: move the default output to the loopback)")
     parser.add_argument("--only", help="the one platform of this mode to record, when it is measured again")
+    parser.add_argument("--move-device", action="store_true", help="windows, on a runner with two render endpoints: only move the default between them while the new backend streams music")
     args = parser.parse_args()
     return {"native": native, "windows": windows, "macos": macos, "browser": browser, "encode": encode}[args.mode](args)
 

@@ -8,6 +8,8 @@ use std::time::{Duration, Instant};
 
 use cpal::{BufferSize, ErrorKind, SupportedBufferSize};
 
+use crate::OutputError;
+
 /// Whether a stream asks for [`buffer_size`]'s frames rather than the system's own
 /// choice: on Linux, where ALSA's own choice through a sound server's plugin can be
 /// seconds of buffer.
@@ -179,6 +181,32 @@ impl Stall {
 /// Audio's default is an endpoint already.
 pub(super) const ENDPOINT_ITSELF: bool = cfg!(windows);
 
+/// `first`, a stream opened on the system's default device, or where that refused and
+/// the default is a device of its own (`itself`, as [`ENDPOINT_ITSELF`]), one opened
+/// on the endpoint that is the default now, which `endpoint` opens if it finds one.
+/// With the stream comes why the default refused, when it did. On Windows the default
+/// device refused for seconds after a jack went in or out ("Cannot change thread mode
+/// after it is set"), while the endpoint itself opened at once (ticket 3365). The
+/// error of both says both.
+pub(super) fn or_the_endpoint<T>(
+    first: Result<T, OutputError>,
+    itself: bool,
+    endpoint: impl FnOnce() -> Option<Result<T, OutputError>>,
+) -> Result<(T, Option<OutputError>), OutputError> {
+    let refused = match first {
+        Ok(playing) => return Ok((playing, None)),
+        Err(refused) if itself => refused,
+        Err(refused) => return Err(refused),
+    };
+    match endpoint() {
+        Some(Ok(playing)) => Ok((playing, Some(refused))),
+        Some(Err(again)) => Err(OutputError::Device(format!(
+            "{refused}; on the endpoint itself: {again}"
+        ))),
+        None => Err(refused),
+    }
+}
+
 /// How long after a stream that didn't open the next is tried: an endpoint coming up
 /// as a jack goes in was asked thirty times a second, and refused each for seconds
 /// (ticket 3365). Well under the second a player has to be heard again.
@@ -226,6 +254,33 @@ impl Raised {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// What the default device refused opens on the endpoint itself where there is one,
+    /// on a system whose default is a device of its own; a stream the default opened
+    /// is that one, and no endpoint is looked for (ticket 3365).
+    #[test]
+    fn a_stream_the_default_refused_opens_on_the_endpoint_itself() {
+        let said = || OutputError::Device("Cannot change thread mode".to_owned());
+        let refused = || -> Result<u8, OutputError> { Err(said()) };
+        let unasked = || -> Option<Result<u8, OutputError>> { panic!("no endpoint is looked for") };
+        assert_eq!(or_the_endpoint(Ok(1), true, unasked), Ok((1, None)));
+        assert_eq!(
+            or_the_endpoint(refused(), true, || Some(Ok(2))),
+            Ok((2, Some(said())))
+        );
+        assert_eq!(
+            or_the_endpoint(refused(), true, || Some(Err(OutputError::NoDevice))),
+            Err(OutputError::Device(
+                concat!(
+                    "the sound device refused: Cannot change thread mode; ",
+                    "on the endpoint itself: no sound device"
+                )
+                .to_owned()
+            ))
+        );
+        assert_eq!(or_the_endpoint(refused(), true, || None), Err(said()));
+        assert_eq!(or_the_endpoint(refused(), false, unasked), Err(said()));
+    }
 
     /// A stream that didn't open is tried again a tenth of a second later, not at the
     /// quiet output's every turn; one that opened leaves the next free to try at once.

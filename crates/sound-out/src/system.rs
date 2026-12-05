@@ -33,7 +33,7 @@ mod rules;
 use rules::Raised;
 use rules::{
     ENDPOINT_ITSELF, FIXED_BUFFER, GIVE_UP, PASSING_BACKEND_ERRORS, PULSE_LATENCY, Retry, Stall,
-    Verdict, buffer_size, ends_the_stream, pulse_latency,
+    Verdict, buffer_size, ends_the_stream, or_the_endpoint, pulse_latency,
 };
 
 /// How often the thread looks at the default device: well under the second a player
@@ -242,12 +242,9 @@ fn same_endpoint(a: &cpal::Device, b: &cpal::Device) -> bool {
     }
 }
 
-/// A stream on the default device, in the device's own format, playing unless held.
-/// Where the system's default is a device of its own that follows it ([`ENDPOINT_ITSELF`]:
-/// WASAPI's), a stream that won't open on it is opened on the endpoint that is the
-/// default now, found by its id: just after a jack is plugged in, opening the one
-/// failed again and again for seconds while the endpoint itself was there (ticket
-/// 3365). The error says both.
+/// A stream on the default device, in the device's own format, playing unless held,
+/// or on the endpoint that is the default now where the system's own default device
+/// refused one ([`or_the_endpoint`]). Which it was, and why, is in the device's name.
 fn open_stream(
     host: &cpal::Host,
     config: OutputConfig,
@@ -257,27 +254,21 @@ fn open_stream(
     held: bool,
 ) -> Result<(Stream, cpal::Device), OutputError> {
     let device = host.default_output_device().ok_or(OutputError::NoDevice)?;
-    let refused = match open_on(device, config, callback, lost, stats, held) {
-        Ok(playing) => return Ok(playing),
-        Err(refused) if ENDPOINT_ITSELF => refused,
-        Err(refused) => return Err(refused),
+    let first = open_on(device, config, callback, lost, stats, held);
+    let endpoint = || {
+        let id = host.default_output_device()?.id().ok()?;
+        let endpoint = host.device_by_id(&id)?;
+        Some(open_on(endpoint, config, callback, lost, stats, held))
     };
-    let Some(endpoint) = host
-        .default_output_device()
-        .and_then(|device| device.id().ok())
-        .and_then(|id| host.device_by_id(&id))
-    else {
-        return Err(refused);
-    };
-    open_on(endpoint, config, callback, lost, stats, held)
-        .inspect(|_| {
-            let mut device = stats.device.lock().unwrap_or_else(PoisonError::into_inner);
-            let _ = write!(
-                device,
-                ", the endpoint itself as the default refused: {refused}"
-            );
-        })
-        .map_err(|again| OutputError::Device(format!("{refused}; on the endpoint itself: {again}")))
+    let (playing, refused) = or_the_endpoint(first, ENDPOINT_ITSELF, endpoint)?;
+    if let Some(refused) = refused {
+        let mut device = stats.device.lock().unwrap_or_else(PoisonError::into_inner);
+        let _ = write!(
+            device,
+            ", the endpoint itself as the default refused: {refused}"
+        );
+    }
+    Ok(playing)
 }
 
 /// A stream on `device`, in its own format, playing unless held.

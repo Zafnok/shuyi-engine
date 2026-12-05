@@ -348,6 +348,13 @@
         // 47066589433, the stream built again once each time (ticket 3360).
         "macos-in-house": 1000,
     },
+    // How long a new backend may take to be heard on the endpoint the system's default
+    // moved to while streamed music plays, in milliseconds, on the wall clock from the
+    // default naming it (ticket 3365): `capture.py` moves it to a second virtual
+    // endpoint and back. The second a player has whose headphones went in or out.
+    device_move_ms: {
+        "windows-in-house": 1000,
+    },
     // The values of `PULSE_LATENCY_MSEC` under which a new backend that plays through
     // ALSA's PulseAudio plugin must be heard, or say why it isn't, never silent with
     // nothing said (ticket 3350): the null sink's own 20, and the 30, 60 and 100 that

@@ -196,6 +196,46 @@ fn a_track_streams_from_the_ring_with_its_first_frames_ready() {
     assert_eq!(backend.length(&clip), None, "only an OGG file says");
 }
 
+/// A track the mix pulls far past what its ring holds, as an output with no device
+/// does catching up on the time without one, waits where it was and is heard again,
+/// its voice playing on: an underrun is a gap, never an end (ticket 3365). At another
+/// rate than the mix's, so that a stall lands between two frames too.
+#[test]
+fn a_track_run_dry_by_a_burst_of_the_mix_is_heard_again() {
+    let (mut backend, mut side) = backend();
+    let clip = stream(wav_at(44_100, 30_000));
+    let playing = backend.play(&clip, 1.0, true);
+    assert!(
+        left(&mut side, 480).iter().any(|s| *s != 0),
+        "heard at first"
+    );
+    // A third of a second at once: what a quiet output pulled at its first loss.
+    left(&mut side, 64 * 256);
+    let mut heard = 0;
+    until(&mut side, "the track was never heard again", |side| {
+        backend.tidy();
+        heard = if left(side, 480).iter().any(|s| *s != 0) {
+            heard + 1
+        } else {
+            0
+        };
+        std::thread::sleep(Duration::from_millis(5));
+        heard >= 40
+    });
+    let voice = playing.unwrap_or_else(|| panic!("played"));
+    assert!(
+        backend.engine().remote.is_playing(voice),
+        "its voice plays on"
+    );
+    let stalled = backend.engine().feedings.list.lock().map_or(0, |list| {
+        list.iter().map(|f| f.feeder.underrun_frames()).sum::<u64>()
+    });
+    assert!(
+        stalled > 0,
+        "the burst ran its ring dry: the case is the one meant"
+    );
+}
+
 #[test]
 fn a_looped_track_comes_round_on_the_exact_frame() {
     let (mut backend, mut side) = backend();

@@ -115,11 +115,17 @@ a second; plug them back and say whether it moves there again.
 - [ ] A test drives a streamed track through an underrun and a rebuild with no device and holds it to being heard after; it fails on `0839c3e5`.
 - [ ] CI's Windows cell moves the default endpoint while streamed music plays, and the music is heard again within a second.
 - [ ] Nick unplugs headphones while the game plays with the new sound, and says the music goes on from the speakers within a second, and back on the headphones when he plugs them in; his words are in the completion notes.
+- [ ] The completion notes say which operating system documentation the Windows output wasn't checked against when it was built (3031), what it says, and what works now (Nick's ask, 2026-12-04).
+- [ ] Every device crate a backend is built on (CPAL now, wgpu and winit when the graphics come) has its platform facts as data: for each system, what the crate calls underneath, the vendor's documentation of it, and the guard (a test, a CI cell or a sign-off) that holds each behavior the backend relies on, pinned to the crate's version that was read. A `cargo xtask` check fails a crate in the lock whose version moved from the one read, and a guard that doesn't exist; CI runs it (Nick's ask, 2026-12-04).
+- [ ] The rule that a backend is written from the system's own documentation, and not only its library's, says what to do where a library leaves a behavior open, in an ADR and the skill a backend ticket follows (Nick's ask, 2026-12-04).
 - [ ] The book's chapter is updated (2802), or the completion notes have a `Book:` line saying why not.
 - [ ] The skill pack (`skills/`) is updated for a changed schema, template, format or problem code, or the completion notes have a `Skills:` line saying why not (`cargo xtask docs-rules`, 3534).
 - [ ] All gates in the `run-gates` skill pass.
 
 ## Tests required
+
+- Unit: the endpoint itself opened where the default device refused; a failed open retried after a while; the quiet output owing only the time with no stream.
+- A check: `cargo xtask` over the platform facts.
 
 - Unit: a streamed track across an underrun and an output rebuild.
 - Integration: the Windows parity cell above.
@@ -144,6 +150,15 @@ a second; plug them back and say whether it moves there again.
   `rebuilt_because`; on Windows a stream that won't open on CPAL's "default" device is
   opened on the default endpoint itself, by its id; endpoints compared by id; a
   failed open retried after 100 ms, not 30 times a second. Next: Nick's second run.
+- Step 3: Nick's second run: every unplug and replug heard, both plays. CPAL's default
+  device refused at each unplug and one replug with RPC_E_CHANGED_MODE ("Cannot
+  change thread mode after it is set"); the endpoint itself opened at once each time.
+  Nick then added three criteria (what documentation was missed, the platform facts
+  as checked data, the rule in an ADR and the skill): ADR-0202,
+  `tools/platform-facts.ron`, `cargo xtask check-layers`, 3366 and 3367 written.
+- Step 4: the `device-move` cell (a second Scream endpoint, `capture.py --move-device`,
+  the gate's cell and its budget). Next: the game built against this branch for
+  Nick's sign-off, then the notes and the move to done.
 
 ## Completion notes
 
