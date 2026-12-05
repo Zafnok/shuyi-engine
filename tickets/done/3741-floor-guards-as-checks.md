@@ -237,6 +237,8 @@ Coordinated: 3735, 3087 and 3291 told.
 
 Coordinated: 3735 (both edit `crates/xtask/src/tickets.rs`, in different places; #840 lands first and this PR merges `main` after it).
 
+Coordinated: 3906 (both edit `crates/xtask/src/tickets.rs`, `crates/xtask/src/main.rs` and the `run-gates` skill, in different places; this PR is further along and lands first).
+
 Size: 5,050 counted lines, the command guard (the two shells' splitters,
 the rules and their tests) is finished and tested past the split point;
 what wasn't written moved to 3764 and 3765.
